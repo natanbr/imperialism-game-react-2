@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { GEMS_CASH_PER_UNIT, GOLD_CASH_PER_UNIT } from '@/definisions/cashValues';
-import { planFinalTransport } from '@/engine/ai/economy';
+import { planFinalTransport, priorityPlan, shippingWants } from '@/engine/ai/economy';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
+import { freightAtLogistics } from '@/engine/systems/freightForecast';
 import { projectedFreightPlan, projectedFreightSupply, rawFreightSupply } from '@/engine/systems/logisticsSystem';
 import { resolveTurn, type TurnResult } from '@/engine/turn/resolveTurn';
 import type { GameState } from '@/types/GameState';
 import type { NationController } from '@/types/Nation';
-import { ResourceType } from '@/types/Resource';
+import { MaterialType, ResourceType } from '@/types/Resource';
 import { deepFreeze, emptyWarehouse, game, N1, N2, nationOf, setBuilding, setIndustry, setTile, setTreasury, setWarehouse, stockOf, T } from './fixtures';
 
 const towns = [
@@ -147,6 +148,70 @@ describe('FR-621/622 shared town freight through the real turn phases', () => {
     state = setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained: 4, trained: 0, expert: 0 } });
     const orders = scriptedPlayer(deepFreeze(state), N1);
     const result = resolveTurn(state, { [N1]: orders });
+    expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 4, sick: 0, starved: 0 });
+    expect(receipts(result)).toEqual(expectedReceipts(1, 0, 0, 0, 0));
+  });
+
+  // FR-652 "its confirmed food production": the final plan reads the warehouse that this turn's Canned Food run leaves and
+  // counts the cans it makes. The scripted run cans only above a meal, so these views give the run themselves.
+  const cannedRun = { kind: 'setProduction', nationId: N1, building: 'foodProcessing', output: MaterialType.CannedFood, amount: 2 } as const;
+  function finalPlanWithCanning(state: GameState) {
+    const accepted = tryApplyOrder(deepFreeze(state), cannedRun);
+    expect(accepted.result).toEqual({ ok: true });
+    const orders: Order[] = [cannedRun];
+    planFinalTransport(state, accepted.state, N1, order => (orders.push(order), true));
+    const plans = orders.flatMap(o => o.kind === 'setTransportAllocations' ? [o.allocations] : []);
+    expect(plans).toHaveLength(1);
+    return { orders, allocations: plans[0] };
+  }
+
+  it('FR-652 counts the cans of a confirmed Canned Food run, so the town keeps its car', () => {
+    // 8 workers eat 4 grain, 2 fruit and 2 meat. The run takes 2 grain, 1 fruit and the only Livestock and makes 2 cans,
+    // which feed both meat slots. Read from the warehouse alone, one meat slot looks unfed and Fish takes the car.
+    let state = beforeUpgrade(1, 'scripted');
+    state = setTile(state, towns[0].seatTileId, { resource: undefined });
+    state = emptyWarehouse(state, N1, { grain: 6, fruit: 3, livestock: 1 });
+    state = setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained: 8, trained: 0, expert: 0 } });
+    expect(rawFreightSupply(state, N1)).toEqual({ fish: 1 });
+    const { orders, allocations } = finalPlanWithCanning(state);
+    expect(allocations).not.toHaveProperty('fish');
+    expect(allocations).toMatchObject({ fabric: 1 });
+    const result = resolveTurn(deepFreeze(state), { [N1]: orders });
+    expect(result.events.filter(e => e.type === 'order-rejected')).toEqual([]);
+    expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 8, sick: 0, starved: 0 });
+    expect(receipts(result)).toEqual(expectedReceipts(1, 0, 0, 0, 0));
+  });
+
+  it('FR-652 reserves the cars when a confirmed Canned Food run takes the meal’s own food', () => {
+    // 4 workers eat 2 grain, 1 fruit and 1 meat, exactly the warehouse. The run takes all four and makes 2 cans, so two
+    // slots need this turn's Grain and Fish. Read from the warehouse alone, the meal looks covered and a town takes a car.
+    let state = beforeUpgrade(2, 'scripted');
+    state = emptyWarehouse(state, N1, { grain: 2, fruit: 1, livestock: 1 });
+    state = setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained: 4, trained: 0, expert: 0 } });
+    expect(rawFreightSupply(state, N1)).toEqual({ grain: 1, fish: 1 });
+    const { orders, allocations } = finalPlanWithCanning(state);
+    expect(Object.entries(allocations).slice(0, 2)).toEqual([['grain', 1], ['fish', 1]]);
+    expect(allocations).not.toHaveProperty('fabric');
+    const result = resolveTurn(deepFreeze(state), { [N1]: orders });
+    expect(result.events.filter(e => e.type === 'order-rejected')).toEqual([]);
+    expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 4, sick: 0, starved: 0 });
+    expect(receipts(result)).toEqual(expectedReceipts(0, 0, 0, 0, 0));
+  });
+
+  it('FR-652 keeps priorityPlan’s Order when the normal shipment already carries the missing Grain', () => {
+    // One grain slot is open and the collected Grain can fill it. The Grain want ships it in priorityPlan's plan, so the
+    // reservation must not replace that plan (Task 60 trap: reserving anyway displaced the mills' freight).
+    let state = beforeUpgrade(2, 'scripted');
+    state = emptyWarehouse(state, N1, { grain: 1, fruit: 1, livestock: 1 });
+    state = setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained: 4, trained: 0, expert: 0 } });
+    expect(rawFreightSupply(state, N1)).toEqual({ grain: 1, fish: 1 });
+    const { collected, offers } = freightAtLogistics(state, N1);
+    const orders: Order[] = [];
+    planFinalTransport(state, state, N1, order => (orders.push(order), true));
+    const normal = priorityPlan(2, collected, shippingWants(state, N1), offers);
+    expect(normal).toMatchObject({ grain: 4, fabric: 1 });
+    expect(orders).toEqual([{ kind: 'setTransportAllocations', nationId: N1, allocations: normal }]);
+    const result = resolveTurn(deepFreeze(state), { [N1]: orders });
     expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 4, sick: 0, starved: 0 });
     expect(receipts(result)).toEqual(expectedReceipts(1, 0, 0, 0, 0));
   });
