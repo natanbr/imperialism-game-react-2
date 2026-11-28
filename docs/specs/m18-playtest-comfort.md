@@ -36,6 +36,8 @@ information mixes two test purposes; if that gets in the way, split it into two 
 
 ## 3. Missing icons (list for the art request)
 
+Replaced 2026-11-28 by the checked generation list in [docs/art/missing-art.md](../art/missing-art.md).
+
 Existing art: `public/assets/ink-and-wash/` has army units, buildings, goods, improvements, navy, terrain, forts 1 to 3,
 depot, port, rail pieces, one generic flag. Missing:
 
