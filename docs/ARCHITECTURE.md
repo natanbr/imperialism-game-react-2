@@ -533,8 +533,12 @@ read the same graph (FR-079).
 
 The scripted player's transport plan (FR-405): its wants, each raised to what the old top-up rule would ship, the
 rest automatic (`priorityPlan`, `ai/economy.ts`), so its shipments equal what they were before exact amounts. Since
-FR-628 the wants end with its own forecast town materials and goods (`townShippingWants`), after the meal's food and
-the mills' capped inputs; the freight-car purchase (`planFreightCars`) still counts raw wants only. It plans twice: `planEconomy` on the state as it is, and `planFinalTransport` after its civilians' orders, because a
+FR-628 the cars left after the raw wants (the meal's food and the mills' capped inputs, `shippingWants`) go to its own
+forecast town offers, one by one in province and chain order, then to the raw fill; only the chosen town units are
+set. The freight-car purchase (`planFreightCars`) still counts raw wants only. Since FR-652 `planFreight` keeps that
+plan unless its shipment leaves a meal slot unfed that the collected food could fill, after the stock, the cans and
+this turn's confirmed Canned Food run (`uncoveredMeal`); then the cars first carry that food, each reserved food set to
+exactly what ships, and the same rule fills the rest (`schedule`). It plans twice: `planEconomy` on the state as it is, and `planFinalTransport` after its civilians' orders, because a
 rail ordered that turn finishes in the development phase and joins a hub before logistics, and the plan must see
 that collection (`collectedAtLogistics` runs the development and connectivity phases on the planned state). The
 planned trade (`planTrade`, `projectTurn`) runs no development phase and keeps the first plan's view.
