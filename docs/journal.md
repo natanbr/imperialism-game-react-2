@@ -33,6 +33,9 @@ Seen and left alone: no dialog overflowed at either size and no console error in
 | Green | the three files and `e2e/playtest-1128.spec.ts` | `3 passed`, `50 passed (50)` with mapStatus, `2 passed (2)`, e2e `3 passed (9.7s)` |
 | Existing test changed | `tests/ui/gameText.test.ts` FR-232 | "Valdoria: Arvelia is now our colony." -> "its colony." (FR-654) |
 | Types, lint, build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | exit 0; `0 errors, 1 warning` (existing); build exit 0 |
+| Functional suite | `npm test` (after the gameText FR-232 update) | `Tests  1 failed \| 3832 passed \| 2 skipped (3835)` before the update (that row); the file then `111 passed (111)` |
+| Browser suite | `npx playwright test --workers=2` (local Chromium 1243 via a launch path, not committed) | `197 passed (7.2m)` |
+| Performance, alone | `npm run test:perf` | `Tests  3 passed (3)`; FR-497 p95 14.5 ms over 3,230 turns (limit 100 ms) |
 
 ## 2026-11-26 Task 60 — M18i review fixes
 
