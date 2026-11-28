@@ -114,11 +114,9 @@ describe('FR-621/622 shared town freight through the real turn phases', () => {
     expect(receipts(result)).toEqual(expectedReceipts(1, 2, 2, 1, 0));
   });
 
-  // HELD FOR THE OWNER (FR-545 floor decision, Task 60): the protein reservation that makes these two pass is not shipped.
-  // It removes 54 sick computer meals in 14 of 24 diplomat games but costs FR-545 one win, 15/24 -> 14/24: in seed 24
-  // Valdoria's expert, sick on turns 28-31 for want of the Fish it collected, is then fed, and the final Council goes
-  // 6-6 (Testland on standing) -> 5-7. Un-skip both with the reservation once the owner decides.
-  it.skip('FR-628 reserves the last car for missing protein and feeds all four computer workers', () => {
+  // FR-652: owner decision 2026-11-27 ("Yes, lower to 14") shipped the protein reservation, so both tests run.
+  // It costs FR-545 one win (15/24 -> 14/24, seed 24); see FR-545 and FR-652.
+  it('FR-628 reserves the last car for missing protein and feeds all four computer workers', () => {
     let state = beforeUpgrade(1, 'scripted');
     state = setTile(state, towns[0].seatTileId, { resource: undefined });
     state = emptyWarehouse(state, N1, { grain: 2, fruit: 1 });
@@ -131,7 +129,7 @@ describe('FR-621/622 shared town freight through the real turn phases', () => {
     expect(receipts(result)).toEqual(expectedReceipts(0, 0, 0, 0, 0));
   });
 
-  it.skip('FR-628 uses one Livestock and one Fish before filling a Grain buffer with the two cars', () => {
+  it('FR-628 uses one Livestock and one Fish before filling a Grain buffer with the two cars', () => {
     let state = beforeUpgrade(2, 'scripted');
     state = setTile(state, T.mountains1, { resource: { type: ResourceType.Livestock, level: 0 } });
     state = emptyWarehouse(state, N1, { grain: 4, fruit: 2 });

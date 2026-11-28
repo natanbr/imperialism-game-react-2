@@ -191,11 +191,15 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // FR-627 / FR-628, Task 60: the computer now names only the town units a car will take (per-offer cars). The
     // explicit Lumber no car could carry drops out of those 132 Orders, so every seed is back on its M18h digest.
     // Merged M18i → Task 60: e33a4444… → 12711a8e…, 1adcae4f… → 2b44929c…, 5f169819… → 8a42689c…, d13e5609… → 481ffb80….
+    // FR-652 (protein reservation, owner decision 2026-11-27): on turn 20 of seeds 2 and 4 the first of the two freight
+    // Orders gains one explicit Fish car for the meal's missing protein slot ({"fish":1,"fruit":2,"livestock":2,"timber":6,
+    // "cotton":6}); no other turn of any seed changes. 2: 2b44929c… → ba1ce171b4db6342973893eac2fa4fa0441f21dc754289f00f4df9b1c95794db,
+    // 4: 481ffb80… → 1faa8eda04d1c48ed0ff66fe6a618bfdca25876e1a3875937ad199fd60b8de0d. Seeds 1 and 3 are unchanged.
     expect(SEEDS.map(seed => createHash('sha256').update(JSON.stringify(games.get(seed)!.first.orders)).digest('hex'))).toEqual([
       '12711a8eace260679975a8841f9db5f10a61c80877ab0427564a30a225db5ce6',
-      '2b44929c3d157a198f8f5eb60a1e3ffd4eac406bebf655b998929b3ed3ffd02a',
+      'ba1ce171b4db6342973893eac2fa4fa0441f21dc754289f00f4df9b1c95794db',
       '8a42689cb28da980c14a0b86579dd9c6248c858b9e438ef40d3ca207708ef9b3',
-      '481ffb8030b4b5e9a0b66b7807505e889a3621638c0cf5f014256ca51627e39e',
+      '1faa8eda04d1c48ed0ff66fe6a618bfdca25876e1a3875937ad199fd60b8de0d',
     ]);
   });
 
@@ -301,9 +305,13 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // Seed 2: (9787, 76, 57, 1427) -> (9463, 76, 57, 1424).
     // Seed 3: (11835, 80, 56, 1478) -> (9281, 84, 57, 1502).
     // Seed 4: (10716, 80, 55, 1457) -> (9664, 88, 56, 1536).
+    // FR-652 (protein reservation, owner decision 2026-11-27): the army-less computer reserves a Fish car for the meal's
+    // missing protein slot from turn 19 (seed 2, 22 turns change) and turn 18 (seed 3, 6 turns); seeds 1 and 4 are unchanged.
+    // Seed 2: (9463, 76, 57, 1424) -> (10385, 80, 57, 1473); treasury points 94 -> 103, industry points 760 -> 800.
+    // Seed 3: treasury 9281 -> 9270 (84, 57, 1502 unchanged).
     expect(SEEDS.map(seed => games.get(seed)!.bare.turns[N2][TURNS - 1].score)).toEqual([
-      bareScore(6642, 88, 56, 1506), bareScore(9463, 76, 57, 1424),
-      bareScore(9281, 84, 57, 1502), bareScore(9664, 88, 56, 1536),
+      bareScore(6642, 88, 56, 1506), bareScore(10385, 80, 57, 1473),
+      bareScore(9270, 84, 57, 1502), bareScore(9664, 88, 56, 1536),
     ]);
     // M12 strategy C re-record (FR-454 to FR-457, the FR-125 margin): 1493, 1496, 1490, 1476 -> 1551, 1591, 1592, 1522
     // M12 FR-459 re-record: 1551, 1591, 1592, 1522 -> 1590, 1546, 1524, 1655 (FR-125's turn-40 numbers). Every seed first

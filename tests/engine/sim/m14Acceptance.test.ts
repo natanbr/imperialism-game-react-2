@@ -59,7 +59,9 @@ describe('FR-509 a passive Testland loses to the rival on the continent', () => 
 });
 
 describe('FR-509 a diplomat can win peacefully using normal orders', () => {
-  const requiredPeacefulWins = 15;
+  // FR-545 owner decision 2026-11-27 ("Yes, lower to 14"), FR-652: the computer's protein reservation (FR-628) costs one
+  // peaceful win, 15 -> 14 of 24 (seed 24 lost). 12 wins still carry a paid grant and none ends before the last meeting.
+  const requiredPeacefulWins = 14;
   const peacefulWinTarget = `FR-545 requires ${requiredPeacefulWins}/24; FR-509 (ii) required 18/24 and measured 24/24 on M14 before the FR-516 computer fleet`;
   const wars = diplomaticGames.flatMap(g => g.turns.flatMap(t => t.warsDeclared.filter(w => w.byId === HUMAN_ID)));
   const winners = diplomaticGames.filter(g => councilBy40(g) && g.final.gameOver?.winnerId === HUMAN_ID);
