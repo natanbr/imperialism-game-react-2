@@ -32,7 +32,7 @@ import { councilTradeInputs, embassySaving, planInfluence } from "./scriptedInfl
 import { greatPowerTradeCaps } from "./scriptedGreatPowerTrade";
 import { mealNeeds } from "../systems/foodSystem";
 import { productionSystem } from "../systems/productionSystem";
-import { forecastFreight, projectedFreightPlan, rawFreightSupply, updateNationStateWithTransportedResources } from "../systems/logisticsSystem";
+import { forecastFreight, projectedFreightPlan, rawFreightSupply, transportShipments, updateNationStateWithTransportedResources } from "../systems/logisticsSystem";
 import { freightAtLogistics } from "../systems/freightForecast";
 import { transportConnectivitySystem } from "../systems/transportConnectivitySystem";
 import { createTurnContext } from "../turn/context";
@@ -181,6 +181,8 @@ export function shippingWants(
   ];
 }
 
+type Offers = ReturnType<typeof forecastFreight>["offers"];
+
 /**
  * The scripted transport plan since FR-389 (a set amount is exact, an absent commodity automatic), for `capacity` cars
  * and the `collected` units: each commodity with a want is set, in the wants' order, to the larger of its want and what
@@ -191,9 +193,19 @@ export function shippingWants(
  * Only the chosen town units enter the commodity-level Order.
  */
 export function priorityPlan(
-  capacity: number, collected: Stock, wants: readonly (readonly [string, number])[],
-  offers: ReturnType<typeof forecastFreight>["offers"] = [],
+  capacity: number, collected: Stock, wants: readonly (readonly [string, number])[], offers: Offers = [],
 ): Record<string, number> {
+  return schedule(capacity, collected, wants, offers).plan;
+}
+
+/**
+ * `priorityPlan`'s rule, with the `meal` units loaded before the wants, and what it ships. A reserved commodity is set
+ * to exactly what it ships: a larger set amount would let the logistics phase, which serves set amounts in plan order,
+ * take a car the schedule gave to a later want.
+ */
+function schedule(
+  capacity: number, collected: Stock, wants: readonly (readonly [string, number])[], offers: Offers, meal: Stock = {},
+): { plan: Record<string, number>; shipped: Stock } {
   const shipped: Stock = {};
   let used = 0;
   const ship = (res: string, wanted: number) => {
@@ -203,7 +215,8 @@ export function priorityPlan(
     used += units;
   };
   const wanted = wants.map(([res, want]) => [res, Math.floor(want) || 0] as const).filter(([, want]) => want > 0);
-  for (const [res, want] of wanted) ship(res, want);
+  for (const [res, units] of Object.entries(meal)) ship(res, units);
+  for (const [res, want] of wanted) ship(res, want - (meal[res] ?? 0));
   const selectedTowns: Stock = {};
   for (const offer of offers) {
     for (const [res, amount] of offer.units) {
@@ -212,14 +225,53 @@ export function priorityPlan(
     }
   }
   for (const [res, amount] of Object.entries(collected)) ship(res, amount);
-  const plan = Object.fromEntries(wanted.map(([res, want]) => [res, Math.max(want, shipped[res] ?? 0)]));
-  return Object.assign(plan, selectedTowns);
+  const plan: Stock = Object.fromEntries(Object.keys(meal).map(res => [res, shipped[res]]));
+  for (const [res, want] of wanted) plan[res] = Object.hasOwn(meal, res) ? shipped[res] : Math.max(want, shipped[res] ?? 0);
+  return { plan: Object.assign(plan, selectedTowns), shipped };
 }
 
 const carsOf = (state: GameState, nationId: string): number => Math.max(0, nationOf(state, nationId).transportCapacity ?? 0);
 
-const planFreight = (view: GameState, nationId: string, { collected, offers }: ReturnType<typeof forecastFreight>, rawWants: [string, number][]) =>
-  priorityPlan(carsOf(view, nationId), collected, rawWants, offers);
+/**
+ * FR-628 follow-up (owner decision 2026-11-27, FR-545 floor 14/24): the meal slots that the warehouse at meal time
+ * leaves to this turn's freight. The stock is the one this turn's confirmed Canned Food run leaves (its inputs taken)
+ * or, with no such run, the warehouse; any slot can take a can, the run's included. Only the nation's own warehouse
+ * and orders are read (FR-497).
+ */
+function uncoveredMeal(view: GameState, nationId: string) {
+  const nation = nationOf(view, nationId);
+  const run = buildingOf(nation, "foodProcessing").orders[MaterialType.CannedFood] ? planProduction(nation) : undefined;
+  const stock = run?.stock ?? (nation.warehouse as Stock);
+  const needs = mealNeeds(mouthsOf(nation));
+  return {
+    grain: Math.max(0, needs.grain - (stock[ResourceType.Grain] ?? 0)),
+    fruit: Math.max(0, needs.fruit - (stock[ResourceType.Fruit] ?? 0)),
+    meat: Math.max(0, needs.meat - (stock[ResourceType.Livestock] ?? 0) - (stock[ResourceType.Fish] ?? 0)),
+    cans: (stock[MaterialType.CannedFood] ?? 0) + (run?.made[MaterialType.CannedFood] ?? 0),
+  };
+}
+
+/**
+ * The computer's freight plan: `priorityPlan`, unless its shipment leaves a meal slot unfed that the collected food
+ * could fill. Then the cars first carry the food of as many of those slots as the collection and cars allow (grain,
+ * fruit, then livestock before fish), and `priorityPlan`'s rule fills the cars left. Trap (Task 60, measured): reserving
+ * even when the normal shipment and the cans already covered the meal displaced the mills' freight; FR-545 fell
+ * 15 -> 13 of 24 and FR-489 24 -> 23 of 24.
+ */
+function planFreight(view: GameState, nationId: string, { collected, offers }: ReturnType<typeof forecastFreight>, rawWants: [string, number][]) {
+  const capacity = carsOf(view, nationId);
+  const normal = schedule(capacity, collected, rawWants, offers);
+  const { grain, fruit, meat, cans } = uncoveredMeal(view, nationId);
+  const covers = (freight: Stock) => Math.min(grain, freight[ResourceType.Grain] ?? 0) + Math.min(fruit, freight[ResourceType.Fruit] ?? 0)
+    + Math.min(meat, (freight[ResourceType.Livestock] ?? 0) + (freight[ResourceType.Fish] ?? 0));
+  const fillable = Math.min(Math.max(0, grain + fruit + meat - cans), capacity, covers(collected));
+  if (covers(normal.shipped) >= fillable) return normal.plan;
+  const livestock = Math.min(meat, collected[ResourceType.Livestock] ?? 0);
+  const meal = transportShipments(fillable, collected, {
+    [ResourceType.Grain]: grain, [ResourceType.Fruit]: fruit, [ResourceType.Livestock]: livestock, [ResourceType.Fish]: meat - livestock,
+  }, []);
+  return schedule(capacity, collected, rawWants, offers, meal).plan;
+}
 
 /** The first plan, on what the hubs collect now: the one the trade's projection ships (`projectTurn` runs no development). */
 function planTransport(state: GameState, nationId: string, propose: Propose): void {
