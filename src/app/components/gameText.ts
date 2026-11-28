@@ -640,6 +640,45 @@ export const BATTLE_RESULT_TEXT: Record<BattleOutcome, string> = {
   "enemy-beaten-back": "Enemy Beaten Back!",
 };
 
+const GRANT_STOP_THEIR_TEXT: Record<GrantStopReason, string> = {
+  "insufficient-funds": "not enough money",
+  withdrawn: "it was withdrawn",
+  war: "the two are at war",
+  colony: "it is now another power's colony",
+};
+
+/**
+ * FR-654: another nation's line under its name ("Valdoria: ..."), in the third person: where `eventText` speaks for its
+ * own nation ("Nobody sold us 1 Steel"), this reads "it" and "its" ("Nobody sold it 1 Steel; its money is back"). Every
+ * other line is `eventText`'s, which already names no "us".
+ */
+export function otherNationEventText(event: GameEvent, nameOf: (countryId: string) => string = (id) => id, placeOf?: PlaceOf): string | null {
+  switch (event.type) {
+    case "bid-unfilled":
+      return `Nobody sold it ${event.amount} ${commodityName(event.commodity)}; its money is back.`;
+    case "offer-missed":
+      return `${nameOf(event.counterpartyId)} wanted to sell it ${event.amount} ${commodityName(event.commodity)}: ${MISSED_TEXT[event.reason]}.`;
+    case "overture-refused":
+      return `${nameOf(event.targetId)} refused its ${event.overture === "alliance" ? "alliance" : "peace offer"}.`;
+    case "recruits-refunded":
+      return `${event.count} ${REGIMENTS[event.regiment].name} not raised: its capital province is lost. Their cost is refunded.`;
+    case "minor-colonised":
+      return `${nameOf(event.minorId)} is now its colony.`;
+    case "grant-stopped":
+      return `Grant to ${nameOf(event.targetId)} stopped: ${GRANT_STOP_THEIR_TEXT[event.reason]}.`;
+    case "proposal-received":
+      return event.kind === "alliance" ? `${nameOf(event.fromId)} offers it an alliance.` : `${nameOf(event.fromId)} asks it for an end to their war.`;
+    case "relation-changed": {
+      const change = `Relations with ${nameOf(event.otherId)}: ${RELATION_SWATCHES[event.from]} to ${RELATION_SWATCHES[event.to]}`;
+      const war = ({ aggressorId, targetId }: { aggressorId: string; targetId: string }) =>
+        `${aggressorId === event.nationId ? "its" : `${nameOf(aggressorId)}'s`} war on ${targetId === event.nationId ? "it" : nameOf(targetId)}`;
+      return event.wars && event.wars.length > 0 ? `${change} (${event.wars.map(war).join(" and ")}).` : `${change}.`;
+    }
+    default:
+      return eventText(event, nameOf, placeOf);
+  }
+}
+
 /**
  * One line of the news; a battle's line carries its report, so the line opens its Battle screen (FR-232); a Council
  * meeting's line its event, so the line opens its Council screen (FR-297).
@@ -696,9 +735,10 @@ export function newsItems(events: readonly GameEvent[], playerId: string, nameOf
       own.push({ text: `Battle at ${nameOf(event.provinceId)}: ${BATTLE_RESULT_TEXT[ours]}`, ...opens });
       continue;
     }
-    const line = eventText(event, nameOf, placeOf);
-    if (line === null) continue;
     const nationId = "nationId" in event ? event.nationId : undefined;
+    const theirs = nationId !== undefined && nationId !== playerId && event.type !== "naval-engagement";
+    const line = theirs ? otherNationEventText(event, nameOf, placeOf) : eventText(event, nameOf, placeOf);
+    if (line === null) continue;
     if (event.type === "council-met") council.push({ text: line, ...opens });
     else if (event.type === "naval-engagement" && event.sides.some(side => side.nationId === playerId)) own.push({ text: line });
     else if (nationId === undefined) general.push({ text: line, ...opens });

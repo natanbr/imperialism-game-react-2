@@ -104,6 +104,8 @@ export function jobCost(state: GameState, order: Order): JobCost | undefined {
 export const costText = ({ price, turns }: JobCost): string => (turns > 1 ? `${money(price)}, ${turns} turns` : money(price));
 
 const lower = (terrain: TerrainType): string => (TERRAIN_TEXT[terrain] ?? terrain).toLowerCase();
+/** FR-653: the capital takes its article ("cannot work the capital"); land reads bare ("barren hills"). */
+const workPlace = (terrain: TerrainType): string => (terrain === TerrainType.Capital ? "the capital" : lower(terrain));
 const sentence = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 const article = (word: string): string => (/^[aeiou]/i.test(word) ? "An" : "A");
 const HILLS: readonly TerrainType[] = [TerrainType.BarrenHills, TerrainType.FertileHills];
@@ -180,7 +182,7 @@ function siteReason(state: GameState, order: JobOrder, reason: RejectReason): st
   if (reason === "invalid-site") {
     if (structure) return constructionSiteText(state, tile, structure);
     if (prospecting) return `Prospectors search only ${listOf(PROSPECTABLE_TERRAIN_TYPES.map(lower))}.`;
-    return `${article(worker.type)} ${worker.type} cannot work ${lower(tile.terrain)}.`;
+    return `${article(worker.type)} ${worker.type} cannot work ${workPlace(tile.terrain)}.`;
   }
   if (reason === "invalid-target") {
     // The civilian is not on this tile, or the target is the sea: the engine's own words
