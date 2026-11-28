@@ -201,7 +201,8 @@ export function priorityPlan(
 /**
  * `priorityPlan`'s rule, with the `meal` units loaded before the wants, and what it ships. A reserved commodity is set
  * to exactly what it ships: a larger set amount would let the logistics phase, which serves set amounts in plan order,
- * take a car the schedule gave to a later want.
+ * take a car the schedule gave to a later want. The cost: if more of a reserved food arrives than the forecast collected
+ * (FR-646 allows a miss), the extra does not ship, where a want's larger set amount would have shipped it.
  */
 function schedule(
   capacity: number, collected: Stock, wants: readonly (readonly [string, number])[], offers: Offers, meal: Stock = {},
@@ -233,10 +234,14 @@ function schedule(
 const carsOf = (state: GameState, nationId: string): number => Math.max(0, nationOf(state, nationId).transportCapacity ?? 0);
 
 /**
- * FR-628 follow-up (owner decision 2026-11-27, FR-545 floor 14/24): the meal slots that the warehouse at meal time
- * leaves to this turn's freight. The stock is the one this turn's confirmed Canned Food run leaves (its inputs taken)
- * or, with no such run, the warehouse; any slot can take a can, the run's included. Only the nation's own warehouse
- * and orders are read (FR-497).
+ * FR-652 (FR-628 follow-up; owner decision 2026-11-27, FR-545 floor 14/24): the meal slots that the warehouse at meal
+ * time leaves to this turn's freight. The stock is the one this turn's confirmed Canned Food run leaves (its inputs
+ * taken) or, with no such run, the warehouse; any slot can take a can, the run's included. Only the nation's own
+ * warehouse and orders are read (FR-497).
+ * Only `planFinalTransport` sees a run: Food Processing forgets its orders every turn (`keepsOrders: false`) and
+ * `planTransport` runs before `proposeRun`, so the first plan, which the trade's projection keeps, reads the warehouse.
+ * The scripted run cans only while every slot stays covered (`planRun`), so for the computer the run decides nothing
+ * today; the clause covers a run that takes the meal's own food (`tests/engine/townFreight.test.ts`).
  */
 function uncoveredMeal(view: GameState, nationId: string) {
   const nation = nationOf(view, nationId);
@@ -252,8 +257,8 @@ function uncoveredMeal(view: GameState, nationId: string) {
 }
 
 /**
- * The computer's freight plan: `priorityPlan`, unless its shipment leaves a meal slot unfed that the collected food
- * could fill. Then the cars first carry the food of as many of those slots as the collection and cars allow (grain,
+ * The computer's freight plan (FR-652): `priorityPlan`, unless its shipment leaves a meal slot unfed that the collected
+ * food could fill. Then the cars first carry the food of as many of those slots as the collection and cars allow (grain,
  * fruit, then livestock before fish), and `priorityPlan`'s rule fills the cars left. Trap (Task 60, measured): reserving
  * even when the normal shipment and the cans already covered the meal displaced the mills' freight; FR-545 fell
  * 15 -> 13 of 24 and FR-489 24 -> 23 of 24.
