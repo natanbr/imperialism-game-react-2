@@ -1,6 +1,6 @@
 import React from "react";
 import type { RegimentType } from "@/engine";
-import { CAPITOL_ART, UI_ART, UI_ATLAS, artFileOf, artInfoOf, fortArt, regimentArt, uiFrameOf, type UiArtName } from "./inkArt";
+import { CAPITOL_ART, UI_ART, artFileOf, artInfoOf, fortArt, regimentArt, sheetFrameOf, type UiArtName } from "./inkArt";
 
 export interface InkPictureProps {
   /** A URL from the table (`components/art/inkArt.ts`). */
@@ -59,14 +59,17 @@ const frameStyle = ({ index, count }: { index: number; count: number }): React.C
 });
 
 /**
- * A picture of the interface sheet (FR-664): an interface icon by name, or another table URL the sheet holds (the top
- * bar's buildings). Decorative and on the text line by default, like the Game Icons it replaces.
+ * A picture drawn from one of the small-picture sheets (FR-664, FR-665): an interface icon by name, or another table URL a
+ * sheet holds (the top bar's buildings, the map's marks). Decorative; on the text line unless given a px size, like the
+ * Game Icons it replaces.
  */
-export const UiIcon: React.FC<{ name?: UiArtName; src?: string; size?: number; className?: string; testId?: string }> = ({ name, src, size, className, testId }) => {
+export const UiIcon: React.FC<{ name?: UiArtName; src?: string; size?: number; className?: string; testId?: string; title?: string }> = ({ name, src, size, className, testId, title }) => {
   const url = src ?? (name ? UI_ART[name] : undefined);
-  const frame = url ? uiFrameOf(url) : undefined;
-  if (!url || !frame) throw new Error(`Not on the interface sheet: ${url ?? name}`);
-  return <InkPicture src={url} sheet={UI_ATLAS} frame={frame} alt="" size={size} inline={size === undefined} className={className} testId={testId} />;
+  const at = url ? sheetFrameOf(url) : undefined;
+  if (!url || !at) throw new Error(`Not on the interface sheet: ${url ?? name}`);
+  return (
+    <InkPicture src={url} sheet={at.sheet} frame={at} alt="" size={size} inline={size === undefined} className={className} testId={testId} title={title} />
+  );
 };
 
 /** A regiment's picture (FR-272); `alt` "" when its name is written beside it. */

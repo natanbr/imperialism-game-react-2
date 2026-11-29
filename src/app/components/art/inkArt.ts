@@ -6,7 +6,7 @@ import type { RegimentType } from "@/engine";
 import type { IndustryType, WorkerGrade } from "@/types/Industry";
 import { ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
-import type { WorkerType } from "@/types/Workers";
+import { WorkerStatus, type WorkerType } from "@/types/Workers";
 
 /** Where the pack is served from (Next serves public/ at the root). */
 export const INK_ART_BASE = "/assets/ink-and-wash/";
@@ -24,7 +24,8 @@ export type InkFamily =
   | "city"
   | "map-ui"
   | "worker-icons"
-  | "ui";
+  | "ui"
+  | "status";
 
 /**
  * Where a picture's subject stands in its box: full-body figures (workers, army, buildings) on the bottom centre, above
@@ -55,7 +56,7 @@ const figure = (family: "workers" | "army" | "buildings", file: string) => packA
 /** A map object (terrain, improvement, depot, port, fort): 256x256, centred. */
 const mapObject = (family: "terrain" | "improvements" | "infrastructure", file: string) => packArt(file, family, 256, 256);
 /** An economy icon (goods, worker grades): 128x128, centred; reviewed at 22 px. */
-const icon = (family: "goods" | "worker-icons" | "ui", file: string) => packArt(file, family, 128, 128);
+const icon = (family: "goods" | "worker-icons" | "ui" | "map-ui" | "status", file: string) => packArt(file, family, 128, 128);
 
 /**
  * The era-1 picture of each regiment type. The pack draws three eras per Imp1 line (light infantry: light infantry,
@@ -335,10 +336,67 @@ export const UI_ATLAS_FRAMES: readonly string[] = [
   BUILDING_ART.railyard,
 ];
 
+/**
+ * The map's and Tile Info's small marks (FR-665): the civilians' stack, the three job marks, the empty survey, the Army
+ * screen's camp, the town's states and seat, and a civilian's state. One sheet like the interface's, 48 px frames
+ * (public/assets/map-atlases/map-marks.json).
+ */
+export const MARK_ART = {
+  civilians: figure("workers", "workers/group.png"),
+  prospecting: icon("map-ui", "map-ui/job-prospect.png"),
+  development: icon("map-ui", "map-ui/job-develop.png"),
+  construction: icon("map-ui", "map-ui/job-construct.png"),
+  surveyEmpty: icon("map-ui", "map-ui/survey-empty.png"),
+  army: figure("army", "army/camp-1.png"),
+} as const;
+export type MarkArtName = keyof typeof MARK_ART;
+
+/** The empty-survey mark (FR-665): a site a prospector searched and found nothing on; none anywhere else. */
+export const surveyMarkArt = (tile: Pick<Tile, "prospected" | "resource">): string | undefined =>
+  tile.prospected && !tile.resource ? MARK_ART.surveyEmpty : undefined;
+
+/** A town's state (FR-623) and a seat with no state of ours: the pictures of the town marks (FR-665). */
+export const TOWN_STATUS_ART = {
+  Idle: icon("map-ui", "map-ui/town-idle.png"),
+  Developing: icon("map-ui", "map-ui/town-developing.png"),
+  Producing: icon("map-ui", "map-ui/town-producing.png"),
+  Disconnected: icon("map-ui", "map-ui/town-disconnected.png"),
+  seat: icon("map-ui", "map-ui/town-seat.png"),
+} as const;
+
+/** A civilian's state in Tile Info (FR-665), by `WorkerStatus` value. */
+export const WORKER_STATUS_ART: Record<WorkerStatus, string> = {
+  [WorkerStatus.Available]: icon("status", "status/worker-available.png"),
+  [WorkerStatus.Moved]: icon("status", "status/worker-moved.png"),
+  [WorkerStatus.Working]: icon("status", "status/worker-working.png"),
+};
+
+export const MARKS_ATLAS = "/assets/map-atlases/map-marks.webp";
+export const MARKS_ATLAS_FRAMES: readonly string[] = [
+  ...Object.values(MARK_ART),
+  ...Object.values(TOWN_STATUS_ART),
+  ...Object.values(WORKER_STATUS_ART),
+];
+
+/** Each sheet with its frames, in the order scripts/build-ui-atlas.mjs lays them. */
+export const SHEETS: readonly { readonly url: string; readonly frames: readonly string[] }[] = [
+  { url: UI_ATLAS, frames: UI_ATLAS_FRAMES },
+  { url: MARKS_ATLAS, frames: MARKS_ATLAS_FRAMES },
+];
+
+/** The sheet a table URL is a frame of, with its frame and the sheet's frame count; undefined when it is on none. */
+export const sheetFrameOf = (src: string): { sheet: string; index: number; count: number } | undefined => {
+  for (const { url, frames } of SHEETS) {
+    const index = frames.indexOf(src);
+    if (index >= 0) return { sheet: url, index, count: frames.length };
+  }
+  return undefined;
+};
+
 /** Where a table URL sits on the interface sheet: its frame and the sheet's frame count; undefined when it is not on it. */
 export const uiFrameOf = (src: string): { index: number; count: number } | undefined => {
-  const index = UI_ATLAS_FRAMES.indexOf(src);
-  return index < 0 ? undefined : { index, count: UI_ATLAS_FRAMES.length };
+  const at = sheetFrameOf(src);
+  return at?.sheet === UI_ATLAS ? { index: at.index, count: at.count } : undefined;
 };
 
 /** Every pack file the table names, once each, with its family, size and anchor (FR-318, FR-319). */
@@ -364,25 +422,23 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/territory-line.svg", reason: "its halo colour only, the map-halo token: one fixed brown cannot show the owner (FR-327)" },
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
   // The 2026-11-28 additions (docs/art/missing-art.md): in the pack, each waits for the task that wires it
-  ...["river-straight", "river-bend", "river-source", "river-mouth", "town-hamlet", "town-village"].map(
-    (name) => ({ file: `terrain/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ...["river-straight", "river-bend", "river-source", "river-mouth"].map(
+    (name) => ({ file: `terrain/${name}.png`, reason: "a river piece: the game has no river courses yet, only a river flag per tile" })
   ),
-  ...["camp-1", "camp-2", "camp-3", "camp-4"].map(
-    (name) => ({ file: `army/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ...["town-hamlet", "town-village"].map(
+    (name) => ({ file: `terrain/${name}.png`, reason: "a smaller town: the game has no town sizes yet, every town draws terrain/town.png" })
   ),
-  ...["group"].map(
-    (name) => ({ file: `workers/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ...["camp-2", "camp-3", "camp-4"].map(
+    (name) => ({ file: `army/${name}.png`, reason: "a larger camp: the army chip draws its tent at 8 to 10 px, where a camp picture does not read (FR-665)" })
   ),
-  ...["town-idle", "town-developing", "town-producing", "town-disconnected", "town-seat", "militia", "job-prospect", "job-develop", "job-construct", "survey-empty"].map(
-    (name) => ({ file: `map-ui/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
-  ),
+  { file: "map-ui/militia.png", reason: "the militia mark: the army chip draws it at 8 to 10 px, where the picture does not read (FR-665)" },
   ...["buy", "sell", "price-up", "price-down"].map(
     (name) => ({ file: `market/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
   ),
   ...["consulate", "embassy", "pact", "alliance", "war", "peace", "grant", "subsidy", "boycott"].map(
     (name) => ({ file: `diplomacy/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
   ),
-  ...["info", "warning", "error", "success", "food-short", "upkeep", "worker-available", "worker-moved", "worker-working"].map(
+  ...["info", "warning", "error", "success", "food-short", "upkeep"].map(
     (name) => ({ file: `status/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
   ),
   ...["ballot", "vote-for", "abstain"].map(

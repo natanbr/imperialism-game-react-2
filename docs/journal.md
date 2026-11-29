@@ -20,6 +20,18 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-11-29 FR-665 — the map's small marks from the pack
+
+Size M. A second 48 px sheet (map-marks, 36,302 bytes) carries the civilians' group, the job marks, the empty survey, the camp, the town states and the civilian states. Previewed at their map sizes first: the group (20 px), the job marks (12 px) and the survey mark (16 px) read; the camp and militia at 8 to 10 px and the town pictures at 14 px do not, so the army chip and the town gable keep their Game Icons and glyphs, and the town pictures go to Tile Info at text size.
+Plan-lite: change `inkArt.ts` (MARK_ART, TOWN_STATUS_ART, WORKER_STATUS_ART, SHEETS, surveyMarkArt), `UiIcon` over any sheet, TileJobs, TileWorkers, Tile, TileInfoPanel, TownInspection, ArmyModal; tests FR-665 → `uiAtlas.test.tsx` (sheet order, size, survey rule, job marks), `townInspection` (state picture); verify unit + e2e m11-map, m15. Objection: the empty-survey mark tells every viewer a site was searched; Tile Info already said so in words to every viewer, so no new information leaks.
+
+| Claim | Command | Result |
+|---|---|---|
+| Old expectations red | `npx vitest run tests/ui` | `6 failed \| 1438 passed (1444)` (GiMeepleGroup, the coloured dot, the guards) |
+| FR-665 tests and re-targeted suites | same | `Tests  1444 passed (1444)`; `tests/ui/uiAtlas.test.tsx` `7 passed` |
+| FR-339 budget | `npx playwright test e2e/m11-map.spec.ts e2e/m15-people-ships.spec.ts` | `19 pack files, 1802579 bytes`, `8 passed` |
+| Full gate | `npm test`; `npx playwright test`; `npm run build`; `npm run test:perf` | `3859 passed \| 2 skipped`; `199 passed (7.7m)`; build exit 0; perf `3 passed` |
+
 ## 2026-11-29 FR-664 — the interface icons from the pack
 
 Size M. The 13 `ui/` pictures replace the top bar's and the dialogs' Game Icons, and with the HUD's three buildings they are 48 px frames of one lossless WebP sheet (45,302 bytes), drawn by `UiIcon` (object-position on the strip). Stats gets its own icon instead of the Council's. The map's Game Icons wait for the map-marks task.

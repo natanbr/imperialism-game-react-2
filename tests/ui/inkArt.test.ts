@@ -32,6 +32,9 @@ import {
   RAIL_ART,
   SELECTION_ART,
   UI_ART,
+  MARK_ART,
+  TOWN_STATUS_ART,
+  WORKER_STATUS_ART,
   STATION_ART,
   STATION_ART_PX,
   artFileOf,
@@ -242,6 +245,9 @@ function everyUrl(): string[] {
     ...Object.values(GROUND_ART),
     ...Object.values(CURSOR_ART),
     ...Object.values(UI_ART),
+    ...Object.values(MARK_ART),
+    ...Object.values(TOWN_STATUS_ART),
+    ...Object.values(WORKER_STATUS_ART),
   ].filter((url): url is string => url !== undefined);
 }
 
@@ -452,8 +458,8 @@ describe("FR-319 the table's guards", () => {
     ];
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
     expect(expected).toHaveLength(13 + 16 + 10);
-    // FR-664 wires the 13 interface icons
-    expect(batch2).toHaveLength(93 - 13);
+    // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet
+    expect(batch2).toHaveLength(93 - 13 - 14);
     expect([...unused].sort()).toEqual([...expected, ...batch2].sort());
   });
 
