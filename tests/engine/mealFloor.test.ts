@@ -47,6 +47,20 @@ describe('FR-652 transportShipments with a meal floor', () => {
     expect(transportShipments(2, { grain: 0, fruit: 1, fish: 0 }, { grain: 3, cotton: 1 }, undefined, 3)).toEqual({ fruit: 1 });
     expect(transportShipments(1, { grain: 0, fruit: 3, cotton: 2 }, { grain: 2, cotton: 2 }, undefined, 2)).toEqual({ fruit: 1 });
   });
+
+  // Codex task 70, the whole class: while what arrives leaves the floor unmet, no use of a car other than raw food comes
+  // first, whatever the kind. Two cars, a floor of 2, one of the two set Fish arrives and a Grain is left over. The towns
+  // load before tile freight (FR-628), so their units lead the collection order.
+  type Kind = [string, Record<string, number>, Record<string, number>, [string, number][] | undefined, Record<string, number>];
+  it.each<Kind>([
+    ['a mill\'s set amount', { fish: 2, timber: 2 }, { fish: 1, grain: 1, timber: 2 }, undefined, { fish: 1, timber: 1 }],
+    ['an automatic raw commodity', { fish: 2 }, { horses: 2, fish: 1, grain: 1 }, undefined, { fish: 1, horses: 1 }],
+    ['a town good\'s set amount', { fish: 2, lumber: 2 }, { lumber: 2, fish: 1, grain: 1 }, [['lumber', 2], ['fish', 1], ['grain', 1]], { fish: 1, lumber: 1 }],
+    ['an automatic town good', { fish: 2 }, { lumber: 2, fish: 1, grain: 1 }, [['lumber', 1], ['lumber', 1], ['fish', 1], ['grain', 1]], { fish: 1, lumber: 1 }],
+  ])('the floor unmet by what arrives comes before %s', (_, plan, collected, order, withoutFloor) => {
+    expect(transportShipments(2, collected, plan, order)).toEqual(withoutFloor);
+    expect(transportShipments(2, collected, plan, order, 2)).toEqual({ fish: 1, grain: 1 });
+  });
 });
 
 describe('FR-652 the setTransportAllocations Order\'s meal floor', () => {

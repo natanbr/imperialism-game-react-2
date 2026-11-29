@@ -15,6 +15,7 @@ import { homeApproach, withFleets } from '@/engine/navy/fleets';
 import type { Order } from '@/engine/orders/Order';
 import { freightAtLogistics, ownWork } from '@/engine/systems/freightForecast';
 import { RAW_FOOD, mealNeeds } from '@/engine/systems/foodSystem';
+import { transportShipments } from '@/engine/systems/logisticsSystem';
 import { transportConnectivitySystem } from '@/engine/systems/transportConnectivitySystem';
 import { createTurnContext } from '@/engine/turn/context';
 import type { GameState } from '@/types/GameState';
@@ -114,6 +115,19 @@ describe('FR-652 FR-497 the smallest case: two connected towns, and the Timber t
   it('the Timber arrives as forecast: the reserved Fish feeds one worker more than priorityPlan does (3 fed, 1 starved)', () => {
     const start = twoTowns();
     expect(settle(start, start).computer).toEqual({ fed: 3, sick: 0, starved: 1 });
+  });
+
+  // Codex's fix: priorityPlan's Order sets the Lumber to the one unit it ships after the mill's Timber. The reserved Fish
+  // takes that unit's car on the forecast, and the computer's Order keeps the limit, so the Lumber does not turn automatic.
+  it('the computer\'s Order keeps priorityPlan\'s Lumber limit, which ships nothing on the forecast: one Fish and two Timber ship', () => {
+    const start = twoTowns();
+    const final = computerOrders(deepFreeze(start))[N1].filter(o => o.kind === 'setTransportAllocations').at(-1);
+    const base = baseFreightOrder(start);
+    if (final?.kind !== 'setTransportAllocations' || base.kind !== 'setTransportAllocations') throw new Error('no freight Order');
+    expect(base.allocations).toMatchObject({ timber: 2, lumber: 1 });
+    expect(final).toMatchObject({ allocations: { fish: 1, timber: 2, lumber: 1 }, mealFloor: 1 });
+    const { collected, collectionOrder } = freightAtLogistics(ownWork(start, N1), N1);
+    expect(transportShipments(3, collected, final.allocations, collectionOrder, final.mealFloor)).toEqual({ fish: 1, timber: 2 });
   });
 
   it('the Timber does not arrive (2 -> 0): the cars it frees carry the Fish, not both towns\' Lumber, and no worker starves (base 0751455: 3 fed, 1 sick, 0 starved)', () => {
@@ -253,6 +267,23 @@ describe('FR-652 FR-497 a seeded grid of supplies that change up and down: the c
     const { start, actual } = turnOf(seed);
     const { computer, priority } = settle(start, actual);
     expect(computer.starved).toBeLessThanOrEqual(priority.starved);
+  });
+
+  // Codex's fix, the class: the computer's Order sets every commodity that priorityPlan's Order sets, and none but raw food
+  // higher, so no use of a car other than the meal's food is looser than in the base; the floor's food alone comes first.
+  it('in every seed the computer\'s freight Order sets every commodity that priorityPlan\'s Order sets, and none but raw food higher', () => {
+    const looser: string[] = [];
+    for (const seed of seeds) {
+      const { start } = turnOf(seed);
+      const final = computerOrders(deepFreeze(start))[N1].filter(o => o.kind === 'setTransportAllocations').at(-1);
+      const base = baseFreightOrder(start);
+      if (final?.kind !== 'setTransportAllocations' || base.kind !== 'setTransportAllocations') throw new Error(`seed ${seed}: no freight Order`);
+      for (const [res, limit] of Object.entries(base.allocations)) {
+        const set = final.allocations[res];
+        if (set === undefined || (!(RAW_FOOD as readonly string[]).includes(res) && set > limit)) looser.push(`seed ${seed} ${res}: ${set} (base ${limit})`);
+      }
+    }
+    expect(looser).toEqual([]);
   });
 
   // The grid must reach what it claims to: towns that offer, mills that want, a commodity no want names, and a supply that
