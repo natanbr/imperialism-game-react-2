@@ -11,10 +11,8 @@ import { BoardDetails } from "./BoardDetails";
 import { TradePolicies, type MapMode } from "./TradePolicies";
 import { TradeBook } from "./TradeBook";
 import styles from "./Market.module.css";
-import { UI_ICONS } from "../icons";
-import { GameIcon } from "../GameIcon";
 import { Modal } from "../Modal";
-import { InkPicture } from "../art/ArtPicture";
+import { InkPicture, UiIcon } from "../art/ArtPicture";
 import { goodsArt } from "../art/inkArt";
 import { NationFlag } from "../NationFlag";
 
@@ -192,7 +190,7 @@ export const BoardOfTrade: React.FC = () => {
     <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.board}>
       <header className={styles.header}>
         <h2 id={titleId}>
-          <GameIcon name={UI_ICONS.market} />Board of Trade — {nation && <NationFlag nationId={nation.id} />}
+          <UiIcon name="market" />Board of Trade — {nation && <NationFlag nationId={nation.id} />}
           {nation?.name ?? "Unknown"}
         </h2>
         <button onClick={close} className={styles.closeButton} aria-label="Close Board of Trade">

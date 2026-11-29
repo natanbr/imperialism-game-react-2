@@ -259,10 +259,8 @@ describe('FR-468 the icon buttons', () => {
     for (const [name, title] of ICON_BUTTONS) {
       const button = screen.getByRole('button', { name });
       expect(button.classList.contains('topbar-button'), name).toBe(true);
-      expect([...button.childNodes].map((n) => (n.nodeType === 3 ? `text:${n.textContent}` : (n as Element).tagName.toLowerCase())), name).toEqual([
-        name === 'Open Warehouse' || name === 'Open Capital' || name === 'Transportation of Commodities' ? 'img' : 'svg',
-        'span',
-      ]);
+      // FR-664: every icon is a picture of the interface sheet now (the Game Icons were svg)
+      expect([...button.childNodes].map((n) => (n.nodeType === 3 ? `text:${n.textContent}` : (n as Element).tagName.toLowerCase())), name).toEqual(['img', 'span']);
       const label = button.lastElementChild!;
       expect(label.className, name).toBe('topbar-label');
       expect(label.textContent, name).toBe(name);
@@ -273,12 +271,12 @@ describe('FR-468 the icon buttons', () => {
     expect([...container.querySelectorAll(':scope > .btn-plain')].map(text)).toEqual(DIALOGS);
   });
 
-  it('FR-468 at game over Final scores is an icon button too, its Game Icon then its label', () => {
+  it('FR-468 FR-664 at game over Final scores is an icon button too, its interface icon then its label', () => {
     show(gameOver());
     render(<TopBar />);
     const scores = screen.getByRole('button', { name: 'Final scores' });
     expect(scores.classList.contains('topbar-button')).toBe(true);
-    expect(scores.firstElementChild?.getAttribute('data-icon')).toBe('GiCheckeredFlag');
+    expect(scores.firstElementChild?.getAttribute('data-art')).toBe('ui/final-scores.png');
     expect(scores.lastElementChild?.className).toBe('topbar-label');
     expect(scores.getAttribute('title')).toBe('Final scores');
   });

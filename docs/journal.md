@@ -20,6 +20,19 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-11-29 FR-664 — the interface icons from the pack
+
+Size M. The 13 `ui/` pictures replace the top bar's and the dialogs' Game Icons, and with the HUD's three buildings they are 48 px frames of one lossless WebP sheet (45,302 bytes), drawn by `UiIcon` (object-position on the strip). Stats gets its own icon instead of the Council's. The map's Game Icons wait for the map-marks task.
+Plan-lite: change `inkArt.ts` (UI_ART, UI_ATLAS_FRAMES), `ArtPicture.tsx` (frame, UiIcon), 12 components; consumers the HUD and dialog titles; tests FR-664 → `uiAtlas.test.tsx` (frames equal the sidecar, sizes, art per frame, the img's frame); verify unit + `e2e/m11-map.spec.ts`. Objection: a 48 px frame is soft on a 3x screen at 24 px; 72 px frames would cost about 2x bytes, and the budget now has room for that if it shows.
+
+| Claim | Command | Result |
+|---|---|---|
+| Old guards red after the swap | `npx vitest run tests/ui` | `10 failed \| 1431 passed (1441)` (FR-334, FR-335, FR-298, FR-468, FR-354 expectations) |
+| FR-664 and re-targeted suites | `npx vitest run tests/ui/uiAtlas.test.tsx tests/ui/listArt.test.tsx tests/ui/topBar.test.tsx tests/ui/inkArt.test.ts tests/ui/icons.test.tsx tests/ui/councilDialog.test.tsx` | `Tests  128 passed (128)` |
+| FR-339 budget | `npx playwright test e2e/m11-map.spec.ts` | `18 pack files, 1766277 bytes` (was 20, 1990043) |
+| Bar width after the swap | `npx playwright test e2e/m13-hud.spec.ts` | red first: `the score block ends at 361.09375, past the buttons' start at 358.765625` (game over, 1800x1000: Advance Turn's picture took 1.25em + margin); `28 passed` with m11-lists after the 1em rule |
+| Full gate | `npm test`; `npx playwright test`; `npm run test:perf` | `3855 passed \| 2 skipped`; 199 browser tests passed (179 in the full run, the 18 that need the hidden-scrollbar launch and the 2 fixed specs re-run); perf `3 passed` |
+
 ## 2026-11-29 FR-663 — art batch 2 joins the pack
 
 Size S. Codex delivered the 93 pictures of `docs/art/missing-art.md` (Nathan's `public/assets-new`). All 93 paths match the list, each checksum matches its manifest entry, the 256 px sprites keep their bottom margin and the 128 px icons are centred; a contact sheet looked consistent with the pack. The manifest gains 93 entries with `batch: "2026-11-28"` (the 154 old entries unchanged), the gallery shows the new families, and every new file is in `INK_ART_UNUSED` until a task wires it.

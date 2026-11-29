@@ -2,11 +2,9 @@
 import React, { useId, useMemo } from "react";
 import type { CouncilMetEvent } from "@/engine";
 import { useGameStore } from "../store/rootStore";
-import { CapitolPicture } from "./art/ArtPicture";
+import { CapitolPicture, UiIcon } from "./art/ArtPicture";
 import { COUNCIL_ROW_TEXT, COUNCIL_TABLE_ROWS, councilView, type CouncilColumnView, type CouncilTableRow } from "./council/councilView";
 import styles from "./council/Council.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { Modal } from "./Modal";
 import { NationFlag } from "./NationFlag";
 
@@ -64,7 +62,7 @@ const CouncilReport: React.FC<{ event: CouncilMetEvent }> = ({ event }) => {
         <CapitolPicture size={96} className={styles.picture} />
         <div className={styles.titles}>
           <h2 id={titleId}>
-            <GameIcon name={UI_ICONS.council} />Council of Governors
+            <UiIcon name="council" />Council of Governors
           </h2>
           <span className={styles.date} data-testid="council-date">
             {view.date}

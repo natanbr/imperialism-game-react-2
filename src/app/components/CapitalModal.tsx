@@ -12,10 +12,8 @@ import { UniversityPanel } from "./capital/UniversityPanel";
 import { ShipyardPanel } from "./capital/ShipyardPanel";
 import { TechnologyButton } from "./TechnologyModal";
 import styles from "./capital/Capital.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { Modal } from "./Modal";
-import { InkPicture } from "./art/ArtPicture";
+import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { CAPITOL_ART, buildingArt } from "./art/inkArt";
 
 /**
@@ -114,10 +112,10 @@ const CapitalDialog: React.FC = () => {
               <InkPicture src={buildingArt("warehouse")} alt="" inline />Warehouse
             </button>
             <button className={styles.secondaryButton} onClick={openMarket}>
-              <GameIcon name={UI_ICONS.market} /> Trade
+              <UiIcon name="market" />Trade
             </button>
             <button className={styles.secondaryButton} onClick={openDiplomacy}>
-              <GameIcon name={UI_ICONS.diplomacy} /> Diplomacy
+              <UiIcon name="diplomacy" />Diplomacy
             </button>
             {hasProvinces && (
               <button className={styles.secondaryButton} onClick={openArmoury}>

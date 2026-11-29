@@ -3,9 +3,7 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { useGameStore } from "../store/rootStore";
 import { attackView, type AttackRegimentView, type AttackView, type DefenderView } from "./army/attackView";
 import styles from "./army/War.module.css";
-import { FortPicture, RegimentPicture } from "./art/ArtPicture";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
+import { FortPicture, RegimentPicture, UiIcon } from "./art/ArtPicture";
 import { Modal } from "./Modal";
 
 const VERDICT_CLASS: Record<AttackView["estimate"]["verdict"], string> = {
@@ -118,7 +116,7 @@ const AttackScreen: React.FC = () => {
     <Modal titleId={titleId} describedBy={estimateId} onClose={close} overlayClassName={styles.overlay} className={styles.attack}>
       <header className={styles.header}>
         <h2 id={titleId}>
-          <GameIcon name={UI_ICONS.attack} />{view.title}
+          <UiIcon name="attack" />{view.title}
         </h2>
       </header>
 

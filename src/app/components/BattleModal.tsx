@@ -4,9 +4,7 @@ import type { BattleReport } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { battleView, FATE_TEXT, stepText, type BattleTokenView } from "./army/battleView";
 import styles from "./army/War.module.css";
-import { FortPicture, RegimentPicture } from "./art/ArtPicture";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
+import { FortPicture, RegimentPicture, UiIcon } from "./art/ArtPicture";
 import { Modal } from "./Modal";
 import { MoreBelow, useMoreBelow } from "./AttackModal";
 
@@ -90,7 +88,7 @@ const BattleReplay: React.FC<{ report: BattleReport; remaining: number }> = ({ r
     <Modal titleId={titleId} onClose={close} overlayClassName={styles.battleOverlay} className={styles.battle}>
       <header className={styles.header}>
         <h2 id={titleId}>
-          <GameIcon name={UI_ICONS.battle} />{view.title}
+          <UiIcon name="battle" />{view.title}
         </h2>
         <span className={styles.summary}>
           {view.attackersName} attacked {view.defenderName}

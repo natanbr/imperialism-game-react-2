@@ -1,5 +1,6 @@
 "use client";
 import React, { useId, useMemo, useState } from "react";
+import { UiIcon } from "./art/ArtPicture";
 import type { CountryId } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
@@ -8,8 +9,6 @@ import { diplomacyRows } from "./diplomacy/diplomacyView";
 import { CountryList } from "./diplomacy/CountryList";
 import { CountryDetails } from "./diplomacy/CountryDetails";
 import styles from "./diplomacy/Diplomacy.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { Modal } from "./Modal";
 
 /**
@@ -37,7 +36,7 @@ export const DiplomacyModal: React.FC = () => {
     <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dialog}>
       <header className={styles.header}>
         <h2 id={titleId}>
-          <GameIcon name={UI_ICONS.diplomacy} />Diplomacy — {nation?.name ?? "Unknown"}
+          <UiIcon name="diplomacy" />Diplomacy — {nation?.name ?? "Unknown"}
         </h2>
         {nation && (
           <span className={styles.cash} data-testid="diplomacy-cash">

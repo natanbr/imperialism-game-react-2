@@ -1,0 +1,21 @@
+{
+  "frame": 48,
+  "frames": [
+    "ui/market.png",
+    "ui/deal-book.png",
+    "ui/diplomacy.png",
+    "ui/center.png",
+    "ui/advance-turn.png",
+    "ui/final-scores.png",
+    "ui/about.png",
+    "ui/new-game.png",
+    "ui/council.png",
+    "ui/stats.png",
+    "ui/dashboard.png",
+    "ui/attack.png",
+    "ui/battle.png",
+    "buildings/warehouse.png",
+    "buildings/capitol.png",
+    "buildings/railyard.png"
+  ]
+}

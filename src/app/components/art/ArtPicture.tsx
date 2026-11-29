@@ -1,12 +1,14 @@
 import React from "react";
 import type { RegimentType } from "@/engine";
-import { CAPITOL_ART, artFileOf, artInfoOf, fortArt, regimentArt } from "./inkArt";
+import { CAPITOL_ART, UI_ART, UI_ATLAS, artFileOf, artInfoOf, fortArt, regimentArt, uiFrameOf, type UiArtName } from "./inkArt";
 
 export interface InkPictureProps {
   /** A URL from the table (`components/art/inkArt.ts`). */
   src: string;
   /** A map sprite sheet containing this source picture. data-art still names the original artwork. */
   sheet?: string;
+  /** With `sheet`: the picture's frame on a sheet of `count` square frames side by side (FR-664). */
+  frame?: { index: number; count: number };
   /** "" beside text that names the thing (decorative); the thing's name when the picture stands alone (FR-272). */
   alt: string;
   /** A square box in px; the pictures keep their proportions inside it. */
@@ -28,10 +30,11 @@ export interface InkPictureProps {
  * manifest file, as `data-icon` names a Game Icon; `data-art-anchor` lets globals.css draw full-body figures from the
  * bottom centre.
  */
-export const InkPicture: React.FC<InkPictureProps> = ({ src, sheet, alt, size, width = size, height = size, inline = false, className, testId, title }) => (
+export const InkPicture: React.FC<InkPictureProps> = ({ src, sheet, frame, alt, size, width = size, height = size, inline = false, className, testId, title }) => (
   // eslint-disable-next-line @next/next/no-img-element
   <img
     src={sheet ?? src}
+    style={sheet && frame ? frameStyle(frame) : undefined}
     alt={alt}
     width={width}
     height={height}
@@ -45,6 +48,26 @@ export const InkPicture: React.FC<InkPictureProps> = ({ src, sheet, alt, size, w
     decoding="async"
   />
 );
+
+/**
+ * The box shows one frame of a strip of square frames: the strip covers the box at its height, and the position puts frame
+ * i of n at the box (i / (n - 1) of the overflow). Inline, so it wins over the bottom-centre anchor rule of globals.css.
+ */
+const frameStyle = ({ index, count }: { index: number; count: number }): React.CSSProperties => ({
+  objectFit: "cover",
+  objectPosition: `${count > 1 ? (index / (count - 1)) * 100 : 50}% 50%`,
+});
+
+/**
+ * A picture of the interface sheet (FR-664): an interface icon by name, or another table URL the sheet holds (the top
+ * bar's buildings). Decorative and on the text line by default, like the Game Icons it replaces.
+ */
+export const UiIcon: React.FC<{ name?: UiArtName; src?: string; size?: number; className?: string; testId?: string }> = ({ name, src, size, className, testId }) => {
+  const url = src ?? (name ? UI_ART[name] : undefined);
+  const frame = url ? uiFrameOf(url) : undefined;
+  if (!url || !frame) throw new Error(`Not on the interface sheet: ${url ?? name}`);
+  return <InkPicture src={url} sheet={UI_ATLAS} frame={frame} alt="" size={size} inline={size === undefined} className={className} testId={testId} />;
+};
 
 /** A regiment's picture (FR-272); `alt` "" when its name is written beside it. */
 export const RegimentPicture: React.FC<{ type: RegimentType; alt?: string; size?: number; className?: string }> = ({ type, alt = "", size = 32, className }) => (
