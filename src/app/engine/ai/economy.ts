@@ -291,7 +291,7 @@ function planFreight(view: GameState, nationId: string, { collected, offers }: R
   };
   unfed[ResourceType.Fish] = unfed[ResourceType.Livestock];
   const starving = hungry > RAW_FOOD.reduce((sum, res) => sum + sent(res), 0);
-  return guardMeal(collected, meal, rawWants, reserved, unfed, Math.max(0, grain + fruit + meat - cans - covers(reserved.shipped)), starving);
+  return guardMeal(collected, meal, rawWants, reserved, normal.plan, unfed, Math.max(0, grain + fruit + meat - cans - covers(reserved.shipped)), starving);
 }
 
 const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res);
@@ -314,13 +314,18 @@ const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res)
  *   forecast leaves a worker starving, it may take up to its want, as in `priorityPlan`, or `short` more: any raw food
  *   then keeps a worker alive.
  * - The wants, the mills and the towns keep `schedule`'s order and amounts.
+ * - Every commodity that `priorityPlan`'s Order (`base`) sets and this one would not follows last at `base`'s amount
+ *   (Codex task 70): a town good whose last forecast car the reserved food took. Unlisted, it turned automatic, and
+ *   logistics loads automatic town goods (FR-628) before the end fill of raw food: when a mill's input did not arrive,
+ *   both towns' Lumber took the cars it freed while the floor was already met, and a worker starved whom the base fed.
+ *   So no use of a car other than raw food is looser than in `base`, and only the floor's food comes first.
  * On the forecast's supply the Order ships `shipped`: a set amount above a shipment is a food with no collection left,
  * the reserved foods' order does not change what they ship (they all fit in the cars), the top-up finds the floor met,
- * and no car is free while food is left.
+ * no car is free while food is left, and the commodities carried from `base` come after every car is taken.
  */
 function guardMeal(
   collected: Stock, meal: Stock, rawWants: readonly (readonly [string, number])[], { plan, shipped }: { plan: Stock; shipped: Stock },
-  unfed: Stock, short: number, starving: boolean,
+  base: Stock, unfed: Stock, short: number, starving: boolean,
 ): FreightPlan {
   const sent = (res: string) => shipped[res] ?? 0;
   const want = (res: string) => Math.floor(rawWants.find(([w]) => w === res)?.[1] ?? 0) || 0;
@@ -329,6 +334,7 @@ function guardMeal(
   const reserved = Object.keys(meal);
   const order = [...reserved.filter(res => !open(res)), ...reserved.filter(open), ...Object.keys(plan).filter(res => !Object.hasOwn(meal, res))];
   const allocations: Stock = Object.fromEntries(order.map(res => [res, open(res) ? Math.max(plan[res], more(res)) : plan[res]]));
+  for (const [res, limit] of Object.entries(base)) if (!Object.hasOwn(allocations, res)) allocations[res] = limit;
   return { allocations, mealFloor: order.filter(isRawFood).reduce((sum, res) => sum + sent(res), 0) };
 }
 
