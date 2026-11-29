@@ -142,3 +142,66 @@ reserving, 9,320 changed supplies.
 
 Logs: `.gate/m18m-verify/` (untracked): `red-on-bcfe299.log`, `green-affected.log`, `npm-test-1.log`,
 `continentScore.log`, `m14-verbose.log`, `npm-test-2.log`, `tsc.log`, `lint.log`, `build.log`, `e2e.log`, `perf.log`.
+
+## Codex task 70 (re-check of `26e91ea` after the main merge: one blocker)
+
+Report: `.gate/codex/70/report.md`. Tests `e38f3e2` (Sonnet 5.5) and `15a28ba`, fix `0effdd8`, re-record `22c5177`,
+Opus 5.5 xhigh, alone (no subagent, no advisor). The full design and the measured rates are in FR-652.
+
+| Finding | Outcome |
+|---|---|
+| Blocker: two towns' Lumber takes the cars a lost Timber frees, and a worker starves whom the base fed (continent seed 1, a rival's Frigate closing the port: 3 fed, 1 starved; base 3 fed, 1 sick) | Confirmed: the reserving Order dropped `priorityPlan`'s `lumber: 1` (its last forecast car went to the reserved Fish), so the Lumber turned automatic and loaded before the end fill of food while the floor of 1 was met. Fixed in `0effdd8`, plan only: the reserving Order also sets every commodity `priorityPlan`'s Order sets, at its amount, after its own entries. Now 0 starved in both cases |
+| Comparison left the towns' offers out | Fixed by the test author in `e38f3e2` (`tests/engine/mealSettle.ts` passes the offers in province order) |
+
+Plan-lite. The change: `guardMeal` appends `priorityPlan`'s limits that the reserving Order lacks. Consumer: the
+computer's two freight Orders (`planTransport`, `planFinalTransport`). Tests: FR-652 → the smallest case's Order keeps
+Lumber 1 and ships one Fish and two Timber on the forecast; FR-652 → in all 800 grid seeds the computer's Order sets
+every commodity `priorityPlan`'s Order sets and none but raw food higher; FR-652 → the floor, unmet, comes before each
+kind of non-food car (4 cases). Verify: the commands below. Objection: the base's limit for a good the reserving
+schedule no longer ships is a number the forecast never uses; if a later change lets the forecast reach those entries
+with a car free, the forecast shipment would change. The differential shows 0 such cases, and the FR-260 digests would
+show one.
+
+Design. Logistics is unchanged: while unmet, the floor already came first against every non-food use of a car (a
+mill's set amount, an automatic raw commodity, a town good set or automatic); `mealFloor.test.ts` now pins all four.
+The gap was that the floor was met while the base would have sent more food: a car freed by a missing mill input went,
+in the base, to the set Lumber 1 and then to automatic Fish, and in the reserving Order to an unlimited automatic
+Lumber first. With every base limit kept, the reserving Order's non-food entries are each at most the base's, and its
+automatic goods are the base's, in the same order.
+
+Rejected, measured on the scratch differential (8,000 random two-town scenarios, 1,687 reserving):
+
+| Alternative | Why not |
+|---|---|
+| Ship raw food left before every automatic when an Order has a floor | changes the forecast shipment in 49 of 1,687 reserving Orders (seed 52: a second Fish beyond the meal slots in place of Wool) |
+| Load automatic town goods after the end fill of food | forecast unchanged in 1,687 of 1,687, but at the settlement it puts the towns behind automatic tile freight, against FR-628; not needed once the limit stays |
+| A limit of 0 for the displaced good | no car for it even when cars stay free after the food, where the base ships it |
+| Carry only the town goods displaced entirely (Codex's wording) | the same Orders today: every want stays in the reserving Order, so only a town good that the reserving schedule ships none of can be missing (measured: only Fabric, Lumber and Furniture were added). The general rule is shorter and also covers a future base entry |
+
+Scratch differential (not committed; `zzDiffShared.ts`, `zzDiffHead*.test.ts` with `vi.mock` of the planner to a copy
+of `e38f3e2`'s, `zzDiffFix*.test.ts`, `compare.cjs`, `variants.cjs`, kept in the session scratchpad `m18m-t70/`):
+
+| Measure (8,000 scenarios) | fix `0effdd8` | `e38f3e2` |
+|---|---|---|
+| Reserving Orders | 1,687 | 1,687 |
+| Scenarios whose Orders change against `e38f3e2` | 736, each only by town limits added at the end (Fabric, Lumber, Furniture) | – |
+| Forecast shipment differs from `e38f3e2`'s | 0 | – |
+| Orders without a floor equal to `priorityPlan`'s | 6,313 of 6,313 | 6,313 of 6,313 |
+| Starves more workers than the base `priorityPlan` | 0 | 14 |
+| Starves more / fewer than `e38f3e2` | 0 / 17 | – |
+| Feeds fewer their preferred food than the base | 2 (sick, none starves) | 2 |
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| New tests red on the planner of `e38f3e2` | `npx vitest run tests/engine/mealReservationTowns.test.ts tests/engine/mealFloor.test.ts` with `e38f3e2`'s `economy.ts` | `Tests 17 failed \| 810 passed (827)`; the grid check `expected [ …(247) ] to deeply equal []`; the four floor cases pass (the floor already won) |
+| Freight tests green | `npx vitest run` on `mealReservationTowns`, `mealFloor`, `townFreight`, `mealReservationBlockade`, `freightForecast`, `townFreightPlanning` | before the re-record `Tests 1 failed \| 892 passed (893)` (the pin below); after it `townFreight.test.ts` `Tests 20 passed (20)` |
+| Pin moved | `npx vitest run tests/engine/townFreight.test.ts` before `22c5177` | `expected { grain: 1, fish: 1, fruit: 2, …(2) } to not have property "fabric"`; re-recorded to `fabric: 1` as the last entry, no Fabric shipped |
+| FR-545 | `npx vitest run tests/engine/sim/m14Acceptance.test.ts --reporter=verbose` | `Tests 6 passed (6)`; `Testland wins by Council by turn 40 in 14/24 games`, 12 with a paid grant, 0 before the last meeting |
+| Functional suite | `npm test` | `Test Files 206 passed (206)`, `Tests 4719 passed (4719)`, exit 0 |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | exit 0, `1 problem (0 errors, 1 warning)` (the existing one) |
+| Build | `NEXT_DIST_DIR=.next-gate npm run build` (its `tsconfig.json` edit reverted, folder removed) | `✓ Compiled successfully`, `✓ Generating static pages (5/5)`, exit 0 |
+| Browser suite | `PORT=3123 npx playwright test --workers=1 --reporter=line` | `199 passed (19.4m)`, exit 0 |
+| Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 13.5 ms and max 48.3 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 22.1 ms. A first run straight after the browser suite also passed, slower on a busy machine (FR-497 p95 43.6 ms, FR-481 p95 138.6 ms; FR-481 has no p95 limit, only 15 s per game and 5 s per turn) |
+
+Logs: `.gate/m18m-t70/` (untracked).

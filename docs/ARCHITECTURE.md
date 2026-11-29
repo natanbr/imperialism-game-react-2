@@ -548,7 +548,10 @@ left. The floor is what the plan's food ships on the forecast, so there it ships
 Orders carry no floor and ship as FR-389 says; the forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply the
 floor only to the plan in force (`mealFloorOf`). In the plan, the reserved foods with collection left come first at
 their shipment, then the ones the forecast ships whole, each allowed one more unit per meal slot of its own left unfed
-(or up to its want when the forecast already leaves a worker starving). It plans
+(or up to its want when the forecast already leaves a worker starving). Last come the limits of every commodity that
+`priorityPlan`'s Order sets and the reserving one would not (Codex task 70: a town good whose last car the reserved food
+took would otherwise turn automatic and load before the end fill of food); every car is taken before them on the
+forecast, so they ship nothing there, and no use of a car other than raw food is looser than in the base. It plans
 twice: `planEconomy` on the state as it is, and `planFinalTransport` after its civilians' orders, because a
 rail ordered that turn finishes in the development phase and joins a hub before logistics, and the plan must see
 that collection (`collectedAtLogistics` runs the development and connectivity phases on the planned state, with only
