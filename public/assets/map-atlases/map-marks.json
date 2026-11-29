@@ -1,0 +1,19 @@
+{
+  "frame": 48,
+  "frames": [
+    "workers/group.png",
+    "map-ui/job-prospect.png",
+    "map-ui/job-develop.png",
+    "map-ui/job-construct.png",
+    "map-ui/survey-empty.png",
+    "army/camp-1.png",
+    "map-ui/town-idle.png",
+    "map-ui/town-developing.png",
+    "map-ui/town-producing.png",
+    "map-ui/town-disconnected.png",
+    "map-ui/town-seat.png",
+    "status/worker-available.png",
+    "status/worker-moved.png",
+    "status/worker-working.png"
+  ]
+}

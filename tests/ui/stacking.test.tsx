@@ -13,7 +13,6 @@ import { newGame, type Order } from '@/engine';
 import { findWorker } from '@/engine/orders/queries';
 import type { GameState } from '@/types/GameState';
 import { WorkerType } from '@/types/Workers';
-import { UI_ICONS } from '@/components/icons';
 import { artFileOf, civilianArt } from '@/components/art/inkArt';
 import { failOnActWarnings } from './actWarnings';
 
@@ -104,10 +103,8 @@ describe('FR-115 stacks on any tile', () => {
     const stack = () => within(tileEl(container, FARM)).getByTestId('worker-stack');
     expect(stack().getAttribute('aria-label')).toBe('2 civilians: choose one');
     expect(stack().getAttribute('title')).toBe('2 civilians: choose one');
-    // FR-325: no civilian of this tile is selected, so the stack keeps the Game Icon GiMeepleGroup (the pack has no group picture)
-    expect(stack().querySelector('[data-icon]')?.getAttribute('data-icon')).toBe(UI_ICONS.civilians);
-    expect(UI_ICONS.civilians).toBe('GiMeepleGroup');
-    expect(stack().querySelector('img')).toBeNull();
+    // FR-325, FR-665: no civilian of this tile is selected, so the stack shows the pack's group of three
+    expect(stack().querySelector('img')?.getAttribute('data-art')).toBe('workers/group.png');
     fireEvent.click(stack());
     expect(tileOf(FARMER)).toBe('2-9');
     const tray = within(tileEl(container, FARM)).getByRole('group', { name: 'Civilians on this tile' });

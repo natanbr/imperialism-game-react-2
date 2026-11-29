@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **M18r merchants intercepted at sea** on `claude/project-thread-fwyfmt` (2026-11-29): FR-667 to FR-671 (FR-663 to FR-666 are the art batch). Odds inferred (1/2, escorted 1/4); the computer does not blockade yet. M18p, M18q and FR-365 merged in pull requests 67 to 69.
 - **M18o Imperial Times** on `claude/project-thread-fwyfmt` (2026-11-29): FR-656, FR-657, NR-042, the newspaper of world headlines opened from the News. Opens from the News, not by itself: owner may ask for the automatic paper. M18n merged in pull request 65, the roadmap tabs in 63.
 - **M18n play-test fixes** on `claude/project-thread-fwyfmt` (2026-11-28, owner chose "Play-test and fix"): a fresh 12-turn play-test found three issues, fixed as FR-653 (civilians' tray inside the map), FR-654 ("cannot work the capital") and FR-655 (rival news in the third person). [Entry below](#2026-11-28-task-73--m18n-play-test-fixes)
 - **M18m** on `claude/m18m-protein` (pull request 62): the computer reserves freight cars for a worker meal its normal shipment leaves unfed (FR-652, the FR-628 follow-up). Owner 2026-11-27 "Yes, lower to 14", started on "Yes, start it" (2026-11-28): FR-545 floor 15 -> 14 of 24, measured 14 (seed 24 lost), so **no margin**. Spec and adversarial reviews found no blocker. Codex task 69 found one (a rival’s blockade lifting or arriving could let the mill take a starving worker’s car) and two should-fix; fixed in `4ae6e6a` (plan only, `guardMeal`, `ownWork`). Its adversarial verify found one more blocker (a food that does not arrive gave its car to a mill, and no plan alone can prevent that) and three should-fix: fixed in `8f84ba9` with a meal floor on the computer's freight Order (an FR-389 exception only for Orders that carry one; human and recorded Orders ship as before), tests `bcfe299` and `a9e4499`; only the FR-260 Order digests of seeds 2 and 4 moved (the new field), FR-545 still 14/24. Objection recorded: an Order field chosen without the owner. Codex task 70 (re-check after the main merge) found one more blocker: the reserving Order dropped a town's Lumber limit, so both towns' Lumber took the cars a lost Timber freed and a worker starved; fixed in `0effdd8` (plan only: the Order keeps every limit `priorityPlan` sets), tests `e38f3e2` and `15a28ba`, one FR-652 test re-recorded in `22c5177`, no protected result moved, FR-545 14/24. Codex task 71 (owner 2026-11-29 "Fix migrant, accept rest"): a migrant spent the can a worker needed, fixed in `7dcde58` (a migrant only when the can is spare under `priorityPlan`'s freight too), tests `94e8db0`; the Frigate food-mix death (1 starved, base 0; 0 in 86,088 random End Turns, found only by construction) is an accepted known cost, pinned; FR-652's bar is now "far fewer deaths overall; rare constructed cases recorded"; no pin moved, FR-545 14/24. Fixes and gates in [M18m](journal/task-m18m.md). The end game (Council votes) stays last. M18i merged: towns-first freight (FR-628, pull request 56) and the Task 60 fixes (pull request 58, `521a7b4`), [Task 60](journal/task-60-m18i.md) · M18h merged in pull request 55, [milestone journal](journal/archive-M18h.md)
@@ -19,6 +20,55 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-11-29 Task 78 — M18r merchants intercepted at sea
+
+Size L (owner's pick, card "Pick the next build"). Plan-lite: rules 06, 08 and 11 say an enemy blockade intercepts merchant deals, home-port warships escort, and the screen "Enemy Merchants Intercepted!" names commodity, quantity and partner. The odds are not documented, so FR-668's 1/2 and 1/4 with an escort are **inferred** for the owner. Build: `engine/navy/interception.ts` (exposure when an enemy squadron closes the home approach), an `Interceptor` hook in `settlePartnerTrade` checked before each deal of the three steps (the units pass on as for a barred trade), the "interception" RNG stream, the `merchants-intercepted` event with cause "intercepted" on unfilled bids and unsold offers, News lines for carrier, blockader and onlookers, and `InterceptionsModal`. Marker `m18r` (FR-671); replays under `m18q` intercept nothing. Objection: the computer never blockades (navalDefence only defends), so in play only the human's squadron intercepts; the AI side is future work.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/engine/merchantInterception.test.ts` | red before the engine existed: no `merchants-intercepted` event, marker still 'm18q' (run before the build; not re-quoted here) |
+| Engine and screen | the same, with `tests/ui/merchantsIntercepted.test.tsx` | `6 passed`, `3 passed` |
+| Old saves | `tests/store/*` | marker 'm18q' -> 'm18r'; seed-7 digests with 'm18q' substituted equal the Task 76 ones |
+| Browser | `npx playwright test e2e/m18r-interception.spec.ts` | `1 passed (19.5s)`: on seed 1 the squadron catches Valdoria's merchants on turn 2; the News line opens the report |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  205 passed (205)`, `Tests  3861 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `200 passed (7.5m)`; perf `3 passed`, FR-497 p95 15.8 ms |
+| Review | one reviewer pass (L) | no blockers; fixed: an interception now counts only the units the buyer's holds and money could carry (a buyer with no cash keeps its `no-cash` miss). Left: the Deal Book names "intercepted" for all of a commodity's unfilled units even when some went unfilled for another reason (cosmetic) |
+
+## 2026-11-29 FR-666 — the screens' pictures from the pack
+
+Size M. Wires 49 of the 2026-11-28 pictures and the first pack's five buildable ships into the screens: Diplomacy's order buttons and Boycott, the Board of Trade's Buy and Sell, the toasts and the two HUD warnings, the Council's three lines, one picture per invention in Technology, the Shipyard's ships and the Fleet's marks. Screen pictures load with their dialog, so first paint is unchanged. 17 batch-2 files stay unused, each for a missing feature (rivers, town sizes, chip-size camps, price changes, warning and success tones, sea-battle marks); `docs/art/missing-art.md` now has the status table.
+Plan-lite: change `inkArt.ts` (DIPLOMACY_ART, MARKET_ART, NOTICE_ART, COUNCIL_ART, technologyArt, SHIP_ART, NAVAL_MARK_ART; INK_ART_UNUSED reasons), CountryDetails, BoardOfTrade, Toasts, FoodWarning, UpkeepWarning, CouncilModal, TechnologyModal, ShipyardPanel, FleetPanel; tests FR-666 → `tests/ui/screenArt.test.tsx`, `inkArt` (the 17 still unused), `councilDialog` (inline pictures). Objection: none; all pictures are decorative, names unchanged.
+
+| Claim | Command | Result |
+|---|---|---|
+| Old expectations red | `npm test` | `3 failed \| 3856 passed` (inkArt guards, council inline pictures) |
+| FR-666 tests and re-targeted suites | `npx vitest run tests/ui/screenArt.test.tsx tests/ui/inkArt.test.ts tests/ui/councilDialog.test.tsx` | `Tests  82 passed (82)` |
+| Full gate | `npm test`; `npx playwright test`; `npm run build`; `npm run test:perf` | `3865 passed \| 2 skipped`; `199 passed (7.3m)` with first paint `19 pack files, 1802579 bytes` (unchanged); build exit 0; perf `3 passed` |
+
+## 2026-11-29 FR-665 — the map's small marks from the pack
+
+Size M. A second 48 px sheet (map-marks, 36,302 bytes) carries the civilians' group, the job marks, the empty survey, the camp, the town states and the civilian states. Previewed at their map sizes first: the group (20 px), the job marks (12 px) and the survey mark (16 px) read; the camp and militia at 8 to 10 px and the town pictures at 14 px do not, so the army chip and the town gable keep their Game Icons and glyphs, and the town pictures go to Tile Info at text size.
+Plan-lite: change `inkArt.ts` (MARK_ART, TOWN_STATUS_ART, WORKER_STATUS_ART, SHEETS, surveyMarkArt), `UiIcon` over any sheet, TileJobs, TileWorkers, Tile, TileInfoPanel, TownInspection, ArmyModal; tests FR-665 → `uiAtlas.test.tsx` (sheet order, size, survey rule, job marks), `townInspection` (state picture); verify unit + e2e m11-map, m15. Objection: the empty-survey mark tells every viewer a site was searched; Tile Info already said so in words to every viewer, so no new information leaks.
+
+| Claim | Command | Result |
+|---|---|---|
+| Old expectations red | `npx vitest run tests/ui` | `6 failed \| 1438 passed (1444)` (GiMeepleGroup, the coloured dot, the guards) |
+| FR-665 tests and re-targeted suites | same | `Tests  1444 passed (1444)`; `tests/ui/uiAtlas.test.tsx` `7 passed` |
+| FR-339 budget | `npx playwright test e2e/m11-map.spec.ts e2e/m15-people-ships.spec.ts` | `19 pack files, 1802579 bytes`, `8 passed` |
+| Full gate | `npm test`; `npx playwright test`; `npm run build`; `npm run test:perf` | `3859 passed \| 2 skipped`; `199 passed (7.7m)`; build exit 0; perf `3 passed` |
+
+## 2026-11-29 FR-664 — the interface icons from the pack
+
+Size M. The 13 `ui/` pictures replace the top bar's and the dialogs' Game Icons, and with the HUD's three buildings they are 48 px frames of one lossless WebP sheet (45,302 bytes), drawn by `UiIcon` (object-position on the strip). Stats gets its own icon instead of the Council's. The map's Game Icons wait for the map-marks task.
+Plan-lite: change `inkArt.ts` (UI_ART, UI_ATLAS_FRAMES), `ArtPicture.tsx` (frame, UiIcon), 12 components; consumers the HUD and dialog titles; tests FR-664 → `uiAtlas.test.tsx` (frames equal the sidecar, sizes, art per frame, the img's frame); verify unit + `e2e/m11-map.spec.ts`. Objection: a 48 px frame is soft on a 3x screen at 24 px; 72 px frames would cost about 2x bytes, and the budget now has room for that if it shows.
+
+| Claim | Command | Result |
+|---|---|---|
+| Old guards red after the swap | `npx vitest run tests/ui` | `10 failed \| 1431 passed (1441)` (FR-334, FR-335, FR-298, FR-468, FR-354 expectations) |
+| FR-664 and re-targeted suites | `npx vitest run tests/ui/uiAtlas.test.tsx tests/ui/listArt.test.tsx tests/ui/topBar.test.tsx tests/ui/inkArt.test.ts tests/ui/icons.test.tsx tests/ui/councilDialog.test.tsx` | `Tests  128 passed (128)` |
+| FR-339 budget | `npx playwright test e2e/m11-map.spec.ts` | `18 pack files, 1766277 bytes` (was 20, 1990043) |
+| Bar width after the swap | `npx playwright test e2e/m13-hud.spec.ts` | red first: `the score block ends at 361.09375, past the buttons' start at 358.765625` (game over, 1800x1000: Advance Turn's picture took 1.25em + margin); `28 passed` with m11-lists after the 1em rule |
+| Full gate | `npm test`; `npx playwright test`; `npm run test:perf` | `3855 passed \| 2 skipped`; 199 browser tests passed (179 in the full run, the 18 that need the hidden-scrollbar launch and the 2 fixed specs re-run); perf `3 passed` |
 
 ## 2026-11-29 FR-663 — art batch 2 joins the pack
 

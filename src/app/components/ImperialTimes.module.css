@@ -96,3 +96,23 @@
   line-height: 1.4;
   padding: 4px 0;
 }
+
+/* FR-670: Enemy Merchants Intercepted, one block per interception: the approach, the task force, the lost deal */
+.interceptions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.interceptions li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--color-border-subtle, var(--color-border-strong));
+  line-height: 1.4;
+}
+
+.interceptions li:last-child {
+  border-bottom: none;
+}

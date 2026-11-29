@@ -97,7 +97,7 @@ it('FR-623 FR-624 shows the growth counter in both views when timber and capacit
   }
 });
 
-it('FR-623 distinguishes an idle seat awaiting its first connection from a town whose connection was lost', () => {
+it('FR-623 FR-665 distinguishes an idle seat awaiting its first connection from a town whose connection was lost', () => {
   const { game, province, seat } = coastalFreightTown();
   game.transportNetwork.railroadNetworks![N1] = { graph: {}, ports: [], depots: [] };
   const neverServed = { ...game, townProgress: undefined };
@@ -108,6 +108,8 @@ it('FR-623 distinguishes an idle seat awaiting its first connection from a town 
     expect(marker.title).toBe(`${province.name} town, ${status}`);
     const info = screen.getByRole('region', { name: 'Town development' });
     expect(info.textContent).toContain(status);
+    // FR-665: the state's picture before it, the pack's shutter or broken rail
+    expect(within(info).getByTestId('town-status-mark').getAttribute('data-art')).toBe(status === 'Idle' ? 'map-ui/town-idle.png' : 'map-ui/town-disconnected.png');
     expect(info.textContent).toMatch(/connect a depot or open port/i);
     unmount();
   }

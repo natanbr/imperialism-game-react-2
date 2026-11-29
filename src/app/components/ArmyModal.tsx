@@ -12,11 +12,10 @@ import {
   type AttackCancelView,
   type RegimentRowView,
 } from "./army/armyView";
-import { RegimentPicture } from "./art/ArtPicture";
+import { RegimentPicture, UiIcon } from "./art/ArtPicture";
+import { MARK_ART } from "./art/inkArt";
 import { DeploymentControls } from "./army/DeploymentControls";
 import styles from "./army/Army.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { Modal, useEscapeFirst } from "./Modal";
 
 interface ConfirmDisbandProps {
@@ -202,7 +201,7 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
     <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dialog}>
       <header className={styles.header}>
         <h2 id={titleId}>
-          <GameIcon name={UI_ICONS.army} />{view.title}
+          <UiIcon src={MARK_ART.army} />{view.title}
         </h2>
         <span className={styles.summary} data-testid="force-size">
           Force Size: <strong>{view.forceSize}</strong>

@@ -2,6 +2,8 @@ import { TOWN_CAPACITY_PER_TIER, TOWN_MAX_TIER, TOWN_TILES_PER_TIER } from "@/en
 import { useGameStore } from "@/store/rootStore";
 import type { Province } from "@/types/Province";
 import { commodityName } from "../gameText";
+import { UiIcon } from "../art/ArtPicture";
+import { TOWN_STATUS_ART } from "../art/inkArt";
 import { selectOwnTownViews, type OwnTownView } from "./townView";
 import styles from "./TownInspection.module.css";
 
@@ -43,7 +45,7 @@ export function TownInspection({ province }: { province: Province }) {
   return (
     <section className={styles.inspection} aria-label="Town development">
       <h4>{province.name} town</h4>
-      <p><strong>{town.status}</strong> · Seat {province.seatTileId}</p>
+      <p><UiIcon src={TOWN_STATUS_ART[town.status]} testId="town-status-mark" /><strong>{town.status}</strong> · Seat {province.seatTileId}</p>
       <p>{town.route}</p>
       {town.connected && town.status === "Idle" && <>
         <p><strong>Still needed for first output</strong></p>

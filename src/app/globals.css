@@ -1143,6 +1143,14 @@ img[data-art-anchor="bottom-center"] {
   white-space: nowrap;
 }
 
+/* Advance Turn's icon after its label (FR-664): the 1em box the Game Icon had, so the bar's widest states still fit
+   (FR-467); the gap is the button's */
+.btn.topbar-advance > img[data-art-inline] {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+}
+
 /* Viewport positioning keeps the score parts clear of the Stats tab panel's scrolling clip (FR-404). */
 .topbar-popover {
   position: fixed;
@@ -1374,4 +1382,11 @@ img[data-art-anchor="bottom-center"] {
 .stats-panel .next-council {
   max-width: none;
   margin-top: 8px;
+}
+
+/* A civilian's state before its Tile Info line (FR-665): the pack's 14 px mark where the coloured dot was */
+.worker-status-mark {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: -2px;
 }

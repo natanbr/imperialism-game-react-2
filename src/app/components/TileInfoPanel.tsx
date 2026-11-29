@@ -7,8 +7,8 @@ import { collectingFishHub } from "@/engine/systems/logisticsSystem";
 import { PROSPECTABLE_TERRAIN_TYPES } from "@/definisions/terrainDefinitions";
 import { countryName, countryOfTile, isMinorNation, provinceOf, validateOrder } from "@/engine";
 import { commodityName, TERRAIN_TEXT, workerJobLabel } from "./gameText";
-import { InkPicture } from "./art/ArtPicture";
-import { civilianArt, goodsArt } from "./art/inkArt";
+import { InkPicture, UiIcon } from "./art/ArtPicture";
+import { WORKER_STATUS_ART, civilianArt, goodsArt } from "./art/inkArt";
 import { THEME } from "@/styles/theme";
 import { submitAndSay, submitOrAsk } from "@/hooks/tileClickOrders";
 import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, holdingView, jobNote, jobOffers, landForSale, stationText, type JobOffer } from "./tileSiteText";
@@ -25,15 +25,10 @@ interface TileInfoPanelProps {
   selectedTile: Tile | undefined;
 }
 
-const WorkerStatusIndicator: React.FC<{ status: WorkerStatus }> = ({ status }) => {
-  const color = {
-    [WorkerStatus.Available]: THEME.good,
-    [WorkerStatus.Moved]: THEME.warn,
-    [WorkerStatus.Working]: THEME.bad,
-  }[status];
-
-  return <span style={{ marginRight: 8, color }}>●</span>;
-};
+/** A civilian's state before its line (FR-665): the pack's pennant, boots or pick and shovel; the line's text names it. */
+const WorkerStatusIndicator: React.FC<{ status: WorkerStatus }> = ({ status }) => (
+  <UiIcon src={WORKER_STATUS_ART[status]} size={14} className="worker-status-mark" testId={`worker-status-${status}`} />
+);
 
 /**
  * One job the selected civilian is offered (FR-381): its button, named as before and enabled only where the engine would

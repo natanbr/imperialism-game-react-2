@@ -2,11 +2,10 @@
 import React, { useId, useMemo } from "react";
 import type { CouncilMetEvent } from "@/engine";
 import { useGameStore } from "../store/rootStore";
-import { CapitolPicture } from "./art/ArtPicture";
+import { CapitolPicture, InkPicture, UiIcon } from "./art/ArtPicture";
+import { COUNCIL_ART } from "./art/inkArt";
 import { COUNCIL_ROW_TEXT, COUNCIL_TABLE_ROWS, councilView, type CouncilColumnView, type CouncilTableRow } from "./council/councilView";
 import styles from "./council/Council.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { Modal } from "./Modal";
 import { NationFlag } from "./NationFlag";
 
@@ -64,7 +63,7 @@ const CouncilReport: React.FC<{ event: CouncilMetEvent }> = ({ event }) => {
         <CapitolPicture size={96} className={styles.picture} />
         <div className={styles.titles}>
           <h2 id={titleId}>
-            <GameIcon name={UI_ICONS.council} />Council of Governors
+            <UiIcon name="council" />Council of Governors
           </h2>
           <span className={styles.date} data-testid="council-date">
             {view.date}
@@ -116,10 +115,12 @@ const CouncilReport: React.FC<{ event: CouncilMetEvent }> = ({ event }) => {
 
         {/* FR-413: the columns follow the standing, so the screen says how the nominees are chosen */}
         <p className={styles.rule} data-testid="council-nominated">
+          <InkPicture src={COUNCIL_ART.ballot} alt="" inline />
           {view.nominated}
         </p>
         {/* FR-311: who abstained and why, then how a minor votes */}
         <p className={styles.note} id={abstainedId} data-testid="council-abstained">
+          <InkPicture src={COUNCIL_ART.abstain} alt="" inline />
           {view.abstained}
         </p>
         {view.abstentions.length > 0 && (
@@ -140,10 +141,12 @@ const CouncilReport: React.FC<{ event: CouncilMetEvent }> = ({ event }) => {
         {won ? (
           // FR-415: another nation's win reads as our loss, in the theme's bad colour
           <h3 className={view.lost ? styles.lost : styles.winner} data-testid="council-result">
+            <InkPicture src={COUNCIL_ART.voteFor} alt="" inline />
             {view.result}
           </h3>
         ) : (
           <p className={styles.result} data-testid="council-result">
+            <InkPicture src={COUNCIL_ART.voteFor} alt="" inline />
             {view.result}
           </p>
         )}

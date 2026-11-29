@@ -9,10 +9,8 @@ import { marketView, type MarketRowView } from "./market/marketView";
 import { BoardOfTrade } from "./market/BoardOfTrade";
 import { Stepper } from "./market/Stepper";
 import styles from "./market/Market.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { Modal } from "./Modal";
-import { InkPicture } from "./art/ArtPicture";
+import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { goodsArt } from "./art/inkArt";
 import { NationFlag } from "./NationFlag";
 
@@ -39,7 +37,7 @@ const WorldMarket: React.FC = () => {
     <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dialog}>
         <header className={styles.header}>
           <h2 id={titleId}>
-            <GameIcon name={UI_ICONS.market} />World market — {nation && <NationFlag nationId={nation.id} />}
+            <UiIcon name="market" />World market — {nation && <NationFlag nationId={nation.id} />}
             {nation?.name ?? "Unknown"}
           </h2>
           <button onClick={close} className={styles.closeButton} aria-label="Close market">

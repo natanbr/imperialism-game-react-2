@@ -7,7 +7,8 @@ import { TransportNetwork } from '@/types/Transport';
 import { useTileActions } from '@/hooks/useTileActions';
 import { useTileVisuals } from '@/hooks/useTileVisuals';
 import { useTileClickHandler } from '@/hooks/useTileClickHandler';
-import { civilianArt, resourceMarkArt, tileArt } from './art/inkArt';
+import { civilianArt, resourceMarkArt, surveyMarkArt, tileArt } from './art/inkArt';
+import { UiIcon } from './art/ArtPicture';
 import { prefetchPictures } from './art/prefetch';
 import { tileLabel } from './gameText';
 import { NationFlag } from './NationFlag';
@@ -164,7 +165,7 @@ const TileComponentInner: React.FC<TileProps> = ({
       fishing={fishing}
       terrain={tile.terrain}
       hasRiver={tile.hasRiver ?? false}
-      besideResourceMark={resourceMarkArt(tile) !== undefined}
+      besideResourceMark={resourceMarkArt(tile) !== undefined || surveyMarkArt(tile) !== undefined}
       border={tileVisuals.border}
       isSelected={isSelected}
       cursor={tileVisuals.cursor}
@@ -179,6 +180,8 @@ const TileComponentInner: React.FC<TileProps> = ({
       {minorCapital && <TileName minorId={minorCapital.id} name={minorCapital.name} />}
 
       {tile.resource && <TileResource resource={tile.resource} low={marksLow} />}
+      {/* FR-665: searched, nothing found; where a known mineral's mark would stand */}
+      {surveyMarkArt(tile) && <UiIcon src={surveyMarkArt(tile)!} size={16} className={styles.resourceMark} testId="survey-empty-mark" title="Surveyed: nothing found" />}
 
       <TileInfrastructure
         depot={tile.depot ?? false}

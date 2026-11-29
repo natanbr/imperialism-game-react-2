@@ -66,7 +66,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
   expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18j' } })).toBe('8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348');
   // FR-662: T10 M18j -> M18q, only the rules revision changed (no refinery runs in this campaign):
   // 8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348 -> 57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c.
-  expect(digest(original)).toBe('57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c');
+  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18q' } })).toBe('57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c');
+  // FR-671: T10 M18q -> M18r, only the rules revision changed (no blockade in this campaign):
+  // 57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c -> 6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e.
+  expect(digest(original)).toBe('6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e');
   const slot = read(original);
   if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
   const restored = createGameStore({ seed: 1 });
@@ -89,7 +92,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
   expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18j' } })).toBe('779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce');
   // FR-662, seed 7 turn 11: T11 M18j -> M18q, only the rules revision changed again:
   // 779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce -> d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72.
-  expect(digest(after)).toBe('d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72');
+  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18q' } })).toBe('d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72');
+  // FR-671, seed 7 turn 11: T11 M18q -> M18r, only the rules revision changed again:
+  // d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72 -> 4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed.
+  expect(digest(after)).toBe('4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed');
 });
 
 it('FR-587 FR-616 loads the v1 save written by main, ships its first Fish, saves and replays the continued game', () => {

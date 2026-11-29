@@ -90,7 +90,7 @@ describe('FR-333 the capital\'s buildings', () => {
     expect(allDecorative(screen.getByTestId('labour-panel'))).toBe(true);
   });
 
-  it("FR-333 the Capital dialog's title shows the capitol; Warehouse, Armoury and Technology their buildings; Trade and Diplomacy keep their Game Icons", () => {
+  it("FR-333 the Capital dialog's title shows the capitol; Warehouse, Armoury and Technology their buildings; Trade and Diplomacy their interface icons (FR-664)", () => {
     show(continent(), { isCapitalOpen: true });
     render(<CapitalModal />);
     const dialog = screen.getByRole('dialog', { name: 'Capital — Testland' });
@@ -105,8 +105,9 @@ describe('FR-333 the capital\'s buildings', () => {
     expect([art(button('Technology')), icons(button('Technology'))]).toEqual([['buildings/university.png'], []]);
     expect((button('Technology') as HTMLButtonElement).disabled).toBe(false);
     expect(button('Technology').getAttribute('aria-haspopup')).toBe('dialog');
-    expect([art(button('Trade')), icons(button('Trade'))]).toEqual([[], ['GiScales']]);
-    expect([art(button('Diplomacy')), icons(button('Diplomacy'))]).toEqual([[], ['GiScrollUnfurled']]);
+    // FR-664 (was FR-335's Game Icons GiScales and GiScrollUnfurled)
+    expect([art(button('Trade')), icons(button('Trade'))]).toEqual([['ui/market.png'], []]);
+    expect([art(button('Diplomacy')), icons(button('Diplomacy'))]).toEqual([['ui/diplomacy.png'], []]);
     expect(allDecorative(dialog)).toBe(true);
   });
 });
@@ -114,19 +115,23 @@ describe('FR-333 the capital\'s buildings', () => {
 // M12b T2 (FR-466, FR-468; docs/specs/hud.md section 5): the HUD's buttons moved to the top bar, so these render <TopBar />
 // (was <HUD />); every assertion is unchanged, the names now come from the buttons' .topbar-label spans.
 describe('FR-334 HUD and dialog titles', () => {
-  it('FR-334 the HUD\'s Capital, Warehouse and Transport buttons show their buildings; every other glyph stays; the names are exactly as before', () => {
+  it('FR-334 FR-664 the HUD\'s Capital, Warehouse and Transport buttons show their buildings, the others their interface icons; the names are exactly as before', () => {
     show(continent());
     render(<TopBar />);
     const button = (name: string | RegExp) => screen.getByRole('button', { name });
     expect([art(button('Open Warehouse')), icons(button('Open Warehouse'))]).toEqual([['buildings/warehouse.png'], []]);
     expect([art(button('Open Capital')), icons(button('Open Capital'))]).toEqual([['buildings/capitol.png'], []]);
     expect([art(button('Transportation of Commodities')), icons(button('Transportation of Commodities'))]).toEqual([['buildings/railyard.png'], []]);
-    // FR-335: no pack picture for these, so they keep their Game Icons
-    expect([art(button('Open Market')), icons(button('Open Market'))]).toEqual([[], ['GiScales']]);
-    expect([art(button('Deal Book')), icons(button('Deal Book'))]).toEqual([[], ['GiOpenBook']]);
-    expect([art(button('Diplomacy')), icons(button('Diplomacy'))]).toEqual([[], ['GiScrollUnfurled']]);
-    expect([art(button('Center')), icons(button('Center'))]).toEqual([[], ['GiCrosshair']]);
-    expect([art(button('Advance Turn')), icons(button('Advance Turn'))]).toEqual([[], ['GiPlayButton']]);
+    // FR-664: the pack's interface icons replace FR-335's Game Icons (GiScales, GiOpenBook, GiScrollUnfurled, GiCrosshair,
+    // GiPlayButton); every top bar picture is a frame of the one interface sheet
+    expect([art(button('Open Market')), icons(button('Open Market'))]).toEqual([['ui/market.png'], []]);
+    expect([art(button('Deal Book')), icons(button('Deal Book'))]).toEqual([['ui/deal-book.png'], []]);
+    expect([art(button('Diplomacy')), icons(button('Diplomacy'))]).toEqual([['ui/diplomacy.png'], []]);
+    expect([art(button('Center')), icons(button('Center'))]).toEqual([['ui/center.png'], []]);
+    expect([art(button('Advance Turn')), icons(button('Advance Turn'))]).toEqual([['ui/advance-turn.png'], []]);
+    for (const img of screen.getAllByRole('button').flatMap((b) => [...b.querySelectorAll('img')])) {
+      expect(img.getAttribute('src'), img.getAttribute('data-art') ?? '').toBe('/assets/map-atlases/ui-icons.webp');
+    }
     // The names of FR-336, exactly
     expect(button(/^About$/)).toBeTruthy();
     expect(button(/Open Capital/)).toBe(button('Open Capital'));
@@ -138,12 +143,12 @@ describe('FR-334 HUD and dialog titles', () => {
     }
   });
 
-  it('FR-334 after the game the Final scores button keeps its Game Icon', () => {
+  it('FR-334 FR-664 after the game the Final scores button shows its interface icon', () => {
     const over = resolveTurn({ ...newGame({ seed: 1 }), turnLimit: 1 }, {}, 1).state;
     show(over);
     render(<TopBar />);
     const scores = screen.getByRole('button', { name: 'Final scores' });
-    expect([art(scores), icons(scores)]).toEqual([[], ['GiCheckeredFlag']]);
+    expect([art(scores), icons(scores)]).toEqual([['ui/final-scores.png'], []]);
   });
 
   it("FR-334 Construction Options: the title shows the engineer, Build Depot the depot and Build Port the port; the names stay", () => {
@@ -181,11 +186,12 @@ describe('FR-331 FR-332 the tile info panel', () => {
     const items = within(screen.getByTestId('tile-info')).getAllByRole('listitem');
     expect(items).toHaveLength(7);
     for (const [i, worker] of tileAt(s, '2-9').workers.entries()) {
-      expect(art(items[i]), worker.type).toEqual([artFileOf(civilianArt(worker.type))]);
+      // FR-665: the state mark (the pack's pennant, boots or pick and shovel) first, then the figure
+      expect(art(items[i]), worker.type).toEqual([`status/worker-${worker.status}.png`, artFileOf(civilianArt(worker.type))]);
       expect(icons(items[i]), worker.type).toEqual([]);
       expect(items[i].textContent, worker.type).toContain(worker.type);
     }
-    expect(art(items[0])).toEqual(['workers/prospector.png']);
+    expect(art(items[0])).toEqual(['status/worker-available.png', 'workers/prospector.png']);
     expect(allDecorative(screen.getByTestId('tile-info'))).toBe(true);
   });
 

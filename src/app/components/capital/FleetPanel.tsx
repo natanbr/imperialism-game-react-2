@@ -5,6 +5,8 @@ import { WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
 import type { Fleet } from "@/types/Navy";
+import { InkPicture } from "../art/ArtPicture";
+import { NAVAL_MARK_ART } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
 import styles from "./Capital.module.css";
 
@@ -60,6 +62,7 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
     const approach = fleet?.approach;
     if (!fleet || !approach) return [];
     return [<li key={fleet.id}>
+      <InkPicture src={NAVAL_MARK_ART.fleet} alt="" inline />
       {rival.name} off {nameOf(approach.provinceId)} · {fleetFirepower(fleet)} firepower
       {fleet.siteSinceTurn !== undefined && " · Landing site"}{fleet.contested && " · Contested"}
     </li>];
@@ -72,10 +75,11 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
       {squadron ? (
         <>
           <p role="status">
+            <InkPicture src={NAVAL_MARK_ART.fleet} alt="" inline />
             {coast ? `Off ${nameOf(coast)}` : `Home berth${homeProvince ? ` in ${homeProvince.name}` : ""}`} · {composition(squadron)} · {fleetArms(squadron)} ARMS · {fleetFirepower(squadron)} firepower
           </p>
           {deployed && home && <p className={styles.note}>At home berth: {composition(home)}. These ships join the squadron when it returns.</p>}
-          {deployed?.siteSinceTurn !== undefined && <p className={styles.note}>Landing site {deployed.contested ? "contested" : `usable from turn ${firstLandingTurn(deployed.siteSinceTurn)} from an open port`}.</p>}
+          {deployed?.siteSinceTurn !== undefined && <p className={styles.note}><InkPicture src={NAVAL_MARK_ART.landing} alt="" inline />Landing site {deployed.contested ? "contested" : `usable from turn ${firstLandingTurn(deployed.siteSinceTurn)} from an open port`}.</p>}
           {pending && <p role="status" className={styles.note}>
             {pending.mission === "return" ? "Return to berth at End Turn." : pending.mission === "sail"
               ? `Sail to ${nameOf(pending.provinceId ?? "")} at End Turn.`
@@ -96,6 +100,7 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
         </>
       ) : <p className={styles.note}>Commission a warship to sail.</p>}
       {closed.length > 0 && <p role="status" className={styles.note}>
+        <InkPicture src={NAVAL_MARK_ART.blockade} alt="" inline />
         {closed.map(port => nameOf(port.provinceId)).join(", ")} · Ports closed to embarkation and sea freight.
       </p>}
       {observers.length > 0 && <ul className={styles.fleetSightings} aria-label="Sighted squadrons">{observers}</ul>}

@@ -1013,7 +1013,7 @@ never imports `src/app/testing` (ESLint rule, FR-043, now FR-080).
 
 ## Not on the engine yet
 
-- Generals, medals, offensive naval campaigns by the computer and interception of merchant deals remain future work. M15 supplies merchant construction. M17 supplies operational warships, rail deployment and sea landings.
+- Generals, medals and offensive naval campaigns by the computer remain future work. M15 supplies merchant construction. M17 supplies operational warships, rail deployment and sea landings. M18r intercepts merchant deals on province maps: `engine/navy/interception.ts` finds a nation's exposure (a closed home approach), and `settlePartnerTrade` asks the trade phase's `Interceptor`, which draws once per carrier, counterparty and commodity from the "interception" stream. The computer never blockades, so today only a human squadron intercepts.
 - The maps are fixed templates, `engine/world/twoIslands.ts` (FR-080) and the continent's minor land in
   `engine/world/continent.ts` (FR-145): the same for every seed, so
   e2e specs and M4 can name tiles. Island 2 is island 1 shifted 12 columns (a shift along a row
