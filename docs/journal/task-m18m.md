@@ -205,3 +205,37 @@ of `e38f3e2`'s, `zzDiffFix*.test.ts`, `compare.cjs`, `variants.cjs`, kept in the
 | Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 13.5 ms and max 48.3 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 22.1 ms. A first run straight after the browser suite also passed, slower on a busy machine (FR-497 p95 43.6 ms, FR-481 p95 138.6 ms; FR-481 has no p95 limit, only 15 s per game and 5 s per turn) |
 
 Logs: `.gate/m18m-t70/` (untracked).
+
+## Codex task 71 (re-check of `ab5fe3d`: two blockers, one should-fix)
+
+Size S. Report: `.gate/codex/71/report.md`. Owner decision 2026-11-29, "Fix migrant, accept rest". Tests `94e8db0`
+(Sonnet 5.5), fix `7dcde58` (Opus 5.5 xhigh, alone: no subagent, no advisor). The full record is in FR-652.
+
+| Finding | Outcome |
+|---|---|
+| Blocker: a rival Frigate changes which food arrives, and the last car goes to Timber (continent seed 1: 1 starved, base 0; four-worker fixture: 1 starved, base 0) | Accepted by the owner as a known cost, not fixed (no new Order field, no new rule). FR-652's bar is now "far fewer deaths overall; rare constructed cases recorded". Pinned exactly in `tests/engine/mealReservationKnownCost.test.ts` (4 tests). Rate: 0 in 86,088 random End Turns and 0 in Codex's random search; found only by construction |
+| Blocker: a migrant spends the can an existing worker needs (3 fed, 1 starved; base 4 fed, no migrant) | Fixed in `7dcde58`: a migrant only when the can is spare under both the Order in force and `priorityPlan`'s first freight plan |
+| Should fix: `tests/engine/mealSettle.ts` kept the PR's migrant on both sides and forecast from the turn's start | Fixed by the test author in `94e8db0` (`viewAtFinalFreight`, `settleEndToEnd`); no grid, blockade or town-freight case changed, so no new known cost |
+
+Plan-lite. The change: `planTransport` returns `priorityPlan`'s allocations when the reservation changed the Order;
+`migrantLeavesTheMeal` also projects the meal under that plan (no meal floor) and needs the can spare under both.
+Consumer: the computer's `recruitWorkers` (`planMigrant`, `planOptionalMigrant`). Tests: FR-652, FR-485 → in both
+Frigate missions the four workers are fed and no migrant is recruited, as at base (`mealReservationMigrant.test.ts`,
+5 tests). Verify: the commands below. Objection: the computer now refuses a migrant whom the reservation's own
+projection could feed when the base's projection could not, so it may recruit fewer migrants than `ab5fe3d` did; no
+pin moved, FR-545 still 14/24.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Migrant regression red before the fix | `npx vitest run tests/engine/mealReservationMigrant.test.ts` on `94e8db0` | `Tests 3 failed \| 2 passed (5)` |
+| Migrant regression green | same, on `7dcde58` | `Tests 5 passed (5)` |
+| Meal and freight tests | `npx vitest run` on the eight `meal*` and `townFreight*` files | `Test Files 8 passed (8)`, `Tests 897 passed (897)` |
+| FR-545 | `npx vitest run tests/engine/sim/m14Acceptance.test.ts --reporter=verbose` | `Tests 6 passed (6)`; `Testland wins by Council by turn 40 in 14/24 games`, 12 with a paid grant, 0 before the last meeting |
+| Functional suite | `npm test` | `Test Files 209 passed (209)`, `Tests 4730 passed (4730)`, exit 0 |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | exit 0, `1 problem (0 errors, 1 warning)` (the existing one) |
+| Build | `NEXT_DIST_DIR=.next-gate npm run build` (its `tsconfig.json` edit reverted, folder removed) | `✓ Compiled successfully`, `✓ Generating static pages (5/5)`, exit 0 |
+| Browser suite | `PORT=3123 npx playwright test --workers=1 --reporter=line` | `199 passed (15.2m)`, exit 0. A first run, on a busy machine, took 39.6m: `2 failed`, `197 passed`, both `Test timeout of 30000ms exceeded` (`e2e/m14-endgame.spec.ts:24`, `e2e/m17-sea-war.spec.ts:185`); run alone they passed, `2 passed (26.3s)`; no timeout raised |
+| Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 11.9 ms and max 46.5 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 27.7 ms |
+
+Logs: `.gate/m18m-t73/` (untracked).
