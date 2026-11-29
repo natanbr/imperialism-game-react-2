@@ -325,6 +325,40 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/army-movement-committed.svg", reason: "its colours only, copied into the army-move tokens (FR-273)" },
   { file: "map-ui/territory-line.svg", reason: "its halo colour only, the map-halo token: one fixed brown cannot show the owner (FR-327)" },
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
+  // The 2026-11-28 additions (docs/art/missing-art.md): in the pack, each waits for the task that wires it
+  ...["river-straight", "river-bend", "river-source", "river-mouth", "town-hamlet", "town-village"].map(
+    (name) => ({ file: `terrain/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["camp-1", "camp-2", "camp-3", "camp-4"].map(
+    (name) => ({ file: `army/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["group"].map(
+    (name) => ({ file: `workers/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["town-idle", "town-developing", "town-producing", "town-disconnected", "town-seat", "militia", "job-prospect", "job-develop", "job-construct", "survey-empty"].map(
+    (name) => ({ file: `map-ui/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["market", "deal-book", "diplomacy", "center", "advance-turn", "final-scores", "about", "new-game", "council", "stats", "dashboard", "attack", "battle"].map(
+    (name) => ({ file: `ui/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["buy", "sell", "price-up", "price-down"].map(
+    (name) => ({ file: `market/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["consulate", "embassy", "pact", "alliance", "war", "peace", "grant", "subsidy", "boycott"].map(
+    (name) => ({ file: `diplomacy/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["info", "warning", "error", "success", "food-short", "upkeep", "worker-available", "worker-moved", "worker-working"].map(
+    (name) => ({ file: `status/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["ballot", "vote-for", "abstain"].map(
+    (name) => ({ file: `council/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["highPressureSteamEngine", "seedDrill", "cottonGin", "streamlinedHulls", "squareSetTimbering", "ironRailroadBridge", "feedGrasses", "spinningJenny", "paddlewheels", "steelAndIronPlows", "bessemerConverter", "compoundSteamEngine", "rifledArtillery", "breechLoadingRifles", "advancedIronWorking", "powerLoom", "mechanicalReaper", "commercialFertiliser", "oilDrilling", "barbedWire", "steelArmourPlate", "largeArtillery", "dynamite", "marineEngineering", "machineGuns", "chemistry", "improvedRangeFinding", "internalCombustion"].map(
+    (name) => ({ file: `technology/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
+  ...["fleet", "landing", "blockade", "sea-battle", "damaged", "sunk"].map(
+    (name) => ({ file: `navy/marks/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ),
 ];
 
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */
