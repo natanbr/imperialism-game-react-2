@@ -51,7 +51,7 @@ describe('FR-040 workers eat', () => {
 
     expect(food(state)).toEqual({ grain: 0, fruit: 0, livestock: 0, fish: 0, cannedFood: 0 });
     expect(industryOf(state, N1).sick).toEqual({ untrained: 4, trained: 1, expert: 0 });
-    expect(labourOf(nationOf(state, N1)).total).toBe(2 + 4);
+    expect(labourOf(nationOf(state, N1), false).total).toBe(2 + 4);
     expect(meal(events)).toEqual({ type: 'workers-fed', nationId: N1, fed: 2, sick: 5, starved: 0 });
   });
 

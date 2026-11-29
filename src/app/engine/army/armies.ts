@@ -231,8 +231,8 @@ export function beforeRecruiting(nation: Nation): Nation {
  * Workers of the grade a recruit may take (FR-200): the healthy ones (not sick, not training) whose labour the
  * production plan (FR-116) leaves free, so taking them changes nothing the plan makes.
  */
-export const freeWorkersOf = (nation: Nation, grade: WorkerGrade): number =>
-  Math.max(0, Math.min(healthyWorkers(nation.industry, grade), Math.floor(labourOf(nation).free / LABOUR_PER_WORKER[grade])));
+export const freeWorkersOf = (nation: Nation, grade: WorkerGrade, refinesOil: boolean): number =>
+  Math.max(0, Math.min(healthyWorkers(nation.industry, grade), Math.floor(labourOf(nation, refinesOil).free / LABOUR_PER_WORKER[grade])));
 
 // --- the map markers (FR-210) ----------------------------------------------------------------
 

@@ -203,6 +203,58 @@
   .notice { margin-top: 16px; padding: 12px 14px; border-radius: var(--radius); background: var(--hi-soft); color: var(--hi); }
   footer { margin-top: 36px; color: var(--muted); font-size: 12px; }
 
+
+  /* views: Overview (default), Open issues, Audit and plan */
+  .views { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 16px 4px; }
+  .views button { font: inherit; font-weight: 600; font-size: 14px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: var(--pill); padding: 6px 16px; cursor: pointer; }
+  .views button:hover { color: var(--ink); background: var(--hover); }
+  .views button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .views .cnt { font-variant-numeric: tabular-nums; opacity: .8; margin-left: 4px; }
+  .ov-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px 32px; align-items: start; margin-top: 8px; }
+  .gauge { display: grid; gap: 12px; }
+  .gauge .big { display: flex; align-items: baseline; gap: 10px; }
+  .gauge .big .n { font-family: var(--heading); font-size: 64px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .meter { display: flex; height: 12px; border-radius: var(--pill); overflow: hidden; background: var(--hover); }
+  .meter i { display: block; height: 100%; }
+  .mkey { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); }
+  .mkey b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mkey .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 4px; }
+  .facts .f { display: grid; gap: 2px; }
+  .facts .v { font-family: var(--heading); font-weight: 700; font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .facts p { font-size: 13px; color: var(--muted); }
+  .areas2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .area { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .area .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 12px; flex-wrap: wrap; }
+  .area .kind { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--brass); font-weight: 700; margin-right: 8px; }
+  .area .pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .area ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .area li { display: grid; grid-template-columns: 1.3em minmax(0, 1fr); gap: 2px 8px; font-size: 14px; }
+  .area li .ic { font-weight: 700; text-align: center; line-height: 1.5; }
+  .area li.done .ic { color: var(--ok); } .area li.partial .ic { color: var(--part); } .area li.missing .ic { color: var(--bad); }
+  .area li.done .nm { color: var(--muted); }
+  .area li .nt { grid-column: 2; font-size: 12.5px; color: var(--muted); }
+  .todo { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .todo li { display: grid; grid-template-columns: 2em 4.6em minmax(0, 1fr) minmax(0, 13em); gap: 4px 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 14px; }
+  .todo li:last-child { border-bottom: 0; }
+  .todo .no { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .todo .ar { color: var(--muted); font-size: 13px; }
+  .k-You { background: var(--brass-soft); color: var(--brass); } .k-Build { background: var(--accent-soft); color: var(--accent); }
+  .k-Fix { background: var(--warn-soft); color: var(--warn); } .k-Docs { background: var(--hover); color: var(--muted); }
+  .p-P1 { background: var(--bad-soft); color: var(--bad); } .p-P2 { background: var(--warn-soft); color: var(--warn); } .p-P3 { background: var(--hover); color: var(--muted); }
+  .irow { display: grid; grid-template-columns: 4.6em 3.6em minmax(0, 1fr) minmax(0, 11em) minmax(0, 13em); gap: 4px 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 14px; }
+  .irow:last-child { border-bottom: 0; }
+  .irow.head { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding-block: 9px; background: var(--hover); }
+  .irow .ttl { min-width: 0; } .irow .src { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .irow .st { font-size: 13px; color: var(--muted); min-width: 0; }
+  .ifilters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-bottom: 12px; }
+  .ifilters label { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .ifilters select { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--control-line); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
+  @media (max-width: 820px) {
+    .ov-top { grid-template-columns: 1fr; }
+    .todo li { grid-template-columns: 2em auto 1fr; } .todo .tx, .todo .ar { grid-column: 2 / -1; }
+    .irow { grid-template-columns: auto auto 1fr; } .irow.head { display: none; } .irow .ttl, .irow .ar, .irow .st { grid-column: 1 / -1; }
+  }
   @media (max-width: 820px) {
     .reality { grid-template-columns: 1fr; }
     .ms .cols { grid-template-columns: 1fr; }
@@ -223,9 +275,55 @@
 </style>
 <div class="wrap">
   <header>
-    <div><div class="eyebrow">Progress after the audit of 14 November 2026</div><h1 id="title">Imperialism Revival</h1></div>
+    <div><div class="eyebrow" id="eyebrow">Progress</div><h1 id="title">Imperialism Revival</h1></div>
     <div class="meta"><span>Updated <strong id="updated">&hellip;</strong></span><span>Audit <strong id="auditdate">&hellip;</strong></span><span id="branchmeta"></span></div>
   </header>
+  <div class="views" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="tab-overview" aria-controls="view-overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" id="tab-issues" aria-controls="view-issues" aria-selected="false">Open issues<span class="cnt" id="issuecnt"></span></button>
+    <button type="button" role="tab" id="tab-audit" aria-controls="view-audit" aria-selected="false">Audit and plan</button>
+  </div>
+
+  <div id="view-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <section class="block" id="ov" aria-labelledby="h-ov" style="padding-top:20px">
+      <div class="sec-head"><h2 id="h-ov">Where the game stands</h2><p class="small" id="ov-basis"></p></div>
+      <p class="verdict" id="ov-headline"></p>
+      <div class="ov-top" style="margin-top:20px">
+        <div class="panel gauge">
+          <div class="big"><span class="n" id="ov-pct"></span><span class="muted">of the original game's screens and features</span></div>
+          <div class="meter" id="ov-meter" role="img"></div>
+          <div class="mkey" id="ov-key"></div>
+          <p class="small muted" id="ov-method"></p>
+        </div>
+        <div class="panel"><h3>Per screen and view</h3><ul class="bars" id="ov-bars"></ul><div class="facts" id="ov-facts" style="margin-top:16px"></div></div>
+      </div>
+    </section>
+    <section class="block" id="ov-todo" aria-labelledby="h-todo">
+      <div class="sec-head"><h2 id="h-todo">To do next</h2><p>In order. "You" items need your answer or your hand; the rest an agent can build.</p></div>
+      <ol class="todo" id="todo"></ol>
+    </section>
+    <section class="block" id="ov-left" aria-labelledby="h-left">
+      <div class="sec-head"><h2 id="h-left">What is left, screen by screen</h2><p>&#10003; done, &#9680; partial, &#10005; missing. Done items are greyed so the open ones stand out.</p></div>
+      <div class="areas2" id="ov-areas"></div>
+    </section>
+  </div>
+
+  <div id="view-issues" role="tabpanel" aria-labelledby="tab-issues" hidden>
+    <section class="block" id="iss" aria-labelledby="h-iss" style="padding-top:20px">
+      <div class="sec-head"><h2 id="h-iss">Known and open issues</h2><p id="iss-note"></p></div>
+      <div class="ifilters">
+        <label for="i-pri">Priority <select id="i-pri"><option value="">All</option><option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option></select></label>
+        <label for="i-area">Area <select id="i-area"><option value="">All</option></select></label>
+        <label for="i-kind">Kind <select id="i-kind"><option value="">All</option></select></label>
+        <span class="small muted" id="i-count" aria-live="polite"></span>
+      </div>
+      <div class="rows" id="issues" role="table" aria-label="Open issues">
+        <div class="irow head" role="row"><span role="columnheader">Id</span><span role="columnheader">Priority</span><span role="columnheader">Issue</span><span role="columnheader">Area</span><span role="columnheader">Status</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="view-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
   <nav class="toc" aria-label="Sections"><div class="navrow" id="toc">
     <a href="#reality">Reality check</a><a href="#has">What the game has</a><a href="#found">What I found</a><a href="#plan">Plan</a><a href="#decisions">Decisions for you</a><a href="#history">History M0 to M11</a><a href="#findings">All findings</a>
   </div></nav>
@@ -300,6 +398,8 @@
       <div id="flist"></div>
     </details>
   </section>
+
+  </div>
 
   <div class="notice" id="error" hidden></div>
   <footer id="footer"></footer>
@@ -409,8 +509,47 @@
     $('f-count').textContent = `Showing ${n} of ${total}`;
   }
   const flash = (el) => { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); };
+
+  const STI = { done: '✓', partial: '◐', missing: '✕' };
+  const STW = { done: 'Done', partial: 'Partial', missing: 'Missing' };
+  function renderOverview(d) {
+    const o = d.overview;
+    $('ov-basis').textContent = `As of ${o.asOf}, checked against ${o.basis}.`;
+    $('ov-headline').textContent = o.headline; $('ov-pct').textContent = o.percent + '%'; $('ov-method').textContent = o.method;
+    const segs = [['done', 'Done', 'var(--ok)'], ['partial', 'Partial', 'var(--part)'], ['missing', 'Missing', 'var(--bad)']];
+    $('ov-meter').innerHTML = segs.map((s) => `<i style="flex:${o.counts[s[0]]} 1 0;background:${s[2]}"></i>`).join('');
+    $('ov-meter').setAttribute('aria-label', segs.map((s) => `${o.counts[s[0]]} ${s[1].toLowerCase()}`).join(', '));
+    $('ov-key').innerHTML = segs.map((s) => `<span><span class="sw" style="background:${s[2]}"></span>${s[1]} <b>${o.counts[s[0]]}</b></span>`).join('') + `<span>of ${o.total} items</span>`;
+    $('ov-bars').innerHTML = o.groups.map((g) => `<li><span class="lab">${h(g.name)}</span><span class="track" aria-hidden="true"><i style="width:${g.percent}%"></i></span><span class="val">${g.percent}%</span></li>`).join('');
+    $('ov-facts').innerHTML = o.facts.map((f) => `<div class="f"><span class="v">${h(f.value)}</span><b>${h(f.label)}</b><p>${h(f.text)}</p></div>`).join('');
+    $('todo').innerHTML = o.todo.map((t, i) => `<li><span class="no">${i + 1}.</span><span><span class="pill k-${h(t.kind)}">${h(t.kind)}</span></span><span class="tx">${h(t.text)}</span><span class="ar">${h(t.area)}</span></li>`).join('');
+    $('ov-areas').innerHTML = o.groups.map((g) => `<article class="area"><div class="top"><h3><span class="kind">${h(g.kind)}</span>${h(g.name)}</h3><span class="pct">${g.percent}%</span></div>
+      <ul>${g.items.map((x) => `<li class="${x.status}"><span class="ic" title="${STW[x.status]}" aria-label="${STW[x.status]}">${STI[x.status]}</span><span class="nm">${h(x.name)}</span><span class="nt">${h(x.note)}</span></li>`).join('')}</ul></article>`).join('');
+  }
+  function renderIssues(d) {
+    const is = d.issues; $('iss-note').textContent = is.note;
+    $('issuecnt').textContent = is.items.length;
+    const uniq = (k) => [...new Set(is.items.map((x) => x[k]))].sort();
+    $('i-area').insertAdjacentHTML('beforeend', uniq('area').map((a) => `<option>${h(a)}</option>`).join(''));
+    $('i-kind').insertAdjacentHTML('beforeend', uniq('kind').map((a) => `<option>${h(a)}</option>`).join(''));
+    $('issues').insertAdjacentHTML('beforeend', is.items.map((x) => `<div class="irow" role="row" data-p="${h(x.priority)}" data-a="${h(x.area)}" data-k="${h(x.kind)}"><span class="mono" role="cell"><b>${h(x.id)}</b></span><span role="cell"><span class="pill p-${h(x.priority)}">${h(x.priority)}</span></span><span class="ttl" role="cell">${h(x.title)}<span class="src">${h(x.kind)} &middot; ${h(x.source)}</span></span><span class="ar small muted" role="cell">${h(x.area)}</span><span class="st" role="cell">${h(x.status)}</span></div>`).join(''));
+    filterIssues();
+  }
+  function filterIssues() {
+    const p = $('i-pri').value, a = $('i-area').value, k = $('i-kind').value; let n = 0, t = 0;
+    for (const r of document.querySelectorAll('#issues .irow[data-p]')) { t++; const ok = (!p || r.dataset.p === p) && (!a || r.dataset.a === a) && (!k || r.dataset.k === k); r.hidden = !ok; if (ok) n++; }
+    $('i-count').textContent = `Showing ${n} of ${t}`;
+  }
+  for (const s of ['i-pri', 'i-area', 'i-kind']) $(s).addEventListener('change', filterIssues);
+  const VIEWS = ['overview', 'issues', 'audit'];
+  function showView(v) {
+    for (const x of VIEWS) { $('view-' + x).hidden = x !== v; $('tab-' + x).setAttribute('aria-selected', String(x === v)); }
+  }
+  const viewOf = (hash) => { const n = hash.replace(/^#/, ''); return VIEWS.includes(n) ? n : n ? 'audit' : 'overview'; };
+  for (const x of VIEWS) $('tab-' + x).addEventListener('click', () => { history.replaceState(null, '', '#' + x); showView(x); scrollTo({ top: 0 }); });
   function goTo(hash) {
-    const name = hash.replace(/^#/, ''); if (!name) return;
+    showView(viewOf(hash));
+    const name = hash.replace(/^#/, ''); if (!name || VIEWS.includes(name)) return;
     let el = null;
     if (name.startsWith('f-')) {
       for (const s of ['f-sev', 'f-kind', 'f-theme', 'f-q']) $(s).value = ''; applyFilter();
@@ -436,10 +575,11 @@
       const d = await res.json();
       FIND = new Map(d.findings.map((f) => [f.id, f])); CARDS = new Set(d.decisions.map((q) => q.id));
       $('title').textContent = d.project; $('updated').textContent = d.updated; $('auditdate').textContent = `${d.audit.date}, ${d.audit.reviewers} reviewers`;
-      $('branchmeta').innerHTML = `Branch <strong class="mono">${h(d.audit.branch)}</strong>`;
+      $('branchmeta').innerHTML = `Checked on main <strong class="mono">${h(d.overview.main)}</strong>`;
+      $('eyebrow').textContent = `Progress on ${d.overview.asOf}`; renderOverview(d); renderIssues(d);
       renderReality(d); renderAreas(d); renderThemes(d); renderPlan(d); renderCards(d); renderHistory(d); renderFindings(d);
       $('footer').textContent = `Source of truth: ${d.source}. Sessions edit roadmap.json and republish this page.`;
-      spy(); if (location.hash.length > 1) goTo(location.hash);
+      spy(); goTo(location.hash);
     } catch (err) {
       const b = $('error'); b.hidden = false; b.textContent = 'The roadmap data (roadmap.json) could not be loaded: ' + err.message + '.';
     }

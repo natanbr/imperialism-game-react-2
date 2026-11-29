@@ -8,6 +8,7 @@ import { MapView } from './components/MapView';
 import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
 import { DealBookModal } from './components/DealBookModal';
+import { ImperialTimesModal } from './components/ImperialTimesModal';
 import { DiplomacyModal } from './components/DiplomacyModal';
 import { AcceptOfferModal } from './components/AcceptOfferModal';
 import { ArmyModal } from './components/ArmyModal';
@@ -130,6 +131,7 @@ export default function Home() {
       <CapitalModal />
       <MarketModal />
       <DealBookModal />
+      <ImperialTimesModal />
       <DiplomacyModal />
       <ArmouryModal />
       <ArmyModal />

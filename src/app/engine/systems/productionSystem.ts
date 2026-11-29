@@ -5,16 +5,16 @@ import type { BuildingType, IndustryBuilding, IndustryState, ProductionOutput, W
 import type { Nation } from "@/types/Nation";
 import { BUILDINGS } from "@/definisions/industryBuildings";
 import { TRAINED_TO } from "@/definisions/ResourceConversions";
-import { planProduction } from "../industry/productionPlan";
+import { planProduction, refinesOil } from "../industry/productionPlan";
 import type { TurnContext, TurnSystem } from "../turn/context";
 
 /**
  * One nation's production, as planned by planProduction (FR-116): the inputs leave the warehouse as
  * each building runs; outputs are added only at the end, so nothing made this turn is used this turn.
  */
-function produceNation(nation: Nation, ctx: TurnContext): Nation {
+function produceNation(nation: Nation, ctx: TurnContext, oil: boolean): Nation {
   const industry = nation.industry;
-  const { cars, made, stock } = planProduction(nation);
+  const { cars, made, stock } = planProduction(nation, { refinesOil: oil });
   if (cars > 0) ctx.emit({ type: "freight-cars-built", nationId: nation.id, count: cars });
 
   for (const [output, amount] of Object.entries(made) as [ProductionOutput, number][]) {
@@ -59,7 +59,8 @@ function promoteTrainees(nationId: string, industry: IndustryState, ctx: TurnCon
   return { ...industry, workers, training: { untrained: 0, trained: 0, expert: 0 } };
 }
 
-export const productionSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => ({
-  ...state,
-  nations: state.nations.map((nation) => produceNation(nation, ctx)),
-});
+export const productionSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
+  // FR-662: a replayed turn refines under the rules it settled with
+  const oil = refinesOil(state, ctx.rulesRevision);
+  return { ...state, nations: state.nations.map((nation) => produceNation(nation, ctx, oil)) };
+};

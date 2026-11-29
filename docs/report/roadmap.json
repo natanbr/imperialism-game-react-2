@@ -1,13 +1,13 @@
 {
  "project": "Imperialism Revival",
  "schema": 3,
- "updated": "2026-11-28",
+ "updated": "2026-11-29",
  "audit": {
   "date": "2026-11-14",
   "reviewers": 8,
   "folder": "docs/audit/2026-11-14",
   "branch": "claude/m12-honest-game",
-  "main": "0751455"
+  "main": "f944a14"
  },
  "source": "docs/report/roadmap.json, docs/audit/2026-11-14/*.json and docs/requirements.md in the imperialism-game-react-2 repo",
  "reality": {
@@ -180,7 +180,7 @@
    "text": "Of 24 rule topics of the original game: 3 built, 14 partial, 1 wrong, 1 dead code, 5 missing."
   },
   "notChecked": "Not checked by the audit: Firefox and Safari, real touch on a phone, screen readers, and a human game played all the way to a Council win.",
-  "notFixed": "M12 (themes T1 to T10, FR-357 to FR-464) is merged into main 91d7edc (pull request 34), so its findings are fixed on main. M12b (the HUD you asked for, FR-465 to FR-480, and its by-eye QA fixes FR-529 to FR-537) is merged into main 74f595c (pull request 35, 2026-11-17). M13 (theme T11) is merged on the checked origin/main, 1d58b74. M14 (theme T12) merged at 79a94b2. M15 is merged at the Task 11 origin/main baseline, de20eca. You accepted the measured diplomat and Council results for M15 (FR-545 and FR-546). M16 part 1 merged at 9bd5a91 (pull request 39). On main the player can buy technology and the computer buys none. Both M16b branches are parked pending an original-game play-test. Task 19 merged at df047ac. The M17 specification merged at 13d75ab. M17 merged into main 65a4d5a (pull request 42). M18a, the play-test comfort aids (FR-561 Demo level, FR-562 debug dashboard), merged into main af24381 (pull request 43). M18b readability (FR-563 Buy and Sell, FR-568 Stats page, FR-569 toasts) merged into main 5e80bab (pull request 44). FR-564, one colour and flag per nation, merged into main 4098bfe (pull request 45). FR-565 (the Capital shows one section at a time) and FR-566 (the city labour bar in the Capital) merged into main cd5b1be (pull request 46). FR-567 (the map opens fitted to the screen, with its own zoom) merged into main 994a0ca (pull request 47): partial, tested except the narrower pane (already 250 px), left for the owner. FR-570 (the rail in the ink and wash style) merged into main 751b74b (pull request 48). M18c (FR-572 to FR-578) merged in 896d1fb (pull request 49). FR-579 added Map and List under Trade policies and merged in a52d6b4 (pull request 50). M18e merged at 21ea18b (pull request 51). The main baseline for M18h is 0b98682. It includes M18f credit (pull request 52), M18g books and map modes (pull request 53) and M18d terrain, fishing and historical replay (pull request 54). M18h towns merged at 1cf9fd6 (pull request 55). M18i towns-first freight merged at 8e267c2 (pull request 56), and the FR-628 owner confirmation at 6eedc75 (pull request 57). The M18i fixes merged at 521a7b4 (pull request 58). M18j, the Developer and overseas profit, merged at c9ea9d7 (pull request 59), and its journal at fcb1553 (pull request 60). M18k play-test fixes and M18l Scouting Report and Information map merged at 0751455 (pull request 61). M18m, the computer's protein reservation (FR-652, FR-545 floor 14 of 24), is built on claude/m18m-protein and not merged.",
+  "notFixed": "M12 (themes T1 to T10, FR-357 to FR-464) is merged into main 91d7edc (pull request 34), so its findings are fixed on main. M12b (the HUD you asked for, FR-465 to FR-480, and its by-eye QA fixes FR-529 to FR-537) is merged into main 74f595c (pull request 35, 2026-11-17). M13 (theme T11) is merged on the checked origin/main, 1d58b74. M14 (theme T12) merged at 79a94b2. M15 is merged at the Task 11 origin/main baseline, de20eca. You accepted the measured diplomat and Council results for M15 (FR-545 and FR-546). M16 part 1 merged at 9bd5a91 (pull request 39). On main the player can buy technology and the computer buys none. Both M16b branches are parked pending an original-game play-test. Task 19 merged at df047ac. The M17 specification merged at 13d75ab. M17 merged into main 65a4d5a (pull request 42). M18a, the play-test comfort aids (FR-561 Demo level, FR-562 debug dashboard), merged into main af24381 (pull request 43). M18b readability (FR-563 Buy and Sell, FR-568 Stats page, FR-569 toasts) merged into main 5e80bab (pull request 44). FR-564, one colour and flag per nation, merged into main 4098bfe (pull request 45). FR-565 (the Capital shows one section at a time) and FR-566 (the city labour bar in the Capital) merged into main cd5b1be (pull request 46). FR-567 (the map opens fitted to the screen, with its own zoom) merged into main 994a0ca (pull request 47): partial, tested except the narrower pane (already 250 px), left for the owner. FR-570 (the rail in the ink and wash style) merged into main 751b74b (pull request 48). M18c (FR-572 to FR-578) merged in 896d1fb (pull request 49). FR-579 added Map and List under Trade policies and merged in a52d6b4 (pull request 50). M18e merged at 21ea18b (pull request 51). The main baseline for M18h is 0b98682. It includes M18f credit (pull request 52), M18g books and map modes (pull request 53) and M18d terrain, fishing and historical replay (pull request 54). M18h towns merged at 1cf9fd6 (pull request 55). M18i towns-first freight merged at 8e267c2 (pull request 56), and the FR-628 owner confirmation at 6eedc75 (pull request 57). The M18i fixes merged at 521a7b4 (pull request 58). M18j, the Developer and overseas profit, merged at c9ea9d7 (pull request 59), and its journal at fcb1553 (pull request 60). M18k play-test fixes and M18l Scouting Report and Information map merged at 0751455 (pull request 61). M18n to M18q (play-test fixes, Imperial Times, ministers' advice, refinery on own oil) merged, main is f944a14 (pull request 69). M18m, the computer's protein reservation (FR-652, FR-545 floor 14 of 24), is built on claude/m18m-protein (pull request 62) and not merged.",
   "filedNote": "The plan named 122 of the 160 findings in its themes. I filed the other 38 under the nearest theme; they are marked \"filed\" and can be moved."
  },
  "statusLegend": [
@@ -1453,14 +1453,20 @@
       "title": "Development and computer technology purchases",
       "status": "parked",
       "statusLabel": "Parked",
-      "themes": ["T14"],
+      "themes": [
+       "T14"
+      ],
       "goal": "Gate resource development by technology and let the computer buy the technologies it needs while meeting the protected score and campaign thresholds.",
       "check": [
        "Buy Cotton Gin and verify that a farmer can start a cotton development job.",
        "Compare the original FR-527 three-purchase quota and the buyer branch’s proposed FR-547 value rule against original-game observations and the protected score and campaign thresholds."
       ],
       "depends": "M16 part 1, the protected two-islands replay and the existing balance requirements.",
-      "size": { "S": 1, "M": 2, "L": 0 },
+      "size": {
+       "S": 1,
+       "M": 2,
+       "L": 0
+      },
       "sizeText": "Two medium requirements and one small requirement, plus the cotton development path of FR-526.",
       "statusText": "The computer buys no technology on main. On claude/m16b-technology (95634c6), FR-523 resource gates plus a buyer lowered FR-125 to 1.286× (1.5× required). On claude/m16b-buyer (49406e9), the buyer alone bought Streamlined Hulls on turn 3 and ordered a Clipper on turn 6 in all 24 idle games. The spending weakened the computer. FR-546 earned a minor vote in 10/24 (13 required) and FR-489 captured a player province in 15/24 (18 required). FR-547 (Q143) is a value rule proposed on the buyer branch. Measure technology timing and value in the original game before tuning.",
       "spec": "docs/specs/m13-m16.md"
@@ -3615,7 +3621,9 @@
    "context": "Advance hull preparation reserves lumber and fabric that could fund other investment. The M14 diplomat uses the shared economic planner for a human-controlled nation.",
    "ruling": "Nathan, 2026-11-20. Only a computer-controlled nation prepares future hull materials. The normal ship order remains available when either controller has the materials and meets the fleet-use conditions.",
    "objection": "With identical stocks the human invested in industry and the computer reserved the hull. The original diplomat won 15/24 under FR-545 (Q142). The idle fleet qualified in 24/24 for FR-516.",
-   "ids": ["Q126"]
+   "ids": [
+    "Q126"
+   ]
   },
   {
    "id": "Q141",
@@ -3625,7 +3633,9 @@
    "context": "Valdoria earned a voluntary turn-40 vote in 21/24 idle games with the spending bypass and 13/24 after the supplier, cash reserve and mill demand checks.",
    "ruling": "Nathan, 2026-11-20, allowed one extra eligible turn before the final Council window under FR-245. On 2026-11-21 you accepted FR-546 in place of FR-542 (ii): at least one free minor must vote voluntarily for the computer at the turn-40 Council in at least 13 of 24 idle games. FR-542 (i) still requires the embassy and pact in at least 18 of 24.",
    "objection": "Seven seeds used the extra turn. Both lawful windows earned the vote in the same 13 games, below the previous 18/24 target. Compare the computer's final purchases and earned votes with the original game.",
-   "ids": ["Q139"]
+   "ids": [
+    "Q139"
+   ]
   },
   {
    "id": "Q142",
@@ -3635,7 +3645,9 @@
    "context": "Before FR-516 added the computer fleet, the M14 diplomat won all 24 games. With computer-only advance ship preparation, the same diplomat wins 15. FR-509 required 18.",
    "ruling": "Nathan, 2026-11-21. You accepted FR-545 in place of FR-509's diplomat threshold. The diplomat must win a Council by turn 40 without declaring war in at least 15 of 24 games. Nathan, 2026-11-27 (\"Yes, lower to 14\"): the floor is 14 of 24 with the computer's protein reservation (FR-652, built on claude/m18m-protein, measured 14 of 24 with no margin).",
    "objection": "Nine previously winning games now end in defeat. Compare a peaceful player's ability to win the Council against a growing computer fleet in the original game.",
-   "ids": ["Q140"]
+   "ids": [
+    "Q140"
+   ]
   },
   {
    "id": "Q143",
@@ -3645,7 +3657,9 @@
    "context": "The parked buyer-only branch proposes FR-547. It buys at most one affordable invention per turn when a recruit, ship or collected resource project will use it within three turns. The main game has no computer technology buyer.",
    "suggestion": "Record the availability, affordability, purchase and first use of inventions in the original game before tuning the buyer.",
    "objection": "The branch bought Streamlined Hulls on turn 3 and ordered a Clipper on turn 6. Its spending weakened minor votes and province captures.",
-   "ids": ["Q133"]
+   "ids": [
+    "Q133"
+   ]
   },
   {
    "id": "Q144",
@@ -6164,5 +6178,736 @@
    ],
    "filed": true
   }
- ]
+ ],
+ "overview": {
+  "asOf": "2026-11-29",
+  "basis": "main 6657fbe (pull request 68, M18q, merged 2026-11-29)",
+  "headline": "About 68% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 68,
+  "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
+  "counts": {
+   "done": 29,
+   "partial": 15,
+   "missing": 10
+  },
+  "total": 54,
+  "facts": [
+   {
+    "value": "M18q",
+    "label": "latest merged",
+    "text": "Pull request 68 (the refinery runs on our own oil) merged on 2026-11-29, after 67 (advice from the ministers); pull request 62 (the diplomat floor) is open and held for last."
+   },
+   {
+    "value": "598",
+    "label": "requirements tested",
+    "text": "Of the rows in docs/requirements.md; 16 partial, 4 open, 4 deferred, 3 parked."
+   },
+   {
+    "value": "198",
+    "label": "test files green",
+    "text": "Gate 72 on 2026-11-27, plus 192 browser checks and the 3 timing tests."
+   }
+  ],
+  "groups": [
+   {
+    "name": "Map view",
+    "kind": "View",
+    "items": [
+     {
+      "name": "Random maps from a seed, two sizes",
+      "status": "done",
+      "note": "M18e: Choose Random, pick Standard or Large, replay any seed."
+     },
+     {
+      "name": "14 terrains, 13 resources, fish and rivers",
+      "status": "partial",
+      "note": "Built in M18d for random maps. The two fixed starting worlds still need hand-drawn terrain and rivers (FR-585)."
+     },
+     {
+      "name": "Pan and zoom, fit to the screen",
+      "status": "partial",
+      "note": "Wheel, buttons and pinch zoom work (FR-567, FR-598). A narrower right pane is left for you; a real finger drag on a phone is untested (FR-365)."
+     },
+     {
+      "name": "Forts drawn on the map",
+      "status": "partial",
+      "note": "Capital and built forts show a mark and Tile Info line; the full drawing rule of FR-388 is not finished."
+     },
+     {
+      "name": "Towns that grow and ship goods",
+      "status": "done",
+      "note": "M18h and M18i: one town per province, towns ship first on the rail."
+     },
+     {
+      "name": "Diplomatic map modes",
+      "status": "done",
+      "note": "Relationships, Political status, Trade policies and Information (M18g, FR-579, FR-651)."
+     }
+    ],
+    "percent": 75
+   },
+   {
+    "name": "Side panel and top bar",
+    "kind": "Panel",
+    "items": [
+     {
+      "name": "Top bar with cash, score, Council countdown, Advance Turn",
+      "status": "done",
+      "note": "M12b."
+     },
+     {
+      "name": "Tile Info",
+      "status": "done",
+      "note": "Depot or port status, town growth, Scouting Report, Developer land (M18h, M18j, M18k, M18l)."
+     },
+     {
+      "name": "News, alerts and error toasts",
+      "status": "done",
+      "note": "FR-569, FR-571, town receipts in News (FR-622)."
+     },
+     {
+      "name": "Imperial Times paper, minister advice and reward pop-ups",
+      "status": "partial",
+      "note": "M18o (pull request 66): the Imperial Times newspaper with world headlines, opened from the News. M18p (pull request 67): the Foreign and Defense Ministers' advice (Prepare for Battle, Strengthen the Army, Capitol in Danger!) in the paper. Reward pop-ups are still missing."
+     },
+     {
+      "name": "New-player guidance",
+      "status": "partial",
+      "note": "How to play and first-turn hints exist; there is no guided tutorial."
+     }
+    ],
+    "percent": 80
+   },
+   {
+    "name": "Capital screen",
+    "kind": "Screen",
+    "items": [
+     {
+      "name": "Production buildings and labour",
+      "status": "done",
+      "note": "7 of 8 production buildings, one section at a time, labour bar (FR-565, FR-566)."
+     },
+     {
+      "name": "University: train civilians",
+      "status": "done",
+      "note": "M15."
+     },
+     {
+      "name": "Shipyard and fleet panel",
+      "status": "done",
+      "note": "M15 and M17: Trader, Indiaman, Clipper, Frigate, Ship-of-the-Line."
+     },
+     {
+      "name": "Warehouse, Transport and freight cars",
+      "status": "done",
+      "note": "The transport header counts what really ships (FR-646)."
+     },
+     {
+      "name": "Town income",
+      "status": "done",
+      "note": "FR-624."
+     },
+     {
+      "name": "Oil Refinery and fuel",
+      "status": "done",
+      "note": "M18q (pull request 68): the refinery turns Oil from our own wells into Fuel on province maps (FR-661, FR-662). The Power Plant is a separate item (card Q134)."
+     },
+     {
+      "name": "Power Plant",
+      "status": "missing",
+      "note": "Named in the technology list as planned (card Q134)."
+     }
+    ],
+    "percent": 79
+   },
+   {
+    "name": "Trade screens",
+    "kind": "Screen",
+    "items": [
+     {
+      "name": "Board of Trade: Board, Details and Trade policies tabs",
+      "status": "done",
+      "note": "M18c, FR-572 to FR-579."
+     },
+     {
+      "name": "Trade Book and Deal Book",
+      "status": "done",
+      "note": "FR-612; Deal Book settles credit and overseas profit."
+     },
+     {
+      "name": "Credit, interest and forced sales",
+      "status": "done",
+      "note": "M18f. The credit numbers are inferred and open to your revision."
+     },
+     {
+      "name": "Trade between the two Great Powers",
+      "status": "partial",
+      "note": "Possible, but in scripted test games it settled in 0 of 24 games. A target is open for you."
+     },
+     {
+      "name": "Living minor markets (supply and prices that move)",
+      "status": "missing",
+      "note": "Card Q128 left it for later."
+     }
+    ],
+    "percent": 70
+   },
+   {
+    "name": "Diplomacy screen",
+    "kind": "Screen",
+    "items": [
+     {
+      "name": "Overtures, grants, consulates, embassies, pacts, war and peace",
+      "status": "done",
+      "note": "M6 and later fixes."
+     },
+     {
+      "name": "Developer, buying land, overseas profit, colony boycott",
+      "status": "done",
+      "note": "M18j, merged in pull request 59."
+     },
+     {
+      "name": "Alliances that do something (allied defence, intervention)",
+      "status": "missing",
+      "note": "An alliance is still mostly a label (audit RULES-GAP-21)."
+     },
+     {
+      "name": "Join the Empire",
+      "status": "missing",
+      "note": "Left out by card Q37; minors become colonies only by conquest."
+     }
+    ],
+    "percent": 50
+   },
+   {
+    "name": "Army and battle screens",
+    "kind": "Screen",
+    "items": [
+     {
+      "name": "Armoury: recruit the 9 era-1 regiments",
+      "status": "done",
+      "note": "M8, Armoury note wording fixed in FR-647."
+     },
+     {
+      "name": "Army screen, marches, Garrison Book",
+      "status": "done",
+      "note": "FR-613, FR-645."
+     },
+     {
+      "name": "Attack preview, battle replay and casualty result",
+      "status": "done",
+      "note": "Battles resolve on their own and replay as a report."
+     },
+     {
+      "name": "Scouting Report",
+      "status": "done",
+      "note": "FR-650. Counts are exact, not fogged (open question)."
+     },
+     {
+      "name": "Defender prompt at the start of an attacked turn",
+      "status": "missing",
+      "note": "Rules 11 section 5.3."
+     },
+     {
+      "name": "Hands-on tactical battlefield",
+      "status": "missing",
+      "note": "Battles are auto-resolved; no screen lets you move regiments in battle."
+     },
+     {
+      "name": "Generals, medals and later-era regiments",
+      "status": "missing",
+      "note": "9 of the original 27 regiment types exist."
+     }
+    ],
+    "percent": 57
+   },
+   {
+    "name": "Navy and sea",
+    "kind": "Screen",
+    "items": [
+     {
+      "name": "Squadrons, sea battles and landings",
+      "status": "done",
+      "note": "M17: sail, station and return, allied landings on one target."
+     },
+     {
+      "name": "Task Force Report with Patrol, Blockade, Landing and Move",
+      "status": "partial",
+      "note": "Missions exist as sail, station and return; there is no Task Force Report screen with the original four orders."
+     },
+     {
+      "name": "Enemy Merchants Intercepted screen",
+      "status": "missing",
+      "note": "Blockades are counted in the engine, but no screen shows an interception."
+     }
+    ],
+    "percent": 50
+   },
+   {
+    "name": "Technology",
+    "kind": "Screen",
+    "items": [
+     {
+      "name": "Technology screen: you buy any of 29 technologies",
+      "status": "done",
+      "note": "M16 part 1."
+     },
+     {
+      "name": "Technology gates development levels 2 and 3",
+      "status": "partial",
+      "note": "Parked with the M16b branch (FR-523)."
+     },
+     {
+      "name": "The computer buys technology",
+      "status": "missing",
+      "note": "Parked: buying made the computer weaker. Needs a measurement from the original game first (FR-547, card Q143)."
+     }
+    ],
+    "percent": 50
+   },
+   {
+    "name": "Council and end of game",
+    "kind": "Screen",
+    "items": [
+     {
+      "name": "Council vote every 10 turns, forced final vote",
+      "status": "done",
+      "note": "M10, M14."
+     },
+     {
+      "name": "Stats: rankings, history charts, starting position",
+      "status": "done",
+      "note": "M18g, FR-596."
+     },
+     {
+      "name": "Original score screen with categories and difficulty multiplier",
+      "status": "partial",
+      "note": "The game ends with a score table, not the original nine-category score."
+     },
+     {
+      "name": "400-turn historical calendar",
+      "status": "missing",
+      "note": "Deferred (FR-593, FR-594)."
+     },
+     {
+      "name": "Peaceful diplomat balance (end game, last item)",
+      "status": "partial",
+      "note": "Pull request 62 is open: it gets the diplomat to 14 of 24 wins. You asked to ship this last."
+     }
+    ],
+    "percent": 60
+   },
+   {
+    "name": "Game setup and saving",
+    "kind": "Screen",
+    "items": [
+     {
+      "name": "Save, load, Continue and replay",
+      "status": "done",
+      "note": "M12 and later; old saves still load."
+     },
+     {
+      "name": "New game: difficulty, Demo game, random map, seed",
+      "status": "done",
+      "note": "FR-561, M18e, FR-595."
+     },
+     {
+      "name": "Number of Great Powers and which one you play",
+      "status": "partial",
+      "note": "Always 2 Great Powers and 4 minors (the original has 7 and 16)."
+     },
+     {
+      "name": "Phone-sized layout",
+      "status": "partial",
+      "note": "Main dialogs fit at 390x844; phone support as a whole is undecided (card Q96)."
+     }
+    ],
+    "percent": 75
+   },
+   {
+    "name": "Computer nations",
+    "kind": "Behaviour",
+    "items": [
+     {
+      "name": "Run an economy, trade, recruit, defend and counter-attack",
+      "status": "done",
+      "note": "M13."
+     },
+     {
+      "name": "War with the player and peace",
+      "status": "partial",
+      "note": "Can declare war on you; it never forms alliances."
+     },
+     {
+      "name": "Build civilians and buy technology",
+      "status": "partial",
+      "note": "Trains workers; buys no technology on main."
+     }
+    ],
+    "percent": 67
+   },
+   {
+    "name": "Art",
+    "kind": "Look",
+    "items": [
+     {
+      "name": "Ink-and-wash art on the map, lists and dialogs",
+      "status": "done",
+      "note": "M11, rail in the art style (FR-570)."
+     },
+     {
+      "name": "Missing pictures (towns, icons and others)",
+      "status": "partial",
+      "note": "Some icons wait for art (M18 spec section 3). The list of missing pictures is being made in its own thread."
+     }
+    ],
+    "percent": 75
+   }
+  ],
+  "todo": [
+   {
+    "text": "Answer the five M18l questions: fogged or exact Scouting Report, who may scout, the Military word thresholds, which strength it compares, \"1 Regulars\" or \"1 Regular\"",
+    "kind": "You",
+    "area": "Army and battle screens"
+   },
+   {
+    "text": "Decide the FR-646 sortie forecast limit and what \"Allocated\" should mean in the transport header (play-test F5)",
+    "kind": "You",
+    "area": "Capital screen"
+   },
+   {
+    "text": "Generate the missing pictures from the list made in its own thread",
+    "kind": "You",
+    "area": "Art"
+   },
+   {
+    "text": "Confirm or change the inferred numbers of M18j (Developer) and M18f (credit, debt in the score)",
+    "kind": "You",
+    "area": "Trade screens"
+   },
+   {
+    "text": "Draw terrain and rivers into the two fixed starting worlds (FR-585)",
+    "kind": "Build",
+    "area": "Map view"
+   },
+   {
+    "text": "Add the Power Plant (card Q134: its fuel-to-labour rate is undocumented; the refinery is built, M18q)",
+    "kind": "Build",
+    "area": "Capital screen"
+   },
+   {
+    "text": "Defender prompt and a Task Force Report with Patrol, Blockade, Landing and Move",
+    "kind": "Build",
+    "area": "Army and battle screens"
+   },
+   {
+    "text": "Enemy Merchants Intercepted screen",
+    "kind": "Build",
+    "area": "Navy and sea"
+   },
+   {
+    "text": "Reward pop-ups (the Imperial Times and minister advice are built, M18o and M18p)",
+    "kind": "Build",
+    "area": "Side panel and top bar"
+   },
+   {
+    "text": "Alliances with effect (allied defence, intervention) and Join the Empire",
+    "kind": "Build",
+    "area": "Diplomacy screen"
+   },
+   {
+    "text": "Trade between the two Great Powers that actually settles",
+    "kind": "Build",
+    "area": "Trade screens"
+   },
+   {
+    "text": "Original-style score screen",
+    "kind": "Build",
+    "area": "Council and end of game"
+   },
+   {
+    "text": "Finish fort drawing (FR-388) and a real finger-drag test on a phone (FR-365)",
+    "kind": "Fix",
+    "area": "Map view"
+   },
+   {
+    "text": "Clean up the old decision cards Q84 to Q143 that later builds already settled",
+    "kind": "Docs",
+    "area": "Roadmap"
+   },
+   {
+    "text": "Measure technology timing in the original game, then let the computer buy technology (M16b)",
+    "kind": "Build",
+    "area": "Technology"
+   },
+   {
+    "text": "Generals, medals and era-2 regiments",
+    "kind": "Build",
+    "area": "Army and battle screens"
+   },
+   {
+    "text": "Last, as you asked: merge pull request 62 (diplomat floor 14 of 24) and finish the Council end game",
+    "kind": "Build",
+    "area": "Council and end of game"
+   }
+  ],
+  "main": "0751455"
+ },
+ "issues": {
+  "note": "No issues are filed on GitHub. This list gathers the open items from the journal, the requirement rows that are not fully tested, the owner questions in the specs and the parked branches. P1 changes how the game plays or blocks a merge; P2 is a wrong or unclear detail; P3 is a known gap or later decision.",
+  "items": [
+   {
+    "id": "IS-01",
+    "priority": "P1",
+    "title": "The peaceful diplomat wins only 14 of 24 test games; pull request 62 lowers the floor to 14 with the protein reservation",
+    "area": "Council and end of game",
+    "kind": "Balance",
+    "source": "Pull request 62, journal Task 60",
+    "status": "Open, held for last by you on 2026-11-27"
+   },
+   {
+    "id": "IS-02",
+    "priority": "P1",
+    "title": "Trade between the two Great Powers settled in 0 of 24 scripted games",
+    "area": "Trade screens",
+    "kind": "Gap",
+    "source": "Journal Task 33, open balance question",
+    "status": "Open, needs a target from you"
+   },
+   {
+    "id": "IS-03",
+    "priority": "P1",
+    "title": "The computer buys no technology; when it did (M16b) it got weaker",
+    "area": "Technology",
+    "kind": "Gap",
+    "source": "FR-547, card Q143, branches claude/m16b-*",
+    "status": "Parked until the original game is measured"
+   },
+   {
+    "id": "IS-04",
+    "priority": "P1",
+    "title": "The two fixed starting worlds have no new terrain or rivers",
+    "area": "Map view",
+    "kind": "Gap",
+    "source": "FR-585",
+    "status": "Open"
+   },
+   {
+    "id": "IS-05",
+    "priority": "P1",
+    "title": "Pictures missing for towns and some icons",
+    "area": "Art",
+    "kind": "Gap",
+    "source": "M18 spec section 3",
+    "status": "List being made in its own thread"
+   },
+   {
+    "id": "IS-06",
+    "priority": "P2",
+    "title": "The sortie forecast is cautious and under-counts a sortie that would win",
+    "area": "Capital screen",
+    "kind": "Known limit",
+    "source": "FR-646, Codex task 69 revert",
+    "status": "Needs your call"
+   },
+   {
+    "id": "IS-07",
+    "priority": "P2",
+    "title": "What \"Allocated\" means in the transport header",
+    "area": "Capital screen",
+    "kind": "Decision",
+    "source": "Play-test F5, journal Tasks 65-68",
+    "status": "Needs your call"
+   },
+   {
+    "id": "IS-08",
+    "priority": "P2",
+    "title": "Scouting Report shows exact counts; the original shows an estimate with unknown units",
+    "area": "Army and battle screens",
+    "kind": "Decision",
+    "source": "M18l open question 1",
+    "status": "Built exact, waiting for you"
+   },
+   {
+    "id": "IS-09",
+    "priority": "P2",
+    "title": "Military words on the Information map use guessed thresholds and a different strength than Stats",
+    "area": "Diplomacy screen",
+    "kind": "Decision",
+    "source": "M18l open questions 3 and 4",
+    "status": "Built as inferred"
+   },
+   {
+    "id": "IS-10",
+    "priority": "P2",
+    "title": "Counts read \"1 Regulars\" instead of \"1 Regular\" across reports",
+    "area": "Army and battle screens",
+    "kind": "Wording",
+    "source": "M18l open question 5",
+    "status": "Waiting for you"
+   },
+   {
+    "id": "IS-11",
+    "priority": "P2",
+    "title": "Oil from the new terrain does not reach the refinery",
+    "area": "Capital screen",
+    "kind": "Bug",
+    "source": "FR-584 partial",
+    "status": "Open"
+   },
+   {
+    "id": "IS-12",
+    "priority": "P2",
+    "title": "The undo stack order for land purchases predates M18j and may undo the wrong order",
+    "area": "Diplomacy screen",
+    "kind": "Bug",
+    "source": "FR-632, journal M18j",
+    "status": "Open, pre-existing"
+   },
+   {
+    "id": "IS-13",
+    "priority": "P2",
+    "title": "Developer and credit numbers are inferred, and debt scoring is unconfirmed",
+    "area": "Trade screens",
+    "kind": "Decision",
+    "source": "M18j spec, M18f, FR-609",
+    "status": "Built as inferred"
+   },
+   {
+    "id": "IS-14",
+    "priority": "P2",
+    "title": "Protected results moved by the Developer are not yet re-recorded",
+    "area": "Tests",
+    "kind": "Process",
+    "source": "FR-642",
+    "status": "Open"
+   },
+   {
+    "id": "IS-15",
+    "priority": "P2",
+    "title": "The right pane was not made narrower",
+    "area": "Map view",
+    "kind": "Gap",
+    "source": "FR-567 partial",
+    "status": "Left for you"
+   },
+   {
+    "id": "IS-16",
+    "priority": "P2",
+    "title": "No test drags a finger across the map on a phone",
+    "area": "Map view",
+    "kind": "Test gap",
+    "source": "FR-365 partial",
+    "status": "Open"
+   },
+   {
+    "id": "IS-17",
+    "priority": "P2",
+    "title": "Forts are not drawn by the full rule",
+    "area": "Map view",
+    "kind": "Gap",
+    "source": "FR-388 partial",
+    "status": "Open"
+   },
+   {
+    "id": "IS-18",
+    "priority": "P2",
+    "title": "The Board's line about the rival's last turn needs your wording",
+    "area": "Trade screens",
+    "kind": "Wording",
+    "source": "FR-494 partial",
+    "status": "Waiting for you"
+   },
+   {
+    "id": "IS-19",
+    "priority": "P2",
+    "title": "Whether to move Details on the Board of Trade",
+    "area": "Trade screens",
+    "kind": "Decision",
+    "source": "FR-575",
+    "status": "Waiting for you"
+   },
+   {
+    "id": "IS-20",
+    "priority": "P3",
+    "title": "Alliances have no effect beyond relations; no allied defence or intervention",
+    "area": "Diplomacy screen",
+    "kind": "Gap",
+    "source": "Audit RULES-GAP-21, diplomacy-council-05",
+    "status": "Not planned yet"
+   },
+   {
+    "id": "IS-21",
+    "priority": "P3",
+    "title": "Join the Empire is not built",
+    "area": "Diplomacy screen",
+    "kind": "Gap",
+    "source": "Card Q37, diplomacy-council-15",
+    "status": "Not planned yet"
+   },
+   {
+    "id": "IS-22",
+    "priority": "P3",
+    "title": "No defender prompt, Task Force Report or interception screens (the Imperial Times and minister advice are built, M18o and M18p)",
+    "area": "Army and battle screens",
+    "kind": "Gap",
+    "source": "Audit RULES-GAP-22, rules 11",
+    "status": "Not planned yet"
+   },
+   {
+    "id": "IS-23",
+    "priority": "P3",
+    "title": "Only era-1 regiments; no Generals or medals",
+    "area": "Army and battle screens",
+    "kind": "Gap",
+    "source": "Audit RULES-GAP-20",
+    "status": "Not planned yet"
+   },
+   {
+    "id": "IS-24",
+    "priority": "P3",
+    "title": "400-turn historical calendar",
+    "area": "Council and end of game",
+    "kind": "Gap",
+    "source": "FR-593, FR-594",
+    "status": "Deferred by you"
+   },
+   {
+    "id": "IS-25",
+    "priority": "P3",
+    "title": "Who may scout from a ship (a squadron must lie off the province)",
+    "area": "Navy and sea",
+    "kind": "Decision",
+    "source": "M18l open question 2",
+    "status": "Built as inferred"
+   },
+   {
+    "id": "IS-26",
+    "priority": "P3",
+    "title": "Many decision cards from Q84 to Q143 still read as open though builds settled them",
+    "area": "Roadmap",
+    "kind": "Docs",
+    "source": "Audit tab, Decisions",
+    "status": "Open"
+   },
+   {
+    "id": "IS-27",
+    "priority": "P3",
+    "title": "One lint warning has stayed in every gate",
+    "area": "Tests",
+    "kind": "Cleanup",
+    "source": "Gate 72",
+    "status": "Open"
+   },
+   {
+    "id": "IS-28",
+    "priority": "P2",
+    "title": "Play-test 2026-11-28: civilians tray cut off at the map edge, \"cannot work capital\", rival news said \"us\"",
+    "area": "Side panel and top bar",
+    "kind": "Bug",
+    "source": "Pull request 65, FR-653 to FR-655",
+    "status": "Fixed, merged 2026-11-29"
+   }
+  ]
+ }
 }

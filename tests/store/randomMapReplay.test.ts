@@ -63,7 +63,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
   expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18i' } })).toBe('f00cd079d245a34de9b82176c1a06086ffbe29d378c0dfa6b99a78b6a1d733da');
   // FR-642 / FR-641, seed 7 turn 10: the settled game records the M18j rules revision; no Developer is granted by then.
   // T10 M18i -> M18j: f00cd079d245a34de9b82176c1a06086ffbe29d378c0dfa6b99a78b6a1d733da -> 8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348.
-  expect(digest(original)).toBe('8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348');
+  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18j' } })).toBe('8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348');
+  // FR-662: T10 M18j -> M18q, only the rules revision changed (no refinery runs in this campaign):
+  // 8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348 -> 57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c.
+  expect(digest(original)).toBe('57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c');
   const slot = read(original);
   if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
   const restored = createGameStore({ seed: 1 });
@@ -83,7 +86,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
   expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18i' } })).toBe('a7bb70e7c341ce56dbd873ff83b86b11e7c9c359addad6f205cc5131989e91b8');
   // FR-642 / FR-641, seed 7 turn 11: T11 M18i -> M18j, only the rules revision changed again:
   // a7bb70e7c341ce56dbd873ff83b86b11e7c9c359addad6f205cc5131989e91b8 -> 779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce.
-  expect(digest(after)).toBe('779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce');
+  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18j' } })).toBe('779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce');
+  // FR-662, seed 7 turn 11: T11 M18j -> M18q, only the rules revision changed again:
+  // 779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce -> d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72.
+  expect(digest(after)).toBe('d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72');
 });
 
 it('FR-587 FR-616 loads the v1 save written by main, ships its first Fish, saves and replays the continued game', () => {

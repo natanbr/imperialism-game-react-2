@@ -41,7 +41,7 @@ const isWholeNumber = (n: unknown): n is number => typeof n === "number" && Numb
 const outputOf = (order: SetProductionOrder): ProductionOutput | undefined =>
   order.output ?? BUILDINGS[order.building]?.outputs[0];
 
-export function validateSetProduction(nation: Nation, order: SetProductionOrder): ValidationResult {
+export function validateSetProduction(nation: Nation, order: SetProductionOrder, refinesOil: boolean): ValidationResult {
   if (!Object.hasOwn(BUILDINGS, order.building)) return reject("invalid-target");
   const def = BUILDINGS[order.building];
   const building = buildingOf(nation, order.building);
@@ -62,8 +62,8 @@ export function validateSetProduction(nation: Nation, order: SetProductionOrder)
   // FR-118: the plan with the new amount must make all of it and no less of anything else; else the
   // stock (its own or shared with another order) or the labour is short (rules 05: no order above them).
   const raised = withOrder(nation, order.building, output, amount);
-  if (makesAll(planProduction(raised), planProduction(nation), output, amount)) return OK;
-  const unlimited = { labour: Infinity };
+  if (makesAll(planProduction(raised, { refinesOil }), planProduction(nation, { refinesOil }), output, amount)) return OK;
+  const unlimited = { labour: Infinity, refinesOil };
   const stockAllows = makesAll(planProduction(raised, unlimited), planProduction(nation, unlimited), output, amount);
   return reject(stockAllows ? "insufficient-labour" : "insufficient-resources");
 }
@@ -75,13 +75,13 @@ const PROBE_LIMIT = 500;
  * The largest amount of `output` a fresh order may set now: the most the engine accepts with this
  * output's own standing order cleared (FR-119). A query for the capital dialog; nothing is changed.
  */
-export function largestOrder(nation: Nation, building: SetProductionOrder["building"], output: ProductionOutput): number {
+export function largestOrder(nation: Nation, building: SetProductionOrder["building"], output: ProductionOutput, refinesOil: boolean): number {
   if (!Object.hasOwn(BUILDINGS, building)) return 0;
   const cleared = withOrder(nation, building, output, 0);
   const step = RECIPES[output].batch;
   let best = 0;
   for (let amount = step; amount <= PROBE_LIMIT; amount += step) {
-    if (!validateSetProduction(cleared, { kind: "setProduction", nationId: nation.id, building, output, amount }).ok) break;
+    if (!validateSetProduction(cleared, { kind: "setProduction", nationId: nation.id, building, output, amount }, refinesOil).ok) break;
     best = amount;
   }
   return best;
@@ -143,7 +143,7 @@ export function validateExpandBuilding(state: GameState, nation: Nation, order: 
   return expansionPoints(nation, order, affordable) === undefined ? reject("insufficient-resources") : OK;
 }
 
-export function validateCapacityChange(nation: Nation, order: ChangeTransportCapacityOrder): ValidationResult {
+export function validateCapacityChange(nation: Nation, order: ChangeTransportCapacityOrder, refinesOil: boolean): ValidationResult {
   const { delta } = order;
   if (!isWholeNumber(delta) || delta === 0) return reject("invalid-amount");
   if (delta < 0) {
@@ -154,13 +154,13 @@ export function validateCapacityChange(nation: Nation, order: ChangeTransportCap
   if (!has(stock, MaterialType.Lumber, delta * FREIGHT_CAR_COST.lumber) || !has(stock, MaterialType.Steel, delta * FREIGHT_CAR_COST.steel)) {
     return reject("insufficient-resources");
   }
-  return labourOf(nation).free >= delta * FREIGHT_CAR_COST.labour ? OK : reject("insufficient-labour");
+  return labourOf(nation, refinesOil).free >= delta * FREIGHT_CAR_COST.labour ? OK : reject("insufficient-labour");
 }
 
 const isTrainable = (grade: unknown): grade is keyof typeof TRAINING_COST =>
   typeof grade === "string" && Object.hasOwn(TRAINING_COST, grade);
 
-export function validateTrainWorkers(nation: Nation, order: TrainWorkersOrder): ValidationResult {
+export function validateTrainWorkers(nation: Nation, order: TrainWorkersOrder, refinesOil: boolean): ValidationResult {
   if (!isTrainable(order.from)) return reject("invalid-target");
   const { delta, from } = order;
   if (!isWholeNumber(delta) || delta === 0) return reject("invalid-amount");
@@ -174,7 +174,7 @@ export function validateTrainWorkers(nation: Nation, order: TrainWorkersOrder): 
   if (!has(stockOf(nation), MaterialType.Paper, delta * cost.paper)) return reject("insufficient-resources");
   // Rules 05 section 4: at least 1 labour must be free to start training, not the trainee's whole
   // labour. The trainee gives no labour this turn; production clamps orders it no longer covers.
-  return labourOf(nation).free >= 1 ? OK : reject("insufficient-labour");
+  return labourOf(nation, refinesOil).free >= 1 ? OK : reject("insufficient-labour");
 }
 
 export function validateRecruitWorkers(state: GameState, nation: Nation, order: RecruitWorkersOrder): ValidationResult {

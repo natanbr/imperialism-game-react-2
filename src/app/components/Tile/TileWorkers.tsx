@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Worker, WorkerType } from '@/types/Workers';
 import { UI_ICONS } from '../icons';
 import { GameIcon } from '../GameIcon';
@@ -14,6 +14,26 @@ import styles from './Tile.module.css';
 const Figure: React.FC<{ type: WorkerType }> = ({ type }) => (
   <InkPicture src={civilianArt(type)} alt="" size={20} className={styles.workerFigure} />
 );
+
+/** The space kept between the tray and the edge of the visible map (FR-653). */
+const TRAY_EDGE_GAP = 4;
+
+/**
+ * FR-653: the column rule of `TrayPlacement` cannot know the tray's width in pixels at the current zoom, so a centred
+ * tray two columns from the edge ran past the visible map (the continent capital 2-9 cut "Prospector"). After layout,
+ * shift the open tray back inside the map's scroll box (`map-scroll`), keeping TRAY_EDGE_GAP px clear; a tray that fits
+ * stays where it is. Only the CSS `translate` property moves, so the alignment's `transform` is untouched.
+ */
+function keepTrayOnMap(tray: HTMLElement): void {
+  tray.style.translate = '';
+  const box = tray.closest<HTMLElement>('[data-testid="map-scroll"]')?.getBoundingClientRect();
+  if (!box) return;
+  const { left, right } = tray.getBoundingClientRect();
+  const min = box.left + TRAY_EDGE_GAP;
+  const max = box.right - TRAY_EDGE_GAP;
+  const shift = left < min ? min - left : right > max ? Math.max(max - right, min - left) : 0;
+  if (shift !== 0) tray.style.translate = `${shift}px 0`;
+}
 
 /** Where the tray opens beside its tile, so it stays on the map near the map's edges. */
 export interface TrayPlacement {
@@ -118,6 +138,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
   corner = false,
 }) => {
   const stackRef = useRef<HTMLButtonElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null);
   // Escape hides the tray until it opens again: reset whenever trayOpen changes (React's "adjust
   // state when a prop changes" pattern, no effect needed)
   const [dismissed, setDismissed] = useState(false);
@@ -126,6 +147,11 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
     setWasOpen(trayOpen);
     setDismissed(false);
   }
+  const ownCount = workers.filter((w) => w.nationId === playerId).length;
+  const trayShown = ownCount > 1 && trayOpen && !dismissed;
+  useLayoutEffect(() => {
+    if (trayShown && trayRef.current) keepTrayOnMap(trayRef.current);
+  }, [trayShown, ownCount, trayPlacement.align, trayPlacement.above]);
   if (workers.length === 0) return null;
   const own = workers.filter((w) => w.nationId === playerId);
   const theirs = workers.filter((w) => w.nationId !== playerId);
@@ -192,6 +218,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
       </div>
       {showTray && (
         <div
+          ref={trayRef}
           role="group"
           aria-label="Civilians on this tile"
           data-testid="worker-tray"

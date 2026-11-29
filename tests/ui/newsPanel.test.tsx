@@ -110,7 +110,9 @@ describe('FR-496 the news names the computer\'s moves', () => {
   it('FR-496 FR-107 the list: our lines first, then Valdoria\'s war, grant, recruits and battle under its name; the peace made once', () => {
     showNews(MOVES);
     const list = screen.getByTestId('news-list');
+    // FR-657: a turn with world headlines (the war and the peace) starts with the Imperial Times line
     expect(within(list).getAllByRole('listitem').map(text)).toEqual([
+      'The Imperial Times: 2 headlines',
       'Valdoria asks for an end to our war.',
       'Peace made with Valdoria.',
       'Valdoria: War declared on Arvelia! The war starts next turn.',
@@ -178,6 +180,7 @@ describe('FR-297 the Council in the news', () => {
     const list = screen.getByTestId('news-list');
     expect(within(list).getAllByRole('listitem').map(text)).toEqual([
       'Council of Governors: Testland 4, Valdoria 4 of 12 votes; no winner (7 needed).',
+      'The Imperial Times: 1 headline', // FR-657: after the Council's line
       'Valdoria: Army upkeep: $100.',
     ]);
     expect(screen.queryByRole('dialog')).toBeNull();

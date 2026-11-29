@@ -173,14 +173,14 @@ describe('FR-033 FR-034 buildings and recipes', () => {
 
 describe('FR-035 labour', () => {
   it('FR-035 FR-117 labour is untrained x1 + trained x2 + expert x4, less sick workers and trainees, and orders commit what they make', () => {
-    expect(labourOf(nationOf(game(), N1))).toEqual({ total: 12, committed: 0, free: 12 });
+    expect(labourOf(nationOf(game(), N1), false)).toEqual({ total: 12, committed: 0, free: 12 });
 
     let s = setIndustry(emptyWarehouse(game(), N1, { timber: 4, grain: 2, fruit: 1, livestock: 1 }), N1, { sick: { untrained: 0, trained: 1, expert: 0 }, training: { untrained: 1, trained: 0, expert: 0 } });
     s = setBuilding(s, N1, 'lumberMill', { orders: { lumber: 2 } });
     s = setBuilding(s, N1, 'foodProcessing', { orders: { cannedFood: 2 } });
     s = { ...s, nations: s.nations.map(n => (n.id === N1 ? { ...n, transportCapacityPendingIncrease: 1 } : n)) };
 
-    expect(labourOf(nationOf(s, N1))).toEqual({ total: 9, committed: 4 + 2 + 2, free: 1 });
+    expect(labourOf(nationOf(s, N1), false)).toEqual({ total: 9, committed: 4 + 2 + 2, free: 1 });
   });
 });
 
@@ -193,7 +193,7 @@ describe('industry orders: immediate effects', () => {
     expect(industryOf(s, N1).buildings.lumberMill!.orders).toEqual({ paper: 2 });
     expect(nationOf(s, N1).warehouse).toEqual(nationOf(before, N1).warehouse);
     expect(treasury(s, N1)).toBe(treasury(before, N1));
-    expect(labourOf(nationOf(s, N1)).committed).toBe(4);
+    expect(labourOf(nationOf(s, N1), false).committed).toBe(4);
   });
 
   it('FR-038 expandBuilding takes 1 lumber + 1 steel per point now and queues the capacity for next turn', () => {
@@ -246,7 +246,7 @@ describe('industry orders: immediate effects', () => {
     let s = run(base({ lumber: 3, steel: 3 }), { kind: 'changeTransportCapacity', nationId: N1, delta: 2 });
     expect(nationOf(s, N1).transportCapacityPendingIncrease).toBe(2);
     expect([stockOf(s, N1, 'lumber'), stockOf(s, N1, 'steel')]).toEqual([1, 1]);
-    expect(labourOf(nationOf(s, N1)).committed).toBe(4);
+    expect(labourOf(nationOf(s, N1), false).committed).toBe(4);
 
     s = run(s, { kind: 'changeTransportCapacity', nationId: N1, delta: -1 });
     expect(nationOf(s, N1).transportCapacityPendingIncrease).toBe(1);
@@ -261,7 +261,7 @@ describe('industry orders: immediate effects', () => {
     expect(industryOf(s, N1).training).toEqual({ untrained: 1, trained: 1, expert: 0 });
     expect(treasury(s, N1)).toBe(treasury(before, N1) - 100 - 1000);
     expect(stockOf(s, N1, 'paper')).toBe(0);
-    expect(labourOf(nationOf(s, N1)).total).toBe(12 - 1 - 2);
+    expect(labourOf(nationOf(s, N1), false).total).toBe(12 - 1 - 2);
 
     s = run(s, { kind: 'trainWorkers', nationId: N1, from: 'trained', delta: -1 });
     expect(industryOf(s, N1).training).toEqual({ untrained: 1, trained: 0, expert: 0 });

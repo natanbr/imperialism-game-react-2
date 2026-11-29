@@ -2,7 +2,9 @@
 
 ## Resuming here
 
-- **M18m** on `claude/m18m-protein` (not pushed, no pull request yet): the computer reserves freight cars for a worker meal its normal shipment leaves unfed (FR-652, the FR-628 follow-up). Owner 2026-11-27 "Yes, lower to 14", started on "Yes, start it" (2026-11-28): FR-545 floor 15 -> 14 of 24, measured 14 (seed 24 lost), so **no margin**. Spec and adversarial reviews found no blocker. Codex task 69 found one (a rival’s blockade lifting or arriving could let the mill take a starving worker’s car) and two should-fix; fixed in `4ae6e6a` (plan only, `guardMeal`, `ownWork`). Its adversarial verify found one more blocker (a food that does not arrive gave its car to a mill, and no plan alone can prevent that) and three should-fix: fixed in `8f84ba9` with a meal floor on the computer's freight Order (an FR-389 exception only for Orders that carry one; human and recorded Orders ship as before), tests `bcfe299` and `a9e4499`; only the FR-260 Order digests of seeds 2 and 4 moved (the new field), FR-545 still 14/24. Objection recorded: an Order field chosen without the owner. Fixes and gates in [M18m](journal/task-m18m.md). The end game (Council votes) stays last. M18i merged: towns-first freight (FR-628, pull request 56) and the Task 60 fixes (pull request 58, `521a7b4`), [Task 60](journal/task-60-m18i.md) · M18h merged in pull request 55, [milestone journal](journal/archive-M18h.md)
+- **M18o Imperial Times** on `claude/project-thread-fwyfmt` (2026-11-29): FR-656, FR-657, NR-042, the newspaper of world headlines opened from the News. Opens from the News, not by itself: owner may ask for the automatic paper. M18n merged in pull request 65, the roadmap tabs in 63.
+- **M18n play-test fixes** on `claude/project-thread-fwyfmt` (2026-11-28, owner chose "Play-test and fix"): a fresh 12-turn play-test found three issues, fixed as FR-653 (civilians' tray inside the map), FR-654 ("cannot work the capital") and FR-655 (rival news in the third person). [Entry below](#2026-11-28-task-73--m18n-play-test-fixes)
+- **M18m** on `claude/m18m-protein` (pull request 62): the computer reserves freight cars for a worker meal its normal shipment leaves unfed (FR-652, the FR-628 follow-up). Owner 2026-11-27 "Yes, lower to 14", started on "Yes, start it" (2026-11-28): FR-545 floor 15 -> 14 of 24, measured 14 (seed 24 lost), so **no margin**. Spec and adversarial reviews found no blocker. Codex task 69 found one (a rival’s blockade lifting or arriving could let the mill take a starving worker’s car) and two should-fix; fixed in `4ae6e6a` (plan only, `guardMeal`, `ownWork`). Its adversarial verify found one more blocker (a food that does not arrive gave its car to a mill, and no plan alone can prevent that) and three should-fix: fixed in `8f84ba9` with a meal floor on the computer's freight Order (an FR-389 exception only for Orders that carry one; human and recorded Orders ship as before), tests `bcfe299` and `a9e4499`; only the FR-260 Order digests of seeds 2 and 4 moved (the new field), FR-545 still 14/24. Objection recorded: an Order field chosen without the owner. Fixes and gates in [M18m](journal/task-m18m.md). The end game (Council votes) stays last. M18i merged: towns-first freight (FR-628, pull request 56) and the Task 60 fixes (pull request 58, `521a7b4`), [Task 60](journal/task-60-m18i.md) · M18h merged in pull request 55, [milestone journal](journal/archive-M18h.md)
 - **M18k and M18l** merged at `0751455` (pull request 61, branch `claude/m18k-qa-fixes`): five play-test fixes FR-643 to FR-647 and two screens, the Scouting Report (FR-650) and the Information map (FR-651). Four Codex rounds (tasks 65 to 68). Gate 72 green with the split NR-041 check. Open for the owner: FR-646 sortie forecast limit, F5 meaning of Allocated, M18l open questions 1 to 5. [Tasks 65–68](journal/task-65-m18kl.md)
 - **M18j merged** in pull request 59 at `c9ea9d7` (the Developer, Buy land, overseas profit, FR-629 to FR-642). Three Codex reviews (tasks 62 to 64) found and closed 5 blockers. No protected result moved against main `521a7b4`. Open for the owner: the M18j inferred defaults in the spec, and the pre-existing undo stack order (FR-632). [Build, reviews and gate 69](journal/task-62-m18j.md)
 - M18g merged in pull request 53 (Stats rankings and history, Trade Book, Garrison Book, two diplomatic map modes), [journal](journal/archive-M18g.md). M18f (human credit, interest, forced sales, signed cash and supply notes) merged at `9d2f9eb` in pull request 52. The inferred credit numbers and FR-609 debt scoring remain open to owner revision. [M18f journal and gate evidence](journal/archive-M18f.md) · [Task 39 report](../.gate/codex/39/report.md) · [Earlier journal archives](journal/)
@@ -17,6 +19,66 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-11-29 Task 77 — FR-365 a finger drag pans the map
+
+Size S. Plan-lite: write the e2e the FR-365 Verify clause names (390x844 with touch) and fix what it finds. Skipped as the next roadmap item: the original-style score screen, which changes the end-game score the owner keeps for last. Found: `Input.synthesizeScrollGesture` does not scroll in the headless shell, so the drag is raw touch events; a tap during the fling after a drag only stops it (as on a phone), so the test taps the still map. The FR-364 wheel test failed 4 of 4 runs locally on `Failed to load resource: ... 404` for `/favicon.ico` (the app had no icon); `src/app/icon.svg` adds one, so the browser no longer asks for it.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Pan and tap | `npx playwright test e2e/touch-pan.spec.ts --repeat-each=8 --workers=2` | `8 passed (29.2s)` |
+| Icon fix | `npx playwright test e2e/m12-map.spec.ts -g FR-364 --repeat-each=3` | before `3 failed` (`"Failed to load resource: the server responded with a status of 404 (Not Found)"`, at `/favicon.ico`); after `3 passed (19.2s)` |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  203 passed (203)`, `Tests  3852 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `199 passed (7.7m)`; perf `3 passed`, FR-497 p95 15.4 ms |
+
+## 2026-11-29 Task 76 — M18q the refinery runs on our own oil
+
+Size M. Plan-lite: Drillers have found Oil since M18d, but FR-525 kept the refinery closed, so the oil piled up. Open it on province maps under a new settlement marker `m18q`, so older saves replay as they settled (FR-641). Consumers: `planProduction`, `labourOf` and `freeWorkersOf` now take whether the refinery runs (production passes the turn's revision; orders, the AI and views ask `refinesOil(state)`); the capital card, Warehouse source notes, Armoury, University. Test rows: FR-661, FR-662 → `tests/engine/oilRefinery.test.ts`; marker updates in `tests/store` and `e2e/m12-save.spec.ts`. Skipped: the defender prompt (battles resolve inside the turn, so there is no choice to offer) and the Task Force Report (the Fleet panel shows composition and orders). Objection: the Power Plant stays out (card Q134), so Fuel still has no domestic use beyond sale.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/engine/oilRefinery.test.ts` (src stashed) | `TypeError: (0 , refinesOil) is not a function`; `expected 'm18j' to be 'm18q'`; `Tests  3 failed \| 1 passed (4)` |
+| Green | the same, with `refinerySupply` | `5 passed`, `2 passed` |
+| Old saves | `tests/store/developerSave`, `randomMapReplay`, `townReplay` | marker 'm18j' -> 'm18q' in 6 asserts; seed-7 digests with the 'm18j' marker substituted equal the old ones exactly (T10 `8469011…`, T11 `779c9c0…`); `Tests  28 passed (28)` |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  203 passed (203)`, `Tests  3852 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.1m)`; perf `3 passed`, FR-497 p95 15.6 ms |
+
+## 2026-11-29 Task 75 — M18p advice from the ministers
+
+Size M. Plan-lite: the ministers' cards of rules 08 ("Strengthen the Army", "Capitol in Danger!") and rules 07 ("Prepare for Battle") as a read-only section of the Imperial Times, computed from public facts. Consumers: NewsPanel (the paper's line now also appears for advice), ImperialTimesModal. Test rows: FR-658..660, NR-043 → `tests/ui/ministerAdvice.test.tsx`. Verify: that, the FLOW gate. Objection: advice reads the state at the start of the player's turn, so it can change within the turn if the player recruits; the News line follows it.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/ui/ministerAdvice.test.tsx` | `Failed to resolve import "@/components/news/ministerAdvice"`; then NR-043 `Unable to find an accessible element with the role "button" and name "The Imperial Times: advice from our ministers"` |
+| Green | the same, with `imperialTimes`, `newsPanel`, `battleReplay` | `Tests  60 passed (60)`; no existing expectation changed (the continent starts with equal armies) |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  202 passed (202)`, `Tests  3847 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.2m)`; perf `3 passed`, FR-497 p95 14.5 ms |
+
+## 2026-11-29 Task 74 — M18o the Imperial Times
+
+Size M. Plan-lite: the original's newspaper (rules 11 section 3.5) as a read-only dialog of the last resolved turn's public headlines, opened from a News line. Consumers: NewsPanel, the new ImperialTimesModal, `isDialogOpen`. Test rows: FR-656 → `tests/ui/imperialTimes.test.tsx` (headline per event type, treaty once, none for trade); FR-657 → the same file, `newsPanel`, `battleReplay`, `e2e/playtest-1128.spec.ts`; NR-042 → state unchanged. Verify: those, the FLOW gate. Objection: the original shows the paper by itself each turn; opening it from the News keeps the Battle, Council and Accept Offer order untouched and does not interrupt quiet turns, at the cost of being easy to miss.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/ui/imperialTimes.test.tsx` | `Failed to resolve import "@/components/ImperialTimesModal"` |
+| Green | the same, with `newsPanel`, `watchNation`, `gameText`, `battleReplay` | `7 passed`; news and battle suites green after adding the paper line to four expected lists (FR-657) |
+| In the app | `e2e/playtest-1128.spec.ts` FR-657 (declare war on Arvelia, End Turn) | `4 passed (32.4s)`; the paper reads "SPRING 1815 / Testland Declares War on Arvelia!" |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  201 passed (201)`, `Tests  3840 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.0m)`; perf `3 passed`, FR-497 p95 15.8 ms |
+
+## 2026-11-28 Task 73 — M18n play-test fixes
+
+Size M. Plan-lite: play a new continent game in the running app as a new player (12 turns at 1366x768: production, four consulates, sales, the turn-10 Council; every top-bar dialog at 390x844 and 1280x720) and fix what a player hits. Consumers: Tile and TileWorkers (tray), `tileSiteText` (refusal), `newsItems` (News). Test rows: FR-653 → `tests/ui/trayEdge.test.tsx`, `e2e/playtest-1128.spec.ts`; FR-654 → `tests/ui/tileOffers.test.tsx`; FR-655 → `tests/ui/otherNationNews.test.ts`. Verify: those, the FLOW gate. Objection: the tray shift is measured once when it opens; zooming with the tray open does not re-measure (the tray closes on the next map click anyway).
+
+Seen and left alone: no dialog overflowed at either size and no console error in 12 turns; the idle Driller keeps "7 civilians without orders" all game (card Q132 keeps the start civilians); tied scores list in FR-106 order (Valdoria "2" at 240 against 240).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-653 red | `npx vitest run tests/ui/trayEdge.test.tsx`; e2e on HEAD's TileWorkers | `Tests  2 failed \| 1 passed (3)`; `Received: -10.7265625` (1366x768), `-18.4296875` (390x844) |
+| FR-654 red | `npx vitest run tests/ui/tileOffers.test.tsx -t FR-654` | `Received "A farmer cannot work capital."` |
+| FR-655 red | `npx vitest run tests/ui/otherNationNews.test.ts` | `Tests  1 failed \| 1 passed (2)` |
+| Green | the three files and `e2e/playtest-1128.spec.ts` | `3 passed`, `50 passed (50)` with mapStatus, `2 passed (2)`, e2e `3 passed (9.7s)` |
+| Existing test changed | `tests/ui/gameText.test.ts` FR-232 | "Valdoria: Arvelia is now our colony." -> "its colony." (FR-655) |
+| Types, lint, build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | exit 0; `0 errors, 1 warning` (existing); build exit 0 |
+| Functional suite | `npm test` (after the gameText FR-232 update) | `Tests  1 failed \| 3832 passed \| 2 skipped (3835)` before the update (that row); the file then `111 passed (111)` |
+| Browser suite | `npx playwright test --workers=2` (local Chromium 1243 via a launch path, not committed) | `197 passed (7.2m)` |
+| Performance, alone | `npm run test:perf` | `Tests  3 passed (3)`; FR-497 p95 14.5 ms over 3,230 turns (limit 100 ms) |
 
 ## 2026-11-26 Task 60 — M18i review fixes
 
@@ -64,161 +126,9 @@ Final gates: 3,292/3,292 tests across 161 files in 164.88 s, including the 72-ga
 
 Task 34 can pass an accepted `parseMapSeed` result and Random size to `startNewGame`. Empty input uses the store's existing seed draw. Build only Normal/Demo controls and the existing calendar display.
 
-## 2026-11-24 Task 30 — Trade policy map review (FR-579)
+## 2026-11-23 to 2026-11-24 M18a, M18b, M18c and FR-579 (archived)
 
-Size M. Keep country names, flags and policy markers readable when a small country's land projects to a single tile.
-The map consumes the positions and the selected country's border. Map and List share policy rows and refusals.
-FR-579 regression coverage checks view-unit clearances at two world scales, a tile-only ownership transfer, visible keyboard focus and the selected border.
-Verify with Vitest, lint, TypeScript, the production build, the three trade/readability Playwright specs on port 3123, the roadmap gate and the standalone performance suite.
-Objection: moving an active SVG button to the end could change where Tab goes next. Paint its border after the other land and before the lettering while keeping the buttons in their existing order.
-
-The new geometry tests reported “4 failed | 3 passed” before the fix. With the original world-unit offsets, the phone-sized label and marker bounds overlapped by 14.56 view units on the starting continent and 36.44 on the 96×64 fixture. Reviewing the first keyboard screenshot also revealed that a gold border painted over the entire map cut through Sundmark's name and boycott cross.
-
-| Claim | Command or evidence | Result |
-|---|---|---|
-| Land geometry, including a tile-only transfer on two-islands | `npx vitest run tests/ui/tradePolicyMapView.test.ts` | “7 passed (7)”. All countries in both scale fixtures clear their own marker and the view edges. |
-| Full functional suite | `npm test` | “Test Files  158 passed (158)” and “Tests  3136 passed (3136)”. |
-| Map, List, trade and readability | `PORT=3123 PLAYWRIGHT_HTML_OPEN=never npx playwright test e2e/m18-policy-map.spec.ts e2e/m7-trade.spec.ts e2e/m18-readability.spec.ts --workers=1` | “11 passed (2.5m)”. Clicking Sundmark's lettering beyond its land selected the country. Keyboard focus stayed on Arvelia after Space. |
-| Rendered map at all three sizes | Chromium and Firefox, `.gate/codex/30/layout.txt` | “2 passed (39.2s)”. Both reported “overlap pairs []”. On the phone the closest annotation cleared the edge by 8.22 CSS px. The focused country's land had a 6 px dashed stroke in both browsers. |
-| Roadmap | `git fetch`, `git rev-parse origin/main`, `node .gate/m12/L4-check-roadmap.cjs` | Fetched `896d1fbf08137190351261b9f978b451506d7549`. The gate compares the seven-character abbreviation and printed “PASS”. |
-| Lint, types and production build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | “0 errors, 2 warnings” in existing transport and logistics files. TypeScript exited 0. The build reported “Generating static pages (4/4)”. |
-| Standalone performance suite | `npm run test:perf` | “Tests  3 passed (3)” and “computerOrders p95 25.2 ms” against the 100 ms limit. |
-
-## 2026-11-24 Task 29 — Trade policies map (FR-579)
-
-Size M. Build the political map from the same tile geometry and ownership as the game map.
-The Board of Trade opens Trade policies on Map. List and the selected country share the FR-576 controls.
-FR-579 tests cover geometry, land ownership, keyboard and pointer selection, policy orders and the three viewport sizes.
-Verify with Vitest, lint, TypeScript, build, touched Playwright specs on 3123 and the standalone performance suite.
-Objection: small countries can be hard to select on a phone. Check the actual labels and markers at 390 px and retain the full List.
-
-The main map draws the six neighbours as staggered rows. The policy map shares its tile sides and uses province ownership, falling back to tile ownership on older maps. A jsdom draw on the 24×16 continent took 6.59 ms cold and 2.10 ms median over 25 uncached draws. This was below the owner's 20 ms threshold for adding a timing test.
-
-| Claim | Command | Result |
-|---|---|---|
-| Tests failed before the feature | Focused geometry and Board of Trade UI suites and new Playwright spec | “Failed to resolve import” for the geometry builder. UI reported “11 failed” and “24 passed” for the absent Map and List controls. Chromium also failed on the missing Map button. |
-| Phone fit regression caught | FR-579 at 390×844, first integration run | The pane overflowed horizontally by 256 px. The toolbar explanation inherited a fixed flex size. |
-| Map and List in Chromium, including the corrected phone fit | `PORT=3123 PLAYWRIGHT_HTML_OPEN=never npx playwright test e2e/m18-policy-map.spec.ts e2e/m18-readability.spec.ts e2e/m7-trade.spec.ts --workers=1` | “11 passed (1.0m)”. The map, controls and visible help fit all three viewports. |
-| Static checks and production build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | “0 errors, 2 warnings” in existing transport and logistics code, TypeScript exit 0, “Generating static pages (4/4)”. |
-| Full functional suite, including the two-nation games | `npm test` | “Test Files  158 passed (158)” and “Tests  3133 passed (3133)”. |
-| Performance suite, run alone | `npm run test:perf` | “Tests  3 passed (3)”. Computer orders took “p95 25.5 ms” against the 100 ms limit. |
-
-Independent review covered landless countries, keyboard focus, shared flags and the selected country's orders and refusals. The three final screenshots show Arvelia at 25%, Sundmark under boycott and the other trading partners at 0%.
-
-## 2026-11-24 M18c — trade screen and Trade School
-
-Owner feedback with original-game screenshots became FR-572 to FR-577; the review round added FR-578 (refused "+" focusable with a visible reason, Buy/Sell a radio group following the order in place). Cash shown as "Cash before purchases" because the engine takes a purchase's money when it is ordered. Flags were approved by the owner; minor colours stay.
-
-## 2026-11-24 M18b FR-570 — rail in the ink and wash style
-
-Size M, UI only (NR-037: no rule change). Plan-lite: each railed tile draws its own piece in code (`components/railDrawing.ts`, `map/RailLayer.tsx`) in place of FR-328's stretched rail piece per link; the consumer is MapView's overlay only. Test rows: FR-570 → `tests/ui/railDrawing.test.tsx` (shape per connection pattern, straight and curve geometry, joins on the shared edge, construction, bridge, station, determinism, 3:1 of the new tokens, per-tile memo, the map's groups) and `e2e/m18-rail.spec.ts` (a prepared seed-1 save with a six-tile line, a river tile, a depot and a section under construction). Verify: those, every rail and map e2e spec on port 3123, tsc, lint, roadmap. Objection: on the offset rows a line running north turns on every tile, so it draws as a gentle wave, not a straight line.
-- Readings: a curve bends past the centre (a quadratic curve with the centre as its control point), not exactly through it; the trestle spans the middle of a river tile's piece (a river is a tile flag); a station keeps FR-324's depot picture in its corner and gets a platform beside the track. New tokens `--color-rail-tie`, `--color-rail-timber`, `--color-rail-pencil`. The groups carry `data-rail-tile-id`: a `data-tile-id` on them broke the specs' tile locators (strict mode, 4 failures in the first e2e run).
-- Existing tests changed (old -> new): `tests/ui/railLine.test.tsx` FR-328 case (one rail-art image per segment -> one rail-tile per tile at a segment's end, no rail-art; the 42 and 46.96 px lengths kept); `e2e/look.spec.ts` (rail-art count = rail-segment count -> rail-tile count = tiles at link ends, rail-art 0); `e2e/m11-art.spec.ts` (the same, and the depot's piece is a station).
-
-| Claim | Command | Result (quoted) |
-|---|---|---|
-| FR-570 red | `npx vitest run tests/ui/railDrawing.test.tsx` on a stub; `PORT=3123 npx playwright test e2e/m18-rail.spec.ts` | `Tests  10 failed \| 1 passed (11)` (the memo case passed on empty output); e2e `Expected: 6 Received: 0` (`red-FR-570.txt`) |
-| FR-570 and the map's unit tests | `npx vitest run` on railDrawing, railLine, inkArt, palette, mapIcons, watchNation, tileCursor, inkPicture, mapFit, mapGround, provinceMap, mapKeyboard, mapStatus | `Test Files  13 passed (13)`, `Tests  217 passed (217)` (`green-unit.txt`) |
-| FR-570 e2e and rail specs | `PORT=3123 npx playwright test` m18-rail, m11-art, m4-3, two-nations, m4-1 | `9 passed (35.9s)` (`e2e-batch1.txt`) |
-| Map specs | the same with look, m11-map, m12-map, m18-map | `31 passed (1.3m)` (`e2e-batch2.txt`) |
-| Other specs naming rail | the same with cursor-icons, play-turns, m17-sea-war | `13 passed (39.0s)` (`e2e-batch3.txt`) |
-| Render time, jsdom, whole map | `npx vitest run --config vitest.perf.config.ts tests/ui/railDrawing.perf.tsx`, 3 runs before (HEAD) and after | tree of 198 links: mount 66 to 70 -> 74 to 92 ms, new turn 20 to 22 -> 19 to 21 ms; dense 522 links: mount 83 to 90 -> 84 to 103 ms, new turn 24 to 27 -> 22 to 24 ms (`perf-before.txt`, `perf-after.txt`) |
-| Types, lint, roadmap | `npx tsc --noEmit`; `npm run lint`; `node .gate/m12/L4-check-roadmap.cjs` | exit 0; `2 problems (0 errors, 2 warnings)` (both pre-existing); `PASS` |
-| By eye | `m18-rail-closeup.png` (200%, twice the pixels), `m18-rail-map.png`, before: `before-rail-map.png` | thin sepia rails and ties, curves, the trestle, the platform and pencil ties visible; the terrain shows through |
-## 2026-11-23 M18b FR-567 review fixes
-
-Orchestrator decisions: keep the 250 px pane (FR-567 partial, left for the owner), Ctrl and the wheel, the 10% minimum
-gain. Fixes: an exact fit allowed half a pixel (`camera.ts` `FIT_SLACK_PX`; 1465x850 opened on the capital and clipped
-the land); Ctrl and the wheel over the whole game screen zoom the map (about its middle off the map, nothing with a dialog
-open), so the HUD never resizes; the 200% layer test zooms after the mount; new tests make New game, Start Demo game and
-Continue go through `openMap`. Safari gesture events are a known gap, noted in the row. Objection: Ctrl and the wheel no
-longer zoom the page anywhere on the game screen; Ctrl and + still do.
-
-| Claim | Command | Result |
-|---|---|---|
-| Review rows red | `npx vitest run tests/ui/mapFit.test.tsx` | `3 failed / 15 passed` (`.gate/claude/48/red-review.txt`) |
-| Wiring tests catch a revert | the same, `-t "open the map fitted"`, page.tsx and mapActions.ts mutated to centreOnCapital | `3 failed`; mutant reverted |
-| Green | `npx vitest run` mapFit, camera, computerNations, mapKeyboard | `Test Files 4 passed`, `Tests 78 passed` |
-| e2e | `PORT=3123 npx playwright test` m18-map, m11-map, m12-map, m13-hud (Playwright's own server, port free after) | `52 passed` |
-
-## 2026-11-23 M18b FR-567 — the map opens fitted, with its own zoom
-
-Size M, on `claude/m18b-map` from `cd5b1be`. Plan-lite: the opening view (`camera.ts` `landBoxPx`, `fitZoom`,
-`openingView`; `mapActions.ts` `openMap` on the first view, Continue and New game) fits the land plus half a tile of sea to
-the map area, whole pixels a tile, 100% to 200%, 100% under a 10% gain; a smaller screen opens at 100% on the capital
-(FR-083). Ctrl and the wheel, a trackpad pinch and two fingers zoom about the pointer (`hooks/useMapZoomGestures.ts`,
-`zoomMapTo`); the buttons step from any zoom. Top bar values 15 px (were 13). Consumers: the player on open; Center and the
-news lines keep the zoom. Tests: FR-567 rows in `tests/ui/mapFit.test.tsx`, `e2e/m18-map.spec.ts`.
-Objection: the plain wheel still scrolls (FR-364, tested); the owner said "mouse wheel", read here as Ctrl and the wheel,
-the gesture that zoomed his page. The 10% floor keeps 1280x720 at 100% (and FR-088's camera 0, 0) for crisp pictures.
-The pane stays 250 px: the brief's 280 to 300 px target assumed a wider pane; narrowing it is left for the orchestrator.
-Edited tests (old -> new): the FR-367 and FR-340 tests at 1920x1080 (`tests/ui/camera.test.tsx`, `e2e/m12-map.spec.ts`,
-`e2e/m11-map.spec.ts`) now zoom out to 100% first, as that size opens at 69 px tiles.
-
-| Claim | Command | Result |
-|---|---|---|
-| FR-567 red | `npx vitest run tests/ui/mapFit.test.tsx`; `PORT=3123 npx playwright test e2e/m18-map.spec.ts` | `12 failed / 1 passed` (13); `2 failed` (land share 0.654, top bar 13 px) (`.gate/claude/48/red-FR-567.txt`) |
-| FR-567 green | the same two | `13 passed`; `2 passed` (land share 0.854, 48 px tiles, top bar 15 px, pane 250 px) |
-| Camera, map, HUD unit tests | `npx vitest run` on 32 ui files that mount the map, the bar or the page | `Test Files 32 passed`, all green |
-| Map, camera, HUD, 1366 e2e | `PORT=3123 npx playwright test` m11-map, m12-map, islands, look, m13-hud, m5-hud-scroll, m12b-qa, m12-qa, m12-scrollbars, m18-readability, m18-capital, m18-colours, m18-dashboard, m5-world, m4-1, m10-council | `30 passed`, `2 failed` (the two 1920 tests; edited) then `2 passed`; `42 passed`; `16 passed` |
-| Types and lint | `npx tsc --noEmit`; `npm run lint` | exit 0; 0 errors (2 old warnings) |
-
-## 2026-11-23 M18b parts 2 and 3 — nation colours, Capital layout and labour bar
-
-Part 2 (FR-564, one colour and flag per nation) merged into main `4098bfe` (pull request 45).
-Part 3, size M, on `claude/m18b-capital`. FR-565: the Capital shows one section at a time (Industry, Trade School,
-Capitol, Transport, University, Shipyard) through disclosure buttons; Industry opens first; the closed sections stay
-mounted and `hidden`; the card buildings are 44 px (replaces FR-352's 30 px in 24 px heads). FR-566: the city's labour
-bar (labour, grades, the turn's food forecast) sits above the sections inside the dialog, so the cards get the full
-width and every section fits 1366x768 with no scroll bar; on a phone the bar follows the open section (FR-428).
-Objection: the owner's words put the city HUD on the right; a right column left Industry 60 px short at 1366x768.
-Review cleanups: the FR-426 fade test now covers the section fade (and failed on a mutant that kept the measuring on
-Industry), the card names are h3 under the h2 title, stale 24 px and 30 px texts fixed, roadmap main `4098bfe`.
-
-| Claim | Command | Result |
-|---|---|---|
-| FR-565, FR-566 red, then green | `npx vitest run tests/ui/capitalSections.test.tsx -t FR-565` (and `-t FR-566`) | red `6 failed`, `3 failed`; green `6 passed`, `3 passed` (`.gate/claude/45/`) |
-| In the app, 1366x768 and 390 px | `PORT=3123 npx playwright test e2e/m18-capital.spec.ts` | red `2 failed`; green `2 passed` |
-| Full gate on `3430434` (orchestrator) | `npm test`, Playwright, tsc, lint, build, perf | 3066 unit, 152 e2e, tsc, lint, build, perf passed; roadmap check failed (fixed in the cleanups) |
-| FR-426 fade test can fail | mutant: measuring ref left on Industry | `1 failed \| 3 passed` (`.gate/claude/45/mutant-FR-426.txt`) |
-| Cleanups | `npx vitest run tests/ui/capitalDialog.test.tsx tests/ui/listArt.test.tsx`; `PORT=3123 npx playwright test e2e/m11-lists.spec.ts e2e/m18-capital.spec.ts` | `Tests 42 passed (42)`; `7 passed` |
-
-## 2026-11-23 M18b part 1 — Buy and Sell, Stats page, toasts
-
-Size M. FR-563: the Market, Board of Trade, Deal Book and trade news say Buy and Sell (Diplomacy keeps "offer" for
-alliance and peace offers). FR-568: score, standing, Council line and projection, score parts and table moved from the
-top bar and the pane's Nation group to a Stats dialog (`HUD/StatsDialog.tsx`); the Nation group keeps the money lines.
-FR-569: refused orders are toasts (`components/Toasts.tsx`, `store/controls/toastSlice.ts`), the inline refusal lines
-are gone. Objection: the Nation group still exists with three money lines; the owner may want it in Stats too.
-Gate round: startNewGame now clears the toasts (FR-160 guard); the error toast's text is ink (8.92:1, was 4.70:1);
-e2e/m5-hud-scroll FR-235 (1) lost its "Debug box below the fold" premise because FR-568 shortened the Nation group
-(reported to the orchestrator, assertion unchanged). Evidence in `.gate/claude/35/` and `.gate/claude/37/`.
-
-| Claim | Command | Result |
-|---|---|---|
-| FR-563, FR-568, FR-569 red, then green | `npx vitest run tests/ui/buySellWording.test.tsx` (and statsPage, toasts) | red 6/6, 3/3, no component; green 6, 3, 5 passed (`.gate/claude/35/`) |
-| In the app, 1366x768 and 390 px | `PORT=3123 npx playwright test e2e/m18-readability.spec.ts` | `6 passed` |
-
-## 2026-11-23 M18a — Demo level and debug dashboard
-
-Size M. FR-561 gives the human a Demo start (`engine/world/demoStart.ts`); FR-562 adds the Demo-only Dashboard
-(`HUD/DebugDashboard.tsx`, data from `HUD/dashboardView.ts`: cards per Great Power, section buttons, Bug report holding
-Details for bug reports). Consumers: the top bar and the right pane. Verify: the targeted tests below, then the full gate.
-Objection: Demo both changes the economy and reveals numbers; split into two switches if that gets in the way.
-Review round: a rival's "this turn" trade line always read "none", because the computer plans inside End Turn; the
-rival card now says "decided at End Turn" and shows last turn's orders, tested on a game played through the real store.
-
-| Claim | Command | Result |
-|---|---|---|
-| FR-562 red before the build | `npx vitest run tests/ui/dashboard.test.tsx` (stub view module) | `Tests 9 failed \| 1 passed (10)` (`.gate/claude/31/red-FR-562.txt`) |
-| FR-562 green | `npx vitest run tests/ui/dashboard.test.tsx` | `Tests 10 passed (10)` (`.gate/claude/31/green-FR-562.txt`) |
-| FR-562 in the app, 1366x768 and 390 px | `PORT=3123 npx playwright test e2e/m18-dashboard.spec.ts` | `2 passed` (`.gate/claude/31/e2e-FR-562.txt`) |
-| Full gate on `f03519f` (orchestrator) | `npm test`, Playwright, tsc, build, perf | 3023 unit, 142 e2e, tsc, build and perf passed; roadmap check failed (fixed below) |
-| Review findings 1 to 3 red | `npx vitest run tests/ui/dashboard.test.tsx tests/ui/topBar.test.tsx` | `Tests 3 failed \| 37 passed (40)`: the rival card said "Buy this turn none"; no visible Demo note (`.gate/claude/33/red-review.txt`) |
-| Review findings green | `npx vitest run tests/ui/dashboard.test.tsx tests/ui/topBar.test.tsx tests/ui/watchNation.test.tsx tests/ui/hudGroups.test.tsx` | `Tests 80 passed (80)` (`.gate/claude/33/green-review.txt`) |
-| e2e after the review | `PORT=3123 npx playwright test e2e/m18-dashboard.spec.ts e2e/m18-demo.spec.ts`; New game specs `--grep "FR-480\|FR-109\|New game"` | `3 passed`; `7 passed` (`.gate/claude/33/e2e-*.txt`) |
-| Types and lint | `npx tsc --noEmit`; `npm run lint` | exit 0; `0 errors, 2 warnings` (both in untouched files) |
-| Roadmap | `node .gate/m12/L4-check-roadmap.cjs` | `PASS` (`.gate/claude/33/roadmap-check.txt`) |
+Demo level and debug dashboard (M18a), Buy and Sell, Stats, toasts, nation colours, the fitted map and the ink-and-wash rail (M18b), the three-tab Board of Trade and Trade School (M18c), and the Trade policies map (FR-579, tasks 29 and 30). All merged. [Entries and evidence](journal/archive-M18abc.md)
 
 ## 2026-11-22 to 2026-11-23 M17 Sea war and reach, with Task 19 before it (archived)
 
