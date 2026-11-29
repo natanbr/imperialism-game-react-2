@@ -1,0 +1,195 @@
+# Missing art: the generation list
+
+Status 2026-11-28. This list replaces the art request in `docs/specs/m18-playtest-comfort.md` section 3 and the
+river and empty-survey request in `docs/specs/m18d-terrain.md`. It was checked against the code on `main` (`0751455`).
+
+**How it was checked.** Every picture the game names goes through `src/app/components/art/inkArt.ts`, and
+`tests/ui/inkArt.test.ts` proves each named file exists in `public/assets/ink-and-wash/`. No referenced file is
+missing. What is missing is art for things the game draws today with a stand-in: a text glyph (`⌂ ○ ◐ ● ×`), a
+generic Game Icon from `react-icons/gi` (`src/app/components/icons.ts`), or a plain text label.
+
+**Counts.** 21 map pictures (priority 1), 38 interface icons (priority 2) and 34 later icons (priority 3), plus
+optional flags. Section 5 lists pack files that already exist and only need wiring, so do not generate those.
+
+## Shared rules (same as the approved pack)
+
+These follow `docs/art/ink-and-wash-HANDOFF.md`. New files must match them so they sit next to the approved art.
+
+| Kind | Canvas | Anchor | Reviewed at |
+|---|---|---|---|
+| Map sprite (town, camp, group of figures) | 256×256 PNG, transparent | bottom centre, 18 px clear margin below | 42 px tile |
+| Map overlay (river piece) | 256×256 PNG, transparent | centre; the water must reach the edge middles exactly | 42 px tile |
+| Small icon (map mark, button, status, technology) | 128×128 PNG, transparent | centre | 16 to 22 px (48 px for technology and diplomacy) |
+
+Palette: charcoal outlines, muted sage, slate blue, ivory, brick and ochre, little texture. RED means attack and
+GREEN means transport, as in the approved arrows. No letters, numbers, frames or ground plates in any picture.
+
+**Style preamble for sprites** (paste before each atlas prompt, as in the original generation):
+
+> Use case: stylized-concept. Create a single production sprite atlas for an original 19th-century industrial
+> strategy game, 3 columns by 2 rows. Art style is the restrained ink-and-wash style of reference 1, with drawn
+> charcoal contours, quiet soft flat washes, muted sage, slate-blue, ivory, brick and ochre and only subtle texture.
+> Slight high three-quarter view, matching the existing town and capital map pictures. Use equal cells, each subject
+> centered in its own cell, row-major. All subjects fit within the central 75% width and 77% height of their cell.
+> Ample fully transparent gutters. No painted mat, ground plate, vignette, caption, letters, borders, numbers,
+> watermark or faux checkerboard. True transparency.
+
+**Style preamble for icons**: the same, but "Bold compact icons. Very simple clear shapes legible at 22 px and
+still distinct at 16 px."
+
+Reference 1 is `public/assets/samples/industrial-era/ink-and-wash.png` (on Nathan's machine). For towns also give
+`terrain/town.png` and `terrain/capital.png`; for icons give two or three `goods/*.png` files.
+
+## 1. Priority 1: the map (seen every turn)
+
+| # | Name | Target file | Replaces today | Used in | Prompt (one cell) |
+|---|---|---|---|---|---|
+| 1 | Hamlet | `terrain/town-hamlet.png` | every town uses `terrain/town.png` | map tile of a province seat (`tileArt`, `Tile.tsx`) | Two or three small timber cottages with brick chimneys and a tiny garden fence, smaller and plainer than the existing town picture. |
+| 2 | Village | `terrain/town-village.png` | same | same | A cluster of six to eight cottages around a small chapel with a slate spire and a short lane, between the hamlet and the existing town in size. |
+| 3 | Town status: idle | `map-ui/town-idle.png` | glyph `○` (`towns/townView.ts`) | small mark on an owned town (FR-623) | A small closed wooden shop shutter, ivory with charcoal outline. |
+| 4 | Town status: developing | `map-ui/town-developing.png` | glyph `◐` | same | A small timber scaffold with a rope hoist, ochre. |
+| 5 | Town status: producing | `map-ui/town-producing.png` | glyph `●` | same | A small brick chimney with a soft grey smoke curl, sage base. |
+| 6 | Town status: disconnected | `map-ui/town-disconnected.png` | glyph `×` | same | A short length of broken rail with a brick-red gap. |
+| 7 | Town seat, no status | `map-ui/town-seat.png` | glyph `⌂` | seat mark on other provinces | A plain ivory house outline with a slate roof, very simple. |
+| 8 | Army camp, 1 regiment | `army/camp-1.png` | Game Icon tent `GiCampingTent` (`army/armyView.ts`, `Tile.tsx`) | army marker on a province seat (FR-210) | One canvas bell tent with a blank pale flag on a short pole (the game paints the nation colour over the flag). |
+| 9 | Army camp, 2 to 3 | `army/camp-2.png` | same | same | Two tents side by side, one blank pale flag. |
+| 10 | Army camp, 4 to 6 | `army/camp-3.png` | same | same | Three tents in a shallow arc with a stacked-musket tripod, one blank pale flag. |
+| 11 | Army camp, 7 or more | `army/camp-4.png` | same | same | Four or five tents with a small supply wagon, one taller blank pale flag. |
+| 12 | Militia mark | `map-ui/militia.png` | Game Icon `GiPitchfork` | militia count in an army marker | A crossed pitchfork and old musket, ochre and charcoal. |
+| 13 | Civilians group | `workers/group.png` | Game Icon `GiMeepleGroup` | the stack button when several civilians share a tile (FR-110) | Three small civilian figures standing close together (hats and work coats in the pack's worker colours), one in front. Full-body sprite, bottom-centre anchor. |
+| 14 | Job: prospecting | `map-ui/job-prospect.png` | Game Icon `GiMagnifyingGlass` | 10 px job mark on a tile | A brass hand lens over a small rock. |
+| 15 | Job: developing | `map-ui/job-develop.png` | Game Icon `GiHourglass` | same | A small sand hourglass with an ochre frame. |
+| 16 | Job: construction | `map-ui/job-construct.png` | Game Icon `GiHammerNails` | same | A claw hammer crossed with a surveyor's stake. |
+| 17 | River, straight | `terrain/river-straight.png` | Game Icon `GiRiver` (`Tile/TileBase.tsx`) | river tile overlay (FR-586) | A slate-blue river running edge middle to opposite edge middle, soft pale banks, transparent elsewhere. |
+| 18 | River, bend | `terrain/river-bend.png` | same | same | The same river turning 90 degrees between two adjacent edge middles. |
+| 19 | River, source | `terrain/river-source.png` | same | same | A spring with reeds in the centre, the river leaving through one edge middle. |
+| 20 | River, mouth | `terrain/river-mouth.png` | same | same | The river widening into a small sandy delta at one edge, for where it meets the sea. |
+| 21 | Survey: nothing found | `map-ui/survey-empty.png` | no mark (text only in Tile Info) | prospected tile with no deposit (FR-586) | A small empty ore pan or a tipped-over survey flag, ivory and grey. |
+
+Notes: the game draws one town picture for every town today and has no town sizes yet, so items 1 and 2 need a small
+code change to choose by size (hamlet, village, town in rules 02). The river pieces are rotated by the code; new
+games have no river tiles yet (FR-570 note), so they show only on test maps until rivers are generated.
+
+## 2. Priority 2: buttons and screens
+
+All 128×128 icons, centre anchor.
+
+| # | Name | Target file | Replaces today | Used in | Prompt (one cell) |
+|---|---|---|---|---|---|
+| 22 | Market | `ui/market.png` | `GiScales` | top bar, Market dialog | A brass merchant's balance scale. |
+| 23 | Deal Book | `ui/deal-book.png` | `GiOpenBook` | top bar, Deal Book | An open ledger with ruled columns (no readable text) and a quill. |
+| 24 | Diplomacy | `ui/diplomacy.png` | `GiScrollUnfurled` | top bar, Diplomacy | A rolled parchment with a red wax seal and ribbon. |
+| 25 | Centre map | `ui/center.png` | `GiCrosshair` | top bar | A small brass compass rose. |
+| 26 | Advance turn | `ui/advance-turn.png` | `GiPlayButton` | the Advance Turn button | A pocket watch with its hand moving forward, or a quill finishing a page. |
+| 27 | Final scores | `ui/final-scores.png` | `GiCheckeredFlag` | game over | A laurel wreath around a small medal. |
+| 28 | About | `ui/about.png` | `GiInfo` | top bar | A small closed book with a brass clasp. |
+| 29 | New game | `ui/new-game.png` | `GiAnticlockwiseRotation` | top bar | A blank globe on a stand. |
+| 30 | Council | `ui/council.png` | `GiVote` (also used for Stats) | Council button and Council heads | A wooden ballot box with a paper slip going in. |
+| 31 | Stats | `ui/stats.png` | borrows the Council icon | Stats page | Three bars of different heights in ink, like a printed ledger chart. |
+| 32 | Dashboard | `ui/dashboard.png` | `GiMagnifyingGlass` | Demo dashboard button | A brass spyglass. |
+| 33 | Attack | `ui/attack.png` | `GiCrossedSwords` | Attack screen | Two crossed sabres, brick-red tassels. |
+| 34 | Battle | `ui/battle.png` | `GiSwordClash` | Battle screen | A cannon puff of white smoke over crossed bayonets. |
+| 35 | Consulate | `diplomacy/consulate.png` | text only | Diplomacy buttons, political map offices (FR-615) | A small two-storey office with a flagpole and a blank flag. |
+| 36 | Embassy | `diplomacy/embassy.png` | text only | same | A columned stone embassy front with a blank flag. |
+| 37 | Pact | `diplomacy/pact.png` | text only | Diplomacy | Two hands shaking over a sealed document. |
+| 38 | Alliance | `diplomacy/alliance.png` | text only | Diplomacy | Two crossed blank flags tied with a ribbon. |
+| 39 | Declare war | `diplomacy/war.png` | text only | Diplomacy | A drawn sabre over a torn treaty, brick red. |
+| 40 | Offer peace | `diplomacy/peace.png` | text only | Diplomacy | A white flag on a staff with an olive sprig. |
+| 41 | Grant (aid) | `diplomacy/grant.png` | text only | Diplomacy | A small leather purse with gold coins. |
+| 42 | Trade subsidy | `diplomacy/subsidy.png` | ring marker drawn in SVG | Trade policies | A coin stack with an upward green ribbon arrow. |
+| 43 | Boycott | `diplomacy/boycott.png` | cross drawn in SVG | Trade policies | A crate with a red diagonal bar across it. |
+| 44 | Buy | `market/buy.png` | text label | Board of Trade | A crate being lowered into a ship hold, green arrow down. |
+| 45 | Sell | `market/sell.png` | text label | Board of Trade | A crate lifted out on a hook, ochre arrow up. |
+| 46 | Price up | `market/price-up.png` | text | Market, Trade Book | A small green upward arrow over a coin. |
+| 47 | Price down | `market/price-down.png` | text | same | A small brick-red downward arrow over a coin. |
+| 48 | Notice: info | `status/info.png` | none | toasts, alerts | A folded letter. |
+| 49 | Notice: warning | `status/warning.png` | none | same | A brass hand bell. |
+| 50 | Notice: error | `status/error.png` | none | same | A broken red wax seal. |
+| 51 | Notice: success | `status/success.png` | none | same | An ink check mark on a stamped receipt. |
+| 52 | Food shortage | `status/food-short.png` | text (FoodWarning) | HUD warning | An empty bowl with a spoon. |
+| 53 | Upkeep due | `status/upkeep.png` | text (UpkeepWarning) | HUD warning | A pay envelope with a few coins. |
+| 54 | Ballot | `council/ballot.png` | text | Council screen | A folded paper ballot with a seal. |
+| 55 | Vote for | `council/vote-for.png` | text | Council screen | A raised hand holding a ballot. |
+| 56 | Abstain | `council/abstain.png` | text | Council screen | A closed ballot box with the slot covered. |
+| 57 | Civilian available | `status/worker-available.png` | `●` green (TileInfoPanel) | Tile Info civilian rows | A small green pennant. |
+| 58 | Civilian moved | `status/worker-moved.png` | `●` amber | same | A pair of boots, ochre. |
+| 59 | Civilian working | `status/worker-working.png` | `●` red | same | A small pick and shovel crossed, brick red. |
+
+## 3. Priority 3: later
+
+### Technology (28 icons, 48 px, `technology/<id>.png`)
+
+One per entry in `src/app/definisions/technologies.ts`. The Technology dialog shows only the University picture today.
+
+| # | Id (file name) | Prompt |
+|---|---|---|
+| 60 | `highPressureSteamEngine` | A compact steam engine cylinder with a flywheel. |
+| 61 | `seedDrill` | A horse-drawn seed drill with a row of tubes. |
+| 62 | `cottonGin` | A wooden cotton gin box with a hand crank and cotton tufts. |
+| 63 | `streamlinedHulls` | A sleek clipper hull in profile, no sails. |
+| 64 | `squareSetTimbering` | A cube of mine timbers in a square frame. |
+| 65 | `ironRailroadBridge` | A short iron truss bridge span. |
+| 66 | `feedGrasses` | A bound sheaf of green feed grass. |
+| 67 | `spinningJenny` | A spinning jenny frame with several spindles. |
+| 68 | `paddlewheels` | A paddle wheel with its housing. |
+| 69 | `steelAndIronPlows` | A steel moldboard plough. |
+| 70 | `bessemerConverter` | A tilted Bessemer converter pouring sparks. |
+| 71 | `compoundSteamEngine` | Two linked steam cylinders, larger than item 60. |
+| 72 | `rifledArtillery` | A rifled cannon barrel showing spiral grooves. |
+| 73 | `breechLoadingRifles` | A rifle with its breech open. |
+| 74 | `advancedIronWorking` | An anvil with a glowing iron plate. |
+| 75 | `powerLoom` | A belt-driven power loom with cloth. |
+| 76 | `mechanicalReaper` | A horse-drawn reaper with its reel. |
+| 77 | `commercialFertiliser` | A sack of fertiliser beside a sprouting seedling. |
+| 78 | `oilDrilling` | A wooden oil derrick. |
+| 79 | `barbedWire` | A coil of barbed wire on a fence post. |
+| 80 | `steelArmourPlate` | A thick riveted steel plate. |
+| 81 | `largeArtillery` | A heavy siege gun on a big carriage. |
+| 82 | `dynamite` | A bundle of red dynamite sticks with a fuse. |
+| 83 | `marineEngineering` | A ship's propeller and shaft. |
+| 84 | `machineGuns` | A tripod machine gun. |
+| 85 | `chemistry` | Two glass flasks and a retort. |
+| 86 | `improvedRangeFinding` | A brass rangefinder on a stand. |
+| 87 | `internalCombustion` | A small petrol engine block with a spark plug. |
+
+### Sea war (6 map marks, `navy/marks/*.png`, 128×128)
+
+| # | Name | Target file | Used in | Prompt |
+|---|---|---|---|---|
+| 88 | Fleet at sea | `navy/marks/fleet.png` | sea approach layer, Fleet panel | A small sailing warship on a wave, blank pennant. |
+| 89 | Landing site | `navy/marks/landing.png` | landing province (M17) | A ship's boat at a beach with a small blank flag. |
+| 90 | Blockade | `navy/marks/blockade.png` | closed port | Two small warships with a chain between them. |
+| 91 | Sea battle | `navy/marks/sea-battle.png` | news, battle report | Two hulls exchanging cannon smoke. |
+| 92 | Ship damaged | `navy/marks/damaged.png` | Fleet panel, battle report | A hull with a splintered mast. |
+| 93 | Ship sunk | `navy/marks/sunk.png` | same | A bow sinking under the waves. |
+
+### Nation flags (optional)
+
+Nathan said on 2026-11-24 that the drawn flags "look great, will do for now". The game paints each nation's flag from
+`map-ui/nation-flag.svg` with its colour and pattern (FR-564). Generate real flags only if wanted later: one per Great
+Power and one per minor, 64×48 PNG, plain cloth on a short pole, no emblems with text.
+
+## 4. Possible later screens (not listed above)
+
+The original game has screens this remake has not built, such as the Offer Sheet, Foreign Minister advice and
+reward popups (see `docs/REVIVAL_PLAN.md`). They may want advisor portraits or backdrops. List them once a screen is
+specified, not before.
+
+## 5. Already in the pack: wire, do not generate
+
+| Art | Files | What is needed |
+|---|---|---|
+| Merchant ships and warships | `navy/trader.png`, `indiaman.png`, `clipper.png`, `frigate.png`, `ship-of-the-line.png` (and later ships) | The Shipyard and Fleet panels show text only, and `INK_ART_UNUSED` still says "the game has no navy yet". Add them to `inkArt.ts`. |
+| Forts 1 to 3 | `infrastructure/fort-1.png` to `fort-3.png` | Already drawn on the map (`fortArt`). The old request for map versions is covered. |
+| Rail, bridges, stations | drawn in code (FR-570) | Done. |
+| Era 2 and era 3 regiments | `army/rifle-infantry.png` and 15 more | Wait for those regiments to exist. |
+
+## Adding new files
+
+1. Put each PNG at its target path under `public/assets/ink-and-wash/` and run `node scripts/sync-ink-assets.cjs`
+   from the repository root to update `manifest.json` and the checksums.
+2. Name each file in `src/app/components/art/inkArt.ts` (or list it in `INK_ART_UNUSED` with a reason), since
+   `tests/ui/inkArt.test.ts` fails on any file that is in neither.
+3. Map pictures count against the FR-339 first-paint budget: 20 requests and 2,050,000 bytes at 1280×720 (the opening
+   continent used 20 and 1,990,043). Small map marks should share a WebP atlas, as Coal and Fish do
+   (`scripts/build-capital-farmland-atlas.mjs`), or the budget must be raised by the owner.
