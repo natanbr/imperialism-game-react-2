@@ -122,7 +122,7 @@ const capacityOf = (nation: Nation, building: BuildingType): number => {
  * after the standing orders are cleared, so its worker is free before training and the run take the labour.
  */
 export function planEconomy(view: () => GameState, nationId: string, propose: Propose): void {
-  planTransport(view(), nationId, propose);
+  const baseFreight = planTransport(view(), nationId, propose);
   clearStandingOrders(view(), nationId, propose);
   planGarrison(view, nationId, propose);
   planTraining(view, nationId, propose);
@@ -134,9 +134,9 @@ export function planEconomy(view: () => GameState, nationId: string, propose: Pr
   proposeRun(view, nationId, propose);
   const workforce = view();
   const replaceWorker = migrantsWanted(workforce, nationId) > 0;
-  if (replaceWorker) planMigrant(workforce, nationId, propose);
+  if (replaceWorker) planMigrant(workforce, nationId, baseFreight, propose);
   planTrade(view, nationId, propose);
-  if (!replaceWorker) planOptionalMigrant(workforce, view(), nationId, propose);
+  if (!replaceWorker) planOptionalMigrant(workforce, view(), nationId, baseFreight, propose);
 }
 
 // --- transport (FR-127) ---------------------------------------------------------------------
@@ -269,15 +269,18 @@ type FreightPlan = { allocations: Stock; mealFloor?: number };
  * floor so that a settlement collecting other food than the forecast still feeds the workers first. Trap (Task 60,
  * measured): reserving even when the normal shipment and the cans already covered the meal displaced the mills' freight;
  * FR-545 fell 15 -> 13 of 24 and FR-489 24 -> 23 of 24.
+ * `base` is `priorityPlan`'s allocations; it is `allocations` itself when nothing is reserved.
  */
-function planFreight(view: GameState, nationId: string, { collected, offers }: ReturnType<typeof forecastFreight>, rawWants: [string, number][]): FreightPlan {
+function planFreight(
+  view: GameState, nationId: string, { collected, offers }: ReturnType<typeof forecastFreight>, rawWants: [string, number][],
+): FreightPlan & { base: Stock } {
   const capacity = carsOf(view, nationId);
   const normal = schedule(capacity, collected, rawWants, offers);
   const { grain, fruit, meat, cans, hungry } = uncoveredMeal(view, nationId);
   const covers = (freight: Stock) => Math.min(grain, freight[ResourceType.Grain] ?? 0) + Math.min(fruit, freight[ResourceType.Fruit] ?? 0)
     + Math.min(meat, (freight[ResourceType.Livestock] ?? 0) + (freight[ResourceType.Fish] ?? 0));
   const fillable = Math.min(Math.max(0, grain + fruit + meat - cans), capacity, covers(collected));
-  if (covers(normal.shipped) >= fillable) return { allocations: normal.plan };
+  if (covers(normal.shipped) >= fillable) return { allocations: normal.plan, base: normal.plan };
   const livestock = Math.min(meat, collected[ResourceType.Livestock] ?? 0);
   const meal = transportShipments(fillable, collected, {
     [ResourceType.Grain]: grain, [ResourceType.Fruit]: fruit, [ResourceType.Livestock]: livestock, [ResourceType.Fish]: meat - livestock,
@@ -291,7 +294,8 @@ function planFreight(view: GameState, nationId: string, { collected, offers }: R
   };
   unfed[ResourceType.Fish] = unfed[ResourceType.Livestock];
   const starving = hungry > RAW_FOOD.reduce((sum, res) => sum + sent(res), 0);
-  return guardMeal(collected, meal, rawWants, reserved, normal.plan, unfed, Math.max(0, grain + fruit + meat - cans - covers(reserved.shipped)), starving);
+  const short = Math.max(0, grain + fruit + meat - cans - covers(reserved.shipped));
+  return { ...guardMeal(collected, meal, rawWants, reserved, normal.plan, unfed, short, starving), base: normal.plan };
 }
 
 const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res);
@@ -341,10 +345,16 @@ function guardMeal(
 const freightOrder = (nationId: string, { allocations, mealFloor }: FreightPlan): Order =>
   ({ kind: "setTransportAllocations", nationId, allocations, ...(mealFloor ? { mealFloor } : {}) });
 
-/** The first plan, on what the hubs collect now: the one the trade's projection ships (`projectTurn` runs no development). */
-function planTransport(state: GameState, nationId: string, propose: Propose): void {
+/**
+ * The first plan, on what the hubs collect now: the one the trade's projection ships (`projectTurn` runs no development).
+ * It returns `priorityPlan`'s allocations when the meal reservation changed the Order, for the migrant's check
+ * (`migrantLeavesTheMeal`), and undefined when the Order is `priorityPlan`'s own.
+ */
+function planTransport(state: GameState, nationId: string, propose: Propose): Stock | undefined {
   const supply = forecastFreight(state, nationId);
-  propose(freightOrder(nationId, planFreight(state, nationId, supply, shippingWants(state, nationId, supply.collected))));
+  const plan = planFreight(state, nationId, supply, shippingWants(state, nationId, supply.collected));
+  propose(freightOrder(nationId, plan));
+  return plan.allocations === plan.base ? undefined : plan.base;
 }
 
 /**
@@ -679,13 +689,19 @@ function nextMigrantWanted(state: GameState, nationId: string): boolean {
  * M13 T-15 (FR-485, FR-040): a migrant leaves the cans this turn's meal needs: the meal slots that the raw food in the
  * warehouse at meal time (after this turn's run and shipment, `projectTurn`) does not cover take a can each. Measured
  * before it: FR-260 seed 2, turn 18, the migrant took the one can and a worker fell sick.
+ * FR-652 under FR-485 (Codex task 71, owner decision 2026-11-29): when the meal reservation changed the first freight
+ * Order, the can must be spare under `priorityPlan`'s shipment (`baseFreight`) as well as under the Order in force. The
+ * reservation's forecast can see more food arrive than the settlement brings (a rival Frigate closing a port), and the
+ * migrant then spent the last can of a worker whom the base, which kept the can, fed.
  */
-function migrantLeavesTheMeal(state: GameState, nationId: string): boolean {
-  const atMeal = projectTurn(state, nationId).next;
+function migrantLeavesTheMeal(state: GameState, nationId: string, baseFreight?: Stock): boolean {
   const needs = mealNeeds(mouthsOf(nationOf(state, nationId)));
-  const short = (need: number, ...types: ResourceType[]) => Math.max(0, need - types.reduce((n, t) => n + (atMeal[t] ?? 0), 0));
-  const cans = short(needs.grain, ResourceType.Grain) + short(needs.fruit, ResourceType.Fruit) + short(needs.meat, ResourceType.Livestock, ResourceType.Fish);
-  return (atMeal[MaterialType.CannedFood] ?? 0) - (MIGRANT_COST[MaterialType.CannedFood] ?? 0) >= cans;
+  const leaves = (atMeal: Stock) => {
+    const short = (need: number, ...types: ResourceType[]) => Math.max(0, need - types.reduce((n, t) => n + (atMeal[t] ?? 0), 0));
+    const cans = short(needs.grain, ResourceType.Grain) + short(needs.fruit, ResourceType.Fruit) + short(needs.meat, ResourceType.Livestock, ResourceType.Fish);
+    return (atMeal[MaterialType.CannedFood] ?? 0) - (MIGRANT_COST[MaterialType.CannedFood] ?? 0) >= cans;
+  };
+  return leaves(projectTurn(state, nationId).next) && (!baseFreight || leaves(projectTurn(state, nationId, baseFreight).next));
 }
 
 const cappedRoom = (run: Run): number => BUILDING_ORDER.filter((b) => !BUILDINGS[b].unlimited).reduce((n, b) => n + (run.room[b] ?? 0), 0);
@@ -701,19 +717,19 @@ export const idleForWantOfLabour = (state: GameState, nationId: string): number 
  * FR-485, FR-486: the migrant must leave the meal's cans and have at least MIGRANT_MIN_TURNS to work.
  * FR-485 replacement workers get their goods before this turn's offers.
  */
-function planMigrant(state: GameState, nationId: string, propose: Propose): void {
-  if (turnsAfter(state) >= MIGRANT_MIN_TURNS && migrantLeavesTheMeal(state, nationId)) propose({ kind: "recruitWorkers", nationId, delta: 1 });
+function planMigrant(state: GameState, nationId: string, baseFreight: Stock | undefined, propose: Propose): void {
+  if (turnsAfter(state) >= MIGRANT_MIN_TURNS && migrantLeavesTheMeal(state, nationId, baseFreight)) propose({ kind: "recruitWorkers", nationId, delta: 1 });
 }
 
 /** FR-486: a worker to staff idle mills gets only goods surplus to this turn's partners, including a new consulate. */
-function planOptionalMigrant(beforeTrade: GameState, afterTrade: GameState, nationId: string, propose: Propose): void {
+function planOptionalMigrant(beforeTrade: GameState, afterTrade: GameState, nationId: string, baseFreight: Stock | undefined, propose: Propose): void {
   if (beforeTrade.provinces.length === 0 || marketModeOf(beforeTrade) !== "partners" || turnsAfter(beforeTrade) < MIGRANT_MIN_TURNS) return;
   const nation = nationOf(beforeTrade, nationId);
   if (nation.industry.recruits > 0 || idleForWantOfLabour(beforeTrade, nationId) < MIGRANT_IDLE_CAPACITY) return;
   const stock = nation.warehouse as Stock;
   const demand = partnerDemand(afterTrade, nationId);
   const spare = Object.entries(MIGRANT_COST).every(([c, each]) => (stock[c] ?? 0) - (demand[c as TradeCommodity] ?? 0) >= (each ?? 0));
-  if (spare) planMigrant(afterTrade, nationId, propose);
+  if (spare) planMigrant(afterTrade, nationId, baseFreight, propose);
 }
 
 // --- world market (FR-128) ------------------------------------------------------------------
@@ -721,9 +737,10 @@ function planOptionalMigrant(beforeTrade: GameState, afterTrade: GameState, nati
 /**
  * The stock that this turn's production leaves untouched now (`leftNow`) and the warehouse once this
  * turn's shipment is in (`next`, what next turn starts with before trade), from a run of the
- * production and transport phases on the plan; nothing is kept.
+ * production and transport phases on the plan; nothing is kept. A `plan` other than the one in force ships with no meal
+ * floor (`mealFloorOf`).
  */
-function projectTurn(state: GameState, nationId: string): { leftNow: Stock; next: Stock } {
+function projectTurn(state: GameState, nationId: string, plan?: Stock): { leftNow: Stock; next: Stock } {
   const made: Stock = {};
   const ctx = createTurnContext({
     turn: state.turn,
@@ -736,7 +753,7 @@ function projectTurn(state: GameState, nationId: string): { leftNow: Stock; next
   const leftNow = Object.fromEntries(Object.entries(after).map(([key, n]) => [key, n - (made[key] ?? 0)]));
   const connected = transportConnectivitySystem(produced, ctx);
   const nation = nationOf(connected, nationId);
-  const { shipments } = projectedFreightPlan(connected, nationId, carsOf(connected, nationId));
+  const { shipments } = projectedFreightPlan(connected, nationId, carsOf(connected, nationId), plan);
   return { leftNow, next: updateNationStateWithTransportedResources(nation, shipments).warehouse };
 }
 
