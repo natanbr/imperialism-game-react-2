@@ -20,6 +20,18 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-11-29 FR-663 — art batch 2 joins the pack
+
+Size S. Codex delivered the 93 pictures of `docs/art/missing-art.md` (Nathan's `public/assets-new`). All 93 paths match the list, each checksum matches its manifest entry, the 256 px sprites keep their bottom margin and the 128 px icons are centred; a contact sheet looked consistent with the pack. The manifest gains 93 entries with `batch: "2026-11-28"` (the 154 old entries unchanged), the gallery shows the new families, and every new file is in `INK_ART_UNUSED` until a task wires it.
+
+| Claim | Command | Result |
+|---|---|---|
+| FR-663 guards red with files added | `npx vitest run tests/ui/inkArt.test.ts` | `Tests  2 failed \| 30 passed (32)` |
+| FR-663 guards green | same | `Tests  32 passed (32)` |
+| Full functional suite | `npm test` | `Tests  3852 passed \| 2 skipped (3854)` |
+| Types, lint, build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | exit 0; lint `0 errors, 1 warning` (existing) |
+| FR-339 first paint unchanged | `npx playwright test e2e/m11-map.spec.ts` | `20 pack files, 1990043 bytes`, `6 passed` |
+
 ## 2026-11-29 Task 77 — FR-365 a finger drag pans the map
 
 Size S. Plan-lite: write the e2e the FR-365 Verify clause names (390x844 with touch) and fix what it finds. Skipped as the next roadmap item: the original-style score screen, which changes the end-game score the owner keeps for last. Found: `Input.synthesizeScrollGesture` does not scroll in the headless shell, so the drag is raw touch events; a tap during the fling after a drag only stops it (as on a phone), so the test taps the still map. The FR-364 wheel test failed 4 of 4 runs locally on `Failed to load resource: ... 404` for `/favicon.ico` (the app had no icon); `src/app/icon.svg` adds one, so the browser no longer asks for it.
