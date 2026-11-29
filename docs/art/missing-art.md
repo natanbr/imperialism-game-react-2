@@ -11,6 +11,25 @@ generic Game Icon from `react-icons/gi` (`src/app/components/icons.ts`), or a pl
 **Counts.** 21 map pictures (priority 1), 38 interface icons (priority 2) and 34 later icons (priority 3), plus
 optional flags. Section 5 lists pack files that already exist and only need wiring, so do not generate those.
 
+## Status 2026-11-29: all 93 delivered, 76 in use
+
+All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). The game uses 76 of them: the top bar and
+dialog titles (FR-664), the map's small marks (FR-665) and the screens' pictures (FR-666, with the Shipyard's five
+ships from the first pack). The other 17 wait for a feature, not for art. `INK_ART_UNUSED` in `inkArt.ts` gives each
+reason:
+
+| Files | Why not yet |
+|---|---|
+| `terrain/river-straight`, `-bend`, `-source`, `-mouth` | the map has no river courses, only a river flag per tile |
+| `terrain/town-hamlet`, `town-village` | the game has no town sizes; every town draws `terrain/town.png` |
+| `army/camp-2` to `camp-4`, `map-ui/militia` | the army chip draws at 8 to 10 px, where these pictures do not read |
+| `market/price-up`, `price-down` | the Board of Trade shows no price change yet |
+| `status/warning`, `status/success` | the toasts have two tones only, error and note |
+| `navy/marks/sea-battle`, `damaged`, `sunk` | the news reports sea battles in words only |
+
+The town gable on the map keeps its glyphs (`⌂ ○ ◐ ● ×`): at 14 px the town pictures do not read, so they are shown in
+Tile Info instead. Nothing new needs generating.
+
 ## Shared rules (same as the approved pack)
 
 These follow `docs/art/ink-and-wash-HANDOFF.md`. New files must match them so they sit next to the approved art.

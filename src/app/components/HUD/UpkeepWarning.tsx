@@ -1,4 +1,6 @@
 import React from "react";
+import { InkPicture } from "../art/ArtPicture";
+import { NOTICE_ART } from "../art/inkArt";
 import { useGameStore } from "@/store/rootStore";
 import { selectUpkeepForecast } from "@/store/selectors";
 import { upkeepWarningText } from "../gameText";
@@ -15,6 +17,7 @@ export const UpkeepWarning: React.FC = () => {
 
   return (
     <div className="food-warning" role="status" data-testid="upkeep-warning">
+      <InkPicture src={NOTICE_ART.upkeep} alt="" inline />
       {warning}
     </div>
   );
