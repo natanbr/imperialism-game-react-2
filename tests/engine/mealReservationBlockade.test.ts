@@ -1,11 +1,15 @@
-// FR-652 under FR-497 (Codex task 69): the computer reserves freight cars for an uncovered meal on the supply its own
-// forecast sees (`planFinalTransport` -> `planFreight`). It may not foresee another nation's private orders (FR-497), so
-// a rival's fleet order can open or close a port at settlement and change what the hubs deliver. Whatever arrives, no
-// worker may starve that the base 0751455 (no reservation) fed. Every case runs the way the store's End Turn does: the
-// rival's (human) order through `tryApplyOrder`, then `computerOrders` on that state, then `resolveTurn`.
-// The second block: the computer's final forecast counts only the jobs its own workers hold, as the human forecast does
+// FR-652 under FR-497 (Codex task 69 and its adversarial verify): the computer reserves freight cars for an uncovered meal
+// on the supply its own forecast sees (`planFinalTransport` -> `planFreight`). It may not foresee another nation's
+// private orders (FR-497), so a rival's fleet order can open or close a port at settlement and change what the hubs
+// deliver. The requirement these tests check case by case: whatever arrives, the computer's freight keeps alive every
+// worker that `priorityPlan`'s Order (the base 0751455 rule, no reservation) keeps alive (FR-652 records the measured
+// rates of a randomized check). The first block runs the way the store's End Turn does: the rival's (human)
+// order through `tryApplyOrder`, then `computerOrders` on that state, then `resolveTurn`. The second block changes the
+// supply behind the computer's back (a tile's resource) and settles the turn under its Order and under priorityPlan's.
+// The third block: the computer's final forecast counts only the jobs its own workers hold, as the human forecast does
 // (`ownWork`, tests/engine/freightForecast.test.ts), so a due job naming a rival's farmer in an edited save changes nothing.
 import { describe, expect, it } from 'vitest';
+import { collectedAtLogistics, priorityPlan, shippingWants } from '@/engine/ai/economy';
 import { computerOrders } from '@/engine/ai/players';
 import { homeApproach, withFleets } from '@/engine/navy/fleets';
 import { newGame } from '@/engine/newGame';
@@ -19,7 +23,7 @@ import { ResourceType } from '@/types/Resource';
 import { TerrainType } from '@/types/Tile';
 import { WorkerType } from '@/types/Workers';
 import { blockadedPort, deliveredAtLogistics, fleetOf, frigate, SOUTH_EAST } from './blockadeFixture';
-import { deepFreeze, emptyWarehouse, game, N1, N2, put, setIndustry, setPair, setTile, setTreasury, T } from './fixtures';
+import { deepFreeze, emptyWarehouse, game, N1, N2, nationOf, put, setBuilding, setIndustry, setPair, setTile, setTreasury, T } from './fixtures';
 
 /** Testland (nation-1) is the computer here, Valdoria (nation-2) the human whose Frigate holds or leaves the blockade. */
 const withComputer = (state: GameState, cars: number): GameState => ({
@@ -54,6 +58,20 @@ function openCapital(): GameState {
   let state = setPair(newGame({ seed: 1, world: 'continent' }), N1, N2, { war: { since: 1, aggressors: [N2] } });
   state = withFleets(state, [frigate(N2, homeApproach(state, N2)!)]);
   return withWorkers(withComputer(emptyWarehouse(state, N1, { grain: 1 }), 3), 4);
+}
+
+/**
+ * Turn 1 of `blockadedPort` with the port open (Valdoria's Frigate on its own home approach) and a level-2 Grain farm on
+ * 9-7: the hubs collect Grain 7, Fruit 3, Fish 5, Cotton 2, Horses 1 and Timber 2. 14 untrained workers, seven cars, a
+ * textile mill 2 and a lumber mill 3; the warehouse leaves 5 Grain and 3 Fruit slots open. The reservation ships Grain 5
+ * and Fruit 2, and both have some left over (adversarial verify of Codex task 69, Finding 1).
+ */
+function openPort(): GameState {
+  let state = setTile(blockadedPort(), '9-7', { terrain: TerrainType.Farm, resource: { type: ResourceType.Grain, level: 2 } });
+  state = withFleets(state, [frigate(N2, homeApproach(state, N2)!)]);
+  state = setBuilding(setBuilding(state, N1, 'textileMill', { capacity: 2 }), N1, 'lumberMill', { capacity: 3 });
+  const warehouse = { grain: 2, fruit: 1, livestock: 2, fish: 1, cannedFood: 1, cotton: 3, timber: 1 };
+  return withWorkers(withComputer(emptyWarehouse(state, N1, warehouse), 7), 14);
 }
 
 const returnHome: Order = { kind: 'setFleetMission', nationId: N2, fleetId: fleetOf(N2), mission: 'return' };
@@ -121,6 +139,87 @@ describe('FR-652 FR-497 the computer\'s meal reservation when a rival\'s private
     const start = openCapital();
     expect(delivered(afterRivalOrder(start, stationed)).fish).toBe(1);
     expect(endTurn(start, stationed)).toEqual({ fed: 4, sick: 0, starved: 0 });
+  });
+
+  // Adversarial verify of Codex task 69, Finding 1: the reserved Grain and Fruit both have collection left over, and the
+  // port's Grain is lost. With every food but one held to its forecast shipment, the third Fruit could not take the car
+  // Grain freed, and the mill's Cotton took it. Base 0751455 ships Grain 9, Fruit 5, Livestock 4 and Cotton 2: 14 fed.
+  // 4ae6e6a ships Fruit 2, Grain 4 and Cotton 1: 13 fed, 1 starved.
+  it('the rival\'s Frigate sailing to Testland South-East closes the open port (Grain 7 -> 4, Fish 5 -> 1): the car the Grain frees carries the Fruit left over, and all 14 eat (base 0751455: 14 fed)', () => {
+    const start = openPort();
+    expect(delivered(afterRivalOrder(start, stationed))).toMatchObject({ grain: 7, fruit: 3, fish: 5 });
+    const closing = sailTo(SOUTH_EAST);
+    expect(delivered(afterRivalOrder(start, closing))).toMatchObject({ grain: 4, fruit: 3, fish: 1 });
+    expect(endTurn(start, closing)).toEqual({ fed: 14, sick: 0, starved: 0 });
+  });
+
+  it('the port stays open (the rival stays home): the reservation feeds all 14 as forecast', () => {
+    expect(endTurn(openPort(), stationed)).toEqual({ fed: 14, sick: 0, starved: 0 });
+  });
+});
+
+describe('FR-652 FR-497 a supply the computer did not foresee: its freight keeps alive every worker that priorityPlan\'s Order keeps alive (adversarial verify of Codex task 69)', () => {
+  const level = (type: ResourceType, units: number) =>
+    ({ resource: units > 0 ? { type, level: (units - 1) as 0 | 1 | 2 | 3 } : undefined });
+  /** The two-nation map with no resources but the three food tiles next to Testland's capital (one unit per level, plus one). */
+  function supplied(grain: number, fruit: number, third: [ResourceType, number]): GameState {
+    let state = game();
+    for (const tile of state.map.tiles.flat()) state = setTile(state, tile.id, { resource: undefined });
+    state = setTile(state, T.dryPlains1, level(ResourceType.Grain, grain));
+    state = setTile(state, T.homeOrchard1, level(ResourceType.Fruit, fruit));
+    return setTile(state, T.range1, level(...third));
+  }
+  /**
+   * The verify's smallest case: 10 workers, two cars, a warehouse of Grain 4, Livestock 1, Fish 1 and two cans; the hubs
+   * collect Grain 2, Fruit 2 and Wool 4. The reservation ships one Grain and one Fruit, and both have one left over.
+   */
+  const twoCars = (grain = 2, fruit = 2) => withWorkers(withComputer(emptyWarehouse(supplied(grain, fruit, [ResourceType.Wool, 4]), N1,
+    { grain: 4, livestock: 1, fish: 1, cannedFood: 2 }), 2), 10);
+  /**
+   * The verify's Finding 3: 8 workers, five cars, a warehouse of Grain 4 and Livestock 1; the hubs collect Grain 2, Fruit 3
+   * and Livestock 3. The reservation ships Fruit 2 and Livestock 1 before the Grain want takes the last two cars.
+   */
+  const fiveCars = (grain = 2, fruit = 3, livestock = 3) => withWorkers(withComputer(emptyWarehouse(
+    supplied(grain, fruit, [ResourceType.Livestock, livestock]), N1, { grain: 4, livestock: 1 }), 5), 8);
+
+  /** The turn settled on `actual` under the computer's Orders, planned on `start`, and with priorityPlan's freight Order instead. */
+  function settle(start: GameState, actual: GameState) {
+    const orders = computerOrders(deepFreeze(start));
+    const final = orders[N1].filter(o => o.kind === 'setTransportAllocations').at(-1);
+    expect(final).toBeDefined();
+    const allocations = priorityPlan(nationOf(start, N1).transportCapacity!, collectedAtLogistics(start, N1), shippingWants(start, N1));
+    const priority: Order = { kind: 'setTransportAllocations', nationId: N1, allocations };
+    const run = (given: Record<string, Order[]>) => {
+      const { events } = resolveTurn(actual, given, actual.seed);
+      expect(events.filter(e => e.type === 'order-rejected')).toEqual([]);
+      return mealOf(events);
+    };
+    return { computer: run(orders), priority: run({ ...orders, [N1]: orders[N1].map(o => (o === final ? priority : o)) }) };
+  }
+
+  it('two cars, the Grain lost (2 -> 0): the car Grain frees carries the Fruit left over, and all 10 eat (priorityPlan: 10 fed; 4ae6e6a: 9 fed, 1 starved)', () => {
+    const { computer, priority } = settle(twoCars(), twoCars(0, 2));
+    expect(priority).toEqual({ fed: 10, sick: 0, starved: 0 });
+    expect(computer).toEqual({ fed: 10, sick: 0, starved: 0 });
+  });
+
+  it('five cars, one Grain more (2 -> 3): the Grain want keeps its place after the reserved Livestock, and all 8 eat (2e6b187: 8 fed; 4ae6e6a: 7 fed, 1 sick)', () => {
+    expect(settle(fiveCars(), fiveCars()).computer).toEqual({ fed: 8, sick: 0, starved: 0 });
+    expect(settle(fiveCars(), fiveCars(3)).computer).toEqual({ fed: 8, sick: 0, starved: 0 });
+  });
+
+  const changes: [string, () => GameState, () => GameState][] = [
+    ...[0, 1, 3, 4].map(n => [`two cars, Grain 2 -> ${n}`, () => twoCars(), () => twoCars(n, 2)] as [string, () => GameState, () => GameState]),
+    ...[0, 1, 3, 4].map(n => [`two cars, Fruit 2 -> ${n}`, () => twoCars(), () => twoCars(2, n)] as [string, () => GameState, () => GameState]),
+    ['two cars, Grain 2 -> 0 and Fruit 2 -> 1', () => twoCars(), () => twoCars(0, 1)],
+    ...[0, 1, 3, 4].map(n => [`five cars, Grain 2 -> ${n}`, () => fiveCars(), () => fiveCars(n)] as [string, () => GameState, () => GameState]),
+    ...[0, 1, 2, 4].map(n => [`five cars, Fruit 3 -> ${n}`, () => fiveCars(), () => fiveCars(2, n)] as [string, () => GameState, () => GameState]),
+    ...[0, 1, 2, 4].map(n => [`five cars, Livestock 3 -> ${n}`, () => fiveCars(), () => fiveCars(2, 3, n)] as [string, () => GameState, () => GameState]),
+    ['five cars, Grain 2 -> 0 and Livestock 3 -> 1', () => fiveCars(), () => fiveCars(0, 3, 1)],
+  ];
+  it.each(changes)('%s: no worker starves whom priorityPlan\'s Order keeps alive', (_what, start, actual) => {
+    const { computer, priority } = settle(start(), actual());
+    expect(computer.starved).toBeLessThanOrEqual(priority.starved);
   });
 });
 
