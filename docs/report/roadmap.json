@@ -6181,7 +6181,7 @@
  ],
  "overview": {
   "asOf": "2026-11-29",
-  "basis": "main bc9e565 (pull request 66, M18o, merged 2026-11-29)",
+  "basis": "main 998447f (pull request 67, M18p, merged 2026-11-29)",
   "headline": "About 67% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
   "percent": 67,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
@@ -6193,9 +6193,9 @@
   "total": 54,
   "facts": [
    {
-    "value": "M18o",
+    "value": "M18p",
     "label": "latest merged",
-    "text": "Pull request 66 (the Imperial Times) merged on 2026-11-29, after 65 (play-test fixes); pull request 62 (the diplomat floor) is open and held for last."
+    "text": "Pull request 67 (advice from the ministers) merged on 2026-11-29, after 66 (the Imperial Times); pull request 62 (the diplomat floor) is open and held for last."
    },
    {
     "value": "598",
@@ -6268,7 +6268,7 @@
      {
       "name": "Imperial Times paper, minister advice and reward pop-ups",
       "status": "partial",
-      "note": "M18o (pull request 66): the Imperial Times newspaper with world headlines, opened from the News. Minister advice and reward pop-ups are still missing."
+      "note": "M18o (pull request 66): the Imperial Times newspaper with world headlines, opened from the News. M18p (pull request 67): the Foreign and Defense Ministers' advice (Prepare for Battle, Strengthen the Army, Capitol in Danger!) in the paper. Reward pop-ups are still missing."
      },
      {
       "name": "New-player guidance",
@@ -6606,7 +6606,7 @@
     "area": "Navy and sea"
    },
    {
-    "text": "Minister advice and reward pop-ups (the Imperial Times itself is built, M18o)",
+    "text": "Reward pop-ups (the Imperial Times and minister advice are built, M18o and M18p)",
     "kind": "Build",
     "area": "Side panel and top bar"
    },
@@ -6848,7 +6848,7 @@
    {
     "id": "IS-22",
     "priority": "P3",
-    "title": "No defender prompt, Task Force Report, interception or advice screens (the Imperial Times is built, M18o)",
+    "title": "No defender prompt, Task Force Report or interception screens (the Imperial Times and minister advice are built, M18o and M18p)",
     "area": "Army and battle screens",
     "kind": "Gap",
     "source": "Audit RULES-GAP-22, rules 11",
