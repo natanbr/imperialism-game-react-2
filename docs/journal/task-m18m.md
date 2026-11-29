@@ -239,3 +239,50 @@ pin moved, FR-545 still 14/24.
 | Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 11.9 ms and max 46.5 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 27.7 ms |
 
 Logs: `.gate/m18m-t73/` (untracked).
+
+## Codex task 72 (re-check of `61a7293`: one blocker, one should-fix)
+
+Size S. Report: `.gate/codex/72/report.md`. Same owner decision (2026-11-29, "Fix migrant, accept rest"). Tests
+`6522416` (Sonnet 5.5), fix `793d8da` (Opus 5.5 xhigh, alone: no subagent, no advisor). The full record is in FR-652.
+
+| Finding | Outcome |
+|---|---|
+| Blocker: the reservation's first freight Order changes which consulate the trade plan opens, the goods it frees look spare, and an optional migrant (FR-486) spends the last can (sailing: 5 fed, 1 sick, 1 starved and a migrant; base 6/1/0, none) | Fixed in `793d8da`: no optional migrant on a turn whose first freight Order the reservation changed. Pinned in `tests/engine/mealReservationMigrant.test.ts` (Codex's fixture and a no-cash variant) |
+| Should fix: the freight-only helper read the FR-497-filtered forecast for the base and hid a base survivor on an edited save | Fixed by the test author in `6522416`. The edited save is a second accepted known cost: Grain 7 shipped where base shipped 8, 4 fed, 3 sick, 1 starved against base 4/4/0 (`tests/engine/mealReservationKnownCost.test.ts`, FR-497 filter kept) |
+
+Plan-lite. The change: `planOptionalMigrant` returns when `planTransport` returned `priorityPlan`'s allocations.
+Consumer: the computer's optional `recruitWorkers` (FR-486). Tests: FR-652, FR-486 → in both Frigate missions of
+Codex's fixture and of the no-cash variant no migrant is ordered and the existing workers eat as pinned. Verify: the
+commands below. Objection: the rule refuses an optional migrant that `priorityPlan`'s own trade plan would order (the
+no-cash variant: base orders one and starves a worker with it); measured, no played game reached such a turn with the
+goods spare, so no labour was given up.
+
+Design choice, measured (scratch copy of `6522416`'s planner, not committed; logs `.gate/m18m-t75/instr-*.txt`):
+
+| Corpus | Turns the reservation changed the first freight Order | Reached the goods check | Optional migrant ordered by `6522416` |
+|---|---|---|---|
+| `npx vitest run tests/engine` (112 files): sims | 420 (`m13Acceptance` 170, `m14Acceptance` 143, `navalCampaign` 68, `v2Trade40` 24, `continentScore` 12, `harness` 3) | 2 (goods not spare) | 0 |
+| same run: meal-test fixtures | 1,391 | 24 (Codex's fixture) | 24 (the counterfactual refused them too) |
+| `npm run test:perf` (FR-497 probe, 84 games) | 37 | 1 (goods not spare) | 0 |
+| 380 more 40-turn games (continent seeds 25 to 124 idle, diplomat, scripted; seeds 1 to 40 trader; random seeds 200 to 239 scripted) | 544 | 1 (goods not spare) | 0 |
+
+The rejected counterfactual (a second trade plan under `priorityPlan`'s freight) decides the same on every played turn,
+but needs the scripted player's acceptance of each Order (the upkeep guard, a policy's veto) inside `planEconomy`. On
+two constructed variants it approves the migrant as base `0751455` does (six Clothing and Furniture; no cash), and that
+migrant starves the worker in the sailing mission (5/1/1); the chosen rule feeds 6/1/0.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Migrant tests red before the fix | `npx vitest run tests/engine/mealReservationMigrant.test.ts` with `6522416`'s `economy.ts` | `Tests 5 failed \| 10 passed (15)`; sailing `expected { fed: 5, sick: 1, starved: 1 } to deeply equal { fed: 6, sick: 1, starved: +0 }`; no-cash `expected [ { kind: 'recruitWorkers', …(2) } ] to deeply equal []` |
+| Migrant tests green | same, on `793d8da` | `Tests 15 passed (15)` |
+| Meal, freight and worker tests | `npx vitest run` on `mealFloor`, `mealReservationBlockade`, `mealReservationKnownCost`, `mealReservationMigrant`, `mealReservationTowns`, `mealSettle`, `townFreight`, `townFreightPlanning`, `freightForecast`, `scriptedWorkers` | `Test Files 10 passed (10)`, `Tests 939 passed (939)`, exit 0 |
+| FR-545 | `npx vitest run tests/engine/sim/m14Acceptance.test.ts --reporter=verbose` | `Tests 6 passed (6)`; `Testland wins by Council by turn 40 in 14/24 games`, 12 with a paid grant, 0 before the last meeting |
+| No sim record moved | the 99 printed records of `npm test` against the instrumented run of `6522416` (timings masked) | identical: 72 FR-597 game records, 21 M13 table rows (FR-486 idle 22 of 24, min 20), 2 FR-628 town lines, 4 FR-125 lines |
+| Functional suite | `npm test` | `Test Files 213 passed (213)`, `Tests 4767 passed (4767)`, exit 0 |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | exit 0, `1 problem (0 errors, 1 warning)` (the existing one) |
+| Build | `NEXT_DIST_DIR=.next-gate npm run build` (its `tsconfig.json` edit reverted, folder removed) | `✓ Compiled successfully`, `✓ Generating static pages (5/5)`, exit 0 |
+| Browser suite | `PORT=3123 npx playwright test --workers=1 --reporter=line` | `200 passed (13.3m)`, exit 0 |
+| Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 12.1 ms and max 45.5 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 27.1 ms |
+
+Logs: `.gate/m18m-t75/` (untracked).
