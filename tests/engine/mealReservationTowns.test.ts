@@ -6,13 +6,18 @@
 // reservation takes that unit's car for a Fish, and an Order lists no commodity that ships nothing on the forecast, so the
 // Lumber turned automatic. When the Timber then failed to arrive, both towns' Lumber took the cars it freed before the Fish.
 // Every test runs an End Turn: the computer plans on the turn's start, the supply changes, the turn settles, and the meal is
-// compared with the one under `priorityPlan`'s freight Order in its place (`settle`, which passes the towns' offers).
+// compared with the one under `priorityPlan`'s freight Order in its place (`settle`, which passes the towns' offers and forecasts
+// from the state the computer's other Orders leave, as its planner does).
+// Owner decision 2026-11-29 (Codex task 71): "never starve a worker that base 0751455 keeps alive, in any case" became "far fewer
+// deaths overall, and the rare constructed cases are recorded". The cases below hold on these constructions; the ones that do
+// not are pinned as a known cost in mealReservationKnownCost.test.ts. A migrant that the base's own plan would not recruit is
+// held in mealReservationMigrant.test.ts, which compares the two revisions' full plans, as `settle` cannot (it keeps the PR's
+// migrant on both sides).
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { shippingWants } from '@/engine/ai/economy';
 import { computerOrders } from '@/engine/ai/players';
 import { homeApproach, withFleets } from '@/engine/navy/fleets';
-import type { Order } from '@/engine/orders/Order';
 import { freightAtLogistics, ownWork } from '@/engine/systems/freightForecast';
 import { RAW_FOOD, mealNeeds } from '@/engine/systems/foodSystem';
 import { transportShipments } from '@/engine/systems/logisticsSystem';
@@ -21,13 +26,12 @@ import { createTurnContext } from '@/engine/turn/context';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
 import { baseFreightOrder, afterPrivateOrder, settle, withComputer, withWorkers } from './mealSettle';
-import { blockadedPort, deliveredAtLogistics, fleetOf, frigate, SOUTH_EAST } from './blockadeFixture';
+import { blockadedPort, deliveredAtLogistics, frigate } from './blockadeFixture';
 import { deepFreeze, emptyWarehouse, N1, N2, setBuilding, setTile } from './fixtures';
+import { sailToPort, station, withNorthTowns } from './mealPortFixture';
 import { beforeUpgrade } from './townFixture';
 
 describe('FR-652 FR-497 a rival Frigate holds or closes the port while two towns offer Lumber (Codex task 70)', () => {
-  const NORTH_WEST = 'province-nation-1-nw';
-  const NORTH_EAST = 'province-nation-1-ne';
   /**
    * Turn 1 of the continent, seed 1, at war, with Valdoria's Frigate on its own home approach, so Testland's port 10-7 is
    * open. Four untrained workers, three cars, one Grain and one Fruit in stock, no cash. The capital's tiles hold no
@@ -40,23 +44,12 @@ describe('FR-652 FR-497 a rival Frigate holds or closes the port while two towns
     state = withFleets(state, [frigate(N2, homeApproach(state, N2)!)]);
     for (const id of ['9-7', '2-8', '3-8', '3-9', '2-10', '3-10']) state = setTile(state, id, { resource: undefined });
     for (const id of ['2-8', '3-8']) state = setTile(state, id, { hasRiver: true });
-    state = setBuilding(setBuilding(state, N1, 'furnitureFactory', { capacity: 4 }), N1, 'clothingFactory', { capacity: 0 });
-    const seats: Record<string, string> = { [NORTH_WEST]: '2-10', [NORTH_EAST]: '3-10' };
-    state = {
-      ...state,
-      provinces: state.provinces.map(p => seats[p.id] ? { ...p, seatTileId: seats[p.id] } : p),
-      townProgress: Object.fromEntries(Object.keys(seats).map(id => [id, {
-        ownerId: N1, connectedSettlements: 7,
-        matured: { textile: 0, wood: 1, metal: 0 }, upgradeSettlements: { textile: 0, wood: 1, metal: 0 },
-      }])),
-    };
+    state = withNorthTowns(state);
     // The network at the turn's start shows the port open, as the last settlement left it, so the wants that the computer reads
     // at the start (`shippingWants`) include the port's Timber.
     state = transportConnectivitySystem(state, createTurnContext({ turn: state.turn }));
     return withWorkers(withComputer(emptyWarehouse(state, N1, { grain: 1, fruit: 1 }), 3), 4);
   }
-  const station: Order = { kind: 'setFleetMission', nationId: N2, fleetId: fleetOf(N2), mission: 'station' };
-  const sailToPort: Order = { ...station, mission: 'sail', provinceId: SOUTH_EAST };
   /** What the hubs and towns deliver to Testland in this turn's logistics phase with cars to spare. */
   const delivered = (state: GameState) => deliveredAtLogistics(withComputer(state, 40));
 
@@ -121,8 +114,9 @@ describe('FR-652 FR-497 the smallest case: two connected towns, and the Timber t
   // takes that unit's car on the forecast, and the computer's Order keeps the limit, so the Lumber does not turn automatic.
   it('the computer\'s Order keeps priorityPlan\'s Lumber limit, which ships nothing on the forecast: one Fish and two Timber ship', () => {
     const start = twoTowns();
-    const final = computerOrders(deepFreeze(start))[N1].filter(o => o.kind === 'setTransportAllocations').at(-1);
-    const base = baseFreightOrder(start);
+    const orders = computerOrders(deepFreeze(start))[N1];
+    const final = orders.filter(o => o.kind === 'setTransportAllocations').at(-1);
+    const base = baseFreightOrder(start, orders);
     if (final?.kind !== 'setTransportAllocations' || base.kind !== 'setTransportAllocations') throw new Error('no freight Order');
     expect(base.allocations).toMatchObject({ timber: 2, lumber: 1 });
     expect(final).toMatchObject({ allocations: { fish: 1, timber: 2, lumber: 1 }, mealFloor: 1 });
@@ -275,8 +269,9 @@ describe('FR-652 FR-497 a seeded grid of supplies that change up and down: the c
     const looser: string[] = [];
     for (const seed of seeds) {
       const { start } = turnOf(seed);
-      const final = computerOrders(deepFreeze(start))[N1].filter(o => o.kind === 'setTransportAllocations').at(-1);
-      const base = baseFreightOrder(start);
+      const orders = computerOrders(deepFreeze(start))[N1];
+      const final = orders.filter(o => o.kind === 'setTransportAllocations').at(-1);
+      const base = baseFreightOrder(start, orders);
       if (final?.kind !== 'setTransportAllocations' || base.kind !== 'setTransportAllocations') throw new Error(`seed ${seed}: no freight Order`);
       for (const [res, limit] of Object.entries(base.allocations)) {
         const set = final.allocations[res];
@@ -298,12 +293,12 @@ describe('FR-652 FR-497 a seeded grid of supplies that change up and down: the c
       if (offers.length) reach.offers++;
       const wants = shippingWants(start, N1);
       if (wants.some(([res, want]) => MILL_INPUT_TYPES.includes(res as ResourceType) && want > 0 && (collected[res] ?? 0) > 0)) reach.mills++;
-      const base = baseFreightOrder(start);
+      const orders = computerOrders(deepFreeze(start))[N1];
+      const base = baseFreightOrder(start, orders);
       if (base.kind === 'setTransportAllocations' && Object.keys(collected).some(res => !Object.hasOwn(base.allocations, res))) reach.automatic++;
       if (food(actual) > food(start)) reach.foodUp++;
       if (food(actual) < food(start)) reach.foodDown++;
-      const final = computerOrders(deepFreeze(start))[N1].filter(o => o.kind === 'setTransportAllocations').at(-1);
-      if (!isDeepStrictEqual(final, base)) reach.reserving++;
+      if (!isDeepStrictEqual(orders.filter(o => o.kind === 'setTransportAllocations').at(-1), base)) reach.reserving++;
     }
   };
   it('reaches town offers, mill wants, automatic commodities, and supplies that go up and down', () => {
