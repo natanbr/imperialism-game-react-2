@@ -92,3 +92,53 @@ Rejected designs, measured in a scratch check (`zzScratchGuard.test.ts`, `zzScra
 | Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 26.3 ms and max 51.3 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 48.8 ms |
 
 Logs: `.gate/m18m-fix/` (untracked): `freight.txt`, `m14.txt`, `npm-test.txt`, `tsc.txt`, `lint.txt`, `build.txt`, `e2e.txt`, `perf.txt`.
+
+## Adversarial verify of the Codex task 69 fixes (review of `4ae6e6a`: one blocker, three should-fix, one nit, one note)
+
+Opus 5.5, xhigh, alone (no subagent, no advisor). Tests `bcfe299` and `a9e4499`, fix `8f84ba9`. The full design, the
+measured rates and the known cost are in FR-652.
+
+| Finding | Outcome |
+|---|---|
+| 1 Blocker: a worker starves whom the base fed when a food the forecast ships does not arrive (the rival's Frigate closing the open port, Grain 7 -> 4 and Fish 5 -> 1; two cars, Grain 2 -> 0) | Confirmed: on `4ae6e6a` 13 fed and 1 starved of 14 (base 14 fed); 9 fed and 1 starved of 10 (base 10). No plan can prevent it (logistics serves each commodity once, in plan order). Fixed in `8f84ba9`: the computer's reserving Order carries `mealFloor`; logistics tops the raw food up to it before the first set amount that is not raw food and fills a car still free at the end with raw food left. Now 14 of 14 and 10 of 10 fed |
+| 2 Should-fix: the test header and the Known cost claim more than holds | Fixed: the header of `mealReservationBlockade.test.ts` states the requirement its tests assert (`bcfe299`); FR-652's Known cost is replaced with the measured one |
+| 3 Should-fix: more sick workers than `2e6b187` on a rise (five cars, eight workers, Grain 2 -> 3: 7 fed and 1 sick) | Confirmed and fixed: the wants keep `schedule`'s order after the reserved foods; 8 fed |
+| 4 Should-fix: no test of the port closing or of a food-only plan with two foods left | Fixed in `bcfe299`: both End Turn cases, the two-car and five-car cases and a 22-case grid of single and combined changes; `mealFloor.test.ts` (`a9e4499`) covers logistics, the Order and the forecasts |
+| 5 Nit: `ownWork` also drops the computer's own survey from its final forecast | Correct under FR-497; now said in the `finalFreight` comment, ARCHITECTURE and FR-652 |
+| 6 Note: `planFinalTransport` runs before the computer's own war moves and peace orders | Not caused by this change; recorded in FR-652 as a known trigger that the floor covers like a rival's order |
+
+Objection: the fix adds an Order field (the verifier's option (a)), chosen without the owner under the running-alone
+default. It is an exception to FR-389's "a set amount is exact", limited to Orders that carry a floor; every human Order
+and every recorded Order ships as before, so replays need no revision guard. The alternative, a plan-only cap, cannot
+remove the starvation (shown on the two-car case). Rejected after measuring: a cap on the slots the cans leave shared by
+every food, per-food caps alone, caps at the want, and the floor without the end fill.
+
+Scratch differential (not committed; `zzVerifyScratch.test.ts` and copies of the base, `2e6b187` and `4ae6e6a`
+planners, kept in the session scratchpad; run again on `a9e4499` with the same result): 15,000 random starts, 1,165
+reserving, 9,320 changed supplies.
+
+| Measure (of 9,320 changes) | `a9e4499` | `4ae6e6a` | `2e6b187` |
+|---|---|---|---|
+| Forecast supply: Order ships other than the forecast shipment | 0 | – | – |
+| Starves more workers than the base `0751455` | 0 | 92 | 687 |
+| Feeds fewer their preferred food than the base | 34 (19 rises, 8 falls, 7 mixed) | 60 | 222 |
+| `a9e4499` feeds fewer / more than this planner | – | 75 / 112 | 79 / 317 |
+| `a9e4499` starves more than this planner | – | 0 | 0 |
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| New tests red before the fix | `npx vitest run tests/engine/mealReservationBlockade.test.ts tests/engine/mealFloor.test.ts` on `bcfe299`'s code | `Tests 14 failed \| 34 passed (48)`; the port closing `expected { fed: 13, sick: +0, starved: 1 } to deeply equal { fed: 14, sick: +0, starved: +0 }` |
+| Freight tests green | `npx vitest run tests/engine/mealReservationBlockade.test.ts tests/engine/mealFloor.test.ts tests/engine/townFreight.test.ts tests/engine/freightForecast.test.ts tests/engine/townFreightPlanning.test.ts` | `Test Files 5 passed (5)`, `Tests 79 passed (79)` |
+| Pin moved, before the re-record | `npm test` | `Test Files 1 failed \| 198 passed (199)`, `Tests 1 failed \| 3866 passed (3867)`: the FR-260 Order digests of seeds 2 and 4 |
+| The move is the floor field only | Orders of seeds 1 to 4 dumped on `bcfe299` and on the fix, `diff` | 2 of 2,230 lines differ: turn 20 of seeds 2 and 4 gains `"mealFloor":3`, allocations equal |
+| FR-260 re-recorded | `npx vitest run tests/engine/continentScore.test.ts` | `Tests 30 passed (30)` |
+| FR-545 | `npx vitest run tests/engine/sim/m14Acceptance.test.ts --reporter=verbose` | `Tests 6 passed (6)`; `Testland wins by Council by turn 40 in 14/24 games`, 12 with a paid grant, 0 before the last meeting |
+| Functional suite | `npm test` | `Test Files 200 passed (200)`, `Tests 3880 passed (3880)`, exit 0 |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | exit 0, `1 problem (0 errors, 1 warning)` (the existing one) |
+| Build | `NEXT_DIST_DIR=.next-gate npm run build` (its `tsconfig.json` edit reverted, folder removed) | `✓ Compiled successfully`, `✓ Generating static pages (4/4)`, exit 0 |
+| Browser suite | `PORT=3123 npx playwright test --workers=1 --reporter=line` | `194 passed (19.5m)`, exit 0 |
+| Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 24.1 ms and max 45.1 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 46.1 ms |
+
+Logs: `.gate/m18m-verify/` (untracked): `red-on-bcfe299.log`, `green-affected.log`, `npm-test-1.log`,
+`continentScore.log`, `m14-verbose.log`, `npm-test-2.log`, `tsc.log`, `lint.log`, `build.log`, `e2e.log`, `perf.log`.
