@@ -6181,7 +6181,7 @@
  ],
  "overview": {
   "asOf": "2026-11-29",
-  "basis": "main 6657fbe (pull request 68, M18q, merged 2026-11-29)",
+  "basis": "main f944a14 (pull request 69, FR-365, merged 2026-11-29)",
   "headline": "About 68% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
   "percent": 68,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
@@ -6195,7 +6195,7 @@
    {
     "value": "M18q",
     "label": "latest merged",
-    "text": "Pull request 68 (the refinery runs on our own oil) merged on 2026-11-29, after 67 (advice from the ministers); pull request 62 (the diplomat floor) is open and held for last."
+    "text": "Pull request 69 (a finger drag pans the map, the tab icon) merged on 2026-11-29, after 68 (the refinery runs on our own oil); pull request 62 (the diplomat floor) is open and held for last."
    },
    {
     "value": "598",
@@ -6226,7 +6226,7 @@
      {
       "name": "Pan and zoom, fit to the screen",
       "status": "partial",
-      "note": "Wheel, buttons and pinch zoom work (FR-567, FR-598). A narrower right pane is left for you; a real finger drag on a phone is untested (FR-365)."
+      "note": "Wheel, buttons and pinch zoom work (FR-567, FR-598). A narrower right pane is left for you; a finger drag pans the map at phone size in the browser test (FR-365, pull request 69); a real phone is still unchecked."
      },
      {
       "name": "Forts drawn on the map",
@@ -6626,7 +6626,7 @@
     "area": "Council and end of game"
    },
    {
-    "text": "Finish fort drawing (FR-388) and a real finger-drag test on a phone (FR-365)",
+    "text": "Finish fort drawing (FR-388); try a finger drag on a real phone (FR-365 is tested in the browser)",
     "kind": "Fix",
     "area": "Map view"
    },
@@ -6794,11 +6794,11 @@
    {
     "id": "IS-16",
     "priority": "P2",
-    "title": "No test drags a finger across the map on a phone",
+    "title": "No test drags a finger across the map on a phone (now tested at 390x844 with touch; a real phone is unchecked)",
     "area": "Map view",
     "kind": "Test gap",
-    "source": "FR-365 partial",
-    "status": "Open"
+    "source": "FR-365",
+    "status": "Fixed, merged 2026-11-29"
    },
    {
     "id": "IS-17",
