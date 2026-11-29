@@ -64,6 +64,8 @@ interface ManifestEntry {
   /** "bottom-center; 18px transparent bottom margin" or "center". */
   anchor: string;
   sha256: string;
+  /** The delivery the file came in: absent for the approved 2026-11-13 pack, "2026-11-28" for the additions (FR-663). */
+  batch?: string;
 }
 const manifest: ManifestEntry[] = JSON.parse(readFileSync(join(PACK, 'manifest.json'), 'utf8'));
 const byFile = new Map(manifest.map((e) => [e.file, e]));
@@ -427,11 +429,14 @@ describe("FR-319 the table's guards", () => {
     expect(unused.filter((f, i) => unused.indexOf(f) !== i)).toEqual([]);
     expect([...used, ...unused].sort()).toEqual(manifest.map((e) => e.file).sort());
     expect(INK_ART_UNUSED.filter((u) => u.reason.trim().length < 10)).toEqual([]);
-    // FR-318's list: the 13 ships, the 16 army pictures no era-1 regiment uses, and ten single files; no worker icon
+    // FR-318's list: the 13 ships, the 16 army pictures no era-1 regiment uses, and ten single files; no worker icon.
+    // FR-663: and the 93 pictures of the 2026-11-28 batch until a task wires them.
     const regiments = new Set(REGIMENT_TYPES.map((t) => packFile(regimentArt(t))));
+    const batch2 = manifest.filter((e) => e.batch === '2026-11-28').map((e) => e.file);
+    const firstPack = manifest.filter((e) => e.batch === undefined);
     const expected = [
-      ...manifest.filter((e) => e.family === 'navy').map((e) => e.file),
-      ...manifest.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file),
+      ...firstPack.filter((e) => e.family === 'navy').map((e) => e.file),
+      ...firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file),
       'city/city-ground.png',
       'improvements/horse-ranch-1.png',
       'infrastructure/rail-curve.svg',
@@ -443,9 +448,10 @@ describe("FR-319 the table's guards", () => {
       'map-ui/territory-line.svg',
       'map-ui/nation-flag.svg',
     ];
-    expect(manifest.filter((e) => e.family === 'navy')).toHaveLength(13);
+    expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
     expect(expected).toHaveLength(13 + 16 + 10);
-    expect([...unused].sort()).toEqual(expected.sort());
+    expect(batch2).toHaveLength(93);
+    expect([...unused].sort()).toEqual([...expected, ...batch2].sort());
   });
 
   it('FR-319 FR-343 no .ts, .tsx or .css file under src/app but the table names the pack or any of its files (comments included); city-ground only in INK_ART_UNUSED', () => {
@@ -483,7 +489,7 @@ describe("FR-319 the table's guards", () => {
       .map((line) => /^([0-9a-f]{64})\s+public\/assets\/ink-and-wash\/(.+)$/.exec(line.trim()))
       .filter((m): m is RegExpExecArray => m !== null)
       .map(([, sha, file]) => ({ file, sha }));
-    expect(sums).toHaveLength(159);
+    expect(sums).toHaveLength(159 + 93); // FR-663: the 2026-11-28 additions
     const onDisk = (dir: string, prefix = ''): string[] =>
       readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? onDisk(join(dir, name), `${prefix}${name}/`) : [`${prefix}${name}`]));
     expect(onDisk(PACK).sort()).toEqual(sums.map((s) => s.file).sort());
