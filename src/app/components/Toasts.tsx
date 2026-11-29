@@ -4,6 +4,8 @@ import { useGameStore } from "@/store/rootStore";
 import type { Toast } from "@/store/controls/toastSlice";
 import { refusalText } from "./gameText";
 import styles from "./Toasts.module.css";
+import { InkPicture } from "./art/ArtPicture";
+import { NOTICE_ART } from "./art/inkArt";
 
 /** FR-569: how long a message that is not an error stays unless closed. */
 export const TOAST_MS = 6000;
@@ -18,6 +20,7 @@ const ToastItem: React.FC<{ toast: Toast }> = ({ toast }) => {
   }, [dismiss, toast.id, toast.tone]);
   return (
     <div className={`${styles.toast} ${toast.tone === "error" ? styles.error : ""}`} data-testid="toast">
+      <InkPicture src={toast.tone === "error" ? NOTICE_ART.error : NOTICE_ART.info} alt="" size={20} className={styles.mark} />
       <span className={styles.text} data-testid="toast-text">
         {toast.text}
       </span>

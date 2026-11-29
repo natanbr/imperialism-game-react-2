@@ -7,7 +7,7 @@ import { availableTechnologies, technologyTurn } from "@/engine/technology";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
 import { InkPicture } from "./art/ArtPicture";
-import { buildingArt } from "./art/inkArt";
+import { buildingArt, technologyArt } from "./art/inkArt";
 import capital from "./capital/Capital.module.css";
 import { fundsNeededText, money, REFUSAL_TEXT } from "./gameText";
 import { Modal } from "./Modal";
@@ -55,7 +55,8 @@ export function TechnologyModal({ onClose }: { onClose: () => void }) {
             const result = validateOrder(game, order);
             const noteId = `${titleId}-${tech.id}`;
             return <li key={tech.id} className={styles.offer}>
-              <div><strong>{tech.name}</strong><p>{tech.effect}</p>
+              <TechPicture id={tech.id} size={40} />
+              <div className={styles.techText}><strong>{tech.name}</strong><p>{tech.effect}</p>
                 {purchased && <small>Ordered for next turn</small>}
                 {!result.ok && <small id={noteId}>{"cost" in result ? fundsNeededText(result.cost, result.buyingPower) : REFUSAL_TEXT[result.reason]}</small>}
               </div>
@@ -70,7 +71,7 @@ export function TechnologyModal({ onClose }: { onClose: () => void }) {
         <section aria-label="Owned">
           <h3>Owned</h3>
           {owned.length === 0 && <p>No technologies owned.</p>}
-          <ul className={styles.owned}>{owned.map(tech => <li key={tech.id}>{tech.name}</li>)}</ul>
+          <ul className={styles.owned}>{owned.map(tech => <li key={tech.id}><TechPicture id={tech.id} />{tech.name}</li>)}</ul>
         </section>
         <section aria-label="Coming">
           <h3>Coming</h3>
@@ -78,7 +79,8 @@ export function TechnologyModal({ onClose }: { onClose: () => void }) {
           <ul>{coming.map(tech => {
             const missing = tech.prerequisites.filter(id => !owns(game, nation.id, id));
             return <li key={tech.id} className={styles.upcoming}>
-              <div><strong>{tech.name}</strong>{missing.length > 0 && <p>Needs {missing.map(id => technologyById(id)!.name).join(", ")}</p>}</div>
+              <TechPicture id={tech.id} size={32} />
+              <div className={styles.techText}><strong>{tech.name}</strong>{missing.length > 0 && <p>Needs {missing.map(id => technologyById(id)!.name).join(", ")}</p>}</div>
               <span>From turn {technologyTurn(game, tech.id)}</span>
             </li>;
           })}</ul>
@@ -86,4 +88,10 @@ export function TechnologyModal({ onClose }: { onClose: () => void }) {
       </div>
     </Modal>
   );
+}
+
+/** An invention's picture (FR-666): on the text line without a size; none for an id the art table does not know. */
+function TechPicture({ id, size }: { id: string; size?: number }) {
+  const src = technologyArt(id);
+  return src ? <InkPicture src={src} alt="" size={size} inline={size === undefined} className={size === undefined ? undefined : styles.techArt} /> : null;
 }

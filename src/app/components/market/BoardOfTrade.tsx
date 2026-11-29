@@ -13,7 +13,7 @@ import { TradeBook } from "./TradeBook";
 import styles from "./Market.module.css";
 import { Modal } from "../Modal";
 import { InkPicture, UiIcon } from "../art/ArtPicture";
-import { goodsArt } from "../art/inkArt";
+import { goodsArt, MARKET_ART } from "../art/inkArt";
 import { NationFlag } from "../NationFlag";
 
 type TabId = "board" | "details" | "policies" | "book";
@@ -86,6 +86,7 @@ const SideChoice: React.FC<{ name: string; side: TradeSide; onChoose: (side: Tra
           tabIndex={side === s ? 0 : -1}
           onClick={() => onChoose(s)}
         >
+          <InkPicture src={MARKET_ART[s]} alt="" inline />
           {SIDE_NAME[s]}
         </button>
       ))}

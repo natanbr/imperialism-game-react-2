@@ -5,7 +5,7 @@ import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
 import { GoodsType, MaterialType } from "@/types/Resource";
 import { InkPicture } from "../art/ArtPicture";
-import { buildingArt } from "../art/inkArt";
+import { buildingArt, shipArt } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
 import { Stepper } from "../market/Stepper";
 import { FleetPanel } from "./FleetPanel";
@@ -41,7 +41,7 @@ export function ShipyardPanel({ game, nation, submitOrder }: Props) {
           }
           return (
             <li key={ship} className={styles.orderRow}>
-              <strong>{def.name} · {def.holds} holds</strong>
+              <strong><InkPicture src={shipArt(ship)} alt="" inline />{def.name} · {def.holds} holds</strong>
               <span className={styles.note}>{def.lumber} lumber · {def.fabric} fabric</span>
               <Stepper label="Build" name={def.name} value={count} testId={`shipyard-${ship}`} onChange={n => submitOrder(order(n))} moreRefusal={reason} note={reason ? { text: reason, tone: "refusal" } : undefined} />
             </li>
@@ -69,7 +69,7 @@ export function ShipyardPanel({ game, nation, submitOrder }: Props) {
                 ? `Needs ${missing.join(", ")}` : REFUSAL_TEXT[result.reason];
               return (
                 <li key={ship} className={`${styles.orderRow} ${styles.warshipRow}`}>
-                  <strong>{def.name} · {def.armaments} ARMS</strong>
+                  <strong><InkPicture src={shipArt(ship)} alt="" inline />{def.name} · {def.armaments} ARMS</strong>
                   <div className={styles.note}>
                     <div>{materials.map(item => `${item.cost} ${item.name}`).join(" · ")}</div>
                     {count > 0 && <div>Usable on turn {game.turn + 1}.</div>}

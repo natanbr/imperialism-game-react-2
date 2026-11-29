@@ -20,6 +20,8 @@ import {
 import { useEscapeFirst } from "../Modal";
 import styles from "./Diplomacy.module.css";
 import { NationFlag } from "../NationFlag";
+import { InkPicture } from "../art/ArtPicture";
+import { DIPLOMACY_ART } from "../art/inkArt";
 
 type Submit = (order: Order) => ValidationResult;
 
@@ -59,6 +61,14 @@ interface ControlButtonProps {
   buttonRef?: React.Ref<HTMLButtonElement>;
 }
 
+/** The picture of an order's button (FR-666): an overture's, the grant's or the trade policy's; none for the others. */
+const orderArt = (order: Order): string | undefined => {
+  if (order.kind === "proposeOverture") return DIPLOMACY_ART[order.overture];
+  if (order.kind === "giveGrant") return DIPLOMACY_ART.grant;
+  if (order.kind === "setTradePolicy") return DIPLOMACY_ART.subsidy;
+  return undefined;
+};
+
 /** A button for one order (FR-178): disabled when validateOrder would refuse it, its refusal as its description. */
 const ControlButton: React.FC<ControlButtonProps> = ({ control, submitOrder, reasonId, className, onClick, expanded, buttonRef }) => (
   <button
@@ -69,9 +79,15 @@ const ControlButton: React.FC<ControlButtonProps> = ({ control, submitOrder, rea
     aria-expanded={expanded}
     onClick={onClick ?? (() => submitOrder(control.order))}
   >
+    <ControlArt order={control.order} />
     {control.label}
   </button>
 );
+
+const ControlArt: React.FC<{ order: Order }> = ({ order }) => {
+  const src = orderArt(order);
+  return src ? <InkPicture src={src} alt="" inline /> : null;
+};
 
 interface ConfirmWarProps {
   name: string;
@@ -267,7 +283,10 @@ const PolicyForm: React.FC<FormProps> = ({ row, state, nationId, submitOrder }) 
         </select>
         <span className={styles.check}>
           <input id={boycottId} type="checkbox" checked={boycott} onChange={(e) => setBoycott(e.target.checked)} />
-          <label htmlFor={boycottId}>Boycott</label>
+          <label htmlFor={boycottId}>
+            <InkPicture src={DIPLOMACY_ART.boycott} alt="" inline />
+            Boycott
+          </label>
         </span>
         <ControlButton control={set} submitOrder={submitOrder} reasonId={reasons.idOf(set)} />
       </div>

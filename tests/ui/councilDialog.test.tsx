@@ -107,10 +107,16 @@ describe('FR-298 the Council screen: what it shows', () => {
 
   it("FR-298 the pack's buildings/capitol.png as a decorative header picture, at most 96 px high", () => {
     open(meeting(continent('world')));
-    // FR-664: the title's council icon is an inline picture too; the header picture is the one other
+    // FR-664: the title's council icon is an inline picture too; FR-666 the ballot, abstention and result marks on their
+    // lines; the header picture is the one other
     const pictures = dialog().querySelectorAll('img:not([data-art-inline])');
     expect(pictures).toHaveLength(1);
-    expect([...dialog().querySelectorAll('img[data-art-inline]')].map((i) => i.getAttribute('data-art'))).toEqual(['ui/council.png']);
+    expect([...dialog().querySelectorAll('img[data-art-inline]')].map((i) => i.getAttribute('data-art'))).toEqual([
+      'ui/council.png',
+      'council/ballot.png',
+      'council/abstain.png',
+      'council/vote-for.png',
+    ]);
     const img = pictures[0];
     expect([img.getAttribute('src'), img.getAttribute('alt')]).toEqual(['/assets/ink-and-wash/buildings/capitol.png', '']);
     expect(Number(img.getAttribute('height'))).toBeGreaterThan(0);

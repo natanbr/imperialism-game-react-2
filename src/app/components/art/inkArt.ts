@@ -3,6 +3,9 @@
 // goes through this file; tests/ui/inkArt.test.ts checks each entry of INK_ART_FILES against the manifest and the files on
 // disk, and that INK_ART_FILES and INK_ART_UNUSED together are exactly the manifest's files.
 import type { RegimentType } from "@/engine";
+import type { MerchantShipType, WarshipType } from "@/definisions/ships";
+import { TECHNOLOGIES } from "@/definisions/technologies";
+import type { Overture } from "@/types/Diplomacy";
 import type { IndustryType, WorkerGrade } from "@/types/Industry";
 import { ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
@@ -25,7 +28,12 @@ export type InkFamily =
   | "map-ui"
   | "worker-icons"
   | "ui"
-  | "status";
+  | "status"
+  | "diplomacy"
+  | "market"
+  | "council"
+  | "technology"
+  | "naval-marks";
 
 /**
  * Where a picture's subject stands in its box: full-body figures (workers, army, buildings) on the bottom centre, above
@@ -52,11 +60,11 @@ function packArt(file: string, family: InkFamily, width: number, height: number,
   return `${INK_ART_BASE}${file}`;
 }
 /** A full-body figure: 256x256, standing on the bottom centre. */
-const figure = (family: "workers" | "army" | "buildings", file: string) => packArt(file, family, 256, 256, "bottom-center");
+const figure = (family: "workers" | "army" | "buildings" | "navy", file: string) => packArt(file, family, 256, 256, "bottom-center");
 /** A map object (terrain, improvement, depot, port, fort): 256x256, centred. */
 const mapObject = (family: "terrain" | "improvements" | "infrastructure", file: string) => packArt(file, family, 256, 256);
 /** An economy icon (goods, worker grades): 128x128, centred; reviewed at 22 px. */
-const icon = (family: "goods" | "worker-icons" | "ui" | "map-ui" | "status", file: string) => packArt(file, family, 128, 128);
+const icon = (family: "goods" | "worker-icons" | "ui" | "map-ui" | "status" | "diplomacy" | "market" | "council" | "technology" | "naval-marks", file: string) => packArt(file, family, 128, 128);
 
 /**
  * The era-1 picture of each regiment type. The pack draws three eras per Imp1 line (light infantry: light infantry,
@@ -399,13 +407,70 @@ export const uiFrameOf = (src: string): { index: number; count: number } | undef
   return at?.sheet === UI_ATLAS ? { index: at.index, count: at.count } : undefined;
 };
 
+/** The Diplomacy screen's controls (FR-666): each overture, the grant, the subsidy and the boycott. */
+export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", string> = {
+  consulate: icon("diplomacy", "diplomacy/consulate.png"),
+  embassy: icon("diplomacy", "diplomacy/embassy.png"),
+  pact: icon("diplomacy", "diplomacy/pact.png"),
+  alliance: icon("diplomacy", "diplomacy/alliance.png"),
+  war: icon("diplomacy", "diplomacy/war.png"),
+  peace: icon("diplomacy", "diplomacy/peace.png"),
+  grant: icon("diplomacy", "diplomacy/grant.png"),
+  subsidy: icon("diplomacy", "diplomacy/subsidy.png"),
+  boycott: icon("diplomacy", "diplomacy/boycott.png"),
+};
+
+/** The Board of Trade's two sides (FR-666). */
+export const MARKET_ART = {
+  buy: icon("market", "market/buy.png"),
+  sell: icon("market", "market/sell.png"),
+} as const;
+
+/** The notices (FR-666): a toast by its tone, and the HUD's food and upkeep warnings. */
+export const NOTICE_ART = {
+  info: icon("status", "status/info.png"),
+  error: icon("status", "status/error.png"),
+  foodShort: icon("status", "status/food-short.png"),
+  upkeep: icon("status", "status/upkeep.png"),
+} as const;
+
+/** The Council of Governors' steps (FR-666): the nominees, an abstention and the result. */
+export const COUNCIL_ART = {
+  ballot: icon("council", "council/ballot.png"),
+  voteFor: icon("council", "council/vote-for.png"),
+  abstain: icon("council", "council/abstain.png"),
+} as const;
+
+const TECHNOLOGY_ART: Readonly<Record<string, string>> = Object.fromEntries(
+  TECHNOLOGIES.map((t) => [t.id, icon("technology", `technology/${t.id}.png`)])
+);
+/** An invention's picture (FR-666), by its TECHNOLOGIES id; undefined for an id the table does not know. */
+export const technologyArt = (id: string): string | undefined => TECHNOLOGY_ART[id];
+
+/** The ships the Shipyard builds (FR-666), by their SHIPS and WARSHIPS keys. */
+export const SHIP_ART: Record<MerchantShipType | WarshipType, string> = {
+  trader: figure("navy", "navy/trader.png"),
+  indiaman: figure("navy", "navy/indiaman.png"),
+  clipper: figure("navy", "navy/clipper.png"),
+  frigate: figure("navy", "navy/frigate.png"),
+  shipOfTheLine: figure("navy", "navy/ship-of-the-line.png"),
+};
+export const shipArt = (type: MerchantShipType | WarshipType): string => SHIP_ART[type];
+
+/** The Fleet screen's marks (FR-666): a squadron, a landing site and a blockade. */
+export const NAVAL_MARK_ART = {
+  fleet: icon("naval-marks", "navy/marks/fleet.png"),
+  landing: icon("naval-marks", "navy/marks/landing.png"),
+  blockade: icon("naval-marks", "navy/marks/blockade.png"),
+} as const;
+
 /** Every pack file the table names, once each, with its family, size and anchor (FR-318, FR-319). */
 export const INK_ART_FILES: readonly InkArtFile[] = [...listed.values()];
 
 /** The manifest's other files, each with why the game does not use it (FR-318). */
 export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: string }[] = [
-  ...["trader", "indiaman", "clipper", "paddlewheeler", "freighter", "frigate", "raider", "armoured-cruiser", "battlecruiser", "ship-of-the-line", "ironclad", "advanced-ironclad", "dreadnought"].map(
-    (ship) => ({ file: `navy/${ship}.png`, reason: "a ship: the game has no navy yet" })
+  ...["paddlewheeler", "freighter", "raider", "armoured-cruiser", "battlecruiser", "ironclad", "advanced-ironclad", "dreadnought"].map(
+    (ship) => ({ file: `navy/${ship}.png`, reason: "a later ship: the Shipyard builds the Trader, Indiaman, Clipper, Frigate and Ship-of-the-Line only" })
   ),
   ...["rifle-infantry", "modern-infantry", "sharpshooters", "rangers", "guards", "machine-gunners", "scouts", "armour", "carbine-cavalry", "mechanised-cavalry", "field-artillery", "mobile-artillery", "siege-artillery", "railroad-gun", "demolitionists", "fort-guns"].map(
     (unit) => ({ file: `army/${unit}.png`, reason: "an era-2 or era-3 unit: the game has era-1 regiments only" })
@@ -432,23 +497,14 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
     (name) => ({ file: `army/${name}.png`, reason: "a larger camp: the army chip draws its tent at 8 to 10 px, where a camp picture does not read (FR-665)" })
   ),
   { file: "map-ui/militia.png", reason: "the militia mark: the army chip draws it at 8 to 10 px, where the picture does not read (FR-665)" },
-  ...["buy", "sell", "price-up", "price-down"].map(
-    (name) => ({ file: `market/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ...["price-up", "price-down"].map(
+    (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
   ),
-  ...["consulate", "embassy", "pact", "alliance", "war", "peace", "grant", "subsidy", "boycott"].map(
-    (name) => ({ file: `diplomacy/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ...["warning", "success"].map(
+    (name) => ({ file: `status/${name}.png`, reason: "a notice tone the game does not have: its toasts are errors and notes only" })
   ),
-  ...["info", "warning", "error", "success", "food-short", "upkeep"].map(
-    (name) => ({ file: `status/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
-  ),
-  ...["ballot", "vote-for", "abstain"].map(
-    (name) => ({ file: `council/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
-  ),
-  ...["highPressureSteamEngine", "seedDrill", "cottonGin", "streamlinedHulls", "squareSetTimbering", "ironRailroadBridge", "feedGrasses", "spinningJenny", "paddlewheels", "steelAndIronPlows", "bessemerConverter", "compoundSteamEngine", "rifledArtillery", "breechLoadingRifles", "advancedIronWorking", "powerLoom", "mechanicalReaper", "commercialFertiliser", "oilDrilling", "barbedWire", "steelArmourPlate", "largeArtillery", "dynamite", "marineEngineering", "machineGuns", "chemistry", "improvedRangeFinding", "internalCombustion"].map(
-    (name) => ({ file: `technology/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
-  ),
-  ...["fleet", "landing", "blockade", "sea-battle", "damaged", "sunk"].map(
-    (name) => ({ file: `navy/marks/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
+  ...["sea-battle", "damaged", "sunk"].map(
+    (name) => ({ file: `navy/marks/${name}.png`, reason: "a sea-battle mark: the news reports sea battles in words only" })
   ),
 ];
 

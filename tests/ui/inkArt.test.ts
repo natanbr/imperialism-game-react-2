@@ -16,8 +16,16 @@ import { createHash } from 'crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { REGIMENT_TYPES, newGame } from '@/engine';
+import { TECHNOLOGIES } from '@/definisions/technologies';
 import {
   ATTACK_ARROW_ART,
+  COUNCIL_ART,
+  DIPLOMACY_ART,
+  MARKET_ART,
+  NAVAL_MARK_ART,
+  NOTICE_ART,
+  SHIP_ART,
+  technologyArt,
   CAPITOL_ART,
   CURSOR_ART,
   DEPOT_ART,
@@ -248,6 +256,14 @@ function everyUrl(): string[] {
     ...Object.values(MARK_ART),
     ...Object.values(TOWN_STATUS_ART),
     ...Object.values(WORKER_STATUS_ART),
+    // FR-666: the screens' pictures
+    ...Object.values(DIPLOMACY_ART),
+    ...Object.values(MARKET_ART),
+    ...Object.values(NOTICE_ART),
+    ...Object.values(COUNCIL_ART),
+    ...TECHNOLOGIES.map((t) => technologyArt(t.id)),
+    ...Object.values(SHIP_ART),
+    ...Object.values(NAVAL_MARK_ART),
   ].filter((url): url is string => url !== undefined);
 }
 
@@ -443,7 +459,8 @@ describe("FR-319 the table's guards", () => {
     const batch2 = manifest.filter((e) => e.batch === '2026-11-28' && !used.includes(e.file)).map((e) => e.file);
     const firstPack = manifest.filter((e) => e.batch === undefined);
     const expected = [
-      ...firstPack.filter((e) => e.family === 'navy').map((e) => e.file),
+      // FR-666: the Shipyard's five ships are used; the eight later ones are not
+      ...firstPack.filter((e) => e.family === 'navy' && !used.includes(e.file)).map((e) => e.file),
       ...firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file),
       'city/city-ground.png',
       'improvements/horse-ranch-1.png',
@@ -457,9 +474,17 @@ describe("FR-319 the table's guards", () => {
       'map-ui/nation-flag.svg',
     ];
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
-    expect(expected).toHaveLength(13 + 16 + 10);
-    // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet
-    expect(batch2).toHaveLength(93 - 13 - 14);
+    expect(expected).toHaveLength(13 - 5 + 16 + 10);
+    // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures
+    expect(batch2).toHaveLength(93 - 13 - 14 - 49);
+    expect(batch2.sort()).toEqual(
+      [
+        'terrain/river-straight.png', 'terrain/river-bend.png', 'terrain/river-source.png', 'terrain/river-mouth.png',
+        'terrain/town-hamlet.png', 'terrain/town-village.png', 'army/camp-2.png', 'army/camp-3.png', 'army/camp-4.png',
+        'map-ui/militia.png', 'market/price-up.png', 'market/price-down.png', 'status/warning.png', 'status/success.png',
+        'navy/marks/sea-battle.png', 'navy/marks/damaged.png', 'navy/marks/sunk.png',
+      ].sort()
+    );
     expect([...unused].sort()).toEqual([...expected, ...batch2].sort());
   });
 

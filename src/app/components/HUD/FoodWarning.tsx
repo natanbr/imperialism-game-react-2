@@ -1,4 +1,6 @@
 import React from "react";
+import { InkPicture } from "../art/ArtPicture";
+import { NOTICE_ART } from "../art/inkArt";
 import { useGameStore } from "@/store/rootStore";
 import { selectFoodForecast } from "@/store/selectors";
 import { foodWarningText } from "../gameText";
@@ -13,6 +15,7 @@ export const FoodWarning: React.FC = () => {
 
   return (
     <div className="food-warning" role="status" data-testid="food-warning">
+      <InkPicture src={NOTICE_ART.foodShort} alt="" inline />
       {warning}
     </div>
   );

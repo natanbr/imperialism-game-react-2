@@ -20,6 +20,17 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-11-29 FR-666 — the screens' pictures from the pack
+
+Size M. Wires 49 of the 2026-11-28 pictures and the first pack's five buildable ships into the screens: Diplomacy's order buttons and Boycott, the Board of Trade's Buy and Sell, the toasts and the two HUD warnings, the Council's three lines, one picture per invention in Technology, the Shipyard's ships and the Fleet's marks. Screen pictures load with their dialog, so first paint is unchanged. 17 batch-2 files stay unused, each for a missing feature (rivers, town sizes, chip-size camps, price changes, warning and success tones, sea-battle marks); `docs/art/missing-art.md` now has the status table.
+Plan-lite: change `inkArt.ts` (DIPLOMACY_ART, MARKET_ART, NOTICE_ART, COUNCIL_ART, technologyArt, SHIP_ART, NAVAL_MARK_ART; INK_ART_UNUSED reasons), CountryDetails, BoardOfTrade, Toasts, FoodWarning, UpkeepWarning, CouncilModal, TechnologyModal, ShipyardPanel, FleetPanel; tests FR-666 → `tests/ui/screenArt.test.tsx`, `inkArt` (the 17 still unused), `councilDialog` (inline pictures). Objection: none; all pictures are decorative, names unchanged.
+
+| Claim | Command | Result |
+|---|---|---|
+| Old expectations red | `npm test` | `3 failed \| 3856 passed` (inkArt guards, council inline pictures) |
+| FR-666 tests and re-targeted suites | `npx vitest run tests/ui/screenArt.test.tsx tests/ui/inkArt.test.ts tests/ui/councilDialog.test.tsx` | `Tests  82 passed (82)` |
+| Full gate | `npm test`; `npx playwright test`; `npm run build`; `npm run test:perf` | `3865 passed \| 2 skipped`; `199 passed (7.3m)` with first paint `19 pack files, 1802579 bytes` (unchanged); build exit 0; perf `3 passed` |
+
 ## 2026-11-29 FR-665 — the map's small marks from the pack
 
 Size M. A second 48 px sheet (map-marks, 36,302 bytes) carries the civilians' group, the job marks, the empty survey, the camp, the town states and the civilian states. Previewed at their map sizes first: the group (20 px), the job marks (12 px) and the survey mark (16 px) read; the camp and militia at 8 to 10 px and the town pictures at 14 px do not, so the army chip and the town gable keep their Game Icons and glyphs, and the town pictures go to Tile Info at text size.
