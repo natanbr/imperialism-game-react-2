@@ -15,11 +15,11 @@ const Figure: React.FC<{ type: WorkerType }> = ({ type }) => (
   <InkPicture src={civilianArt(type)} alt="" size={20} className={styles.workerFigure} />
 );
 
-/** The space kept between the tray and the edge of the visible map (FR-652). */
+/** The space kept between the tray and the edge of the visible map (FR-653). */
 const TRAY_EDGE_GAP = 4;
 
 /**
- * FR-652: the column rule of `TrayPlacement` cannot know the tray's width in pixels at the current zoom, so a centred
+ * FR-653: the column rule of `TrayPlacement` cannot know the tray's width in pixels at the current zoom, so a centred
  * tray two columns from the edge ran past the visible map (the continent capital 2-9 cut "Prospector"). After layout,
  * shift the open tray back inside the map's scroll box (`map-scroll`), keeping TRAY_EDGE_GAP px clear; a tray that fits
  * stays where it is. Only the CSS `translate` property moves, so the alignment's `transform` is untouched.

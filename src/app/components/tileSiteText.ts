@@ -104,7 +104,7 @@ export function jobCost(state: GameState, order: Order): JobCost | undefined {
 export const costText = ({ price, turns }: JobCost): string => (turns > 1 ? `${money(price)}, ${turns} turns` : money(price));
 
 const lower = (terrain: TerrainType): string => (TERRAIN_TEXT[terrain] ?? terrain).toLowerCase();
-/** FR-653: the capital takes its article ("cannot work the capital"); land reads bare ("barren hills"). */
+/** FR-654: the capital takes its article ("cannot work the capital"); land reads bare ("barren hills"). */
 const workPlace = (terrain: TerrainType): string => (terrain === TerrainType.Capital ? "the capital" : lower(terrain));
 const sentence = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 const article = (word: string): string => (/^[aeiou]/i.test(word) ? "An" : "A");

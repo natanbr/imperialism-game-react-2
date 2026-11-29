@@ -648,7 +648,7 @@ const GRANT_STOP_THEIR_TEXT: Record<GrantStopReason, string> = {
 };
 
 /**
- * FR-654: another nation's line under its name ("Valdoria: ..."), in the third person: where `eventText` speaks for its
+ * FR-655: another nation's line under its name ("Valdoria: ..."), in the third person: where `eventText` speaks for its
  * own nation ("Nobody sold us 1 Steel"), this reads "it" and "its" ("Nobody sold it 1 Steel; its money is back"). Every
  * other line is `eventText`'s, which already names no "us".
  */

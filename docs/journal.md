@@ -2,7 +2,7 @@
 
 ## Resuming here
 
-- **M18m play-test fixes** on `claude/project-thread-fwyfmt` (2026-11-28, owner chose "Play-test and fix"): a fresh 12-turn play-test found three issues, fixed as FR-652 (civilians' tray inside the map), FR-653 ("cannot work the capital") and FR-654 (rival news in the third person). [Entry below](#2026-11-28-task-73--m18m-play-test-fixes)
+- **M18n play-test fixes** on `claude/project-thread-fwyfmt` (2026-11-28, owner chose "Play-test and fix"): a fresh 12-turn play-test found three issues, fixed as FR-653 (civilians' tray inside the map), FR-654 ("cannot work the capital") and FR-655 (rival news in the third person). [Entry below](#2026-11-28-task-73--m18n-play-test-fixes)
 - **M18k and M18l** on `claude/m18k-qa-fixes` (pull request opened 2026-11-27): five play-test fixes FR-643 to FR-647 and two screens, the Scouting Report (FR-650) and the Information map (FR-651). Four Codex rounds (tasks 65 to 68). Gate 72 green with the split NR-041 check. Open for the owner: FR-646 sortie forecast limit, F5 meaning of Allocated, M18l open questions 1 to 5. [Tasks 65–68](journal/task-65-m18kl.md)
 - **M18j merged** in pull request 59 at `c9ea9d7` (the Developer, Buy land, overseas profit, FR-629 to FR-642). Three Codex reviews (tasks 62 to 64) found and closed 5 blockers. No protected result moved against main `521a7b4`. Open for the owner: the M18j inferred defaults in the spec, and the pre-existing undo stack order (FR-632). [Build, reviews and gate 69](journal/task-62-m18j.md)
 - M18i merged: towns-first freight (FR-628, pull request 56) and the Task 60 fixes (pull request 58, `521a7b4`). The protein reservation (two `it.skip` tests) costs FR-545 one win; **owner 2026-11-27: lower the floor to 14 and ship it, but as the last item: work on all other functionality (missing screens, improvements, fixes, testing) first, end game (Council votes) last.** [Task 60](journal/task-60-m18i.md) · M18h merged in pull request 55, [milestone journal](journal/archive-M18h.md)
@@ -19,19 +19,19 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
-## 2026-11-28 Task 73 — M18m play-test fixes
+## 2026-11-28 Task 73 — M18n play-test fixes
 
-Size M. Plan-lite: play a new continent game in the running app as a new player (12 turns at 1366x768: production, four consulates, sales, the turn-10 Council; every top-bar dialog at 390x844 and 1280x720) and fix what a player hits. Consumers: Tile and TileWorkers (tray), `tileSiteText` (refusal), `newsItems` (News). Test rows: FR-652 → `tests/ui/trayEdge.test.tsx`, `e2e/playtest-1128.spec.ts`; FR-653 → `tests/ui/tileOffers.test.tsx`; FR-654 → `tests/ui/otherNationNews.test.ts`. Verify: those, the FLOW gate. Objection: the tray shift is measured once when it opens; zooming with the tray open does not re-measure (the tray closes on the next map click anyway).
+Size M. Plan-lite: play a new continent game in the running app as a new player (12 turns at 1366x768: production, four consulates, sales, the turn-10 Council; every top-bar dialog at 390x844 and 1280x720) and fix what a player hits. Consumers: Tile and TileWorkers (tray), `tileSiteText` (refusal), `newsItems` (News). Test rows: FR-653 → `tests/ui/trayEdge.test.tsx`, `e2e/playtest-1128.spec.ts`; FR-654 → `tests/ui/tileOffers.test.tsx`; FR-655 → `tests/ui/otherNationNews.test.ts`. Verify: those, the FLOW gate. Objection: the tray shift is measured once when it opens; zooming with the tray open does not re-measure (the tray closes on the next map click anyway).
 
 Seen and left alone: no dialog overflowed at either size and no console error in 12 turns; the idle Driller keeps "7 civilians without orders" all game (card Q132 keeps the start civilians); tied scores list in FR-106 order (Valdoria "2" at 240 against 240).
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
-| FR-652 red | `npx vitest run tests/ui/trayEdge.test.tsx`; e2e on HEAD's TileWorkers | `Tests  2 failed \| 1 passed (3)`; `Received: -10.7265625` (1366x768), `-18.4296875` (390x844) |
-| FR-653 red | `npx vitest run tests/ui/tileOffers.test.tsx -t FR-653` | `Received "A farmer cannot work capital."` |
-| FR-654 red | `npx vitest run tests/ui/otherNationNews.test.ts` | `Tests  1 failed \| 1 passed (2)` |
+| FR-653 red | `npx vitest run tests/ui/trayEdge.test.tsx`; e2e on HEAD's TileWorkers | `Tests  2 failed \| 1 passed (3)`; `Received: -10.7265625` (1366x768), `-18.4296875` (390x844) |
+| FR-654 red | `npx vitest run tests/ui/tileOffers.test.tsx -t FR-654` | `Received "A farmer cannot work capital."` |
+| FR-655 red | `npx vitest run tests/ui/otherNationNews.test.ts` | `Tests  1 failed \| 1 passed (2)` |
 | Green | the three files and `e2e/playtest-1128.spec.ts` | `3 passed`, `50 passed (50)` with mapStatus, `2 passed (2)`, e2e `3 passed (9.7s)` |
-| Existing test changed | `tests/ui/gameText.test.ts` FR-232 | "Valdoria: Arvelia is now our colony." -> "its colony." (FR-654) |
+| Existing test changed | `tests/ui/gameText.test.ts` FR-232 | "Valdoria: Arvelia is now our colony." -> "its colony." (FR-655) |
 | Types, lint, build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | exit 0; `0 errors, 1 warning` (existing); build exit 0 |
 | Functional suite | `npm test` (after the gameText FR-232 update) | `Tests  1 failed \| 3832 passed \| 2 skipped (3835)` before the update (that row); the file then `111 passed (111)` |
 | Browser suite | `npx playwright test --workers=2` (local Chromium 1243 via a launch path, not committed) | `197 passed (7.2m)` |

@@ -1,4 +1,4 @@
-// FR-654 (play-test 2026-11-28, P3): another nation's news line speaks of that nation, not of us. The play-test read
+// FR-655 (play-test 2026-11-28, P3): another nation's news line speaks of that nation, not of us. The play-test read
 // "Valdoria: Nobody sold us 1 Steel; the money is back." in Testland's news, where "us" reads as Testland. The player's
 // own lines keep the first person.
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ const N2 = 'nation-2';
 const NAMES: Record<string, string> = { [N1]: 'Testland', [N2]: 'Valdoria', 'minor-1': 'Arvelia', 'minor-3': 'Lorran' };
 const nameOf = (id: string) => NAMES[id] ?? id;
 
-describe('FR-654 other nations\' news in the third person', () => {
+describe('FR-655 other nations\' news in the third person', () => {
   it('each line that says "us", "our" or "we" for its own nation names it "it" or "its" under another nation', () => {
     const theirs: GameEvent[] = [
       { type: 'bid-unfilled', nationId: N2, commodity: MaterialType.Steel, amount: 1 },

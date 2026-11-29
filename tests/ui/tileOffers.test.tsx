@@ -122,7 +122,7 @@ describe('FR-381 Tile Info offers only what can work, with its price', () => {
     expect([isOff(farmer.button), farmer.price, farmer.reason]).toEqual([true, '$100, 3 turns', 'A farmer cannot work barren hills.']);
   });
 
-  it('FR-653 the farmer on the capital: "A farmer cannot work the capital." (was "cannot work capital")', () => {
+  it('FR-654 the farmer on the capital: "A farmer cannot work the capital." (was "cannot work capital")', () => {
     showOffers(newGame({ seed: 1 }), WorkerType.Farmer, CAPITAL);
     const farmer = offer('Develop farmer L1');
     expect([isOff(farmer.button), farmer.reason]).toEqual([true, 'A farmer cannot work the capital.']);

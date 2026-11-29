@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// FR-652 (play-test 2026-11-28, P1): the civilians' tray stays inside the visible map. On the continent the capital
+// FR-653 (play-test 2026-11-28, P1): the civilians' tray stays inside the visible map. On the continent the capital
 // stands on 2-9, the third column; the centred tray (four columns, about 200 px) ran 11 px past the map's left edge at
 // 1366x768 and cut "Prospector" to "rospector". The tray now moves back inside the map's scroll box.
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -38,7 +38,7 @@ const trayLeft = () => {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('FR-652 the civilians tray stays on the visible map', () => {
+describe('FR-653 the civilians tray stays on the visible map', () => {
   it('a tray that would start 11 px left of the map moves right to the map edge plus 4 px', () => {
     mockLayout(-10.7);
     renderTray();
