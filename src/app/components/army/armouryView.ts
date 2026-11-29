@@ -18,6 +18,7 @@ import type { Nation } from "@/types/Nation";
 import { GoodsType, ResourceType } from "@/types/Resource";
 import { fundsNeededText, money, REFUSAL_TEXT, upkeepDueText, upkeepWarningText } from "../gameText";
 import { knownFreightPlan } from "@/engine/systems/freightForecast";
+import { refinesOil } from "@/engine/industry/productionPlan";
 import { CATEGORY_TEXT } from "./armyView";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
 
@@ -130,12 +131,13 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
   const stock = (key: GoodsType | ResourceType) => nation.warehouse[key] ?? 0;
   // FR-264: "in warehouse" is before this turn's recruit orders; each card names what its own order and the others hold
   const before = beforeRecruiting(nation);
+  const oil = refinesOil(state);
   const stockBefore = (key: GoodsType | ResourceType) => before.warehouse[key] ?? 0;
   const reserved = new Map(RECRUITABLE_REGIMENTS.map((type) => [type, reservedBy(nation, type)]));
   const cards = RECRUITABLE_REGIMENTS.map((type): ArmouryCardView => {
     const def = REGIMENTS[type];
     const grade = def.worker ?? "untrained";
-    const free = freeWorkersOf(nation, grade);
+    const free = freeWorkersOf(nation, grade, oil);
     const arms = def.stats.armamentsCost;
     const count = recruitingOf(nation, type);
     const cost: ArmouryItem[] = [
@@ -156,7 +158,7 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
     const none = count === 0;
     const plain = (n: number) => `${n}`;
     const atHand: AtHandItem[] = [
-      { ...atHandItem("worker", `${capitalized(grade)} workers`, `${freeWorkersOf(before, grade)} free`, own.worker, others.worker, plain, none && free < 1), grade },
+      { ...atHandItem("worker", `${capitalized(grade)} workers`, `${freeWorkersOf(before, grade, oil)} free`, own.worker, others.worker, plain, none && free < 1), grade },
       atHandItem("armaments", "Armaments", `${stockBefore(GoodsType.Armaments)} in warehouse`, own.armaments, others.armaments, plain, none && stock(GoodsType.Armaments) < arms),
       ...(def.horses > 0
         ? [atHandItem("horses", "Horses", `${stockBefore(ResourceType.Horses)} in warehouse, +${horseSupply} a turn`, own.horses, others.horses, plain, none && stock(ResourceType.Horses) < def.horses)]

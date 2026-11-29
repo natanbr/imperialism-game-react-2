@@ -38,12 +38,12 @@ describe('FR-116 one production plan', () => {
   ];
 
   it.each(cases)('FR-116 the plan makes exactly what the production phase makes: %s', (_name, s) => {
-    expect(planProduction(nationOf(s, N1)).made).toEqual(phaseMade(s));
+    expect(planProduction(nationOf(s, N1), { refinesOil: false }).made).toEqual(phaseMade(s));
   });
 
   it('FR-116 a standing order whose inputs run short makes as much as they allow and stays the standing order', () => {
     const s = cases[1][1];
-    expect(planProduction(nationOf(s, N1)).made).toEqual({ lumber: 1 });
+    expect(planProduction(nationOf(s, N1), { refinesOil: false }).made).toEqual({ lumber: 1 });
     const after = resolveTurn(s, {}, 1).state;
     expect(stockOf(after, N1, 'lumber')).toBe(1);
     expect(industryOf(after, N1).buildings.lumberMill!.orders).toEqual({ lumber: 2 });
@@ -53,9 +53,9 @@ describe('FR-116 one production plan', () => {
 describe('FR-117 committed labour is what the plan uses', () => {
   it('FR-117 an order without inputs commits no labour; one with inputs for half of it commits half', () => {
     const none = setBuilding(emptyWarehouse(game(), N1), N1, 'lumberMill', { orders: { lumber: 2 } });
-    expect(labourOf(nationOf(none, N1))).toEqual({ total: 12, committed: 0, free: 12 });
+    expect(labourOf(nationOf(none, N1), false)).toEqual({ total: 12, committed: 0, free: 12 });
     const half = setBuilding(emptyWarehouse(game(), N1, { timber: 2 }), N1, 'lumberMill', { orders: { lumber: 2 } });
-    expect(labourOf(nationOf(half, N1))).toEqual({ total: 12, committed: 2, free: 10 });
+    expect(labourOf(nationOf(half, N1), false)).toEqual({ total: 12, committed: 2, free: 10 });
   });
 
   it('FR-117 orders that cannot run block no other order', () => {
@@ -112,9 +112,9 @@ describe('FR-120 the play-test bug, from the real newGame()', () => {
     expect(industryOf(s, N1).buildings.lumberMill!.orders.lumber).toBe(2);
     expect(industryOf(s, N1).buildings.steelMill!.orders.steel).toBe(2);
     // ...but they make nothing and hold no labour
-    const plan = planProduction(nationOf(s, N1));
+    const plan = planProduction(nationOf(s, N1), { refinesOil: false });
     expect(plan.made).toEqual({ fabric: 2 });
-    expect(labourOf(nationOf(s, N1))).toEqual({ total: 12, committed: 4, free: 8 });
+    expect(labourOf(nationOf(s, N1), false)).toEqual({ total: 12, committed: 4, free: 8 });
   });
 
   it('FR-120 on turn 7 canned food can be ordered, steel cannot be re-added without coal and iron, and fabric can be removed and added back', () => {

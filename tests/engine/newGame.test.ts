@@ -35,7 +35,7 @@ describe('FR-080 FR-081 the engine owns the start of a game', () => {
     expect(n.treasury).toBe(10000);
     expect(n.transportCapacity).toBe(15);
     expect(n.industry.workers).toEqual({ untrained: 4, trained: 2, expert: 1 });
-    expect(labourOf(n)).toEqual({ total: 12, committed: 0, free: 12 });
+    expect(labourOf(n, false)).toEqual({ total: 12, committed: 0, free: 12 });
     const capacities = Object.fromEntries(Object.entries(n.industry.buildings).map(([k, b]) => [k, b!.capacity]));
     expect(capacities).toEqual({
       textileMill: 2, lumberMill: 2, steelMill: 2, clothingFactory: 1, furnitureFactory: 1, metalWorks: 1, refinery: 0, foodProcessing: 0,

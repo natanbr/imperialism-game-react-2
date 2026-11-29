@@ -8,6 +8,7 @@ import { InkPicture } from "../art/ArtPicture";
 import { buildingArt, civilianArt } from "../art/inkArt";
 import { fundsNeededText, money, REFUSAL_TEXT } from "../gameText";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
+import { refinesOil } from "@/engine/industry/productionPlan";
 import { Stepper } from "../market/Stepper";
 import styles from "./Capital.module.css";
 
@@ -19,7 +20,7 @@ interface Props {
 
 export function UniversityPanel({ game, nation, submitOrder }: Props) {
   const paper = nation.warehouse[MaterialType.Paper] ?? 0;
-  const experts = freeWorkersOf(nation, "expert");
+  const experts = freeWorkersOf(nation, "expert", refinesOil(game));
   return (
     <section className={styles.panel} aria-label="University">
       <h3 className={styles.panelTitle}><InkPicture src={buildingArt("university")} alt="" inline className={styles.buildingPicture} />University</h3>

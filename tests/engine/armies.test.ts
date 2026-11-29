@@ -274,16 +274,16 @@ describe('FR-200 recruiting', () => {
     let s = setIndustry(setWarehouse(continent(), N1, { armaments: 2 }), N1, { workers: { untrained: 2, trained: 0, expert: 0 } });
     s = ordered(s, { kind: 'setProduction', nationId: N1, building: 'lumberMill', output: MaterialType.Lumber, amount: 1 });
 
-    expect(freeWorkersOf(nationOf(s, N1), 'untrained')).toBe(0);
+    expect(freeWorkersOf(nationOf(s, N1), 'untrained', false)).toBe(0);
     expect(tryApplyOrder(s, recruit('regulars', 1)).result).toEqual({ ok: false, reason: 'insufficient-labour' });
   });
 
   it('FR-200 freeWorkersOf (for the FR-212 Armoury): the healthy workers of the grade whose labour the plan leaves free', () => {
     const s = continent();
 
-    expect(['untrained', 'trained', 'expert'].map(g => freeWorkersOf(nationOf(s, N1), g as 'untrained'))).toEqual([4, 2, 1]);
+    expect(['untrained', 'trained', 'expert'].map(g => freeWorkersOf(nationOf(s, N1), g as 'untrained', false))).toEqual([4, 2, 1]);
     const sick = setIndustry(s, N1, { sick: { untrained: 1, trained: 2, expert: 0 } });
-    expect(['untrained', 'trained', 'expert'].map(g => freeWorkersOf(nationOf(sick, N1), g as 'untrained'))).toEqual([3, 0, 1]);
+    expect(['untrained', 'trained', 'expert'].map(g => freeWorkersOf(nationOf(sick, N1), g as 'untrained', false))).toEqual([3, 0, 1]);
   });
 
   it('FR-200 a refused order changes nothing (the same state object comes back)', () => {

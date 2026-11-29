@@ -3,7 +3,7 @@
 import { labourOf, largestOrder, migrantCap, planProduction, type Labour, type ProductionPlan } from "@/engine";
 import { BUILDING_ORDER, BUILDINGS, nextCapacity } from "@/definisions/industryBuildings";
 import { owns } from "@/engine/orders/queries";
-import { acceptsProductionInputs } from "@/engine/industry/productionPlan";
+import { acceptsProductionInputs, refinesOil } from "@/engine/industry/productionPlan";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
 import { EXPANSION_COST_PER_POINT, MIGRANT_COST, RECIPES, TRAINING_COST } from "@/definisions/ResourceConversions";
 import type { GameState } from "@/types/GameState";
@@ -66,13 +66,13 @@ interface Plans {
   stockOnly: ProductionPlan;
 }
 
-function outputView(nation: Nation, plans: Plans, building: BuildingType, output: ProductionOutput): OutputView {
+function outputView(nation: Nation, plans: Plans, building: BuildingType, output: ProductionOutput, oil: boolean): OutputView {
   const recipe = RECIPES[output];
-  const acceptsInputs = acceptsProductionInputs(nation, building);
+  const acceptsInputs = acceptsProductionInputs(nation, building, oil);
   const stock = nation.warehouse as Stock;
   const order = nation.industry.buildings[building]?.orders[output] ?? 0;
   const planned = plans.real.made[output] ?? 0;
-  const max = Math.max(planned, largestOrder(nation, building, output));
+  const max = Math.max(planned, largestOrder(nation, building, output, oil));
   const short = order <= planned ? null : (plans.stockOnly.made[output] ?? 0) < order ? "inputs" : "labour";
   const inputs = recipe.inputs.map((input): InputView => {
     const inStock = input.types.reduce((sum, type) => sum + (stock[type] ?? 0), 0);
@@ -114,7 +114,8 @@ const isShown = (state: GameState, nationId: string, building: BuildingType, siz
 
 /** One card per built production building, in production order. */
 export function productionCards(state: GameState, nation: Nation): BuildingCardView[] {
-  const plans: Plans = { real: planProduction(nation), stockOnly: planProduction(nation, { labour: Infinity }) };
+  const oil = refinesOil(state);
+  const plans: Plans = { real: planProduction(nation, { refinesOil: oil }), stockOnly: planProduction(nation, { labour: Infinity, refinesOil: oil }) };
   return BUILDING_ORDER.flatMap((building) => {
     const { capacity = 0, pendingCapacity = 0 } = nation.industry.buildings[building] ?? {};
     if (!isShown(state, nation.id, building, capacity + pendingCapacity)) return [];
@@ -124,7 +125,7 @@ export function productionCards(state: GameState, nation: Nation): BuildingCardV
       unlimited: def.unlimited,
       capacity,
       pendingCapacity,
-      outputs: def.outputs.map((output) => outputView(nation, plans, building, output)),
+      outputs: def.outputs.map((output) => outputView(nation, plans, building, output, oil)),
       expansion: expansionView(building, capacity, pendingCapacity),
     }];
   });
@@ -151,7 +152,7 @@ export function labourView(state: GameState, nation: Nation): LabourView {
   const { workers, sick, training, recruits } = nation.industry;
   const of = (w: Workers, grade: WorkerGrade) => w[grade] ?? 0;
   return {
-    labour: labourOf(nation),
+    labour: labourOf(nation, refinesOil(state)),
     grades: GRADES.map((grade) => ({ grade, count: of(workers, grade), sick: of(sick, grade), training: of(training, grade) })),
     recruits,
     recruitCap: migrantCap(state, nation.id),

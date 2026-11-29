@@ -3,6 +3,7 @@
 // nation really makes. Pure: the nation is only read.
 import type { BuildingType, ProductionOutput } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
+import { settlementRevision, settlesUnder, type GameState, type RulesRevision } from "@/types/GameState";
 import { MaterialType } from "@/types/Resource";
 import { BUILDING_ORDER, BUILDINGS } from "@/definisions/industryBuildings";
 import { FREIGHT_CAR_COST, RECIPES } from "@/definisions/ResourceConversions";
@@ -11,9 +12,17 @@ import { labourTotal } from "./labour";
 
 type Stock = Record<string, number>;
 
-/** FR-525: the refinery cannot use warehouse oil until an oil supply is introduced. */
-export const acceptsProductionInputs = (nation: Nation, building: BuildingType): boolean =>
-  building !== "refinery" || nation.legacyOilSupply === true;
+/**
+ * FR-661, FR-662: whether the refinery takes oil. A province map has drilling land (FR-584), so since M18q its refinery
+ * runs on our own wells; two islands, and every turn settled before M18q, keep FR-525's closed refinery. Orders and views
+ * ask under this build's rules; the production phase passes the revision the turn settles under.
+ */
+export const refinesOil = (state: GameState, revision: RulesRevision = settlementRevision(state)): boolean =>
+  settlementRevision(state) === "m18q" && settlesUnder(revision, "m18q");
+
+/** FR-525: the refinery uses warehouse oil only where `refinesOil` holds, or for a nation with the pre-M16 oil supply. */
+export const acceptsProductionInputs = (nation: Nation, building: BuildingType, oil: boolean): boolean =>
+  building !== "refinery" || oil || nation.legacyOilSupply === true;
 
 export interface Labour {
   /** Labour of the healthy workers not in training. */
@@ -57,7 +66,7 @@ function takeInputs(stock: Stock, recipe: Recipe, batches: number): void {
  * left allows). A standing order whose inputs run short makes as much as they allow (FR-116).
  * `labour` replaces the nation's labour (validation asks with Infinity whether the stock alone is short).
  */
-export function planProduction(nation: Nation, { labour: labourGiven }: { labour?: number } = {}): ProductionPlan {
+export function planProduction(nation: Nation, { labour: labourGiven, refinesOil: oil }: { labour?: number; refinesOil: boolean }): ProductionPlan {
   const industry = nation.industry;
   const stock: Stock = { ...(nation.warehouse as Stock) };
   let labour = labourGiven ?? labourTotal(industry);
@@ -75,7 +84,7 @@ export function planProduction(nation: Nation, { labour: labourGiven }: { labour
   const made: Partial<Record<ProductionOutput, number>> = {};
   for (const name of BUILDING_ORDER) {
     const building = industry.buildings[name];
-    if (!building || !acceptsProductionInputs(nation, name)) continue;
+    if (!building || !acceptsProductionInputs(nation, name, oil)) continue;
     const def = BUILDINGS[name];
     let room = def.unlimited ? Infinity : building.capacity;
     for (const output of def.outputs) {
@@ -97,8 +106,8 @@ export function planProduction(nation: Nation, { labour: labourGiven }: { labour
  * Total, committed and free labour (FR-035, FR-117). Committed is what the production plan uses, so
  * a standing order that cannot run for lack of inputs commits nothing and blocks no other order.
  */
-export function labourOf(nation: Nation): Labour {
+export function labourOf(nation: Nation, refinesOil: boolean): Labour {
   const total = labourTotal(nation.industry);
-  const committed = planProduction(nation).labourUsed;
+  const committed = planProduction(nation, { refinesOil }).labourUsed;
   return { total, committed, free: total - committed };
 }
