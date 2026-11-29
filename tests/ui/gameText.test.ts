@@ -522,7 +522,7 @@ describe('FR-232 the war news', () => {
     const items = newsItems([theirs, { type: 'minor-colonised', nationId: 'nation-2', minorId: 'minor-1' }], 'nation-1', name);
     expect(items).toEqual([
       { text: 'Valdoria: Battle at Arvelia: Province Taken!', battle: theirs, nationId: 'nation-2' },
-      { text: 'Valdoria: Arvelia is now our colony.', nationId: 'nation-2' },
+      { text: 'Valdoria: Arvelia is now its colony.', nationId: 'nation-2' },
     ]);
   });
 
