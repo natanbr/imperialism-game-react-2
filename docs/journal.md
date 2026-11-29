@@ -20,6 +20,16 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-11-29 Task 75 — M18p advice from the ministers
+
+Size M. Plan-lite: the ministers' cards of rules 08 ("Strengthen the Army", "Capitol in Danger!") and rules 07 ("Prepare for Battle") as a read-only section of the Imperial Times, computed from public facts. Consumers: NewsPanel (the paper's line now also appears for advice), ImperialTimesModal. Test rows: FR-658..660, NR-043 → `tests/ui/ministerAdvice.test.tsx`. Verify: that, the FLOW gate. Objection: advice reads the state at the start of the player's turn, so it can change within the turn if the player recruits; the News line follows it.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/ui/ministerAdvice.test.tsx` | `Failed to resolve import "@/components/news/ministerAdvice"`; then NR-043 `Unable to find an accessible element with the role "button" and name "The Imperial Times: advice from our ministers"` |
+| Green | the same, with `imperialTimes`, `newsPanel`, `battleReplay` | `Tests  60 passed (60)`; no existing expectation changed (the continent starts with equal armies) |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  202 passed (202)`, `Tests  3847 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.2m)`; perf `3 passed`, FR-497 p95 14.5 ms |
+
 ## 2026-11-29 Task 74 — M18o the Imperial Times
 
 Size M. Plan-lite: the original's newspaper (rules 11 section 3.5) as a read-only dialog of the last resolved turn's public headlines, opened from a News line. Consumers: NewsPanel, the new ImperialTimesModal, `isDialogOpen`. Test rows: FR-656 → `tests/ui/imperialTimes.test.tsx` (headline per event type, treaty once, none for trade); FR-657 → the same file, `newsPanel`, `battleReplay`, `e2e/playtest-1128.spec.ts`; NR-042 → state unchanged. Verify: those, the FLOW gate. Objection: the original shows the paper by itself each turn; opening it from the News keeps the Battle, Council and Accept Offer order untouched and does not interrupt quiet turns, at the cost of being easy to miss.

@@ -6,6 +6,7 @@ import { TIME_CONFIG } from "@/constants/gameConstants";
 import { inventionNews } from "@/engine/technology";
 import { NationFlag } from "../NationFlag";
 import { imperialTimesHeadlines } from "../news/imperialTimes";
+import { ministerAdvice } from "../news/ministerAdvice";
 
 /**
  * The news of the last resolved turn (FR-024; FR-569: a refused order is a toast now, components/Toasts.tsx): the player's lines first,
@@ -14,7 +15,8 @@ import { imperialTimesHeadlines } from "../news/imperialTimes";
  * A battle's line is a button that opens its Battle screen (FR-232), a Council meeting's line one that opens its Council
  * screen (FR-297), a line about a tile (FR-375) one that selects the tile and scrolls it into view (FR-376) and moves the
  * focus to Tile Info (`showTile`, shared with the Work in progress rows).
- * FR-657: a turn with world headlines (FR-656) starts the list with "The Imperial Times: N headlines", which opens the paper.
+ * FR-657: a turn with world headlines (FR-656) starts the list with "The Imperial Times: N headlines", which opens the paper;
+ * NR-043: so does a turn with advice from the ministers (FR-658 to FR-660), and the line says so.
  */
 export const NewsPanel: React.FC = () => {
   const lastReport = useGameStore((s) => s.eventLog[s.eventLog.length - 1]);
@@ -23,6 +25,7 @@ export const NewsPanel: React.FC = () => {
   const minorNations = useGameStore((s) => s.game.minorNations);
   const provinces = useGameStore((s) => s.game.provinces);
   const map = useGameStore((s) => s.game.map);
+  const game = useGameStore((s) => s.game);
   const turn = useGameStore((s) => s.game.turn);
   const turnLimit = useGameStore((s) => s.game.turnLimit);
   const showBattle = useGameStore((s) => s.showBattle);
@@ -39,11 +42,15 @@ export const NewsPanel: React.FC = () => {
   const news = newsItems(events, activeNationId, nameOf, tilePlaces({ map }, provinceName));
   // FR-657: a resolved turn with world headlines (FR-656) starts its News with the line that opens the Imperial Times
   const headlineCount = lastReport ? imperialTimesHeadlines(lastReport.events, nameOf).length : 0;
+  // NR-043: advice from the ministers on the state after that turn (FR-658 to FR-660)
+  const hasAdvice = lastReport ? ministerAdvice(game, activeNationId, lastReport.events).length > 0 : false;
   const councilLines = news.filter((item) => item.council).length;
-  const paperLine = headlineCount > 0 && (
+  const headlineText = headlineCount > 0 ? `${headlineCount} ${headlineCount === 1 ? "headline" : "headlines"}` : "";
+  const paperText = hasAdvice ? (headlineText ? `${headlineText} and advice from our ministers` : "advice from our ministers") : headlineText;
+  const paperLine = paperText !== "" && (
     <li>
       <button type="button" className="news-battle" onClick={openImperialTimes}>
-        The Imperial Times: {headlineCount} {headlineCount === 1 ? "headline" : "headlines"}
+        The Imperial Times: {paperText}
       </button>
     </li>
   );
@@ -58,7 +65,7 @@ export const NewsPanel: React.FC = () => {
               ? `News from last turn (turn ${lastReport.turn}, ${dateText(lastReport.turn, lastReport.year)})`
               : `News for turn ${turn}`}
           </h3>
-          {news.length > 0 || headlineCount > 0 ? (
+          {news.length > 0 || paperText !== "" ? (
             <div className="news-scroll">
               {/* A scroll region the keyboard can reach (Tab, then the arrow keys, Page Down, End) */}
               <ul className="news-list" tabIndex={0} aria-labelledby={headingId} data-testid="news-list">
