@@ -6181,14 +6181,14 @@
  ],
  "overview": {
   "asOf": "2026-11-29",
-  "basis": "main f944a14 (pull request 69, FR-365, merged 2026-11-29)",
-  "headline": "About 68% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 68,
+  "basis": "main 252e166 (pull request 74, M18r merchants intercepted at sea, merged 2026-11-29)",
+  "headline": "About 69% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 69,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 29,
+   "done": 30,
    "partial": 15,
-   "missing": 10
+   "missing": 9
   },
   "total": 54,
   "facts": [
@@ -6437,11 +6437,11 @@
      },
      {
       "name": "Enemy Merchants Intercepted screen",
-      "status": "missing",
-      "note": "Blockades are counted in the engine, but no screen shows an interception."
+      "status": "done",
+      "note": "M18r (FR-667 to FR-671): an enemy blockade of a home approach intercepts merchant deals (odds inferred: 1/2, 1/4 escorted); the News opens the report. The computer does not blockade yet."
      }
     ],
-    "percent": 50
+    "percent": 83
    },
    {
     "name": "Technology",
@@ -6599,11 +6599,6 @@
     "text": "Defender prompt and a Task Force Report with Patrol, Blockade, Landing and Move",
     "kind": "Build",
     "area": "Army and battle screens"
-   },
-   {
-    "text": "Enemy Merchants Intercepted screen",
-    "kind": "Build",
-    "area": "Navy and sea"
    },
    {
     "text": "Reward pop-ups (the Imperial Times and minister advice are built, M18o and M18p)",
@@ -6848,7 +6843,7 @@
    {
     "id": "IS-22",
     "priority": "P3",
-    "title": "No defender prompt, Task Force Report or interception screens (the Imperial Times and minister advice are built, M18o and M18p)",
+    "title": "No defender prompt or Task Force Report (the Imperial Times, minister advice and the interception report are built, M18o, M18p and M18r)",
     "area": "Army and battle screens",
     "kind": "Gap",
     "source": "Audit RULES-GAP-22, rules 11",
