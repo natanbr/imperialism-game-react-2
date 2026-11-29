@@ -1,3 +1,4 @@
+import { refinesOil } from "../industry/productionPlan";
 import { UNIVERSITY_FEES, UNIVERSITY_PAPER_COST, UNIVERSITY_TECHNOLOGY, type UniversityCivilian } from "@/definisions/universityFees";
 import type { GameState } from "@/types/GameState";
 import { canAfford } from "../credit/account";
@@ -23,7 +24,7 @@ export function validateCivilianOrder(state: GameState, nation: Nation, order: C
     if (!universityCapital(state, nation)) return { ok: false, reason: "invalid-target" };
     const techId = UNIVERSITY_TECHNOLOGY[civilianType];
     if (requireTechnology && techId && !owns(state, nation.id, techId)) return { ok: false, reason: "missing-technology", techId };
-    if (freeWorkersOf(nation, "expert") < increase) return { ok: false, reason: "no-expert" };
+    if (freeWorkersOf(nation, "expert", refinesOil(state)) < increase) return { ok: false, reason: "no-expert" };
     if ((nation.warehouse[MaterialType.Paper] ?? 0) < increase * UNIVERSITY_PAPER_COST) return { ok: false, reason: "insufficient-resources" };
     return canAfford(nation, increase * UNIVERSITY_FEES[civilianType]);
   }

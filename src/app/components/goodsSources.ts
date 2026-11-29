@@ -1,6 +1,6 @@
 import { yieldOf } from "@/engine/map/mapHelpers";
 import { fishingGroundsOf } from "@/engine/systems/logisticsSystem";
-import { acceptsProductionInputs } from "@/engine/industry/productionPlan";
+import { acceptsProductionInputs, refinesOil } from "@/engine/industry/productionPlan";
 import { isTradeCommodity, worldMarketSupplies } from "@/engine/market/market";
 import { bidSellersOf, marketModeOf, tradeBarrier } from "@/engine/market/partners";
 import { countryName, isGreatPower, minorNationById } from "@/engine/world/countries";
@@ -81,7 +81,7 @@ export function goodsSourceNotes(state: GameState, nation: Nation, screen: "ware
       if (tile.ownerNationId === nation.id && tile.visible && tile.resource && yieldOf(tile) > 0) domestic.add(tile.resource.type);
     }
   }
-  if ((nation.industry.buildings.refinery?.capacity ?? 0) > 0 && acceptsProductionInputs(nation, "refinery")) domestic.add(MaterialType.Fuel);
+  if ((nation.industry.buildings.refinery?.capacity ?? 0) > 0 && acceptsProductionInputs(nation, "refinery", refinesOil(state))) domestic.add(MaterialType.Fuel);
 
   const notes = new Map<WarehouseCommodities, string>();
   for (const good of GOODS_WITH_SOURCE_NOTES) {

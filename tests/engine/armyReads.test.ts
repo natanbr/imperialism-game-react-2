@@ -70,10 +70,10 @@ describe('FR-264 beforeRecruiting: the nation before this turn\'s recruit orders
       { kind: 'setRecruitment', nationId: N1, regiment: 'regulars', count: 1 },
       { kind: 'setRecruitment', nationId: N1, regiment: 'hussars', count: 1 }
     );
-    expect([treasury(s, N1), stockOf(s, N1, 'armaments'), stockOf(s, N1, 'horses'), freeWorkersOf(nationOf(s, N1), 'untrained')]).toEqual([9400, 1, 3, 2]);
+    expect([treasury(s, N1), stockOf(s, N1, 'armaments'), stockOf(s, N1, 'horses'), freeWorkersOf(nationOf(s, N1), 'untrained', false)]).toEqual([9400, 1, 3, 2]);
 
     const before = beforeRecruiting(nationOf(s, N1));
-    expect([before.treasury, before.warehouse.armaments, before.warehouse.horses, freeWorkersOf(before, 'untrained')]).toEqual([10000, 3, 4, 4]);
+    expect([before.treasury, before.warehouse.armaments, before.warehouse.horses, freeWorkersOf(before, 'untrained', false)]).toEqual([10000, 3, 4, 4]);
     expect([recruitingOf(before, 'regulars'), recruitingOf(before, 'hussars')]).toEqual([0, 0]);
     // A read: the state's nation is unchanged
     expect(recruitingOf(nationOf(s, N1), 'regulars')).toBe(1);

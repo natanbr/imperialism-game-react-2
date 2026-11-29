@@ -9,6 +9,7 @@ import { campaignTarget, fieldStrength } from '@/engine/ai/scriptedWar';
 import { freeWorkersOf } from '@/engine/army/armies';
 import { defenceOf } from '@/engine/army/combat';
 import { healthyWorkers } from '@/engine/industry/labour';
+import { refinesOil } from '@/engine/industry/productionPlan';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import type { MarketMode } from '@/types/Market';
 
@@ -29,7 +30,7 @@ it('campaign probe', () => {
       const result = resolveTurn(s, { 'nation-2': orders }, s.seed);
       const war = result.events.filter(e => ['war-declared', 'battle-resolved', 'minor-colonised', 'order-rejected'].includes(e.type)).map(e => e.type).join(',');
       rows.push(
-        `t${turn} cash ${n2.treasury} arm ${(n2.warehouse as Record<string, number>).armaments ?? 0} steel ${(n2.warehouse as Record<string, number>).steel ?? 0} untr ${healthyWorkers(n2.industry, 'untrained')} free ${freeWorkersOf(n2, 'untrained')} trained ${healthyWorkers(n2.industry, 'trained')} expert ${healthyWorkers(n2.industry, 'expert')} horses ${(n2.warehouse as Record<string, number>).horses ?? 0} ` +
+        `t${turn} cash ${n2.treasury} arm ${(n2.warehouse as Record<string, number>).armaments ?? 0} steel ${(n2.warehouse as Record<string, number>).steel ?? 0} untr ${healthyWorkers(n2.industry, 'untrained')} free ${freeWorkersOf(n2, 'untrained', refinesOil(s))} trained ${healthyWorkers(n2.industry, 'trained')} expert ${healthyWorkers(n2.industry, 'expert')} horses ${(n2.warehouse as Record<string, number>).horses ?? 0} ` +
           `target ${target ?? '-'} field ${fieldStrength(s, 'nation-2')} need ${target ? 2 * defenceOf(s, 'province-minor-1') : '-'} recruit[${recruit}] makeArms[${arms}] moves ${army} ${war}`
       );
       s = result.state;

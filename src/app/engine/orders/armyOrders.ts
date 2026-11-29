@@ -1,3 +1,4 @@
+import { refinesOil } from "../industry/productionPlan";
 // Army orders (FR-200, FR-205, FR-207, FR-216): recruiting is paid when ordered (like `setProduction`); a march, an
 // attack or a disband stores an army intent (FR-152) that the turn resolves (FR-206, FR-216, FR-207). A regiment has at
 // most one army intent: a later march, attack or disband for it replaces the earlier one. Validation reads the state;
@@ -64,7 +65,7 @@ function validateRecruitment(state: GameState, nation: Nation, order: SetRecruit
   if ((stock[GoodsType.Armaments] ?? 0) < more * def.stats.armamentsCost || (stock[ResourceType.Horses] ?? 0) < more * def.horses) {
     return reject("insufficient-resources");
   }
-  return def.worker && freeWorkersOf(nation, def.worker) >= more ? OK : reject("insufficient-labour");
+  return def.worker && freeWorkersOf(nation, def.worker, refinesOil(state)) >= more ? OK : reject("insufficient-labour");
 }
 
 /** Pays the difference to this turn's count now, or gives it back (FR-200). */

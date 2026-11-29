@@ -23,7 +23,7 @@ import { TRADE_COMMODITIES } from "@/definisions/marketPrices";
 import { SCORE_WEIGHTS } from "@/definisions/scoreWeights";
 import { CONSTRUCTION_COST, DEVELOPMENT_COST } from "@/definisions/workPrices";
 import { buildingOf, START_WORKERS } from "../industry/industryState";
-import { planProduction } from "../industry/productionPlan";
+import { planProduction, refinesOil } from "../industry/productionPlan";
 import { GRADES, healthyWorkers, labourTotal } from "../industry/labour";
 import { marketOf, priceOf, tradeCapacityOf, tradeOrdersOf } from "../market/market";
 import { marketModeOf } from "../market/partners";
@@ -307,7 +307,7 @@ const garrisonArmaments = (nation: Nation, target: number): number => {
 /** Materials expansion and coastal defence may spend after paid orders, standing production and protected plans. */
 export function stockAfterCommitments(state: GameState, nationId: string) {
   const nation = nationOf(state, nationId);
-  const { stock, made } = planProduction(nation);
+  const { stock, made } = planProduction(nation, { refinesOil: refinesOil(state) });
   const hull = saveShipMaterials(state, nationId) ? SHIPS.indiaman : undefined;
   const migrant = nextMigrantWanted(state, nationId);
   const arms = garrisonTarget(state, nationId);

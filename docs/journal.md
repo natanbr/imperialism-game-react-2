@@ -20,6 +20,17 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-11-29 Task 76 — M18q the refinery runs on our own oil
+
+Size M. Plan-lite: Drillers have found Oil since M18d, but FR-525 kept the refinery closed, so the oil piled up. Open it on province maps under a new settlement marker `m18q`, so older saves replay as they settled (FR-641). Consumers: `planProduction`, `labourOf` and `freeWorkersOf` now take whether the refinery runs (production passes the turn's revision; orders, the AI and views ask `refinesOil(state)`); the capital card, Warehouse source notes, Armoury, University. Test rows: FR-661, FR-662 → `tests/engine/oilRefinery.test.ts`; marker updates in `tests/store` and `e2e/m12-save.spec.ts`. Skipped: the defender prompt (battles resolve inside the turn, so there is no choice to offer) and the Task Force Report (the Fleet panel shows composition and orders). Objection: the Power Plant stays out (card Q134), so Fuel still has no domestic use beyond sale.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/engine/oilRefinery.test.ts` (src stashed) | `TypeError: (0 , refinesOil) is not a function`; `expected 'm18j' to be 'm18q'`; `Tests  3 failed \| 1 passed (4)` |
+| Green | the same, with `refinerySupply` | `5 passed`, `2 passed` |
+| Old saves | `tests/store/developerSave`, `randomMapReplay`, `townReplay` | marker 'm18j' -> 'm18q' in 6 asserts; seed-7 digests with the 'm18j' marker substituted equal the old ones exactly (T10 `8469011…`, T11 `779c9c0…`); `Tests  28 passed (28)` |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  203 passed (203)`, `Tests  3852 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.1m)`; perf `3 passed`, FR-497 p95 15.6 ms |
+
 ## 2026-11-29 Task 75 — M18p advice from the ministers
 
 Size M. Plan-lite: the ministers' cards of rules 08 ("Strengthen the Army", "Capitol in Danger!") and rules 07 ("Prepare for Battle") as a read-only section of the Imperial Times, computed from public facts. Consumers: NewsPanel (the paper's line now also appears for advice), ImperialTimesModal. Test rows: FR-658..660, NR-043 → `tests/ui/ministerAdvice.test.tsx`. Verify: that, the FLOW gate. Objection: advice reads the state at the start of the player's turn, so it can change within the turn if the player recruits; the News line follows it.

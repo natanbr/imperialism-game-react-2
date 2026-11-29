@@ -1,3 +1,4 @@
+import { refinesOil } from "../industry/productionPlan";
 import type { GameState } from "@/types/GameState";
 import type { Tile } from "@/types/Tile";
 import { WorkerStatus, WorkerType, type Worker } from "@/types/Workers";
@@ -107,13 +108,13 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
     case "setTransportAllocations":
       return validateAllocations(order);
     case "changeTransportCapacity":
-      return validateCapacityChange(nation, order);
+      return validateCapacityChange(nation, order, refinesOil(state));
     case "setProduction":
-      return validateSetProduction(nation, order);
+      return validateSetProduction(nation, order, refinesOil(state));
     case "expandBuilding":
       return validateExpandBuilding(state, nation, order);
     case "trainWorkers":
-      return validateTrainWorkers(nation, order);
+      return validateTrainWorkers(nation, order, refinesOil(state));
     case "recruitWorkers":
       return validateRecruitWorkers(state, nation, order);
     case "sellCommodity":
