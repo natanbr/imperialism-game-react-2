@@ -20,6 +20,16 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-11-29 Task 77 — FR-365 a finger drag pans the map
+
+Size S. Plan-lite: write the e2e the FR-365 Verify clause names (390x844 with touch) and fix what it finds. Skipped as the next roadmap item: the original-style score screen, which changes the end-game score the owner keeps for last. Found: `Input.synthesizeScrollGesture` does not scroll in the headless shell, so the drag is raw touch events; a tap during the fling after a drag only stops it (as on a phone), so the test taps the still map. The FR-364 wheel test failed 4 of 4 runs locally on `Failed to load resource: ... 404` for `/favicon.ico` (the app had no icon); `src/app/icon.svg` adds one, so the browser no longer asks for it.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Pan and tap | `npx playwright test e2e/touch-pan.spec.ts --repeat-each=8 --workers=2` | `8 passed (29.2s)` |
+| Icon fix | `npx playwright test e2e/m12-map.spec.ts -g FR-364 --repeat-each=3` | before `3 failed` (`"Failed to load resource: the server responded with a status of 404 (Not Found)"`, at `/favicon.ico`); after `3 passed (19.2s)` |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  203 passed (203)`, `Tests  3852 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `199 passed (7.7m)`; perf `3 passed`, FR-497 p95 15.4 ms |
+
 ## 2026-11-29 Task 76 — M18q the refinery runs on our own oil
 
 Size M. Plan-lite: Drillers have found Oil since M18d, but FR-525 kept the refinery closed, so the oil piled up. Open it on province maps under a new settlement marker `m18q`, so older saves replay as they settled (FR-641). Consumers: `planProduction`, `labourOf` and `freeWorkersOf` now take whether the refinery runs (production passes the turn's revision; orders, the AI and views ask `refinesOil(state)`); the capital card, Warehouse source notes, Armoury, University. Test rows: FR-661, FR-662 → `tests/engine/oilRefinery.test.ts`; marker updates in `tests/store` and `e2e/m12-save.spec.ts`. Skipped: the defender prompt (battles resolve inside the turn, so there is no choice to offer) and the Task Force Report (the Fleet panel shows composition and orders). Objection: the Power Plant stays out (card Q134), so Fuel still has no domestic use beyond sale.
