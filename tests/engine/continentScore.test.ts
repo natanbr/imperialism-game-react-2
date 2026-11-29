@@ -195,11 +195,15 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // Orders gains one explicit Fish car for the meal's missing protein slot ({"fish":1,"fruit":2,"livestock":2,"timber":6,
     // "cotton":6}); no other turn of any seed changes. 2: 2b44929c… → ba1ce171b4db6342973893eac2fa4fa0441f21dc754289f00f4df9b1c95794db,
     // 4: 481ffb80… → 1faa8eda04d1c48ed0ff66fe6a618bfdca25876e1a3875937ad199fd60b8de0d. Seeds 1 and 3 are unchanged.
+    // FR-652 meal floor (adversarial verify of Codex task 69): that same turn-20 Order now also carries "mealFloor":3, the
+    // raw food its plan ships on the forecast; its allocations and every other Order of every seed are unchanged (all
+    // 2,230 Orders dumped and diffed). 2: ba1ce171… → 1fd2a49eb56339d39d74b6b4afa7b2c78feee9e186ba82b98e41301045706e82,
+    // 4: 1faa8eda… → ae7cf4ce375d5e1db31a7b5bdac8cfab0201c06d827d8f0b33b6cb70ac772376.
     expect(SEEDS.map(seed => createHash('sha256').update(JSON.stringify(games.get(seed)!.first.orders)).digest('hex'))).toEqual([
       '12711a8eace260679975a8841f9db5f10a61c80877ab0427564a30a225db5ce6',
-      'ba1ce171b4db6342973893eac2fa4fa0441f21dc754289f00f4df9b1c95794db',
+      '1fd2a49eb56339d39d74b6b4afa7b2c78feee9e186ba82b98e41301045706e82',
       '8a42689cb28da980c14a0b86579dd9c6248c858b9e438ef40d3ca207708ef9b3',
-      '1faa8eda04d1c48ed0ff66fe6a618bfdca25876e1a3875937ad199fd60b8de0d',
+      'ae7cf4ce375d5e1db31a7b5bdac8cfab0201c06d827d8f0b33b6cb70ac772376',
     ]);
   });
 
