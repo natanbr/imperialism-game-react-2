@@ -5,7 +5,7 @@
 // there, the civilians in the corner and the army chip low). FR-323:
 // a known mineral or oil shows its goods picture as a 16 px mark at the bottom-left, the level badge "L1" stays, the
 // river marker stays GiRiver beside the mark. FR-325: worker buttons, and another nation's lone civilian, show the
-// civilian's figure; another nation's group keeps GiMeepleGroup; the selected button adds an accent outline.
+// civilian's figure; another nation's group shows the pack's group of three (FR-665, was GiMeepleGroup); the selected button adds an accent outline.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -250,7 +250,7 @@ describe('FR-325 civilians on the map', () => {
   });
 
   // Review R2: the clauses below had no test that would fail without them
-  it("FR-325 another nation's lone civilian shows its figure (20 px, alt \"\") in its marker; a group of theirs keeps GiMeepleGroup", () => {
+  it("FR-325 another nation's lone civilian shows its figure (20 px, alt \"\") in its marker; a group of theirs the pack's group (FR-665)", () => {
     const game = newGame({ seed: 1, world: 'continent' });
     const free = game.map.tiles.flat().filter((t) => t.ownerNationId === N && t.workers.length === 0 && t.terrain !== TerrainType.Capital);
     const theirs = (id: string, type: WorkerType): Worker => ({ id, type, nationId: 'nation-2', efficiency: 100, status: WorkerStatus.Available, justMoved: false });
@@ -275,8 +275,9 @@ describe('FR-325 civilians on the map', () => {
     // The marker still names them (FR-336)
     expect(lone.getAttribute('aria-label')).toBe('Valdoria: forester');
     const group = marker(free[1].id);
-    expect(group.querySelector('svg[data-icon]')?.getAttribute('data-icon')).toBe('GiMeepleGroup');
-    expect(group.querySelector('img')).toBeNull();
+    expect(group.querySelector('svg[data-icon]')).toBeNull();
+    expect(group.querySelector('img')?.getAttribute('data-art')).toBe('workers/group.png');
+    expect(group.querySelector('img')?.getAttribute('src')).toBe('/assets/map-atlases/map-marks.webp');
     expect([group.getAttribute('data-count'), group.getAttribute('aria-label'), group.textContent]).toEqual(['2', 'Valdoria: 2 civilians', '2']);
     unmount();
   });

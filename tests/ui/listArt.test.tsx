@@ -186,11 +186,12 @@ describe('FR-331 FR-332 the tile info panel', () => {
     const items = within(screen.getByTestId('tile-info')).getAllByRole('listitem');
     expect(items).toHaveLength(7);
     for (const [i, worker] of tileAt(s, '2-9').workers.entries()) {
-      expect(art(items[i]), worker.type).toEqual([artFileOf(civilianArt(worker.type))]);
+      // FR-665: the state mark (the pack's pennant, boots or pick and shovel) first, then the figure
+      expect(art(items[i]), worker.type).toEqual([`status/worker-${worker.status}.png`, artFileOf(civilianArt(worker.type))]);
       expect(icons(items[i]), worker.type).toEqual([]);
       expect(items[i].textContent, worker.type).toContain(worker.type);
     }
-    expect(art(items[0])).toEqual(['workers/prospector.png']);
+    expect(art(items[0])).toEqual(['status/worker-available.png', 'workers/prospector.png']);
     expect(allDecorative(screen.getByTestId('tile-info'))).toBe(true);
   });
 

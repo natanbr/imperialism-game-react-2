@@ -8,11 +8,30 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import sharp from 'sharp';
 import { render } from '@testing-library/react';
-import { UI_ART, UI_ATLAS, UI_ATLAS_FRAMES, artFileOf, buildingArt, uiFrameOf, CAPITOL_ART } from '@/components/art/inkArt';
+import {
+  UI_ART,
+  UI_ATLAS,
+  UI_ATLAS_FRAMES,
+  MARK_ART,
+  MARKS_ATLAS,
+  MARKS_ATLAS_FRAMES,
+  TOWN_STATUS_ART,
+  WORKER_STATUS_ART,
+  SHEETS,
+  artFileOf,
+  buildingArt,
+  sheetFrameOf,
+  surveyMarkArt,
+  uiFrameOf,
+  CAPITOL_ART,
+} from '@/components/art/inkArt';
+import { TileJobs } from '@/components/Tile/TileJobs';
+import { ResourceType } from '@/types/Resource';
 import { UiIcon } from '@/components/art/ArtPicture';
 
 const ROOT = join(__dirname, '..', '..');
-const sidecar = JSON.parse(readFileSync(join(ROOT, 'public', 'assets', 'map-atlases', 'ui-icons.json'), 'utf8')) as { frame: number; frames: string[] };
+const sidecarOf = (name: string) => JSON.parse(readFileSync(join(ROOT, 'public', 'assets', 'map-atlases', `${name}.json`), 'utf8')) as { frame: number; frames: string[] };
+const sidecar = sidecarOf('ui-icons');
 
 describe('FR-664 the interface sheet', () => {
   it('FR-664 the sheet holds the 13 interface icons, then the warehouse, capitol and railyard, in the table\'s order', () => {
@@ -53,5 +72,41 @@ describe('FR-664 the interface sheet', () => {
     const building = render(<UiIcon src={CAPITOL_ART} />).container.querySelector('img')!;
     expect([building.getAttribute('data-art'), building.style.objectPosition]).toEqual(['buildings/capitol.png', '100% 50%'.replace('100', String((14 / 15) * 100))]);
     expect(() => render(<UiIcon src={buildingArt('shipyard')} />)).toThrow(/Not on the interface sheet/);
+  });
+});
+
+describe('FR-665 the map-marks sheet', () => {
+  it('FR-665 the sheet holds the group, the three job marks, the empty survey, the camp, the five town marks and the three civilian states, in the table\'s order', () => {
+    const marks = sidecarOf('map-marks');
+    expect(MARKS_ATLAS).toBe('/assets/map-atlases/map-marks.webp');
+    expect(MARKS_ATLAS_FRAMES.map(artFileOf)).toEqual(marks.frames);
+    expect(marks.frames).toHaveLength(14);
+    expect(SHEETS.map((sheet) => sheet.url)).toEqual([UI_ATLAS, MARKS_ATLAS]);
+    // No picture is on two sheets
+    const all = SHEETS.flatMap((sheet) => sheet.frames);
+    expect(all.filter((f, i) => all.indexOf(f) !== i)).toEqual([]);
+    expect(sheetFrameOf(TOWN_STATUS_ART.Producing)).toEqual({ sheet: MARKS_ATLAS, index: 8, count: 14 });
+    expect(Object.keys(WORKER_STATUS_ART).sort()).toEqual(['available', 'moved', 'working']);
+  });
+
+  it('FR-665 the WebP is the 14 frames side by side at 48 px', async () => {
+    const meta = await sharp(join(ROOT, 'public', MARKS_ATLAS)).metadata();
+    expect([meta.width, meta.height]).toEqual([48 * 14, 48]);
+  });
+
+  it('FR-665 the empty-survey mark: a searched site with no deposit; none unsearched, none with a resource, found or hidden', () => {
+    expect(surveyMarkArt({ prospected: true })).toBe(MARK_ART.surveyEmpty);
+    expect(surveyMarkArt({})).toBeUndefined();
+    expect(surveyMarkArt({ prospected: false })).toBeUndefined();
+    expect(surveyMarkArt({ prospected: true, resource: { type: ResourceType.Coal, level: 0 } })).toBeUndefined();
+    expect(surveyMarkArt({ prospected: true, resource: { type: ResourceType.Coal, level: 0, discovered: false } })).toBeUndefined();
+  });
+
+  it('FR-665 the job marks are the pack\'s 12 px pictures from the sheet, their titles unchanged', () => {
+    const { container } = render(<TileJobs prospecting={{ startedOnTurn: 1, workerId: 'w' }} />);
+    const img = container.querySelector('img')!;
+    expect([img.getAttribute('data-art'), img.getAttribute('src'), img.getAttribute('width')]).toEqual(['map-ui/job-prospect.png', MARKS_ATLAS, '12']);
+    expect(container.querySelector('svg')).toBeNull();
+    expect(img.parentElement?.getAttribute('title')).toBe('Prospecting in progress');
   });
 });

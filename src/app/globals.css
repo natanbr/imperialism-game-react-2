@@ -1383,3 +1383,10 @@ img[data-art-anchor="bottom-center"] {
   max-width: none;
   margin-top: 8px;
 }
+
+/* A civilian's state before its Tile Info line (FR-665): the pack's 14 px mark where the coloured dot was */
+.worker-status-mark {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: -2px;
+}

@@ -1,9 +1,7 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Worker, WorkerType } from '@/types/Workers';
-import { UI_ICONS } from '../icons';
-import { GameIcon } from '../GameIcon';
-import { InkPicture } from '../art/ArtPicture';
-import { civilianArt } from '../art/inkArt';
+import { InkPicture, UiIcon } from '../art/ArtPicture';
+import { MARK_ART, civilianArt } from '../art/inkArt';
 import { prefetchPictures } from '../art/prefetch';
 import styles from './Tile.module.css';
 
@@ -11,6 +9,9 @@ import styles from './Tile.module.css';
  * A civilian's pack figure (FR-325), standing on the bottom of its 24 px target; decorative, the button or marker names
  * the civilian. The pack has no picture of a group, so a group keeps the Game Icon (Q60).
  */
+/** Several civilians on one tile: the pack's group of three (FR-665), in the box of one figure. */
+const Group: React.FC = () => <UiIcon src={MARK_ART.civilians} size={20} className={styles.workerFigure} />;
+
 const Figure: React.FC<{ type: WorkerType }> = ({ type }) => (
   <InkPicture src={civilianArt(type)} alt="" size={20} className={styles.workerFigure} />
 );
@@ -183,7 +184,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
             data-nation-id={theirs[0].nationId}
             data-count={theirs.length}
           >
-            {theirs.length === 1 ? <Figure type={theirs[0].type} /> : <GameIcon name={UI_ICONS.civilians} />}
+            {theirs.length === 1 ? <Figure type={theirs[0].type} /> : <Group />}
             {theirs.length > 1 && <span className={styles.count} aria-hidden="true">{theirs.length}</span>}
           </span>
         )}
@@ -211,7 +212,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
             // From the keyboard: the tray's figures start loading before Enter opens it (FR-342; the pointer: Tile.tsx)
             onFocus={() => prefetchPictures(own.map((w) => civilianArt(w.type)))}
           >
-            {selectedHere ? <Figure type={selectedHere.type} /> : <GameIcon name={UI_ICONS.civilians} />}
+            {selectedHere ? <Figure type={selectedHere.type} /> : <Group />}
             <span className={styles.count} aria-hidden="true">{own.length}</span>
           </button>
         )}
