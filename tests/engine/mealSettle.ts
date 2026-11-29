@@ -1,9 +1,14 @@
-// FR-652 under FR-497 (Codex tasks 69, 70 and 71): the comparisons the meal reservation tests share. The computer plans its
+// FR-652 under FR-497 (Codex tasks 69 to 72): the comparisons the meal reservation tests share. The computer plans its
 // turn on `start` and may not foresee what changes the supply before the settlement (another nation's private orders, a
 // tile's resource), so a turn is settled on `actual`. Two modes:
 // - `settle`, freight only: the computer's Orders against the same Orders with only the final freight Order replaced by
 //   `priorityPlan`'s, the rule of base 0751455 (no reservation). It isolates how the cars load. Both sides keep every other
 //   Order of the PR's plan, a migrant included, so it cannot show a death that the base's own plan avoids.
+//   The base's Order is built on the base's own forecast: the state after the turn's Orders as it is, WITHOUT the FR-497
+//   filter (`ownWork`) that production's final plan applies (Codex task 72). Filtered, the helper saw what the PR sees and
+//   hid a base survivor on an edited save: a due job that names a rival's worker still finishes in the settlement, the
+//   base's planner saw it finish and shipped the Grain it adds, the PR's does not. That cost is accepted (owner decision
+//   2026-11-29; FR-497 is the higher rule) and is pinned, not hidden, in mealReservationKnownCost.test.ts.
 // - `settleEndToEnd`: the computer's full plan against the full plan that base 0751455 itself made for the same turn (Codex
 //   task 71). The plan of another revision cannot be computed here, so the caller pins the verified Orders of the base.
 // Not a test file.
@@ -12,10 +17,11 @@ import { priorityPlan, shippingWants } from '@/engine/ai/economy';
 import { computerOrders } from '@/engine/ai/players';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
-import { freightAtLogistics, ownWork } from '@/engine/systems/freightForecast';
+import { freightAtLogistics } from '@/engine/systems/freightForecast';
 import type { GameEvent } from '@/engine/turn/context';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import type { GameState } from '@/types/GameState';
+import { deliveredAtLogistics } from './blockadeFixture';
 import { deepFreeze, N1, nationOf, setIndustry, setTreasury } from './fixtures';
 
 /** Testland (nation-1) is the computer, every other nation a human, and Testland has `cars` freight cars. */
@@ -65,16 +71,18 @@ export function viewAtFinalFreight(start: GameState, orders: readonly Order[]): 
  * once this turn's Orders are given (`viewAtFinalFreight`, FR-389), the offers in province order (FR-628). Codex task 70:
  * the comparison once left the offers out, so it never saw a town take a car. `orders` is the computer's plan, when the
  * caller has it already.
+ * Codex task 72: the forecast is the base's own, on the state as it is (`planFinalTransport` at 0751455 read
+ * `freightAtLogistics(view, nationId)`), not the FR-497-filtered one that production reads now (`ownWork`).
  */
 export function baseFreightOrder(start: GameState, orders: readonly Order[] = computerOrders(deepFreeze(start))[N1]): Order {
   const view = viewAtFinalFreight(start, orders);
-  const { collected, offers } = freightAtLogistics(ownWork(view, N1), N1);
+  const { collected, offers } = freightAtLogistics(view, N1);
   const allocations = priorityPlan(nationOf(view, N1).transportCapacity!, collected, shippingWants(start, N1), offers);
   return { kind: 'setTransportAllocations', nationId: N1, allocations };
 }
 
-/** The turn settled on `actual` under `given`; no Order of it is rejected. */
-function endTurn(actual: GameState, given: Record<string, Order[]>): { meal: Meal; migrants: number } {
+/** The turn settled on `actual` under `given`: what Testland's workers eat and the migrants that join after; no Order of it is rejected. */
+export function endTurn(actual: GameState, given: Record<string, Order[]>): { meal: Meal; migrants: number } {
   const { events } = resolveTurn(actual, given, actual.seed);
   expect(events.filter(e => e.type === 'order-rejected')).toEqual([]);
   return { meal: mealOf(events), migrants: migrantsOf(events) };
@@ -106,6 +114,15 @@ export function settle(start: GameState, actual: GameState): { computer: Meal; p
 export function settleEndToEnd(start: GameState, actual: GameState, baseOrders: readonly Order[]) {
   const orders = computerOrders(deepFreeze(start));
   return { computer: endTurn(actual, orders), base: endTurn(actual, { ...orders, [N1]: [...baseOrders] }) };
+}
+
+/** What the logistics phase delivers to Testland from `actual` once the Orders of `orders` (a plan, in order) are given. */
+export function deliveredUnder(actual: GameState, orders: readonly Order[]): Record<string, number> {
+  return deliveredAtLogistics(orders.reduce((view, order) => {
+    const { state, result } = tryApplyOrder(view, order);
+    expect(result).toEqual({ ok: true });
+    return state;
+  }, actual));
 }
 
 /**

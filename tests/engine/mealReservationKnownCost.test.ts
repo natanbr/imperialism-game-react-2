@@ -1,7 +1,7 @@
 // FR-652 under FR-497: the KNOWN COST of the computer's meal reservation, pinned (Codex task 71, first blocker; owner decision
 // 2026-11-29, "Fix migrant, accept rest"). FR-652 no longer asks that the computer never starve a worker that base 0751455
 // keeps alive in any case; it asks for far fewer deaths overall, and the rare constructed cases that still cost a worker are
-// recorded. These two are those cases. Each is a measured outcome of this revision and of base 0751455, asserted exactly, so
+// recorded. These are those cases (the third block, Codex task 72, is an edited save's). Each is a measured outcome of this revision and of base 0751455, asserted exactly, so
 // that any change to either (a fix, a regression, or a new rule that shifts the meal) is noticed and judged, not absorbed.
 // A test here is not a requirement to keep the death: if one fails because a later change saved the worker, update the pin
 // and the FR-652 record. All of them fail on base 0751455 by design (its computer plays the base column).
@@ -9,7 +9,13 @@
 // does so only for a commodity the Order omits. When the supply that arrives differs from the forecast, a car that the base's
 // plan would have given to a food goes to a mill's set amount while the raw-food floor is already met. Not fixed: no new Order
 // field and no new rule (the owner accepted the cost).
+// The third block (Codex task 72): an edited save's due farm job that names a rival's farmer. The computer's final forecast
+// counts only the jobs its own workers hold (FR-497, `ownWork`: another nation's work is its own business), so it does not
+// see the Grain that job's finishing adds and ships one unit less than it arrives; the planner of base 0751455 read the state
+// unfiltered, saw the job finish and shipped all of it. FR-497 is the higher rule and stays. Only an edited save reaches it
+// (`ownWork`: a worker that holds a job cannot leave its tile, so a job naming another nation's worker comes from one).
 import { describe, expect, it } from 'vitest';
+import { computerOrders } from '@/engine/ai/players';
 import { homeApproach } from '@/engine/navy/fleets';
 import type { Order } from '@/engine/orders/Order';
 import { transportConnectivitySystem } from '@/engine/systems/transportConnectivitySystem';
@@ -17,9 +23,10 @@ import { createTurnContext } from '@/engine/turn/context';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
 import { blockadedPort, deliveredAtLogistics, SOUTH_EAST } from './blockadeFixture';
-import { emptyWarehouse, N1, setBuilding, setTile } from './fixtures';
+import { deepFreeze, emptyWarehouse, N1, setBuilding, setTile } from './fixtures';
+import { dueJobSave } from './mealEditedSaveFixture';
 import { sailToPort, station } from './mealPortFixture';
-import { afterPrivateOrder, settle, settleEndToEnd, withComputer, withWorkers } from './mealSettle';
+import { afterPrivateOrder, deliveredUnder, settle, settleEndToEnd, withComputer, withWorkers } from './mealSettle';
 import { beforeUpgrade } from './townFixture';
 
 /** The pinned plan of base 0751455 for a turn: its two freight Orders and nothing else (the plan `computerOrders` made there). */
@@ -108,5 +115,58 @@ describe('FR-652 FR-497 known cost (owner decision 2026-11-29): the smallest cas
     expect(computer).toEqual({ meal: { fed: 2, sick: 1, starved: 1 }, migrants: 0 });
     expect(base).toEqual({ meal: { fed: 2, sick: 2, starved: 0 }, migrants: 0 });
     expect(settle(start, actual)).toEqual({ computer: computer.meal, priority: base.meal });
+  });
+});
+
+describe('FR-652 FR-497 known cost (owner decision 2026-11-29): an edited save\'s due job names a rival\'s farmer, and the computer does not see the Grain its finishing adds (Codex task 72)', () => {
+  /**
+   * Base 0751455's plan on `dueJobSave('rival')`, pinned from a run of its `computerOrders`: two freight Orders and nothing
+   * else (no cash, an empty warehouse, no migrant goods). The first sees Grain 7, the final one reads the state after the
+   * Orders as it is, sees the due job finish (Grain 8) and ships all eight.
+   */
+  const BASE_PLAN: Order[] = [
+    { kind: 'setTransportAllocations', nationId: N1, allocations: { grain: 7, fruit: 3, livestock: 3 } },
+    { kind: 'setTransportAllocations', nationId: N1, allocations: { grain: 8, fruit: 3, livestock: 3 } },
+  ];
+  const freightOrders = (orders: readonly Order[]) => orders.filter(o => o.kind === 'setTransportAllocations');
+
+  it('without the job the settlement brings Grain 7, both revisions ship it all, and both lose one worker (4 fed, 3 sick, 1 starved): this is not the cost', () => {
+    const start = dueJobSave('none');
+    expect(deliveredAtLogistics(withComputer(start, 100))).toEqual({ grain: 7 });
+    const sevenGrain = { kind: 'setTransportAllocations', nationId: N1, allocations: { grain: 7, fruit: 3, livestock: 3 } } as const;
+    const { computer, base } = settleEndToEnd(start, start, [sevenGrain, sevenGrain]);
+    expect(computer).toEqual({ meal: { fed: 4, sick: 3, starved: 1 }, migrants: 0 });
+    expect(base).toEqual(computer);
+  });
+
+  it('the job of Testland\'s own farmer on the tile counts (Grain 8): the computer ships all eight and feeds as the base does (4 fed, 4 sick, 0 starved)', () => {
+    const start = dueJobSave('own');
+    expect(deliveredAtLogistics(withComputer(start, 100))).toEqual({ grain: 8 });
+    expect(freightOrders(computerOrders(deepFreeze(start))[N1]).at(-1)).toEqual(BASE_PLAN[1]);
+    const { computer, base } = settleEndToEnd(start, start, BASE_PLAN);
+    expect(base).toEqual({ meal: { fed: 4, sick: 4, starved: 0 }, migrants: 0 });
+    expect(computer).toEqual(base);
+  });
+
+  // The known cost: the same eight Grain arrive, but the computer ships seven and leaves one of its eight cars empty, and the
+  // base's eight Grain feed a worker whom seven cannot. Neither plan carries a meal floor, so nothing else moves a car.
+  it('the due job names a rival\'s farmer elsewhere (the settlement still brings Grain 8): ONE worker starves (4 fed, 3 sick, 1 starved), where base 0751455 starved none (4 fed, 4 sick, 0 starved)', () => {
+    const start = dueJobSave('rival');
+    expect(deliveredAtLogistics(withComputer(start, 100))).toEqual({ grain: 8 });
+    const plan = computerOrders(deepFreeze(start))[N1];
+    expect(freightOrders(plan)).toEqual([BASE_PLAN[0], { ...BASE_PLAN[1], allocations: { grain: 7, fruit: 3, livestock: 3 } }]);
+    for (const order of [...freightOrders(plan), ...BASE_PLAN]) expect(order).not.toHaveProperty('mealFloor');
+    expect(deliveredUnder(start, plan)).toEqual({ grain: 7 });
+    expect(deliveredUnder(start, BASE_PLAN)).toEqual({ grain: 8 });
+    const { computer, base } = settleEndToEnd(start, start, BASE_PLAN);
+    expect(computer).toEqual({ meal: { fed: 4, sick: 3, starved: 1 }, migrants: 0 });
+    expect(base).toEqual({ meal: { fed: 4, sick: 4, starved: 0 }, migrants: 0 });
+  });
+
+  // Codex task 72: the freight-only comparison once read the FR-497-filtered forecast too and reported the PR's death on both
+  // sides. It now builds the base's Order from the base's own forecast, so it shows the base's survivor.
+  it('the freight-only helper shows the base\'s survivor on the same edited save: its Order ships Grain 8 and its meal is 4 fed, 4 sick, 0 starved', () => {
+    const start = dueJobSave('rival');
+    expect(settle(start, start)).toEqual({ computer: { fed: 4, sick: 3, starved: 1 }, priority: { fed: 4, sick: 4, starved: 0 } });
   });
 });

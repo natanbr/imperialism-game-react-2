@@ -1,5 +1,6 @@
 // FR-652 FR-389 under FR-497 (Codex task 71, should-fix): the meal tests' comparison helper (mealSettle.ts) builds the base's
 // freight Order the way the computer's planner does, on the state that the turn's other Orders leave, not on the turn's start.
+// Codex task 72: and on the base's own forecast, the state as it is, not the FR-497-filtered one that production reads now.
 import { describe, expect, it } from 'vitest';
 import { priorityPlan, shippingWants } from '@/engine/ai/economy';
 import { computerOrders } from '@/engine/ai/players';
@@ -7,6 +8,7 @@ import { newGame } from '@/engine/newGame';
 import { freightAtLogistics, ownWork } from '@/engine/systems/freightForecast';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { deepFreeze, N1, nationOf } from './fixtures';
+import { dueJobSave } from './mealEditedSaveFixture';
 import { baseFreightOrder, viewAtFinalFreight, withComputer } from './mealSettle';
 
 describe('FR-652 FR-389 the base\'s freight Order is built from the state after the computer\'s other Orders (Codex task 71)', () => {
@@ -44,5 +46,18 @@ describe('FR-652 FR-389 the base\'s freight Order is built from the state after 
     expect(view).not.toBe(start);
     // a trailing Order changes nothing the view reads
     expect(viewAtFinalFreight(start, [...orders, { kind: 'changeTransportCapacity', nationId: N1, delta: 1 }])).toEqual(view);
+  });
+
+  // Codex task 72: the helper once read `ownWork(view)` as production does and hid the base's survivor on an edited save. The
+  // base's planner (`freightAtLogistics(view, nationId)`) saw a due job finish whoever's worker it names; production's does not
+  // (FR-497), which is the known cost pinned in mealReservationKnownCost.test.ts.
+  it('an edited save\'s due job that names a rival\'s farmer: the base\'s final Order ships Grain 8 (it sees the job finish), the computer\'s ships 7', () => {
+    const grain = (units: number) => ({ kind: 'setTransportAllocations', nationId: N1, allocations: { grain: units, fruit: 3, livestock: 3 } });
+    const edited = dueJobSave('rival');
+    expect(baseFreightOrder(edited)).toEqual(grain(8));
+    expect(computerOrders(deepFreeze(edited))[N1].findLast(o => o.kind === 'setTransportAllocations')).toEqual(grain(7));
+    // without the job both see seven, and with Testland's own farmer on it both see eight: the filter is the only difference
+    expect(baseFreightOrder(dueJobSave('none'))).toEqual(grain(7));
+    expect(baseFreightOrder(dueJobSave('own'))).toEqual(grain(8));
   });
 });
