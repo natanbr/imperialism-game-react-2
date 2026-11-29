@@ -9,33 +9,20 @@
 // The third block: the computer's final forecast counts only the jobs its own workers hold, as the human forecast does
 // (`ownWork`, tests/engine/freightForecast.test.ts), so a due job naming a rival's farmer in an edited save changes nothing.
 import { describe, expect, it } from 'vitest';
-import { collectedAtLogistics, priorityPlan, shippingWants } from '@/engine/ai/economy';
 import { computerOrders } from '@/engine/ai/players';
 import { homeApproach, withFleets } from '@/engine/navy/fleets';
 import { newGame } from '@/engine/newGame';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
 import { knownFreightPlan } from '@/engine/systems/freightForecast';
-import type { GameEvent } from '@/engine/turn/context';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
 import { TerrainType } from '@/types/Tile';
 import { WorkerType } from '@/types/Workers';
 import { blockadedPort, deliveredAtLogistics, fleetOf, frigate, SOUTH_EAST } from './blockadeFixture';
-import { deepFreeze, emptyWarehouse, game, N1, N2, nationOf, put, setBuilding, setIndustry, setPair, setTile, setTreasury, T } from './fixtures';
-
-/** Testland (nation-1) is the computer here, Valdoria (nation-2) the human whose Frigate holds or leaves the blockade. */
-const withComputer = (state: GameState, cars: number): GameState => ({
-  ...state,
-  nations: state.nations.map(n => ({
-    ...n,
-    controller: n.id === N1 ? 'scripted' as const : 'human' as const,
-    ...(n.id === N1 && { transportCapacity: cars }),
-  })),
-});
-const withWorkers = (state: GameState, untrained: number): GameState =>
-  setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained, trained: 0, expert: 0 } });
+import { deepFreeze, emptyWarehouse, game, N1, N2, put, setBuilding, setPair, setTile, T } from './fixtures';
+import { mealOf, settle, withComputer, withWorkers } from './mealSettle';
 
 /**
  * Turn 1 of `blockadedPort` with 12 untrained workers and six cars: a level-2 Grain farm on 9-7 (the port 10-7's hub reaches
@@ -97,11 +84,6 @@ function endTurn(start: GameState, rival: Order) {
   expect(events.filter(e => e.type === 'order-rejected')).toEqual([]);
   return mealOf(events);
 }
-function mealOf(events: readonly GameEvent[]) {
-  const meal = events.find(e => e.type === 'workers-fed' && e.nationId === N1);
-  if (meal?.type !== 'workers-fed') throw new Error('nation-1 ate no meal');
-  return { fed: meal.fed, sick: meal.sick, starved: meal.starved };
-}
 
 describe('FR-652 FR-497 the computer\'s meal reservation when a rival\'s private fleet order changes the supply (Codex task 69)', () => {
   // The reserved Grain is set to what the forecast collects. Grain that the lifted blockade adds would not ship, and the car
@@ -159,6 +141,8 @@ describe('FR-652 FR-497 the computer\'s meal reservation when a rival\'s private
 });
 
 describe('FR-652 FR-497 a supply the computer did not foresee: its freight keeps alive every worker that priorityPlan\'s Order keeps alive (adversarial verify of Codex task 69)', () => {
+  // `settle` (mealSettle.ts) settles the turn under the computer's Orders and under `priorityPlan`'s freight Order, which it
+  // gives the towns' offers in province order (Codex task 70: this comparison once left them out). No town here, so no offers.
   const level = (type: ResourceType, units: number) =>
     ({ resource: units > 0 ? { type, level: (units - 1) as 0 | 1 | 2 | 3 } : undefined });
   /** The two-nation map with no resources but the three food tiles next to Testland's capital (one unit per level, plus one). */
@@ -181,21 +165,6 @@ describe('FR-652 FR-497 a supply the computer did not foresee: its freight keeps
    */
   const fiveCars = (grain = 2, fruit = 3, livestock = 3) => withWorkers(withComputer(emptyWarehouse(
     supplied(grain, fruit, [ResourceType.Livestock, livestock]), N1, { grain: 4, livestock: 1 }), 5), 8);
-
-  /** The turn settled on `actual` under the computer's Orders, planned on `start`, and with priorityPlan's freight Order instead. */
-  function settle(start: GameState, actual: GameState) {
-    const orders = computerOrders(deepFreeze(start));
-    const final = orders[N1].filter(o => o.kind === 'setTransportAllocations').at(-1);
-    expect(final).toBeDefined();
-    const allocations = priorityPlan(nationOf(start, N1).transportCapacity!, collectedAtLogistics(start, N1), shippingWants(start, N1));
-    const priority: Order = { kind: 'setTransportAllocations', nationId: N1, allocations };
-    const run = (given: Record<string, Order[]>) => {
-      const { events } = resolveTurn(actual, given, actual.seed);
-      expect(events.filter(e => e.type === 'order-rejected')).toEqual([]);
-      return mealOf(events);
-    };
-    return { computer: run(orders), priority: run({ ...orders, [N1]: orders[N1].map(o => (o === final ? priority : o)) }) };
-  }
 
   it('two cars, the Grain lost (2 -> 0): the car Grain frees carries the Fruit left over, and all 10 eat (priorityPlan: 10 fed; 4ae6e6a: 9 fed, 1 starved)', () => {
     const { computer, priority } = settle(twoCars(), twoCars(0, 2));
