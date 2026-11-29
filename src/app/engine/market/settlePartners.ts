@@ -3,7 +3,7 @@
 // offer goes to the Great Powers that bid for it, in the minor's order (FR-187); (2) each minor's demand is filled
 // from the Great Powers that offer it, in the same order; (3) what is left of one Great Power's offer goes to what
 // is left of another's bid, sellers and buyers in `intentOrder`. A unit a country cannot take passes on. Pure: no
-// random draw (the price step is tradeSystem's; FR-664's interception draws are the `Interceptor`'s) and the input is
+// random draw (the price step is tradeSystem's; FR-668's interception draws are the `Interceptor`'s) and the input is
 // never changed.
 import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { DiplomacyState } from "@/types/Diplomacy";
@@ -23,7 +23,7 @@ import { minorDemand, minorOffers, partnerRanking, settledTradeBarrier } from ".
 import type { Exposure } from "../navy/interception";
 
 /**
- * FR-663 to FR-665: decides whether the deal a carrier's own holds take to or from a counterparty is intercepted; at
+ * FR-667 to FR-669: decides whether the deal a carrier's own holds take to or from a counterparty is intercepted; at
  * most one decision per carrier, counterparty and commodity a turn. Undefined: the deal goes ahead.
  */
 export type Interceptor = (carrierId: NationId, counterpartyId: CountryId, commodity: TradeCommodity) => Exposure | undefined;
@@ -95,7 +95,7 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
     const deals = new Map<string, Extract<GameEvent, { type: "goods-sold" | "goods-bought" }>>();
     const missed = new Map<string, Extract<GameEvent, { type: "offer-missed" }>>();
     const intercepted: Extract<GameEvent, { type: "merchants-intercepted" }>[] = [];
-    /** FR-665: whether the carrier's deal of `units` with the counterparty was intercepted (reported once). */
+    /** FR-669: whether the carrier's deal of `units` with the counterparty was intercepted (reported once). */
     const caught = (carrierId: NationId, counterpartyId: CountryId, side: "bought" | "sold", units: number): boolean => {
       if (!intercept || units <= 0) return false;
       const exposure = intercept(carrierId, counterpartyId, commodity);
@@ -133,7 +133,7 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
       const buyer = accounts.get(buyerId)!;
       return unitPrice <= 0 ? Infinity : Math.floor((reserve.get(buyerId)! + buyingPower(buyer.nation, buyer.treasury)) / unitPrice);
     };
-    /** The units a buyer's merchants would carry: what its holds and money allow (FR-665 intercepts only those). */
+    /** The units a buyer's merchants would carry: what its holds and money allow (FR-669 intercepts only those). */
     const carried = (buyerId: NationId, unitPrice: number, reach: number) =>
       Math.min(reach, accounts.get(buyerId)!.holds, affordableUnits(buyerId, unitPrice));
     const take = (buyerId: NationId, sellerId: CountryId, unitPrice: number, reach: number): number => {

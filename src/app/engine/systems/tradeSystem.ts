@@ -69,8 +69,8 @@ function partnersTrade(state: GameState, ctx: TurnContext): GameState {
 }
 
 /**
- * FR-663 to FR-667: on a province map settled under M18r, a deal carried by a Great Power whose home approach an enemy
- * squadron closes is caught with FR-664's chance, one draw of the "interception" stream per carrier, counterparty and
+ * FR-667 to FR-671: on a province map settled under M18r, a deal carried by a Great Power whose home approach an enemy
+ * squadron closes is caught with FR-668's chance, one draw of the "interception" stream per carrier, counterparty and
  * commodity, in settlement order. The blockades are the fleet positions the phase starts from. Undefined otherwise.
  */
 function interceptor(state: GameState, ctx: TurnContext): Interceptor | undefined {

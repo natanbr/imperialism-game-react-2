@@ -26,9 +26,10 @@ describe('FR-335 the Game Icons that stay (FR-084 narrowed)', () => {
   });
 
   it('FR-335 UI_ICONS holds exactly the icons the pack has no picture for, each a real Game Icon', () => {
-    // FR-109 New game and FR-110 the civilians' stack; the three 10 px job markers; FR-177 the Diplomacy screen; FR-195 the
-    // Deal Book; FR-210 the army chip's tent and militia; FR-230 the Attack screen; FR-231 the Battle screen; FR-298 the Council
-    const kept = ['market', 'dealBook', 'diplomacy', 'center', 'advanceTurn', 'finalScores', 'about', 'newGame', 'civilians', 'prospecting', 'development', 'construction', 'army', 'militia', 'attack', 'battle', 'council'];
+    // FR-210 the army chip's tent and militia (FR-665: the pack's camp and militia do not read at 8 to 10 px). FR-664 moved
+    // the top bar's and the dialogs' icons to the interface sheet (UI_ART), FR-665 the job marks and the civilians' stack to
+    // the map-marks sheet (MARK_ART).
+    const kept = ['army', 'militia'];
     expect(Object.keys(UI_ICONS).sort()).toEqual([...kept].sort());
     for (const name of Object.values(UI_ICONS)) expect(isGameIcon(name), name).toBe(true);
   });
@@ -42,6 +43,8 @@ describe('FR-335 the Game Icons that stay (FR-084 narrowed)', () => {
     const exports = icons as Record<string, unknown>;
     for (const gone of ['TERRAIN_ICONS', 'RESOURCE_ICONS', 'COMMODITY_ICONS', 'WORKER_ICONS', 'tileIconOf']) expect(exports[gone], gone).toBeUndefined();
     for (const gone of ['capital', 'town', 'depot', 'port', 'warehouse', 'transport', 'armoury']) expect(gone in UI_ICONS, gone).toBe(false);
+    // FR-664: the icons the interface sheet replaced
+    for (const gone of ['market', 'dealBook', 'diplomacy', 'center', 'advanceTurn', 'finalScores', 'about', 'newGame', 'council', 'attack', 'battle', 'civilians', 'prospecting', 'development', 'construction']) expect(gone in UI_ICONS, gone).toBe(false);
   });
 });
 

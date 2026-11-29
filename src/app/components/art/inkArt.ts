@@ -3,10 +3,13 @@
 // goes through this file; tests/ui/inkArt.test.ts checks each entry of INK_ART_FILES against the manifest and the files on
 // disk, and that INK_ART_FILES and INK_ART_UNUSED together are exactly the manifest's files.
 import type { RegimentType } from "@/engine";
+import type { MerchantShipType, WarshipType } from "@/definisions/ships";
+import { TECHNOLOGIES } from "@/definisions/technologies";
+import type { Overture } from "@/types/Diplomacy";
 import type { IndustryType, WorkerGrade } from "@/types/Industry";
 import { ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
-import type { WorkerType } from "@/types/Workers";
+import { WorkerStatus, type WorkerType } from "@/types/Workers";
 
 /** Where the pack is served from (Next serves public/ at the root). */
 export const INK_ART_BASE = "/assets/ink-and-wash/";
@@ -23,7 +26,14 @@ export type InkFamily =
   | "improvements"
   | "city"
   | "map-ui"
-  | "worker-icons";
+  | "worker-icons"
+  | "ui"
+  | "status"
+  | "diplomacy"
+  | "market"
+  | "council"
+  | "technology"
+  | "naval-marks";
 
 /**
  * Where a picture's subject stands in its box: full-body figures (workers, army, buildings) on the bottom centre, above
@@ -50,11 +60,11 @@ function packArt(file: string, family: InkFamily, width: number, height: number,
   return `${INK_ART_BASE}${file}`;
 }
 /** A full-body figure: 256x256, standing on the bottom centre. */
-const figure = (family: "workers" | "army" | "buildings", file: string) => packArt(file, family, 256, 256, "bottom-center");
+const figure = (family: "workers" | "army" | "buildings" | "navy", file: string) => packArt(file, family, 256, 256, "bottom-center");
 /** A map object (terrain, improvement, depot, port, fort): 256x256, centred. */
 const mapObject = (family: "terrain" | "improvements" | "infrastructure", file: string) => packArt(file, family, 256, 256);
 /** An economy icon (goods, worker grades): 128x128, centred; reviewed at 22 px. */
-const icon = (family: "goods" | "worker-icons", file: string) => packArt(file, family, 128, 128);
+const icon = (family: "goods" | "worker-icons" | "ui" | "map-ui" | "status" | "diplomacy" | "market" | "council" | "technology" | "naval-marks", file: string) => packArt(file, family, 128, 128);
 
 /**
  * The era-1 picture of each regiment type. The pack draws three eras per Imp1 line (light infantry: light infantry,
@@ -303,13 +313,164 @@ export const CURSOR_ART = {
   constructModal: CIVILIAN_ART.engineer,
 } as const;
 
+/** The interface icons (FR-664), by use: the top bar's buttons and the dialogs' titles. */
+export const UI_ART = {
+  market: icon("ui", "ui/market.png"),
+  dealBook: icon("ui", "ui/deal-book.png"),
+  diplomacy: icon("ui", "ui/diplomacy.png"),
+  center: icon("ui", "ui/center.png"),
+  advanceTurn: icon("ui", "ui/advance-turn.png"),
+  finalScores: icon("ui", "ui/final-scores.png"),
+  about: icon("ui", "ui/about.png"),
+  newGame: icon("ui", "ui/new-game.png"),
+  council: icon("ui", "ui/council.png"),
+  stats: icon("ui", "ui/stats.png"),
+  dashboard: icon("ui", "ui/dashboard.png"),
+  attack: icon("ui", "ui/attack.png"),
+  battle: icon("ui", "ui/battle.png"),
+} as const;
+export type UiArtName = keyof typeof UI_ART;
+
+/**
+ * The interface sheet (FR-664, scripts/build-ui-atlas.mjs): the UI icons and the top bar's three buildings, each reduced to
+ * a 48 px frame, side by side in one lossless WebP, so the top bar costs one request of the FR-339 budget. The order is the
+ * sheet's (public/assets/map-atlases/ui-icons.json, checked by tests/ui/uiAtlas.test.ts).
+ */
+export const UI_ATLAS = "/assets/map-atlases/ui-icons.webp";
+export const UI_ATLAS_FRAMES: readonly string[] = [
+  ...Object.values(UI_ART),
+  BUILDING_ART.warehouse,
+  BUILDING_ART.capitol,
+  BUILDING_ART.railyard,
+];
+
+/**
+ * The map's and Tile Info's small marks (FR-665): the civilians' stack, the three job marks, the empty survey, the Army
+ * screen's camp, the town's states and seat, and a civilian's state. One sheet like the interface's, 48 px frames
+ * (public/assets/map-atlases/map-marks.json).
+ */
+export const MARK_ART = {
+  civilians: figure("workers", "workers/group.png"),
+  prospecting: icon("map-ui", "map-ui/job-prospect.png"),
+  development: icon("map-ui", "map-ui/job-develop.png"),
+  construction: icon("map-ui", "map-ui/job-construct.png"),
+  surveyEmpty: icon("map-ui", "map-ui/survey-empty.png"),
+  army: figure("army", "army/camp-1.png"),
+} as const;
+export type MarkArtName = keyof typeof MARK_ART;
+
+/** The empty-survey mark (FR-665): a site a prospector searched and found nothing on; none anywhere else. */
+export const surveyMarkArt = (tile: Pick<Tile, "prospected" | "resource">): string | undefined =>
+  tile.prospected && !tile.resource ? MARK_ART.surveyEmpty : undefined;
+
+/** A town's state (FR-623) and a seat with no state of ours: the pictures of the town marks (FR-665). */
+export const TOWN_STATUS_ART = {
+  Idle: icon("map-ui", "map-ui/town-idle.png"),
+  Developing: icon("map-ui", "map-ui/town-developing.png"),
+  Producing: icon("map-ui", "map-ui/town-producing.png"),
+  Disconnected: icon("map-ui", "map-ui/town-disconnected.png"),
+  seat: icon("map-ui", "map-ui/town-seat.png"),
+} as const;
+
+/** A civilian's state in Tile Info (FR-665), by `WorkerStatus` value. */
+export const WORKER_STATUS_ART: Record<WorkerStatus, string> = {
+  [WorkerStatus.Available]: icon("status", "status/worker-available.png"),
+  [WorkerStatus.Moved]: icon("status", "status/worker-moved.png"),
+  [WorkerStatus.Working]: icon("status", "status/worker-working.png"),
+};
+
+export const MARKS_ATLAS = "/assets/map-atlases/map-marks.webp";
+export const MARKS_ATLAS_FRAMES: readonly string[] = [
+  ...Object.values(MARK_ART),
+  ...Object.values(TOWN_STATUS_ART),
+  ...Object.values(WORKER_STATUS_ART),
+];
+
+/** Each sheet with its frames, in the order scripts/build-ui-atlas.mjs lays them. */
+export const SHEETS: readonly { readonly url: string; readonly frames: readonly string[] }[] = [
+  { url: UI_ATLAS, frames: UI_ATLAS_FRAMES },
+  { url: MARKS_ATLAS, frames: MARKS_ATLAS_FRAMES },
+];
+
+/** The sheet a table URL is a frame of, with its frame and the sheet's frame count; undefined when it is on none. */
+export const sheetFrameOf = (src: string): { sheet: string; index: number; count: number } | undefined => {
+  for (const { url, frames } of SHEETS) {
+    const index = frames.indexOf(src);
+    if (index >= 0) return { sheet: url, index, count: frames.length };
+  }
+  return undefined;
+};
+
+/** Where a table URL sits on the interface sheet: its frame and the sheet's frame count; undefined when it is not on it. */
+export const uiFrameOf = (src: string): { index: number; count: number } | undefined => {
+  const at = sheetFrameOf(src);
+  return at?.sheet === UI_ATLAS ? { index: at.index, count: at.count } : undefined;
+};
+
+/** The Diplomacy screen's controls (FR-666): each overture, the grant, the subsidy and the boycott. */
+export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", string> = {
+  consulate: icon("diplomacy", "diplomacy/consulate.png"),
+  embassy: icon("diplomacy", "diplomacy/embassy.png"),
+  pact: icon("diplomacy", "diplomacy/pact.png"),
+  alliance: icon("diplomacy", "diplomacy/alliance.png"),
+  war: icon("diplomacy", "diplomacy/war.png"),
+  peace: icon("diplomacy", "diplomacy/peace.png"),
+  grant: icon("diplomacy", "diplomacy/grant.png"),
+  subsidy: icon("diplomacy", "diplomacy/subsidy.png"),
+  boycott: icon("diplomacy", "diplomacy/boycott.png"),
+};
+
+/** The Board of Trade's two sides (FR-666). */
+export const MARKET_ART = {
+  buy: icon("market", "market/buy.png"),
+  sell: icon("market", "market/sell.png"),
+} as const;
+
+/** The notices (FR-666): a toast by its tone, and the HUD's food and upkeep warnings. */
+export const NOTICE_ART = {
+  info: icon("status", "status/info.png"),
+  error: icon("status", "status/error.png"),
+  foodShort: icon("status", "status/food-short.png"),
+  upkeep: icon("status", "status/upkeep.png"),
+} as const;
+
+/** The Council of Governors' steps (FR-666): the nominees, an abstention and the result. */
+export const COUNCIL_ART = {
+  ballot: icon("council", "council/ballot.png"),
+  voteFor: icon("council", "council/vote-for.png"),
+  abstain: icon("council", "council/abstain.png"),
+} as const;
+
+const TECHNOLOGY_ART: Readonly<Record<string, string>> = Object.fromEntries(
+  TECHNOLOGIES.map((t) => [t.id, icon("technology", `technology/${t.id}.png`)])
+);
+/** An invention's picture (FR-666), by its TECHNOLOGIES id; undefined for an id the table does not know. */
+export const technologyArt = (id: string): string | undefined => TECHNOLOGY_ART[id];
+
+/** The ships the Shipyard builds (FR-666), by their SHIPS and WARSHIPS keys. */
+export const SHIP_ART: Record<MerchantShipType | WarshipType, string> = {
+  trader: figure("navy", "navy/trader.png"),
+  indiaman: figure("navy", "navy/indiaman.png"),
+  clipper: figure("navy", "navy/clipper.png"),
+  frigate: figure("navy", "navy/frigate.png"),
+  shipOfTheLine: figure("navy", "navy/ship-of-the-line.png"),
+};
+export const shipArt = (type: MerchantShipType | WarshipType): string => SHIP_ART[type];
+
+/** The Fleet screen's marks (FR-666): a squadron, a landing site and a blockade. */
+export const NAVAL_MARK_ART = {
+  fleet: icon("naval-marks", "navy/marks/fleet.png"),
+  landing: icon("naval-marks", "navy/marks/landing.png"),
+  blockade: icon("naval-marks", "navy/marks/blockade.png"),
+} as const;
+
 /** Every pack file the table names, once each, with its family, size and anchor (FR-318, FR-319). */
 export const INK_ART_FILES: readonly InkArtFile[] = [...listed.values()];
 
 /** The manifest's other files, each with why the game does not use it (FR-318). */
 export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: string }[] = [
-  ...["trader", "indiaman", "clipper", "paddlewheeler", "freighter", "frigate", "raider", "armoured-cruiser", "battlecruiser", "ship-of-the-line", "ironclad", "advanced-ironclad", "dreadnought"].map(
-    (ship) => ({ file: `navy/${ship}.png`, reason: "a ship: the game has no navy yet" })
+  ...["paddlewheeler", "freighter", "raider", "armoured-cruiser", "battlecruiser", "ironclad", "advanced-ironclad", "dreadnought"].map(
+    (ship) => ({ file: `navy/${ship}.png`, reason: "a later ship: the Shipyard builds the Trader, Indiaman, Clipper, Frigate and Ship-of-the-Line only" })
   ),
   ...["rifle-infantry", "modern-infantry", "sharpshooters", "rangers", "guards", "machine-gunners", "scouts", "armour", "carbine-cavalry", "mechanised-cavalry", "field-artillery", "mobile-artillery", "siege-artillery", "railroad-gun", "demolitionists", "fort-guns"].map(
     (unit) => ({ file: `army/${unit}.png`, reason: "an era-2 or era-3 unit: the game has era-1 regiments only" })
@@ -325,6 +486,26 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/army-movement-committed.svg", reason: "its colours only, copied into the army-move tokens (FR-273)" },
   { file: "map-ui/territory-line.svg", reason: "its halo colour only, the map-halo token: one fixed brown cannot show the owner (FR-327)" },
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
+  // The 2026-11-28 additions (docs/art/missing-art.md): in the pack, each waits for the task that wires it
+  ...["river-straight", "river-bend", "river-source", "river-mouth"].map(
+    (name) => ({ file: `terrain/${name}.png`, reason: "a river piece: the game has no river courses yet, only a river flag per tile" })
+  ),
+  ...["town-hamlet", "town-village"].map(
+    (name) => ({ file: `terrain/${name}.png`, reason: "a smaller town: the game has no town sizes yet, every town draws terrain/town.png" })
+  ),
+  ...["camp-2", "camp-3", "camp-4"].map(
+    (name) => ({ file: `army/${name}.png`, reason: "a larger camp: the army chip draws its tent at 8 to 10 px, where a camp picture does not read (FR-665)" })
+  ),
+  { file: "map-ui/militia.png", reason: "the militia mark: the army chip draws it at 8 to 10 px, where the picture does not read (FR-665)" },
+  ...["price-up", "price-down"].map(
+    (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
+  ),
+  ...["warning", "success"].map(
+    (name) => ({ file: `status/${name}.png`, reason: "a notice tone the game does not have: its toasts are errors and notes only" })
+  ),
+  ...["sea-battle", "damaged", "sunk"].map(
+    (name) => ({ file: `navy/marks/${name}.png`, reason: "a sea-battle mark: the news reports sea battles in words only" })
+  ),
 ];
 
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */

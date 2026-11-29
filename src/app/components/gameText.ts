@@ -654,7 +654,7 @@ const GRANT_STOP_THEIR_TEXT: Record<GrantStopReason, string> = {
  * own nation ("Nobody sold us 1 Steel"), this reads "it" and "its" ("Nobody sold it 1 Steel; its money is back"). Every
  * other line is `eventText`'s, which already names no "us".
  */
-/** FR-666: the deal an interception cancelled, "buying 2 Cotton from Pellis" or "selling 2 Clothing to Lorran". */
+/** FR-670: the deal an interception cancelled, "buying 2 Cotton from Pellis" or "selling 2 Clothing to Lorran". */
 export function interceptedDealText(event: Extract<GameEvent, { type: "merchants-intercepted" }>, nameOf: (countryId: string) => string): string {
   const goods = `${event.amount} ${commodityName(event.commodity)}`;
   return event.side === "bought" ? `buying ${goods} from ${nameOf(event.counterpartyId)}` : `selling ${goods} to ${nameOf(event.counterpartyId)}`;
@@ -701,7 +701,7 @@ export interface NewsItem {
   tileId?: string;
   /** Another nation's line, which starts with its name: the panel puts its flag first (FR-564). */
   nationId?: string;
-  /** FR-666: an interception's line opens the Enemy Merchants Intercepted screen. */
+  /** FR-670: an interception's line opens the Enemy Merchants Intercepted screen. */
   interception?: true;
 }
 
@@ -748,7 +748,7 @@ export function newsItems(events: readonly GameEvent[], playerId: string, nameOf
       own.push({ text: `Battle at ${nameOf(event.provinceId)}: ${BATTLE_RESULT_TEXT[ours]}`, ...opens });
       continue;
     }
-    // FR-666: our blockade caught another nation's merchants: our own line
+    // FR-670: our blockade caught another nation's merchants: our own line
     if (event.type === "merchants-intercepted" && event.blockaderId === playerId) {
       own.push({ text: `Our squadron intercepted ${nameOf(event.nationId)}'s merchants off ${nameOf(event.provinceId)}: ${interceptedDealText(event, nameOf)}.`, interception: true });
       continue;

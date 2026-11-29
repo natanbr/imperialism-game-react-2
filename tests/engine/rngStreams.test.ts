@@ -7,7 +7,7 @@ import { createTurnContext } from '@/engine/turn/context';
 const draws = (rng: { next: () => number }, n: number) => Array.from({ length: n }, () => rng.next());
 
 describe('FR-150 ctx.rngFor', () => {
-  it('FR-150/552/664 diplomacy, land combat, naval battles and merchant interceptions use named streams', () => {
+  it('FR-150/552/668 diplomacy, land combat, naval battles and merchant interceptions use named streams', () => {
     expect([...RNG_STREAMS]).toEqual(['diplomacy', 'combat', 'naval', 'interception']);
   });
 

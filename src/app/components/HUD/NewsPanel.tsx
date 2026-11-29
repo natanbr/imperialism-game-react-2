@@ -88,7 +88,7 @@ export const NewsPanel: React.FC = () => {
                             {item.text}
                           </button>
                         ) : interception ? (
-                          // FR-666: an interception's line opens Enemy Merchants Intercepted
+                          // FR-670: an interception's line opens Enemy Merchants Intercepted
                           <button type="button" className="news-battle" onClick={openInterceptions}>
                             {item.text}
                           </button>

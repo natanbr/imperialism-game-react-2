@@ -46,8 +46,8 @@ export type GameEvent =
    */
   | { type: "offer-missed"; nationId: NationId; counterpartyId: CountryId; commodity: TradeCommodity; amount: number; reason: OfferMissedReason }
   /**
-   * FR-665: a deal the nation's own holds carried was intercepted by `blockaderId`'s squadron of `ships` vessels holding
-   * its home approach (FR-663); the deal did not happen. `side`: the nation bought or sold the units.
+   * FR-669: a deal the nation's own holds carried was intercepted by `blockaderId`'s squadron of `ships` vessels holding
+   * its home approach (FR-667); the deal did not happen. `side`: the nation bought or sold the units.
    */
   | { type: "merchants-intercepted"; nationId: NationId; blockaderId: NationId; ships: number; provinceId: string; seaId: string;
       side: "bought" | "sold"; commodity: TradeCommodity; amount: number; counterpartyId: CountryId }
@@ -163,7 +163,7 @@ export type TradeMissCause =
   | { kind: "served-first"; rivalIds: NationId[]; barred?: BarredCounterparty[] }
   | { kind: "used-up"; barred?: BarredCounterparty[] }
   | { kind: "no-hold" }
-  /** FR-665: the nation's merchants carrying them were intercepted by `blockaderId`'s blockade. */
+  /** FR-669: the nation's merchants carrying them were intercepted by `blockaderId`'s blockade. */
   | { kind: "intercepted"; blockaderId: NationId };
 
 /** Why a locked grant ended (FR-170); "colony": the minor became another Great Power's colony (FR-224). */

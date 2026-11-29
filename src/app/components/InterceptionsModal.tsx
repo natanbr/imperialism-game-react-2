@@ -11,7 +11,7 @@ import styles from "./ImperialTimes.module.css";
 type Interception = Extract<GameEvent, { type: "merchants-intercepted" }>;
 
 /**
- * Enemy Merchants Intercepted! (FR-666; rules 11, rules 06 section 7.5): every interception of the last resolved turn,
+ * Enemy Merchants Intercepted! (FR-670; rules 11, rules 06 section 7.5): every interception of the last resolved turn,
  * each with the approach, the blockading task force and the deal it cancelled ("Testland: buying 2 Cotton from Pellis").
  * Opened from an interception's line in the News; read-only (closing it returns to the map).
  */

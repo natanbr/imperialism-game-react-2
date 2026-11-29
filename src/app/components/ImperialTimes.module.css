@@ -97,7 +97,7 @@
   padding: 4px 0;
 }
 
-/* FR-666: Enemy Merchants Intercepted, one block per interception: the approach, the task force, the lost deal */
+/* FR-670: Enemy Merchants Intercepted, one block per interception: the approach, the task force, the lost deal */
 .interceptions {
   list-style: none;
   margin: 0;

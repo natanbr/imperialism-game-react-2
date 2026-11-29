@@ -1,12 +1,11 @@
 "use client";
 import React, { useId } from "react";
+import { UiIcon } from "./art/ArtPicture";
 import type { GameOver } from "@/types/Score";
 import { finalStandings, isLastMeeting } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { dateText, groupedNumber } from "./gameText";
 import styles from "./market/Market.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { NationFlag } from "./NationFlag";
 import { Modal } from "./Modal";
 import { startNewGameOnCapital } from "@/hooks/mapActions";
@@ -66,7 +65,7 @@ export const GameOverModal: React.FC = () => {
     <Modal titleId={titleId} overlayClassName={styles.overlay} className={styles.dialog}>
         <header className={styles.header}>
           <h2 id={titleId}>
-            <GameIcon name={UI_ICONS.finalScores} />Game over
+            <UiIcon name="finalScores" />Game over
           </h2>
         </header>
         {lastCouncil && vote && winner && (
@@ -150,7 +149,7 @@ export const GameOverModal: React.FC = () => {
             Back to the map
           </button>
           <button className={styles.primaryButton} onClick={startNewGameOnCapital}>
-            <GameIcon name={UI_ICONS.newGame} /> New game
+            <UiIcon name="newGame" />New game
           </button>
         </div>
     </Modal>

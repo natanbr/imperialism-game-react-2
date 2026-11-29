@@ -107,7 +107,7 @@ it('FR-626 FR-628 continues a paid M18h save from its saved position and replays
   const settled = load(serializeSave(saveOf(continued.getState())));
   expect(settled.version).toBe(1);
   // Chain m18h -> m18i -> m18j: the first settlement after the import carried 'm18i' on main (FR-627 / FR-628) and
-  // carries 'm18j' (FR-641 / FR-642), since M18j settles towns-first freight together with the Developer; 'm18q' since FR-662 and 'm18r' since FR-667.
+  // carries 'm18j' (FR-641 / FR-642), since M18j settles towns-first freight together with the Developer; 'm18q' since FR-662 and 'm18r' since FR-671.
   expect(settled.game.rulesRevision).toBe('m18r');
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
@@ -160,7 +160,7 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   continued.getState().advanceTurn();
   live.getState().advanceTurn();
   const settled = load(serializeSave(saveOf(continued.getState())));
-  // Chain m18h -> m18i -> m18j (FR-641 / FR-642): the first settlement after the import records 'm18i' -> 'm18j', and 'm18q' since FR-662 and 'm18r' since FR-667.
+  // Chain m18h -> m18i -> m18j (FR-641 / FR-642): the first settlement after the import records 'm18i' -> 'm18j', and 'm18q' since FR-662 and 'm18r' since FR-671.
   expect(settled.game.rulesRevision).toBe('m18r');
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);

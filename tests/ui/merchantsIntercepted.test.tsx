@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// FR-665, FR-666 (M18r): an interception in the News, from each side, and the Enemy Merchants Intercepted dialog it
+// FR-669, FR-670 (M18r): an interception in the News, from each side, and the Enemy Merchants Intercepted dialog it
 // opens; the Deal Book names the cause of the bid nobody filled.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -23,7 +23,7 @@ const sold = { ...bought, ships: 3, side: 'sold', commodity: GoodsType.Clothing,
 
 afterEach(cleanup);
 
-describe('FR-666 the News lines', () => {
+describe('FR-670 the News lines', () => {
   it('the carrier, the blockader and anyone else read the interception from their side', () => {
     expect(newsLines([bought, sold], N1, nameOf)).toEqual([
       'Our merchants were intercepted off Testland North-West: buying 2 Cotton from Pellis.',
@@ -33,12 +33,12 @@ describe('FR-666 the News lines', () => {
     expect(otherNationEventText(bought, nameOf)).toBe('Its merchants were intercepted by Valdoria off Testland North-West: buying 2 Cotton from Pellis.');
   });
 
-  it('FR-665 the Deal Book names the cause of the units the interception left', () => {
+  it('FR-669 the Deal Book names the cause of the units the interception left', () => {
     expect(causeText({ kind: 'intercepted', blockaderId: N2 }, 'bid', nameOf)).toBe('our merchants were intercepted by Valdoria');
   });
 });
 
-describe('FR-666 Enemy Merchants Intercepted!', () => {
+describe('FR-670 Enemy Merchants Intercepted!', () => {
   it('the line opens the dialog: the approach, the task force and the deal of each interception; the game is untouched', () => {
     const game = continent();
     const province = game.provinces.find(p => p.ownerId === N1)!;

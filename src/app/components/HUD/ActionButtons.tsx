@@ -1,9 +1,7 @@
 import React from "react";
 import { useGameStore } from "@/store/rootStore";
 import { centreOnCapital } from "@/hooks/mapActions";
-import { UI_ICONS } from "../icons";
-import { GameIcon } from "../GameIcon";
-import { InkPicture } from "../art/ArtPicture";
+import { UiIcon } from "../art/ArtPicture";
 import { CAPITOL_ART, buildingArt } from "../art/inkArt";
 
 type BarButtonProps = Omit<React.ComponentProps<"button">, "children" | "title"> & {
@@ -37,8 +35,8 @@ const showFocusedButton = (e: React.FocusEvent<HTMLDivElement>) => {
 };
 
 /**
- * The top bar's buttons (FR-466): the six dialogs (Warehouse, Capital and Transport show their buildings from the art
- * pack, FR-334; the others their Game Icons, FR-335), Center, then `children` (the bar's New game and About), Final
+ * The top bar's buttons (FR-466): the six dialogs (Warehouse, Capital and Transport show their buildings, FR-334, the
+ * others their interface icons; all from the one interface sheet, FR-664), Center, then `children` (the bar's New game and About), Final
  * scores at game over, all in a strip that scrolls sideways in a narrow window; Advance Turn last, outside the strip, so
  * it never scrolls away: the one End Turn control on the screen (card Q113).
  */
@@ -59,21 +57,21 @@ export const ActionButtons: React.FC<{ children?: React.ReactNode }> = ({ childr
     <div className="topbar-buttons">
       <div className="topbar-strip" data-testid="topbar-strip" onFocus={showFocusedButton}>
         <div className="action-buttons-container">
-          <BarButton name="Open Warehouse" onClick={openWarehouse} icon={<InkPicture src={buildingArt("warehouse")} alt="" inline />} />
-          <BarButton name="Open Capital" onClick={openCapital} icon={<InkPicture src={CAPITOL_ART} alt="" inline />} />
-          <BarButton name="Open Market" onClick={openMarket} icon={<GameIcon name={UI_ICONS.market} />} />
-          <BarButton name="Deal Book" onClick={openDealBook} icon={<GameIcon name={UI_ICONS.dealBook} />} />
-          <BarButton name="Diplomacy" onClick={openDiplomacy} icon={<GameIcon name={UI_ICONS.diplomacy} />} />
+          <BarButton name="Open Warehouse" onClick={openWarehouse} icon={<UiIcon src={buildingArt("warehouse")} />} />
+          <BarButton name="Open Capital" onClick={openCapital} icon={<UiIcon src={CAPITOL_ART} />} />
+          <BarButton name="Open Market" onClick={openMarket} icon={<UiIcon name="market" />} />
+          <BarButton name="Deal Book" onClick={openDealBook} icon={<UiIcon name="dealBook" />} />
+          <BarButton name="Diplomacy" onClick={openDiplomacy} icon={<UiIcon name="diplomacy" />} />
           <BarButton
             name="Transportation of Commodities"
             onClick={openTransportAllocation}
-            icon={<InkPicture src={buildingArt("railyard")} alt="" inline />}
+            icon={<UiIcon src={buildingArt("railyard")} />}
           />
         </div>
         {/* The title e2e/islands.spec.ts and tests/ui/camera.test.tsx find it by */}
-        <BarButton name="Center" title="Center Camera" onClick={centreOnCapital} icon={<GameIcon name={UI_ICONS.center} />} />
+        <BarButton name="Center" title="Center Camera" onClick={centreOnCapital} icon={<UiIcon name="center" />} />
         {children}
-        {isOver && <BarButton name="Final scores" onClick={showGameOver} icon={<GameIcon name={UI_ICONS.finalScores} />} />}
+        {isOver && <BarButton name="Final scores" onClick={showGameOver} icon={<UiIcon name="finalScores" />} />}
       </div>
       {/* The store ignores advanceTurn after the end too (FR-077); the button says so (FR-076). FR-423: locked for
           600 ms after each turn; aria-disabled, not disabled, so it keeps the focus (Playwright waits for it too). */}
@@ -86,7 +84,7 @@ export const ActionButtons: React.FC<{ children?: React.ReactNode }> = ({ childr
         aria-disabled={locked || undefined}
         title={isOver ? "The game is over" : undefined}
       >
-        Advance Turn <GameIcon name={UI_ICONS.advanceTurn} />
+        Advance Turn <UiIcon name="advanceTurn" />
       </button>
     </div>
   );

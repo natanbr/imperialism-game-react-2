@@ -3,13 +3,13 @@ import { pairKey } from '../src/app/engine';
 import { homeApproach } from '../src/app/engine/navy/fleets';
 import { expect, startSeededGame, test } from './seededGame';
 
-// FR-666 (M18r): Testland's Frigate holds Valdoria's home approach uncontested in a war Testland started, and Valdoria
+// FR-670 (M18r): Testland's Frigate holds Valdoria's home approach uncontested in a war Testland started, and Valdoria
 // trades with every minor through its consulates. After two turns the News names the merchants our squadron caught, and
 // the line opens the "Enemy Merchants Intercepted!" report.
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
-test('FR-666 a blockade catches enemy merchants and the News opens the interception report', async ({ page }) => {
+test('FR-670 a blockade catches enemy merchants and the News opens the interception report', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await startSeededGame(page, (game) => {

@@ -101,7 +101,7 @@ export interface OverseasHolding {
 
 /**
  * Province maps settle town development (M18h), towns-first freight (M18i), the Developer (M18j, FR-641), the
- * refinery fed by our own wells (M18q, FR-662) and merchants intercepted at sea (M18r, FR-667); every province map has
+ * refinery fed by our own wells (M18q, FR-662) and merchants intercepted at sea (M18r, FR-671); every province map has
  * Minor Nations, drilling land and the "partners" market. Two islands, which has none, retains its fishing-era replay
  * semantics.
  */

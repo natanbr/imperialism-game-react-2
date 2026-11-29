@@ -46,7 +46,7 @@ describe('FR-661 the capital card', () => {
 });
 
 describe('FR-662 the rules a turn settled under', () => {
-  it('a province map settles under "m18q" or later ("m18r" since FR-667); a turn replayed under "m18j" leaves the oil in the warehouse', () => {
+  it('a province map settles under "m18q" or later ("m18r" since FR-671); a turn replayed under "m18j" leaves the oil in the warehouse', () => {
     const ordered = withRefinery(continent(), 1);
     expect(settlementRevision(ordered)).toBe('m18r');
     expect(resolveTurn(ordered, {}).state.rulesRevision).toBe('m18r');

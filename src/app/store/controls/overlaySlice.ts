@@ -44,7 +44,7 @@ export interface OverlaySlice {
   openImperialTimes: () => void;
   closeImperialTimes: () => void;
 
-  // FR-666: Enemy Merchants Intercepted, the last resolved turn's interceptions, opened from the News; read-only
+  // FR-670: Enemy Merchants Intercepted, the last resolved turn's interceptions, opened from the News; read-only
   isInterceptionsOpen: boolean;
   openInterceptions: () => void;
   closeInterceptions: () => void;

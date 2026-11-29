@@ -1,4 +1,4 @@
-// FR-663 to FR-665, FR-667 (M18r): merchants intercepted at sea. Testland (nation-1) is at war with Valdoria (nation-2);
+// FR-667 to FR-669, FR-671 (M18r): merchants intercepted at sea. Testland (nation-1) is at war with Valdoria (nation-2);
 // a Valdorian Frigate holds Testland's home approach uncontested, so every deal Testland's own holds carry is exposed.
 // Pellis (minor-4) offers 2 Cotton and ranks Testland first; the minors want Clothing.
 import { describe, expect, it } from 'vitest';
@@ -37,7 +37,7 @@ const run = (state: GameState, seed: number, orders: Order[] = [buyCotton], rule
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const firstSeed = (state: GameState, wanted: boolean, orders?: Order[]) => SEEDS.find(seed => (caught(run(state, seed, orders).events).length > 0) === wanted)!;
 
-describe('FR-663 which deals are exposed', () => {
+describe('FR-667 which deals are exposed', () => {
   it('no blockade, or a contested home approach: no deal is ever intercepted', () => {
     for (const state of [atWar(), contestedHome()]) {
       for (const seed of SEEDS.slice(0, 40)) expect(caught(run(state, seed).events)).toEqual([]);
@@ -45,7 +45,7 @@ describe('FR-663 which deals are exposed', () => {
   });
 });
 
-describe('FR-664 odds and escort', () => {
+describe('FR-668 odds and escort', () => {
   it('over 200 seeds about half the exposed purchases are caught, and about a quarter with an escort at the home berth', () => {
     const share = (state: GameState) => SEEDS.filter(seed => caught(run(state, seed).events).length > 0).length / SEEDS.length;
     const plain = share(blockaded());
@@ -57,7 +57,7 @@ describe('FR-664 odds and escort', () => {
   });
 });
 
-describe('FR-665 an interception cancels the deal', () => {
+describe('FR-669 an interception cancels the deal', () => {
   it('a caught purchase: no cotton, the reserve back, the cause named, and Pellis sells to Valdoria instead', () => {
     const state = blockaded();
     const valdoriaBids: Order = { kind: 'buyCommodity', nationId: N2, commodity: ResourceType.Cotton, amount: 2 };
@@ -91,7 +91,7 @@ describe('FR-665 an interception cancels the deal', () => {
   });
 });
 
-describe('FR-667 the rules a turn settled under', () => {
+describe('FR-671 the rules a turn settled under', () => {
   it('a province map settles as "m18r"; a turn replayed under "m18q" intercepts nothing', () => {
     const state = blockaded();
     expect(settlementRevision(state)).toBe('m18r');

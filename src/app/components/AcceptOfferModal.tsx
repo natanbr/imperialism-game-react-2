@@ -1,12 +1,11 @@
 "use client";
 import React, { useCallback, useEffect, useId, useMemo } from "react";
+import { UiIcon } from "./art/ArtPicture";
 import { pendingProposalsFor } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { isDialogOpen } from "../store/controls/overlaySlice";
 import { offerEffectText, proposalText } from "./diplomacy/diplomacyView";
 import styles from "./diplomacy/Diplomacy.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { Modal } from "./Modal";
 
 /** Enter on these keeps its own meaning (a button's click, a field's input), so it does not accept the offer. */
@@ -75,7 +74,7 @@ export const AcceptOfferModal: React.FC = () => {
     >
         <header className={styles.header}>
           <h2 id={titleId}>
-            <GameIcon name={UI_ICONS.diplomacy} />Accept Offer
+            <UiIcon name="diplomacy" />Accept Offer
           </h2>
           <button onClick={() => dismiss(proposal.id)} className={styles.closeButton} aria-label="Close offer" title="Close: an offer not answered by End Turn is refused">
             <span aria-hidden="true">×</span>

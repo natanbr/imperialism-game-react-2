@@ -90,7 +90,7 @@ test('FR-626 FR-627 Continue and End Turn autosave the M18d campaign at its paid
   expect(save.version).toBe(1);
   // FR-627 / FR-628, Task 60: provincial games settle under their own revision, so an older save keeps its own replay
   // rules. FR-641 / FR-642: the Developer's revision follows. Chain m18h -> m18i -> m18j: the autosave's marker moves
-  // 'm18h' -> 'm18i' (FR-627 / FR-628), then 'm18i' -> 'm18j' (FR-641 / FR-642), then 'm18q' (FR-662) and 'm18r' (FR-667); the boundary and replay are unchanged.
+  // 'm18h' -> 'm18i' (FR-627 / FR-628), then 'm18i' -> 'm18j' (FR-641 / FR-642), then 'm18q' (FR-662) and 'm18r' (FR-671); the boundary and replay are unchanged.
   expect(save.game.rulesRevision).toBe('m18r');
   expect(save.replayBoundary).toEqual({ turn: 15, appliedOrders: 1, checkpoint: original.game });
   expect(save.eventLog.slice(0, -1)).toEqual(original.eventLog);
