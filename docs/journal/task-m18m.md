@@ -28,7 +28,10 @@ floor 15 -> 14 of 24 when the reservation ships) and 2026-11-28 "Yes, start it" 
 | `e75259f` | docs | FR-652 and FR-545 rows |
 | `f27469b` | fix | review fixes: comments only (FR-652 cited; only the final plan sees a run; the exact-amount cost) |
 | `b98b899` | test | review fixes: three FR-652 tests, a stale count in the `m14Acceptance` comment |
-| this commit | docs | review fixes: FR-652 gate, FR-545 margin, guard tables, ARCHITECTURE, journal, roadmap |
+| `2e6b187` | docs | review fixes: FR-652 gate, FR-545 margin, guard tables, ARCHITECTURE, journal, roadmap |
+| `c4026e8` | test | Codex task 69: `mealReservationBlockade.test.ts` (blockade lifts, arrives, holds, stays away; edited-save farm job) |
+| `4ae6e6a` | fix | Codex task 69: `guardMeal` (the plan feeds the workers whatever food arrives) and `ownWork` in the final forecast |
+| this commit | docs | Codex task 69: FR-652, FR-247 and FR-260 rows, ARCHITECTURE, journal |
 
 ## Reviews (spec and adversarial, Sonnet; no blocker)
 
@@ -64,3 +67,28 @@ floor 15 -> 14 of 24 when the reservation ships) and 2026-11-28 "Yes, start it" 
 Logs: `.gate/claude/m18m/` (untracked): `npm-test.log`, `tsc.log`, `lint.log`, `build.log`, `e2e.log`, `perf.log`,
 `roadmap-check.log`, and `mutants/` (`mutant1.log` to `mutant4.log`; `mutant5.log` before the new test, `mutant5c.log`
 after it).
+
+## Codex task 69 (review of `0751455`..`2e6b187`: one blocker, two should-fix)
+
+Report: `.gate/codex/69/report.md`. Fixes by Opus 5.5, xhigh, plan-only; the full design and its limits are in FR-652.
+
+| Finding | Outcome |
+|---|---|
+| 1 Blocker: exact food targets let the mill's Cotton take the car of a worker when a rival's blockade lifts (Grain 4 -> 7) or arrives (the forecast Fish lost) | Fixed in `4ae6e6a` (`guardMeal`): a food that ships its whole forecast may ship one more unit per unfed slot; when only food ships, the left-over food ships last up to all food shipped. On the forecast supply the Order is unchanged. Residual: with a mill or town shipping, a missing food's car still goes to it (as before) |
+| 2 Should-fix: a rival's due farm job in an edited save changes the computer's final freight | Fixed in `4ae6e6a`: the final forecast reads `ownWork(view, nationId)`, like the human forecast |
+| 3 Should-fix: FR-247 and FR-260 rows lack the FR-652 transitions | Fixed in this commit: both rows carry the moved values and causes |
+
+Rejected designs, measured in a scratch check (`zzScratchGuard.test.ts`, `zzScratchGuard2.test.ts` in the session scratchpad, not committed): Grain raised only to its slot deficit (the review's counter-case); every food exact with one food last (worse than `2e6b187` in 1,006 lifted-blockade draws); a zero-forecast food last when a mill ships (no gain). Chosen design over 38,568 changed supplies: fewer fed than the base in 683 (`2e6b187` 2,257), never worse than `2e6b187`, better in 3,036; 0 changed Orders on the forecast supply in 9,642 cases.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Freight and the new regressions | `npx vitest run tests/engine/townFreight.test.ts tests/engine/mealReservationBlockade.test.ts` | `Tests 29 passed (29)` |
+| FR-545 | `npx vitest run tests/engine/sim/m14Acceptance.test.ts` | `Tests 6 passed (6)`; full run: `Testland wins by Council by turn 40 in 14/24 games`, 12 with a paid grant, 0 before the last meeting |
+| Functional suite, no pin moved | `npm test` | `Test Files 199 passed (199)`, `Tests 3841 passed (3841)`, exit 0 |
+| Types | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | exit 0, `1 problem (0 errors, 1 warning)` (the existing one) |
+| Build | `NEXT_DIST_DIR=.next-gate npm run build` (its `tsconfig.json` edit reverted, folder removed) | `✓ Compiled successfully`, `✓ Generating static pages (4/4)`, exit 0 |
+| Browser suite | `PORT=3123 npx playwright test --workers=1 --reporter=line` | `194 passed (30.7m)`, exit 0 |
+| Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 26.3 ms and max 51.3 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 48.8 ms |
+
+Logs: `.gate/m18m-fix/` (untracked): `freight.txt`, `m14.txt`, `npm-test.txt`, `tsc.txt`, `lint.txt`, `build.txt`, `e2e.txt`, `perf.txt`.
