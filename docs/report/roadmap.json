@@ -6181,21 +6181,21 @@
  ],
  "overview": {
   "asOf": "2026-11-29",
-  "basis": "main 998447f (pull request 67, M18p, merged 2026-11-29)",
-  "headline": "About 67% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 67,
+  "basis": "main 6657fbe (pull request 68, M18q, merged 2026-11-29)",
+  "headline": "About 68% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 68,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 28,
-   "partial": 16,
+   "done": 29,
+   "partial": 15,
    "missing": 10
   },
   "total": 54,
   "facts": [
    {
-    "value": "M18p",
+    "value": "M18q",
     "label": "latest merged",
-    "text": "Pull request 67 (advice from the ministers) merged on 2026-11-29, after 66 (the Imperial Times); pull request 62 (the diplomat floor) is open and held for last."
+    "text": "Pull request 68 (the refinery runs on our own oil) merged on 2026-11-29, after 67 (advice from the ministers); pull request 62 (the diplomat floor) is open and held for last."
    },
    {
     "value": "598",
@@ -6309,8 +6309,8 @@
      },
      {
       "name": "Oil Refinery and fuel",
-      "status": "partial",
-      "note": "The refinery takes only old-style Oil; oil from the new terrain does not reach it yet (FR-584)."
+      "status": "done",
+      "note": "M18q (pull request 68): the refinery turns Oil from our own wells into Fuel on province maps (FR-661, FR-662). The Power Plant is a separate item (card Q134)."
      },
      {
       "name": "Power Plant",
@@ -6591,7 +6591,7 @@
     "area": "Map view"
    },
    {
-    "text": "Send new-terrain Oil to the refinery and add the Power Plant (FR-584, card Q134)",
+    "text": "Add the Power Plant (card Q134: its fuel-to-labour rate is undocumented; the refinery is built, M18q)",
     "kind": "Build",
     "area": "Capital screen"
    },
