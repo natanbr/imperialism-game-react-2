@@ -44,6 +44,11 @@ export interface OverlaySlice {
   openImperialTimes: () => void;
   closeImperialTimes: () => void;
 
+  // FR-666: Enemy Merchants Intercepted, the last resolved turn's interceptions, opened from the News; read-only
+  isInterceptionsOpen: boolean;
+  openInterceptions: () => void;
+  closeInterceptions: () => void;
+
   // Diplomacy dialog controls (FR-177)
   isDiplomacyOpen: boolean;
   openDiplomacy: () => void;
@@ -118,6 +123,7 @@ export const isDialogOpen = (s: GameStore): boolean =>
   s.isMarketOpen ||
   s.isDealBookOpen ||
   s.isImperialTimesOpen ||
+  s.isInterceptionsOpen ||
   s.isDiplomacyOpen ||
   s.armyProvinceId !== null ||
   s.attackPlan !== null ||
@@ -149,6 +155,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   isImperialTimesOpen: false,
   openImperialTimes: () => set({ isImperialTimesOpen: true }),
   closeImperialTimes: () => set({ isImperialTimesOpen: false }),
+  isInterceptionsOpen: false,
+  openInterceptions: () => set({ isInterceptionsOpen: true }),
+  closeInterceptions: () => set({ isInterceptionsOpen: false }),
 
   // Diplomacy dialog: same stale-refusal rule as the capital (FR-178, FR-055)
   isDiplomacyOpen: false,

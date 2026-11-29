@@ -78,6 +78,8 @@ export function causeText(cause: TradeMissCause, side: "bid" | "offer", nameOf: 
     }
     case "no-hold":
       return "no free hold";
+    case "intercepted":
+      return `our merchants were intercepted by ${nameOf(cause.blockaderId)}`;
   }
 }
 

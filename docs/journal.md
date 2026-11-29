@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **M18r merchants intercepted at sea** on `claude/project-thread-fwyfmt` (2026-11-29): FR-663 to FR-667. Odds inferred (1/2, escorted 1/4); the computer does not blockade yet. M18p, M18q and FR-365 merged in pull requests 67 to 69.
 - **M18o Imperial Times** on `claude/project-thread-fwyfmt` (2026-11-29): FR-656, FR-657, NR-042, the newspaper of world headlines opened from the News. Opens from the News, not by itself: owner may ask for the automatic paper. M18n merged in pull request 65, the roadmap tabs in 63.
 - **M18n play-test fixes** on `claude/project-thread-fwyfmt` (2026-11-28, owner chose "Play-test and fix"): a fresh 12-turn play-test found three issues, fixed as FR-653 (civilians' tray inside the map), FR-654 ("cannot work the capital") and FR-655 (rival news in the third person). [Entry below](#2026-11-28-task-73--m18n-play-test-fixes)
 - **M18k and M18l** on `claude/m18k-qa-fixes` (pull request opened 2026-11-27): five play-test fixes FR-643 to FR-647 and two screens, the Scouting Report (FR-650) and the Information map (FR-651). Four Codex rounds (tasks 65 to 68). Gate 72 green with the split NR-041 check. Open for the owner: FR-646 sortie forecast limit, F5 meaning of Allocated, M18l open questions 1 to 5. [Tasks 65–68](journal/task-65-m18kl.md)
@@ -19,6 +20,19 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-11-29 Task 78 — M18r merchants intercepted at sea
+
+Size L (owner's pick, card "Pick the next build"). Plan-lite: rules 06, 08 and 11 say an enemy blockade intercepts merchant deals, home-port warships escort, and the screen "Enemy Merchants Intercepted!" names commodity, quantity and partner. The odds are not documented, so FR-664's 1/2 and 1/4 with an escort are **inferred** for the owner. Build: `engine/navy/interception.ts` (exposure when an enemy squadron closes the home approach), an `Interceptor` hook in `settlePartnerTrade` checked before each deal of the three steps (the units pass on as for a barred trade), the "interception" RNG stream, the `merchants-intercepted` event with cause "intercepted" on unfilled bids and unsold offers, News lines for carrier, blockader and onlookers, and `InterceptionsModal`. Marker `m18r` (FR-667); replays under `m18q` intercept nothing. Objection: the computer never blockades (navalDefence only defends), so in play only the human's squadron intercepts; the AI side is future work.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/engine/merchantInterception.test.ts` | red before the engine existed: no `merchants-intercepted` event, marker still 'm18q' (run before the build; not re-quoted here) |
+| Engine and screen | the same, with `tests/ui/merchantsIntercepted.test.tsx` | `6 passed`, `3 passed` |
+| Old saves | `tests/store/*` | marker 'm18q' -> 'm18r'; seed-7 digests with 'm18q' substituted equal the Task 76 ones |
+| Browser | `npx playwright test e2e/m18r-interception.spec.ts` | `1 passed (19.5s)`: on seed 1 the squadron catches Valdoria's merchants on turn 2; the News line opens the report |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  205 passed (205)`, `Tests  3861 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `200 passed (7.5m)`; perf `3 passed`, FR-497 p95 15.8 ms |
+| Review | one reviewer pass (L) | no blockers; fixed: an interception now counts only the units the buyer's holds and money could carry (a buyer with no cash keeps its `no-cash` miss). Left: the Deal Book names "intercepted" for all of a commodity's unfilled units even when some went unfilled for another reason (cosmetic) |
 
 ## 2026-11-29 Task 77 — FR-365 a finger drag pans the map
 

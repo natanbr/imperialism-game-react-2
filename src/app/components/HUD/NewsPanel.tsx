@@ -31,6 +31,7 @@ export const NewsPanel: React.FC = () => {
   const showBattle = useGameStore((s) => s.showBattle);
   const showCouncil = useGameStore((s) => s.showCouncil);
   const openImperialTimes = useGameStore((s) => s.openImperialTimes);
+  const openInterceptions = useGameStore((s) => s.openInterceptions);
   const headingId = useId();
 
   // Great Powers and minor nations: diplomacy lines name both (FR-176); a march names its provinces (FR-209).
@@ -70,7 +71,7 @@ export const NewsPanel: React.FC = () => {
               {/* A scroll region the keyboard can reach (Tab, then the arrow keys, Page Down, End) */}
               <ul className="news-list" tabIndex={0} aria-labelledby={headingId} data-testid="news-list">
                 {news.map((item, i) => {
-                  const { battle, council, tileId, nationId } = item;
+                  const { battle, council, interception, tileId, nationId } = item;
                   // FR-657: the paper's line comes right after the Council's (FR-306 keeps that one first)
                   const paperHere = i === councilLines;
                   return (
@@ -84,6 +85,11 @@ export const NewsPanel: React.FC = () => {
                           </button>
                         ) : council ? (
                           <button type="button" className="news-battle" onClick={() => showCouncil(council)}>
+                            {item.text}
+                          </button>
+                        ) : interception ? (
+                          // FR-666: an interception's line opens Enemy Merchants Intercepted
+                          <button type="button" className="news-battle" onClick={openInterceptions}>
                             {item.text}
                           </button>
                         ) : tileId ? (

@@ -10,7 +10,9 @@ import type { TradeAmounts, TradeOrders } from "@/types/Market";
 import { TRADE_COMMODITIES } from "@/definisions/marketPrices";
 import { marketOf, nextPrices, priceOf, recordHolds, unitsOf } from "../market/market";
 import { marketModeOf } from "../market/partners";
-import { settlePartnerTrade } from "../market/settlePartners";
+import { settlePartnerTrade, type Interceptor } from "../market/settlePartners";
+import { exposureOf } from "../navy/interception";
+import { settlementRevision, settlesUnder } from "@/types/GameState";
 import { hasOpenCredit } from "../credit/account";
 import { nextCreditAccount } from "../credit/settlement";
 import { overseasProfits } from "../overseas/profit";
@@ -61,9 +63,28 @@ function payOverseasProfits(board: GameState, traded: GameState, ctx: TurnContex
 function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   const lastOrders = publicOrders(state);
   const ordersTwoTurnsAgo = marketOf(state).lastOrders ?? {};
-  const { state: settled, sold, bought } = settlePartnerTrade(state, ctx.turn, ctx.emit);
+  const { state: settled, sold, bought } = settlePartnerTrade(state, ctx.turn, ctx.emit, interceptor(state, ctx));
   const market = marketOf(settled);
   return { ...settled, market: { ...market, prices: nextPrices(market.prices, sold, bought, ctx.rng), lastOrders, ordersTwoTurnsAgo } };
+}
+
+/**
+ * FR-663 to FR-667: on a province map settled under M18r, a deal carried by a Great Power whose home approach an enemy
+ * squadron closes is caught with FR-664's chance, one draw of the "interception" stream per carrier, counterparty and
+ * commodity, in settlement order. The blockades are the fleet positions the phase starts from. Undefined otherwise.
+ */
+function interceptor(state: GameState, ctx: TurnContext): Interceptor | undefined {
+  if (settlementRevision(state) === "m18d" || !settlesUnder(ctx.rulesRevision, "m18r") || !state.fleets.some((f) => f.approach)) return undefined;
+  const exposures = new Map(state.nations.map((n) => [n.id, exposureOf(state, n.id)]));
+  if (![...exposures.values()].some(Boolean)) return undefined;
+  const decided = new Map<string, boolean>();
+  return (carrierId, counterpartyId, commodity) => {
+    const exposure = exposures.get(carrierId);
+    if (!exposure) return undefined;
+    const key = `${carrierId}|${counterpartyId}|${commodity}`;
+    if (!decided.has(key)) decided.set(key, ctx.rngFor("interception").next() < exposure.chance);
+    return decided.get(key) ? exposure : undefined;
+  };
 }
 
 /** FR-491: each Great Power's bids and offers of this turn, positive amounts only; a nation with none has no entry. */

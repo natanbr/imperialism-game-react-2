@@ -18,7 +18,7 @@ type Stock = Record<string, number>;
  * ask under this build's rules; the production phase passes the revision the turn settles under.
  */
 export const refinesOil = (state: GameState, revision: RulesRevision = settlementRevision(state)): boolean =>
-  settlementRevision(state) === "m18q" && settlesUnder(revision, "m18q");
+  settlementRevision(state) !== "m18d" && settlesUnder(revision, "m18q");
 
 /** FR-525: the refinery uses warehouse oil only where `refinesOil` holds, or for a nation with the pre-M16 oil supply. */
 export const acceptsProductionInputs = (nation: Nation, building: BuildingType, oil: boolean): boolean =>
