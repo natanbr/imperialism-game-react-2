@@ -201,8 +201,8 @@ export function priorityPlan(
 /**
  * `priorityPlan`'s rule, with the `meal` units loaded before the wants, and what it ships. A reserved commodity is set
  * to exactly what it ships: a larger set amount would let the logistics phase, which serves set amounts in plan order,
- * take a car the schedule gave to a later want. `guardMeal` lifts the amounts that this makes too tight when the
- * settlement collects other food than the forecast.
+ * take a car the schedule gave to a later want. `guardMeal` turns this into the Order for a settlement that collects
+ * other food than the forecast.
  */
 function schedule(
   capacity: number, collected: Stock, wants: readonly (readonly [string, number])[], offers: Offers, meal: Stock = {},
@@ -247,91 +247,104 @@ function uncoveredMeal(view: GameState, nationId: string) {
   const nation = nationOf(view, nationId);
   const run = buildingOf(nation, "foodProcessing").orders[MaterialType.CannedFood] ? planProduction(nation) : undefined;
   const stock = run?.stock ?? (nation.warehouse as Stock);
-  const needs = mealNeeds(mouthsOf(nation));
+  const mouths = mouthsOf(nation);
+  const needs = mealNeeds(mouths);
+  const cans = (stock[MaterialType.CannedFood] ?? 0) + (run?.made[MaterialType.CannedFood] ?? 0);
   return {
     grain: Math.max(0, needs.grain - (stock[ResourceType.Grain] ?? 0)),
     fruit: Math.max(0, needs.fruit - (stock[ResourceType.Fruit] ?? 0)),
     meat: Math.max(0, needs.meat - (stock[ResourceType.Livestock] ?? 0) - (stock[ResourceType.Fish] ?? 0)),
-    cans: (stock[MaterialType.CannedFood] ?? 0) + (run?.made[MaterialType.CannedFood] ?? 0),
+    cans,
+    /** The meals that neither the stock's raw food nor the cans give: any raw food keeps a worker alive (FR-040). */
+    hungry: Math.max(0, mouths - cans - RAW_FOOD.reduce((sum, res) => sum + (stock[res] ?? 0), 0)),
   };
 }
+
+type FreightPlan = { allocations: Stock; mealFloor?: number };
 
 /**
  * The computer's freight plan (FR-652): `priorityPlan`, unless its shipment leaves a meal slot unfed that the collected
  * food could fill. Then the cars first carry the food of as many of those slots as the collection and cars allow (grain,
- * fruit, then livestock before fish), `priorityPlan`'s rule fills the cars left, and `guardMeal` sets the amounts so
- * that a settlement collecting other food than the forecast still feeds the workers first. Trap (Task 60, measured):
- * reserving even when the normal shipment and the cans already covered the meal displaced the mills' freight; FR-545
- * fell 15 -> 13 of 24 and FR-489 24 -> 23 of 24.
+ * fruit, then livestock before fish), `priorityPlan`'s rule fills the cars left, and `guardMeal` gives the Order a meal
+ * floor so that a settlement collecting other food than the forecast still feeds the workers first. Trap (Task 60,
+ * measured): reserving even when the normal shipment and the cans already covered the meal displaced the mills' freight;
+ * FR-545 fell 15 -> 13 of 24 and FR-489 24 -> 23 of 24.
  */
-function planFreight(view: GameState, nationId: string, { collected, offers }: ReturnType<typeof forecastFreight>, rawWants: [string, number][]) {
+function planFreight(view: GameState, nationId: string, { collected, offers }: ReturnType<typeof forecastFreight>, rawWants: [string, number][]): FreightPlan {
   const capacity = carsOf(view, nationId);
   const normal = schedule(capacity, collected, rawWants, offers);
-  const { grain, fruit, meat, cans } = uncoveredMeal(view, nationId);
+  const { grain, fruit, meat, cans, hungry } = uncoveredMeal(view, nationId);
   const covers = (freight: Stock) => Math.min(grain, freight[ResourceType.Grain] ?? 0) + Math.min(fruit, freight[ResourceType.Fruit] ?? 0)
     + Math.min(meat, (freight[ResourceType.Livestock] ?? 0) + (freight[ResourceType.Fish] ?? 0));
   const fillable = Math.min(Math.max(0, grain + fruit + meat - cans), capacity, covers(collected));
-  if (covers(normal.shipped) >= fillable) return normal.plan;
+  if (covers(normal.shipped) >= fillable) return { allocations: normal.plan };
   const livestock = Math.min(meat, collected[ResourceType.Livestock] ?? 0);
   const meal = transportShipments(fillable, collected, {
     [ResourceType.Grain]: grain, [ResourceType.Fruit]: fruit, [ResourceType.Livestock]: livestock, [ResourceType.Fish]: meat - livestock,
   }, []);
   const reserved = schedule(capacity, collected, rawWants, offers, meal);
-  return guardMeal(collected, reserved, Math.max(0, grain + fruit + meat - cans - covers(reserved.shipped)));
+  const sent = (res: string) => reserved.shipped[res] ?? 0;
+  const unfed: Stock = {
+    [ResourceType.Grain]: Math.max(0, grain - sent(ResourceType.Grain)),
+    [ResourceType.Fruit]: Math.max(0, fruit - sent(ResourceType.Fruit)),
+    [ResourceType.Livestock]: Math.max(0, meat - sent(ResourceType.Livestock) - sent(ResourceType.Fish)),
+  };
+  unfed[ResourceType.Fish] = unfed[ResourceType.Livestock];
+  const starving = hungry > RAW_FOOD.reduce((sum, res) => sum + sent(res), 0);
+  return guardMeal(collected, meal, rawWants, reserved, unfed, Math.max(0, grain + fruit + meat - cans - covers(reserved.shipped)), starving);
 }
 
 const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res);
-const LAND_FOOD = RAW_FOOD.filter(res => res !== ResourceType.Fish);
 
 /**
- * FR-652 under FR-497 (Codex task 69): the reservation's plan for a settlement that collects other food than the
- * forecast. A rival's private fleet order can open or close a port, so more of a food can arrive, or less. With each
- * reserved food set to exactly its forecast shipment, the Grain a lifted blockade added did not ship, and a mill's set
- * amount took the car of a Fish a new blockade kept away: a worker starved whom `priorityPlan` alone fed.
- * On the forecast's supply this plan still ships `shipped`: a commodity set above its shipment either ships all its
- * forecast collection or ships last while every car is taken (the raw fill ships whatever the cars allow).
- * - A raw food the forecast ships all of may ship one unit more for each meal slot that the shipment and the cans leave
- *   unfed (`short`): more of it, if it arrives, takes a car before a mill or a town does.
- * - When only food ships and some is left over, one raw food (`fallback`) ships after the other food, set to carry what
- *   the other foods ship too: the car of a food that does not arrive keeps a worker alive before a mill or a town takes
- *   it. The other foods left over are held to their shipments, as only the last one that ships may be set higher; the
- *   rest of the plan (the mills and towns, which get no car on the forecast) keeps its set amounts after it. The
- *   fallback is the food whose want ran out of cars (`priorityPlan` lets it take a freed car), else the land food with
- *   the most left, else Fish, which a blockade closes first.
- * - When a mill or a town ships too, no food ships last: it would be the first to give its car to food that arrives in
- *   excess, where `schedule`'s order takes that car from the mill. A car a missing food leaves goes to the mill as before.
+ * FR-652 under FR-497 (Codex task 69 and its adversarial verify): the reservation's Order for a settlement that collects
+ * other food than the forecast. A rival's private order (a fleet opening or closing a port, an army taking a province)
+ * or the computer's own later orders can bring more of a commodity, or less, and the computer may not foresee another
+ * nation's orders. With every reserved food held to exactly its forecast shipment, Grain that a lifted blockade added did
+ * not ship, and the car of a food that a new blockade kept away went to a mill's set amount: a worker starved whom
+ * `priorityPlan` alone fed. A plan alone cannot prevent that, as logistics serves each commodity once, in plan order:
+ * of two foods with collection left, the first must be held to its shipment, so it cannot take the car the second leaves.
+ * - `mealFloor`, the raw food the plan's food entries ship on the forecast, is therefore part of the Order: when less
+ *   arrives, the logistics phase tops the raw food up to it from any food left before a mill or a town takes a car, and
+ *   a car still free at the end carries food left (`transportShipments`). Human and recorded Orders carry no floor.
+ * - The reserved foods with collection left come first, each set to exactly its shipment. The ones the forecast ships all
+ *   of follow, so more of one, if it arrives, takes a car from a want, a mill or a town, never from another reserved
+ *   food. Each may take one more unit for each of its own meal slots still unfed (`unfed`, at most the slots the cans
+ *   leave, `short`): a unit beyond them feeds no slot and would take a mill's car only to make a worker sick. When the
+ *   forecast leaves a worker starving, it may take up to its want, as in `priorityPlan`, or `short` more: any raw food
+ *   then keeps a worker alive.
+ * - The wants, the mills and the towns keep `schedule`'s order and amounts.
+ * On the forecast's supply the Order ships `shipped`: a set amount above a shipment is a food with no collection left,
+ * the reserved foods' order does not change what they ship (they all fit in the cars), the top-up finds the floor met,
+ * and no car is free while food is left.
  */
-function guardMeal(collected: Stock, { plan, shipped }: { plan: Stock; shipped: Stock }, short: number): Stock {
+function guardMeal(
+  collected: Stock, meal: Stock, rawWants: readonly (readonly [string, number])[], { plan, shipped }: { plan: Stock; shipped: Stock },
+  unfed: Stock, short: number, starving: boolean,
+): FreightPlan {
   const sent = (res: string) => shipped[res] ?? 0;
-  const left = (res: string) => (collected[res] ?? 0) - sent(res);
-  const open = (res: string) => isRawFood(res) && left(res) <= 0;
-  const more = (res: string, amount: number) => (open(res) ? Math.max(amount, sent(res) + short) : amount);
-  const mostLeft = (foods: readonly string[]) => [...foods].sort((a, b) => left(b) - left(a)).find(res => left(res) > 0);
-  const fallback = Object.keys(shipped).every(isRawFood)
-    ? Object.keys(plan).find(res => isRawFood(res) && plan[res] > sent(res) && left(res) > 0) ?? mostLeft(LAND_FOOD) ?? mostLeft([ResourceType.Fish])
-    : undefined;
-  if (!fallback) return Object.fromEntries(Object.entries(plan).map(([res, amount]) => [res, more(res, amount)]));
-  const guarded: Stock = {};
-  for (const [res, amount] of Object.entries(plan)) {
-    if (res !== fallback && (sent(res) > 0 || open(res))) guarded[res] = open(res) ? more(res, amount) : sent(res);
-  }
-  for (const res of Object.keys(shipped)) if (res !== fallback && !Object.hasOwn(guarded, res)) guarded[res] = more(res, sent(res));
-  guarded[fallback] = Math.max(plan[fallback] ?? 0, RAW_FOOD.reduce((sum, res) => sum + sent(res), 0));
-  for (const [res, amount] of Object.entries(plan)) if (!Object.hasOwn(guarded, res)) guarded[res] = amount;
-  return guarded;
+  const want = (res: string) => Math.floor(rawWants.find(([w]) => w === res)?.[1] ?? 0) || 0;
+  const open = (res: string) => isRawFood(res) && (collected[res] ?? 0) <= sent(res);
+  const more = (res: string) => starving ? Math.max(want(res), sent(res) + short) : sent(res) + Math.min(short, unfed[res] ?? 0);
+  const reserved = Object.keys(meal);
+  const order = [...reserved.filter(res => !open(res)), ...reserved.filter(open), ...Object.keys(plan).filter(res => !Object.hasOwn(meal, res))];
+  const allocations: Stock = Object.fromEntries(order.map(res => [res, open(res) ? Math.max(plan[res], more(res)) : plan[res]]));
+  return { allocations, mealFloor: order.filter(isRawFood).reduce((sum, res) => sum + sent(res), 0) };
 }
+
+const freightOrder = (nationId: string, { allocations, mealFloor }: FreightPlan): Order =>
+  ({ kind: "setTransportAllocations", nationId, allocations, ...(mealFloor ? { mealFloor } : {}) });
 
 /** The first plan, on what the hubs collect now: the one the trade's projection ships (`projectTurn` runs no development). */
 function planTransport(state: GameState, nationId: string, propose: Propose): void {
   const supply = forecastFreight(state, nationId);
-  const allocations = planFreight(state, nationId, supply, shippingWants(state, nationId, supply.collected));
-  propose({ kind: "setTransportAllocations", nationId, allocations });
+  propose(freightOrder(nationId, planFreight(state, nationId, supply, shippingWants(state, nationId, supply.collected))));
 }
 
 /**
  * The final plan's freight: the logistics phase's (`freightAtLogistics`) with only the jobs the nation's own workers hold
- * (FR-497, `ownWork`), as its human's forecast reads it; a due job naming another nation's worker comes from an edited
- * save (Codex task 69).
+ * and no survey finishing (FR-497, `ownWork`), as its human's forecast reads it. A due job naming another nation's worker
+ * comes from an edited save (Codex task 69); a survey's result, even the computer's own, is drawn only in the settlement.
  */
 const finalFreight = (view: GameState, nationId: string) => freightAtLogistics(ownWork(view, nationId), nationId);
 
@@ -346,8 +359,7 @@ export function collectedAtLogistics(view: GameState, nationId: string): Stock {
  * logistics phase's (`collectedAtLogistics(view)`); the cars ordered this turn join only after the phases.
  */
 export function planFinalTransport(start: GameState, view: GameState, nationId: string, propose: Propose): void {
-  const allocations = planFreight(view, nationId, finalFreight(view, nationId), shippingWants(start, nationId));
-  propose({ kind: "setTransportAllocations", nationId, allocations });
+  propose(freightOrder(nationId, planFreight(view, nationId, finalFreight(view, nationId), shippingWants(start, nationId))));
 }
 
 /** One freight car a turn while the cargo worth shipping is more than the cars carry (FR-127). */

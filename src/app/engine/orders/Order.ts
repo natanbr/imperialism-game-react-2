@@ -109,6 +109,12 @@ export interface CancelWorkerActionOrder extends OrderBase {
 export interface SetTransportAllocationsOrder extends OrderBase {
   kind: "setTransportAllocations";
   allocations: Record<string, number>;
+  /**
+   * FR-652: the raw food the logistics phase tops up to, from any raw food left, before it serves the first set amount
+   * that is not raw food. Only the computer's meal reservation sets it; an Order without it (every human Order, every
+   * recorded one before FR-652) ships as FR-389 says.
+   */
+  mealFloor?: number;
 }
 
 /**

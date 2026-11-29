@@ -11,7 +11,7 @@ import { createTurnContext } from "../turn/context";
 import { townFactories } from "../world/towns";
 import { developmentSystem } from "./developmentSystem";
 import { sailedPosition } from "./interceptionsSystem";
-import { forecastFreight, transportShipments } from "./logisticsSystem";
+import { forecastFreight, mealFloorOf, transportShipments } from "./logisticsSystem";
 import { finishBuildings } from "./productionSystem";
 import { transportConnectivitySystem } from "./transportConnectivitySystem";
 
@@ -142,5 +142,5 @@ export function knownFreightPlan(
   state: GameState, viewerId: string, capacity: number, plan = state.transportAllocationsByNation?.[viewerId]
 ) {
   const { collected, collectionOrder } = freightAtLogistics(knownRoutes(ownWork(state, viewerId), viewerId), viewerId);
-  return { collected, shipments: transportShipments(capacity, collected, plan, collectionOrder) };
+  return { collected, shipments: transportShipments(capacity, collected, plan, collectionOrder, mealFloorOf(state, viewerId, plan)) };
 }
