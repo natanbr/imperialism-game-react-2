@@ -286,3 +286,7 @@ migrant starves the worker in the sailing mission (5/1/1); the chosen rule feeds
 | Wall-clock limits, run alone | `npm run test:perf` | `Tests 3 passed (3)`, exit 0; FR-497 `computerOrders p95 12.1 ms and max 45.5 ms over 3230 turns of 84 games (p95 required <= 100 ms)`; FR-481 idle seed 1 p95 27.1 ms |
 
 Logs: `.gate/m18m-t75/` (untracked).
+
+## Owner decision 2026-11-29: "Accept and merge"
+
+The two Codex task 73 constructed two-turn cases (the Steel bid: turn 6 base 6/1/0 vs PR 5/0/2, delayed variant turn 7 base 6/1/0 vs PR 3/0/4; the Gold: turn 7 base 6/1/0 vs PR 5/1/1) are accepted as recorded known costs, pinned in `tests/engine/mealReservationCascade.test.ts`. FR-652 updated. PR 62 merged with no further code change; the last full gate (code at `793d8da`) covers it.
