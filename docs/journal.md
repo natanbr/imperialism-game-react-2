@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **M18o Imperial Times** on `claude/project-thread-fwyfmt` (2026-11-29): FR-656, FR-657, NR-042, the newspaper of world headlines opened from the News. Opens from the News, not by itself: owner may ask for the automatic paper. M18n merged in pull request 65, the roadmap tabs in 63.
 - **M18n play-test fixes** on `claude/project-thread-fwyfmt` (2026-11-28, owner chose "Play-test and fix"): a fresh 12-turn play-test found three issues, fixed as FR-653 (civilians' tray inside the map), FR-654 ("cannot work the capital") and FR-655 (rival news in the third person). [Entry below](#2026-11-28-task-73--m18n-play-test-fixes)
 - **M18k and M18l** on `claude/m18k-qa-fixes` (pull request opened 2026-11-27): five play-test fixes FR-643 to FR-647 and two screens, the Scouting Report (FR-650) and the Information map (FR-651). Four Codex rounds (tasks 65 to 68). Gate 72 green with the split NR-041 check. Open for the owner: FR-646 sortie forecast limit, F5 meaning of Allocated, M18l open questions 1 to 5. [Tasks 65–68](journal/task-65-m18kl.md)
 - **M18j merged** in pull request 59 at `c9ea9d7` (the Developer, Buy land, overseas profit, FR-629 to FR-642). Three Codex reviews (tasks 62 to 64) found and closed 5 blockers. No protected result moved against main `521a7b4`. Open for the owner: the M18j inferred defaults in the spec, and the pre-existing undo stack order (FR-632). [Build, reviews and gate 69](journal/task-62-m18j.md)
@@ -18,6 +19,17 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-11-29 Task 74 — M18o the Imperial Times
+
+Size M. Plan-lite: the original's newspaper (rules 11 section 3.5) as a read-only dialog of the last resolved turn's public headlines, opened from a News line. Consumers: NewsPanel, the new ImperialTimesModal, `isDialogOpen`. Test rows: FR-656 → `tests/ui/imperialTimes.test.tsx` (headline per event type, treaty once, none for trade); FR-657 → the same file, `newsPanel`, `battleReplay`, `e2e/playtest-1128.spec.ts`; NR-042 → state unchanged. Verify: those, the FLOW gate. Objection: the original shows the paper by itself each turn; opening it from the News keeps the Battle, Council and Accept Offer order untouched and does not interrupt quiet turns, at the cost of being easy to miss.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/ui/imperialTimes.test.tsx` | `Failed to resolve import "@/components/ImperialTimesModal"` |
+| Green | the same, with `newsPanel`, `watchNation`, `gameText`, `battleReplay` | `7 passed`; news and battle suites green after adding the paper line to four expected lists (FR-657) |
+| In the app | `e2e/playtest-1128.spec.ts` FR-657 (declare war on Arvelia, End Turn) | `4 passed (32.4s)`; the paper reads "SPRING 1815 / Testland Declares War on Arvelia!" |
+| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  201 passed (201)`, `Tests  3840 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.0m)`; perf `3 passed`, FR-497 p95 15.8 ms |
 
 ## 2026-11-28 Task 73 — M18n play-test fixes
 

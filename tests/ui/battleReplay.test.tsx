@@ -455,7 +455,7 @@ describe('FR-232 battles in the news and at the start of the next turn', () => {
       </>
     );
     const list = screen.getByTestId('news-list');
-    expect(within(list).getAllByRole('listitem').map((li) => text(li))).toEqual(['Battle at Arvelia: Province Taken!', 'Arvelia taken.', 'Arvelia is now our colony.']);
+    expect(within(list).getAllByRole('listitem').map((li) => text(li))).toEqual(['The Imperial Times: 2 headlines', 'Battle at Arvelia: Province Taken!', 'Arvelia taken.', 'Arvelia is now our colony.']); // FR-657
     fireEvent.click(within(list).getByRole('button', { name: 'Battle at Arvelia: Province Taken!' }));
     expect(useGameStore.getState().battleQueue).toEqual([battleEvent(TAKEN)]);
     expect(dialog()).toBeTruthy();
@@ -571,6 +571,7 @@ describe('FR-232 the war news lines', () => {
     show(continent(), { eventLog: [{ turn: 3, year: 1816, events: [{ type: 'province-taken', nationId: N2, provinceId: SE1, fromId: N1 }, { type: 'nation-fallen', nationId: N2, fallenId: N1 }] }] });
     render(<NewsPanel />);
     expect(within(screen.getByTestId('news-list')).getAllByRole('listitem').map((li) => text(li))).toEqual([
+      'The Imperial Times: 2 headlines', // FR-657
       'Valdoria: Testland South-East taken from Testland.',
       'Valdoria: Testland has fallen.',
     ]);

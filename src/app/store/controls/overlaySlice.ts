@@ -39,6 +39,11 @@ export interface OverlaySlice {
   openDealBook: () => void;
   closeDealBook: () => void;
 
+  // The Imperial Times (FR-657): the last resolved turn's headlines, opened from the News; it only reads that turn's events
+  isImperialTimesOpen: boolean;
+  openImperialTimes: () => void;
+  closeImperialTimes: () => void;
+
   // Diplomacy dialog controls (FR-177)
   isDiplomacyOpen: boolean;
   openDiplomacy: () => void;
@@ -112,6 +117,7 @@ export const isDialogOpen = (s: GameStore): boolean =>
   s.isCapitalOpen ||
   s.isMarketOpen ||
   s.isDealBookOpen ||
+  s.isImperialTimesOpen ||
   s.isDiplomacyOpen ||
   s.armyProvinceId !== null ||
   s.attackPlan !== null ||
@@ -140,6 +146,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   isDealBookOpen: false,
   openDealBook: () => set({ isDealBookOpen: true }),
   closeDealBook: () => set({ isDealBookOpen: false }),
+  isImperialTimesOpen: false,
+  openImperialTimes: () => set({ isImperialTimesOpen: true }),
+  closeImperialTimes: () => set({ isImperialTimesOpen: false }),
 
   // Diplomacy dialog: same stale-refusal rule as the capital (FR-178, FR-055)
   isDiplomacyOpen: false,
