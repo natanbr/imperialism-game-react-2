@@ -6181,21 +6181,21 @@
  ],
  "overview": {
   "asOf": "2026-11-29",
-  "basis": "main e8a1df2 (pull requests 63, 64 and 65 merged 2026-11-29)",
-  "headline": "About 66% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 66,
+  "basis": "main bc9e565 (pull request 66, M18o, merged 2026-11-29)",
+  "headline": "About 67% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 67,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
    "done": 28,
-   "partial": 15,
-   "missing": 11
+   "partial": 16,
+   "missing": 10
   },
   "total": 54,
   "facts": [
    {
-    "value": "M18n",
+    "value": "M18o",
     "label": "latest merged",
-    "text": "Pull request 65 (play-test fixes FR-653 to FR-655) merged on 2026-11-29; pull request 62 (the diplomat floor) is open and held for last."
+    "text": "Pull request 66 (the Imperial Times) merged on 2026-11-29, after 65 (play-test fixes); pull request 62 (the diplomat floor) is open and held for last."
    },
    {
     "value": "598",
@@ -6267,8 +6267,8 @@
      },
      {
       "name": "Imperial Times paper, minister advice and reward pop-ups",
-      "status": "missing",
-      "note": "The original's newspaper and advice cards have no counterpart yet (rules 11 section 9)."
+      "status": "partial",
+      "note": "M18o (pull request 66): the Imperial Times newspaper with world headlines, opened from the News. Minister advice and reward pop-ups are still missing."
      },
      {
       "name": "New-player guidance",
@@ -6276,7 +6276,7 @@
       "note": "How to play and first-turn hints exist; there is no guided tutorial."
      }
     ],
-    "percent": 70
+    "percent": 80
    },
    {
     "name": "Capital screen",
@@ -6606,7 +6606,7 @@
     "area": "Navy and sea"
    },
    {
-    "text": "Imperial Times paper and minister advice pop-ups",
+    "text": "Minister advice and reward pop-ups (the Imperial Times itself is built, M18o)",
     "kind": "Build",
     "area": "Side panel and top bar"
    },
@@ -6848,7 +6848,7 @@
    {
     "id": "IS-22",
     "priority": "P3",
-    "title": "No defender prompt, Task Force Report, interception or advice screens",
+    "title": "No defender prompt, Task Force Report, interception or advice screens (the Imperial Times is built, M18o)",
     "area": "Army and battle screens",
     "kind": "Gap",
     "source": "Audit RULES-GAP-22, rules 11",

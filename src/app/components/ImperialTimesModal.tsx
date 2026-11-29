@@ -4,6 +4,7 @@ import { countryName } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { dateText } from "./gameText";
 import { imperialTimesHeadlines } from "./news/imperialTimes";
+import { ministerAdvice } from "./news/ministerAdvice";
 import { Modal } from "./Modal";
 import marketStyles from "./market/Market.module.css";
 import styles from "./ImperialTimes.module.css";
@@ -11,13 +12,14 @@ import styles from "./ImperialTimes.module.css";
 /**
  * The Imperial Times (FR-657; rules 11 section 3.5): a newspaper page with the date of the last resolved turn and its
  * headlines (FR-656), opened from the line at the top of the News. It reads that turn's public events only and orders
- * nothing (NR-042). Closing it (×, Escape, the backdrop) returns to the map.
+ * nothing (NR-042). NR-043: below them, the advice from the ministers (FR-658 to FR-660), read from the current state. Closing it (×, Escape, the backdrop) returns to the map.
  */
 export const ImperialTimesModal: React.FC = () => {
   const isOpen = useGameStore((s) => s.isImperialTimesOpen);
   const close = useGameStore((s) => s.closeImperialTimes);
   const report = useGameStore((s) => s.eventLog[s.eventLog.length - 1]);
   const game = useGameStore((s) => s.game);
+  const activeNationId = useGameStore((s) => s.activeNationId);
   const titleId = useId();
 
   const headlines = useMemo(() => {
@@ -25,6 +27,10 @@ export const ImperialTimesModal: React.FC = () => {
     const provinceName = (id: string) => game.provinces.find((p) => p.id === id)?.name;
     return imperialTimesHeadlines(report.events, (id) => countryName(game, id) ?? provinceName(id) ?? id);
   }, [isOpen, report, game]);
+  const advice = useMemo(
+    () => (isOpen && report ? ministerAdvice(game, activeNationId, report.events) : []),
+    [isOpen, report, game, activeNationId],
+  );
   if (!isOpen) return null;
 
   return (
@@ -48,6 +54,21 @@ export const ImperialTimesModal: React.FC = () => {
         </ul>
       ) : (
         <p className={styles.nothing}>No headlines this turn.</p>
+      )}
+      {advice.length > 0 && (
+        <section className={styles.advice} aria-label="Advice from our ministers">
+          <h3>Advice from our ministers</h3>
+          <ul>
+            {advice.map((a, i) => (
+              <li key={i}>
+                <strong>
+                  {a.minister}: {a.title}
+                </strong>{" "}
+                {a.text}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </Modal>
   );
