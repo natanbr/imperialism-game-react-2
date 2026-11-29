@@ -1,8 +1,7 @@
 import React, { useRef, useState } from "react";
+import { UiIcon } from "../art/ArtPicture";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
-import { UI_ICONS } from "../icons";
-import { GameIcon } from "../GameIcon";
 import { NationFlag } from "../NationFlag";
 import { AboutPanel } from "./AboutPanel";
 import { ActionButtons, BarButton } from "./ActionButtons";
@@ -31,7 +30,7 @@ const GameButtons: React.FC = () => {
       <BarButton
         name="Stats"
         title="Stats: score, standing and the Council's votes"
-        icon={<GameIcon name={UI_ICONS.council} />}
+        icon={<UiIcon name="stats" />}
         aria-haspopup="dialog"
         onClick={() => setStatsOpen((open) => !open)}
       />
@@ -40,7 +39,7 @@ const GameButtons: React.FC = () => {
         ref={newGame}
         name="New game"
         title="Start a new game"
-        icon={<GameIcon name={UI_ICONS.newGame} />}
+        icon={<UiIcon name="newGame" />}
         onClick={() => setConfirming((open) => !open)}
         aria-expanded={isConfirming}
         aria-controls={isConfirming ? CONFIRM_NEW_GAME_ID : undefined}
@@ -54,14 +53,13 @@ const GameButtons: React.FC = () => {
           }}
         />
       )}
-      <BarButton name="About" title="About and credits" icon={<GameIcon name={UI_ICONS.about} />} onClick={() => setAboutOpen((open) => !open)} />
+      <BarButton name="About" title="About and credits" icon={<UiIcon name="about" />} onClick={() => setAboutOpen((open) => !open)} />
       {isAboutOpen && <AboutPanel onClose={() => setAboutOpen(false)} />}
-      {/* The art has no dashboard icon yet (docs/specs/m18-playtest-comfort.md section 3, item 8): the magnifying glass */}
       {isDemo && (
         <BarButton
           name="Dashboard"
           title="Dashboard: every nation's numbers (Demo level)"
-          icon={<GameIcon name="GiMagnifyingGlass" />}
+          icon={<UiIcon name="dashboard" />}
           aria-haspopup="dialog"
           onClick={() => setDashboardOpen((open) => !open)}
         />

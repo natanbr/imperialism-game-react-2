@@ -9,10 +9,8 @@ import { selectActiveNation } from "../store/selectors";
 import { dateText, money } from "./gameText";
 import { dealBookView, type MoneyLine } from "./market/dealBookView";
 import styles from "./market/Market.module.css";
-import { UI_ICONS } from "./icons";
-import { GameIcon } from "./GameIcon";
 import { Modal } from "./Modal";
-import { InkPicture } from "./art/ArtPicture";
+import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { goodsArt } from "./art/inkArt";
 import { NationFlag } from "./NationFlag";
 
@@ -159,7 +157,7 @@ export const DealBookModal: React.FC = () => {
     <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dealBook}>
       <header className={styles.header}>
         <h2 id={titleId}>
-          <GameIcon name={UI_ICONS.dealBook} />Deal Book — {nation && <NationFlag nationId={nation.id} />}
+          <UiIcon name="dealBook" />Deal Book — {nation && <NationFlag nationId={nation.id} />}
           {nation?.name ?? "Unknown"}
         </h2>
         <button onClick={close} className={styles.closeButton} aria-label="Close Deal Book">

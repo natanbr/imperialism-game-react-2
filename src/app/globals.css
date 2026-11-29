@@ -1143,6 +1143,14 @@ img[data-art-anchor="bottom-center"] {
   white-space: nowrap;
 }
 
+/* Advance Turn's icon after its label (FR-664): the 1em box the Game Icon had, so the bar's widest states still fit
+   (FR-467); the gap is the button's */
+.btn.topbar-advance > img[data-art-inline] {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+}
+
 /* Viewport positioning keeps the score parts clear of the Stats tab panel's scrolling clip (FR-404). */
 .topbar-popover {
   position: fixed;

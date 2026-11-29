@@ -5,7 +5,7 @@ import { join } from 'path';
 // M11 (NR-032) in the running app. FR-339 (review R1, F4, P1; replaces FR-337's numbers), the loading budget, counted on
 // the page's request log: on a new continent game at 1280x720 the first paint (until the network is idle) requests at
 // most 20 distinct art pack files, each URL once, adding up to at most 2,050,000 bytes (sizes read from public/ on
-// disk); the map's own files and the HUD's three building pictures are among them. End Turn and closing a dialog
+// disk); the map's own files and the HUD's interface sheet (FR-664: its three buildings and icons) are among them. End Turn and closing a dialog
 // request no pack file already loaded; the ground SVG is the same DOM node after End Turn (FR-321). FR-342: the pointer
 // on the capital loads its civilians' figures before the tray opens, each once.
 // FR-321 also: the ground fills the 1,029 x 672 px map behind the tiles at camera 0, 0, tiles have no background colour;
@@ -96,7 +96,9 @@ test('FR-339 FR-321 the first paint requests at most 20 pack files, each once, w
     ['improvements/orchard-2.png', atlas, 512, 256, 'cover', '100% 50%'],
     ['terrain/horse-ranch.png', atlas, 512, 256, 'cover', '0% 50%'],
   ]);
-  expect(distinct).toEqual(expect.arrayContaining(['warehouse', 'capitol', 'railyard'].map((b) => `${PACK}buildings/${b}.png`)));
+  // FR-664: the HUD's pictures (its three buildings and the interface icons) are one request, the interface sheet
+  expect(distinct).toContain('/assets/map-atlases/ui-icons.webp');
+  expect(distinct.filter((f) => ['warehouse', 'capitol', 'railyard'].some((b) => f === `${PACK}buildings/${b}.png`))).toEqual([]);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m11-map.png` });
 
   // FR-342 (review P2): the pointer on the capital starts loading its seven civilians' figures before the tray opens, so

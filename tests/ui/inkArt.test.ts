@@ -31,6 +31,7 @@ import {
   PORT_ART,
   RAIL_ART,
   SELECTION_ART,
+  UI_ART,
   STATION_ART,
   STATION_ART_PX,
   artFileOf,
@@ -240,6 +241,7 @@ function everyUrl(): string[] {
     STATION_ART.disconnected,
     ...Object.values(GROUND_ART),
     ...Object.values(CURSOR_ART),
+    ...Object.values(UI_ART),
   ].filter((url): url is string => url !== undefined);
 }
 
@@ -432,7 +434,7 @@ describe("FR-319 the table's guards", () => {
     // FR-318's list: the 13 ships, the 16 army pictures no era-1 regiment uses, and ten single files; no worker icon.
     // FR-663: and the 93 pictures of the 2026-11-28 batch until a task wires them.
     const regiments = new Set(REGIMENT_TYPES.map((t) => packFile(regimentArt(t))));
-    const batch2 = manifest.filter((e) => e.batch === '2026-11-28').map((e) => e.file);
+    const batch2 = manifest.filter((e) => e.batch === '2026-11-28' && !used.includes(e.file)).map((e) => e.file);
     const firstPack = manifest.filter((e) => e.batch === undefined);
     const expected = [
       ...firstPack.filter((e) => e.family === 'navy').map((e) => e.file),
@@ -450,7 +452,8 @@ describe("FR-319 the table's guards", () => {
     ];
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
     expect(expected).toHaveLength(13 + 16 + 10);
-    expect(batch2).toHaveLength(93);
+    // FR-664 wires the 13 interface icons
+    expect(batch2).toHaveLength(93 - 13);
     expect([...unused].sort()).toEqual([...expected, ...batch2].sort());
   });
 

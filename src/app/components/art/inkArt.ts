@@ -23,7 +23,8 @@ export type InkFamily =
   | "improvements"
   | "city"
   | "map-ui"
-  | "worker-icons";
+  | "worker-icons"
+  | "ui";
 
 /**
  * Where a picture's subject stands in its box: full-body figures (workers, army, buildings) on the bottom centre, above
@@ -54,7 +55,7 @@ const figure = (family: "workers" | "army" | "buildings", file: string) => packA
 /** A map object (terrain, improvement, depot, port, fort): 256x256, centred. */
 const mapObject = (family: "terrain" | "improvements" | "infrastructure", file: string) => packArt(file, family, 256, 256);
 /** An economy icon (goods, worker grades): 128x128, centred; reviewed at 22 px. */
-const icon = (family: "goods" | "worker-icons", file: string) => packArt(file, family, 128, 128);
+const icon = (family: "goods" | "worker-icons" | "ui", file: string) => packArt(file, family, 128, 128);
 
 /**
  * The era-1 picture of each regiment type. The pack draws three eras per Imp1 line (light infantry: light infantry,
@@ -303,6 +304,43 @@ export const CURSOR_ART = {
   constructModal: CIVILIAN_ART.engineer,
 } as const;
 
+/** The interface icons (FR-664), by use: the top bar's buttons and the dialogs' titles. */
+export const UI_ART = {
+  market: icon("ui", "ui/market.png"),
+  dealBook: icon("ui", "ui/deal-book.png"),
+  diplomacy: icon("ui", "ui/diplomacy.png"),
+  center: icon("ui", "ui/center.png"),
+  advanceTurn: icon("ui", "ui/advance-turn.png"),
+  finalScores: icon("ui", "ui/final-scores.png"),
+  about: icon("ui", "ui/about.png"),
+  newGame: icon("ui", "ui/new-game.png"),
+  council: icon("ui", "ui/council.png"),
+  stats: icon("ui", "ui/stats.png"),
+  dashboard: icon("ui", "ui/dashboard.png"),
+  attack: icon("ui", "ui/attack.png"),
+  battle: icon("ui", "ui/battle.png"),
+} as const;
+export type UiArtName = keyof typeof UI_ART;
+
+/**
+ * The interface sheet (FR-664, scripts/build-ui-atlas.mjs): the UI icons and the top bar's three buildings, each reduced to
+ * a 48 px frame, side by side in one lossless WebP, so the top bar costs one request of the FR-339 budget. The order is the
+ * sheet's (public/assets/map-atlases/ui-icons.json, checked by tests/ui/uiAtlas.test.ts).
+ */
+export const UI_ATLAS = "/assets/map-atlases/ui-icons.webp";
+export const UI_ATLAS_FRAMES: readonly string[] = [
+  ...Object.values(UI_ART),
+  BUILDING_ART.warehouse,
+  BUILDING_ART.capitol,
+  BUILDING_ART.railyard,
+];
+
+/** Where a table URL sits on the interface sheet: its frame and the sheet's frame count; undefined when it is not on it. */
+export const uiFrameOf = (src: string): { index: number; count: number } | undefined => {
+  const index = UI_ATLAS_FRAMES.indexOf(src);
+  return index < 0 ? undefined : { index, count: UI_ATLAS_FRAMES.length };
+};
+
 /** Every pack file the table names, once each, with its family, size and anchor (FR-318, FR-319). */
 export const INK_ART_FILES: readonly InkArtFile[] = [...listed.values()];
 
@@ -337,9 +375,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ),
   ...["town-idle", "town-developing", "town-producing", "town-disconnected", "town-seat", "militia", "job-prospect", "job-develop", "job-construct", "survey-empty"].map(
     (name) => ({ file: `map-ui/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
-  ),
-  ...["market", "deal-book", "diplomacy", "center", "advance-turn", "final-scores", "about", "new-game", "council", "stats", "dashboard", "attack", "battle"].map(
-    (name) => ({ file: `ui/${name}.png`, reason: "2026-11-28 addition, not wired yet" })
   ),
   ...["buy", "sell", "price-up", "price-down"].map(
     (name) => ({ file: `market/${name}.png`, reason: "2026-11-28 addition, not wired yet" })

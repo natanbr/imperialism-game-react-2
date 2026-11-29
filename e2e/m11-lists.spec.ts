@@ -271,7 +271,8 @@ test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 
   expect([...new Set(wide.map((b) => b.icon.join('x')))]).toEqual(['20x20']);
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  // A title's icon box: the Board of Trade's Game Icon and the Warehouse's picture are both 1.25em of their title's font
+  // A title's icon box: the Board of Trade's interface icon (FR-664, was a Game Icon) and the Warehouse's picture are both
+  // 1.25em of their title's font
   const titleBox = (dialog: Locator) =>
     dialog.getByRole('heading', { level: 2 }).or(dialog.getByRole('heading', { level: 3 })).first().evaluate((h) => {
       const icon = h.firstElementChild!.getBoundingClientRect();
@@ -279,7 +280,7 @@ test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 
     });
   await page.getByRole('button', { name: /Open Market/ }).click();
   const board = page.getByRole('dialog', { name: 'Board of Trade' });
-  expect(await titleBox(board)).toEqual({ em: 1.25, tag: 'svg' });
+  expect(await titleBox(board)).toEqual({ em: 1.25, tag: 'img' });
   await board.getByRole('button', { name: 'Close Board of Trade' }).click();
   await page.getByRole('button', { name: /Open Warehouse/ }).click();
   const warehouse = page.getByRole('dialog', { name: /Warehouse/ });
