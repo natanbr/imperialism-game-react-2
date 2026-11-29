@@ -19,7 +19,7 @@ import { freightAtLogistics, ownWork } from '@/engine/systems/freightForecast';
 import { forecastFreight } from '@/engine/systems/logisticsSystem';
 import { GoodsType, MaterialType } from '@/types/Resource';
 import { deliveredAtLogistics } from './blockadeFixture';
-import { deepFreeze, N1 } from './fixtures';
+import { deepFreeze, N1, setTreasury } from './fixtures';
 import { migrantPort, optionalMigrantPort, sailToPort, station } from './mealPortFixture';
 import { afterPrivateOrder, deliveredUnder, endTurn, settleEndToEnd, withComputer } from './mealSettle';
 
@@ -131,5 +131,43 @@ describe('FR-652 FR-485 FR-486 FR-497 an optional migrant does not spend the las
     const { meal: fed, migrants } = endTurn(afterPrivateOrder(start, mission), withoutMigrant);
     expect(fed).toEqual(meal);
     expect(migrants).toBe(0);
+  });
+});
+
+describe('FR-652 FR-486 FR-497 no optional migrant on a turn whose first freight Order the reservation changed, whatever the trade plan (Codex task 72, the rule chosen)', () => {
+  // The class, not the consulate path: with no cash the trade plan cannot open a consulate or bid, so it is the same under
+  // either first freight Order, and the base's plan orders the optional migrant too. The rule still orders none: the
+  // reservation fires only when the normal shipment leaves a meal slot unfed, and on such a turn the can stays with the
+  // workers. Here that keeps the worker whom base 0751455's own migrant starves when the rival's Frigate closes the port.
+  const noCash = () => setTreasury(optionalMigrantPort(), N1, 0);
+  /** The plan of base 0751455 on `noCash()`, pinned from a run of its `computerOrders` in a worktree at that commit (the same plan before and after either rival mission). */
+  const BASE_PLAN: Order[] = [
+    { kind: 'setTransportAllocations', nationId: N1, allocations: { grain: 6, fruit: 2, livestock: 2, timber: 4 } },
+    { kind: 'setProduction', nationId: N1, building: 'lumberMill', output: MaterialType.Paper, amount: 3 },
+    { kind: 'sellCommodity', nationId: N1, commodity: GoodsType.Clothing, amount: 2 },
+    { kind: 'sellCommodity', nationId: N1, commodity: GoodsType.Furniture, amount: 2 },
+    { kind: 'recruitWorkers', nationId: N1, delta: 1 },
+    { kind: 'setTransportAllocations', nationId: N1, allocations: { grain: 6, fruit: 2, livestock: 2, timber: 4 } },
+  ];
+  const isTrade = (order: Order) => order.kind === 'sellCommodity' || order.kind === 'buyCommodity' || order.kind === 'proposeOverture';
+  const missions = [
+    ['the rival stays home', station, { fed: 7, sick: 0, starved: 0 }, { fed: 7, sick: 0, starved: 0 }],
+    ['the rival sails to Testland South-East', sailToPort, { fed: 6, sick: 1, starved: 0 }, { fed: 5, sick: 1, starved: 1 }],
+  ] as const;
+
+  it('the premise: the reservation changed the first freight Order, and the trade Orders are the base\'s', () => {
+    const computer = computerOrders(deepFreeze(noCash()))[N1];
+    expect(computer[0]).toEqual({
+      kind: 'setTransportAllocations', nationId: N1, allocations: { fish: 1, grain: 6, fruit: 2, livestock: 2, timber: 4 }, mealFloor: 1,
+    });
+    expect(computer.filter(isTrade)).toEqual(BASE_PLAN.filter(isTrade));
+  });
+
+  it.each(missions)('%s: no optional migrant, so the seven workers keep the can that the base\'s migrant takes', (_what, mission, meal, baseMeal) => {
+    const start = noCash();
+    expect(computerOrders(deepFreeze(start))[N1].filter(o => o.kind === 'recruitWorkers')).toEqual([]);
+    const { computer, base } = settleEndToEnd(start, afterPrivateOrder(start, mission), BASE_PLAN);
+    expect(base).toEqual({ meal: baseMeal, migrants: 1 });
+    expect(computer).toEqual({ meal, migrants: 0 });
   });
 });

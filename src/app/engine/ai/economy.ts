@@ -347,8 +347,8 @@ const freightOrder = (nationId: string, { allocations, mealFloor }: FreightPlan)
 
 /**
  * The first plan, on what the hubs collect now: the one the trade's projection ships (`projectTurn` runs no development).
- * It returns `priorityPlan`'s allocations when the meal reservation changed the Order, for the migrant's check
- * (`migrantLeavesTheMeal`), and undefined when the Order is `priorityPlan`'s own.
+ * It returns `priorityPlan`'s allocations when the meal reservation changed the Order, for the migrants (the can check of
+ * `migrantLeavesTheMeal`; no optional migrant, `planOptionalMigrant`), and undefined when the Order is `priorityPlan`'s own.
  */
 function planTransport(state: GameState, nationId: string, propose: Propose): Stock | undefined {
   const supply = forecastFreight(state, nationId);
@@ -721,15 +721,27 @@ function planMigrant(state: GameState, nationId: string, baseFreight: Stock | un
   if (turnsAfter(state) >= MIGRANT_MIN_TURNS && migrantLeavesTheMeal(state, nationId, baseFreight)) propose({ kind: "recruitWorkers", nationId, delta: 1 });
 }
 
-/** FR-486: a worker to staff idle mills gets only goods surplus to this turn's partners, including a new consulate. */
+/**
+ * FR-486: a worker to staff idle mills gets only goods surplus to this turn's partners, including a new consulate.
+ * FR-652 under FR-486 (Codex task 72, owner decision 2026-11-29): none on a turn whose first freight Order the meal
+ * reservation changed (`baseFreight`). The trade plan reads the projection of that Order, so the reservation also changes
+ * the consulate, the sales and the partners' demand that decide whether the goods are spare: in Codex's case `priorityPlan`'s
+ * plan opened a second consulate and sold all three Clothing and Furniture, the reservation's kept the first and sold two,
+ * and its migrant spent the last can of a worker who starved when a rival's Frigate closed the port. The reservation fires
+ * only when the normal shipment leaves a meal slot unfed, so on such a turn the can stays with the workers.
+ * Rejected: approving the migrant only when a second trade plan under `priorityPlan`'s freight approves it too. It needs the
+ * scripted player's own acceptance of each Order (the upkeep guard, a policy's veto) inside the economy and holds only while
+ * no step before the trade reads the freight Order. Measured, neither ordered an optional migrant on any of 1,001 such turns
+ * of played games (FR-652); with no cash the base's own plan orders one, and its migrant starves that worker too.
+ */
 function planOptionalMigrant(beforeTrade: GameState, afterTrade: GameState, nationId: string, baseFreight: Stock | undefined, propose: Propose): void {
-  if (beforeTrade.provinces.length === 0 || marketModeOf(beforeTrade) !== "partners" || turnsAfter(beforeTrade) < MIGRANT_MIN_TURNS) return;
+  if (baseFreight || beforeTrade.provinces.length === 0 || marketModeOf(beforeTrade) !== "partners" || turnsAfter(beforeTrade) < MIGRANT_MIN_TURNS) return;
   const nation = nationOf(beforeTrade, nationId);
   if (nation.industry.recruits > 0 || idleForWantOfLabour(beforeTrade, nationId) < MIGRANT_IDLE_CAPACITY) return;
   const stock = nation.warehouse as Stock;
   const demand = partnerDemand(afterTrade, nationId);
   const spare = Object.entries(MIGRANT_COST).every(([c, each]) => (stock[c] ?? 0) - (demand[c as TradeCommodity] ?? 0) >= (each ?? 0));
-  if (spare) planMigrant(afterTrade, nationId, baseFreight, propose);
+  if (spare) planMigrant(afterTrade, nationId, undefined, propose);
 }
 
 // --- world market (FR-128) ------------------------------------------------------------------
