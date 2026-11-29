@@ -17,3 +17,25 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 1280, height: 720
     expect(box.x + box.width).toBeLessThanOrEqual(map.x + map.width);
   });
 }
+
+// FR-657 (M18o): declare war on Arvelia, End Turn: the News starts with the Imperial Times line, which opens the paper.
+test('FR-656 FR-657 a declared war is a headline: the News line opens the Imperial Times', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await startFreshSeededGame(page);
+  await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
+  const diplomacy = page.getByRole('dialog', { name: /Diplomacy/ });
+  await diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Arvelia', exact: true }).click();
+  const arvelia = diplomacy.getByRole('tabpanel', { name: 'Arvelia', exact: true });
+  await arvelia.getByRole('button', { name: 'Declare war' }).click();
+  await arvelia.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
+  await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
+  await page.getByRole('button', { name: /Advance Turn/ }).click();
+  const line = page.getByTestId('news-list').getByRole('button', { name: /^The Imperial Times: \d+ headlines?$/ });
+  await line.click();
+  const paper = page.getByRole('dialog', { name: 'The Imperial Times' });
+  await expect(paper.getByTestId('imperial-times-date')).toHaveText('Spring 1815');
+  await expect(paper.getByRole('listitem').first()).toHaveText('Testland Declares War on Arvelia!');
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/imperial-times-1280x720.png` });
+  await page.keyboard.press('Escape');
+  await expect(paper).toHaveCount(0);
+});

@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 3,
- "updated": "2026-11-28",
+ "updated": "2026-11-29",
  "audit": {
   "date": "2026-11-14",
   "reviewers": 8,
@@ -6180,8 +6180,8 @@
   }
  ],
  "overview": {
-  "asOf": "2026-11-28",
-  "basis": "main 0751455 (pull request 61, M18k and M18l, merged 2026-11-28)",
+  "asOf": "2026-11-29",
+  "basis": "main e8a1df2 (pull requests 63, 64 and 65 merged 2026-11-29)",
   "headline": "About 66% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
   "percent": 66,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
@@ -6193,9 +6193,9 @@
   "total": 54,
   "facts": [
    {
-    "value": "M18l",
+    "value": "M18n",
     "label": "latest merged",
-    "text": "Pull request 61 merged on 2026-11-28; pull request 62 (the diplomat floor) is open and held for last."
+    "text": "Pull request 65 (play-test fixes FR-653 to FR-655) merged on 2026-11-29; pull request 62 (the diplomat floor) is open and held for last."
    },
    {
     "value": "598",
@@ -6898,6 +6898,15 @@
     "kind": "Cleanup",
     "source": "Gate 72",
     "status": "Open"
+   },
+   {
+    "id": "IS-28",
+    "priority": "P2",
+    "title": "Play-test 2026-11-28: civilians tray cut off at the map edge, \"cannot work capital\", rival news said \"us\"",
+    "area": "Side panel and top bar",
+    "kind": "Bug",
+    "source": "Pull request 65, FR-653 to FR-655",
+    "status": "Fixed, merged 2026-11-29"
    }
   ]
  }

@@ -5,6 +5,7 @@ import { showTile } from "./showTile";
 import { TIME_CONFIG } from "@/constants/gameConstants";
 import { inventionNews } from "@/engine/technology";
 import { NationFlag } from "../NationFlag";
+import { imperialTimesHeadlines } from "../news/imperialTimes";
 
 /**
  * The news of the last resolved turn (FR-024; FR-569: a refused order is a toast now, components/Toasts.tsx): the player's lines first,
@@ -13,6 +14,7 @@ import { NationFlag } from "../NationFlag";
  * A battle's line is a button that opens its Battle screen (FR-232), a Council meeting's line one that opens its Council
  * screen (FR-297), a line about a tile (FR-375) one that selects the tile and scrolls it into view (FR-376) and moves the
  * focus to Tile Info (`showTile`, shared with the Work in progress rows).
+ * FR-657: a turn with world headlines (FR-656) starts the list with "The Imperial Times: N headlines", which opens the paper.
  */
 export const NewsPanel: React.FC = () => {
   const lastReport = useGameStore((s) => s.eventLog[s.eventLog.length - 1]);
@@ -25,6 +27,7 @@ export const NewsPanel: React.FC = () => {
   const turnLimit = useGameStore((s) => s.game.turnLimit);
   const showBattle = useGameStore((s) => s.showBattle);
   const showCouncil = useGameStore((s) => s.showCouncil);
+  const openImperialTimes = useGameStore((s) => s.openImperialTimes);
   const headingId = useId();
 
   // Great Powers and minor nations: diplomacy lines name both (FR-176); a march names its provinces (FR-209).
@@ -34,6 +37,16 @@ export const NewsPanel: React.FC = () => {
   // FR-375: a tile line names its province ("Rail finished at 3-9 in Testland North-West.")
   const events = lastReport?.events ?? (turn === TIME_CONFIG.STARTING_TURN ? inventionNews({ turnLimit }, turn) : []);
   const news = newsItems(events, activeNationId, nameOf, tilePlaces({ map }, provinceName));
+  // FR-657: a resolved turn with world headlines (FR-656) starts its News with the line that opens the Imperial Times
+  const headlineCount = lastReport ? imperialTimesHeadlines(lastReport.events, nameOf).length : 0;
+  const councilLines = news.filter((item) => item.council).length;
+  const paperLine = headlineCount > 0 && (
+    <li>
+      <button type="button" className="news-battle" onClick={openImperialTimes}>
+        The Imperial Times: {headlineCount} {headlineCount === 1 ? "headline" : "headlines"}
+      </button>
+    </li>
+  );
 
   return (
     <div className="news-panel" data-testid="news-panel">
@@ -45,33 +58,39 @@ export const NewsPanel: React.FC = () => {
               ? `News from last turn (turn ${lastReport.turn}, ${dateText(lastReport.turn, lastReport.year)})`
               : `News for turn ${turn}`}
           </h3>
-          {news.length > 0 ? (
+          {news.length > 0 || headlineCount > 0 ? (
             <div className="news-scroll">
               {/* A scroll region the keyboard can reach (Tab, then the arrow keys, Page Down, End) */}
               <ul className="news-list" tabIndex={0} aria-labelledby={headingId} data-testid="news-list">
                 {news.map((item, i) => {
                   const { battle, council, tileId, nationId } = item;
+                  // FR-657: the paper's line comes right after the Council's (FR-306 keeps that one first)
+                  const paperHere = i === councilLines;
                   return (
-                    <li key={i} className={nationId ? "news-flagged" : undefined}>
-                      {nationId && <NationFlag nationId={nationId} />}
-                      {battle ? (
-                        <button type="button" className="news-battle" onClick={() => showBattle(battle)}>
-                          {item.text}
-                        </button>
-                      ) : council ? (
-                        <button type="button" className="news-battle" onClick={() => showCouncil(council)}>
-                          {item.text}
-                        </button>
-                      ) : tileId ? (
-                        <button type="button" className="news-place" onClick={() => showTile(tileId)}>
-                          {item.text}
-                        </button>
-                      ) : (
-                        item.text
-                      )}
-                    </li>
+                    <React.Fragment key={i}>
+                      {paperHere && paperLine}
+                      <li className={nationId ? "news-flagged" : undefined}>
+                        {nationId && <NationFlag nationId={nationId} />}
+                        {battle ? (
+                          <button type="button" className="news-battle" onClick={() => showBattle(battle)}>
+                            {item.text}
+                          </button>
+                        ) : council ? (
+                          <button type="button" className="news-battle" onClick={() => showCouncil(council)}>
+                            {item.text}
+                          </button>
+                        ) : tileId ? (
+                          <button type="button" className="news-place" onClick={() => showTile(tileId)}>
+                            {item.text}
+                          </button>
+                        ) : (
+                          item.text
+                        )}
+                      </li>
+                    </React.Fragment>
                   );
                 })}
+                {councilLines === news.length && paperLine}
               </ul>
             </div>
           ) : (
