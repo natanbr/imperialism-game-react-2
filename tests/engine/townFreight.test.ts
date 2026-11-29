@@ -154,7 +154,9 @@ describe('FR-621/622 shared town freight through the real turn phases', () => {
     expect(rawFreightSupply(state, N1)).toEqual({ grain: 1, fish: 1 });
     const { orders, allocations } = finalPlanWithCanning(state);
     expect(Object.entries(allocations).slice(0, 2)).toEqual([['grain', 1], ['fish', 1]]);
-    expect(allocations).not.toHaveProperty('fabric');
+    // FR-652, Codex task 70 (re-recorded: no `fabric` -> `fabric: 1`, last): priorityPlan's Fabric limit stays in the
+    // Order so that the town good cannot turn automatic; every car is taken before it, so no Fabric ships (receipts below).
+    expect(Object.entries(allocations).at(-1)).toEqual(['fabric', 1]);
     const result = resolveTurn(deepFreeze(state), { [N1]: orders });
     expect(result.events.filter(e => e.type === 'order-rejected')).toEqual([]);
     expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 4, sick: 0, starved: 0 });
