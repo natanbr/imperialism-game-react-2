@@ -208,10 +208,12 @@ function play(seed: number): Game {
 // Seed 4: deals [106,58] -> [69,76], purchases [68,26] -> [41,44], treasury [4961,301] -> [1742,2184], capital arms [4,4] -> [4,5].
 const BASELINE = [
   // FR-616: Fish changes cargo, trade and recruitment. minorDeals [81, 109] -> [85, 104], minorPurchases [44, 71] -> [47, 66], treasury [1555, 7909] -> [3217, 12403].
-  { seed: 1, minorDeals: [85, 104], minorPurchases: [47, 66], minorsDealt: [4, 4], treasury: [3217, 12403], noPay: [0, 0], capitalArms: [4, 4] },
+  // FR-652 (protein reservation, owner decision 2026-11-27): from turn 29 Valdoria's freight Orders carry one Fish car for the meal's missing protein slot. minorDeals [85, 104] -> [85, 107], minorPurchases [47, 66] -> [47, 68], treasury [3217, 12403] -> [3214, 12278].
+  { seed: 1, minorDeals: [85, 107], minorPurchases: [47, 68], minorsDealt: [4, 4], treasury: [3214, 12278], noPay: [0, 0], capitalArms: [4, 4] },
   // FR-616: Fish changes cargo, trade and recruitment. minorDeals [78, 118] -> [78, 102], minorPurchases [43, 78] -> [44, 63], treasury [4894, 1959] -> [3055, 2896], capitalArms [5, 4] -> [4, 5].
   // FR-627 under FR-628: towns ship before automatic freight. minorDeals [78, 102] -> [82, 101], minorPurchases [44, 63] -> [46, 62], treasury [3055, 2896] -> [4475, 2889].
-  { seed: 2, minorDeals: [82, 101], minorPurchases: [46, 62], minorsDealt: [4, 4], treasury: [4475, 2889], noPay: [0, 0], capitalArms: [4, 5] },
+  // FR-652 (protein reservation, owner decision 2026-11-27): from turn 29 Valdoria's freight Orders carry one Fish car for the meal's missing protein slot. minorDeals [82, 101] -> [77, 114], minorPurchases [46, 62] -> [41, 74], treasury [4475, 2889] -> [5373, 3281], capitalArms [4, 5] -> [4, 6].
+  { seed: 2, minorDeals: [77, 114], minorPurchases: [41, 74], minorsDealt: [4, 4], treasury: [5373, 3281], noPay: [0, 0], capitalArms: [4, 6] },
   // FR-616: Fish changes cargo, trade and recruitment. minorDeals [91, 104] -> [67, 105], minorPurchases [49, 65] -> [34, 63], treasury [9641, 12437] -> [5941, 19604].
   { seed: 3, minorDeals: [67, 105], minorPurchases: [34, 63], minorsDealt: [4, 4], treasury: [5941, 19604], noPay: [0, 0], capitalArms: [4, 4] },
   // FR-616: Fish changes cargo, trade and recruitment. minorDeals [69, 76] -> [68, 70], minorPurchases [41, 44] -> [40, 40], treasury [1742, 2184] -> [3182, 1385], capitalArms [4, 5] -> [4, 4].

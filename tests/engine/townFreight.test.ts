@@ -1,52 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { GEMS_CASH_PER_UNIT, GOLD_CASH_PER_UNIT } from '@/definisions/cashValues';
-import { planFinalTransport } from '@/engine/ai/economy';
+import { planFinalTransport, priorityPlan, shippingWants } from '@/engine/ai/economy';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
+import { freightAtLogistics } from '@/engine/systems/freightForecast';
 import { projectedFreightPlan, projectedFreightSupply, rawFreightSupply } from '@/engine/systems/logisticsSystem';
 import { resolveTurn, type TurnResult } from '@/engine/turn/resolveTurn';
 import type { GameState } from '@/types/GameState';
-import type { NationController } from '@/types/Nation';
-import { ResourceType } from '@/types/Resource';
-import { deepFreeze, emptyWarehouse, game, N1, N2, nationOf, setBuilding, setIndustry, setTile, setTreasury, setWarehouse, stockOf, T } from './fixtures';
-
-const towns = [
-  { id: 'west', name: 'West', seatTileId: '2-1', timber: ['0-3', '1-3', '2-3', '3-3'], cotton: ['3-0', '3-1'] },
-  { id: 'east', name: 'East', seatTileId: '1-0', timber: ['0-4', '1-4', '2-4', '3-4'], cotton: [] },
-];
-
-/** Two seats touch the capital. Their forests and cotton fields are outside its collection radius. */
-function beforeUpgrade(cars: number, controller: NationController = 'human'): GameState {
-  let state = game();
-  for (const tile of state.map.tiles.flat()) state = setTile(state, tile.id, { resource: undefined });
-  for (const town of towns) {
-    for (const id of town.timber) state = setTile(state, id, { provinceId: town.id, resource: { type: ResourceType.Timber, level: 0 } });
-    for (const id of town.cotton) state = setTile(state, id, { provinceId: town.id, resource: { type: ResourceType.Cotton, level: 0 } });
-    state = setTile(state, town.seatTileId, { provinceId: town.id });
-  }
-  state = setTile(state, towns[0].seatTileId, { resource: { type: ResourceType.Grain, level: 0 } });
-  state = setTile(state, towns[1].seatTileId, { hasRiver: true });
-  state = setBuilding(setBuilding(state, N1, 'furnitureFactory', { capacity: 8 }), N1, 'clothingFactory', { capacity: 4 });
-  const owner = nationOf(state, N1);
-  const warehouse = { ...owner.warehouse };
-  Reflect.deleteProperty(warehouse, 'furniture');
-  const provinces = towns.map(t => ({
-    id: t.id, name: t.name, ownerId: N1, seatTileId: t.seatTileId, tileIds: [t.seatTileId, ...t.timber, ...t.cotton],
-  }));
-  return {
-    ...state, turn: 8, provinces,
-    nations: state.nations.map(n => n.id === N1 ? {
-      ...n, controller, warehouse, transportCapacity: cars,
-      industry: { ...n.industry, workers: { untrained: 0, trained: 0, expert: 0 } },
-    } : n),
-    townProgress: Object.fromEntries(towns.map(t => [t.id, {
-      ownerId: N1, connectedSettlements: 7,
-      matured: { textile: t.cotton.length ? 1 : 0, wood: 1, metal: 0 },
-      upgradeSettlements: { textile: 0, wood: 1, metal: 0 },
-    }])),
-  };
-}
+import { MaterialType, ResourceType } from '@/types/Resource';
+import { deepFreeze, emptyWarehouse, N1, N2, nationOf, setBuilding, setIndustry, setTile, setTreasury, setWarehouse, stockOf, T } from './fixtures';
+import { beforeUpgrade, towns } from './townFixture';
 
 function resolve(state: GameState, plan?: Record<string, number>) {
   const result = resolveTurn(deepFreeze(state), plan ? { [N1]: [{ kind: 'setTransportAllocations', nationId: N1, allocations: plan }] } : {});
@@ -114,11 +78,9 @@ describe('FR-621/622 shared town freight through the real turn phases', () => {
     expect(receipts(result)).toEqual(expectedReceipts(1, 2, 2, 1, 0));
   });
 
-  // HELD FOR THE OWNER (FR-545 floor decision, Task 60): the protein reservation that makes these two pass is not shipped.
-  // It removes 54 sick computer meals in 14 of 24 diplomat games but costs FR-545 one win, 15/24 -> 14/24: in seed 24
-  // Valdoria's expert, sick on turns 28-31 for want of the Fish it collected, is then fed, and the final Council goes
-  // 6-6 (Testland on standing) -> 5-7. Un-skip both with the reservation once the owner decides.
-  it.skip('FR-628 reserves the last car for missing protein and feeds all four computer workers', () => {
+  // FR-652: owner decision 2026-11-27 ("Yes, lower to 14") shipped the protein reservation, so both tests run.
+  // It costs FR-545 one win (15/24 -> 14/24, seed 24); see FR-545 and FR-652.
+  it('FR-628 reserves the last car for missing protein and feeds all four computer workers', () => {
     let state = beforeUpgrade(1, 'scripted');
     state = setTile(state, towns[0].seatTileId, { resource: undefined });
     state = emptyWarehouse(state, N1, { grain: 2, fruit: 1 });
@@ -131,7 +93,7 @@ describe('FR-621/622 shared town freight through the real turn phases', () => {
     expect(receipts(result)).toEqual(expectedReceipts(0, 0, 0, 0, 0));
   });
 
-  it.skip('FR-628 uses one Livestock and one Fish before filling a Grain buffer with the two cars', () => {
+  it('FR-628 uses one Livestock and one Fish before filling a Grain buffer with the two cars', () => {
     let state = beforeUpgrade(2, 'scripted');
     state = setTile(state, T.mountains1, { resource: { type: ResourceType.Livestock, level: 0 } });
     state = emptyWarehouse(state, N1, { grain: 4, fruit: 2 });
@@ -149,6 +111,72 @@ describe('FR-621/622 shared town freight through the real turn phases', () => {
     state = setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained: 4, trained: 0, expert: 0 } });
     const orders = scriptedPlayer(deepFreeze(state), N1);
     const result = resolveTurn(state, { [N1]: orders });
+    expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 4, sick: 0, starved: 0 });
+    expect(receipts(result)).toEqual(expectedReceipts(1, 0, 0, 0, 0));
+  });
+
+  // FR-652 "its confirmed food production": the final plan reads the warehouse that this turn's Canned Food run leaves and
+  // counts the cans it makes. The scripted run cans only above a meal, so these views give the run themselves.
+  const cannedRun = { kind: 'setProduction', nationId: N1, building: 'foodProcessing', output: MaterialType.CannedFood, amount: 2 } as const;
+  function finalPlanWithCanning(state: GameState) {
+    const accepted = tryApplyOrder(deepFreeze(state), cannedRun);
+    expect(accepted.result).toEqual({ ok: true });
+    const orders: Order[] = [cannedRun];
+    planFinalTransport(state, accepted.state, N1, order => (orders.push(order), true));
+    const plans = orders.flatMap(o => o.kind === 'setTransportAllocations' ? [o.allocations] : []);
+    expect(plans).toHaveLength(1);
+    return { orders, allocations: plans[0] };
+  }
+
+  it('FR-652 counts the cans of a confirmed Canned Food run, so the town keeps its car', () => {
+    // 8 workers eat 4 grain, 2 fruit and 2 meat. The run takes 2 grain, 1 fruit and the only Livestock and makes 2 cans,
+    // which feed both meat slots. Read from the warehouse alone, one meat slot looks unfed and Fish takes the car.
+    let state = beforeUpgrade(1, 'scripted');
+    state = setTile(state, towns[0].seatTileId, { resource: undefined });
+    state = emptyWarehouse(state, N1, { grain: 6, fruit: 3, livestock: 1 });
+    state = setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained: 8, trained: 0, expert: 0 } });
+    expect(rawFreightSupply(state, N1)).toEqual({ fish: 1 });
+    const { orders, allocations } = finalPlanWithCanning(state);
+    expect(allocations).not.toHaveProperty('fish');
+    expect(allocations).toMatchObject({ fabric: 1 });
+    const result = resolveTurn(deepFreeze(state), { [N1]: orders });
+    expect(result.events.filter(e => e.type === 'order-rejected')).toEqual([]);
+    expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 8, sick: 0, starved: 0 });
+    expect(receipts(result)).toEqual(expectedReceipts(1, 0, 0, 0, 0));
+  });
+
+  it('FR-652 reserves the cars when a confirmed Canned Food run takes the meal’s own food', () => {
+    // 4 workers eat 2 grain, 1 fruit and 1 meat, exactly the warehouse. The run takes all four and makes 2 cans, so two
+    // slots need this turn's Grain and Fish. Read from the warehouse alone, the meal looks covered and a town takes a car.
+    let state = beforeUpgrade(2, 'scripted');
+    state = emptyWarehouse(state, N1, { grain: 2, fruit: 1, livestock: 1 });
+    state = setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained: 4, trained: 0, expert: 0 } });
+    expect(rawFreightSupply(state, N1)).toEqual({ grain: 1, fish: 1 });
+    const { orders, allocations } = finalPlanWithCanning(state);
+    expect(Object.entries(allocations).slice(0, 2)).toEqual([['grain', 1], ['fish', 1]]);
+    // FR-652, Codex task 70 (re-recorded: no `fabric` -> `fabric: 1`, last): priorityPlan's Fabric limit stays in the
+    // Order so that the town good cannot turn automatic; every car is taken before it, so no Fabric ships (receipts below).
+    expect(Object.entries(allocations).at(-1)).toEqual(['fabric', 1]);
+    const result = resolveTurn(deepFreeze(state), { [N1]: orders });
+    expect(result.events.filter(e => e.type === 'order-rejected')).toEqual([]);
+    expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 4, sick: 0, starved: 0 });
+    expect(receipts(result)).toEqual(expectedReceipts(0, 0, 0, 0, 0));
+  });
+
+  it('FR-652 keeps priorityPlan’s Order when the normal shipment already carries the missing Grain', () => {
+    // One grain slot is open and the collected Grain can fill it. The Grain want ships it in priorityPlan's plan, so the
+    // reservation must not replace that plan (Task 60 trap: reserving anyway displaced the mills' freight).
+    let state = beforeUpgrade(2, 'scripted');
+    state = emptyWarehouse(state, N1, { grain: 1, fruit: 1, livestock: 1 });
+    state = setIndustry(setTreasury(state, N1, 0), N1, { workers: { untrained: 4, trained: 0, expert: 0 } });
+    expect(rawFreightSupply(state, N1)).toEqual({ grain: 1, fish: 1 });
+    const { collected, offers } = freightAtLogistics(state, N1);
+    const orders: Order[] = [];
+    planFinalTransport(state, state, N1, order => (orders.push(order), true));
+    const normal = priorityPlan(2, collected, shippingWants(state, N1), offers);
+    expect(normal).toMatchObject({ grain: 4, fabric: 1 });
+    expect(orders).toEqual([{ kind: 'setTransportAllocations', nationId: N1, allocations: normal }]);
+    const result = resolveTurn(deepFreeze(state), { [N1]: orders });
     expect(result.events).toContainEqual({ type: 'workers-fed', nationId: N1, fed: 4, sick: 0, starved: 0 });
     expect(receipts(result)).toEqual(expectedReceipts(1, 0, 0, 0, 0));
   });

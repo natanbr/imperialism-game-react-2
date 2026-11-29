@@ -66,6 +66,11 @@ export interface GameState {
 
   // Player-chosen distribution of transport capacity per nation for this turn
   transportAllocationsByNation?: Record<string, Record<string, number>>;
+  /**
+   * FR-652: the meal floor of each nation's last transport Order that carried one (only the computer's meal reservation
+   * does): the raw food that logistics tops up to before a set amount that is not raw food. Absent for everyone else.
+   */
+  transportMealFloorByNation?: Record<string, number>;
 
   tradeRoutes: TradeRoute[]; // optional if you model manual trade as global rather than fixed routes
 

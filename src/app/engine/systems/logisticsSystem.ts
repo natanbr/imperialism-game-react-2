@@ -9,21 +9,31 @@ import { parseTileIdToArray } from "@/utils/tileIdUtils";
 import type { TurnSystem } from "../turn/context";
 import { getAdjacentTiles, isOcean } from "../map/mapHelpers";
 import { hubOf, hubsOf, type CollectingHub } from "../map/collectingHubs";
+import { RAW_FOOD } from "./foodSystem";
 import { nextTownSettlements, settledTownOutput } from "./townDevelopmentSystem";
 import { hasTownFactoryCapacity, townOutput, townsOf, type TownCommodity, type TownFacts } from "../world/towns";
 export type { CollectingHub } from "../map/collectingHubs";
+
+const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res);
 
 /**
  * What the logistics phase ships of what the hubs collected (FR-389, card Q80): the plan holds per commodity either a
  * set amount or nothing (automatic). A set commodity ships at most its set amount (0 ships nothing), set ones first in
  * plan order. Automatics share the rest in `collectionOrder`: town offers by province and chain, then ordinary tile and
  * Fish supply (FR-628).
+ * FR-652: with a `mealFloor` (only the computer's meal reservation gives one), right before the first set amount that is
+ * not raw food, or after the last set amount, the raw food shipped so far is topped up to the floor from any raw food
+ * left, the plan's raw foods first in plan order, then the others in `collectionOrder`; a set raw food may then ship more
+ * than its set amount. The floor is what the set raw foods ship on the forecast, so the top-up ships nothing there: it
+ * gives the car of a food that does not arrive to another food before a mill or a town takes it. A car still free after
+ * the automatics (a mill's input that did not arrive) carries raw food left, in the same order.
  */
 export const transportShipments = (
   capacity: number,
   collected: Record<string, number>,
   plan: Record<string, number> = {},
-  collectionOrder = Object.entries(collected)
+  collectionOrder = Object.entries(collected),
+  mealFloor = 0,
 ): Record<string, number> => {
   const chosen: Record<string, number> = {};
   let used = 0;
@@ -34,8 +44,22 @@ export const transportShipments = (
     chosen[res] = reserved + take;
     used += take;
   };
-  for (const [res, requested] of Object.entries(plan)) ship(res, Math.floor(requested) || 0);
+  const floor = Math.floor(mealFloor) || 0;
+  const foods = floor > 0 ? [...new Set([...Object.keys(plan), ...collectionOrder.map(([res]) => res)])].filter(isRawFood) : [];
+  const food = () => foods.reduce((sum, res) => sum + (chosen[res] ?? 0), 0);
+  let toppedUp = floor <= 0;
+  const topUp = () => {
+    if (toppedUp) return;
+    toppedUp = true;
+    for (const res of foods) ship(res, floor - food());
+  };
+  for (const [res, requested] of Object.entries(plan)) {
+    if (!isRawFood(res)) topUp();
+    ship(res, Math.floor(requested) || 0);
+  }
+  topUp();
   for (const [res, amount] of collectionOrder) if (!Object.hasOwn(plan, res)) ship(res, amount);
+  for (const res of foods) ship(res, collected[res] ?? 0);
   return chosen;
 };
 
@@ -109,13 +133,17 @@ export function forecastFreight(state: GameState, owner: string, knownMap: GameM
   return freightSupply(state, owner, "projected", knownMap);
 }
 
+/** FR-652: the meal floor that goes with `plan`: the owner's own while `plan` is the one in force, none for any other plan. */
+export const mealFloorOf = (state: GameState, owner: string, plan: Record<string, number> | undefined): number | undefined =>
+  plan !== undefined && plan === state.transportAllocationsByNation?.[owner] ? state.transportMealFloorByNation?.[owner] : undefined;
+
 /** The schedule for the next settlement under this owner's explicit allocations and available cars. */
 export function projectedFreightPlan(
   state: GameState, owner: string, capacity: number,
   plan = state.transportAllocationsByNation?.[owner], knownMap: GameMap = state.map
 ) {
   const { collected, collectionOrder } = freightSupply(state, owner, "projected", knownMap);
-  return { collected, shipments: transportShipments(capacity, collected, plan, collectionOrder) };
+  return { collected, shipments: transportShipments(capacity, collected, plan, collectionOrder, mealFloorOf(state, owner, plan)) };
 }
 
 export const logisticsSystem: TurnSystem = (state, ctx) => {
@@ -126,7 +154,7 @@ export const logisticsSystem: TurnSystem = (state, ctx) => {
     const capacity = Math.max(0, nation.transportCapacity ?? 0);
     const plan = allocations[nation.id];
 
-    const transported = transportShipments(capacity, collected, plan, collectionOrder);
+    const transported = transportShipments(capacity, collected, plan, collectionOrder, mealFloorOf(state, nation.id, plan));
     const { warehouse, treasury } = updateNationStateWithTransportedResources(nation, transported);
 
     // Town commodities can be shared by multiple provinces. Attribute the already-shipped total once.

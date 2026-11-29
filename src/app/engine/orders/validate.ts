@@ -274,5 +274,6 @@ const isAmount = (n: unknown): n is number => typeof n === "number" && Number.is
 
 function validateAllocations(order: SetTransportAllocationsOrder): ValidationResult {
   if (!order.allocations || typeof order.allocations !== "object") return reject("invalid-amount");
+  if (order.mealFloor !== undefined && !isAmount(order.mealFloor)) return reject("invalid-amount");
   return Object.values(order.allocations).every(isAmount) ? OK : reject("invalid-amount");
 }

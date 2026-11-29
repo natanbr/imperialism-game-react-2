@@ -533,10 +533,30 @@ read the same graph (FR-079).
 
 The scripted player's transport plan (FR-405): its wants, each raised to what the old top-up rule would ship, the
 rest automatic (`priorityPlan`, `ai/economy.ts`), so its shipments equal what they were before exact amounts. Since
-FR-628 the wants end with its own forecast town materials and goods (`townShippingWants`), after the meal's food and
-the mills' capped inputs; the freight-car purchase (`planFreightCars`) still counts raw wants only. It plans twice: `planEconomy` on the state as it is, and `planFinalTransport` after its civilians' orders, because a
+FR-628 the cars left after the raw wants (the meal's food and the mills' capped inputs, `shippingWants`) go to its own
+forecast town offers, one by one in province and chain order, then to the raw fill; only the chosen town units are
+set. The freight-car purchase (`planFreightCars`) still counts raw wants only. Since FR-652 `planFreight` keeps that
+plan unless its shipment leaves a meal slot unfed that the collected food could fill, after the stock, the cans and
+this turn's confirmed Canned Food run (`uncoveredMeal`); then the cars first carry that food and the same rule fills the
+rest (`schedule`). `guardMeal` (Codex task 69 and its adversarial verify) then builds an Order that still ships
+exactly that on the forecast's supply but feeds the workers first when the settlement collects other food (a rival's
+private fleet order opening or closing a port, FR-497). A plan alone cannot do that, as logistics serves each commodity
+once in plan order (FR-389), so the Order carries a meal floor (`mealFloor`, kept per nation in
+`transportMealFloorByNation` until its next freight Order): `transportShipments` tops the raw food up to it from any
+raw food left before the first set amount that is not raw food, and fills a car still free at the end with raw food
+left. The floor is what the plan's food ships on the forecast, so there it ships nothing more. Human and recorded
+Orders carry no floor and ship as FR-389 says; the forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply the
+floor only to the plan in force (`mealFloorOf`). In the plan, the reserved foods with collection left come first at
+their shipment, then the ones the forecast ships whole, each allowed one more unit per meal slot of its own left unfed
+(or up to its want when the forecast already leaves a worker starving). Last come the limits of every commodity that
+`priorityPlan`'s Order sets and the reserving one would not (Codex task 70: a town good whose last car the reserved food
+took would otherwise turn automatic and load before the end fill of food); every car is taken before them on the
+forecast, so they ship nothing there, and no use of a car other than raw food is looser than in the base. It plans
+twice: `planEconomy` on the state as it is, and `planFinalTransport` after its civilians' orders, because a
 rail ordered that turn finishes in the development phase and joins a hub before logistics, and the plan must see
-that collection (`collectedAtLogistics` runs the development and connectivity phases on the planned state). The
+that collection (`collectedAtLogistics` runs the development and connectivity phases on the planned state, with only
+the jobs its own workers hold and no survey finishing, its own included, as a survey's result is drawn only in the
+settlement: `ownWork`, FR-497, as its human's forecast does). The
 planned trade (`planTrade`, `projectTurn`) runs no development phase and keeps the first plan's view.
 
 ## Industry, labour and food

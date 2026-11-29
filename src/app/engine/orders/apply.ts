@@ -5,7 +5,7 @@ import type { BuyLandIntent } from "@/types/Intent";
 import type { ConstructionKind } from "@/types/jobs/ConstructionJob";
 import { DEVELOPMENT_COST, PROSPECT_COST, constructionCost } from "@/definisions/workPrices";
 import { EngineerBuildDurationsTurns, WorkerLevelDurationsTurns } from "@/definisions/workerDurations";
-import type { BuyLandOrder, CancelWorkerActionOrder, Order, ValidationResult } from "./Order";
+import type { BuyLandOrder, CancelWorkerActionOrder, Order, SetTransportAllocationsOrder, ValidationResult } from "./Order";
 import { validateOrder } from "./validate";
 import { openCredit } from "../credit/account";
 import {
@@ -96,13 +96,13 @@ function applyValidOrder(state: GameState, order: Order): GameState {
     case "cancelWorkerAction":
       return cancel(state, order);
     case "setTransportAllocations":
-      return {
+      return withMealFloor({
         ...state,
         transportAllocationsByNation: {
           ...(state.transportAllocationsByNation ?? {}),
           [order.nationId]: { ...order.allocations },
         },
-      };
+      }, order);
     case "changeTransportCapacity":
       return applyCapacityChange(state, order);
     case "setProduction":
@@ -133,6 +133,18 @@ function applyValidOrder(state: GameState, order: Order): GameState {
 }
 
 // --- state updates (each returns a new state and never touches its input) -------------------
+
+/**
+ * FR-652: the Order's meal floor replaces the nation's, and an Order without one (every human Order) clears it. A state
+ * that holds no floor for the nation is returned as it is, so an Order from before FR-652 replays to the same state.
+ */
+function withMealFloor(state: GameState, { nationId, mealFloor }: SetTransportAllocationsOrder): GameState {
+  const floors = state.transportMealFloorByNation;
+  if (!mealFloor && !(floors && Object.hasOwn(floors, nationId))) return state;
+  const others = { ...floors };
+  delete others[nationId];
+  return { ...state, transportMealFloorByNation: mealFloor ? { ...others, [nationId]: mealFloor } : others };
+}
 
 function mapTiles(state: GameState, fn: (tile: Tile) => Tile): GameState {
   return {
