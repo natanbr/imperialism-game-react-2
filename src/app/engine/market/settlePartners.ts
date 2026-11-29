@@ -3,7 +3,8 @@
 // offer goes to the Great Powers that bid for it, in the minor's order (FR-187); (2) each minor's demand is filled
 // from the Great Powers that offer it, in the same order; (3) what is left of one Great Power's offer goes to what
 // is left of another's bid, sellers and buyers in `intentOrder`. A unit a country cannot take passes on. Pure: no
-// random draw (the price step is tradeSystem's) and the input is never changed.
+// random draw (the price step is tradeSystem's; FR-668's interception draws are the `Interceptor`'s) and the input is
+// never changed.
 import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { DiplomacyState } from "@/types/Diplomacy";
 import type { GameState } from "@/types/GameState";
@@ -19,6 +20,13 @@ import { intentOrder } from "../turn/intents";
 import { isGreatPower } from "../world/countries";
 import { marketOf, priceOf, recordHolds, tradeOrdersOf } from "./market";
 import { minorDemand, minorOffers, partnerRanking, settledTradeBarrier } from "./partners";
+import type { Exposure } from "../navy/interception";
+
+/**
+ * FR-667 to FR-669: decides whether the deal a carrier's own holds take to or from a counterparty is intercepted; at
+ * most one decision per carrier, counterparty and commodity a turn. Undefined: the deal goes ahead.
+ */
+export type Interceptor = (carrierId: NationId, counterpartyId: CountryId, commodity: TradeCommodity) => Exposure | undefined;
 
 export interface PartnerSettlement {
   /** The state after the deals: treasuries, warehouses (unsold offers back), relations, deliveries; orders cleared. */
@@ -50,7 +58,7 @@ const add = (amounts: TradeAmounts, commodity: TradeCommodity, n: number): void 
 export const dealPrice = (price: number, percent: number): number => Math.max(0, Math.floor((price * (100 + percent)) / 100));
 const subsidyOf = (state: GameState, nationId: NationId, otherId: CountryId): number => relationOf(state, nationId, otherId)?.subsidies[nationId] ?? 0;
 
-export function settlePartnerTrade(state: GameState, turn: number, emit: (event: GameEvent) => void): PartnerSettlement {
+export function settlePartnerTrade(state: GameState, turn: number, emit: (event: GameEvent) => void, intercept?: Interceptor): PartnerSettlement {
   const market = marketOf(state);
   const order = intentOrder(state, turn);
   const minors: MinorNationId[] = state.minorNations.map((m) => m.id).sort();
@@ -86,6 +94,16 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
     const reserve = new Map(order.map((id) => [id, (accounts.get(id)!.bid[commodity] ?? 0) * price]));
     const deals = new Map<string, Extract<GameEvent, { type: "goods-sold" | "goods-bought" }>>();
     const missed = new Map<string, Extract<GameEvent, { type: "offer-missed" }>>();
+    const intercepted: Extract<GameEvent, { type: "merchants-intercepted" }>[] = [];
+    /** FR-669: whether the carrier's deal of `units` with the counterparty was intercepted (reported once). */
+    const caught = (carrierId: NationId, counterpartyId: CountryId, side: "bought" | "sold", units: number): boolean => {
+      if (!intercept || units <= 0) return false;
+      const exposure = intercept(carrierId, counterpartyId, commodity);
+      if (!exposure) return false;
+      const { approach, blockaderId, ships } = exposure;
+      intercepted.push({ type: "merchants-intercepted", nationId: carrierId, blockaderId, ships, ...approach, side, commodity, amount: units, counterpartyId });
+      return true;
+    };
 
     const deal = (type: "goods-sold" | "goods-bought", nationId: NationId, counterpartyId: CountryId, unitPrice: number, amount: number) => {
       const key = `${type}|${nationId}|${counterpartyId}`;
@@ -111,10 +129,17 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
      * the order-time hold check (FR-188) and holds that never change in v2, "no-hold" needs holds lowered after
      * ordering (the tests do it; M8's ships may); the branch stays for that.
      */
+    const affordableUnits = (buyerId: NationId, unitPrice: number): number => {
+      const buyer = accounts.get(buyerId)!;
+      return unitPrice <= 0 ? Infinity : Math.floor((reserve.get(buyerId)! + buyingPower(buyer.nation, buyer.treasury)) / unitPrice);
+    };
+    /** The units a buyer's merchants would carry: what its holds and money allow (FR-669 intercepts only those). */
+    const carried = (buyerId: NationId, unitPrice: number, reach: number) =>
+      Math.min(reach, accounts.get(buyerId)!.holds, affordableUnits(buyerId, unitPrice));
     const take = (buyerId: NationId, sellerId: CountryId, unitPrice: number, reach: number): number => {
       const buyer = accounts.get(buyerId)!;
       const reserved = reserve.get(buyerId)!;
-      const affordable = unitPrice <= 0 ? Infinity : Math.floor((reserved + buyingPower(buyer.nation, buyer.treasury)) / unitPrice);
+      const affordable = affordableUnits(buyerId, unitPrice);
       const units = Math.min(reach, buyer.holds, affordable);
       if (units < reach) miss(buyerId, sellerId, reach - units, buyer.holds <= affordable ? "no-hold" : "no-cash");
       if (units <= 0) return 0;
@@ -138,6 +163,7 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
         if (left <= 0) break;
         if (wanted <= 0 || blocked(nationId, minorId)) continue;
         const unitPrice = dealPrice(price, subsidyOf(state, nationId, minorId));
+        if (caught(nationId, minorId, "bought", carried(nationId, unitPrice, Math.min(left, wanted)))) continue;
         const units = take(nationId, minorId, unitPrice, Math.min(left, wanted));
         if (units > 0) deal("goods-bought", nationId, minorId, unitPrice, units);
         left -= units;
@@ -154,7 +180,7 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
         const seller = accounts.get(nationId)!;
         if ((seller.offer[commodity] ?? 0) <= 0 || blocked(nationId, minorId)) continue;
         const units = Math.min(left, seller.offer[commodity]!, seller.holds);
-        if (units <= 0) continue;
+        if (units <= 0 || caught(nationId, minorId, "sold", units)) continue;
         // FR-224: a colony pays its owner max(start price, P) a unit (Imp1 ledger reading [06:W37] [?], gaps H2)
         const unitPrice = colonies.has(minorId)
           ? Math.max(START_PRICES[commodity], price)
@@ -175,7 +201,9 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
         if ((seller.offer[commodity] ?? 0) <= 0) break;
         const wanted = accounts.get(buyerId)!.bid[commodity] ?? 0;
         if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
+        // The buyer's holds carry a deal between two Great Powers (rules 06 section 3)
         const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
+        if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(seller.offer[commodity]!, wanted)))) continue;
         const units = take(buyerId, sellerId, unitPrice, Math.min(seller.offer[commodity]!, wanted));
         if (units <= 0) continue;
         seller.offer[commodity] = seller.offer[commodity]! - units;
@@ -199,6 +227,8 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
      * FR-259: beside "served-first" and "used-up", the barred ones that still had units nobody took.
      */
     const causeOf = (nationId: NationId, side: "bid" | "offer"): TradeMissCause | undefined => {
+      const lost = intercepted.find((e) => e.nationId === nationId && e.side === (side === "bid" ? "bought" : "sold"));
+      if (lost) return { kind: "intercepted", blockaderId: lost.blockaderId };
       const others = order.filter((id) => id !== nationId);
       const counterparties: CountryId[] =
         side === "bid"
@@ -235,7 +265,7 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
       returned.set(nationId, home);
       leftEvents.push({ type: "offer-unsold", nationId, commodity, amount: back, ...withCause(causeOf(nationId, "offer")) });
     }
-    for (const event of [...deals.values(), ...missed.values(), ...leftEvents]) emit(event);
+    for (const event of [...deals.values(), ...intercepted, ...missed.values(), ...leftEvents]) emit(event);
   }
 
   const diplomacy = raiseRelations(state, dealt, emit);

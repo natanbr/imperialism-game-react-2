@@ -100,16 +100,17 @@ export interface OverseasHolding {
 }
 
 /**
- * Province maps settle town development (M18h), towns-first freight (M18i), the Developer (M18j, FR-641) and the
- * refinery fed by our own wells (M18q, FR-662); every province map has Minor Nations and drilling land. Two islands, which
- * has neither, retains its fishing-era replay semantics.
+ * Province maps settle town development (M18h), towns-first freight (M18i), the Developer (M18j, FR-641), the
+ * refinery fed by our own wells (M18q, FR-662) and merchants intercepted at sea (M18r, FR-671); every province map has
+ * Minor Nations, drilling land and the "partners" market. Two islands, which has none, retains its fishing-era replay
+ * semantics.
  */
-export function settlementRevision(state: GameState): "m18q" | "m18d" {
-  return state.provinces?.length ? "m18q" : "m18d";
+export function settlementRevision(state: GameState): "m18r" | "m18d" {
+  return state.provinces?.length ? "m18r" : "m18d";
 }
 
 /** The settlement rules a v1 save records, oldest first. */
-export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q"] as const;
+export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r"] as const;
 export type RulesRevision = (typeof RULES_REVISIONS)[number];
 
 /** Whether a turn settled under `revision` ran the rules `since` added; undefined is a live settlement, today's rules. */

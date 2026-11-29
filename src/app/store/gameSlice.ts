@@ -248,6 +248,7 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   isMarketOpen: false,
   isDealBookOpen: false,
   isImperialTimesOpen: false,
+  isInterceptionsOpen: false,
   isDiplomacyOpen: false,
   dismissedProposalIds: [],
   armyProvinceId: null,

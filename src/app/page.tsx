@@ -9,6 +9,7 @@ import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
 import { DealBookModal } from './components/DealBookModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
+import { InterceptionsModal } from './components/InterceptionsModal';
 import { DiplomacyModal } from './components/DiplomacyModal';
 import { AcceptOfferModal } from './components/AcceptOfferModal';
 import { ArmyModal } from './components/ArmyModal';
@@ -132,6 +133,7 @@ export default function Home() {
       <MarketModal />
       <DealBookModal />
       <ImperialTimesModal />
+      <InterceptionsModal />
       <DiplomacyModal />
       <ArmouryModal />
       <ArmyModal />
