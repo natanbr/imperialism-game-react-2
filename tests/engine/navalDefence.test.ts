@@ -134,6 +134,8 @@ describe('FR-557 scripted coastal defence', () => {
       combined = layered.state;
     }
     expect(scriptedPlayer(combined, N2)).toEqual(plan);
-    expect(navalOrders({ ...ready, fleets: [own] })).toEqual([]);
+    // No threat, so no relief (FR-557); since M18s the idle squadron blockades the enemy's home approach (FR-672)
+    expect(navalOrders({ ...ready, fleets: [own] })).toEqual([{ kind: 'setFleetMission', nationId: N2, fleetId: own.id, mission: 'sail',
+      provinceId: homeApproach(s, N1)!.provinceId }]);
   });
 });

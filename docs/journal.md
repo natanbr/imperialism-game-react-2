@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **M18s the computer blockades** on `claude/project-thread-qz1n1v` (2026-11-30, picked by Claude as PM): FR-672 to FR-674. A scripted Great Power at war sails an undamaged squadron it already has to the enemy home approach (not into a stronger squadron), holds it while the war or a contest lasts, comes home after. It still buys warships only for coastal defence, so games without a human squadron are unchanged.
 - **M18r merchants intercepted at sea** on `claude/project-thread-fwyfmt` (2026-11-29): FR-667 to FR-671 (FR-663 to FR-666 are the art batch). Odds inferred (1/2, escorted 1/4); the computer does not blockade yet. M18p, M18q and FR-365 merged in pull requests 67 to 69.
 - **M18o Imperial Times** on `claude/project-thread-fwyfmt` (2026-11-29): FR-656, FR-657, NR-042, the newspaper of world headlines opened from the News. Opens from the News, not by itself: owner may ask for the automatic paper. M18n merged in pull request 65, the roadmap tabs in 63.
 - **M18n play-test fixes** on `claude/project-thread-fwyfmt` (2026-11-28, owner chose "Play-test and fix"): a fresh 12-turn play-test found three issues, fixed as FR-653 (civilians' tray inside the map), FR-654 ("cannot work the capital") and FR-655 (rival news in the third person). [Entry below](#2026-11-28-task-73--m18n-play-test-fixes)
@@ -20,6 +21,19 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-11-30 Task 79 — M18s the computer blockades
+
+Size M (picked by Claude as PM; owner 2026-11-30 "you are in control: the PM and coordinator keep developing according to the plan"). Closes the M18r objection that only the human's squadron ever intercepted. Rules 10: the AI navy "enters your seas" and "prefers an extended blockade before landing".
+Plan-lite: change `ai/navalDefence.ts` (`blockadeOrder`), `ai/scriptedPlayer.ts` (after `coastalDefenceOrder`, only when it has nothing to relieve); consumers: the scripted player's turn, FR-667 exposure; tests FR-672 → sails to the enemy home approach, not at peace, not damaged, not with a mission pending, not into a stronger squadron, relief first; FR-673 → holds at war or in a contest, returns otherwise; FR-674 → one resolution closes the approach and deals are then caught with the computer as blockader; a world with no fleets gets no fleet order. Verify `npx vitest run tests/engine/navalBlockade.test.ts`. Objection: the computer buys a warship only when threatened (FR-557), so it blockades only after answering a human squadron; a computer that builds a navy to blockade would change spending, which weakened it in M16b (FR-545 has no margin).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/engine/navalBlockade.test.ts` | `Tests  7 failed \| 3 passed (10)` (no `blockadeOrder`) |
+| FR-672 to FR-674 | same | `Tests  11 passed (11)` |
+| Two older expectations | `npx vitest run tests/engine/navalDefence.test.ts tests/store/m17CombatReplay.test.ts` | first full run `2 failed \| 4789 passed`: FR-557's idle squadron now blockades (expectation updated, FR-672), and an old save's squadron contesting a minor's approach was sent home (fixed: a contest is kept, FR-673); then `Tests  23 passed (23)` with the new file |
+| Full gate | `npm test`; `npx tsc --noEmit`; `npm run lint`; `npm run build`; Playwright (2 workers); `npm run test:perf` alone | `Test Files  215 passed (215)`, `Tests  4792 passed (4792)`; tsc exit 0; lint `0 errors, 1 warning` (existing); build exit 0; `200 passed (7.7m)`; perf `3 passed`, FR-497 p95 17.4 ms |
+| Review | self-review of the diff (M) | no blockers. Left: a blockading squadron leaves the home berth, so its own merchants lose the FR-668 escort (accepted: the original's AI also sails out) |
 
 ## 2026-11-29 Task 78 — M18r merchants intercepted at sea
 

@@ -14,7 +14,7 @@ import { developerReserve, planEconomy, planFinalTransport, turnsAfter } from ".
 import { scriptedDiplomacyOrders } from "./diplomacy";
 import { upkeepReserve } from "./scriptedArmy";
 import { upkeepOf } from "../army/armies";
-import { coastalDefenceOrder } from "./navalDefence";
+import { blockadeOrder, coastalDefenceOrder } from "./navalDefence";
 import { planWarDeclaration, planWarMoves } from "./scriptedWar";
 import { developerOrders, heldTileOrders } from "./scriptedDeveloper";
 import { heldTilesOf } from "../overseas/holdings";
@@ -79,6 +79,9 @@ export const scriptedPlayer = (state: GameState, nationId: string, allowOrder?: 
   for (const order of scriptedDiplomacyOrders(view, nationId)) propose(order);
   const relief = coastalDefenceOrder(view, nationId);
   if (relief) propose(relief);
+  // FR-672, FR-673 (M18s): with nothing to relieve, blockade the enemy's home approach, hold it, or come home at peace
+  const blockade = relief ? undefined : blockadeOrder(view, nationId);
+  if (blockade) propose(blockade);
   return orders;
 };
 
