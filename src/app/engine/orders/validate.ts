@@ -21,6 +21,7 @@ import { validateCivilianOrder } from "./civilianOrders";
 import { validateTechnologyOrder } from "./technologyOrders";
 import { validateShipyard } from "./shipyardOrders";
 import { validateFleetMission } from "./fleetOrders";
+import { developsFree, validateDebugOption } from "./debugOrders";
 import { isGameOver } from "../turn/gameOver";
 import { holderOf, landPrice, landSiteRefusal, overseasEntryRefusal } from "../overseas/holdings";
 import { areTilesAdjacent } from "../map/mapHelpers";
@@ -81,6 +82,8 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
       return validateShipyard(state, order);
     case "setFleetMission":
       return validateFleetMission(state, order);
+    case "setDebugOption":
+      return validateDebugOption(state, nation);
     case "setUniversity":
     case "disbandCivilian":
     case "cancelDisbandCivilian":
@@ -238,6 +241,7 @@ const checkDevelopment: JobCheck = (state, worker, tile) => {
   const level = nextResourceLevel(tile);
   if (level > 3) return reject("invalid-target");
   if (hasJob(tile)) return reject("tile-has-job");
+  if (developsFree(state, worker.nationId)) return OK;
   const techId = requiredDevelopmentTechnology(tile, level);
   if (techId && !owns(state, worker.nationId, techId)) return { ok: false, reason: "missing-technology", techId };
   return canAfford(nationById(state, worker.nationId)!, DEVELOPMENT_COST[level as 1 | 2 | 3]);

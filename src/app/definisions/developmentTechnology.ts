@@ -18,6 +18,11 @@ const levelsByResource: Partial<Record<ResourceType, Levels>> = {
   [ResourceType.Oil]: ["oilDrilling", "chemistry", "internalCombustion"],
 };
 
+/** The invention rules 02 §3 names for raising the tile's resource to `targetLevel`, whether or not it is enforced yet. */
+export const rulesDevelopmentTechnology = (tile: Tile, targetLevel: number): string | null =>
+  (tile.resource ? levelsByResource[tile.resource.type]?.[targetLevel - 1] : null) ?? null;
+
+/** The invention the engine requires today (FR-523 parked: mountains, wool and oil only). */
 export function requiredDevelopmentTechnology(tile: Tile, targetLevel: number): string | null {
   const resource = tile.resource?.type;
   if (!resource) return null;

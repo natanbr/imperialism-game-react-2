@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Review round 2, debug tools** on `claude/project-thread-qz1n1v` (2026-11-30): FR-681 to FR-683. Free development on the Demo dashboard, each level's requirements in Tile Info, the Driller hidden until Oil Drilling. The research gates wait on the owner's choice of strictness (full gates cost FR-125 and FR-545).
 - **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.
 - **M18s the computer blockades** on `claude/project-thread-qz1n1v` (2026-11-30, picked by Claude as PM): FR-672 to FR-674. A scripted Great Power at war sails an undamaged squadron it already has to the enemy home approach (not into a stronger squadron), holds it while the war or a contest lasts, comes home after. It still buys warships only for coastal defence, so games without a human squadron are unchanged.
 - **M18r merchants intercepted at sea** on `claude/project-thread-fwyfmt` (2026-11-29): FR-667 to FR-671 (FR-663 to FR-666 are the art batch). Odds inferred (1/2, escorted 1/4); the computer does not blockade yet. M18p, M18q and FR-365 merged in pull requests 67 to 69.
@@ -22,6 +23,17 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-11-30 Task 82 — review round 2: debug tools for development
+
+Size S. Owner picked "Research gates and debug panel" (2026-11-30). Built what holds under any gate choice: FR-681 (Demo dashboard switch, free development: no invention, no price, via the order `setDebugOption`; refused off Demo and for a computer), FR-682 (Tile Info lists each level's price and the rules' invention: owned, needed, not yet required, or skipped on Demo) and FR-683 (the University's Driller row waits for Oil Drilling). Not built, for the owner's card: the gates themselves. Measured with every rules 02 §3 gate on plus a scripted buyer (patch `/mnt/project-files/notes/research-gates-experiment-2026-11-30.patch`): FR-125 at turn 15 fell to 1.40 to 1.47 (floor 1.5), FR-545 to 13/24 (floor 14), FR-488 to 12/24; reverted.
+Objection (FR-682): "not yet required" shows an invention the engine does not yet ask for; it tells the tester what the gates would be.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | `npx vitest run tests/engine/debugFreeDevelopment.test.ts` with src stashed | `Failed Tests 3` |
+| FR-681 to FR-683 | `npx vitest run tests/engine/debugFreeDevelopment.test.ts tests/engine/validate.test.ts tests/ui/debugTools.test.tsx` | `5 passed`, `205 passed`, `6 passed` |
+| Full gate | `npm test` (then the 4 failing re-run); tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | first `4 failed \| 4806 passed (4810)`: Tile Info's level list was a second list (made lines), and the University's seven rows (Oil Drilling given in those tests); then `86 passed`; tsc exit 0; lint only the untracked local config and the existing warning; build exit 0; Playwright `1 failed \| 199 passed (6.5m)`, the University's rows in `m15-people-ships` (Oil Drilling given), then `2 passed`; perf `3 passed` |
 
 ## 2026-11-30 Task 81 — review round 2: Demo kit and civilians without a box
 

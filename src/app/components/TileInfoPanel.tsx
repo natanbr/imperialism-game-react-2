@@ -11,7 +11,7 @@ import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { WORKER_STATUS_ART, civilianArt, goodsArt } from "./art/inkArt";
 import { THEME } from "@/styles/theme";
 import { submitAndSay, submitOrAsk } from "@/hooks/tileClickOrders";
-import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, holdingView, jobNote, jobOffers, landForSale, stationText, type JobOffer } from "./tileSiteText";
+import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, developmentSteps, holdingView, jobNote, jobOffers, landForSale, stationText, type JobOffer } from "./tileSiteText";
 import { findWorker } from "@/engine/orders/queries";
 import { minorLandOf } from "@/engine/overseas/holdings";
 import type { GameEvent } from "@/engine";
@@ -123,6 +123,7 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
       ? "Not yet prospected"
       : selectedTile.terrain === TerrainType.HorseRanch ? commodityName(resource.type) : `${commodityName(resource.type)} (L${resource.level})`;
   const collected = collectionText(game, activeNationId, selectedTile);
+  const steps = developmentSteps(game, activeNationId, selectedTile);
   // FR-639, FR-640: a holding's holder (the player's own with its figures), a tile the player could buy, and Buy land for
   // the player's Developer standing elsewhere; never another nation's pending purchase, profit or share
   const holding = holdingView(game, activeNationId, selectedTile, lastReport?.events ?? NO_EVENTS);
@@ -206,6 +207,17 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
       {/* FR-391: who collects the player's resource, by the logistics phase's rule */}
       {fishHub && <p>Fishing ground · 1 Fish a turn for {collectingHubText(game, fishHub)}.</p>}
       {collected && <p data-testid="tile-collected">{collected}</p>}
+      {/* FR-682: each level's price and invention, folded to one line so the civilian rows keep their place (FR-371) */}
+      {steps && (
+        <details data-testid="tile-development" className="tile-development">
+          <summary>
+            <strong>Next level:</strong> {steps.find((s) => !s.reached)?.text ?? "all three reached"}
+          </summary>
+          {steps.map((s) => (
+            <p key={s.level} className="tile-development-step" data-testid="tile-development-step" data-met={s.met}>{s.text}</p>
+          ))}
+        </details>
+      )}
       <p data-testid="tile-owner">
         <strong>Owner:</strong> {ownerText}
       </p>

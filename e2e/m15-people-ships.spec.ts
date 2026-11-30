@@ -27,6 +27,8 @@ test('FR-513 train an Engineer and return a Prospector to industry after continu
   page.on('pageerror', err => errors.push(err.message));
   await startSeededGame(page, game => {
     game.nations[0].warehouse.paper = 2;
+    // FR-683: the Driller's row (the seventh) waits for Oil Drilling
+    game.nations[0].technologies = [...(game.nations[0].technologies ?? []), 'oilDrilling'];
   });
   const capital = await openCapital(page);
   await openSection(page, 'University');

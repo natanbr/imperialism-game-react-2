@@ -51,6 +51,18 @@ export interface StartDevelopmentOrder extends OrderBase {
   tileId: TileId;
 }
 
+/**
+ * FR-681: a Demo-only testing switch (FR-561). "freeDevelopment" lets the human's Farmer, Rancher, Forester, Miner and
+ * Driller raise a level with no invention and no price while on. Refused on every other level (NR-037).
+ */
+export interface SetDebugOptionOrder extends OrderBase {
+  kind: "setDebugOption";
+  option: DebugOption;
+  on: boolean;
+}
+
+export type DebugOption = "freeDevelopment";
+
 /** Engineer builds the named structure on the tile it stands on. */
 export interface StartConstructionOrder extends OrderBase {
   kind: "startConstruction";
@@ -339,7 +351,8 @@ export type Order =
   | MoveArmyOrder
   | CancelArmyMoveOrder
   | DisbandRegimentsOrder
-  | CancelDisbandOrder;
+  | CancelDisbandOrder
+  | SetDebugOptionOrder;
 
 export type OrderKind = Order["kind"];
 
@@ -386,6 +399,7 @@ export const ORDER_KINDS = [
   "setFleetMission",
   "buyTechnology",
   "withdrawTechnology",
+  "setDebugOption",
 ] as const satisfies readonly OrderKind[];
 
 /** Why an order was refused. A fixed list so UIs and AI players can switch on it (FR-004). */

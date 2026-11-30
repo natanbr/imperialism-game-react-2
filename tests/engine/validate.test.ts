@@ -213,6 +213,8 @@ const cases: Case[] = [
   { name: 'FR-205 cancelArmyMove of a regiment ordered to march is ok', setup: () => applyOrder(armyContinent(), marchOrder([ARMY.regulars1])), order: { kind: 'cancelArmyMove', nationId: N1, regimentIds: [ARMY.regulars1] }, expected: 'ok' },
   { name: 'FR-207 disbandRegiments of the 1st Artillery is ok', setup: () => armyContinent(), order: { kind: 'disbandRegiments', nationId: N1, provinceId: SW1, regimentIds: [ARMY.artillery1] }, expected: 'ok' },
   { name: 'FR-207 cancelDisband of a regiment ordered to disband is ok (review F4)', setup: () => applyOrder(armyContinent(), { kind: 'disbandRegiments', nationId: N1, provinceId: SW1, regimentIds: [ARMY.artillery1] }), order: { kind: 'cancelDisband', nationId: N1, regimentIds: [ARMY.artillery1] }, expected: 'ok' },
+  { name: 'FR-681 switching on free development on the Demo level is ok', setup: s => ({ ...s, difficulty: 'demo' }), order: { kind: 'setDebugOption', nationId: N1, option: 'freeDevelopment', on: true }, expected: 'ok' },
+  { name: 'FR-681 NR-037 the free-development switch is refused on Normal', order: { kind: 'setDebugOption', nationId: N1, option: 'freeDevelopment', on: true }, expected: 'invalid-target' },
   { name: 'FR-161 answering a proposal made to the nation last turn is ok', setup: s => ({ ...s, turn: 2, proposals: [{ id: 'proposal-1-1', fromId: N2, toId: N1, kind: 'alliance', turn: 1 }] }), order: { kind: 'answerProposal', nationId: N1, proposalId: 'proposal-1-1', accept: true }, expected: 'ok' },
 ];
 

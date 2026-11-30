@@ -131,3 +131,12 @@
   color: var(--color-ink);
   font-size: 14px;
 }
+
+/* FR-681: the free-development switch under the section buttons */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin: 4px 0;
+}

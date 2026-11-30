@@ -51,7 +51,9 @@ it('FR-524 University explains each missing technology beside the affected civil
   nationOf(s, N1).technologies = [];
   openCapital(s);
   openSection('University');
-  for (const [worker, tech] of [['Rancher', 'Feed Grasses'], ['Forester', 'Iron Railroad Bridge'], ['Driller', 'Oil Drilling']]) {
+  // FR-683: the Driller's row itself waits for Oil Drilling
+  expect(screen.queryByRole('button', { name: 'Train one more Driller' })).toBeNull();
+  for (const [worker, tech] of [['Rancher', 'Feed Grasses'], ['Forester', 'Iron Railroad Bridge']]) {
     const button = screen.getByRole('button', { name: `Train one more ${worker}` }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBe(`Needs ${tech}`);
@@ -89,7 +91,10 @@ describe('FR-513 University orders in the Capital', () => {
     expect(document.getElementById(train.getAttribute('aria-describedby')!)?.textContent).toMatch(/\$1,000.*\$225 buying power/i);
   });
   it('FR-513 shows seven fees and requirements, orders an Engineer and refunds it', () => {
-    openCapital(stocked());
+    const s = stocked();
+    // FR-683: the Driller is listed once Oil Drilling is owned
+    nationOf(s, N1).technologies = [...(nationOf(s, N1).technologies ?? []), 'oilDrilling'];
+    openCapital(s);
     openSection('University');
     const university = within(screen.getByRole('region', { name: 'University' }));
     const costs = { Prospector: '$500', Miner: '$1,500', Engineer: '$1,000', Farmer: '$1,000', Rancher: '$1,000', Forester: '$1,000', Driller: '$1,000' };
