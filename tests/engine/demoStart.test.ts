@@ -54,7 +54,11 @@ describe('FR-561 the Demo level', () => {
 
     const warehouse: Record<string, number> = { ...before.warehouse };
     for (const [key, extra] of Object.entries(DEMO_START.extraStock)) warehouse[key] += extra;
+    // FR-679: and every commodity at least the stock floor (100)
+    for (const key of Object.keys(warehouse)) warehouse[key] = Math.max(warehouse[key], DEMO_START.stockFloor);
     expect(after.warehouse).toEqual(warehouse);
+    expect(Object.keys(after.warehouse).length).toBeGreaterThanOrEqual(20);
+    expect(Math.min(...Object.values(after.warehouse))).toBeGreaterThanOrEqual(100);
     // Enough for one more Frigate and one more regiment of every recruitable kind that needs horses
     for (const key of ['armaments', 'lumber', 'fabric'] as const) expect(after.warehouse[key]).toBeGreaterThanOrEqual(WARSHIPS.frigate[key]);
     expect(after.warehouse.horses).toBeGreaterThan(before.warehouse.horses);
@@ -97,7 +101,10 @@ describe('FR-561 the Demo level', () => {
     const othersRaised = (s: GameState) => Object.entries(s.regimentsRaised ?? {}).filter(([owner]) => owner !== id);
     expect(othersRaised(d)).toEqual(othersRaised(n));
     expect(othersRaised(n).length).toBeGreaterThan(0);
-    const rest = (s: GameState) => ({ ...s, nations: [], armies: [], fleets: [], regimentsRaised: {}, difficulty: 'normal' });
+    // FR-679: the human's consulates with the minors are the only other change
+    const withoutHumanConsulates = (s: GameState) => Object.fromEntries(Object.entries(s.diplomacy).map(([k, p]) =>
+      [k, p && 'consulates' in p ? { ...p, consulates: p.consulates.filter((c: string) => c !== id) } : p]));
+    const rest = (s: GameState) => ({ ...s, nations: [], armies: [], fleets: [], regimentsRaised: {}, difficulty: 'normal', diplomacy: withoutHumanConsulates(s) });
     expect(rest(d)).toEqual(rest(n));
   });
 
@@ -153,5 +160,21 @@ describe('FR-561 a war and a landing in the first ten turns', () => {
     if (slot.kind !== 'usable') throw new Error('Demo save was unusable');
     expect(slot.save.game.difficulty).toBe('demo');
     expect(replaySession(slot.save)).toEqual(slot.save.game);
+  });
+});
+
+describe('FR-679 the Demo kit for testing', () => {
+  it('a consulate with every minor nation for the human only; Normal has none of them', () => {
+    const [n, d] = [normal(), demo()];
+    const h = human(d).id;
+    const minors = d.minorNations.map(m => m.id);
+    expect(minors.length).toBeGreaterThan(0);
+    const consulates = (s: GameState, nationId: string) =>
+      minors.filter(m => Object.values(s.diplomacy).some(p => p && 'consulates' in p && Object.keys(s.diplomacy).find(k => s.diplomacy[k] === p)!.split('|').includes(m) &&
+        Object.keys(s.diplomacy).find(k => s.diplomacy[k] === p)!.split('|').includes(nationId) && p.consulates.includes(nationId)));
+    expect(consulates(d, h)).toEqual(minors);
+    expect(consulates(n, h)).toEqual([]);
+    const rival = d.nations.find(x => x.id !== h)!.id;
+    expect(consulates(d, rival)).toEqual(consulates(n, rival));
   });
 });
