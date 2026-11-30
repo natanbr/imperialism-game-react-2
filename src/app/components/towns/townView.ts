@@ -1,4 +1,5 @@
 import { createSelector } from "reselect";
+import { TOWN_STATUS_ART } from "../art/inkArt";
 import { capitalProvinceOf } from "@/engine/army/armies";
 import { buildingOf } from "@/engine/industry/industryState";
 import { hubOf } from "@/engine/map/collectingHubs";
@@ -95,7 +96,6 @@ export const selectOwnTownViews = createSelector(
   ownTownViews
 );
 
-const statusGlyph: Record<TownStatus, string> = { Idle: "○", Developing: "◐", Producing: "●", Disconnected: "×" };
 
 export const selectTownMarkers = createSelector(
   [(s: GameStore) => s.game.provinces, selectOwnTownViews],
@@ -104,7 +104,8 @@ export const selectTownMarkers = createSelector(
     return new Map(provinces.map(province => {
       const status = statuses.get(province.id);
       const label = `${province.name} town${status ? `, ${status}` : ""}`;
-      return [province.seatTileId, { label, glyph: status ? statusGlyph[status] : "⌂" }];
+      // FR-676: the pack's town mark of its state; a seat with no state of ours its plain mark
+      return [province.seatTileId, { label, art: status ? TOWN_STATUS_ART[status] : TOWN_STATUS_ART.seat }];
     }));
   }
 );

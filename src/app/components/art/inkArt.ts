@@ -356,8 +356,21 @@ export const MARK_ART = {
   construction: icon("map-ui", "map-ui/job-construct.png"),
   surveyEmpty: icon("map-ui", "map-ui/survey-empty.png"),
   army: figure("army", "army/camp-1.png"),
+  // FR-677: the army chip's camp grows with its regiments, and its militia mark
+  camp2: figure("army", "army/camp-2.png"),
+  camp3: figure("army", "army/camp-3.png"),
+  camp4: figure("army", "army/camp-4.png"),
+  militia: icon("map-ui", "map-ui/militia.png"),
 } as const;
 export type MarkArtName = keyof typeof MARK_ART;
+
+/** FR-677: the army chip's camp by its regiments: 1 the one tent, 2 and 3 their camps, 4 or more the largest. */
+export const campArt = (regiments: number): string =>
+  regiments >= 4 ? MARK_ART.camp4 : regiments === 3 ? MARK_ART.camp3 : regiments === 2 ? MARK_ART.camp2 : MARK_ART.army;
+
+/** FR-675: a province's seat that is not a capital draws the town; any other tile its own picture (FR-322). */
+export const seatTileArt = (tile: Pick<Tile, "terrain" | "resource">, seat: boolean): string | undefined =>
+  seat && tile.terrain !== TerrainType.Capital ? terrainArt(TerrainType.Town) : tileArt(tile);
 
 /** The empty-survey mark (FR-665): a site a prospector searched and found nothing on; none anywhere else. */
 export const surveyMarkArt = (tile: Pick<Tile, "prospected" | "resource">): string | undefined =>
@@ -493,10 +506,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ...["town-hamlet", "town-village"].map(
     (name) => ({ file: `terrain/${name}.png`, reason: "a smaller town: the game has no town sizes yet, every town draws terrain/town.png" })
   ),
-  ...["camp-2", "camp-3", "camp-4"].map(
-    (name) => ({ file: `army/${name}.png`, reason: "a larger camp: the army chip draws its tent at 8 to 10 px, where a camp picture does not read (FR-665)" })
-  ),
-  { file: "map-ui/militia.png", reason: "the militia mark: the army chip draws it at 8 to 10 px, where the picture does not read (FR-665)" },
   ...["price-up", "price-down"].map(
     (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
   ),
