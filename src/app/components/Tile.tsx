@@ -7,7 +7,7 @@ import { TransportNetwork } from '@/types/Transport';
 import { useTileActions } from '@/hooks/useTileActions';
 import { useTileVisuals } from '@/hooks/useTileVisuals';
 import { useTileClickHandler } from '@/hooks/useTileClickHandler';
-import { civilianArt, resourceMarkArt, surveyMarkArt, tileArt } from './art/inkArt';
+import { civilianArt, resourceMarkArt, seatTileArt, surveyMarkArt } from './art/inkArt';
 import { UiIcon } from './art/ArtPicture';
 import { prefetchPictures } from './art/prefetch';
 import { tileLabel } from './gameText';
@@ -36,7 +36,7 @@ interface TileProps {
   transportNetwork: TransportNetwork;
   /** On a province's seat: its army markers (FR-210); absent elsewhere. */
   armyMarkers?: readonly MarkerView[];
-  townMarker?: { label: string; glyph: string };
+  townMarker?: { label: string; art: string };
   /** The map's one Tab stop (FR-369). */
   tabbable?: boolean;
 }
@@ -123,7 +123,7 @@ const TileComponentInner: React.FC<TileProps> = ({
   // A capital or town is the tile a player looks for: civilians or a minor's name tag on it draw its picture larger and
   // move the civilians to the corner, so it stays readable (FR-346)
   const crowded =
-    (tile.terrain === TerrainType.Capital || tile.terrain === TerrainType.Town) && (tile.workers.length > 0 || minorCapital !== undefined);
+    (tile.terrain === TerrainType.Capital || tile.terrain === TerrainType.Town || townMarker !== undefined) && (tile.workers.length > 0 || minorCapital !== undefined);
   // A depot or a port takes the top-right: the civilians move to the corner, below its drawing; a depot and a port stand
   // side by side along the top, and the level badge and job markers below them (FR-356)
   const station = !!tile.depot || !!tile.port;
@@ -174,9 +174,9 @@ const TileComponentInner: React.FC<TileProps> = ({
       onPointerEnter={prefetchStack}
       tabbable={tabbable}
     >
-      <TileIcon src={tileArt(tile)} crowded={crowded} />
+      <TileIcon src={seatTileArt(tile, townMarker !== undefined)} crowded={crowded} />
       {townMarker && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}
-        data-testid="town-marker">{townMarker.glyph}</span>}
+        data-testid="town-marker"><UiIcon src={townMarker.art} size={14} className={styles.townMarkerArt} /></span>}
       {minorCapital && <TileName minorId={minorCapital.id} name={minorCapital.name} />}
 
       {tile.resource && <TileResource resource={tile.resource} low={marksLow} />}

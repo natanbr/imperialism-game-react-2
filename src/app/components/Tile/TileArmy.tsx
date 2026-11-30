@@ -1,7 +1,7 @@
 import React from 'react';
 import type { MarkerView } from '../army/armyView';
-import { UI_ICONS } from '../icons';
-import { GameIcon } from '../GameIcon';
+import { campArt, MARK_ART } from '../art/inkArt';
+import { UiIcon } from '../art/ArtPicture';
 import styles from './Tile.module.css';
 
 export interface TileArmyProps {
@@ -15,18 +15,18 @@ export interface TileArmyProps {
   low?: boolean;
 }
 
-/** The force size on the owner's colour (with the tents), then the militia (with a pitchfork). */
+/** The force size on the owner's colour (with the pack's camp, FR-677), then the militia (with its mark). */
 const MarkerBody: React.FC<{ marker: MarkerView }> = ({ marker }) => (
   <>
     {marker.regiments > 0 && (
       <span className={styles.armyForce} data-testid="army-force" style={{ backgroundColor: marker.color }}>
-        <GameIcon name={UI_ICONS.army} />
+        <UiIcon src={campArt(marker.regiments)} className={styles.armyArt} testId="army-camp" />
         {marker.forceSize}
       </span>
     )}
     {marker.militia > 0 && (
       <span className={styles.armyMilitia} data-testid="army-militia">
-        <GameIcon name={UI_ICONS.militia} />
+        <UiIcon src={MARK_ART.militia} className={styles.armyArt} testId="army-militia-art" />
         {marker.militia}
       </span>
     )}

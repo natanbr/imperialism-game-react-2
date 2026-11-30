@@ -33,19 +33,21 @@
 
 /* The small gable sits on the top edge of the seat. Its centre mark varies by stage, even without colour. */
 .townMarker {
+  /* FR-676: the pack's town mark of the seat's state, standing above the tile like the old gable */
   position: absolute;
   left: calc(50% - 7px);
   top: -4px;
   z-index: 2;
   width: 14px;
   height: 14px;
-  padding-top: 2px;
-  background: var(--color-ink);
-  color: var(--color-surface-raised);
-  clip-path: polygon(50% 0, 100% 30%, 100% 100%, 0 100%, 0 30%);
-  font: bold 11px/12px system-ui, sans-serif;
-  text-align: center;
+  line-height: 0;
   pointer-events: none;
+}
+
+.tile .townMarkerArt {
+  display: block;
+  width: 14px;
+  height: 14px;
 }
 
 /* FR-369: the tile the keyboard is on, a dashed ring inside its box: not the selection's corner brackets (FR-326), so a
@@ -535,21 +537,17 @@ button.armyMarker:focus-visible {
   color: var(--color-on-accent);
 }
 
-/* The militia's pitchfork in the chip's ink with an outline of the same ink, 40 of its 512 units (FR-350, QA): drawn bare
-   at 8 px its thin tines came out as a light grey smudge, one pixel reaching 3:1 on the chip */
 .armyMilitia {
   color: var(--color-ink);
 }
 
-.armyMilitia svg[data-icon] {
-  stroke-width: 40px;
-}
-
-.armyForce svg[data-icon],
-.armyMilitia svg[data-icon] {
-  width: 8px;
-  height: 8px;
+/* FR-677: the pack's camp and militia pictures, on a light disc so the ink reads on the owner's colour */
+.tile .armyArt {
+  width: 10px;
+  height: 10px;
   flex: none;
+  border-radius: 50%;
+  background: var(--color-surface-raised);
 }
 
 /* One line only (militia alone, or regiments without militia): larger */
@@ -557,9 +555,20 @@ button.armyMarker:focus-visible {
   font-size: 11px;
 }
 
-.armyMarkerSingle svg[data-icon] {
-  width: 10px;
-  height: 10px;
+/* FR-350 kept for the pack's militia: its wash is pale at 10 px, so its ink is deepened to read on the chip */
+.tile .armyMilitia .armyArt {
+  filter: contrast(1.8) brightness(0.85);
+}
+
+/* A one-line chip: the 11 px mark and a digit fill the chip's 20 px inside, so no gap */
+.armyMarkerSingle .armyForce,
+.armyMarkerSingle .armyMilitia {
+  gap: 0;
+}
+
+.tile .armyMarkerSingle .armyArt {
+  width: 11px;
+  height: 11px;
 }
 
 /* Our marker and its disband mark (FR-263) */

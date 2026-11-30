@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.
 - **M18s the computer blockades** on `claude/project-thread-qz1n1v` (2026-11-30, picked by Claude as PM): FR-672 to FR-674. A scripted Great Power at war sails an undamaged squadron it already has to the enemy home approach (not into a stronger squadron), holds it while the war or a contest lasts, comes home after. It still buys warships only for coastal defence, so games without a human squadron are unchanged.
 - **M18r merchants intercepted at sea** on `claude/project-thread-fwyfmt` (2026-11-29): FR-667 to FR-671 (FR-663 to FR-666 are the art batch). Odds inferred (1/2, escorted 1/4); the computer does not blockade yet. M18p, M18q and FR-365 merged in pull requests 67 to 69.
 - **M18o Imperial Times** on `claude/project-thread-fwyfmt` (2026-11-29): FR-656, FR-657, NR-042, the newspaper of world headlines opened from the News. Opens from the News, not by itself: owner may ask for the automatic paper. M18n merged in pull request 65, the roadmap tabs in 63.
@@ -21,6 +22,18 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-11-30 Task 80 — play-test round: city and camp art
+
+Size M. Owner's note: "city and camp not using the correct art resources". Seen in the browser on main 0986d07: no town picture anywhere on the map (a seat drew its terrain), the seat's mark a glyph in a gable, the army chip Game Icons (tent, pitchfork). FR-665 had kept the chip's and gable's icons because the pictures "do not read" at 8 to 14 px; the owner's note overrides that.
+Plan-lite: change `inkArt.ts` (`seatTileArt`, `campArt`, camps 2 to 4 and the militia on the map-marks sheet, 18 frames), `scripts/build-ui-atlas.mjs`, `Tile.tsx`, `TileArmy.tsx`, `townView.ts` (marks by picture), `Tile.module.css`; tests FR-675 to FR-677 → `tests/ui/cityCampArt.test.tsx`, re-targeted `mapIcons`, `uiAtlas`, `inkArt`, e2e `m11-map` FR-350. Objection: a painted militia mark at 10 to 11 px has far less ink at 3:1 than the old pitchfork (0.10 and 0.14 against FR-350's 0.25, ink deepened by CSS); the count beside it carries the meaning, and the owner asked for the pack's art.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red on the old code | `npx vitest run tests/ui/cityCampArt.test.tsx` with src stashed | `Failed Tests 4` |
+| FR-675 to FR-677 and re-targeted suites | `npx vitest run tests/ui` | `Test Files  83 passed (83)`, `Tests  1461 passed (1461)` |
+| Full gate | `npm test`; `npx tsc --noEmit`; `npm run lint`; `npm run build`; Playwright (2 workers); `npm run test:perf` alone | `Test Files  216 passed (216)`, `Tests  4796 passed (4796)`; tsc exit 0; lint: the repo's 1 existing warning; build exit 0; `200 passed (7.5m)` with `FR-339 first paint: 20 pack files, 1868697 bytes` and `militia mark share at 3:1: 0.1, 0.14`; perf `3 passed` |
+| Browser fit | first Playwright run | 5 failed on a widened chip (FR-346 capital 31% covered, march arrows' anchors, FR-350, fit): the chip was kept at 24 px and the town mark at 14 px where the gable stood |
 
 ## 2026-11-30 Task 79 — M18s the computer blockades
 
