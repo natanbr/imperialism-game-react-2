@@ -285,9 +285,10 @@ describe('FR-325 civilians on the map', () => {
     unmount();
   });
 
-  it('FR-325 a selected button keeps the accent background and adds a 2 px accent outline (a picture cannot be recoloured)', () => {
+  it('FR-325 FR-680 a selected civilian has no box, only a 2 px accent outline (a picture cannot be recoloured)', () => {
     const body = rule('workerButtonSelected');
-    expect(body).toMatch(/background:\s*var\(--color-accent\)/);
+    expect(body).not.toMatch(/background/);
+    expect(rule('workerButton')).toMatch(/background:\s*transparent/);
     expect(body).toMatch(/outline:\s*2px solid var\(--color-accent\)/);
     // The selected civilian's stack button carries that class and shows its figure
     const game = newGame({ seed: 1, world: 'continent' });

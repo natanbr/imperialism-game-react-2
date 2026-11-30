@@ -173,7 +173,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
 
   return (
     <>
-      <div className={corner ? `${styles.workers} ${styles.workersCorner}` : styles.workers}>
+      <div className={corner ? `${styles.workers} ${styles.workersCorner}` : `${styles.workers} ${styles.workersLarge}`}>
         {theirs.length > 0 && (
           <span
             className={`${styles.workerTarget} ${styles.workerMarker}`}

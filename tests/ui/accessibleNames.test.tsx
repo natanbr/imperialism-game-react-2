@@ -242,7 +242,7 @@ describe('FR-356 civilians on a tile with a depot or a port leave the stations c
     expect([lone.id, '3-9', plain.id].map((id) => civilians(id).className)).toEqual([
       `${tileStyles.workers} ${tileStyles.workersCorner}`,
       `${tileStyles.workers} ${tileStyles.workersCorner}`,
-      tileStyles.workers,
+      `${tileStyles.workers} ${tileStyles.workersLarge}`, // FR-680: the large figure on open ground
     ]);
     // Two stations: the badge and the job markers below the row; one station: in their places
     expect(tile('3-9').querySelector('[data-testid="level-badge"]')!.className).toBe(`${tileStyles.levelBadge} ${tileStyles.levelBadgeLow}`);

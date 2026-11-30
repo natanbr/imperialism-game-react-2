@@ -361,10 +361,12 @@
   border-radius: 4px;
 }
 
+/* FR-680 (owner, 2026-11-30): the civilian stands on the map without a box; a thin light halo keeps the figure readable
+   on any ground. Hover and selection draw an outline only. */
 .workerButton {
   color: var(--color-ink);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-background-worker);
+  border: 1px solid transparent;
+  background: transparent;
   cursor: pointer;
 }
 
@@ -373,21 +375,32 @@
   border-color: var(--color-accent);
 }
 
-/* A colour picture cannot be recoloured like an icon: the selected button keeps the accent background and adds an
-   accent outline (FR-325) */
+/* A colour picture cannot be recoloured like an icon: the selected civilian gets an accent outline (FR-325) */
 .workerButtonSelected {
-  background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-on-accent);
   outline: 2px solid var(--color-accent);
 }
 
-/* The civilian's pack figure (FR-325): 20 px, standing on the bottom of the 24 px target */
+/* The civilian's pack figure (FR-325): standing on the bottom of its target, with a light halo (FR-680) */
 .workerFigure {
   width: 20px;
   height: 20px;
   align-self: end;
   justify-self: center;
+  filter: drop-shadow(0 0 1px var(--color-surface-raised)) drop-shadow(0 0 1px var(--color-surface-raised));
+}
+
+/* FR-680: on an open tile (no town, depot or port) the figure is drawn at 36 px, about 90% of the tile, standing on the
+   tile's bottom and rising up and left out of its 24 px target; it takes no pointer, so the rest of the tile still
+   answers a click on the tile */
+.tile .workersLarge .workerFigure {
+  position: absolute;
+  right: -2px;
+  bottom: 0;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
 }
 
 .workerButtonSelected:hover {
@@ -397,8 +410,8 @@
 /* Another nation's civilians: shown, not a control; a click on it is a click on the tile (FR-108) */
 .workerMarker {
   color: var(--color-ink-muted);
-  background: var(--color-background-worker);
-  border: 1px dashed var(--color-border-strong);
+  background: transparent;
+  border: 1px dashed transparent;
 }
 
 /* How many civilians a stack or marker holds */

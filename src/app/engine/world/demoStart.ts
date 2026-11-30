@@ -1,4 +1,4 @@
-// The Demo level (FR-561, NR-037): a testing aid, not a rule of the original game. The human nation starts richer and
+// The Demo level (FR-561, NR-037, FR-679): a testing aid, not a rule of the original game. The human nation starts richer and
 // armed so a war and a landing can be tried in the first ten turns; every other nation starts as on Normal.
 import { newHomeSquadron, WARSHIPS } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
@@ -7,6 +7,7 @@ import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from
 import type { RegimentType } from "@/types/Unit";
 import { capitalProvinceOf, raiseRegiments } from "../army/armies";
 import { withFleets } from "../navy/fleets";
+import { pairKey } from "../diplomacy/relations";
 
 /** Every Demo start number, so tuning is one edit (FR-561's first guess). */
 export const DEMO_START = {
@@ -23,6 +24,10 @@ export const DEMO_START = {
   extraRegiments: [["regulars", 2]] as readonly (readonly [RegimentType, number])[],
   /** Frigates in a home squadron at the capital's berth: 2 ARMS of landing allowance each. */
   frigates: 1,
+  /** FR-679: every warehouse commodity starts at least this high, so ships, regiments and goods can be tried at once. */
+  stockFloor: 100,
+  /** FR-679: a consulate with every minor nation, so the Board of Trade can be tried on turn 1. */
+  consulatesWithEveryMinor: true,
 } as const;
 
 /**
@@ -37,10 +42,22 @@ export function withDemoStart(state: GameState): GameState {
   for (const [commodity, extra] of Object.entries(DEMO_START.extraStock) as [WarehouseCommodities, number][]) {
     warehouse[commodity] = (warehouse[commodity] ?? 0) + extra;
   }
+  for (const commodity of Object.keys(warehouse) as WarehouseCommodities[]) {
+    warehouse[commodity] = Math.max(warehouse[commodity] ?? 0, DEMO_START.stockFloor);
+  }
   let s: GameState = {
     ...state,
     nations: state.nations.map((n) => (n.id === human.id ? { ...n, treasury: n.treasury * DEMO_START.cashMultiplier, warehouse } : n)),
   };
+  if (DEMO_START.consulatesWithEveryMinor) {
+    const diplomacy = { ...s.diplomacy };
+    for (const minor of s.minorNations ?? []) {
+      const key = pairKey(human.id, minor.id);
+      const pair = diplomacy[key];
+      if (pair && !pair.consulates.includes(human.id)) diplomacy[key] = { ...pair, consulates: [...pair.consulates, human.id].sort() };
+    }
+    s = { ...s, diplomacy };
+  }
   if (state.provinces.length === 0) return s;
 
   const capital = capitalProvinceOf(s, human.id);

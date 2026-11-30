@@ -23,6 +23,18 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-11-30 Task 81 — review round 2: Demo kit and civilians without a box
+
+Size M. Owner's review round 2 (2026-11-30). Built: FR-679 (Demo: 100 of every commodity, consulates with every minor) and FR-680 (civilians without a box, 36 px on open ground). Not built, for the owner: the town-tile rule ("a city tile shouldn't have any resource"). Measured both ways: making non-capital seats Town terrain with no resource at a new game failed `180` tests in 12 files (world digests, FR-215 seams, random-map sims, the m13 acceptance); refusing development and prospecting on a seat failed `87` in 6 files (FR-260 Order digests, seed-1 computer score 1207 -> 1181, FR-215 seams, an M18i save's replay). Both reverted; it needs its own task with a rules marker and re-recorded measurements.
+Objection (FR-680): the large figure covers more of the tile's own picture; it takes no pointer, so clicks are unchanged.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-679 | `npx vitest run tests/engine/demoStart.test.ts` | `Tests  8 passed (8)` |
+| Demo start pins re-recorded | `npx vitest run tests/store/randomMapReplay.test.ts tests/engine/developer/unlock.test.ts` | `Tests  40 passed (40)` |
+| FR-680 | `npx vitest run tests/ui/accessibleNames.test.tsx tests/ui/mapIcons.test.tsx` | `Tests  29 passed (29)` |
+| Full gate | `npm test` (then the 7 failing re-run as above); tsc; build; Playwright (2 workers); `npm run test:perf` alone | first `7 failed \| 4790 passed (4797)`, all 7 the Demo pins and two layout checks, fixed; tsc and build exit 0; `200 passed (6.7m)`; perf `3 passed` |
+
 ## 2026-11-30 Task 80 — play-test round: city and camp art
 
 Size M. Owner's note: "city and camp not using the correct art resources". Seen in the browser on main 0986d07: no town picture anywhere on the map (a seat drew its terrain), the seat's mark a glyph in a gable, the army chip Game Icons (tent, pitchfork). FR-665 had kept the chip's and gable's icons because the pictures "do not read" at 8 to 14 px; the owner's note overrides that.
