@@ -1,6 +1,8 @@
 import { UNIVERSITY_FEES, UNIVERSITY_PAPER_COST, type UniversityCivilian } from "@/definisions/universityFees";
 import { technologyById } from "@/definisions/technologies";
 import { freeWorkersOf, validateOrder, type Order } from "@/engine";
+import { owns } from "@/engine/orders/queries";
+import { WorkerType } from "@/types/Workers";
 import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
 import { MaterialType } from "@/types/Resource";
@@ -26,7 +28,8 @@ export function UniversityPanel({ game, nation, submitOrder }: Props) {
       <h3 className={styles.panelTitle}><InkPicture src={buildingArt("university")} alt="" inline className={styles.buildingPicture} />University</h3>
       <span className={styles.note} data-testid="university-stock">{money(nation.treasury)}{hasOpenCredit(nation) && ` · ${money(buyingPower(nation))} buying power`} · {paper} paper · {experts} free expert {experts === 1 ? "worker" : "workers"}</span>
       <ul className={styles.orderRows}>
-        {(Object.keys(UNIVERSITY_FEES) as UniversityCivilian[]).map(type => {
+        {/* FR-683: the Driller's row waits for Oil Drilling (or a Driller already ordered) */}
+        {(Object.keys(UNIVERSITY_FEES) as UniversityCivilian[]).filter(type => type !== WorkerType.Driller || owns(game, nation.id, "oilDrilling") || (nation.university?.[type] ?? 0) > 0).map(type => {
           const name = type.charAt(0).toUpperCase() + type.slice(1);
           const fee = UNIVERSITY_FEES[type];
           const count = nation.university?.[type] ?? 0;

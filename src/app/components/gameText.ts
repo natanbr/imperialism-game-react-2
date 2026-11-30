@@ -65,6 +65,7 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   buyTechnology: "Buy technology",
   withdrawTechnology: "Cancel technology purchase",
   buyLand: "Buy land",
+  setDebugOption: "Set a Demo testing switch",
 };
 
 export const REFUSAL_TEXT: Record<RejectReason, string> = {

@@ -88,6 +88,8 @@ export interface GameState {
   rulesRevision?: RulesRevision;
 
   difficulty: Difficulty;
+  /** FR-681: Demo-only testing switches (absent otherwise). freeDevelopment: the nations that develop for free. */
+  debug?: { freeDevelopment?: string[] };
 }
 
 /**

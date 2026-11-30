@@ -22,6 +22,7 @@ import { applyCivilianOrder } from "./civilianOrders";
 import { applyTechnologyOrder } from "./technologyOrders";
 import { applyShipyard } from "./shipyardOrders";
 import { applyFleetMission } from "./fleetOrders";
+import { applyDebugOption, developsFree } from "./debugOrders";
 import { addIntent, removeIntent } from "../turn/intents";
 import { isBuyLandIntent, landPrice, minorLandOf } from "../overseas/holdings";
 import {
@@ -59,6 +60,8 @@ function applyValidOrder(state: GameState, order: Order): GameState {
       return applyShipyard(state, order);
     case "setFleetMission":
       return applyFleetMission(state, order);
+    case "setDebugOption":
+      return applyDebugOption(state, order);
     case "setUniversity":
     case "disbandCivilian":
     case "cancelDisbandCivilian":
@@ -205,7 +208,8 @@ const startDevelopment: StartJob = (state, workerId, tileId) => {
   const { worker, tile } = findWorker(state, workerId)!;
   const targetLevel = nextResourceLevel(tile) as 1 | 2 | 3;
   const durationTurns = WorkerLevelDurationsTurns[worker.type]?.[targetLevel] || 1;
-  return updateTile(charge(state, worker.nationId, DEVELOPMENT_COST[targetLevel]), tileId, (t) => ({
+  const price = developsFree(state, worker.nationId) ? 0 : DEVELOPMENT_COST[targetLevel];
+  return updateTile(charge(state, worker.nationId, price), tileId, (t) => ({
     ...updateWorker(t, workerId, { status: WorkerStatus.Working }),
     developmentJob: { workerId, workerType: worker.type, targetLevel, startedOnTurn: state.turn, durationTurns },
   }));

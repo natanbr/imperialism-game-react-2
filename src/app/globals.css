@@ -529,6 +529,21 @@ img[data-art-anchor="bottom-center"] {
   font-size: 12px;
 }
 
+/* FR-682: Tile Info's development levels, one line until opened */
+.tile-development summary {
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile-development-step {
+  margin: 0 0 0 12px;
+  font-size: 12px;
+}
+.tile-development-step[data-met="false"] {
+  color: var(--color-ink-muted);
+}
+
 /* FR-370: Tile Info's heading with its close button at the right */
 .tile-info-heading {
   display: flex;

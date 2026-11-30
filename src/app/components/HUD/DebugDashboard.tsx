@@ -1,5 +1,6 @@
 import React, { useId, useMemo, useState } from "react";
 import { useGameStore } from "@/store/rootStore";
+import { developsFree } from "@/engine/orders/debugOrders";
 import { nationColor } from "@/styles/theme";
 import { Modal } from "../Modal";
 import { NationFlag } from "../NationFlag";
@@ -37,7 +38,7 @@ const NationCard: React.FC<{ card: DashboardCard; section: Exclude<DashboardSect
  * FR-562: the Demo level's debug dashboard, a modal dialog over the page (FR-236) opened from the top bar's Dashboard
  * button. One card per Great Power in its nation colour (FR-097), the player's first, and a row of section buttons
  * (aria-pressed, no drop-downs). Bug report holds Details for bug reports (FR-476), which leaves the right pane on Demo.
- * It reads the game and builds no order (NR-037: the computer's view stays FR-497's).
+ * It reads the game (NR-037: the computer's view stays FR-497's); its one order is FR-681's free-development switch.
  */
 export const DebugDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const game = useGameStore((s) => s.game);
@@ -47,6 +48,8 @@ export const DebugDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const cards = useMemo(() => dashboardCards(game, playerId), [game, playerId]);
   const forecast = useMemo(() => (section === "council" ? councilForecastText(game, playerId) : undefined), [section, game, playerId]);
   const label = DASHBOARD_SECTIONS.find((s) => s.id === section)?.label;
+  const submitOrder = useGameStore((s) => s.submitOrder);
+  const freeDevelopment = developsFree(game, playerId);
 
   return (
     <Modal titleId={titleId} onClose={onClose} overlayClassName="about-overlay" className={styles.dialog} portal>
@@ -64,6 +67,16 @@ export const DebugDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
           </button>
         ))}
       </div>
+      {/* FR-681: Demo's testing switch; the engine refuses it on any other level */}
+      <label className={styles.switch}>
+        <input
+          type="checkbox"
+          data-testid="debug-free-development"
+          checked={freeDevelopment}
+          onChange={(e) => submitOrder({ kind: "setDebugOption", nationId: playerId, option: "freeDevelopment", on: e.target.checked })}
+        />
+        Free development: our civilians raise any level with no invention and no price
+      </label>
       {/* Only this part scrolls, so the title and the section buttons stay in view; a Tab stop, so the keys scroll it */}
       <div className={styles.body} role="region" aria-label={label} tabIndex={0}>
         {section === "details" ? (

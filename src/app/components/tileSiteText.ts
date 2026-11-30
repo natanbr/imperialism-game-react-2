@@ -3,7 +3,7 @@
 // (FR-391) and whether its depot or port is connected (FR-643). Whether a job can start is the engine's validateOrder;
 // this file only words its reason with the tile's facts. It reads state, never builds it.
 import { collectingHub, countryName, isConqueredProvince, provinceOf, validateOrder, type GameEvent, type Order, type RejectReason, type ValidationResult } from "@/engine";
-import { isBuyLandIntent, landPrice, landSiteRefusal, minorLandOf } from "@/engine/overseas/holdings";
+import { holderOf, isBuyLandIntent, landPrice, landSiteRefusal, minorLandOf } from "@/engine/overseas/holdings";
 import { overseasAmount, overseasShare, overseasUnitValue, type OverseasCommodity } from "@/engine/overseas/profit";
 import { yieldAtLevel, yieldOf } from "@/engine/map/mapHelpers";
 import { BUYABLE_LAND_RESOURCES, LAND_PRICE_MULTIPLE } from "@/definisions/developerRules";
@@ -11,6 +11,7 @@ import { ResourceType } from "@/types/Resource";
 import { portMouths } from "@/engine/navy/approaches";
 import type { CollectingHub } from "@/engine/systems/logisticsSystem";
 import {
+  DEVELOPMENT_TERRAINS,
   DEVELOPMENT_WORKER_TYPES,
   TECH,
   findWorker,
@@ -24,7 +25,9 @@ import { ResourceDevelopmentTable } from "@/definisions/ResourceDevelopment";
 import { technologyById } from "@/definisions/technologies";
 import { DEVELOPMENT_COST, PROSPECT_COST, constructionCost } from "@/definisions/workPrices";
 import { EngineerBuildDurationsTurns, ProspectorDiscoveryDurationTurns, WorkerLevelDurationsTurns } from "@/definisions/workerDurations";
-import { PROSPECTABLE_TERRAIN_TYPES } from "@/definisions/terrainDefinitions";
+import { FIXED_OUTPUT_TERRAINS, PROSPECTABLE_TERRAIN_TYPES } from "@/definisions/terrainDefinitions";
+import { requiredDevelopmentTechnology, rulesDevelopmentTechnology } from "@/definisions/developmentTechnology";
+import { developsFree } from "@/engine/orders/debugOrders";
 import type { GameState } from "@/types/GameState";
 import type { DepotNode } from "@/types/Transport";
 import { TerrainType, type Tile } from "@/types/Tile";
@@ -98,6 +101,38 @@ export function jobCost(state: GameState, order: Order): JobCost | undefined {
   const next = level as 1 | 2 | 3;
   // The engine's own fallback: a type without a duration table takes one turn (apply.ts)
   return { price: DEVELOPMENT_COST[next], turns: WorkerLevelDurationsTurns[site.worker.type]?.[next] || 1 };
+}
+
+/** FR-682: one level of a tile's development, as Tile Info lists it. */
+export interface DevelopmentStep {
+  level: 1 | 2 | 3;
+  text: string;
+  reached: boolean;
+  /** Reached, or could be ordered on the invention side (owned, not required, or free on Demo). */
+  met: boolean;
+}
+
+/**
+ * FR-682: each level of the player's known, developable resource: reached, or its price and the invention rules 02 §3
+ * names, owned or needed (or not yet required, while FR-523 is parked); free on Demo with FR-681 on. Undefined otherwise.
+ */
+export function developmentSteps(state: GameState, nationId: string, tile: Tile): DevelopmentStep[] | undefined {
+  const resource = tile.resource;
+  if (!resource || resource.discovered === false || FIXED_OUTPUT_TERRAINS.includes(tile.terrain)) return undefined;
+  if (tile.ownerNationId !== nationId && holderOf(state, tile.id) !== nationId) return undefined;
+  if (!Object.values(DEVELOPMENT_TERRAINS).some((terrains) => terrains?.includes(tile.terrain))) return undefined;
+  const free = developsFree(state, nationId);
+  return ([1, 2, 3] as const).map((level) => {
+    if (resource.level >= level) return { level, text: `L${level}: reached`, reached: true, met: true };
+    const price = free ? "free (Demo)" : money(DEVELOPMENT_COST[level]);
+    const techId = rulesDevelopmentTechnology(tile, level);
+    if (!techId) return { level, text: `L${level}: ${price}`, reached: false, met: true };
+    const name = technologyById(techId)?.name ?? techId;
+    const owned = owns(state, nationId, techId);
+    const enforced = requiredDevelopmentTechnology(tile, level) === techId;
+    const note = owned ? "owned" : free ? "skipped on Demo" : enforced ? "needed" : "not yet required";
+    return { level, text: `L${level}: ${price} · ${name} (${note})`, reached: false, met: owned || free || !enforced };
+  });
 }
 
 /** "$5,000, 3 turns"; a one-turn job shows its price alone ("$100"). */
