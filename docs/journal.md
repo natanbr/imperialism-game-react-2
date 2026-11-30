@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
 - **Review round 2, debug tools** on `claude/project-thread-qz1n1v` (2026-11-30): FR-681 to FR-683. Free development on the Demo dashboard, each level's requirements in Tile Info, the Driller hidden until Oil Drilling. The research gates wait on the owner's choice of strictness (full gates cost FR-125 and FR-545).
 - **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.
 - **M18s the computer blockades** on `claude/project-thread-qz1n1v` (2026-11-30, picked by Claude as PM): FR-672 to FR-674. A scripted Great Power at war sails an undamaged squadron it already has to the enemy home approach (not into a stronger squadron), holds it while the war or a contest lasts, comes home after. It still buys warships only for coastal defence, so games without a human squadron are unchanged.

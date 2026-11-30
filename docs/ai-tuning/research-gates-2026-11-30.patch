@@ -1,0 +1,86 @@
+diff --git a/src/app/definisions/developmentTechnology.ts b/src/app/definisions/developmentTechnology.ts
+index c7ce2df..76e894b 100644
+--- a/src/app/definisions/developmentTechnology.ts
++++ b/src/app/definisions/developmentTechnology.ts
+@@ -1,5 +1,5 @@
+ import { ResourceType } from "@/types/Resource";
+-import { TerrainType, type Tile } from "@/types/Tile";
++import type { Tile } from "@/types/Tile";
+ 
+ // Rules 02 §3, in order of target level. FR-523 remains parked on the older development paths.
+ type Levels = readonly [string | null, string, string];
+@@ -21,7 +21,5 @@ const levelsByResource: Partial<Record<ResourceType, Levels>> = {
+ export function requiredDevelopmentTechnology(tile: Tile, targetLevel: number): string | null {
+   const resource = tile.resource?.type;
+   if (!resource) return null;
+-  if (tile.terrain !== TerrainType.Mountains && resource !== ResourceType.Wool && resource !== ResourceType.Oil)
+-    return null;
+   return levelsByResource[resource]?.[targetLevel - 1] ?? null;
+ }
+diff --git a/src/app/engine/ai/scriptedPlayer.ts b/src/app/engine/ai/scriptedPlayer.ts
+index 490529d..1703510 100644
+--- a/src/app/engine/ai/scriptedPlayer.ts
++++ b/src/app/engine/ai/scriptedPlayer.ts
+@@ -15,6 +15,7 @@ import { scriptedDiplomacyOrders } from "./diplomacy";
+ import { upkeepReserve } from "./scriptedArmy";
+ import { upkeepOf } from "../army/armies";
+ import { blockadeOrder, coastalDefenceOrder } from "./navalDefence";
++import { planTechnology } from "./scriptedTechnology";
+ import { planWarDeclaration, planWarMoves } from "./scriptedWar";
+ import { developerOrders, heldTileOrders } from "./scriptedDeveloper";
+ import { heldTilesOf } from "../overseas/holdings";
+@@ -54,6 +55,8 @@ export const scriptedPlayer = (state: GameState, nationId: string, allowOrder?:
+   // FR-274, FR-488: a declaration of war first, so this turn's economy and trade see the war
+   planWarDeclaration(() => view, nationId, propose);
+   planEconomy(() => view, nationId, propose);
++  // FR-681: the invention a development it would order needs, bought before the civilians plan
++  planTechnology(view, nationId, propose);
+ 
+   // The engineer plans first, so the depot he starts is paid for and its tiles count as gathered
+   // when the others choose (FR-123); the Developer last (FR-638). The sort is stable: the others keep their map order.
+diff --git a/src/app/engine/ai/scriptedTechnology.ts b/src/app/engine/ai/scriptedTechnology.ts
+new file mode 100644
+index 0000000..1164d37
+--- /dev/null
++++ b/src/app/engine/ai/scriptedTechnology.ts
+@@ -0,0 +1,40 @@
++// FR-681 (research gates): the scripted Great Power buys the invention its next development needs. Pure reads of what its
++// own human could see (FR-497): its civilians, its tiles, its cash and the inventions on offer.
++import { requiredDevelopmentTechnology } from "@/definisions/developmentTechnology";
++import { technologyById } from "@/definisions/technologies";
++import { SCORE_WEIGHTS } from "@/definisions/scoreWeights";
++import { DEVELOPMENT_COST } from "@/definisions/workPrices";
++import type { GameState } from "@/types/GameState";
++import { availableTechnologies } from "../technology";
++import { DEVELOPMENT_TERRAINS, DEVELOPMENT_WORKER_TYPES, nationById, nextResourceLevel, workersOf } from "../orders/queries";
++import { cashReserve, type Propose } from "./economy";
++import { upkeepReserve } from "./scriptedArmy";
++import { tilesByReach } from "./railPlan";
++
++/**
++ * At most one invention a turn, none while one is pending: the cheapest on offer that unlocks a level the planner would
++ * order (FR-131: one that repays its price, level 1 or 2) on a tile it reaches with a civilian that can work it, when
++ * the cash after the invention and that level's price stays at or above its reserve.
++ */
++export function planTechnology(state: GameState, nationId: string, propose: Propose): void {
++  const nation = nationById(state, nationId);
++  if (!nation || nation.pendingTechnologies?.length) return;
++  const offered = new Set(availableTechnologies(state, nationId).map((t) => t.id));
++  if (offered.size === 0) return;
++  const types = new Set(workersOf(state, nationId).map(({ worker }) => worker.type).filter((t) => DEVELOPMENT_WORKER_TYPES.includes(t)));
++  const reserve = Math.max(cashReserve(state, nationId), upkeepReserve(state, nationId));
++  let best: { techId: string; cost: number } | undefined;
++  for (const tile of tilesByReach(state, nationId)) {
++    if (!tile.resource || tile.resource.discovered === false || tile.developmentJob) continue;
++    const level = nextResourceLevel(tile);
++    const price = DEVELOPMENT_COST[level as 1 | 2 | 3];
++    if (price === undefined || price / SCORE_WEIGHTS.dollarsPerPoint > SCORE_WEIGHTS.pointsPerLevel) continue;
++    if (![...types].some((type) => DEVELOPMENT_TERRAINS[type]?.includes(tile.terrain))) continue;
++    const techId = requiredDevelopmentTechnology(tile, level);
++    if (!techId || !offered.has(techId)) continue;
++    const cost = technologyById(techId)!.cost;
++    if (nation.treasury - cost - price < reserve) continue;
++    if (!best || cost < best.cost) best = { techId, cost };
++  }
++  if (best) propose({ kind: "buyTechnology", nationId, techId: best.techId });
++}

@@ -32,4 +32,6 @@ npm run test:perf           # wall-clock limits, one worker; run alone after all
 - Systems are pure `(state, ctx) => state` and never mutate their input. Randomness only
   through the seeded RNG in the context.
 - No refactoring phases: refactor only inside the task that needs it, and finish it.
+- Computer-player tuning waits for the difficulty-levels phase (owner, 2026-11-30): log each balance item in
+  `docs/ai-tuning/BACKLOG.md` with its measurements instead of tuning.
 - Never push to `main` directly, never force-push, never skip tests or hooks.
