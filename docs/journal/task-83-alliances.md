@@ -27,3 +27,6 @@ refusing a defence costs 20 points with every country (same size as breaking a t
 | First full run | `npm test` | `Tests  8 failed \| 4820 passed (4828)`: the 8 expectations above (colony offers 3, colony ballot 2, overture rows 3); no protected pin moved |
 | Re-recorded | `npx vitest run tests/ui/diplomacyDialog.test.tsx tests/ui/councilDialog.test.tsx tests/engine/council.test.ts tests/engine/partnerMarket.test.ts tests/engine/developer/profit.test.ts` | `Tests  285 passed (285)` |
 | tsc, lint, build | `npx tsc --noEmit`; `npm run lint`; `npm run build` | exit 0; `0 errors` (the existing warning and the untracked local Playwright config); build exit 0 |
+| Peace reaches a protected colony | `npx vitest run tests/engine/alliancesAndEmpire.test.ts tests/engine/diplomacy.test.ts tests/engine/validate.test.ts` | `Tests  306 passed (306)` |
+| Playwright (2 workers) | `npx playwright test --workers=2` | `1 failed \| 199 passed (7.0m)`: m12-dialogs counted 5 overture lines on Sundmark, now 6 (FR-740), re-recorded; then `1 passed` |
+| Full gate | `npm test`; `npm run test:perf` alone | `Test Files  220 passed (220)`, `Tests  4843 passed (4843)`; perf `3 passed` |
