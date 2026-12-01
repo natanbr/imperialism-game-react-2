@@ -26,6 +26,19 @@ export const fleetFirepower = (fleet?: Fleet): number =>
 
 export const fleetApproach = (state: GameState, fleet: Fleet) => fleet.approach ?? homeApproach(state, fleet.ownerNationId);
 
+/**
+ * FR-700: the squadron's standing mission off its coast: "landing" with a landing site, otherwise its `mission`, and
+ * Blockade when none is set (every squadron before FR-700 and every one the computer sails). At the berth: undefined.
+ */
+export function standingMission(fleet: Fleet): "patrol" | "blockade" | "landing" | "move" | undefined {
+  if (!fleet.approach) return undefined;
+  if (fleet.siteSinceTurn !== undefined) return "landing";
+  return fleet.mission ?? "blockade";
+}
+
+/** FR-701: Patrol and Move hold a coast without closing its ports. */
+export const closesPorts = (fleet: Fleet): boolean => fleet.mission !== "patrol" && fleet.mission !== "move";
+
 export const pendingFleetMission = (state: GameState, nationId: string) =>
   state.intents.find((i): i is FleetMissionIntent => i.kind === "fleet-mission" && i.nationId === nationId && i.turn === state.turn);
 
@@ -50,7 +63,7 @@ export function isPortClosed(state: GameState, nationId: string, provinceId: str
   const at = { provinceId, seaId };
   const onApproach = state.fleets.filter(f => sameApproach(f.approach, at) && f.ships.some(ship => isWarship(ship.type)));
   return !onApproach.some(f => f.ownerNationId === nationId) &&
-    onApproach.some(f => !f.contested && warActive(state, nationId, f.ownerNationId));
+    onApproach.some(f => !f.contested && closesPorts(f) && warActive(state, nationId, f.ownerNationId));
 }
 
 export const approachIsOpen = (state: GameState, nationId: string, approach: Approach) =>

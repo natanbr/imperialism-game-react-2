@@ -41,7 +41,7 @@ export const InterceptionsModal: React.FC = () => {
             <li key={i} data-testid="interception">
               <strong>Off {nameOf(e.provinceId)}</strong>
               <span>
-                {nameOf(e.blockaderId)}&apos;s task force of {e.ships} {e.ships === 1 ? "vessel" : "vessels"}, under orders to blockade.
+                {nameOf(e.blockaderId)}&apos;s task force of {e.ships} {e.ships === 1 ? "vessel" : "vessels"}, under orders to {e.mission === "patrol" ? "patrol" : "blockade"}.
               </span>
               <span>
                 {nameOf(e.nationId)}: {interceptedDealText(e, nameOf)}

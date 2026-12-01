@@ -100,8 +100,9 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
       if (!intercept || units <= 0) return false;
       const exposure = intercept(carrierId, counterpartyId, commodity);
       if (!exposure) return false;
-      const { approach, blockaderId, ships } = exposure;
-      intercepted.push({ type: "merchants-intercepted", nationId: carrierId, blockaderId, ships, ...approach, side, commodity, amount: units, counterpartyId });
+      const { approach, blockaderId, ships, mission } = exposure;
+      intercepted.push({ type: "merchants-intercepted", nationId: carrierId, blockaderId, ships, ...approach, side, commodity, amount: units, counterpartyId,
+        ...(mission && { mission }) });
       return true;
     };
 
