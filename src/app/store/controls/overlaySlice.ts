@@ -60,6 +60,10 @@ export interface OverlaySlice {
   dismissedProposalIds: string[];
   dismissProposal: (proposalId: string) => void;
 
+  // The defender prompt (FR-707): the turn whose prompt the player answered or closed; it does not come back that turn
+  defenderPromptTurn: number | null;
+  answerDefenderPrompt: (turn: number) => void;
+
   // The Army screen (FR-211): the province whose army it shows, opened from our marker on the map (FR-210); the "March
   // to" entry it opens on, the attacked province when the Attack screen gives it back (FR-279), else null (the first)
   armyProvinceId: string | null;
@@ -171,6 +175,8 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   openDiplomacy: () => set({ isDiplomacyOpen: true, lastRejection: null }),
   closeDiplomacy: () => set({ isDiplomacyOpen: false }),
 
+  defenderPromptTurn: null,
+  answerDefenderPrompt: (turn) => set({ defenderPromptTurn: turn }),
   dismissedProposalIds: [],
   dismissProposal: (proposalId) =>
     set((s) => (s.dismissedProposalIds.includes(proposalId) ? {} : { dismissedProposalIds: [...s.dismissedProposalIds, proposalId] })),

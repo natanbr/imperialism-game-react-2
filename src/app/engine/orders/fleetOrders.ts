@@ -1,6 +1,6 @@
 import type { GameState } from "@/types/GameState";
 import { warActive } from "../diplomacy/queries";
-import { approachesOf, deployedFleet, fleetApproach, pendingFleetMission } from "../navy/fleets";
+import { approachesOf, deployedFleet, fleetApproach, pendingFleetMission, standingMission } from "../navy/fleets";
 import { addIntent, removeIntent } from "../turn/intents";
 import { provinceById } from "../world/provinces";
 import type { SetFleetMissionOrder, ValidationResult } from "./Order";
@@ -13,12 +13,23 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
   switch (mission) {
     case "cancel":
       return pendingFleetMission(state, nationId)?.fleetId === fleetId ? { ok: true } : { ok: false, reason: "invalid-target" };
-    case "sail": {
-      if (!provinceId || fleet.approach?.provinceId === provinceId || (!fleet.approach && deployedFleet(state, nationId))) {
-        return { ok: false, reason: "invalid-target" };
+    case "sail":
+      if (!provinceId || fleet.approach?.provinceId === provinceId) return { ok: false, reason: "invalid-target" };
+      return validateVoyage(state, fleet, provinceId);
+    case "patrol":
+    case "blockade":
+    case "move": {
+      // FR-700: the Task Force Report's missions. At the squadron's own coast they change its standing mission; at
+      // another coast it sails there (as "sail") and takes the mission up on arrival. Blockade only an enemy at war.
+      if (!provinceId) return { ok: false, reason: "invalid-target" };
+      if (mission === "blockade") {
+        const owner = provinceById(state, provinceId)?.ownerId;
+        if (!owner || owner === nationId || !warActive(state, nationId, owner)) return { ok: false, reason: "not-at-war" };
       }
-      const from = fleetApproach(state, fleet);
-      return from && approachesOf(state, provinceId).some(a => a.seaId === from.seaId) ? { ok: true } : { ok: false, reason: "invalid-site" };
+      if (fleet.approach?.provinceId === provinceId) {
+        return standingMission(fleet) === mission ? { ok: false, reason: "already-in-place" } : { ok: true };
+      }
+      return validateVoyage(state, fleet, provinceId);
     }
     case "return":
       return fleet.approach ? { ok: true } : { ok: false, reason: "invalid-target" };
@@ -32,6 +43,13 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
     default:
       return { ok: false, reason: "invalid-target" };
   }
+}
+
+/** A voyage to another coast: one squadron at sea per nation, on the same connected sea. */
+function validateVoyage(state: GameState, fleet: GameState["fleets"][number], provinceId: string): ValidationResult {
+  if (!fleet.approach && deployedFleet(state, fleet.ownerNationId)) return { ok: false, reason: "invalid-target" };
+  const from = fleetApproach(state, fleet);
+  return from && approachesOf(state, provinceId).some(a => a.seaId === from.seaId) ? { ok: true } : { ok: false, reason: "invalid-site" };
 }
 
 export function applyFleetMission(state: GameState, order: SetFleetMissionOrder): GameState {

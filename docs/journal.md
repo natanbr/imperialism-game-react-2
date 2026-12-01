@@ -3,6 +3,7 @@
 ## Resuming here
 
 - **M18t reward pop-ups** on `claude/project-thread-w9y1yq` (2026-12-01, coordinator's screens track, ids FR-720 to FR-739): FR-721, FR-722, a card per reward at the start of the turn (the Developer today). FR-720 (first colony's two Clippers) parked: it moves 25 protected results; tuning backlog T-006, card Q147. Next on this track: the original-style score sheet.
+- **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Next on the track: generals, medals and era-2 regiments (FR-708 on).
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
 - **Review round 2, debug tools** on `claude/project-thread-qz1n1v` (2026-11-30): FR-681 to FR-683. Free development on the Demo dashboard, each level's requirements in Tile Info, the Driller hidden until Oil Drilling. The research gates wait on the owner's choice of strictness (full gates cost FR-125 and FR-545).
 - **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.
@@ -37,6 +38,16 @@ Objection: one card type only; the queue earns its keep when Generals, medals an
 | FR-721, FR-722 | `npx vitest run tests/ui/rewardPopup.test.tsx` | `Tests  5 passed (5)` |
 | FR-720 measured | `npm test` with the Clippers patch | `Tests  25 failed \| 4788 passed (4813)` |
 | Full gate | `npm test`; tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | `4815 passed (4815)`; tsc exit 0; lint only the existing warning; build exit 0; `200 passed (7.8m)`; perf `3 passed` |
+## 2026-12-01 Task 83 — Task Force Report and defender prompt
+
+Size M. Coordinator 2026-12-01 (military track, FR-700 to FR-719 reserved). Plan-lite: squadrons get a standing mission (Blockade default, Patrol, Move, Landing = the site) through `setFleetMission`; Patrol and Move keep ports open, Patrol exposes enemy merchants on its sea at 1/4 (1/8 escorted); a Task Force Report in Fleet operations builds the Orders. The defender prompt names the most threatened province at the start of a turn and lets the Defense Minister rail free regiments there. Consumers: `isPortClosed`, `exposureOf`, the interception phase, sea landings, the Fleet panel, the page. Test rows: FR-700 to FR-703 → `tests/engine/taskForce.test.ts`; FR-704, FR-705 → `tests/engine/defenderPrompt.test.ts`; FR-703, FR-706, FR-707 → `tests/ui/taskForceAndDefender.test.tsx`. No protected result moves: the computer never sets a mission, so every existing squadron keeps Blockade.
+Objection: the prompt warns before an attack instead of during it (no tactical map); the earlier skip (Task 75) called it pointless. It now carries a real choice: the minister's rail reinforcement or your own deployment. The tests were written after the engine change, not red first.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-700 to FR-707 | `npx vitest run tests/engine/taskForce.test.ts tests/engine/defenderPrompt.test.ts tests/ui/taskForceAndDefender.test.tsx` | `10 passed`, `7 passed`, `7 passed` |
+| Review (Sonnet, one pass) | 1 should-fix: with a blockade and a larger patrol on one approach the patrol was named at blockade odds; fixed (`closesPorts` in `exposureOf`), new test red before the fix; test gaps (Blockade/Move pending, prompt close, next turn, offer wait) added | `npx vitest run tests/engine/taskForce.test.ts` before the fix `1 failed \| 10 passed`; after, with the UI file, `20 passed` |
+| Full gate | `npm test`; tsc; lint; build; Playwright (3 workers); `npm run test:perf` alone | `Tests 4834 passed (4834)`; tsc exit 0; lint `0 errors, 1 warning` (existing); build exit 0; Playwright `2 failed \| 198 passed (8.8m)`: the idle war games now meet the prompt, so `e2e/idleWar.ts` closes it, then `3 passed`; perf `3 passed` |
 
 ## 2026-11-30 Task 82 — review round 2: debug tools for development
 

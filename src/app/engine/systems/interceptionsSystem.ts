@@ -13,6 +13,7 @@ function atBerth(fleet: Fleet): Fleet {
   delete home.siteSinceTurn;
   delete home.contested;
   delete home.contestedWith;
+  delete home.mission;
   return home;
 }
 
@@ -28,9 +29,19 @@ export function sailedPosition(state: GameState, fleet: Fleet): { fleet: Fleet; 
   const result = validateFleetMission(state, order);
   if (!result.ok) return { fleet, rejected: { order, reason: result.reason } };
   if (intent.mission === "return") return { fleet: atBerth(fleet) };
-  if (intent.mission === "station") return { fleet: { ...fleet, siteSinceTurn: state.turn } };
+  if (intent.mission === "station") {
+    const landing = { ...fleet, siteSinceTurn: state.turn };
+    delete landing.mission;
+    return { fleet: landing };
+  }
   const seaId = fleetApproach(state, fleet)!.seaId;
-  return { fleet: { ...atBerth(fleet), location: seaId, approach: { provinceId: intent.provinceId!, seaId } } };
+  const here = fleet.approach?.provinceId === intent.provinceId;
+  const placed: Fleet = here ? { ...fleet } : { ...atBerth(fleet), location: seaId, approach: { provinceId: intent.provinceId!, seaId } };
+  // FR-700: a new standing mission ends a landing site; Blockade is the default, so it is stored as no mission.
+  delete placed.siteSinceTurn;
+  if (intent.mission === "patrol" || intent.mission === "move") placed.mission = intent.mission;
+  else delete placed.mission;
+  return { fleet: placed };
 }
 
 function missionPosition(state: GameState, fleet: Fleet, ctx: TurnContext): Fleet {

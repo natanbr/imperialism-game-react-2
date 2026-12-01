@@ -254,6 +254,7 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   isInterceptionsOpen: false,
   isDiplomacyOpen: false,
   dismissedProposalIds: [],
+  defenderPromptTurn: null,
   armyProvinceId: null,
   armyTargetId: null,
   armySelection: null,
