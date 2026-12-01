@@ -9,8 +9,8 @@ import type { Nation } from "@/types/Nation";
 import type { NationId, ProvinceId, RegimentId } from "@/types/Common";
 import type { ArmyIntent } from "@/types/Intent";
 import { GoodsType, ResourceType } from "@/types/Resource";
-import { isMilitia, isRegimentType, RECRUITABLE_REGIMENTS, REGIMENTS } from "@/definisions/regiments";
-import { capitalProvinceOf, findRegiment, freeWorkersOf, isArmyIntent, recruitingOf, withRecruiting } from "../army/armies";
+import { isMilitia, isRegimentType, recruitableFor, REGIMENTS, upgradeOf } from "@/definisions/regiments";
+import { capitalProvinceOf, findRegiment, freeWorkersOf, isArmyIntent, recruitingOf, withRecruiting, withUpgrade } from "../army/armies";
 import { warActive } from "../diplomacy/queries";
 import { validateRailDeployment } from "../army/railDeployment";
 import { validateSeaDeployment } from "../navy/seaArmy";
@@ -24,6 +24,7 @@ import type {
   DisbandRegimentsOrder,
   MoveArmyOrder,
   SetRecruitmentOrder,
+  SetUpgradeOrder,
   ValidationResult,
 } from "./Order";
 
@@ -36,6 +37,8 @@ export function validateArmyOrder(state: GameState, nation: Nation, order: ArmyO
   switch (order.kind) {
     case "setRecruitment":
       return validateRecruitment(state, nation, order);
+    case "setUpgrade":
+      return validateUpgrade(state, nation, order);
     case "moveArmy":
       return validateMove(state, order);
     case "cancelArmyMove":
@@ -51,7 +54,8 @@ export function validateArmyOrder(state: GameState, nation: Nation, order: ArmyO
 
 function validateRecruitment(state: GameState, nation: Nation, order: SetRecruitmentOrder): ValidationResult {
   if (state.provinces.length === 0) return reject("invalid-target");
-  if (!isRegimentType(order.regiment) || !RECRUITABLE_REGIMENTS.includes(order.regiment)) return reject("invalid-target");
+  // FR-709: each category's best type the nation's technologies unlock
+  if (!isRegimentType(order.regiment) || !recruitableFor(nation.technologies).includes(order.regiment)) return reject("invalid-target");
   // FR-200: recruits join in the capital province (FR-201), so none is ordered while another country holds it
   if (capitalProvinceOf(state, nation.id)?.ownerId !== nation.id) return reject("invalid-target");
   const { count } = order;
@@ -71,6 +75,42 @@ function validateRecruitment(state: GameState, nation: Nation, order: SetRecruit
 /** Pays the difference to this turn's count now, or gives it back (FR-200). */
 function applyRecruitment(state: GameState, order: SetRecruitmentOrder): GameState {
   return { ...state, nations: state.nations.map((nation) => (nation.id === order.nationId ? withRecruiting(nation, order.regiment, order.count) : nation)) };
+}
+
+// --- upgrades (FR-710) -----------------------------------------------------------------------
+
+/**
+ * The regiment is the nation's and not militia (militia upgrade free, FR-711). Ordering: its category has a newer type
+ * the nation's technologies unlock, it is not ordered already, and the nation has the new type's cash and armaments.
+ * Withdrawing: it is ordered.
+ */
+function validateUpgrade(state: GameState, nation: Nation, order: SetUpgradeOrder): ValidationResult {
+  const found = findRegiment(state, order.regimentId);
+  if (!found) return reject("invalid-target");
+  if (found.army.ownerId !== nation.id) return reject("not-owner");
+  if (isMilitia(found.regiment.type)) return reject("invalid-target");
+  const ordered = nation.upgrading?.[order.regimentId] !== undefined;
+  if (!order.upgrade) return ordered ? OK : reject("invalid-target");
+  if (ordered) return reject("already-in-place");
+  // a regiment ordered to disband pays for no upgrade
+  if (state.intents.some((i) => isArmyIntent(i) && i.kind === "disband" && i.regimentIds.includes(order.regimentId))) return reject("invalid-target");
+  const target = upgradeOf(found.regiment.type, nation.technologies);
+  if (!target) return reject("not-available");
+  const def = REGIMENTS[target];
+  const funds = canAfford(nation, def.cash);
+  if (!funds.ok) return funds;
+  return ((nation.warehouse as Stock)[GoodsType.Armaments] ?? 0) >= def.stats.armamentsCost ? OK : reject("insufficient-resources");
+}
+
+function applyUpgrade(state: GameState, order: SetUpgradeOrder): GameState {
+  return {
+    ...state,
+    nations: state.nations.map((nation) => {
+      if (nation.id !== order.nationId) return nation;
+      const type = findRegiment(state, order.regimentId)!.regiment.type;
+      return withUpgrade(nation, order.regimentId, order.upgrade ? upgradeOf(type, nation.technologies) : undefined);
+    }),
+  };
 }
 
 // --- marches and disbands (FR-205, FR-207) ------------------------------------------------------
@@ -158,6 +198,8 @@ export function applyArmyOrder(state: GameState, order: ArmyOrder): GameState {
   switch (order.kind) {
     case "setRecruitment":
       return applyRecruitment(state, order);
+    case "setUpgrade":
+      return applyUpgrade(state, order);
     case "moveArmy": {
       const { nationId, fromProvinceId, toProvinceId, regimentIds } = order;
       const cleared = withoutRegiments(state, nationId, regimentIds);

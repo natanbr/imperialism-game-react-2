@@ -64,6 +64,7 @@ interface RowProps {
 
 const RegimentRow: React.FC<RowProps> = ({ row, ticked, onTick, onSubmit }) => {
   const reasonId = useId();
+  const upgradeReasonId = useId();
   const statusClass =
     row.status === "Disband ordered" ? styles.disbanding : row.cancel?.label === "Cancel attack" || row.cancel?.label === "Cancel landing" ? styles.attacking : row.cancel ? styles.marching : row.selectable ? "" : styles.militia;
   return (
@@ -111,6 +112,20 @@ const RegimentRow: React.FC<RowProps> = ({ row, ticked, onTick, onSubmit }) => {
                 {row.cancel.label}
               </button>
               <Reason id={reasonId} control={row.cancel} />
+            </>
+          )}
+          {row.upgrade && (
+            <>
+              <button
+                className={`${styles.button} ${styles.small}`}
+                aria-label={`${row.upgrade.label}: ${row.name}`}
+                disabled={row.upgrade.refusal !== undefined}
+                aria-describedby={row.upgrade.refusal ? upgradeReasonId : undefined}
+                onClick={() => onSubmit(row.upgrade!)}
+              >
+                {row.upgrade.label}
+              </button>
+              <Reason id={upgradeReasonId} control={row.upgrade} />
             </>
           )}
         </span>

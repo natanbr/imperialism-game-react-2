@@ -6210,13 +6210,13 @@
  "overview": {
   "asOf": "2026-12-01",
   "basis": "main after the Task Force Report and defender prompt (FR-700 to FR-707, 2026-12-01)",
-  "headline": "About 76% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 76,
+  "headline": "About 77% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 77,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
    "done": 34,
-   "partial": 14,
-   "missing": 6
+   "partial": 15,
+   "missing": 5
   },
   "total": 54,
   "facts": [
@@ -6412,7 +6412,7 @@
     "kind": "Screen",
     "items": [
      {
-      "name": "Armoury: recruit the 9 era-1 regiments",
+      "name": "Armoury: recruit the era-1 and era-2 regiments",
       "status": "done",
       "note": "M8, Armoury note wording fixed in FR-647."
      },
@@ -6443,11 +6443,11 @@
      },
      {
       "name": "Generals, medals and later-era regiments",
-      "status": "missing",
-      "note": "9 of the original 27 regiment types exist."
+      "status": "partial",
+      "note": "Era-2 regiments, the Armoury's best type per category, paid upgrades and free militia are built (FR-708 to FR-712); 18 of the original 27 types exist. Generals and medals are next."
      }
     ],
-    "percent": 71
+    "percent": 79
    },
    {
     "name": "Navy and sea",
@@ -6654,7 +6654,7 @@
     "area": "Technology"
    },
    {
-    "text": "Generals, medals and era-2 regiments",
+    "text": "Generals and medals (era-2 regiments and upgrades are built)",
     "kind": "Build",
     "area": "Army and battle screens"
    },
