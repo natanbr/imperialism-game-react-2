@@ -6180,15 +6180,15 @@
   }
  ],
  "overview": {
-  "asOf": "2026-11-30",
-  "basis": "main after M18s (the computer blockades, 2026-11-30)",
-  "headline": "About 69% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 69,
+  "asOf": "2026-12-01",
+  "basis": "main after the Task Force Report and defender prompt (FR-700 to FR-707, 2026-12-01)",
+  "headline": "About 72% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 72,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 30,
-   "partial": 15,
-   "missing": 9
+   "done": 32,
+   "partial": 14,
+   "missing": 8
   },
   "total": 54,
   "facts": [
@@ -6405,8 +6405,8 @@
      },
      {
       "name": "Defender prompt at the start of an attacked turn",
-      "status": "missing",
-      "note": "Rules 11 section 5.3."
+      "status": "done",
+      "note": "FR-704, FR-705, FR-707: \"Garrison Threatened\" at the start of a turn names the most threatened province; Deploy for me rails free regiments there. Assumption: battles resolve inside End Turn with no tactical map, so the prompt warns before the attack, not during it."
      },
      {
       "name": "Hands-on tactical battlefield",
@@ -6419,7 +6419,7 @@
       "note": "9 of the original 27 regiment types exist."
      }
     ],
-    "percent": 57
+    "percent": 71
    },
    {
     "name": "Navy and sea",
@@ -6432,8 +6432,8 @@
      },
      {
       "name": "Task Force Report with Patrol, Blockade, Landing and Move",
-      "status": "partial",
-      "note": "Missions exist as sail, station and return; there is no Task Force Report screen with the original four orders."
+      "status": "done",
+      "note": "FR-700 to FR-703, FR-706: Patrol, Blockade, Landing and Move as standing missions in Fleet operations. Blockade stays the default (the computer only blockades). Assumptions: Patrol keeps ports open and catches merchants on its sea at 1/4 (1/8 escorted), half a blockade; a landing site still closes the port as in M17."
      },
      {
       "name": "Enemy Merchants Intercepted screen",
@@ -6441,7 +6441,7 @@
       "note": "M18r (FR-667 to FR-671): an enemy blockade of a home approach intercepts merchant deals (odds inferred: 1/2, 1/4 escorted); the News opens the report. M18s (FR-672 to FR-674): the computer blockades too, with a squadron it already has."
      }
     ],
-    "percent": 83
+    "percent": 100
    },
    {
     "name": "Technology",
@@ -6594,11 +6594,6 @@
     "text": "Add the Power Plant (card Q134: its fuel-to-labour rate is undocumented; the refinery is built, M18q)",
     "kind": "Build",
     "area": "Capital screen"
-   },
-   {
-    "text": "Defender prompt and a Task Force Report with Patrol, Blockade, Landing and Move",
-    "kind": "Build",
-    "area": "Army and battle screens"
    },
    {
     "text": "Reward pop-ups (the Imperial Times and minister advice are built, M18o and M18p)",
