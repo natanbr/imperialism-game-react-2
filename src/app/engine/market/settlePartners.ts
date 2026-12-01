@@ -21,6 +21,7 @@ import { isGreatPower } from "../world/countries";
 import { marketOf, priceOf, recordHolds, tradeOrdersOf } from "./market";
 import { minorDemand, minorOffers, partnerRanking, settledTradeBarrier } from "./partners";
 import type { Exposure } from "../navy/interception";
+import { planProduction, refinesOil } from "../industry/productionPlan";
 
 /**
  * FR-667 to FR-669: decides whether the deal a carrier's own holds take to or from a counterparty is intercepted; at
@@ -101,6 +102,15 @@ export function settlePartnerTrade(
   const dealt = new Map<string, Set<TradeCommodity>>();
   const sold: TradeAmounts = {};
   const bought: TradeAmounts = {};
+
+  /** FR-748: what a seller's warehouse holds of the commodity beyond what this turn's production will use. */
+  const afterProduction = new Map<NationId, Record<string, number>>();
+  const freeStock = (sellerId: NationId, commodity: TradeCommodity): number => {
+    const nation = accounts.get(sellerId)!.nation;
+    if (!afterProduction.has(sellerId)) afterProduction.set(sellerId, planProduction(nation, { refinesOil: refinesOil(state) }).stock);
+    const held = (nation.warehouse as Record<string, number>)[commodity] ?? 0;
+    return Math.max(0, Math.min(held, afterProduction.get(sellerId)![commodity] ?? 0));
+  };
 
   for (const commodity of BOARD_ORDER) {
     const price = priceOf(market, commodity);
@@ -231,16 +241,21 @@ export function settlePartnerTrade(
     // (3b) FR-748: what is left of a bid goes to another Great Power's unsold offer of last turn, while the seller still
     // holds the units (its offers of this turn already left the warehouse); sellers and buyers in `intentOrder`, at P less
     // the seller's subsidy, carried in the buyer's holds, as step 3.
+    // Review of PR 86: an offer of this turn replaces the record (no more than it offers now is for sale), and the units
+    // this turn's production will use stay home (the trade phase runs before production; `freeStock`).
     if (standing) {
       for (const sellerId of order) {
         const offered = standing[sellerId]?.[commodity] ?? 0;
-        if (offered <= 0) continue;
-        const stock = (accounts.get(sellerId)!.nation.warehouse as Record<string, number>)[commodity] ?? 0;
-        let left = Math.min(offered, stock);
+        if (offered <= 0 || (tradeOrdersOf(state, sellerId).sell[commodity] ?? 0) > 0) continue;
+        let left = Math.min(offered, freeStock(sellerId, commodity));
         for (const buyerId of order) {
           if (left <= 0) break;
-          const wanted = accounts.get(buyerId)!.bid[commodity] ?? 0;
+          // a bid's units that already reached the buyer and passed on (offer-missed) are not wanted again
+          const passed = [...missed.values()].filter((m) => m.nationId === buyerId).reduce((sum, m) => sum + m.amount, 0);
+          const wanted = (accounts.get(buyerId)!.bid[commodity] ?? 0) - passed;
           if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
+          // a buyer whose merchants were caught on the way to this seller (step 3) is not caught twice
+          if (intercepted.some((e) => e.nationId === buyerId && e.counterpartyId === sellerId && e.side === "bought")) continue;
           const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
           if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(left, wanted)))) continue;
           const units = take(buyerId, sellerId, unitPrice, Math.min(left, wanted));
@@ -275,7 +290,8 @@ export function settlePartnerTrade(
       const others = order.filter((id) => id !== nationId);
       const counterparties: CountryId[] =
         side === "bid"
-          ? [...minors.filter((m) => (offersOf.get(m)![commodity] ?? 0) > 0), ...others.filter((id) => (tradeOrdersOf(state, id).sell[commodity] ?? 0) > 0)]
+          ? [...minors.filter((m) => (offersOf.get(m)![commodity] ?? 0) > 0),
+            ...others.filter((id) => (tradeOrdersOf(state, id).sell[commodity] ?? 0) > 0 || (standing?.[id]?.[commodity] ?? 0) > 0)]
           : [...minors.filter((m) => (demandOf.get(m)![commodity] ?? 0) > 0), ...others.filter((id) => (tradeOrdersOf(state, id).buy[commodity] ?? 0) > 0)];
       if (counterparties.length === 0) return { kind: "nobody" };
       const withBarrier = (countryId: CountryId) => ({ countryId, barrier: settledTradeBarrier(state, nationId, countryId)! });

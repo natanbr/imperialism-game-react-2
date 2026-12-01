@@ -75,6 +75,32 @@ describe('FR-748 a bid buys another Great Power\'s unsold offer of last turn', (
     expect(deals(bidOne.events).filter(d => d[0] === 'goods-bought').map(d => d[4])).toEqual([1]);
   });
 
+  it('FR-748 the units this turn\'s production will use stay home: Testland\'s 2 steel feed its hardware, Valdoria\'s bid buys none', () => {
+    let s = setWarehouse(continent(), N1, { [MaterialType.Steel]: 2 });
+    s = { ...s, market: { ...s.market!, unsoldOffers: { [N1]: { [MaterialType.Steel]: 2 } } } };
+    s = order(s, { kind: 'setProduction', nationId: N1, building: 'metalWorks', output: GoodsType.Hardware, amount: 1 } as Order);
+    const { state, events } = resolveTurn(s, { [N2]: [buy(N2, MaterialType.Steel, 2)] }, s.seed);
+    expect(deals(events)).toEqual([]);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'goods-produced', nationId: N1, output: GoodsType.Hardware, amount: 1 }));
+    expect(stock(state, N1, GoodsType.Hardware)).toBe(1);
+  });
+
+  it('FR-748 an offer of this turn replaces the record: Valdoria offers 2 now (2 unsold last turn) and sells no more than 2', () => {
+    const v = valdoriaUnsold(6);
+    // Testland bid for steel last turn, so Valdoria may offer it (FR-540)
+    const base = { ...v, market: { ...v.market!, lastOrders: { [N1]: { sell: {}, buy: { [MaterialType.Steel]: 4 } } } } };
+    const s = order(order(base, sell(N2, MaterialType.Steel, 2)), buy(N1, MaterialType.Steel, 4));
+    const { events } = resolveTurn(s, {}, s.seed);
+    expect(deals(events).filter(d => d[0] === 'goods-bought').map(d => d[4])).toEqual([2]);
+  });
+
+  it('FR-748 a bid that found nothing names the standing seller it was barred from, not "nobody"', () => {
+    const bid = order(valdoriaUnsold(5), buy(N1, MaterialType.Steel, 2));
+    const { events } = resolveTurn(setPair(bid, N1, N2, { boycotts: [N2] }), {}, 1);
+    const unfilled = events.find(e => e.type === 'bid-unfilled' && e.nationId === N1 && e.commodity === MaterialType.Steel);
+    expect(unfilled).toMatchObject({ cause: { kind: 'barred' } });
+  });
+
   it('FR-748 FR-185 not across a war or a boycott', () => {
     // the bid was placed at peace; the war or the boycott is recorded before the trade phase (hand-set)
     const bid = order(valdoriaUnsold(5), buy(N1, MaterialType.Steel, 2));
