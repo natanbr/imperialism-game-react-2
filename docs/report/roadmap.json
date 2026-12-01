@@ -3766,8 +3766,8 @@
   {
    "id": "Q148",
    "title": "Should the nine-category score sheet also decide the winner and the ranking?",
-   "status": "open",
-   "group": "open",
+   "status": "new",
+   "group": "new",
    "context": "The game-over screen now shows the original's nine categories with inferred weights (FR-723). The ranking at the turn limit and the Council standing still use the project score (treasury, industry, development, work in progress, FR-067). Switching would move the protected results.",
    "options": [
     {
