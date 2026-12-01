@@ -557,7 +557,11 @@ export function offerEffectText(state: GameState, proposal: Proposal): string {
     return `Accepting declares war on ${aggressor} at End Turn. Refusing ends the alliance and costs ${-WAR_RELATION.refusedDefence} relation points with every country.`;
   }
   // FR-742: Imp1 manual p85, the minor becomes a colony at once and we are the aggressor
-  if (proposal.kind === "intervention") return `Accepting declares war on ${aggressor} and makes ${from} our colony at End Turn. Refusing changes nothing.`;
+  // FR-742 (review of PR 83): the aggressor's armies already in the field still fight this End Turn, and taking the
+  // capital passes the colony to it; only our own regiments there can hold it
+  if (proposal.kind === "intervention") {
+    return `Accepting declares war on ${aggressor} and makes ${from} our colony at End Turn. ${aggressor}'s armies may still take its capital in this End Turn's battles, and the colony passes with it: only our regiments can hold it. Refusing changes nothing.`;
+  }
   const level = relationLevel(state, proposal.toId, proposal.fromId);
   const relations = level === undefined ? "as they are" : RELATION_SWATCHES[level];
   return `Accepting ends the war at End Turn. Relations stay ${relations}; treaties are not restored.`;

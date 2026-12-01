@@ -17,7 +17,9 @@ import { minorOffers, tradeBarrier } from '@/engine/market/partners';
 import { provincesOf } from '@/engine/world/provinces';
 import type { PairDiplomacy } from '@/types/Diplomacy';
 import type { GameState } from '@/types/GameState';
-import { deepFreeze, N1, N2, setPair } from './fixtures';
+import { canReachWar } from '@/engine/navy/seaArmy';
+import { fallCapital } from '@/engine/army/conquest';
+import { deepFreeze, N1, N2, setPair, worldViolations } from './fixtures';
 
 const ARVELIA = 'minor-1';
 const N3 = 'nation-3';
@@ -98,6 +100,35 @@ describe('FR-740 Join the Empire', () => {
     expect(validateOrder(state, propose(N2, 'war', ARVELIA))).toEqual({ ok: false, reason: 'colony' });
     expect(validateOrder(state, { kind: 'giveGrant', nationId: N1, targetId: ARVELIA, amount: 1000, locked: false })).toEqual({ ok: false, reason: 'colony' });
   });
+
+  it('FR-740 the owner\'s own subsidy and locked grant end when it joins (grant-stopped, colony)', () => {
+    let s = setPair(embassyAt(continent(), 85), N1, ARVELIA, { lockedGrants: { [N1]: 1000 }, subsidies: { [N1]: 25 } });
+    s = order(s, propose(N1, 'empire', ARVELIA));
+    const { state, events } = endTurn(s);
+    expect(pair(state, N1, ARVELIA)).toMatchObject({ lockedGrants: {}, subsidies: {} });
+    expect(events).toContainEqual({ type: 'grant-stopped', nationId: N1, targetId: ARVELIA, amount: 1000, reason: 'colony' });
+    expect(ofType(events, 'grant-paid')).toEqual([]);
+  });
+
+  it('FR-740 FR-224 a grant or subsidy ordered in the same turn as the join fails (colony) and is refunded', () => {
+    let s = order(embassyAt(continent(), 85), propose(N1, 'empire', ARVELIA));
+    s = order(s, { kind: 'giveGrant', nationId: N1, targetId: ARVELIA, amount: 1000, locked: true } as Order);
+    s = order(s, { kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 25, boycott: false } as Order);
+    const { state, events } = endTurn(s);
+    expect(colonyOf(state, ARVELIA)).toBe(N1);
+    expect(pair(state, N1, ARVELIA)).toMatchObject({ lockedGrants: {}, subsidies: {} });
+    const failed = ofType(events, 'overture-failed').filter(e => e.targetId === ARVELIA);
+    expect(failed.map(e => [e.overture, e.reason])).toEqual([['grant', 'colony'], ['trade-policy', 'colony']]);
+    expect(failed[0].refund).toBe(1000);
+    expect(ofType(events, 'grant-paid')).toEqual([]);
+  });
+
+  it('FR-740 FR-157 the world invariants hold for a colony that kept its land', () => {
+    const s = order(embassyAt(continent(), 85), propose(N1, 'empire', ARVELIA));
+    const { state } = endTurn(s);
+    expect(colonyOf(state, ARVELIA)).toBe(N1);
+    expect(worldViolations(state, s)).toEqual([]);
+  });
 });
 
 describe('FR-741 a colony that kept its land votes for its owner', () => {
@@ -161,6 +192,37 @@ describe('FR-742 intervention for an invaded pact partner', () => {
     expect(state.proposals ?? []).toEqual([]);
   });
 
+  it('FR-742 already at war with the aggressor: Arvelia becomes our colony and no new war is declared', () => {
+    const { state: s1 } = invaded();
+    const id = s1.proposals!.find(p => p.kind === 'intervention')!.id;
+    const atWar = setPair(s1, N1, N2, { war: { aggressors: [N2], since: 1 }, consulates: [], embassies: [] });
+    const { state, events } = endTurn(order(atWar, answer(id, true)));
+    expect(colonyOf(state, ARVELIA)).toBe(N1);
+    expect(pair(state, N1, N2).war).toEqual({ aggressors: [N2], since: 1 });
+    expect(ofType(events, 'war-declared')).toEqual([]);
+  });
+
+  it('FR-742 the offer lapses when the pact no longer stands at the answer', () => {
+    const { state: s1 } = invaded();
+    const id = s1.proposals!.find(p => p.kind === 'intervention')!.id;
+    const accepted = order(s1, answer(id, true));
+    const { state } = endTurn(setPair(accepted, N1, ARVELIA, { pact: false }));
+    expect(colonyOf(state, ARVELIA)).toBeUndefined();
+    expect(pair(state, N1, N2).war).toBeUndefined();
+    expect(state.proposals!.some(p => p.id === id)).toBe(false);
+  });
+
+  it('FR-742 FR-224 the aggressor taking Arvelia\'s capital takes the colony from us', () => {
+    const { state: s1 } = invaded();
+    const id = s1.proposals!.find(p => p.kind === 'intervention')!.id;
+    const { state: s2 } = endTurn(order(s1, answer(id, true)));
+    expect(worldViolations(s2, s1)).toEqual([]);
+    const events: GameEvent[] = [];
+    const taken = fallCapital(s2, ARVELIA, N2, s2.turn, e => events.push(e));
+    expect(colonyOf(taken, ARVELIA)).toBe(N2);
+    expect(events).toContainEqual({ type: 'minor-colonised', nationId: N2, minorId: ARVELIA });
+  });
+
   it('FR-742 a scripted Great Power declines (acceptsIntervention, deferred to the difficulty levels)', () => {
     const s = pactWithArvelia(continent(), N2);
     const { state } = endTurn(order(s, propose(N1, 'war', ARVELIA)));
@@ -181,6 +243,17 @@ function threePowers(controller: 'human' | 'scripted'): GameState {
   return { ...s, nations: [...s.nations, { ...valdoria, id: N3, name: 'Ostmark', controller }], diplomacy };
 }
 
+const N4 = 'nation-4';
+
+/** Another Great Power like Ostmark, with the same start relations. */
+function withPower(s: GameState, id: string, name: string, controller: 'human' | 'scripted'): GameState {
+  const ostmark = s.nations.find(n => n.id === N3)!;
+  const diplomacy = { ...s.diplomacy };
+  for (const n of s.nations) diplomacy[pairKey(n.id, id)] = { ...s.diplomacy[pairKey(N1, N3)], consulates: [n.id, id], embassies: [n.id, id] };
+  for (const m of s.minorNations) diplomacy[pairKey(id, m.id)] = { ...s.diplomacy[pairKey(N3, m.id)] };
+  return { ...s, nations: [...s.nations, { ...ostmark, id, name, controller }], diplomacy };
+}
+
 function phase(s: GameState): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
   const state = diplomacySystem(deepFreeze(s), createTurnContext({ turn: s.turn, seed: s.seed, emit: e => events.push(e) }));
@@ -197,6 +270,40 @@ describe('FR-743 allied defence', () => {
     expect(pair(state, N2, N3).war).toEqual({ aggressors: [N3], since: 2 });
     expect(pair(state, N1, N3).alliance).toBe(true);
     expect(events).toContainEqual({ type: 'war-declared', nationId: N3, targetId: N2, startsTurn: 2 });
+  });
+
+  it('FR-743 the owed war needs no land route (Ostmark holds no province)', () => {
+    const s = setPair(threePowers('scripted'), N1, N3, { alliance: true });
+    expect(canReachWar(s, N3, N2)).toBe(false);
+    expect(pair(phase(declare(s, N2, N1)).state, N2, N3).war).toBeDefined();
+  });
+
+  it('FR-743 duties cascade until none is owed: Ostmark defends Valdoria, Ruthia defends Testland, Valdoria defends Ostmark', () => {
+    let s = withPower(threePowers('scripted'), N4, 'Ruthia', 'scripted');
+    s = setPair(setPair(s, N2, N3, { alliance: true }), N1, N4, { alliance: true });
+    const { state, events } = phase(declare(s, N1, N2));
+    expect(pair(state, N1, N2).war).toEqual({ aggressors: [N1], since: 2 });
+    expect(pair(state, N1, N3).war).toEqual({ aggressors: [N3], since: 2 });
+    expect(pair(state, N3, N4).war).toEqual({ aggressors: [N4], since: 2 });
+    // third round: Valdoria defends its ally Ostmark against Ruthia; Testland, already at war with Valdoria, owes nothing more
+    expect(pair(state, N2, N4).war).toEqual({ aggressors: [N2], since: 2 });
+    expect(ofType(events, 'war-declared').map(e => [e.nationId, e.targetId])).toEqual([[N1, N2], [N3, N1], [N4, N3], [N2, N4]]);
+  });
+
+  it('FR-743 refused defence but accepted intervention against the same aggressor: the owed war keeps the alliance', () => {
+    let s = setPair(threePowers('human'), N1, N3, { alliance: true });
+    s = setPair(s, N3, ARVELIA, { consulates: [N3], embassies: [N3], pact: true, points: 40 });
+    const { state: s1 } = phase(declare(declare(s, N2, N1), N2, ARVELIA));
+    const demand = s1.proposals!.find(p => p.kind === 'defence')!;
+    const plea = s1.proposals!.find(p => p.kind === 'intervention')!;
+    expect(plea).toMatchObject({ toId: N3, aggressorId: N2 });
+    const t2 = order({ ...s1, turn: 2, intents: [] }, answer(plea.id, true, N3));
+    const { state, events } = phase(t2);
+    expect(pair(state, N1, N3).alliance).toBe(true);
+    expect(pair(state, N2, N3).war).toEqual({ aggressors: [N3], since: 3 });
+    expect(colonyOf(state, ARVELIA)).toBe(N3);
+    expect(ofType(events, 'alliance-broken')).toEqual([]);
+    expect(state.proposals!.some(p => p.id === demand.id)).toBe(false);
   });
 
   it('FR-743 a human ally gets a demand; accepted next turn, it declares war on the aggressor', () => {

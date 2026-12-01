@@ -43,7 +43,7 @@ describe('FR-745 Accept Offer for an intervention and a defence demand', () => {
   it('FR-745 FR-742 the intervention sentence and what accepting does', () => {
     const s = start();
     expect(proposalText(s, intervention)).toBe('Valdoria has invaded Arvelia, which asks for our protection. Do we intervene?');
-    expect(offerEffectText(s, intervention)).toBe('Accepting declares war on Valdoria and makes Arvelia our colony at End Turn. Refusing changes nothing.');
+    expect(offerEffectText(s, intervention)).toBe("Accepting declares war on Valdoria and makes Arvelia our colony at End Turn. Valdoria's armies may still take its capital in this End Turn's battles, and the colony passes with it: only our regiments can hold it. Refusing changes nothing.");
   });
 
   it('FR-745 FR-743 the defence demand and what refusing costs', () => {

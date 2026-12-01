@@ -6825,7 +6825,7 @@
    {
     "id": "IS-20",
     "priority": "P3",
-    "title": "Allied defence waits for a third Great Power (built and tested, FR-743); intervention works (FR-742)",
+    "title": "Allied defence waits for a third Great Power (built and tested, FR-743); intervention is built (FR-742) but against the computer the capital usually falls the same turn (BACKLOG T-006)",
     "area": "Diplomacy screen",
     "kind": "Gap",
     "source": "Audit RULES-GAP-21, diplomacy-council-05",
@@ -6902,6 +6902,15 @@
     "kind": "Bug",
     "source": "Pull request 65, FR-653 to FR-655",
     "status": "Fixed, merged 2026-11-29"
+   },
+   {
+    "id": "IS-29",
+    "priority": "P3",
+    "title": "A colony that joined keeps rival Great Powers' land holdings: the colony boycott Order (FR-637) is not built yet",
+    "area": "Diplomacy screen",
+    "kind": "Gap",
+    "source": "Review of pull request 83, FR-740",
+    "status": "Open"
    }
   ]
  }

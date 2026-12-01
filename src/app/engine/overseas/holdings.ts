@@ -162,8 +162,9 @@ export function endHoldings(state: GameState, ends: (holding: OverseasHolding) =
 
 /**
  * FR-637 (rules 07 §7.1): a colony owner's colony boycott of a rival ends the rival's holdings in its colonies whose land
- * is still the Minor Nation's. Today every colony comes from conquest, which has already ended them, so nothing calls
- * this until the boycott Order arrives with Join the Empire (card Q37, inferred).
+ * is still the Minor Nation's. A conquered colony has already lost them; a colony that joined or was protected (FR-740,
+ * FR-742) keeps its land and the rivals' holdings in it. Nothing calls this yet: the colony boycott Order is still to come
+ * (card Q37, inferred; roadmap issue IS-29).
  */
 export const endColonyBoycottedHoldings = (state: GameState, ownerId: NationId, rivalId: NationId, emit: (event: GameEvent) => void): GameState => {
   const colonies = new Set(state.minorNations.filter((m) => m.colonyOf === ownerId).map((m) => m.id));

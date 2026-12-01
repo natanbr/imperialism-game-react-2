@@ -30,3 +30,19 @@ refusing a defence costs 20 points with every country (same size as breaking a t
 | Peace reaches a protected colony | `npx vitest run tests/engine/alliancesAndEmpire.test.ts tests/engine/diplomacy.test.ts tests/engine/validate.test.ts` | `Tests  306 passed (306)` |
 | Playwright (2 workers) | `npx playwright test --workers=2` | `1 failed \| 199 passed (7.0m)`: m12-dialogs counted 5 overture lines on Sundmark, now 6 (FR-740), re-recorded; then `1 passed` |
 | Full gate | `npm test`; `npm run test:perf` alone | `Test Files  220 passed (220)`, `Tests  4843 passed (4843)`; perf `3 passed` |
+| Review fixes (should-fix 1 to 4, one nit) | `npx vitest run tests/engine/alliancesAndEmpire.test.ts tests/ui/alliancesAndEmpire.test.ts tests/ui/goodsSources.test.ts` | `Tests  52 passed (52)` |
+| Full suite after the review | `npm test`; `npx tsc --noEmit`; `npm run lint` | `Test Files  220 passed (220)`, `Tests  4852 passed (4852)`; tsc exit 0; `0 errors` |
+
+Review (independent reviewer, 16 Join and 8 intervention probe games of 40 turns; 0 rejected orders, 0 invariant
+violations; purity checked on a frozen state):
+- Fixed: a grant or trade policy ordered toward the minor in the same turn as its join or protection now fails `colony`
+  (it was re-added after `colonyNow` cleared it, and the locked $1,000 paid every turn); `worldViolations` accepts a
+  colony that holds its own capital; a defence demand is met by a war an accepted intervention owes on the same
+  aggressor; tests added for the owner's grant ending, already at war, no land route, a lapsed pact, capital capture and
+  the duty cascade (four Great Powers).
+- Not "intervention works": against the computer, its armies take the capital in the same End Turn's battles (4 of 4
+  probe seeds), so the colony passes to it. The offer's text now warns; the rule fix (a turn's delay) is a design and
+  computer-behaviour change, logged in BACKLOG T-006 with the other computer findings (no war on a joined border minor,
+  horse bids, no exit from a joined minor's war). Kept: `bidSellersOf` still lists a rival's colony (FR-644 intends it).
+- Open: rival land holdings stay in a joined colony until the colony boycott Order exists (roadmap IS-29).
+

@@ -198,7 +198,11 @@ function dutiesOf(w: Work, declared: readonly Declaration[], owed: Declaration[]
 
 /** FR-742, FR-743: this turn's answers to last turn's demands and pleas; one not answered is refused. */
 function resolveDuties(w: Work, answers: readonly AnswerIntent[], owed: Declaration[]): void {
-  const closing = w.expiring.filter((p) => p.kind === "defence" || p.kind === "intervention");
+  // Interventions first: a war one of them owes on the aggressor also keeps a defence demand against it (review of PR 83)
+  const closing = [
+    ...w.expiring.filter((p) => p.kind === "intervention"),
+    ...w.expiring.filter((p) => p.kind === "defence"),
+  ];
   for (const p of closing) {
     const aggressorId = p.aggressorId;
     if (aggressorId === undefined) continue;
@@ -206,6 +210,8 @@ function resolveDuties(w: Work, answers: readonly AnswerIntent[], owed: Declarat
     if (p.kind === "intervention") {
       if (accept && interventionOpen(w, p.toId, p.fromId, aggressorId)) intervene(w, p.toId, p.fromId, aggressorId, owed);
     } else if (defenceOpen(w, p.toId, p.fromId, aggressorId)) {
+      const owedAlready = owed.some((d) => d.nationId === p.toId && d.targetId === aggressorId);
+      if (owedAlready) continue;
       if (accept) owed.push({ nationId: p.toId, targetId: aggressorId });
       else refuseDefence(w, p.toId, p.fromId);
     }
@@ -501,6 +507,11 @@ function resolveGrants(w: Work, stops: readonly GrantStopIntent[], grants: reado
   const paidNow = new Set<string>();
   for (const i of grants) {
     const e = entry(w, i.nationId, i.targetId);
+    // FR-740, FR-742: a minor that became a colony earlier in this phase takes no grant (FR-224, checked again).
+    if (isColony(w, i.targetId)) {
+      fail(w, i, "colony");
+      continue;
+    }
     if (e.war) {
       fail(w, i, "at-war");
       continue;
@@ -542,6 +553,11 @@ function resolveGrants(w: Work, stops: readonly GrantStopIntent[], grants: reado
 function resolveTradePolicies(w: Work, list: readonly TradePolicyIntent[]): void {
   for (const i of list) {
     const e = entry(w, i.nationId, i.targetId);
+    // FR-740, FR-742: no policy toward a minor that became a colony earlier in this phase (FR-224, checked again).
+    if (isColony(w, i.targetId)) {
+      fail(w, i, "colony");
+      continue;
+    }
     if (i.subsidyPercent > 0 && e.war) {
       fail(w, i, "at-war");
       continue;
