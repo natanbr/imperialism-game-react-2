@@ -19,7 +19,7 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
-### T-006 The computer and the new diplomacy (2026-12-01, alliances and Join the Empire, FR-740 to FR-745)
+### T-008 The computer and the new diplomacy (2026-12-01, alliances and Join the Empire, FR-740 to FR-745)
 - **Built for the human only, by default:** the scripted Great Power never requests Join the Empire (FR-740), always
   declines an intervention offer for its pact partners (`acceptsIntervention` in
   `src/app/engine/diplomacy/scriptedAnswers.ts` returns false, FR-742), and never asks an ally to join a war it starts.
@@ -45,6 +45,19 @@ the commands, and every number that moved. Newest first.
   - *A joined minor's war with the computer has no exit.* The computer never proposes peace to minors and we are not at
     war with it (`not-at-war` blocks our peace), so the war runs until it takes the capital or makes peace with us.
   - *Rival holdings stay in a joined colony* (FR-637): nothing ends them until the colony boycott Order exists.
+
+### T-006 First colony gives two free Clippers (2026-12-01, reward pop-ups, FR-720)
+- **Rule:** rules 06 §2 and 07 §4 ([M p80], wiki Reward): a Great Power's first colony gives it two free Clippers.
+- **Tried:** in `makeColony` (`src/app/engine/army/conquest.ts`), add `{ clipper: 2 }` to the owner's merchant marine
+  once a game (`nation.rewards`), emit `reward-granted`. Patch: [`first-colony-clippers-2026-12-01.patch`](first-colony-clippers-2026-12-01.patch)
+  (apply on `main` at `951e69f`; includes `tests/engine/rewards.test.ts`).
+- **Measured (full `npm test`):** `25 failed | 4788 passed (4813)`. The computer colonises minors in the pinned games,
+  so its extra 8 holds change its trade: FR-545 13/24 (bar 14); FR-489 capital kept 23/24 (bar 24); FR-546 measured 15/24
+  (pinned); FR-260 Order digests and turn-40 scores, FR-215 seams, FR-247 v2 baseline, FR-481 harness, 13 FR-597
+  random-map records, FR-637, FR-641 save replay and two FR-357 save sizes moved.
+- **Built instead:** the reward pop-up for the Developer (FR-721, FR-722); the Clippers card is a few lines once the
+  rule lands.
+- **Ideas for the tuning phase:** grant the Clippers per difficulty (human only on easy levels), or re-pin with the owner.
 
 ### T-005 Research gates on every development level (2026-11-30, review round 2)
 - **Owner's ask:** farmers and the other developers may not raise level 2 or 3 until the invention is owned (rules 02 §3).

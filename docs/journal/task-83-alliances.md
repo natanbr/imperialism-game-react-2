@@ -14,7 +14,7 @@ Plan-lite:
 - Verify: `npx vitest run tests/engine/alliancesAndEmpire.test.ts tests/ui/alliancesAndEmpire.test.ts`, then the gate.
 - Objection: with two Great Powers allied defence (FR-743) cannot fire in any game, so it is code with no effect until
   more Great Powers exist; built because the rules engine should not need reopening then, and tested on a hand-built
-  third power. The computer uses none of the new overtures (BACKLOG T-006), so only the human can join or intervene.
+  third power. The computer uses none of the new overtures (BACKLOG T-008), so only the human can join or intervene.
 
 Inferred numbers (recorded for the owner): Join the Empire from 80 points (the rules say "dark green", level 9 of 9);
 refusing a defence costs 20 points with every country (same size as breaking a treaty, FR-168).
@@ -42,7 +42,7 @@ violations; purity checked on a frozen state):
   the duty cascade (four Great Powers).
 - Not "intervention works": against the computer, its armies take the capital in the same End Turn's battles (4 of 4
   probe seeds), so the colony passes to it. The offer's text now warns; the rule fix (a turn's delay) is a design and
-  computer-behaviour change, logged in BACKLOG T-006 with the other computer findings (no war on a joined border minor,
+  computer-behaviour change, logged in BACKLOG T-008 with the other computer findings (no war on a joined border minor,
   horse bids, no exit from a joined minor's war). Kept: `bidSellersOf` still lists a rival's colony (FR-644 intends it).
 - Open: rival land holdings stay in a joined colony until the colony boycott Order exists (roadmap IS-29).
 

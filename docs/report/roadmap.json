@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 3,
- "updated": "2026-11-29",
+ "updated": "2026-12-01",
  "audit": {
   "date": "2026-11-14",
   "reviewers": 8,
@@ -3734,6 +3734,34 @@
     "Q143"
    ],
    "ruling": "approved by owner 2026-11-22. Use existing hulls or fund one Frigate after a hostile squadron is seen off one of the computer’s ports."
+  },
+  {
+   "id": "Q147",
+   "title": "Should a first colony give two free Clippers to every nation now?",
+   "status": "done",
+   "group": "decided",
+   "context": "Rules 06 and 07: a first colony gives two free Clippers. The computer colonises minors in the pinned games, so the rule moves 25 protected results (FR-545 13/24, FR-489 23/24).",
+   "options": [
+    {
+     "label": "Wait for difficulty levels",
+     "means": "Pop-up for the Developer only; the rule stays parked in docs/ai-tuning/BACKLOG.md T-006 with its patch."
+    },
+    {
+     "label": "Turn it on and re-pin",
+     "means": "Every nation gets the ships; floors lowered and pins re-recorded."
+    },
+    {
+     "label": "Human player only",
+     "means": "The computer is unchanged, but the rule differs between players."
+    }
+   ],
+   "suggestion": "Wait for difficulty levels.",
+   "objection": "The original grants it to everyone, so the human misses a documented reward until then.",
+   "ids": [
+    "FR-720",
+    "FR-721"
+   ],
+   "ruling": "2026-12-01: wait for difficulty levels, under the owner's standing rule of 2026-11-30 (all computer tuning at the end)."
   }
  ],
  "history": [
@@ -6182,12 +6210,12 @@
  "overview": {
   "asOf": "2026-12-01",
   "basis": "main after the Task Force Report and defender prompt (FR-700 to FR-707, 2026-12-01)",
-  "headline": "About 75% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 75,
+  "headline": "About 76% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 76,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 33,
-   "partial": 15,
+   "done": 34,
+   "partial": 14,
    "missing": 6
   },
   "total": 54,
@@ -6267,8 +6295,8 @@
      },
      {
       "name": "Imperial Times paper, minister advice and reward pop-ups",
-      "status": "partial",
-      "note": "M18o (pull request 66): the Imperial Times newspaper with world headlines, opened from the News. M18p (pull request 67): the Foreign and Defense Ministers' advice (Prepare for Battle, Strengthen the Army, Capitol in Danger!) in the paper. Reward pop-ups are still missing."
+      "status": "done",
+      "note": "M18o (pull request 66): the Imperial Times newspaper. M18p (pull request 67): the ministers' advice in the paper. M18t (pull request 81): reward pop-ups, a card per reward at the start of the turn (FR-721, FR-722), today for the Developer. The first colony's two Clippers wait for the difficulty levels (card Q147, tuning backlog T-006); Generals and medals wait for their own item."
      },
      {
       "name": "New-player guidance",
@@ -6276,7 +6304,7 @@
       "note": "How to play and first-turn hints exist; there is no guided tutorial."
      }
     ],
-    "percent": 80
+    "percent": 90
    },
    {
     "name": "Capital screen",
@@ -6566,7 +6594,7 @@
   ],
   "todo": [
    {
-    "text": "Decide whether the computer should use the new diplomacy (intervene, ask minors to join, offer alliances); built for you only for now, logged as tuning item T-006",
+    "text": "Decide whether the computer should use the new diplomacy (intervene, ask minors to join, offer alliances); built for you only for now, logged as tuning item T-008",
     "kind": "You",
     "area": "Diplomacy screen"
    },
@@ -6599,11 +6627,6 @@
     "text": "Add the Power Plant (card Q134: its fuel-to-labour rate is undocumented; the refinery is built, M18q)",
     "kind": "Build",
     "area": "Capital screen"
-   },
-   {
-    "text": "Reward pop-ups (the Imperial Times and minister advice are built, M18o and M18p)",
-    "kind": "Build",
-    "area": "Side panel and top bar"
    },
    {
     "text": "Trade between the two Great Powers that actually settles",
@@ -6820,7 +6843,7 @@
    {
     "id": "IS-20",
     "priority": "P3",
-    "title": "Allied defence waits for a third Great Power (built and tested, FR-743); intervention is built (FR-742) but against the computer the capital usually falls the same turn (BACKLOG T-006)",
+    "title": "Allied defence waits for a third Great Power (built and tested, FR-743); intervention is built (FR-742) but against the computer the capital usually falls the same turn (BACKLOG T-008)",
     "area": "Diplomacy screen",
     "kind": "Gap",
     "source": "Audit RULES-GAP-21, diplomacy-council-05",

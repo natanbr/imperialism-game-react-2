@@ -1,0 +1,161 @@
+diff --git a/src/app/engine/army/conquest.ts b/src/app/engine/army/conquest.ts
+index 245a8da..1ac4f2b 100644
+--- a/src/app/engine/army/conquest.ts
++++ b/src/app/engine/army/conquest.ts
+@@ -13,6 +13,7 @@ import { isGreatPower, isMinorNation } from "../world/countries";
+ import { provinceById, provincesOf, transferProvince } from "../world/provinces";
+ import { capitalProvinceOf } from "./armies";
+ import { withFleets } from "../navy/fleets";
++import { fleetHolds, shipsOf, type ShipCounts } from "@/definisions/ships";
+ import { endHoldings, holdingsOn, sendCiviliansHome, type HoldingLoss } from "../overseas/holdings";
+ 
+ type Emit = (event: GameEvent) => void;
+@@ -149,7 +150,21 @@ function makeColony(state: GameState, minorId: MinorNationId, ownerId: NationId,
+   const s = { ...state, diplomacy, minorNations: state.minorNations.map((m) => (m.id === minorId ? { ...m, colonyOf: ownerId } : m)) };
+   emit({ type: "minor-colonised", nationId: ownerId, minorId });
+   for (const event of stopped) emit(event);
+-  return s;
++  return firstColonyReward(s, minorId, ownerId, emit);
++}
++
++/** FR-720 (rules 06 §2, 07 §4, [M p80]): a Great Power's first colony gives it two Clippers, once a game. */
++const FIRST_COLONY_SHIPS: ShipCounts = { clipper: 2 };
++
++function firstColonyReward(state: GameState, minorId: MinorNationId, ownerId: NationId, emit: Emit): GameState {
++  const owner = state.nations.find((n) => n.id === ownerId);
++  if (!owner || owner.rewards?.includes("first-colony")) return state;
++  const ships = { ...shipsOf(owner.merchantMarine) };
++  for (const [type, count] of Object.entries(FIRST_COLONY_SHIPS) as [keyof ShipCounts, number][]) ships[type] = (ships[type] ?? 0) + count;
++  const rewarded = { ...owner, rewards: [...(owner.rewards ?? []), "first-colony" as const],
++    merchantMarine: { ...owner.merchantMarine, ships, holds: fleetHolds(ships) } };
++  emit({ type: "reward-granted", nationId: ownerId, reward: "first-colony", minorId, ships: { ...FIRST_COLONY_SHIPS } });
++  return { ...state, nations: state.nations.map((n) => (n.id === ownerId ? rewarded : n)) };
+ }
+ 
+ /**
+diff --git a/src/app/engine/turn/context.ts b/src/app/engine/turn/context.ts
+index d9c9063..4d6e495 100644
+--- a/src/app/engine/turn/context.ts
++++ b/src/app/engine/turn/context.ts
+@@ -10,6 +10,8 @@ import type { ConstructionKind } from "@/types/jobs/ConstructionJob";
+ import type { BuildingType, ProductionOutput } from "@/types/Industry";
+ import type { TradeCommodity } from "@/types/Market";
+ import type { GameOver } from "@/types/Score";
++import type { RewardKind } from "@/types/Nation";
++import type { ShipCounts } from "@/definisions/ships";
+ import type { CouncilVote } from "@/types/Council";
+ import type { Order, OrderRejection, RejectReason } from "../orders/Order";
+ import type { TradeBarrier } from "../market/partners";
+@@ -117,6 +119,8 @@ export type GameEvent =
+   /** The minor lost its capital province to `nationId` and is now its colony (FR-224). */
+   | { type: "minor-colonised"; nationId: NationId; minorId: MinorNationId }
+   /** FR-629: `minorId`'s relation brought `nationId` its Developer, now on `tileId`, the capital. The owner's news only (FR-640). */
++  // FR-720: a once-a-game reward; `ships` are the merchant ships it added, in service from the next turn
++  | { type: "reward-granted"; nationId: NationId; reward: RewardKind; minorId: MinorNationId; ships: ShipCounts }
+   | { type: "developer-arrived"; nationId: NationId; workerId: string; tileId: TileId; minorId: MinorNationId }
+   /** FR-633: `minorId` sold `tileId` to `nationId` for `cost`, paid when ordered. The buyer's news only (FR-640). */
+   | { type: "land-purchased"; nationId: NationId; workerId: string; tileId: TileId; minorId: MinorNationId; cost: number }
+diff --git a/src/app/types/Nation.ts b/src/app/types/Nation.ts
+index 2d072e3..bf7c5a6 100644
+--- a/src/app/types/Nation.ts
++++ b/src/app/types/Nation.ts
+@@ -63,4 +63,9 @@ export interface Nation {
+   recruiting?: Partial<Record<RegimentType, number>>;
+   /** Civilians paid for this turn. An older save has no pending University orders. */
+   university?: Partial<Record<UniversityCivilian, number>>;
++  /** FR-720: the once-a-game rewards already granted, in the order earned. Absent until the first. */
++  rewards?: RewardKind[];
+ }
++
++/** FR-720: a once-a-game reward (rules: imperialism.fandom.com/wiki/Reward). */
++export type RewardKind = "first-colony";
+diff --git a/tests/engine/conquest.test.ts b/tests/engine/conquest.test.ts
+index 9a94ee8..4581471 100644
+--- a/tests/engine/conquest.test.ts
++++ b/tests/engine/conquest.test.ts
+@@ -256,6 +256,8 @@ describe('FR-224 a minor\'s capital falls', () => {
+       { type: 'province-taken', nationId: N1, provinceId: ARVELIA_P, fromId: ARVELIA },
+       { type: 'minor-colonised', nationId: N1, minorId: ARVELIA },
+       { type: 'grant-stopped', nationId: N2, targetId: ARVELIA, amount: 1000, reason: 'colony' },
++      // FR-720: Testland's first colony
++      { type: 'reward-granted', nationId: N1, reward: 'first-colony', minorId: ARVELIA, ships: { clipper: 2 } },
+     ]);
+   });
+ 
+diff --git a/tests/engine/rewards.test.ts b/tests/engine/rewards.test.ts
+new file mode 100644
+index 0000000..ec6dd4a
+--- /dev/null
++++ b/tests/engine/rewards.test.ts
+@@ -0,0 +1,71 @@
++// FR-720: the first-colony reward (rules 06 §2, 07 §4: "A first colony gives two free Clippers", [M p80]). The colony is
++// taken undefended (FR-217), so no random number is drawn.
++import { describe, it, expect } from 'vitest';
++import { tryApplyOrder } from '@/engine/orders/apply';
++import type { Order } from '@/engine/orders/Order';
++import { createTurnContext, type GameEvent } from '@/engine/turn/context';
++import { combatSystem } from '@/engine/systems/combatSystem';
++import { resolveTurn } from '@/engine/turn/resolveTurn';
++import { cargoHolds } from '@/definisions/ships';
++import type { GameState } from '@/types/GameState';
++import { N1, N2, setPair } from './fixtures';
++import { ARVELIA, ARVELIA_P, clearArmy, continent, NE1, relocate } from './armyFixtures';
++
++const R1 = 'regiment-1';
++
++const atWar = (s: GameState, a: string, b: string): GameState =>
++  setPair(s, a, b, { war: { aggressors: [a], since: 1 }, consulates: [], embassies: [], pact: false, alliance: false });
++
++function ordered(s: GameState, ...orders: Order[]): GameState {
++  return orders.reduce((state, order) => {
++    const { state: next, result } = tryApplyOrder(state, order);
++    if (!result.ok) throw new Error(`${order.kind} refused: ${result.reason}`);
++    return next;
++  }, s);
++}
++
++function combat(s: GameState): { state: GameState; events: GameEvent[] } {
++  const events: GameEvent[] = [];
++  const state = combatSystem(s, createTurnContext({ turn: s.turn, seed: s.seed, emit: e => events.push(e) }));
++  return { state, events };
++}
++
++/** Testland's 1st Regulars beside an undefended Arvelia, at war with it. */
++const colonyAttack = (s: GameState = continent('partners')): GameState =>
++  ordered(atWar(relocate(clearArmy(s, ARVELIA, ARVELIA_P), [R1], NE1), N1, ARVELIA),
++    { kind: 'moveArmy', nationId: N1, fromProvinceId: NE1, regimentIds: [R1], toProvinceId: ARVELIA_P });
++
++const nation = (s: GameState, id: string) => s.nations.find(n => n.id === id)!;
++
++describe('FR-720 the first colony brings two free Clippers', () => {
++  it('a Great Power\'s first colony adds two Clippers (8 holds) to its merchant marine and emits reward-granted', () => {
++    const start = colonyAttack();
++    const before = nation(start, N1).merchantMarine;
++    const { state, events } = combat(start);
++
++    const marine = nation(state, N1).merchantMarine;
++    expect(marine.ships?.clipper).toBe((before.ships?.clipper ?? 0) + 2);
++    expect(cargoHolds(marine)).toBe(cargoHolds(before) + 8);
++    expect(nation(state, N1).rewards).toEqual(['first-colony']);
++    expect(events.filter(e => e.type === 'reward-granted')).toEqual([
++      { type: 'reward-granted', nationId: N1, reward: 'first-colony', minorId: ARVELIA, ships: { clipper: 2 } },
++    ]);
++    // Nobody else is rewarded
++    expect(nation(state, N2)).toEqual(nation(start, N2));
++  });
++
++  it('only once a game: a nation already rewarded gains no Clippers for a second colony', () => {
++    const rewarded = { ...colonyAttack(), nations: colonyAttack().nations.map(n => (n.id === N1 ? { ...n, rewards: ['first-colony' as const] } : n)) };
++    const { state, events } = combat(rewarded);
++    expect(state.minorNations.find(m => m.id === ARVELIA)!.colonyOf).toBe(N1);
++    expect(nation(state, N1).merchantMarine).toEqual(nation(rewarded, N1).merchantMarine);
++    expect(events.some(e => e.type === 'reward-granted')).toBe(false);
++  });
++
++  it('the Clippers sail from the next turn: after End Turn the holds are the warehouse\'s new capacity, and a save without `rewards` still loads', () => {
++    const start = colonyAttack();
++    const { state } = resolveTurn(start, {}, start.seed);
++    expect(cargoHolds(nation(state, N1).merchantMarine)).toBe(cargoHolds(nation(start, N1).merchantMarine) + 8);
++    expect(nation(start, N1).rewards).toBeUndefined();
++  });
++});
