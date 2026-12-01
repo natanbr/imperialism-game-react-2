@@ -19,6 +19,7 @@ import type { GameStore } from "./rootStore";
 import type { ReplayBoundary } from "./sessionReplay";
 import { projectRankings, type RankRecord } from "./rankHistory";
 import { isPlayersWorker } from "./controls/playersWorker";
+import { isRewardFor } from "./controls/rewardQueue";
 import { rejectedOrder, type OrderRejection } from "@/engine/orders/Order";
 export type { OrderRejection } from "@/engine/orders/Order";
 
@@ -192,6 +193,8 @@ export const createGameSlice =
           battleQueue: battlesFoughtBy(events, activeNationId),
           // FR-299: and with the Council screen of a meeting just held, once, after those Battle screens
           councilShown: events.find((e): e is CouncilMetEvent => e.type === "council-met") ?? null,
+          // FR-721: then a card for each of the player's rewards
+          rewardQueue: events.filter(isRewardFor(activeNationId)),
           armySelection: null,
           attackPlan: null,
         });
@@ -258,6 +261,7 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   attackPlan: null,
   battleQueue: [],
   councilShown: null,
+  rewardQueue: [],
   isArmouryOpen: false,
   isWarehouseOpen: false,
   isTransportAllocationOpen: false,
