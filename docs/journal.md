@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **M18u score sheet** on `claude/project-thread-w9y1yq` (2026-12-01): FR-723, FR-724, the original's nine categories with inferred weights on the game-over screen; ranking unchanged (card Q148 open).
 - **M18t reward pop-ups** on `claude/project-thread-w9y1yq` (2026-12-01, coordinator's screens track, ids FR-720 to FR-739): FR-721, FR-722, a card per reward at the start of the turn (the Developer today). FR-720 (first colony's two Clippers) parked: it moves 25 protected results; tuning backlog T-006, card Q147. Next on this track: the original-style score sheet.
 - **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Next on the track: generals, medals and era-2 regiments (FR-708 on).
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
@@ -26,6 +27,16 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-01 Task 84 — M18u the original-style score sheet
+
+Size S. Coordinator task: an original-style score screen, inspired by the genre, not the original's art. FR-723 `scoreSheet` gives the nine categories of rules 01 §5 with inferred weights (`definisions/scoreSheet.ts`) and inferred difficulty multipliers; FR-724 shows the player's sheet on the game-over screen above the unchanged standings. The sheet decides nothing, so no protected result moves; whether it should rank is card Q148.
+Objection: two totals on one screen (the sheet's and FR-067's Score) can confuse until Q148 is decided.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-723 | `npx vitest run tests/engine/scoreSheet.test.ts` | `Tests  5 passed (5)` |
+| FR-724 | `npx vitest run tests/ui/scoreSheet.test.tsx tests/ui/scoreAndGameOver.test.tsx tests/ui/dialogs.test.tsx` | `Tests  81 passed (81)` |
 
 ## 2026-12-01 Task 83 — M18t reward pop-ups
 

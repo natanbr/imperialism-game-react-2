@@ -24,6 +24,7 @@ export {
   type TradeCapacity,
 } from "./market/market";
 export { scoreOf, scoreTable } from "./score/score";
+export { scoreSheet, SCORE_SHEET_CATEGORIES, type ScoreSheet, type ScoreSheetCategory } from "./score/scoreSheet";
 export { isGameOver, turnLimitOf } from "./turn/gameOver";
 export { railLinksOf, type RailLink } from "./systems/railroadSystem";
 export { collectingHub, type CollectingHub } from "./systems/logisticsSystem";
