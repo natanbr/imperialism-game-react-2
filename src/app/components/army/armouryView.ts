@@ -4,7 +4,7 @@ import {
   beforeRecruiting,
   entrenches,
   freeWorkersOf,
-  RECRUITABLE_REGIMENTS,
+  recruitableFor,
   recruitingOf,
   REGIMENTS,
   upkeepForecast,
@@ -133,8 +133,10 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
   const before = beforeRecruiting(nation);
   const oil = refinesOil(state);
   const stockBefore = (key: GoodsType | ResourceType) => before.warehouse[key] ?? 0;
-  const reserved = new Map(RECRUITABLE_REGIMENTS.map((type) => [type, reservedBy(nation, type)]));
-  const cards = RECRUITABLE_REGIMENTS.map((type): ArmouryCardView => {
+  // FR-709: each category's best type the nation's technologies unlock
+  const types = recruitableFor(nation.technologies);
+  const reserved = new Map(types.map((type) => [type, reservedBy(nation, type)]));
+  const cards = types.map((type): ArmouryCardView => {
     const def = REGIMENTS[type];
     const grade = def.worker ?? "untrained";
     const free = freeWorkersOf(nation, grade, oil);
@@ -147,7 +149,7 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
       { key: "cash", text: money(def.cash) },
     ];
     const own = reserved.get(type)!;
-    const others = RECRUITABLE_REGIMENTS.filter((t) => t !== type).reduce(
+    const others = types.filter((t) => t !== type).reduce(
       (sum, t): Reserved => {
         const r = reserved.get(t)!;
         const sameGrade = (REGIMENTS[t].worker ?? "untrained") === grade;

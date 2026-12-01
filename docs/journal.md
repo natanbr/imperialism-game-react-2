@@ -3,9 +3,9 @@
 ## Resuming here
 
 - **M18u score sheet** on `claude/project-thread-w9y1yq` (2026-12-01): FR-723, FR-724, the original's nine categories with inferred weights on the game-over screen; ranking unchanged (card Q148 open).
+- **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Era-2 regiments and upgrades: FR-708 to FR-712 (military task 2). Next: generals and medals (FR-713 on).
 - **Alliances with effect and Join the Empire** on `claude/project-thread-mwibe1` (2026-12-01): FR-740 to FR-745. Join the Empire at dark green with an embassy (the minor keeps its land, trades with us alone, votes for us), intervention for an invaded pact partner, allied defence and separate peace (needs a third Great Power to fire). Against the computer an intervention usually loses the capital the same turn (offer text warns; BACKLOG T-008). The computer uses none of it. [Task 83](journal/task-83-alliances.md)
 - **M18t reward pop-ups** on `claude/project-thread-w9y1yq` (2026-12-01, coordinator's screens track, ids FR-720 to FR-739): FR-721, FR-722, a card per reward at the start of the turn (the Developer today). FR-720 (first colony's two Clippers) parked: it moves 25 protected results; tuning backlog T-006, card Q147. Next on this track: the original-style score sheet.
-- **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Next on the track: generals, medals and era-2 regiments (FR-708 on).
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
 - **Review round 2, debug tools** on `claude/project-thread-qz1n1v` (2026-11-30): FR-681 to FR-683. Free development on the Demo dashboard, each level's requirements in Tile Info, the Driller hidden until Oil Drilling. The research gates wait on the owner's choice of strictness (full gates cost FR-125 and FR-545).
 - **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.
@@ -40,6 +40,16 @@ Objection: two totals on one screen (the sheet's and FR-067's Score) can confuse
 | FR-724 | `npx vitest run tests/ui/scoreSheet.test.tsx tests/ui/scoreAndGameOver.test.tsx tests/ui/dialogs.test.tsx` | `Tests  81 passed (81)` |
 | FR-724 in the app | `npx playwright test e2e/m18u-score-sheet.spec.ts` (1280x720, 390x844; screenshots `/mnt/project-files/screens/score-sheet-*.png`) | `2 passed (18.7s)` |
 | Full gate (on main `c7c2f53`) | `npm test`; tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | `4850 passed (4850)`; tsc exit 0; lint only the untracked local config and the existing warning; build exit 0; `202 passed (8.3m)`; perf `3 passed` |
+## 2026-12-01 Military task 2 — era-2 regiments and upgrades
+
+Size M. Coordinator 2026-12-01, military track part 2a (generals and medals follow as their own pull request, since they change combat for every game). Plan-lite: nine era-2 types with their unlocking technology; the Armoury offers each category's best type; `setUpgrade` pays now and settles after the recruits; militia upgrade free. Consumers: the Armoury view and order, the Army screen row, the turn phases (`upgradeSystem` after `recruitSystem`), the news. Test rows: FR-708 to FR-711 → `tests/engine/era2Regiments.test.ts`; FR-709, FR-712 → `tests/ui/era2Upgrade.test.tsx`. No protected result moves: the computer owns no technology on main, so it never meets an era-2 type.
+Objection: an upgrade raises the new type's ordinal counter, so new regiment ids may skip numbers (still unique and rising). An old save replayed through the turn it bought Breech-Loading Rifles would now turn its Minutemen into Militia.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-708 to FR-712 | `npx vitest run tests/engine/era2Regiments.test.ts tests/ui/era2Upgrade.test.tsx` | `10 passed`, `4 passed` |
+| Review (Sonnet, one pass) | no blocker; fixed: health kept proven against a no-upgrade run, cash refusal, refund of cash, two ordinals, Combat Engineers refused, exact Militia names, the UI reason; an upgrade refused for a regiment ordered to disband; technology texts; computer recruit lists logged as T-007 | `npx vitest run tests/engine/era2Regiments.test.ts tests/ui/era2Upgrade.test.tsx` `14 passed` |
+| Full gate | `npm test`; tsc; lint; build; Playwright (3 workers); `npm run test:perf` alone | `Tests 4852 passed (4852)` (FR-199 and FR-272 tests now name era 1, FR-003 has a `setUpgrade` example); tsc exit 0; lint 0 errors; build exit 0; Playwright `200 passed (5.0m)`; perf `3 passed` |
 
 ## 2026-12-01 Task 83 — M18t reward pop-ups
 
@@ -52,7 +62,7 @@ Objection: one card type only; the queue earns its keep when Generals, medals an
 | FR-721, FR-722 | `npx vitest run tests/ui/rewardPopup.test.tsx` | `Tests  5 passed (5)` |
 | FR-720 measured | `npm test` with the Clippers patch | `Tests  25 failed \| 4788 passed (4813)` |
 | Full gate | `npm test`; tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | `4815 passed (4815)`; tsc exit 0; lint only the existing warning; build exit 0; `200 passed (7.8m)`; perf `3 passed` |
-## 2026-12-01 Task 83 — Task Force Report and defender prompt
+## 2026-12-01 Military task 1 — Task Force Report and defender prompt
 
 Size M. Coordinator 2026-12-01 (military track, FR-700 to FR-719 reserved). Plan-lite: squadrons get a standing mission (Blockade default, Patrol, Move, Landing = the site) through `setFleetMission`; Patrol and Move keep ports open, Patrol exposes enemy merchants on its sea at 1/4 (1/8 escorted); a Task Force Report in Fleet operations builds the Orders. The defender prompt names the most threatened province at the start of a turn and lets the Defense Minister rail free regiments there. Consumers: `isPortClosed`, `exposureOf`, the interception phase, sea landings, the Fleet panel, the page. Test rows: FR-700 to FR-703 → `tests/engine/taskForce.test.ts`; FR-704, FR-705 → `tests/engine/defenderPrompt.test.ts`; FR-703, FR-706, FR-707 → `tests/ui/taskForceAndDefender.test.tsx`. No protected result moves: the computer never sets a mission, so every existing squadron keeps Blockade.
 Objection: the prompt warns before an attack instead of during it (no tactical map); the earlier skip (Task 75) called it pointless. It now carries a real choice: the minister's rail reinforcement or your own deployment. The tests were written after the engine change, not red first.

@@ -17,6 +17,9 @@ export interface RegimentDefinition {
   worker?: WorkerGrade;
   horses: number;
   cash: number;
+  /** FR-708: 1 (from the start) or 2; the technology that unlocks an era-2 type (rules 08 section 1, manual p37). */
+  era: 1 | 2;
+  unlockedBy?: string;
 }
 
 const stats = (
@@ -39,23 +42,34 @@ const stats = (
 
 /** FPN / FPM / RNG / DEF (entrenched) / MVR, ARMS, worker grade, horses and cash (FR-199). */
 export const REGIMENTS: Readonly<Record<RegimentType, RegimentDefinition>> = {
-  minutemen: { name: "Minutemen", category: RegimentCategory.Militia, arm: "infantry", stats: stats(5, 5, [5], [4, 5], 4, 0), horses: 0, cash: 0 },
+  minutemen: { name: "Minutemen", category: RegimentCategory.Militia, arm: "infantry", stats: stats(5, 5, [5], [4, 5], 4, 0), horses: 0, cash: 0, era: 1 },
   // Imp1 Armoury screen
-  skirmishers: { name: "Skirmishers", category: RegimentCategory.LightInfantry, arm: "infantry", stats: stats(5, 5, [5], [7, 8], 6, 1), worker: "untrained", horses: 0, cash: 200 },
+  skirmishers: { name: "Skirmishers", category: RegimentCategory.LightInfantry, arm: "infantry", stats: stats(5, 5, [5], [7, 8], 6, 1), worker: "untrained", horses: 0, cash: 200, era: 1 },
   // Imp1 wiki [?]
-  regulars: { name: "Regulars", category: RegimentCategory.RegularInfantry, arm: "infantry", stats: stats(10, 10, [5], [5, 6], 4, 1), worker: "untrained", horses: 0, cash: 500 },
+  regulars: { name: "Regulars", category: RegimentCategory.RegularInfantry, arm: "infantry", stats: stats(10, 10, [5], [5, 6], 4, 1), worker: "untrained", horses: 0, cash: 500, era: 1 },
   // Imp1 screen, by subtraction [?]
-  grenadiers: { name: "Grenadiers", category: RegimentCategory.HeavyInfantry, arm: "infantry", stats: stats(12, 12, [5], [5, 6], 4, 1), worker: "trained", horses: 0, cash: 1000 },
+  grenadiers: { name: "Grenadiers", category: RegimentCategory.HeavyInfantry, arm: "infantry", stats: stats(12, 12, [5], [5, 6], 4, 1), worker: "trained", horses: 0, cash: 1000, era: 1 },
   // derived from the 1998 guide, low [?]
-  hussars: { name: "Hussars", category: RegimentCategory.LightCavalry, arm: "cavalry", stats: stats(7, 10, [3], [7], 11, 1), worker: "untrained", horses: 1, cash: 100 },
+  hussars: { name: "Hussars", category: RegimentCategory.LightCavalry, arm: "cavalry", stats: stats(7, 10, [3], [7], 11, 1), worker: "untrained", horses: 1, cash: 100, era: 1 },
   // derived, medium
-  cuirassiers: { name: "Cuirassiers", category: RegimentCategory.HeavyCavalry, arm: "cavalry", stats: stats(15, 19, [3], [5], 9, 1), worker: "trained", horses: 1, cash: 500 },
+  cuirassiers: { name: "Cuirassiers", category: RegimentCategory.HeavyCavalry, arm: "cavalry", stats: stats(15, 19, [3], [5], 9, 1), worker: "trained", horses: 1, cash: 500, era: 1 },
   // derived, low [?]
-  lightArtillery: { name: "Light Artillery", category: RegimentCategory.LightArtillery, arm: "artillery", stats: stats(10, 3, [9, 10], [3, 4], 5, 2), worker: "trained", horses: 1, cash: 1000 },
+  lightArtillery: { name: "Light Artillery", category: RegimentCategory.LightArtillery, arm: "artillery", stats: stats(10, 3, [9, 10], [3, 4], 5, 2), worker: "trained", horses: 1, cash: 1000, era: 1 },
   // Imp1 screen
-  artillery: { name: "Artillery", category: RegimentCategory.HeavyArtillery, arm: "artillery", stats: stats(16, 4, [11, 12], [2, 3], 3, 2), worker: "trained", horses: 0, cash: 1000 },
+  artillery: { name: "Artillery", category: RegimentCategory.HeavyArtillery, arm: "artillery", stats: stats(16, 4, [11, 12], [2, 3], 3, 2), worker: "trained", horses: 0, cash: 1000, era: 1 },
   // derived, medium; not recruitable in v2 (Q31: Sappers dig walls, which v2 does not model)
-  sappers: { name: "Sappers", category: RegimentCategory.CombatEngineers, arm: "engineers", stats: stats(0, 0, [5], [3, 4], 4, 2), worker: "expert", horses: 0, cash: 5000 },
+  sappers: { name: "Sappers", category: RegimentCategory.CombatEngineers, arm: "engineers", stats: stats(0, 0, [5], [3, 4], 4, 2), worker: "expert", horses: 0, cash: 5000, era: 1 },
+  // FR-708, era 2: manual p91 stats, wiki cash [08:W1]; Imp1 display names (demo strings [08:W27])
+  militia: { name: "Militia", category: RegimentCategory.Militia, arm: "infantry", stats: stats(7, 7, [8], [4, 5], 4, 0), horses: 0, cash: 0, era: 2, unlockedBy: "breechLoadingRifles" },
+  sharpshooters: { name: "Sharpshooters", category: RegimentCategory.LightInfantry, arm: "infantry", stats: stats(10, 10, [8], [7, 8], 6, 2), worker: "untrained", horses: 0, cash: 3000, era: 2, unlockedBy: "bessemerConverter" },
+  rifleInfantry: { name: "Rifle Infantry", category: RegimentCategory.RegularInfantry, arm: "infantry", stats: stats(15, 15, [8], [7, 8], 4, 2), worker: "untrained", horses: 0, cash: 3000, era: 2, unlockedBy: "breechLoadingRifles" },
+  guards: { name: "Guards", category: RegimentCategory.HeavyInfantry, arm: "infantry", stats: stats(17, 17, [8], [7, 8], 4, 2), worker: "trained", horses: 0, cash: 4000, era: 2, unlockedBy: "breechLoadingRifles" },
+  scouts: { name: "Scouts", category: RegimentCategory.LightCavalry, arm: "cavalry", stats: stats(10, 13, [5], [7], 11, 2), worker: "untrained", horses: 1, cash: 2000, era: 2, unlockedBy: "bessemerConverter" },
+  carbineers: { name: "Carbine Cavalry", category: RegimentCategory.HeavyCavalry, arm: "cavalry", stats: stats(20, 26, [5], [5], 9, 2), worker: "trained", horses: 1, cash: 3500, era: 2, unlockedBy: "breechLoadingRifles" },
+  fieldArtillery: { name: "Field Artillery", category: RegimentCategory.LightArtillery, arm: "artillery", stats: stats(17, 5, [12, 13], [3, 4], 6, 4), worker: "trained", horses: 1, cash: 5000, era: 2, unlockedBy: "rifledArtillery" },
+  siegeArtillery: { name: "Siege Artillery", category: RegimentCategory.HeavyArtillery, arm: "artillery", stats: stats(30, 8, [14, 15], [3, 4], 3, 4), worker: "trained", horses: 0, cash: 5000, era: 2, unlockedBy: "rifledArtillery" },
+  // not recruitable, like the Sappers (Q31)
+  combatEngineers: { name: "Combat Engineers", category: RegimentCategory.CombatEngineers, arm: "engineers", stats: stats(0, 0, [8], [4, 5], 4, 2), worker: "expert", horses: 0, cash: 7000, era: 2, unlockedBy: "bessemerConverter" },
 };
 
 /** The 9 types in the Imp1 table's order; recruits of one turn are raised in this order (FR-201). */
@@ -69,14 +83,49 @@ export const REGIMENT_TYPES: readonly RegimentType[] = [
   "lightArtillery",
   "artillery",
   "sappers",
+  // FR-708: era 2, after era 1, in the same table order
+  "militia",
+  "sharpshooters",
+  "rifleInfantry",
+  "guards",
+  "scouts",
+  "carbineers",
+  "fieldArtillery",
+  "siegeArtillery",
+  "combatEngineers",
 ];
 
 export const isRegimentType = (type: unknown): type is RegimentType => typeof type === "string" && Object.hasOwn(REGIMENTS, type);
 
 export const isMilitia = (type: RegimentType): boolean => REGIMENTS[type].category === RegimentCategory.Militia;
 
-/** The Armoury's types (FR-200, FR-212): neither militia nor Sappers. */
-export const RECRUITABLE_REGIMENTS: readonly RegimentType[] = REGIMENT_TYPES.filter((t) => !isMilitia(t) && t !== "sappers");
+const NOT_RECRUITABLE: ReadonlySet<RegimentType> = new Set(["sappers", "combatEngineers"]);
+
+/** The era-1 Armoury types (FR-200, FR-212): neither militia nor Sappers. A nation's own list is `recruitableFor` (FR-709). */
+export const RECRUITABLE_REGIMENTS: readonly RegimentType[] = REGIMENT_TYPES.filter((t) => !isMilitia(t) && !NOT_RECRUITABLE.has(t) && REGIMENTS[t].era === 1);
+
+/** FR-708: whether the owner of these technologies may field the type (era 1 always). */
+const unlocked = (type: RegimentType, technologies: readonly string[]): boolean =>
+  REGIMENTS[type].unlockedBy === undefined || technologies.includes(REGIMENTS[type].unlockedBy!);
+
+/**
+ * FR-709 (rules 08 section 1: each category holds the best available type only): the newest type of the category the
+ * technologies unlock.
+ */
+export function bestTypeOf(category: RegimentCategory, technologies: readonly string[]): RegimentType {
+  const types = REGIMENT_TYPES.filter((t) => REGIMENTS[t].category === category && unlocked(t, technologies));
+  return types.reduce((best, t) => (REGIMENTS[t].era > REGIMENTS[best].era ? t : best));
+}
+
+/** FR-709: the Armoury types for a nation with these technologies: per category its best type, in the table's category order, neither militia nor engineers. */
+export const recruitableFor = (technologies: readonly string[] = []): RegimentType[] =>
+  RECRUITABLE_REGIMENTS.map((t) => bestTypeOf(REGIMENTS[t].category, technologies));
+
+/** FR-710: the type a regiment of this type becomes on an upgrade; undefined when it is already its category's best. */
+export function upgradeOf(type: RegimentType, technologies: readonly string[] = []): RegimentType | undefined {
+  const best = bestTypeOf(REGIMENTS[type].category, technologies);
+  return REGIMENTS[best].era > REGIMENTS[type].era ? best : undefined;
+}
 
 /**
  * A type entrenches (takes 20% less damage when defending, M9) only if it has an entrenched DEF and is not artillery

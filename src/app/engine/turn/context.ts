@@ -101,6 +101,10 @@ export type GameEvent =
   | { type: "regiments-recruited"; nationId: NationId; regiment: RegimentType; count: number }
   /** This turn's recruits of one type were not raised, the nation no longer holding its capital province; their cost came back (FR-201). */
   | { type: "recruits-refunded"; nationId: NationId; regiment: RegimentType; count: number }
+  /** FR-710, FR-711: `count` regiments of type `from` became `to` (paid upgrades, or free militia). */
+  | { type: "regiments-upgraded"; nationId: NationId; from: RegimentType; to: RegimentType; count: number }
+  /** FR-710: an upgraded regiment was lost before it changed type; its cost is back. */
+  | { type: "upgrade-refunded"; nationId: NationId; regiment: RegimentType }
   /** The upkeep paid this turn (FR-202); none when it is 0. */
   | { type: "army-upkeep"; nationId: NationId; amount: number }
   | { type: "credit-interest"; nationId: NationId; debt: number; limit: number; ratePercent: number; amount: number }

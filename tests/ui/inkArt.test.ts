@@ -117,7 +117,7 @@ describe('FR-272 one table maps the game to the art pack', () => {
     expect(INK_ART_BASE).toBe('/assets/ink-and-wash/');
   });
 
-  it('FR-272 every era-1 regiment type maps to an army picture the manifest lists and that exists', () => {
+  it('FR-272 FR-708 every regiment type maps to an army picture the manifest lists and that exists', () => {
     const files = REGIMENT_TYPES.map((type) => packFile(regimentArt(type)));
     for (const file of files) {
       expect(byFile.get(file)?.family, file).toBe('army');
@@ -134,6 +134,15 @@ describe('FR-272 one table maps the game to the art pack', () => {
       lightArtillery: 'army/horse-artillery.png',
       artillery: 'army/heavy-artillery.png',
       sappers: 'army/sappers.png',
+      militia: 'army/militia.png',
+      sharpshooters: 'army/sharpshooters.png',
+      rifleInfantry: 'army/rifle-infantry.png',
+      guards: 'army/guards.png',
+      scouts: 'army/scouts.png',
+      carbineers: 'army/carbine-cavalry.png',
+      fieldArtillery: 'army/field-artillery.png',
+      siegeArtillery: 'army/siege-artillery.png',
+      combatEngineers: 'army/sappers.png',
     });
   });
 
@@ -474,7 +483,8 @@ describe("FR-319 the table's guards", () => {
       'map-ui/nation-flag.svg',
     ];
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
-    expect(expected).toHaveLength(13 - 5 + 16 + 10);
+    // FR-708: 7 of the 16 army pictures are now era-2 regiments
+    expect(expected).toHaveLength(13 - 5 + 16 - 7 + 10);
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,
     // FR-677 the army chip's three larger camps and the militia
     expect(batch2).toHaveLength(93 - 13 - 14 - 49 - 4);

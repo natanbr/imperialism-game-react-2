@@ -53,6 +53,7 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   withdrawOverture: "Withdrawal",
   answerProposal: "Answer",
   setRecruitment: "Recruiting",
+  setUpgrade: "Upgrade",
   moveArmy: "March",
   cancelArmyMove: "Cancel march",
   disbandRegiments: "Disband",
@@ -533,6 +534,10 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
       return `${event.count} ${REGIMENTS[event.regiment].name} recruited.`;
     case "recruits-refunded":
       return `${event.count} ${REGIMENTS[event.regiment].name} not raised: our capital province is lost. Their cost is refunded.`;
+    case "regiments-upgraded":
+      return `${event.count} ${REGIMENTS[event.from].name} upgraded to ${REGIMENTS[event.to].name}.`;
+    case "upgrade-refunded":
+      return `An upgrade to ${REGIMENTS[event.regiment].name} was lost with its regiment. Its cost is refunded.`;
     case "army-upkeep":
       return `Army upkeep: ${money(event.amount)}.`;
     case "credit-interest":

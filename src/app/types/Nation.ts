@@ -2,6 +2,7 @@
 import { CityId, NationId, FleetId } from "./Common";
 import { IndustryState } from './Industry';
 import { WarehouseCommodities } from './Resource';
+import type { RegimentId } from "./Common";
 import type { RegimentType } from "./Unit";
 import type { ShipCounts, WarshipCounts } from "@/definisions/ships";
 import type { UniversityCivilian } from "@/definisions/universityFees";
@@ -61,6 +62,8 @@ export interface Nation {
    * capital province at End Turn (FR-201). Absent or empty when none.
    */
   recruiting?: Partial<Record<RegimentType, number>>;
+  /** FR-710: this turn's paid upgrades, regiment id to the type it becomes after End Turn; absent when none. */
+  upgrading?: Record<RegimentId, RegimentType>;
   /** Civilians paid for this turn. An older save has no pending University orders. */
   university?: Partial<Record<UniversityCivilian, number>>;
 }

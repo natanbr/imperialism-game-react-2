@@ -127,6 +127,7 @@ function applyValidOrder(state: GameState, order: Order): GameState {
     case "answerProposal":
       return applyDiplomacyOrder(state, order);
     case "setRecruitment":
+    case "setUpgrade":
     case "moveArmy":
     case "cancelArmyMove":
     case "disbandRegiments":
