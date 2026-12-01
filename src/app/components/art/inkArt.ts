@@ -428,6 +428,8 @@ export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", s
   alliance: icon("diplomacy", "diplomacy/alliance.png"),
   war: icon("diplomacy", "diplomacy/war.png"),
   peace: icon("diplomacy", "diplomacy/peace.png"),
+  // FR-740: the pack has no Empire scroll yet (art/missing-art.md); the pact's stands in
+  empire: icon("diplomacy", "diplomacy/pact.png"),
   grant: icon("diplomacy", "diplomacy/grant.png"),
   subsidy: icon("diplomacy", "diplomacy/subsidy.png"),
   boycott: icon("diplomacy", "diplomacy/boycott.png"),

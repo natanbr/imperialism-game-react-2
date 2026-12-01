@@ -9,7 +9,7 @@ import { adjacentProvinces, provincesOf } from "../world/provinces";
 import { relationOf } from "./relations";
 
 /** The overtures of `proposeOverture`, in the Imp1 panel's order (FR-161). */
-export const OVERTURES: readonly Overture[] = ["consulate", "embassy", "pact", "alliance", "war", "peace"];
+export const OVERTURES: readonly Overture[] = ["consulate", "embassy", "pact", "alliance", "war", "peace", "empire"];
 
 export const isOverture = (kind: unknown): kind is Overture => typeof kind === "string" && (OVERTURES as readonly string[]).includes(kind);
 

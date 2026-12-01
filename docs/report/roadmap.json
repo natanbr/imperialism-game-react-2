@@ -6233,13 +6233,13 @@
  "overview": {
   "asOf": "2026-12-01",
   "basis": "main after the Task Force Report and defender prompt (FR-700 to FR-707, 2026-12-01)",
-  "headline": "About 72% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 74,
+  "headline": "About 76% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 77,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 34,
-   "partial": 12,
-   "missing": 8
+   "done": 35,
+   "partial": 13,
+   "missing": 6
   },
   "total": 54,
   "facts": [
@@ -6327,7 +6327,7 @@
       "note": "How to play and first-turn hints exist; there is no guided tutorial."
      }
     ],
-    "percent": 80
+    "percent": 90
    },
    {
     "name": "Capital screen",
@@ -6369,7 +6369,7 @@
       "note": "Named in the technology list as planned (card Q134)."
      }
     ],
-    "percent": 79
+    "percent": 86
    },
    {
     "name": "Trade screens",
@@ -6419,16 +6419,16 @@
      },
      {
       "name": "Alliances that do something (allied defence, intervention)",
-      "status": "missing",
-      "note": "An alliance is still mostly a label (audit RULES-GAP-21)."
+      "status": "partial",
+      "note": "FR-742, FR-743: a pact partner invaded asks for your protection (accept: war on the invader, it becomes your colony). Allied defence and the separate-peace rule are built and tested but need a third Great Power to happen in play."
      },
      {
       "name": "Join the Empire",
-      "status": "missing",
-      "note": "Left out by card Q37; minors become colonies only by conquest."
+      "status": "done",
+      "note": "FR-740, FR-741, FR-744: at dark green with an embassy a minor joins as a colony, keeps its land, trades with you alone and votes for you."
      }
     ],
-    "percent": 50
+    "percent": 88
    },
    {
     "name": "Army and battle screens",
@@ -6533,7 +6533,7 @@
      {
       "name": "Original score screen with categories and difficulty multiplier",
       "status": "done",
-      "note": "M18u: the game-over screen opens with the player's sheet: Victory for <Nation>!, the nine categories, Subtotal, Difficulty and Total (FR-723, FR-724). The weights and multipliers are inferred; the ranking still uses the project score (card Q148)."
+      "note": "M18u (pull request 85): the game-over screen opens with the player's sheet: Victory for <Nation>!, the nine categories, Subtotal, Difficulty and Total (FR-723, FR-724). The weights and multipliers are inferred; the ranking still uses the project score (card Q148)."
      },
      {
       "name": "400-turn historical calendar",
@@ -6617,6 +6617,11 @@
   ],
   "todo": [
    {
+    "text": "Decide whether the computer should use the new diplomacy (intervene, ask minors to join, offer alliances); built for you only for now, logged as tuning item T-008",
+    "kind": "You",
+    "area": "Diplomacy screen"
+   },
+   {
     "text": "Answer the five M18l questions: fogged or exact Scouting Report, who may scout, the Military word thresholds, which strength it compares, \"1 Regulars\" or \"1 Regular\"",
     "kind": "You",
     "area": "Army and battle screens"
@@ -6645,11 +6650,6 @@
     "text": "Add the Power Plant (card Q134: its fuel-to-labour rate is undocumented; the refinery is built, M18q)",
     "kind": "Build",
     "area": "Capital screen"
-   },
-   {
-    "text": "Alliances with effect (allied defence, intervention) and Join the Empire",
-    "kind": "Build",
-    "area": "Diplomacy screen"
    },
    {
     "text": "Trade between the two Great Powers that actually settles",
@@ -6861,20 +6861,20 @@
    {
     "id": "IS-20",
     "priority": "P3",
-    "title": "Alliances have no effect beyond relations; no allied defence or intervention",
+    "title": "Allied defence waits for a third Great Power (built and tested, FR-743); intervention is built (FR-742) but against the computer the capital usually falls the same turn (BACKLOG T-008)",
     "area": "Diplomacy screen",
     "kind": "Gap",
     "source": "Audit RULES-GAP-21, diplomacy-council-05",
-    "status": "Not planned yet"
+    "status": "Partly done 2026-12-01"
    },
    {
     "id": "IS-21",
     "priority": "P3",
-    "title": "Join the Empire is not built",
+    "title": "Join the Empire (FR-740)",
     "area": "Diplomacy screen",
     "kind": "Gap",
     "source": "Card Q37, diplomacy-council-15",
-    "status": "Not planned yet"
+    "status": "Done 2026-12-01"
    },
    {
     "id": "IS-22",
@@ -6938,6 +6938,15 @@
     "kind": "Bug",
     "source": "Pull request 65, FR-653 to FR-655",
     "status": "Fixed, merged 2026-11-29"
+   },
+   {
+    "id": "IS-29",
+    "priority": "P3",
+    "title": "A colony that joined keeps rival Great Powers' land holdings: the colony boycott Order (FR-637) is not built yet",
+    "area": "Diplomacy screen",
+    "kind": "Gap",
+    "source": "Review of pull request 83, FR-740",
+    "status": "Open"
    }
   ]
  }

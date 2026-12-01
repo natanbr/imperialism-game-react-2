@@ -9,7 +9,14 @@ export const OVERTURE_COST: Readonly<Record<Overture, number>> = {
   alliance: 0,
   war: 0,
   peace: 0,
+  empire: 0,
 };
+
+/**
+ * FR-740 (rules 07 sections 1 and 7.1: "dark green + embassy + request"): Join the Empire is accepted from these points
+ * (level 9 of 9, dark green) up.
+ */
+export const EMPIRE_MIN_POINTS = 80;
 
 /** The four Imp1 grant sizes (Foreign Grants screen [07:W21]). */
 export const GRANT_AMOUNTS: readonly GrantAmount[] = [1000, 3000, 5000, 10000];
@@ -29,6 +36,11 @@ export const WAR_RELATION = {
   pair: -40,
   /** An aggressor that had a pact or an alliance with the target, with every other country. */
   brokenTreaty: -20,
+  /**
+   * FR-743 (Imp1 manual p80, p84: "severe opinion penalties across the board"; size remake, as `brokenTreaty`): a Great
+   * Power that refuses to defend an ally loses this with every other country.
+   */
+  refusedDefence: -20,
   /** Every other minor with an aggressor that attacked a minor. */
   minorSolidarity: -5,
   /** Every other country at level 7 or 8 with the target, with the aggressor. */

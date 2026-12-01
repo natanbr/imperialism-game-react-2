@@ -178,9 +178,9 @@ describe('FR-183 what minors offer', () => {
     expect(minorOffers(s, ARVELIA)).toEqual({ timber: 6, coal: 1, cotton: 1 });
   });
 
-  it('FR-183 a colony offers nothing; an unknown id offers nothing', () => {
+  it('FR-183 FR-744 (replaces "a colony offers nothing") a colony that kept its land offers what a free minor would; an unknown id offers nothing', () => {
     const s = { ...continent(), minorNations: continent().minorNations.map(m => (m.id === ARVELIA ? { ...m, colonyOf: N1 } : m)) };
-    expect(minorOffers(s, ARVELIA)).toEqual({});
+    expect(minorOffers(s, ARVELIA)).toEqual(minorOffers(continent(), ARVELIA));
     expect(minorOffers(s, 'minor-9')).toEqual({});
   });
 
@@ -202,7 +202,8 @@ describe('FR-184 what minors buy', () => {
 
   it('FR-224 (replaces FR-249) a colony keeps its demand, which only its owner may fill: Testland\'s clothing for Valdoria\'s colony comes back unsold', () => {
     expect(minorDemand(colonyOfValdoria(continent()), ARVELIA)).toEqual({ clothing: 2, furniture: 2, hardware: 2 });
-    expect(minorOffers(colonyOfValdoria(continent()), ARVELIA)).toEqual({});
+    // FR-744: a colony that kept its land offers its raw materials (to its owner only)
+    expect(minorOffers(colonyOfValdoria(continent()), ARVELIA)).toEqual(minorOffers(continent(), ARVELIA));
     expect(settledTradeBarrier(colonyOfValdoria(continent()), N1, ARVELIA)).toBe('not-a-partner');
     expect(settledTradeBarrier(colonyOfValdoria(continent()), N2, ARVELIA)).toBeUndefined();
 

@@ -129,8 +129,13 @@ function ballotOf(state: GameState, province: Province, nominees: readonly Natio
   }
   const minor = state.minorNations.find((m) => m.id === ownerId);
   if (!minor) return { provinceId };
-  // A colonised minor owns no province once its capital fell (FR-224); a hand-built one that still does abstains
-  if (minor.colonyOf !== undefined) return { provinceId, abstention: { reason: "colony", ownerId } };
+  // A colony that kept its land (FR-740, FR-742: it joined or was protected) votes for its owner as Colonies (Imp1 manual
+  // p35), and abstains when its owner is not a nominee; a conquered one owns no province once its capital fell (FR-224)
+  if (minor.colonyOf !== undefined) {
+    return nominees.includes(minor.colonyOf)
+      ? { provinceId, forId: minor.colonyOf, row: "colonies" }
+      : { provinceId, abstention: { reason: "colony", ownerId } };
+  }
   const relations = minorRelations(state, ownerId, nominees);
   const forId = minorChoice(relations, final);
   return forId ? { provinceId, forId, row: "otherMinorNations" } : { provinceId, abstention: { reason: "relations", nominees: relations } };

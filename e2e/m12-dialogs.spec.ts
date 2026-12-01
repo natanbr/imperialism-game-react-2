@@ -121,7 +121,7 @@ test.describe('at 1280x720', () => {
     const sundmark = country(page, 'Sundmark');
     await expect(sundmark.getByRole('button', { name: 'Declare war' })).toBeDisabled();
     await expect(sundmark.getByTestId('reason')).toContainText(['Declare war: No army can reach Sundmark over land. Commission a warship at the Shipyard.']);
-    await expect(sundmark.getByTestId('overture-help')).toHaveCount(5);
+    await expect(sundmark.getByTestId('overture-help')).toHaveCount(6); // FR-740: Join the Empire's line too
     await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria; a vote needs 50 and more than the rival$/);
     await expect(sundmark.getByRole('group', { name: 'Strength' }).getByTestId('fact')).toHaveText([/^Provinces\s*\d+$/, /^Militia\s*\d+ regiments?$/]);
 
