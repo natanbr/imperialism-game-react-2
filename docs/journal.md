@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Alliances with effect and Join the Empire** on `claude/project-thread-mwibe1` (2026-12-01): FR-740 to FR-745. Join the Empire at dark green with an embassy (the minor keeps its land, trades with us alone, votes for us), intervention for an invaded pact partner, allied defence and separate peace (needs a third Great Power to fire). The computer uses none of it (BACKLOG T-006). [Task 83](journal/task-83-alliances.md)
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
 - **Review round 2, debug tools** on `claude/project-thread-qz1n1v` (2026-11-30): FR-681 to FR-683. Free development on the Demo dashboard, each level's requirements in Tile Info, the Driller hidden until Oil Drilling. The research gates wait on the owner's choice of strictness (full gates cost FR-125 and FR-545).
 - **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.

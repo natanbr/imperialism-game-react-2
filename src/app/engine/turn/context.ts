@@ -74,7 +74,7 @@ export type GameEvent =
   /** An overture took effect; for an alliance or a peace between two Great Powers each of them gets one. */
   | { type: "overture-done"; nationId: NationId; overture: Exclude<Overture, "war">; targetId: CountryId }
   /** The target Great Power said no (or did not answer in time) to `nationId`'s alliance or peace. */
-  | { type: "overture-refused"; nationId: NationId; overture: ProposalKind; targetId: CountryId }
+  | { type: "overture-refused"; nationId: NationId; overture: "alliance" | "peace"; targetId: CountryId }
   /** Checked again when resolved, the intent was no longer valid (FR-173); its cost came back. */
   | { type: "overture-failed"; nationId: NationId; overture: WithdrawableOverture; targetId: CountryId; reason: RejectReason; refund: number }
   | { type: "war-declared"; nationId: NationId; targetId: CountryId; startsTurn: number }
@@ -88,7 +88,12 @@ export type GameEvent =
   | { type: "grant-paid"; nationId: NationId; targetId: CountryId; amount: GrantAmount }
   | { type: "grant-stopped"; nationId: NationId; targetId: CountryId; amount: GrantAmount; reason: GrantStopReason }
   /** A proposal to `nationId`, a human Great Power, to answer next turn (FR-166, FR-175). */
-  | { type: "proposal-received"; nationId: NationId; fromId: NationId; proposalId: string; kind: ProposalKind }
+  | { type: "proposal-received"; nationId: NationId; fromId: CountryId; proposalId: string; kind: ProposalKind; aggressorId?: NationId }
+  /**
+   * FR-743: the alliance of `nationId` and `allyId` ended because `refuserId` did not defend the other when it was attacked
+   * ("refused-defence"), or made a separate peace with a common enemy ("separate-peace"). One for each of the two.
+   */
+  | { type: "alliance-broken"; nationId: NationId; allyId: NationId; refuserId: NationId; reason: "refused-defence" | "separate-peace" }
   // Armies (FR-209). `nationId` is the Great Power.
   /** This turn's recruits of one type joined the army in the capital province (FR-201). */
   | { type: "regiments-recruited"; nationId: NationId; regiment: RegimentType; count: number }
@@ -114,8 +119,11 @@ export type GameEvent =
   | { type: "province-taken"; nationId: NationId; provinceId: ProvinceId; fromId: CountryId }
   /** `fallenId` lost its capital province to `nationId`: all its land passed, its regiments are gone (FR-223). */
   | { type: "nation-fallen"; nationId: NationId; fallenId: NationId }
-  /** The minor lost its capital province to `nationId` and is now its colony (FR-224). */
-  | { type: "minor-colonised"; nationId: NationId; minorId: MinorNationId }
+  /**
+   * The minor lost its capital province to `nationId` and is now its colony (FR-224); with `how` it became one keeping its
+   * land: it joined the empire (FR-740) or accepted `nationId`'s protection when invaded (FR-742).
+   */
+  | { type: "minor-colonised"; nationId: NationId; minorId: MinorNationId; how?: "joined" | "intervention" }
   /** FR-629: `minorId`'s relation brought `nationId` its Developer, now on `tileId`, the capital. The owner's news only (FR-640). */
   | { type: "developer-arrived"; nationId: NationId; workerId: string; tileId: TileId; minorId: MinorNationId }
   /** FR-633: `minorId` sold `tileId` to `nationId` for `cost`, paid when ordered. The buyer's news only (FR-640). */

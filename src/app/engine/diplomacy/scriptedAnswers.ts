@@ -87,3 +87,11 @@ export function acceptsPeace(state: GameState, answererId: NationId, proposerId:
   const recent = between.some((c) => c.turn >= turn - SCRIPTED_DIPLOMACY.quietTurns);
   return turn - war.since >= SCRIPTED_DIPLOMACY.peaceAfterTurns && !recent;
 }
+
+/**
+ * FR-742: whether a scripted Great Power takes an invaded pact partner under its protection (declaring war on the aggressor).
+ * No Imp1 rule is visible (rules 10 has no observation of AI intervention), and computer behaviour waits for the
+ * difficulty levels (owner 2026-11-30, CLAUDE.md): it always declines, so no computer plan changes. Logged in
+ * docs/ai-tuning/BACKLOG.md.
+ */
+export const acceptsIntervention: (state: GameState, nationId: NationId, minorId: CountryId, aggressorId: NationId) => boolean = () => false;

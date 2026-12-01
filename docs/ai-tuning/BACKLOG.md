@@ -19,6 +19,19 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-006 The computer and the new diplomacy (2026-12-01, alliances and Join the Empire, FR-740 to FR-745)
+- **Built for the human only, by default:** the scripted Great Power never requests Join the Empire (FR-740), always
+  declines an intervention offer for its pact partners (`acceptsIntervention` in
+  `src/app/engine/diplomacy/scriptedAnswers.ts` returns false, FR-742), and never asks an ally to join a war it starts.
+  It does defend an ally a Great Power attacks (FR-743, a rule, not a choice), which no two-power world can trigger.
+- **Why not more:** each would change what the computer orders in its own wars and spending. FR-545 has no margin, and
+  the owner deferred all computer behaviour to the difficulty levels.
+- **Measured:** nothing moved: the full `npm test` after the change kept every FR-260 digest, FR-125, FR-545, FR-546 and
+  FR-597 record (only 8 expectations of the colony's offers, its vote and the Diplomacy screen were re-recorded).
+- **Ideas for the tuning phase:** intervene when its strength is at least the aggressor's and it is at peace; request
+  Join the Empire from a minor at dark green with its embassy (FR-490's grants already push minors there before
+  meetings); offer alliances when threatened (rules 07 section 7.2: "the AI offers one when it feels threatened").
+
 ### T-005 Research gates on every development level (2026-11-30, review round 2)
 - **Owner's ask:** farmers and the other developers may not raise level 2 or 3 until the invention is owned (rules 02 §3).
   Today `requiredDevelopmentTechnology` (`src/app/definisions/developmentTechnology.ts`) gates only mountains, wool and
