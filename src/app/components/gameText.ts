@@ -95,6 +95,7 @@ export const REFUSAL_TEXT: Record<RejectReason, string> = {
   "at-war": "we are at war with them",
   boycott: "one of us boycotts the other",
   "not-at-war": "we are not at war with them",
+  "relations-too-low": "relations must be dark green (level 9 of 9)",
   colony: "it is a colony, ruled by its owner",
   "no-seller": "no minor nation sells this",
   "sellers-barred": "we may not trade with any seller",
@@ -322,6 +323,7 @@ const FAILED_OVERTURE: Record<WithdrawableOverture, (name: string) => string> = 
   alliance: (name) => `Alliance with ${name}`,
   war: (name) => `War on ${name}`,
   peace: (name) => `Peace with ${name}`,
+  empire: (name) => `${name} joining the Empire`,
   grant: (name) => `Grant to ${name}`,
   "trade-policy": (name) => `Trade policy for ${name}`,
 };
@@ -332,6 +334,32 @@ const GRANT_STOP_TEXT: Record<GrantStopReason, string> = {
   war: "we are at war with them",
   colony: "it is now another power's colony",
 };
+
+/** FR-166, FR-742, FR-743: a proposal's line, seen by the nation ("us", "our") or by another ("it", "their"). */
+function proposalNews(event: Extract<GameEvent, { type: "proposal-received" }>, name: (id: string) => string, us: string, our: string): string {
+  const from = name(event.fromId);
+  const aggressor = event.aggressorId ? name(event.aggressorId) : "a Great Power";
+  switch (event.kind) {
+    case "alliance":
+      return `${from} offers ${us} an alliance.`;
+    case "peace":
+      return us === "us" ? `${from} asks for an end to our war.` : `${from} asks it for an end to their war.`;
+    case "defence":
+      return `${aggressor} declared war on ${our} ally ${from}, which calls on ${us} to defend it.`;
+    case "intervention":
+      return `${aggressor} invaded ${from}, which asks for ${our} protection.`;
+  }
+}
+
+/** FR-743: an alliance that ended, seen by the nation ("us", "we") or by another ("it", "it"). */
+function allianceBrokenNews(event: Extract<GameEvent, { type: "alliance-broken" }>, name: (id: string) => string, us: string, we: string): string {
+  const ally = name(event.allyId);
+  const byUs = event.refuserId === event.nationId;
+  if (event.reason === "refused-defence") {
+    return byUs ? `Alliance with ${ally} ended: ${we} did not defend ${ally}.` : `Alliance with ${ally} ended: ${ally} did not defend ${us}.`;
+  }
+  return byUs ? `Alliance with ${ally} ended: ${we} made a separate peace.` : `Alliance with ${ally} ended: ${ally} made a separate peace.`;
+}
 
 /** A diplomacy event's line (FR-176); `name` names a country by id. */
 function diplomacyText(event: GameEvent, name: (countryId: string) => string): string | null {
@@ -348,6 +376,8 @@ function diplomacyText(event: GameEvent, name: (countryId: string) => string): s
           return `Alliance signed with ${name(event.targetId)}.`;
         case "peace":
           return `Peace made with ${name(event.targetId)}.`;
+        case "empire":
+          return `${name(event.targetId)} joined our Empire.`;
       }
       return null;
     case "overture-refused":
@@ -370,7 +400,9 @@ function diplomacyText(event: GameEvent, name: (countryId: string) => string): s
     case "grant-stopped":
       return `Grant to ${name(event.targetId)} stopped: ${GRANT_STOP_TEXT[event.reason]}.`;
     case "proposal-received":
-      return event.kind === "alliance" ? `${name(event.fromId)} offers us an alliance.` : `${name(event.fromId)} asks for an end to our war.`;
+      return proposalNews(event, name, "us", "our");
+    case "alliance-broken":
+      return allianceBrokenNews(event, name, "us", "we");
     default:
       return null;
   }
@@ -494,6 +526,7 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
     case "grant-paid":
     case "grant-stopped":
     case "proposal-received":
+    case "alliance-broken":
       return diplomacyText(event, nameOf);
     // FR-209: `nameOf` names the provinces of a march as well
     case "regiments-recruited":
@@ -564,6 +597,8 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
     case "nation-fallen":
       return `${nameOf(event.fallenId)} has fallen.`;
     case "minor-colonised":
+      if (event.how === "joined") return `${nameOf(event.minorId)} is now our colony, keeping its land.`;
+      if (event.how === "intervention") return `${nameOf(event.minorId)} is under our protection: it is now our colony.`;
       return `${nameOf(event.minorId)} is now our colony.`;
     case "developer-arrived":
       return `A Developer arrived at ${at(event.tileId)}: our relations with ${nameOf(event.minorId)} earned it.`;
@@ -674,11 +709,13 @@ export function otherNationEventText(event: GameEvent, nameOf: (countryId: strin
     case "recruits-refunded":
       return `${event.count} ${REGIMENTS[event.regiment].name} not raised: its capital province is lost. Their cost is refunded.`;
     case "minor-colonised":
-      return `${nameOf(event.minorId)} is now its colony.`;
+      return event.how === "intervention" ? `${nameOf(event.minorId)} is under its protection: it is now its colony.` : `${nameOf(event.minorId)} is now its colony.`;
     case "grant-stopped":
       return `Grant to ${nameOf(event.targetId)} stopped: ${GRANT_STOP_THEIR_TEXT[event.reason]}.`;
     case "proposal-received":
-      return event.kind === "alliance" ? `${nameOf(event.fromId)} offers it an alliance.` : `${nameOf(event.fromId)} asks it for an end to their war.`;
+      return proposalNews(event, nameOf, "it", "its");
+    case "alliance-broken":
+      return allianceBrokenNews(event, nameOf, "it", "it");
     case "relation-changed": {
       const change = `Relations with ${nameOf(event.otherId)}: ${RELATION_SWATCHES[event.from]} to ${RELATION_SWATCHES[event.to]}`;
       const war = ({ aggressorId, targetId }: { aggressorId: string; targetId: string }) =>

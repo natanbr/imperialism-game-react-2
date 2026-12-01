@@ -8,14 +8,17 @@ export type SubsidyPercent = 5 | 10 | 25 | 50 | 75 | 100;
 /** The four Imp1 grant sizes, in dollars. */
 export type GrantAmount = 1000 | 3000 | 5000 | 10000;
 
-/** What `proposeOverture` asks for (FR-161; Imp1 Diplomatic Overtures panel, Join the Empire left out, Q37). */
-export type Overture = "consulate" | "embassy" | "pact" | "alliance" | "war" | "peace";
+/** What `proposeOverture` asks for (FR-161; Imp1 Diplomatic Overtures panel; "empire" is Join the Empire, FR-740). */
+export type Overture = "consulate" | "embassy" | "pact" | "alliance" | "war" | "peace" | "empire";
 
 /** What `withdrawOverture` takes back (FR-161): an overture, this turn's grant (or a standing locked one) or trade policy. */
 export type WithdrawableOverture = Overture | "grant" | "trade-policy";
 
-/** The overtures a Great Power answers itself rather than having them always accepted (FR-166, FR-169). */
-export type ProposalKind = "alliance" | "peace";
+/**
+ * What a proposal asks (FR-166, FR-169): an alliance or a peace a Great Power answers itself; FR-743 a demand to defend an
+ * ally a Great Power declared war on ("defence"); FR-742 a pact partner's plea for protection ("intervention").
+ */
+export type ProposalKind = "alliance" | "peace" | "defence" | "intervention";
 
 /**
  * An overture to a human Great Power, answered with `answerProposal` on the turn after it was made
@@ -24,11 +27,14 @@ export type ProposalKind = "alliance" | "peace";
 export interface Proposal {
   /** "proposal-<turn>-<n>". */
   id: string;
-  fromId: NationId;
+  /** The Great Power that proposes; for "defence" the attacked ally, for "intervention" the attacked minor (FR-742). */
+  fromId: CountryId;
   toId: NationId;
   kind: ProposalKind;
   /** The turn it was proposed on; it is answered on `turn + 1`. */
   turn: number;
+  /** "defence" and "intervention" (FR-742, FR-743): the Great Power that declared the war; accepting is war on it. */
+  aggressorId?: NationId;
 }
 
 /** A province that changed hands in a war (written by M9's conquest; read by the FR-174 peace rule). */

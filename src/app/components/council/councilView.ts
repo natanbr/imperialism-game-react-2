@@ -91,7 +91,8 @@ export const NOMINATED_TEXT = `The two nations with the highest standing (score 
  */
 export function abstentionReason(abstention: CouncilAbstention, order: readonly string[], nameOf: (id: string) => string): string {
   if (abstention.reason === "equal-strength") return `${order.map(nameOf).join(" and ")} are equally strong`;
-  if (abstention.reason === "colony") return "a colony that still holds its province";
+  // FR-741: a colony that kept its land votes for its owner, so it abstains only when the owner is not a nominee
+  if (abstention.reason === "colony") return "a colony whose owner is not a nominee";
   const needed = COUNCIL.minRelationPoints;
   const nominees = [...abstention.nominees].sort((a, b) => order.indexOf(a.nationId) - order.indexOf(b.nationId));
   const atWar = nominees.filter((n) => n.atWar);

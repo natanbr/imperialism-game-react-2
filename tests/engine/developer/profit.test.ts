@@ -116,8 +116,9 @@ describe('FR-635 output, and what the Minor Nation offers', () => {
 
   it('FR-635 FR-224 a colony offers its developed units, to its owner only', () => {
     const colony = hold(colonyOf(continent(), N1), TIMBER, N1, 1);
-    expect(minorOffers(colonyOf(continent(), N1), ARVELIA)).toEqual({});
-    expect(minorOffers(colony, ARVELIA)).toEqual({ timber: 2 });
+    // FR-744 (was: nothing but the developed units): a colony that kept its land offers what the free minor would
+    expect(minorOffers(colonyOf(continent(), N1), ARVELIA)).toEqual(minorOffers(continent(), ARVELIA));
+    expect(minorOffers(colony, ARVELIA)).toEqual(minorOffers(hold(continent(), TIMBER, N1, 1), ARVELIA));
     // Valdoria holds a consulate with the colony and bids; only Testland, the owner, buys the colony's units
     let s = setPair(colony, N2, ARVELIA, { consulates: [N2] });
     s = applyBuyCommodity(applyBuyCommodity(s, buy(N2, ResourceType.Timber, 2) as never), buy(N1, ResourceType.Timber, 2) as never);
