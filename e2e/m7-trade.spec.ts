@@ -237,7 +237,8 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   // its accessible description again, the name plain, and no note until it has focus
   await expect(coal).toHaveAccessibleName('Buy one more Coal');
   await expect(coal).toHaveAccessibleDescription('No free hold this turn');
-  await expect(row(page, 'wool').getByRole('button', { name: 'Buy one more Wool' })).toHaveAttribute('title', 'No free hold this turn');
+  // FR-585 re-recorded: Pellis sells Wool on land edition 2 and we have no consulate there; old 'No free hold this turn'
+  await expect(row(page, 'wool').getByRole('button', { name: 'Buy one more Wool' })).toHaveAttribute('title', 'We need a consulate with a seller');
   // Re-recorded by M18c FR-573: old "Holds: 0 of 4 free"
   await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 4 of 4 used (1 Indiaman)');
   expect(await fit(page)).toEqual(fits);

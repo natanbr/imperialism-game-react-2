@@ -21,8 +21,9 @@ the commands, and every number that moved. Newest first.
 
 ### T-006 Oil land, Gold/Gems mountains and new terrain on the Great Power islands (2026-12-01, FR-585)
 - **Built instead (FR-585, FR-684, land edition 2):** rivers on both Great Power islands (island columns 9-10, row 8) and
-  on Arvelia (12-4, 12-5); mountains keeping their coal on Arvelia 12-3, Sundmark 12-10, Pellis 11-14; scrub at Lorran
-  10-1; a wool pasture at Pellis 12-14. All protected floors hold on edition 2; the exact FR-247 trade baseline and
+  on Arvelia (12-4, 12-5); mountains keeping their coal on Arvelia 12-3, Sundmark 12-10, Pellis 11-14; a wool pasture
+  at Pellis 12-14. Scrub at Lorran 10-1 held the floors but cut Lorran's timber offers (scrub is not sold abroad),
+  which broke a browser purchase; dropped. All protected floors hold on edition 2; the exact FR-247 trade baseline and
   the FR-481 seed-1 trader record move (they only run edition 1).
 - **Tried and reverted, one at a time on top of the rivers** (`tests/engine/scriptedScore.test.ts`,
   `scriptedRail.test.ts`, `sim/m13Acceptance.test.ts`, `sim/m14Acceptance.test.ts`):

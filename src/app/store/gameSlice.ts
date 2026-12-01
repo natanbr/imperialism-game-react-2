@@ -209,7 +209,7 @@ export const createGameSlice =
 
       // Nothing of the old game's session survives: selection, dialogs, news, logs (FR-105, FR-109).
       startNewGame: (settings = {}) => {
-        const next = newGame({ landEdition: CURRENT_LAND_EDITION, ...settings, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
+        const next = newGame({ ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
         set({
           ...NO_SELECTION_NO_DIALOG,
           game: next,

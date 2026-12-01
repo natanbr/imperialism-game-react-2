@@ -64,16 +64,15 @@ describe('FR-585 the M18d land in the two hand-made worlds (land edition 2)', ()
     }
   });
 
-  it('FR-585 the continent draws mountains, scrub forest, a wool pasture and Arvelia\'s river on minor land', () => {
+  it('FR-585 the continent draws mountains, a wool pasture and Arvelia\'s river on minor land', () => {
     const drawn = (id: string) => ({ terrain: at(continent2.map, id).terrain, resource: at(continent2.map, id).resource?.type });
     expect(drawn('12-3')).toEqual({ terrain: TerrainType.Mountains, resource: ResourceType.Coal });
     expect(drawn('12-10')).toEqual({ terrain: TerrainType.Mountains, resource: ResourceType.Coal });
     expect(drawn('11-14')).toEqual({ terrain: TerrainType.Mountains, resource: ResourceType.Coal });
-    expect(drawn('10-1')).toEqual({ terrain: TerrainType.ScrubForest, resource: ResourceType.Timber });
     expect(drawn('12-14')).toEqual({ terrain: TerrainType.FertileHills, resource: ResourceType.Wool });
     expect(rivers(continent2.map)).toEqual(['10-8', '12-4', '12-5', '21-8', '22-8', '9-8'].sort());
     // Minor land stays unowned and at level 1 like the rest of its kind (FR-145).
-    for (const id of ['12-3', '10-1', '12-14']) {
+    for (const id of ['12-3', '12-14']) {
       expect(at(continent2.map, id).ownerNationId).toBeUndefined();
       expect(at(continent2.map, id).resource?.level).toBe(1);
     }
@@ -92,7 +91,7 @@ describe('FR-585 the M18d land in the two hand-made worlds (land edition 2)', ()
       tiles(b).filter((t, i) => JSON.stringify(t) !== JSON.stringify(tiles(a)[i])).map(t => t.id).sort();
     expect(changed(islands1.map, islands2.map)).toEqual(['10-8', '21-8', '22-8', '9-8'].sort());
     expect(changed(continent1.map, continent2.map))
-      .toEqual(['10-1', '10-8', '11-14', '12-10', '12-14', '12-3', '12-4', '12-5', '21-8', '22-8', '9-8'].sort());
+      .toEqual(['10-8', '11-14', '12-10', '12-14', '12-3', '12-4', '12-5', '21-8', '22-8', '9-8'].sort());
   });
 });
 
@@ -126,6 +125,21 @@ describe('FR-684 a game records the land it was drawn on', () => {
     const replayed = replaySession({ ...session, game: older });
     expect(rivers(replayed.map)).toEqual([]);
     expect(replayed.landEdition).toBeUndefined();
+  });
+
+  it('FR-684 FR-587 Demo and two-islands games on edition 2 replay to the same state, also after a turn with orders', () => {
+    for (const world of ['continent', 'two-islands'] as const) {
+      for (const difficulty of ['demo', 'normal'] as const) {
+        const store = createGameStore({ seed: 9 });
+        store.getState().startNewGame({ seed: 9, world, difficulty });
+        expect(store.getState().game.landEdition).toBe(2);
+        expect(replaySession(store.getState())).toEqual(store.getState().game);
+        store.getState().submitOrder({ kind: 'setProduction', nationId: 'nation-1', building: 'lumberMill', amount: 1 });
+        store.getState().advanceTurn();
+        expect(store.getState().game.turn).toBe(2);
+        expect(replaySession(store.getState())).toEqual(store.getState().game);
+      }
+    }
   });
 
   it('FR-684 reading a save keeps edition 2 and drops any other value', () => {

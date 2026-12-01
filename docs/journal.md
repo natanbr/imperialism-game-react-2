@@ -2,7 +2,7 @@
 
 ## Resuming here
 
-- **FR-585 land edition 2** on `claude/project-thread-hibqry` (2026-12-01, Task 83): new games draw rivers and M18d land on the hand-made worlds (FR-684 records the edition; old saves and engine baselines keep the original land). Oil land and Great Power terrain moved protected floors: BACKLOG T-006. Parallel threads own military, diplomacy and screens; this lane owns map and buildings, FR-684 to FR-699.
+- **FR-585 land edition 2** on `claude/project-thread-hibqry` (2026-12-01, Task 83): new games draw rivers, mountains and a wool pasture on the hand-made worlds (FR-684 records the edition; old saves and engine baselines keep the original land). Oil land and Great Power terrain moved protected floors: BACKLOG T-006. Parallel threads own military, diplomacy and screens; this lane owns map and buildings, FR-684 to FR-699.
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
 - **Review round 2, debug tools** on `claude/project-thread-qz1n1v` (2026-11-30): FR-681 to FR-683. Free development on the Demo dashboard, each level's requirements in Tile Info, the Driller hidden until Oil Drilling. The research gates wait on the owner's choice of strictness (full gates cost FR-125 and FR-545).
 - **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.
@@ -40,7 +40,12 @@ Decision (no owner input needed): a game records its land edition so that saves 
 | Red before the build | `npx vitest run tests/engine/landEdition.test.ts` with src stashed | `Tests  6 failed \| 4 passed (10)` |
 | FR-585, FR-684 | same, built | `Tests  10 passed (10)` |
 | Edition 2's protected results | default edition set to 2 for one run: `npx vitest run tests/engine/scriptedScore.test.ts tests/engine/scriptedRail.test.ts tests/engine/sim/ tests/engine/continentScore.test.ts tests/engine/twoIslandsGolden.test.ts tests/engine/v2Trade40.test.ts` | `Tests  3 failed \| 302 passed (305)`: only the exact FR-247 trade baseline (2) and the FR-481 seed-1 trader record; every floor green |
-| Store pins | `npx vitest run tests/store` | app start digest `de74b00e…` -> `139b7686…` (FR-684), the original land's digest kept as `appOriginalLand`; store comparisons name `landEdition: 2` |
+| Store pins | `npx vitest run tests/store` | app start digest `de74b00e…` -> `8d465be2…` (FR-684), the original land's digest kept as `appOriginalLand`; store comparisons name `landEdition: 2` |
+| Browser, first run | Playwright (2 workers) | `5 failed \| 195 passed (6.9m)`: FR-339 first paint 21 files (Pellis's `wool-1.png`), Pellis now sells Wool (m18f twice, m7 Board title), m15 bought 7 of 8 (Lorran scrub cut its timber) |
+| Fixes | scrub dropped; `wool-town.webp` sheet (wool-1 + town, `scripts/build-capital-farmland-atlas.mjs`); three e2e expectations re-recorded with FR-585 notes | the four specs `14 passed (38.5s)`, `FR-339 first paint: 20 pack files, 1895669 bytes`; edition 2's protected run again `3 failed \| 302 passed (305)` (the same exact records only) |
+| Browser, full | Playwright (2 workers) | `200 passed (6.6m)` |
+| Review (Sonnet, high) | one reviewer pass over the diff | no blockers; fixed: TileIcon render test for the sheet (town plain and crowded, wool frame 0), replay of Demo and two-islands games on edition 2 after a turn with orders, `startNewGame` keeps an explicit edition only when given; FR-339's count quoted above |
+| Unit gate | `npx vitest run`; `npx tsc --noEmit`; `npm run lint` | `Tests  4822 passed (4822)`; tsc exit 0; lint: only the untracked local Playwright config and the existing warning |
 
 ## 2026-11-30 Task 82 — review round 2: debug tools for development
 

@@ -15,7 +15,7 @@ import { startWorld } from "./startWorld";
 import { HALF_WIDTH } from "./twoIslands";
 
 /** The minor land's letters, as in twoIslands.ts; "cap" is the minor's capital (the Capital terrain). */
-type MinorLetter = "T" | "c" | "i" | "P" | "H" | "cap" | "M" | "S" | "W";
+type MinorLetter = "T" | "c" | "i" | "P" | "H" | "cap" | "M" | "W";
 
 const MINOR_LEGEND: Record<MinorLetter, { terrain: TerrainType; resource?: ResourceType }> = {
   T: { terrain: TerrainType.HardwoodForest, resource: ResourceType.Timber },
@@ -24,10 +24,10 @@ const MINOR_LEGEND: Record<MinorLetter, { terrain: TerrainType; resource?: Resou
   P: { terrain: TerrainType.Plantation, resource: ResourceType.Cotton },
   H: { terrain: TerrainType.HorseRanch, resource: ResourceType.Horses },
   cap: { terrain: TerrainType.Capital },
-  // FR-585 (land edition 2): the M18d terrains. Mountains and scrub keep the tile's own resource, so the minor's
-  // offers are unchanged; the wool pasture replaces one of Pellis's two forests.
+  // FR-585 (land edition 2): the M18d terrains. Mountains keep the tile's own coal, so the minor's offers are unchanged;
+  // the wool pasture replaces one of Pellis's two forests. No scrub: Lorran then sold less timber (scrub is not offered
+  // abroad, rules 02) and its picture took the first paint past FR-339's 20 files.
   M: { terrain: TerrainType.Mountains, resource: ResourceType.Coal },
-  S: { terrain: TerrainType.ScrubForest, resource: ResourceType.Timber },
   W: { terrain: TerrainType.FertileHills, resource: ResourceType.Wool },
 };
 
@@ -38,7 +38,6 @@ const MINOR_LEGEND: Record<MinorLetter, { terrain: TerrainType; resource?: Resou
  */
 export const EDITION_2_MINOR_LAND: Readonly<Record<TileId, MinorLetter>> = {
   "12-3": "M", // Arvelia: coal in mountains
-  "10-1": "S", // Lorran: one forest is scrub (scrub timber is not offered abroad, rules 02)
   "12-10": "M", // Sundmark: coal in mountains
   "11-14": "M", // Pellis: coal in mountains
   "12-14": "W", // Pellis: wool pasture

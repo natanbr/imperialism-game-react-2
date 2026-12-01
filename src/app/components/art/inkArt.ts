@@ -194,6 +194,13 @@ export const improvementArt = (type: ResourceType, level: number): string | unde
 /** The two M15 capital farm pictures share a lossless map sprite sheet (scripts/build-capital-farmland-atlas.mjs). */
 export const FARMLAND_ATLAS = "/assets/map-atlases/capital-farmland.webp";
 export const COAL_FISH_ATLAS = "/assets/map-atlases/coal-fish.webp";
+/**
+ * FR-585, FR-339: land edition 2 puts a level-1 wool farm on Pellis, a new first-paint picture; it shares one sheet with
+ * the town (frames 0 and 1), so the first paint keeps its 20 requests.
+ */
+export const WOOL_TOWN_ATLAS = "/assets/map-atlases/wool-town.webp";
+export const woolTownFrame = (src: string): { index: number; count: number } | undefined =>
+  src === IMPROVEMENT_ART[ResourceType.Wool]?.[0] ? { index: 0, count: 2 } : src === TERRAIN_ART[TerrainType.Town] ? { index: 1, count: 2 } : undefined;
 export const farmlandFrame = (src: string) =>
   src === TERRAIN_ART[TerrainType.HorseRanch] ? "left" : src === IMPROVEMENT_ART[ResourceType.Fruit]?.[1] ? "right" : undefined;
 
