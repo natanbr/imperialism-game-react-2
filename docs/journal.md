@@ -2,7 +2,7 @@
 
 ## Resuming here
 
-- **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Next on the track: generals, medals and era-2 regiments (FR-708 on).
+- **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Era-2 regiments and upgrades: FR-708 to FR-712 (Task 84). Next: generals and medals (FR-713 on).
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
 - **Review round 2, debug tools** on `claude/project-thread-qz1n1v` (2026-11-30): FR-681 to FR-683. Free development on the Demo dashboard, each level's requirements in Tile Info, the Driller hidden until Oil Drilling. The research gates wait on the owner's choice of strictness (full gates cost FR-125 and FR-545).
 - **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.
@@ -25,6 +25,16 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-01 Task 84 — era-2 regiments and upgrades
+
+Size M. Coordinator 2026-12-01, military track part 2a (generals and medals follow as their own pull request, since they change combat for every game). Plan-lite: nine era-2 types with their unlocking technology; the Armoury offers each category's best type; `setUpgrade` pays now and settles after the recruits; militia upgrade free. Consumers: the Armoury view and order, the Army screen row, the turn phases (`upgradeSystem` after `recruitSystem`), the news. Test rows: FR-708 to FR-711 → `tests/engine/era2Regiments.test.ts`; FR-709, FR-712 → `tests/ui/era2Upgrade.test.tsx`. No protected result moves: the computer owns no technology on main, so it never meets an era-2 type.
+Objection: an upgrade raises the new type's ordinal counter, so new regiment ids may skip numbers (still unique and rising). An old save replayed through the turn it bought Breech-Loading Rifles would now turn its Minutemen into Militia.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-708 to FR-712 | `npx vitest run tests/engine/era2Regiments.test.ts tests/ui/era2Upgrade.test.tsx` | `10 passed`, `4 passed` |
+| Full gate | `npm test`; tsc; lint; build; Playwright (3 workers); `npm run test:perf` alone | `Tests 4852 passed (4852)` (FR-199 and FR-272 tests now name era 1, FR-003 has a `setUpgrade` example); tsc exit 0; lint 0 errors; build exit 0; Playwright `200 passed (5.0m)`; perf `3 passed` |
 
 ## 2026-12-01 Task 83 — Task Force Report and defender prompt
 

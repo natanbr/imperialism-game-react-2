@@ -244,6 +244,16 @@ export interface SetRecruitmentOrder extends OrderBase {
 }
 
 /**
+ * FR-710: order (`upgrade` true) or withdraw the upgrade of one regiment to its category's best type. Paid when ordered
+ * (the new type's cash and armaments; no worker, no horse); the regiment changes type after End Turn.
+ */
+export interface SetUpgradeOrder extends OrderBase {
+  kind: "setUpgrade";
+  regimentId: RegimentId;
+  upgrade: boolean;
+}
+
+/**
  * Marches regiments of the nation's army in `fromProvinceId` into a bordering province (FR-205): stores a move intent
  * that the combat phase resolves (FR-206). A later order for a regiment replaces its earlier one.
  */
@@ -349,6 +359,7 @@ export type Order =
   | WithdrawOvertureOrder
   | AnswerProposalOrder
   | SetRecruitmentOrder
+  | SetUpgradeOrder
   | MoveArmyOrder
   | CancelArmyMoveOrder
   | DisbandRegimentsOrder
@@ -361,7 +372,7 @@ export type OrderKind = Order["kind"];
 export type DiplomacyOrder = ProposeOvertureOrder | GiveGrantOrder | SetTradePolicyOrder | WithdrawOvertureOrder | AnswerProposalOrder;
 
 /** The army orders (FR-200, FR-205, FR-207). */
-export type ArmyOrder = SetRecruitmentOrder | MoveArmyOrder | CancelArmyMoveOrder | DisbandRegimentsOrder | CancelDisbandOrder;
+export type ArmyOrder = SetRecruitmentOrder | SetUpgradeOrder | MoveArmyOrder | CancelArmyMoveOrder | DisbandRegimentsOrder | CancelDisbandOrder;
 
 export const ORDER_KINDS = [
   "openCredit",
@@ -389,6 +400,7 @@ export const ORDER_KINDS = [
   "withdrawOverture",
   "answerProposal",
   "setRecruitment",
+  "setUpgrade",
   "moveArmy",
   "cancelArmyMove",
   "disbandRegiments",

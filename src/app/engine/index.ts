@@ -138,6 +138,8 @@ export {
   entrenches,
   isMilitia,
   RECRUITABLE_REGIMENTS,
+  recruitableFor,
+  upgradeOf,
   REGIMENT_TYPES,
   REGIMENTS,
   UPKEEP_PER_ARMS,

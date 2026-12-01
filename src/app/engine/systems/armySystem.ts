@@ -4,10 +4,12 @@
 import type { GameState } from "@/types/GameState";
 import type { RegimentId } from "@/types/Common";
 import type { DisbandIntent } from "@/types/Intent";
-import { isMilitia, REGIMENT_TYPES, REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
+import { bestTypeOf, isMilitia, REGIMENT_TYPES, REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
+import type { RegimentType } from "@/types/Unit";
 import {
   capitalProvinceOf,
   findRegiment,
+  ordinal,
   raiseRegiments,
   recruitingOf,
   regimentsOf,
@@ -15,6 +17,7 @@ import {
   serialOf,
   upkeepOf,
   withRecruiting,
+  withUpgrade,
 } from "../army/armies";
 import { byIntentOrder, intentOrder } from "../turn/intents";
 import { hasOpenCredit } from "../credit/account";
@@ -107,6 +110,63 @@ export const recruitSystem: TurnSystem = (state: GameState, ctx: TurnContext): G
       if (n.recruiting === undefined) return n;
       const cleared = { ...n };
       delete cleared.recruiting;
+      return cleared;
+    }),
+  };
+};
+
+/** FR-710, FR-711: the regiment as its new type, named with the owner's next ordinal of that type ("1st Rifle Infantry"). */
+function renamed(state: GameState, ownerId: string, regimentId: RegimentId, to: RegimentType): GameState {
+  const byOwner = state.regimentsRaised?.[ownerId] ?? {};
+  const next = (byOwner[to] ?? 0) + 1;
+  const regimentsRaised = { ...(state.regimentsRaised ?? {}), [ownerId]: { ...byOwner, [to]: next } };
+  const armies = state.armies.map((army) => army.ownerId !== ownerId || !army.regiments.some((r) => r.id === regimentId) ? army : {
+    ...army, regiments: army.regiments.map((r) => (r.id === regimentId ? { ...r, type: to, name: `${ordinal(next)} ${REGIMENTS[to].name}` } : r)),
+  });
+  return { ...state, armies, regimentsRaised };
+}
+
+/**
+ * FR-710, FR-711 (rules 08 sections 1 and 2): after the new regiments join, each nation (founding order) gets its paid
+ * upgrades, in regiment id order: a regiment still its own takes its new type (health and medals kept); one lost this
+ * turn gives the cash and armaments back (`upgrade-refunded`). Then its militia of an older type than its technologies
+ * unlock become the newer militia for free. One `regiments-upgraded` per old and new type.
+ */
+export const upgradeSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
+  const militiaFor = (techs: readonly string[] | undefined) => bestTypeOf(REGIMENTS.minutemen.category, techs ?? []);
+  if (!state.nations.some((n) => n.upgrading !== undefined || militiaFor(n.technologies) !== "minutemen")) return state;
+  let s = state;
+  for (const nation of [...state.nations].sort((a, b) => a.colorSlot - b.colorSlot)) {
+    const counts = new Map<string, number>();
+    const count = (from: RegimentType, to: RegimentType) => counts.set(`${from}>${to}`, (counts.get(`${from}>${to}`) ?? 0) + 1);
+    const ordered = Object.entries(nation.upgrading ?? {}).sort(([a], [b]) => serialOf(a) - serialOf(b));
+    for (const [id, to] of ordered) {
+      const found = findRegiment(s, id);
+      if (found && found.army.ownerId === nation.id) {
+        count(found.regiment.type, to);
+        s = renamed(s, nation.id, id, to);
+      } else {
+        s = { ...s, nations: s.nations.map((n) => (n.id === nation.id ? withUpgrade(n, id, undefined) : n)) };
+        ctx.emit({ type: "upgrade-refunded", nationId: nation.id, regiment: to });
+      }
+    }
+    const militia = militiaFor(nation.technologies);
+    for (const r of s.armies.filter((a) => a.ownerId === nation.id).flatMap((a) => a.regiments)) {
+      if (!isMilitia(r.type) || r.type === militia || REGIMENTS[r.type].era >= REGIMENTS[militia].era) continue;
+      count(r.type, militia);
+      s = renamed(s, nation.id, r.id, militia);
+    }
+    for (const [key, n] of counts) {
+      const [from, to] = key.split(">") as [RegimentType, RegimentType];
+      ctx.emit({ type: "regiments-upgraded", nationId: nation.id, from, to, count: n });
+    }
+  }
+  return {
+    ...s,
+    nations: s.nations.map((n) => {
+      if (n.upgrading === undefined) return n;
+      const cleared = { ...n };
+      delete cleared.upgrading;
       return cleared;
     }),
   };

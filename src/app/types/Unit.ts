@@ -12,7 +12,7 @@ export enum RegimentCategory {
   CombatEngineers = "combatEngineers",
 }
 
-/** The era-1 regiment types (FR-199), keys of `REGIMENTS` (definisions/regiments.ts). */
+/** The era-1 regiment types (FR-199) and the era-2 types (FR-708), keys of `REGIMENTS` (definisions/regiments.ts). */
 export type RegimentType =
   | "minutemen"
   | "skirmishers"
@@ -22,7 +22,16 @@ export type RegimentType =
   | "cuirassiers"
   | "lightArtillery"
   | "artillery"
-  | "sappers";
+  | "sappers"
+  | "militia"
+  | "sharpshooters"
+  | "rifleInfantry"
+  | "guards"
+  | "scouts"
+  | "carbineers"
+  | "fieldArtillery"
+  | "siegeArtillery"
+  | "combatEngineers";
 
 export interface UnitStats {
   fpNormal: number;     // firepower normal (FPN)

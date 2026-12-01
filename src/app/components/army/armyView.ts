@@ -16,6 +16,7 @@ import {
   REGIMENTS,
   regimentStatus,
   UPKEEP_PER_ARMS,
+  upgradeOf,
   upkeepForecast,
   upkeepIn,
   validateOrder,
@@ -373,6 +374,11 @@ export interface RegimentRowView {
    * "Cancel disband" (`cancelDisband`, review F4).
    */
   cancel?: ArmyControl & { label: "Cancel march" | "Cancel attack" | "Cancel disband" | "Cancel deployment" | "Cancel landing" };
+  /**
+   * FR-712: "Upgrade to Rifle Infantry ($3,000, 2 armaments)" (`setUpgrade`) when a technology of ours unlocks a newer type
+   * of its category, or "Cancel upgrade to Rifle Infantry" once ordered; absent otherwise and for militia (free, FR-711).
+   */
+  upgrade?: ArmyControl & { label: string };
 }
 
 /**
@@ -437,7 +443,16 @@ export function armyRoster(state: GameState, nationId: string, provinceId: strin
     const status = regimentStatus(state, r.id);
     const intent = pendingArmyIntent(state, r.id);
     const via = intent?.kind === "army-move" || intent?.kind === "attack" ? intent.via : undefined;
-    const base = { id: r.id, name: r.name, type: r.type, category: CATEGORY_TEXT[def.category], arms: def.stats.armamentsCost, health: r.health };
+    const ordered = state.nations.find((n) => n.id === nationId)?.upgrading?.[r.id];
+    const target = ordered ?? (isMilitia(r.type) ? undefined : upgradeOf(r.type, state.nations.find((n) => n.id === nationId)?.technologies));
+    const upgrade = target && {
+      ...control(state, { kind: "setUpgrade", nationId, regimentId: r.id, upgrade: !ordered }),
+      label: ordered
+        ? `Cancel upgrade to ${REGIMENTS[target].name}`
+        : `Upgrade to ${REGIMENTS[target].name} (${money(REGIMENTS[target].cash)}, ${REGIMENTS[target].stats.armamentsCost} armaments)`,
+    };
+    const base = { id: r.id, name: r.name, type: r.type, category: CATEGORY_TEXT[def.category], arms: def.stats.armamentsCost, health: r.health,
+      ...(upgrade && { upgrade }) };
     switch (status?.kind) {
       case "available":
         return { ...base, status: "Available", selectable: true };
