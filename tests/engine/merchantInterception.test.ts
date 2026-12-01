@@ -94,9 +94,9 @@ describe('FR-669 an interception cancels the deal', () => {
 describe('FR-671 the rules a turn settled under', () => {
   it('a province map settles as "m18r"; a turn replayed under "m18q" intercepts nothing', () => {
     const state = blockaded();
-    expect(settlementRevision(state)).toBe('m18r');
+    expect(settlementRevision(state)).toBe('m18t'); // FR-748
     const seed = firstSeed(state, true);
-    expect(run(state, seed).state.rulesRevision).toBe('m18r');
+    expect(run(state, seed).state.rulesRevision).toBe('m18t'); // FR-748: m18t since the standing offers
     const old = run(state, seed, [buyCotton], 'm18q');
     expect(caught(old.events)).toEqual([]);
     expect(old.events).toContainEqual(expect.objectContaining({ type: 'goods-bought', nationId: N1, commodity: 'cotton', amount: 2 }));

@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Standing offers between the Great Powers** on `claude/project-thread-mwibe1` (2026-12-01): FR-746 to FR-749. An offer nobody bought stays buyable by the other Great Power's bid for one turn (rules revision `m18t`); the Board says how many are still for sale. Computer-to-computer trade still never settles (BACKLOG T-009). [Standing offers](journal/task-standing-offers.md)
 - **M18u score sheet** on `claude/project-thread-w9y1yq` (2026-12-01): FR-723, FR-724, the original's nine categories with inferred weights on the game-over screen; ranking unchanged (card Q148 open).
 - **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Era-2 regiments and upgrades: FR-708 to FR-712 (military task 2). Next: generals and medals (FR-713 on).
 - **Alliances with effect and Join the Empire** on `claude/project-thread-mwibe1` (2026-12-01): FR-740 to FR-745. Join the Empire at dark green with an embassy (the minor keeps its land, trades with us alone, votes for us), intervention for an invaded pact partner, allied defence and separate peace (needs a third Great Power to fire). Against the computer an intervention usually loses the capital the same turn (offer text warns; BACKLOG T-008). The computer uses none of it. [Task 83](journal/task-83-alliances.md)

@@ -6233,7 +6233,7 @@
  "overview": {
   "asOf": "2026-12-01",
   "basis": "main after the Task Force Report and defender prompt (FR-700 to FR-707, 2026-12-01)",
-  "headline": "About 77% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "headline": "About 78% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
   "percent": 78,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
@@ -6393,7 +6393,7 @@
      {
       "name": "Trade between the two Great Powers",
       "status": "partial",
-      "note": "Possible, but in scripted test games it settled in 0 of 24 games. A target is open for you."
+      "note": "Your offers left unsold stay buyable by the computer for one more turn, and its unsold offers by you (FR-746 to FR-749; trader test 14 to 17 units in 40 turns). Two computer powers still never trade: they offer and bid for different goods (tuning item T-009, waits for the difficulty levels)."
      },
      {
       "name": "Living minor markets (supply and prices that move)",
@@ -6546,7 +6546,7 @@
       "note": "Pull request 62 is open: it gets the diplomat to 14 of 24 wins. You asked to ship this last."
      }
     ],
-    "percent": 60
+    "percent": 70
    },
    {
     "name": "Game setup and saving",
@@ -6652,8 +6652,8 @@
     "area": "Capital screen"
    },
    {
-    "text": "Trade between the two Great Powers that actually settles",
-    "kind": "Build",
+    "text": "Decide whether computer Great Powers should trade with each other (offer surplus lumber or steel; tuning item T-009), at the difficulty levels",
+    "kind": "Decision",
     "area": "Trade screens"
    },
    {
@@ -6703,7 +6703,7 @@
     "area": "Trade screens",
     "kind": "Gap",
     "source": "Journal Task 33, open balance question",
-    "status": "Open, needs a target from you"
+    "status": "Partly done 2026-12-01: standing offers let you and the computer meet (FR-748); computer to computer waits for the difficulty levels (T-009)"
    },
    {
     "id": "IS-03",

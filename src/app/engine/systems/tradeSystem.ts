@@ -58,14 +58,19 @@ function payOverseasProfits(board: GameState, traded: GameState, ctx: TurnContex
  * TRADE_COMMODITIES order) on the units the Great Powers bought minus the units they sold, as in "world": a deal
  * between two Great Powers nets out, and the minors' fixed offers and demand alone move no price. FR-491: the orders
  * the deals start from are kept in `lastOrders` (the settlement clears `orders`); FR-541: last turn's record moves to
- * `ordersTwoTurnsAgo`.
+ * `ordersTwoTurnsAgo`. FR-747, FR-748 (M18t): the unsold offers are recorded in `unsoldOffers` and are buyable next turn.
  */
 function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   const lastOrders = publicOrders(state);
   const ordersTwoTurnsAgo = marketOf(state).lastOrders ?? {};
-  const { state: settled, sold, bought } = settlePartnerTrade(state, ctx.turn, ctx.emit, interceptor(state, ctx));
-  const market = marketOf(settled);
-  return { ...settled, market: { ...market, prices: nextPrices(market.prices, sold, bought, ctx.rng), lastOrders, ordersTwoTurnsAgo } };
+  // FR-747, FR-748 (M18t): last turn's unsold offers stay buyable this turn, and this turn's are recorded for the next
+  const m18t = settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "m18t");
+  const standing = m18t ? marketOf(state).unsoldOffers : undefined;
+  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, ctx.emit, interceptor(state, ctx), standing);
+  const market = { ...marketOf(settled) };
+  delete market.unsoldOffers;
+  const unsoldOffers = m18t && Object.keys(unsold).length > 0 ? { unsoldOffers: unsold } : {};
+  return { ...settled, market: { ...market, prices: nextPrices(market.prices, sold, bought, ctx.rng), lastOrders, ordersTwoTurnsAgo, ...unsoldOffers } };
 }
 
 /**

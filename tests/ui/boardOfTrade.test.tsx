@@ -894,6 +894,14 @@ describe('M13 FR-494 the Board shows the other Great Power\'s last turn', () => 
     expect(within(dialog()).queryAllByTestId('rival-last-turn')).toEqual([]);
   });
 
+  it('FR-749 FR-748 an offer Valdoria took back unsold is still for sale this turn, and the line says how many', () => {
+    const s = withLastOrders(start(), { [N2]: { sell: { coal: 3 } } });
+    openBoard({ ...s, market: { ...s.market!, unsoldOffers: { [N2]: { coal: 2 } } } });
+    expect(text(rivalLine('coal')!)).toBe('Valdoria wanted to sell 3 last turn, up to 2 still for sale');
+    show(s);
+    expect(text(rivalLine('coal')!)).toBe('Valdoria wanted to sell 3 last turn');
+  });
+
   it('FR-494 no line without last turn\'s orders (a new game, a game saved before M13), for our own, or toward a Great Power we may not trade with (war, boycott)', () => {
     openBoard(start());
     expect(rivalLines()).toEqual([]);
