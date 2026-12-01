@@ -25,6 +25,7 @@ import type {
   MoveArmyOrder,
   SetRecruitmentOrder,
   SetUpgradeOrder,
+  MoveGeneralOrder,
   ValidationResult,
 } from "./Order";
 
@@ -39,6 +40,8 @@ export function validateArmyOrder(state: GameState, nation: Nation, order: ArmyO
       return validateRecruitment(state, nation, order);
     case "setUpgrade":
       return validateUpgrade(state, nation, order);
+    case "moveGeneral":
+      return validateMoveGeneral(state, nation, order);
     case "moveArmy":
       return validateMove(state, order);
     case "cancelArmyMove":
@@ -100,6 +103,14 @@ function validateUpgrade(state: GameState, nation: Nation, order: SetUpgradeOrde
   const funds = canAfford(nation, def.cash);
   if (!funds.ok) return funds;
   return ((nation.warehouse as Stock)[GoodsType.Armaments] ?? 0) >= def.stats.armamentsCost ? OK : reject("insufficient-resources");
+}
+
+/** FR-715: one of our Generals, to another province we hold. */
+function validateMoveGeneral(state: GameState, nation: Nation, order: MoveGeneralOrder): ValidationResult {
+  const general = nation.generals?.find((g) => g.id === order.generalId);
+  if (!general) return reject(state.nations.some((n) => n.generals?.some((g) => g.id === order.generalId)) ? "not-owner" : "invalid-target");
+  if (provinceById(state, order.provinceId)?.ownerId !== nation.id) return reject("invalid-target");
+  return general.provinceId === order.provinceId ? reject("already-in-place") : OK;
 }
 
 function applyUpgrade(state: GameState, order: SetUpgradeOrder): GameState {
@@ -200,6 +211,12 @@ export function applyArmyOrder(state: GameState, order: ArmyOrder): GameState {
       return applyRecruitment(state, order);
     case "setUpgrade":
       return applyUpgrade(state, order);
+    case "moveGeneral":
+      return {
+        ...state,
+        nations: state.nations.map((n) => (n.id !== order.nationId ? n
+          : { ...n, generals: n.generals!.map((g) => (g.id === order.generalId ? { ...g, provinceId: order.provinceId } : g)) })),
+      };
     case "moveArmy": {
       const { nationId, fromProvinceId, toProvinceId, regimentIds } = order;
       const cleared = withoutRegiments(state, nationId, regimentIds);

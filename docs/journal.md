@@ -2,7 +2,7 @@
 
 ## Resuming here
 
-- **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Era-2 regiments and upgrades: FR-708 to FR-712 (military task 2). Next: generals and medals (FR-713 on).
+- **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Era-2 regiments and upgrades: FR-708 to FR-712 (military task 2). Medals and Generals: FR-713 to FR-716 (military task 3), under a new rules revision "medals". The military track's three pull requests are done.
 - **Alliances with effect and Join the Empire** on `claude/project-thread-mwibe1` (2026-12-01): FR-740 to FR-745. Join the Empire at dark green with an embassy (the minor keeps its land, trades with us alone, votes for us), intervention for an invaded pact partner, allied defence and separate peace (needs a third Great Power to fire). Against the computer an intervention usually loses the capital the same turn (offer text warns; BACKLOG T-008). The computer uses none of it. [Task 83](journal/task-83-alliances.md)
 - **M18t reward pop-ups** on `claude/project-thread-w9y1yq` (2026-12-01, coordinator's screens track, ids FR-720 to FR-739): FR-721, FR-722, a card per reward at the start of the turn (the Developer today). FR-720 (first colony's two Clippers) parked: it moves 25 protected results; tuning backlog T-006, card Q147. Next on this track: the original-style score sheet.
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
@@ -27,6 +27,18 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-01 Military task 3 — medals and Generals
+
+Size M. Coordinator 2026-12-01, military track part 2b. Plan-lite: survivors count victories and defeats; a medal per 3 or 5 (max 4) adds 25% firepower and initiative; a General at 20, 75 and 130 ARMS adds one medal to the regiments of his province (defending it or attacking from it), moved at once by `moveGeneral`; a reward card. Consumers: `fightBattle`, `combatSystem`, a new `generalSystem` after `upgradeSystem`, the Army screen, the reward queue, the news. A new rules revision "medals" (FR-641) keeps old saves replaying exactly; it also gates FR-711's free militia, which answers military task 2's objection. Test rows: FR-713 to FR-715 → `tests/engine/generalsAndMedals.test.ts`; FR-713, FR-715, FR-716 → `tests/ui/generalsAndMedals.test.tsx`.
+Objection: a General is a nation-level record in a province, not a regiment, so he does not march with an army; the player brings him over from the Army screen. The pack has no General picture (the card uses the Cuirassiers' rider).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-713 to FR-716 | `npx vitest run tests/engine/generalsAndMedals.test.ts tests/ui/generalsAndMedals.test.tsx` | `12 passed`, `5 passed` |
+| Protected results | `npm test` with medals and Generals | `Tests 4917 passed (4917)`. Moved and re-pinned: the rules marker in 10 assertions ('m18r' to 'medals'); NR-038 turn 10 and 11 digests, marker only (each 'm18r' substitution recovers the old digest); FR-357 save sizes +2 (marker) and +56 (battle counts at turn 40); FR-003 has a `moveGeneral` example. No FR-125, FR-545, FR-546, FR-488/489, FR-260, FR-597 change: the computer never reaches 20 ARMS (tuning backlog T-009). |
+| Review (Sonnet, one pass) | fixed: a rival's General and withdrawal hid from our news (FR-722); a test for the defending General and his "m18r" replay. Not changed: an "attacker-won" battle with every attacker routed cannot happen (defenders fire first each round); FR-711's gate only differs for a save played in the 20 minutes between PR 84 and this change with Breech-Loading Rifles | `npx vitest run tests/engine/generalsAndMedals.test.ts tests/ui/generalsAndMedals.test.tsx` `13 passed`, `6 passed` |
+| Full gate | `npm test`; tsc; lint; build; Playwright (3 workers); `npm run test:perf` alone | `Tests 4919 passed (4919)`; tsc exit 0; lint 0 errors; build exit 0; Playwright `199 passed`, 1 failed on the 'm18r' marker in `e2e/m12-save.spec.ts`, updated to 'medals' and re-run `4 passed`; perf `3 passed` |
 
 ## 2026-12-01 Military task 2 — era-2 regiments and upgrades
 

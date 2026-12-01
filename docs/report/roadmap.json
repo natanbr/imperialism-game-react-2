@@ -6209,13 +6209,13 @@
  ],
  "overview": {
   "asOf": "2026-12-01",
-  "basis": "main after the Task Force Report and defender prompt (FR-700 to FR-707, 2026-12-01)",
-  "headline": "About 77% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 77,
+  "basis": "main after generals and medals (FR-713 to FR-716, 2026-12-01)",
+  "headline": "About 78% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 78,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 34,
-   "partial": 15,
+   "done": 35,
+   "partial": 14,
    "missing": 5
   },
   "total": 54,
@@ -6296,7 +6296,7 @@
      {
       "name": "Imperial Times paper, minister advice and reward pop-ups",
       "status": "done",
-      "note": "M18o (pull request 66): the Imperial Times newspaper. M18p (pull request 67): the ministers' advice in the paper. M18t (pull request 81): reward pop-ups, a card per reward at the start of the turn (FR-721, FR-722), today for the Developer. The first colony's two Clippers wait for the difficulty levels (card Q147, tuning backlog T-006); Generals and medals wait for their own item."
+      "note": "M18o (pull request 66): the Imperial Times newspaper. M18p (pull request 67): the ministers' advice in the paper. M18t (pull request 81): reward pop-ups, a card per reward at the start of the turn (FR-721, FR-722), for the Developer and, since military task 3, a General. The first colony's two Clippers wait for the difficulty levels (card Q147, tuning backlog T-006);"
      },
      {
       "name": "New-player guidance",
@@ -6443,11 +6443,11 @@
      },
      {
       "name": "Generals, medals and later-era regiments",
-      "status": "partial",
-      "note": "Era-2 regiments, the Armoury's best type per category, paid upgrades and free militia are built (FR-708 to FR-712); 18 of the original 27 types exist. Generals and medals are next."
+      "status": "done",
+      "note": "Era-2 regiments, the Armoury's best type per category, paid upgrades and free militia (FR-708 to FR-712); medals from battles survived and Generals for a growing army (FR-713 to FR-716); 18 of the original 27 types exist. Assumptions: a medal adds 25% firepower and fires first within its arm; Generals at 20, 75 and 130 ARMS of Force Size, each adding one medal to the regiments defending his province or attacking from it, moved at once from the Army screen. Era-3 regiments wait for their technologies."
      }
     ],
-    "percent": 79
+    "percent": 86
    },
    {
     "name": "Navy and sea",
@@ -6652,11 +6652,6 @@
     "text": "Measure technology timing in the original game, then let the computer buy technology (M16b)",
     "kind": "Build",
     "area": "Technology"
-   },
-   {
-    "text": "Generals and medals (era-2 regiments and upgrades are built)",
-    "kind": "Build",
-    "area": "Army and battle screens"
    },
    {
     "text": "Last, as you asked: merge pull request 62 (diplomat floor 14 of 24) and finish the Council end game",

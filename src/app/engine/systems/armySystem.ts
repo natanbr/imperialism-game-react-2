@@ -1,14 +1,19 @@
 // The army steps of End Turn outside the combat phase (M8): right after the trade phase the ordered disbands (FR-207)
 // and then the upkeep (FR-202); after the combat phase the regiments recruited this turn join (FR-201). The marches and
 // the healing are the combat phase's (combatSystem.ts). A world without armies (two-islands) passes unchanged.
-import type { GameState } from "@/types/GameState";
+import { settlementRevision, settlesUnder, type GameState } from "@/types/GameState";
+import type { Nation } from "@/types/Nation";
+import { GENERALS } from "@/definisions/combatRules";
+import { provinceById } from "../world/provinces";
 import type { RegimentId } from "@/types/Common";
 import type { DisbandIntent } from "@/types/Intent";
 import { bestTypeOf, isMilitia, REGIMENT_TYPES, REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
 import type { RegimentType } from "@/types/Unit";
 import {
+  armiesOf,
   capitalProvinceOf,
   findRegiment,
+  forceSize,
   ordinal,
   raiseRegiments,
   recruitingOf,
@@ -133,7 +138,9 @@ function renamed(state: GameState, ownerId: string, regimentId: RegimentId, to: 
  * unlock become the newer militia for free. One `regiments-upgraded` per old and new type.
  */
 export const upgradeSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
-  const militiaFor = (techs: readonly string[] | undefined) => bestTypeOf(REGIMENTS.minutemen.category, techs ?? []);
+  // A turn replayed under an older revision converted no militia (FR-641); none bought a paid upgrade either
+  const free = settlesUnder(ctx.rulesRevision, "medals");
+  const militiaFor = (techs: readonly string[] | undefined) => (free ? bestTypeOf(REGIMENTS.minutemen.category, techs ?? []) : "minutemen");
   if (!state.nations.some((n) => n.upgrading !== undefined || militiaFor(n.technologies) !== "minutemen")) return state;
   let s = state;
   for (const nation of [...state.nations].sort((a, b) => a.colorSlot - b.colorSlot)) {
@@ -170,4 +177,46 @@ export const upgradeSystem: TurnSystem = (state: GameState, ctx: TurnContext): G
       return cleared;
     }),
   };
+};
+
+/**
+ * FR-714 (rules 08 section 3): after the upgrades, each Great Power (founding order) keeps its Generals in provinces it
+ * holds: one whose province fell goes to the capital province (`general-withdrawn`), or is lost without one. Then it
+ * earns a General for each `GENERALS.armsThresholds` entry its Force Size (all armies, non-militia ARMS) first reaches,
+ * placed in the capital province (`general-awarded`). Province maps only; a turn replayed under an older revision has
+ * none (FR-641).
+ */
+export const generalSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
+  if (settlementRevision(state) === "m18d" || !settlesUnder(ctx.rulesRevision, "medals")) return state;
+  const updated = new Map<string, Nation>();
+  for (const nation of [...state.nations].sort((a, b) => a.colorSlot - b.colorSlot)) {
+    const capital = capitalProvinceOf(state, nation.id);
+    const holds = (provinceId: string) => provinceById(state, provinceId)?.ownerId === nation.id;
+    let generals = nation.generals ?? [];
+    let changed = false;
+    if (generals.some((g) => !holds(g.provinceId))) {
+      changed = true;
+      generals = generals.flatMap((g) => {
+        if (holds(g.provinceId)) return [g];
+        const home = capital && holds(capital.id) ? capital.id : undefined;
+        ctx.emit({ type: "general-withdrawn", nationId: nation.id, name: g.name, ...(home && { provinceId: home }) });
+        return home ? [{ ...g, provinceId: home }] : [];
+      });
+    }
+    let awarded = nation.generalsAwarded ?? 0;
+    const arms = armiesOf(state, nation.id).reduce((sum, a) => sum + forceSize(a), 0);
+    while (awarded < GENERALS.armsThresholds.length && arms >= GENERALS.armsThresholds[awarded] && capital && holds(capital.id)) {
+      awarded += 1;
+      changed = true;
+      const general = { id: `general-${nation.id}-${awarded}`, name: `${ordinal(awarded)} General`, provinceId: capital.id };
+      generals = [...generals, general];
+      ctx.emit({ type: "general-awarded", nationId: nation.id, generalId: general.id, name: general.name, provinceId: capital.id });
+    }
+    if (!changed) continue;
+    const next: Nation = { ...nation, generalsAwarded: awarded, generals };
+    if (!generals.length) delete next.generals;
+    if (!awarded) delete next.generalsAwarded;
+    updated.set(nation.id, next);
+  }
+  return updated.size ? { ...state, nations: state.nations.map((n) => updated.get(n.id) ?? n) } : state;
 };

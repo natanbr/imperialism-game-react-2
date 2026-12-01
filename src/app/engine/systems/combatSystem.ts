@@ -1,7 +1,7 @@
 // The combat phase (rules 01 section 1): the marches into the nation's own provinces (FR-206), then one battle for each
 // attacked province (FR-216 to FR-224), then the healing of the regiments that neither moved nor fought (FR-208). A world
 // without armies (two-islands) passes unchanged and draws nothing. Battles draw only from `ctx.rngFor("combat")` (FR-227).
-import type { GameState } from "@/types/GameState";
+import { settlesUnder, type GameState } from "@/types/GameState";
 import type { CountryId, NationId, ProvinceId, RegimentId } from "@/types/Common";
 import type { Regiment } from "@/types/Army";
 import type { ArmyMoveIntent, AttackIntent } from "@/types/Intent";
@@ -21,6 +21,7 @@ import {
   waitingTroops,
 } from "../army/armies";
 import { byRegimentId, fightBattle, fortLevelOf, type BattleUnit } from "../army/combat";
+import { GENERALS, MEDALS } from "@/definisions/combatRules";
 import { capitalOwnerOf, fallCapital, takeProvince } from "../army/conquest";
 import { validateRailDeployment } from "../army/railDeployment";
 import { reportFailedLanding, validateSeaDeployment } from "../navy/seaArmy";
@@ -166,7 +167,8 @@ function battles(state: GameState, ctx: TurnContext): GameState {
   const turn = ctx.turn;
   const rng = ctx.rngFor("combat");
   const rank = intentOrder(state, turn);
-  const fought = (r: Regiment, health: number): Regiment => ({ ...r, health, foughtOnTurn: turn });
+  // FR-713: a turn replayed under an older revision counted no battles and awarded no medals (FR-641)
+  const medalsOn = settlesUnder(ctx.rulesRevision, "medals");
   const plans = [...sorties.keys()].sort(compareIds).flatMap(provinceId =>
     attackWaves(state, sorties.get(provinceId)!).map((wave, i) => ({ provinceId, wave, waiting: i > 0 })));
   // A contingent awaiting its ally's result stays at its origin until actually dispatched.
@@ -200,11 +202,23 @@ function battles(state: GameState, ctx: TurnContext): GameState {
     }
     const defenders = [...(armyAt(s, ownerId, provinceId)?.regiments ?? [])].sort(byRegimentId);
     const fortLevel = fortLevelOf(s, provinceId);
-    const unit = (r: Regiment, owner: CountryId, side: "attacker" | "defender"): BattleUnit => ({ id: r.id, ownerId: owner, type: r.type, name: r.name, health: r.health, side });
-    const fight = fightBattle({ units: [...attackers.map((x) => unit(x.regiment, x.nationId, "attacker")), ...defenders.map((r) => unit(r, ownerId, "defender"))], fortLevel }, rng);
+    // FR-714: a General commands the regiments of his province, defending it or attacking from it: one more medal
+    const commanded = (owner: CountryId, at: ProvinceId | undefined) =>
+      medalsOn && at !== undefined && (s.nations.find((n) => n.id === owner)?.generals ?? []).some((g) => g.provinceId === at);
+    const unit = (r: Regiment, owner: CountryId, side: "attacker" | "defender", from: ProvinceId | undefined): BattleUnit => {
+      const medals = medalsOn ? Math.min(MEDALS.max, (r.medals ?? 0) + (commanded(owner, from) ? GENERALS.medals : 0)) : 0;
+      return { id: r.id, ownerId: owner, type: r.type, name: r.name, health: r.health, side, ...(medals && { medals }) };
+    };
+    const fight = fightBattle({ units: [...attackers.map((x) => unit(x.regiment, x.nationId, "attacker", x.fromProvinceId)), ...defenders.map((r) => unit(r, ownerId, "defender", provinceId))], fortLevel }, rng);
     const fate = (id: RegimentId): BattleFate => (fight.health[id] === 0 ? "destroyed" : fight.routed.includes(id) ? "routed" : "standing");
     const attackerIds = rank.filter((id) => attackers.some((x) => x.nationId === id));
     const winner = fight.result === "attacker-won" ? attackerIds.find((id) => attackers.some((x) => x.nationId === id && fate(x.regiment.id) === "standing")) : undefined;
+    // FR-713: every survivor counts the battle as a victory or a defeat; a medal per 3 victories or 5 defeats
+    const fought = (r: Regiment, health: number): Regiment => {
+      const side = attackers.some((x) => x.regiment.id === r.id) ? "attacker" : "defender";
+      const counted = medalsOn ? withBattle(r, health > 0 && (side === "attacker") === (fight.result === "attacker-won")) : r;
+      return { ...counted, health, foughtOnTurn: turn };
+    };
 
     const lines = [
       ...attackers.map((x) => reportLine(x.regiment, x.nationId, "attacker", fight.health[x.regiment.id], fate(x.regiment.id))),
@@ -275,6 +289,16 @@ function battles(state: GameState, ctx: TurnContext): GameState {
   for (const e of news) ctx.emit(typeof e === "function" ? e(s) : e);
   for (const e of fallEvents) ctx.emit(e);
   return s;
+}
+
+/** FR-713: one more victory or defeat, and the medals they earn (one per 3 victories or 5 defeats, at most 4). */
+export function withBattle(r: Regiment, won: boolean): Regiment {
+  const victories = (r.victories ?? 0) + (won ? 1 : 0);
+  const defeats = (r.defeats ?? 0) + (won ? 0 : 1);
+  const earned = Math.min(MEDALS.max, Math.floor(victories / MEDALS.victoriesPerMedal) + Math.floor(defeats / MEDALS.defeatsPerMedal));
+  const next: Regiment = { ...r, ...(victories && { victories }), ...(defeats && { defeats }) };
+  if (earned > 0) next.medals = Math.max(earned, r.medals ?? 0);
+  return next;
 }
 
 /** FR-408: the battle added to the war between the attacker and the defender, oldest first; nothing without a war. */
