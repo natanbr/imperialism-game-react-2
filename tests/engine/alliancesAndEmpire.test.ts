@@ -255,3 +255,19 @@ describe('FR-743 allied defence', () => {
     expect(ofType(events, 'alliance-broken')).toEqual([]);
   });
 });
+
+describe('FR-742 after the intervention', () => {
+  it('FR-742 peace between the protector and the aggressor ends the aggressor\'s war on the colony too; peace with the colony alone stays possible', () => {
+    const { state: s1 } = endTurn(pactWithArvelia(continent()), { [N2]: [propose(N2, 'war', ARVELIA)] });
+    const id = s1.proposals!.find(p => p.kind === 'intervention')!.id;
+    const { state: s2 } = endTurn(order(s1, answer(id, true)));
+    expect(validateOrder(s2, propose(N2, 'peace', ARVELIA))).toEqual({ ok: true });
+    expect(validateOrder(s2, propose(N2, 'consulate', ARVELIA))).toEqual({ ok: false, reason: 'colony' });
+
+    const s3 = order(s2, propose(N1, 'peace', N2));
+    const { state } = endTurn(s3, { [N2]: [propose(N2, 'peace', N1)] });
+    expect(pair(state, N1, N2).war).toBeUndefined();
+    expect(pair(state, N2, ARVELIA).war).toBeUndefined();
+    expect(colonyOf(state, ARVELIA)).toBe(N1);
+  });
+});

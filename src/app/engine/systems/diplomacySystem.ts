@@ -247,6 +247,16 @@ function makePeace(w: Work, proposerId: NationId, targetId: CountryId): void {
   delete rest.war;
   setEntry(w, proposerId, targetId, rest);
   done(w, "peace", proposerId, targetId);
+  // FR-742: peace with a Great Power ends its wars with the other's colonies too (a protected minor's war goes on until then)
+  for (const [a, b] of [[proposerId, targetId], [targetId, proposerId]]) {
+    for (const colony of w.minorNations.filter((m) => m.colonyOf === b)) {
+      const e = entry(w, a, colony.id);
+      if (!e?.war) continue;
+      const calm = { ...e, peaceTurn: w.ctx.turn };
+      delete calm.war;
+      setEntry(w, a, colony.id, calm);
+    }
+  }
   // FR-743 (v1.0 readme [07:W3]): a separate peace with an enemy an ally still fights ends that alliance
   for (const [maker, enemy] of [[proposerId, targetId], [targetId, proposerId]]) {
     if (!isGreatPower(w, maker)) continue;

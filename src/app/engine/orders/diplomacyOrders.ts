@@ -87,7 +87,8 @@ function held(pair: PairDiplomacy, overture: ProposeOvertureOrder["overture"], n
 function validateOverture(state: GameState, nation: Nation, { overture, targetId }: ProposeOvertureOrder): ValidationResult {
   const pair = pairWith(state, nation.id, targetId);
   if (!pair || !isOverture(overture)) return reject("invalid-target");
-  if (isColony(state, targetId)) return reject("colony");
+  // FR-742: a minor taken under protection while at war stays at war; peace with it is still possible
+  if (isColony(state, targetId) && !(overture === "peace" && pair.war)) return reject("colony");
   if ((overture === "pact" || overture === "empire") && !isMinorNation(state, targetId)) return reject("invalid-target");
   if (overture === "alliance" && !isGreatPower(state, targetId)) return reject("invalid-target");
   const ordered = intentOf(state, nation.id, overture, targetId) !== undefined;
