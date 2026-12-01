@@ -300,7 +300,8 @@ export interface SetShipyardOrder extends OrderBase {
 export interface SetFleetMissionOrder extends OrderBase {
   kind: "setFleetMission";
   fleetId: string;
-  mission: "sail" | "station" | "return" | "cancel";
+  /** FR-700: "patrol", "blockade" and "move" set the standing mission at `provinceId`, sailing there first when it is another coast. */
+  mission: "sail" | "station" | "return" | "cancel" | "patrol" | "blockade" | "move";
   provinceId?: ProvinceId;
 }
 

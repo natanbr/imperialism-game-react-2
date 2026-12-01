@@ -3,6 +3,7 @@
 ## Resuming here
 
 - **Alliances with effect and Join the Empire** on `claude/project-thread-mwibe1` (2026-12-01): FR-740 to FR-745. Join the Empire at dark green with an embassy (the minor keeps its land, trades with us alone, votes for us), intervention for an invaded pact partner, allied defence and separate peace (needs a third Great Power to fire). Against the computer an intervention usually loses the capital the same turn (offer text warns; BACKLOG T-006). The computer uses none of it. [Task 83](journal/task-83-alliances.md)
+- **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Next on the track: generals, medals and era-2 regiments (FR-708 on).
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
 - **Review round 2, debug tools** on `claude/project-thread-qz1n1v` (2026-11-30): FR-681 to FR-683. Free development on the Demo dashboard, each level's requirements in Tile Info, the Driller hidden until Oil Drilling. The research gates wait on the owner's choice of strictness (full gates cost FR-125 and FR-545).
 - **Play-test round 2026-11-30, city and camp art** on `claude/project-thread-qz1n1v`: FR-675 to FR-677. Town seats draw the town, their marks and the army chip use the pack. First paint is now at the FR-339 limit of 20 files (1,868,697 bytes): the next first-paint picture must go on a sheet.
@@ -25,6 +26,17 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-01 Task 83 — Task Force Report and defender prompt
+
+Size M. Coordinator 2026-12-01 (military track, FR-700 to FR-719 reserved). Plan-lite: squadrons get a standing mission (Blockade default, Patrol, Move, Landing = the site) through `setFleetMission`; Patrol and Move keep ports open, Patrol exposes enemy merchants on its sea at 1/4 (1/8 escorted); a Task Force Report in Fleet operations builds the Orders. The defender prompt names the most threatened province at the start of a turn and lets the Defense Minister rail free regiments there. Consumers: `isPortClosed`, `exposureOf`, the interception phase, sea landings, the Fleet panel, the page. Test rows: FR-700 to FR-703 → `tests/engine/taskForce.test.ts`; FR-704, FR-705 → `tests/engine/defenderPrompt.test.ts`; FR-703, FR-706, FR-707 → `tests/ui/taskForceAndDefender.test.tsx`. No protected result moves: the computer never sets a mission, so every existing squadron keeps Blockade.
+Objection: the prompt warns before an attack instead of during it (no tactical map); the earlier skip (Task 75) called it pointless. It now carries a real choice: the minister's rail reinforcement or your own deployment. The tests were written after the engine change, not red first.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-700 to FR-707 | `npx vitest run tests/engine/taskForce.test.ts tests/engine/defenderPrompt.test.ts tests/ui/taskForceAndDefender.test.tsx` | `10 passed`, `7 passed`, `7 passed` |
+| Review (Sonnet, one pass) | 1 should-fix: with a blockade and a larger patrol on one approach the patrol was named at blockade odds; fixed (`closesPorts` in `exposureOf`), new test red before the fix; test gaps (Blockade/Move pending, prompt close, next turn, offer wait) added | `npx vitest run tests/engine/taskForce.test.ts` before the fix `1 failed \| 10 passed`; after, with the UI file, `20 passed` |
+| Full gate | `npm test`; tsc; lint; build; Playwright (3 workers); `npm run test:perf` alone | `Tests 4834 passed (4834)`; tsc exit 0; lint `0 errors, 1 warning` (existing); build exit 0; Playwright `2 failed \| 198 passed (8.8m)`: the idle war games now meet the prompt, so `e2e/idleWar.ts` closes it, then `3 passed`; perf `3 passed` |
 
 ## 2026-11-30 Task 82 — review round 2: debug tools for development
 

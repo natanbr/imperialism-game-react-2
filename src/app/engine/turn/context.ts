@@ -50,7 +50,9 @@ export type GameEvent =
    * its home approach (FR-667); the deal did not happen. `side`: the nation bought or sold the units.
    */
   | { type: "merchants-intercepted"; nationId: NationId; blockaderId: NationId; ships: number; provinceId: string; seaId: string;
-      side: "bought" | "sold"; commodity: TradeCommodity; amount: number; counterpartyId: CountryId }
+      side: "bought" | "sold"; commodity: TradeCommodity; amount: number; counterpartyId: CountryId;
+      /** FR-702: set when a patrol on the sea caught the deal; a blockade's event has none. */
+      mission?: "patrol" }
   /** FR-244: units of the nation's offer nobody bought; they are back in its warehouse. `cause`: why (FR-255). */
   | { type: "offer-unsold"; nationId: NationId; commodity: TradeCommodity; amount: number; cause?: TradeMissCause }
   /**

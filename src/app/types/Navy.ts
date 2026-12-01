@@ -37,7 +37,8 @@ export interface Approach {
 export interface FleetMissionIntent extends Intent {
   kind: "fleet-mission";
   fleetId: string;
-  mission: "sail" | "station" | "return";
+  /** FR-700: "patrol", "blockade" and "move" are the Task Force Report's standing missions, at `provinceId`'s coast. */
+  mission: "sail" | "station" | "return" | "patrol" | "blockade" | "move";
   provinceId?: ProvinceId;
 }
 
@@ -60,6 +61,11 @@ export interface Fleet {
     experience: number; // 0..4
   };
   aggression: "cautious" | "normal" | "bold";
+  /**
+   * FR-700 (Task Force Report): the standing mission off its coast. Absent means Blockade (every squadron before FR-700
+   * and every squadron the computer sails); a landing site is `siteSinceTurn`. "patrol" and "move" never close a port
+   * (FR-701); "patrol" exposes enemy merchants on its sea at lower odds than a blockade (FR-702).
+   */
   mission?: "patrol" | "blockade" | "landing" | "move";
   targetPortCityId?: string;
 }
