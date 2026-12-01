@@ -46,3 +46,5 @@ violations; purity checked on a frozen state):
   horse bids, no exit from a joined minor's war). Kept: `bidSellersOf` still lists a rival's colony (FR-644 intends it).
 - Open: rival land holdings stay in a joined colony until the colony boycott Order exists (roadmap IS-29).
 
+After merging main (military PR 82): `npm test` `Test Files  223 passed (223)`, `Tests  4879 passed (4879)`; tsc exit 0;
+lint `0 errors`; build exit 0; Playwright (2 workers) `200 passed (8.2m)`; `npm run test:perf` alone `Tests  3 passed (3)`.
