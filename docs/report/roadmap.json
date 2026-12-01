@@ -3762,6 +3762,29 @@
     "FR-721"
    ],
    "ruling": "2026-12-01: wait for difficulty levels, under the owner's standing rule of 2026-11-30 (all computer tuning at the end)."
+  },
+  {
+   "id": "Q148",
+   "title": "Should the nine-category score sheet also decide the winner and the ranking?",
+   "status": "new",
+   "group": "new",
+   "context": "The game-over screen now shows the original's nine categories with inferred weights (FR-723). The ranking at the turn limit and the Council standing still use the project score (treasury, industry, development, work in progress, FR-067). Switching would move the protected results.",
+   "options": [
+    {
+     "label": "Keep it a display",
+     "means": "The sheet shows the original's categories; the project score keeps ranking until the difficulty levels."
+    },
+    {
+     "label": "Rank by the sheet",
+     "means": "The turn-limit winner and the Council standing use the sheet's total; the pinned results are re-recorded."
+    }
+   ],
+   "suggestion": "Keep it a display until the difficulty levels, when the multipliers matter too.",
+   "objection": "Two scores on one screen can confuse: the sheet's total and the table's Score differ.",
+   "ids": [
+    "FR-723",
+    "FR-724"
+   ]
   }
  ],
  "history": [
@@ -6211,11 +6234,11 @@
   "asOf": "2026-12-01",
   "basis": "main after the Task Force Report and defender prompt (FR-700 to FR-707, 2026-12-01)",
   "headline": "About 77% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 77,
+  "percent": 78,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 34,
-   "partial": 15,
+   "done": 35,
+   "partial": 14,
    "missing": 5
   },
   "total": 54,
@@ -6509,8 +6532,8 @@
      },
      {
       "name": "Original score screen with categories and difficulty multiplier",
-      "status": "partial",
-      "note": "The game ends with a score table, not the original nine-category score."
+      "status": "done",
+      "note": "M18u (pull request 85): the game-over screen opens with the player's sheet: Victory for <Nation>!, the nine categories, Subtotal, Difficulty and Total (FR-723, FR-724). The weights and multipliers are inferred; the ranking still uses the project score (card Q148)."
      },
      {
       "name": "400-turn historical calendar",
@@ -6632,11 +6655,6 @@
     "text": "Trade between the two Great Powers that actually settles",
     "kind": "Build",
     "area": "Trade screens"
-   },
-   {
-    "text": "Original-style score screen",
-    "kind": "Build",
-    "area": "Council and end of game"
    },
    {
     "text": "Finish fort drawing (FR-388); try a finger drag on a real phone (FR-365 is tested in the browser)",

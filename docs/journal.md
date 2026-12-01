@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **M18u score sheet** on `claude/project-thread-w9y1yq` (2026-12-01): FR-723, FR-724, the original's nine categories with inferred weights on the game-over screen; ranking unchanged (card Q148 open).
 - **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Era-2 regiments and upgrades: FR-708 to FR-712 (military task 2). Next: generals and medals (FR-713 on).
 - **Alliances with effect and Join the Empire** on `claude/project-thread-mwibe1` (2026-12-01): FR-740 to FR-745. Join the Empire at dark green with an embassy (the minor keeps its land, trades with us alone, votes for us), intervention for an invaded pact partner, allied defence and separate peace (needs a third Great Power to fire). Against the computer an intervention usually loses the capital the same turn (offer text warns; BACKLOG T-008). The computer uses none of it. [Task 83](journal/task-83-alliances.md)
 - **M18t reward pop-ups** on `claude/project-thread-w9y1yq` (2026-12-01, coordinator's screens track, ids FR-720 to FR-739): FR-721, FR-722, a card per reward at the start of the turn (the Developer today). FR-720 (first colony's two Clippers) parked: it moves 25 protected results; tuning backlog T-006, card Q147. Next on this track: the original-style score sheet.
@@ -28,6 +29,17 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-12-01 Task 84 — M18u the original-style score sheet
+
+Size S. Coordinator task: an original-style score screen, inspired by the genre, not the original's art. FR-723 `scoreSheet` gives the nine categories of rules 01 §5 with inferred weights (`definisions/scoreSheet.ts`) and inferred difficulty multipliers; FR-724 shows the player's sheet on the game-over screen above the unchanged standings. The sheet decides nothing, so no protected result moves; whether it should rank is card Q148.
+Objection: two totals on one screen (the sheet's and FR-067's Score) can confuse until Q148 is decided.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-723 | `npx vitest run tests/engine/scoreSheet.test.ts` | `Tests  5 passed (5)` |
+| FR-724 | `npx vitest run tests/ui/scoreSheet.test.tsx tests/ui/scoreAndGameOver.test.tsx tests/ui/dialogs.test.tsx` | `Tests  81 passed (81)` |
+| FR-724 in the app | `npx playwright test e2e/m18u-score-sheet.spec.ts` (1280x720, 390x844; screenshots `/mnt/project-files/screens/score-sheet-*.png`) | `2 passed (18.7s)` |
+| Full gate (on main `c7c2f53`) | `npm test`; tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | `4850 passed (4850)`; tsc exit 0; lint only the untracked local config and the existing warning; build exit 0; `202 passed (8.3m)`; perf `3 passed` |
 ## 2026-12-01 Military task 2 — era-2 regiments and upgrades
 
 Size M. Coordinator 2026-12-01, military track part 2a (generals and medals follow as their own pull request, since they change combat for every game). Plan-lite: nine era-2 types with their unlocking technology; the Armoury offers each category's best type; `setUpgrade` pays now and settles after the recruits; militia upgrade free. Consumers: the Armoury view and order, the Army screen row, the turn phases (`upgradeSystem` after `recruitSystem`), the news. Test rows: FR-708 to FR-711 → `tests/engine/era2Regiments.test.ts`; FR-709, FR-712 → `tests/ui/era2Upgrade.test.tsx`. No protected result moves: the computer owns no technology on main, so it never meets an era-2 type.
