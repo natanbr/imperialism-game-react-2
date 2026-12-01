@@ -1,0 +1,82 @@
+/* FR-724: the original-style score sheet, a ledger page: the heading, "Points for:", two ruled columns, then the sums */
+.sheet {
+  margin: var(--spacing-sm) 0 var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.heading h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+}
+
+.pointsFor {
+  margin: var(--spacing-sm) 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--spacing-lg);
+}
+
+.column,
+.sums {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: 4px 0;
+  border-bottom: 1px dotted var(--color-border-strong);
+}
+
+.row dt {
+  margin: 0;
+}
+
+.row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sums {
+  margin-top: var(--spacing-sm);
+  margin-left: auto;
+  max-width: 50%;
+  border-top: 2px solid var(--color-border-strong);
+}
+
+.total {
+  font-weight: 700;
+  font-size: 18px;
+  border-bottom: 3px double var(--color-border-strong);
+}
+
+@media (max-width: 560px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+
+  .sums {
+    max-width: none;
+  }
+}

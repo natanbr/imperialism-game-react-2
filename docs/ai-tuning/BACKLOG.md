@@ -19,7 +19,7 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
-### T-007 Trade between two computer Great Powers never settles (2026-12-01, FR-746 to FR-749)
+### T-009 Trade between two computer Great Powers never settles (2026-12-01, FR-746 to FR-749)
 - **What happens:** in "partners" the scripted Great Power offers only clothing, furniture and hardware (FR-245 (c)) and
   bids toward the other Great Power only for lumber and steel (FR-493 (a), `src/app/engine/ai/scriptedGreatPowerTrade.ts`).
   Two scripted powers therefore never meet: Task 33 measured 0 of 24 random-map games with any trade between them.
@@ -55,6 +55,12 @@ the commands, and every number that moved. Newest first.
   - *A joined minor's war with the computer has no exit.* The computer never proposes peace to minors and we are not at
     war with it (`not-at-war` blocks our peace), so the war runs until it takes the capital or makes peace with us.
   - *Rival holdings stay in a joined colony* (FR-637): nothing ends them until the colony boycott Order exists.
+
+### T-007 The computer recruits era-1 names only (2026-12-01, FR-708 to FR-712)
+- `SCRIPTED_WAR.threatRegiments` and `campaignRegiments` (`src/app/definisions/combatRules.ts`) list era-1 types. A
+  nation owning Breech-Loading Rifles (or Bessemer, Rifled Artillery) has those types refused (`invalid-target`, FR-709),
+  so the scripted garrison would stop recruiting them. Harmless on main: the computer buys no technology (M16b parked).
+- When the computer buys technology: map each entry through `bestTypeOf`, and decide whether it orders upgrades (FR-710).
 
 ### T-006 First colony gives two free Clippers (2026-12-01, reward pop-ups, FR-720)
 - **Rule:** rules 06 §2 and 07 §4 ([M p80], wiki Reward): a Great Power's first colony gives it two free Clippers.

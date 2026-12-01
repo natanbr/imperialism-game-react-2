@@ -188,9 +188,13 @@ Power and one per minor, 64×48 PNG, plain cloth on a short pole, no emblems wit
 
 ## 4. Possible later screens (not listed above)
 
-The original game has screens this remake has not built, such as the Offer Sheet, Foreign Minister advice and
-reward popups (see `docs/REVIVAL_PLAN.md`). They may want advisor portraits or backdrops. List them once a screen is
-specified, not before.
+The original game has screens this remake has not built, such as the Offer Sheet (see `docs/REVIVAL_PLAN.md`). List
+their art once a screen is specified, not before.
+
+Specified since (2026-12-01): the reward pop-up (FR-721) and the ministers' advice (FR-658 to FR-660) name a minister
+but show no portrait. Wanted, 128x128 icons in `ui/`, centre anchor: `ui/foreign-minister.png` (a bust of a statesman in
+a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat with epaulettes), `ui/trade-minister.png`
+(a bust with a ledger under the arm). The score sheet (FR-724) uses `ui/final-scores.png`.
 
 ## 5. Already in the pack: wire, do not generate
 

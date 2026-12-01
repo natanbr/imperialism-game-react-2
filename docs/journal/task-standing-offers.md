@@ -10,7 +10,7 @@ Plan-lite:
   still holds and barred by war or boycott (FR-185). Rules revision `m18t`, so replays of older turns keep their history.
   The Board's rival line says how many are still for sale.
 - Why not more: two scripted powers offer and bid for different goods (FR-245 (c), FR-493 (a)), so they still never
-  meet; making them would change computer orders. Logged as BACKLOG T-007.
+  meet; making them would change computer orders. Logged as BACKLOG T-009.
 - Tests: `tests/engine/standingOffers.test.ts` (FR-746 to FR-748), `tests/ui/boardOfTrade.test.tsx` (FR-749).
 
 | Claim | Command | Result (quoted) |
