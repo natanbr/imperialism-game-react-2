@@ -37,6 +37,8 @@ Objection: two totals on one screen (the sheet's and FR-067's Score) can confuse
 |---|---|---|
 | FR-723 | `npx vitest run tests/engine/scoreSheet.test.ts` | `Tests  5 passed (5)` |
 | FR-724 | `npx vitest run tests/ui/scoreSheet.test.tsx tests/ui/scoreAndGameOver.test.tsx tests/ui/dialogs.test.tsx` | `Tests  81 passed (81)` |
+| FR-724 in the app | `npx playwright test e2e/m18u-score-sheet.spec.ts` (1280x720, 390x844; screenshots `/mnt/project-files/screens/score-sheet-*.png`) | `2 passed (18.7s)` |
+| Full gate (on main `c7c2f53`) | `npm test`; tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | `4850 passed (4850)`; tsc exit 0; lint only the untracked local config and the existing warning; build exit 0; `202 passed (8.3m)`; perf `3 passed` |
 
 ## 2026-12-01 Task 83 — M18t reward pop-ups
 
