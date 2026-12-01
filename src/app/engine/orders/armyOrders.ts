@@ -92,6 +92,8 @@ function validateUpgrade(state: GameState, nation: Nation, order: SetUpgradeOrde
   const ordered = nation.upgrading?.[order.regimentId] !== undefined;
   if (!order.upgrade) return ordered ? OK : reject("invalid-target");
   if (ordered) return reject("already-in-place");
+  // a regiment ordered to disband pays for no upgrade
+  if (state.intents.some((i) => isArmyIntent(i) && i.kind === "disband" && i.regimentIds.includes(order.regimentId))) return reject("invalid-target");
   const target = upgradeOf(found.regiment.type, nation.technologies);
   if (!target) return reject("not-available");
   const def = REGIMENTS[target];

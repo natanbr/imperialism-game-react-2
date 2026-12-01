@@ -35,6 +35,7 @@ Objection: an upgrade raises the new type's ordinal counter, so new regiment ids
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | FR-708 to FR-712 | `npx vitest run tests/engine/era2Regiments.test.ts tests/ui/era2Upgrade.test.tsx` | `10 passed`, `4 passed` |
+| Review (Sonnet, one pass) | no blocker; fixed: health kept proven against a no-upgrade run, cash refusal, refund of cash, two ordinals, Combat Engineers refused, exact Militia names, the UI reason; an upgrade refused for a regiment ordered to disband; technology texts; computer recruit lists logged as T-007 | `npx vitest run tests/engine/era2Regiments.test.ts tests/ui/era2Upgrade.test.tsx` `14 passed` |
 | Full gate | `npm test`; tsc; lint; build; Playwright (3 workers); `npm run test:perf` alone | `Tests 4852 passed (4852)` (FR-199 and FR-272 tests now name era 1, FR-003 has a `setUpgrade` example); tsc exit 0; lint 0 errors; build exit 0; Playwright `200 passed (5.0m)`; perf `3 passed` |
 
 ## 2026-12-01 Task 83 — M18t reward pop-ups

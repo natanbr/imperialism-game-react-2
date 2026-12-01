@@ -41,6 +41,7 @@ describe('FR-712 Upgrade on the Army screen', () => {
     const dialog = open(setWarehouse(withTech(continent(), 'bessemerConverter', 'breechLoadingRifles'), N1, { armaments: 0 }));
     const button = within(dialog.getByTestId('regiment-1st Regulars')).getByRole('button', { name: /^Upgrade to Rifle Infantry/ });
     expect(button).toHaveProperty('disabled', true);
+    expect(text(dialog.getByTestId('regiment-1st Regulars'))).toMatch(/armaments|resources/i);
   });
 });
 

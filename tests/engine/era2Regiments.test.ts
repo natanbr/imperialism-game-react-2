@@ -55,7 +55,7 @@ describe('FR-709 each category holds its best type only', () => {
 });
 
 describe('FR-710 paid upgrades', () => {
-  const ready = () => setWarehouse(withTech(continent(), ...ALL), N1, { armaments: 6 });
+  const ready = () => setWarehouse(withTech(continent(), ...ALL), N1, { armaments: 8 });
 
   it('ordering pays the new type\'s cash and armaments; withdrawing gives them back', () => {
     const s = deepFreeze(ready());
@@ -63,7 +63,7 @@ describe('FR-710 paid upgrades', () => {
     const ordered = tryApplyOrder(s, upgrade('regiment-1'));
     expect(ordered.result).toEqual({ ok: true });
     expect(nationOf(ordered.state, N1).treasury).toBe(before.treasury - 3000);
-    expect(nationOf(ordered.state, N1).warehouse.armaments).toBe(4);
+    expect(nationOf(ordered.state, N1).warehouse.armaments).toBe(6);
     expect(nationOf(ordered.state, N1).upgrading).toEqual({ 'regiment-1': 'rifleInfantry' });
     expect(nationOf(ordered.state, N1).industry.workers).toEqual(before.industry.workers);
     expect(tryApplyOrder(ordered.state, upgrade('regiment-1')).result).toEqual({ ok: false, reason: 'already-in-place' });
@@ -80,23 +80,33 @@ describe('FR-710 paid upgrades', () => {
     expect(tryApplyOrder(s, upgrade(arvelian)).result).toEqual({ ok: false, reason: 'not-owner' });
     expect(tryApplyOrder(setWarehouse(s, N1, { armaments: 3 }), upgrade('regiment-3')).result).toEqual({ ok: false, reason: 'insufficient-resources' });
     expect(tryApplyOrder(s, upgrade('regiment-1', false)).result).toEqual({ ok: false, reason: 'invalid-target' });
+    const poor = { ...s, nations: s.nations.map(n => (n.id === N1 ? { ...n, treasury: 100 } : n)) };
+    expect(tryApplyOrder(poor, upgrade('regiment-1')).result).toMatchObject({ ok: false, reason: 'insufficient-funds' });
+    const disbanding = tryApplyOrder(s, { kind: 'disbandRegiments', nationId: N1, provinceId: 'province-nation-1-sw', regimentIds: ['regiment-1'] }).state;
+    expect(tryApplyOrder(disbanding, upgrade('regiment-1')).result).toEqual({ ok: false, reason: 'invalid-target' });
+    expect(tryApplyOrder(s, { kind: 'setRecruitment', nationId: N1, regiment: 'combatEngineers', count: 1 }).result).toEqual({ ok: false, reason: 'invalid-target' });
   });
 
   it('after End Turn the regiment is the new type, renamed, its health kept; one event per change', () => {
     let s = ready();
-    s = { ...s, armies: s.armies.map(a => ({ ...a, regiments: a.regiments.map(r => (r.id === 'regiment-3' ? { ...r, health: 70 } : r)) })) };
+    s = { ...s, nations: s.nations.map(n => (n.id === N1 ? { ...n, treasury: 50000 } : n)),
+      armies: s.armies.map(a => ({ ...a, regiments: a.regiments.map(r => (r.id === 'regiment-3' ? { ...r, health: 70 } : r)) })) };
+    const healed = regimentsOf(resolveTurn(s, {}).state, N1).find(r => r.id === 'regiment-3')!.health;
     s = tryApplyOrder(s, upgrade('regiment-1')).state;
+    s = tryApplyOrder(s, upgrade('regiment-2')).state;
     s = tryApplyOrder(s, upgrade('regiment-3')).state;
     const { state, events } = resolveTurn(s, {});
+    expect(regimentsOf(state, N1).find(r => r.id === 'regiment-2')!.name).toBe('2nd Rifle Infantry');
     const one = regimentsOf(state, N1).find(r => r.id === 'regiment-1')!;
     const three = regimentsOf(state, N1).find(r => r.id === 'regiment-3')!;
     expect([one.type, one.name]).toEqual(['rifleInfantry', '1st Rifle Infantry']);
     expect(three.type).toBe('siegeArtillery');
     expect(three.name).toBe('1st Siege Artillery');
-    expect(three.health).toBeGreaterThanOrEqual(70);
+    expect(three.health).toBe(healed);
+    expect(healed).toBeLessThan(100);
     expect(nationOf(state, N1).upgrading).toBeUndefined();
     const upgraded = events.filter((e): e is Extract<GameEvent, { type: 'regiments-upgraded' }> => e.type === 'regiments-upgraded' && e.nationId === N1);
-    expect(upgraded).toContainEqual({ type: 'regiments-upgraded', nationId: N1, from: 'regulars', to: 'rifleInfantry', count: 1 });
+    expect(upgraded).toContainEqual({ type: 'regiments-upgraded', nationId: N1, from: 'regulars', to: 'rifleInfantry', count: 2 });
     expect(upgraded).toContainEqual({ type: 'regiments-upgraded', nationId: N1, from: 'artillery', to: 'siegeArtillery', count: 1 });
   });
 
@@ -107,7 +117,9 @@ describe('FR-710 paid upgrades', () => {
     s = { ...s, armies: s.armies.map(a => ({ ...a, regiments: a.regiments.filter(r => r.id !== 'regiment-1') })).filter(a => a.regiments.length) };
     const { state, events } = resolveTurn(s, {});
     expect(events).toContainEqual({ type: 'upgrade-refunded', nationId: N1, regiment: 'rifleInfantry' });
-    expect(nationOf(state, N1).warehouse.armaments).toBeGreaterThanOrEqual((paid.warehouse.armaments ?? 0) + 2);
+    const control = nationOf(resolveTurn({ ...s, nations: s.nations.map(n => (n.id === N1 ? { ...paid, upgrading: undefined, treasury: paid.treasury + 3000, warehouse: { ...paid.warehouse, armaments: (paid.warehouse.armaments ?? 0) + 2 } } : n)) }, {}).state, N1);
+    expect(nationOf(state, N1).treasury).toBe(control.treasury);
+    expect(nationOf(state, N1).warehouse.armaments).toBe(control.warehouse.armaments);
   });
 
   it('upgradeOf: the newer type of the category, none when it is the best already', () => {
@@ -125,7 +137,8 @@ describe('FR-711 militia upgrade for free', () => {
     const ours = regimentsOf(state, N1);
     expect(ours.filter(r => r.type === 'minutemen')).toEqual([]);
     expect(ours.filter(r => r.type === 'militia')).toHaveLength(16);
-    expect(ours.find(r => r.type === 'militia')!.name).toMatch(/^1st Militia$|Militia$/);
+    expect(ours.filter(r => r.type === 'militia').map(r => r.name).sort()).toEqual(
+      Array.from({ length: 16 }, (_, i) => `${i + 1}${['st', 'nd', 'rd'][i] ?? 'th'} Militia`).sort());
     expect(regimentsOf(state, ARVELIA).every(r => r.type === 'minutemen')).toBe(true);
     expect(events).toContainEqual({ type: 'regiments-upgraded', nationId: N1, from: 'minutemen', to: 'militia', count: 16 });
     expect(nationOf(state, N1).treasury).toBe(treasuryBefore);

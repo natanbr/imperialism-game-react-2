@@ -19,6 +19,12 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-007 The computer recruits era-1 names only (2026-12-01, FR-708 to FR-712)
+- `SCRIPTED_WAR.threatRegiments` and `campaignRegiments` (`src/app/definisions/combatRules.ts`) list era-1 types. A
+  nation owning Breech-Loading Rifles (or Bessemer, Rifled Artillery) has those types refused (`invalid-target`, FR-709),
+  so the scripted garrison would stop recruiting them. Harmless on main: the computer buys no technology (M16b parked).
+- When the computer buys technology: map each entry through `bestTypeOf`, and decide whether it orders upgrades (FR-710).
+
 ### T-006 First colony gives two free Clippers (2026-12-01, reward pop-ups, FR-720)
 - **Rule:** rules 06 §2 and 07 §4 ([M p80], wiki Reward): a Great Power's first colony gives it two free Clippers.
 - **Tried:** in `makeColony` (`src/app/engine/army/conquest.ts`), add `{ clipper: 2 }` to the owner's merchant marine
