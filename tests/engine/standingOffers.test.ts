@@ -43,7 +43,7 @@ describe('FR-747 the unsold offers are public for one turn', () => {
     const { state } = resolveTurn(s, {}, s.seed);
     expect(unsoldOffersOf(state, N1)).toEqual({ [GoodsType.Clothing]: 2 });
     expect(stock(state, N1, GoodsType.Clothing)).toBe(2);
-    expect(settlementRevision(state)).toBe('m18t');
+    expect(settlementRevision(state)).toBe('medals'); // FR-748 m18t, FR-713 medals
     // the next trade phase replaces the record: nothing offered, nothing recorded
     const next = resolveTurn(state, {}, state.seed).state;
     expect(next.market!.unsoldOffers).toBeUndefined();

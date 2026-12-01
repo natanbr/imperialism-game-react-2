@@ -5,7 +5,7 @@ import { landPurchaseSystem } from "../overseas/holdings";
 import { diplomacySystem } from "../systems/diplomacySystem";
 import { tradeSystem } from "../systems/tradeSystem";
 import { creditSettlementSystem, reportClosingCredit } from "../credit/settlement";
-import { disbandSystem, recruitSystem, upgradeSystem, upkeepSystem } from "../systems/armySystem";
+import { disbandSystem, generalSystem, recruitSystem, upgradeSystem, upkeepSystem } from "../systems/armySystem";
 import { productionSystem } from "../systems/productionSystem";
 import { combatSystem } from "../systems/combatSystem";
 import { interceptionsSystem } from "../systems/interceptionsSystem";
@@ -43,6 +43,8 @@ export const TURN_PHASES: readonly TurnSystem[] = [
   recruitSystem,
   // FR-710, FR-711: paid upgrades and free militia, after the recruits join
   upgradeSystem,
+  // FR-714: Generals kept in held provinces, and awarded for the army's growth
+  generalSystem,
   shipyardSystem,
   transportConnectivitySystem,
   townDevelopmentSystem,

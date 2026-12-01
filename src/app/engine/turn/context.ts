@@ -103,6 +103,10 @@ export type GameEvent =
   | { type: "recruits-refunded"; nationId: NationId; regiment: RegimentType; count: number }
   /** FR-710, FR-711: `count` regiments of type `from` became `to` (paid upgrades, or free militia). */
   | { type: "regiments-upgraded"; nationId: NationId; from: RegimentType; to: RegimentType; count: number }
+  /** FR-714: a General joined the nation's army in `provinceId` (its capital province), the army having grown. */
+  | { type: "general-awarded"; nationId: NationId; generalId: string; name: string; provinceId: ProvinceId }
+  /** FR-714: a General whose province fell went to the capital province, or was lost with no capital province left. */
+  | { type: "general-withdrawn"; nationId: NationId; name: string; provinceId?: ProvinceId }
   /** FR-710: an upgraded regiment was lost before it changed type; its cost is back. */
   | { type: "upgrade-refunded"; nationId: NationId; regiment: RegimentType }
   /** The upkeep paid this turn (FR-202); none when it is 0. */

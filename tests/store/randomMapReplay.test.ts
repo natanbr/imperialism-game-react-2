@@ -72,7 +72,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
   expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18r' } })).toBe('6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e');
   // FR-748: T10 M18r -> M18t, only the rules revision changed (no Great Power offer was left unsold for the other to buy):
   // 6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e -> 61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc.
-  expect(digest(original)).toBe('61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc');
+  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18t' } })).toBe('61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc');
+  // FR-713 / FR-714: T10 M18t -> "medals", only the rules revision changed (no battle and no General by turn 10):
+  // 61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc -> e66acc025a12d5aaa11c54e2fce6e7a2254143828782af139b1258bca7e3c6fa.
+  expect(digest(original)).toBe('e66acc025a12d5aaa11c54e2fce6e7a2254143828782af139b1258bca7e3c6fa');
   const slot = read(original);
   if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
   const restored = createGameStore({ seed: 1 });
@@ -101,7 +104,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
   expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18r' } })).toBe('4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed');
   // FR-748, seed 7 turn 11: T11 M18r -> M18t, only the rules revision changed again:
   // 4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed -> 25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55.
-  expect(digest(after)).toBe('25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55');
+  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18t' } })).toBe('25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55');
+  // FR-713 / FR-714, seed 7 turn 11: T11 M18t -> "medals", only the rules revision changed again:
+  // 25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55 -> d2b791eb4b2c14df0b7b131b92d66d68983d0635994039c8cf14dc104e95ffac.
+  expect(digest(after)).toBe('d2b791eb4b2c14df0b7b131b92d66d68983d0635994039c8cf14dc104e95ffac');
 });
 
 it('FR-587 FR-616 loads the v1 save written by main, ships its first Fish, saves and replays the continued game', () => {

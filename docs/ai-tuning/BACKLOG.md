@@ -19,6 +19,17 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-010 The computer earns no Generals and few medals (2026-12-01, military task 3, FR-713 to FR-716)
+- **Built for every controller:** medals from battles survived (+25% firepower each, initiative within the arm) and a
+  General at 20, 75 and 130 ARMS of Force Size, +1 medal to the regiments he commands (`GENERALS`, `MEDALS` in
+  `src/app/definisions/combatRules.ts`). No protected result moved (`npm test`: `Tests 4917 passed`).
+- **Why nothing moved:** a 60-turn all-computer probe (continent and random, seeds 1 to 3) gave 0 to 4 battles a game,
+  a largest Force Size of 4 to 11 ARMS, no General and no medal. The computer never reaches the first threshold.
+- **The computer never moves a General** (`moveGeneral`): rules 10 ("never uses Generals to move armies"). A General it
+  earns stays in its capital province, which only strengthens its capital's defence.
+- **Ideas for the tuning phase:** thresholds per difficulty; let a computer that plans a campaign move its General to the
+  attack's staging province; check FR-488/489 captures once the computer's armies grow.
+
 ### T-009 Trade between two computer Great Powers never settles (2026-12-01, FR-746 to FR-749)
 - **What happens:** in "partners" the scripted Great Power offers only clothing, furniture and hardware (FR-245 (c)) and
   bids toward the other Great Power only for lumber and steel (FR-493 (a), `src/app/engine/ai/scriptedGreatPowerTrade.ts`).

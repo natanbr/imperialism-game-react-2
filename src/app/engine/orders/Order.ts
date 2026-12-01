@@ -254,6 +254,16 @@ export interface SetUpgradeOrder extends OrderBase {
 }
 
 /**
+ * FR-715: moves one of the nation's Generals to a province it holds, at once (staff travel is not modelled). He
+ * commands the army there from the next battle on.
+ */
+export interface MoveGeneralOrder extends OrderBase {
+  kind: "moveGeneral";
+  generalId: string;
+  provinceId: ProvinceId;
+}
+
+/**
  * Marches regiments of the nation's army in `fromProvinceId` into a bordering province (FR-205): stores a move intent
  * that the combat phase resolves (FR-206). A later order for a regiment replaces its earlier one.
  */
@@ -360,6 +370,7 @@ export type Order =
   | AnswerProposalOrder
   | SetRecruitmentOrder
   | SetUpgradeOrder
+  | MoveGeneralOrder
   | MoveArmyOrder
   | CancelArmyMoveOrder
   | DisbandRegimentsOrder
@@ -372,7 +383,7 @@ export type OrderKind = Order["kind"];
 export type DiplomacyOrder = ProposeOvertureOrder | GiveGrantOrder | SetTradePolicyOrder | WithdrawOvertureOrder | AnswerProposalOrder;
 
 /** The army orders (FR-200, FR-205, FR-207). */
-export type ArmyOrder = SetRecruitmentOrder | SetUpgradeOrder | MoveArmyOrder | CancelArmyMoveOrder | DisbandRegimentsOrder | CancelDisbandOrder;
+export type ArmyOrder = SetRecruitmentOrder | SetUpgradeOrder | MoveGeneralOrder | MoveArmyOrder | CancelArmyMoveOrder | DisbandRegimentsOrder | CancelDisbandOrder;
 
 export const ORDER_KINDS = [
   "openCredit",
@@ -401,6 +412,7 @@ export const ORDER_KINDS = [
   "answerProposal",
   "setRecruitment",
   "setUpgrade",
+  "moveGeneral",
   "moveArmy",
   "cancelArmyMove",
   "disbandRegiments",

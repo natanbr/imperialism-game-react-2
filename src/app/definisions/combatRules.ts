@@ -21,6 +21,28 @@ export const COMBAT = {
 } as const;
 
 /**
+ * FR-713 (rules 08 section 3, manual p41): one medal per 3 victories or 5 defeats survived, at most 4; each raises
+ * firepower ("4 medals about 2x power": +25% each) and initiative (fires first within its arm).
+ */
+export const MEDALS = {
+  victoriesPerMedal: 3,
+  defeatsPerMedal: 5,
+  max: 4,
+  firepowerPercentPerMedal: 25,
+} as const;
+
+/**
+ * FR-714 (rules 08 section 3, gap D5): a General is the reward when the Force Size of all the nation's armies (the ARMS
+ * of its non-militia regiments) first reaches each threshold. Assumption: 20, 75 and 130 ARMS, so three at most. The
+ * wiki's 6 ARMS contradicts the sightings (start army 4; one General at 69 ARMS of upkeep in an LP game, the second
+ * later). A General adds one medal to the regiments he commands (force ratio about 1.1 to 1.3).
+ */
+export const GENERALS = {
+  armsThresholds: [20, 75, 130],
+  medals: 1,
+} as const;
+
+/**
  * The firing order within a side (FR-218; Imp1 manual p87: cavalry before infantry before artillery). Sappers, the one
  * "engineers" type, are not recruitable in v2 (Q31); they fire last.
  */
