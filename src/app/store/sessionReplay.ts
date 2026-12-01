@@ -62,7 +62,7 @@ export function replaySession(session: GameSession): GameState {
   const { game, activeNationId, replayBoundary } = session;
   const checkpoint = replayBoundary?.checkpoint;
   let state = checkpoint ?? newGame({ seed: game.seed, world: game.worldId, market: game.market?.mode ?? "world", turnLimit: game.turnLimit,
-    difficulty: game.difficulty, randomMapSize: game.randomMapSize });
+    difficulty: game.difficulty, randomMapSize: game.randomMapSize, landEdition: game.landEdition ?? 1 });
   if (replayBoundary && !checkpoint) {
     const shared = replayBoundary.sharedTechnology;
     state = {

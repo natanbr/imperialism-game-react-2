@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 3,
- "updated": "2026-11-29",
+ "updated": "2026-12-01",
  "audit": {
   "date": "2026-11-14",
   "reviewers": 8,
@@ -6221,7 +6221,7 @@
      {
       "name": "14 terrains, 13 resources, fish and rivers",
       "status": "partial",
-      "note": "Built in M18d for random maps. The two fixed starting worlds still need hand-drawn terrain and rivers (FR-585)."
+      "note": "Built in M18d for random maps. The two fixed worlds now draw rivers, mountains, scrub and a wool pasture in new games (FR-585, FR-684); oil land and Great Power terrain wait for the tuning phase (T-006)."
      },
      {
       "name": "Pan and zoom, fit to the screen",
@@ -6586,7 +6586,7 @@
     "area": "Trade screens"
    },
    {
-    "text": "Draw terrain and rivers into the two fixed starting worlds (FR-585)",
+    "text": "Oil land, Gold/Gems mountains and new terrain on the Great Power islands (FR-585 rest): waits for the computer-tuning phase (BACKLOG T-006); rivers, mountains, scrub and wool are built (FR-684)",
     "kind": "Build",
     "area": "Map view"
    },
@@ -6681,11 +6681,11 @@
    {
     "id": "IS-04",
     "priority": "P1",
-    "title": "The two fixed starting worlds have no new terrain or rivers",
+    "title": "The two fixed starting worlds lack oil land and new terrain on the Great Power islands",
     "area": "Map view",
     "kind": "Gap",
     "source": "FR-585",
-    "status": "Open"
+    "status": "Partial: rivers, mountains, scrub and a wool pasture drawn for new games (FR-585, FR-684); the rest moved protected floors and waits for tuning (T-006)"
    },
    {
     "id": "IS-05",

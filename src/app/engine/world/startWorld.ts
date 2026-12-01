@@ -6,6 +6,7 @@ import type { Nation, NationController } from "@/types/Nation";
 import { START_TECHNOLOGIES } from "@/definisions/technologies";
 import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { TerrainType } from "@/types/Tile";
+import type { LandEdition } from "@/types/World";
 import { WorkerStatus, WorkerType, type Worker } from "@/types/Workers";
 import { FARMING_TERRAINS } from "@/definisions/terrainDefinitions";
 import { createIndustry, START_WORKERS } from "../industry/industryState";
@@ -185,8 +186,8 @@ export function foundNation(map: GameMap, founding: NationFounding): { map: Game
 }
 
 /** The two-island map with each nation of START_FOUNDINGS founded on its island, in founding order. */
-export function startWorld(): { map: GameMap; nations: Nation[] } {
-  let map = twoIslandsMap();
+export function startWorld(edition: LandEdition = 1): { map: GameMap; nations: Nation[] } {
+  let map = twoIslandsMap(edition);
   const nations: Nation[] = [];
   for (const founding of START_FOUNDINGS) {
     const founded = foundNation(map, founding);

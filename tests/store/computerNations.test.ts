@@ -128,7 +128,7 @@ describe('FR-105 startNewGame', () => {
     store.getState().startNewGame({ seed: 12, world: 'two-islands' });
 
     const s = store.getState();
-    expect(s.game).toEqual(newGame({ seed: 12 }));
+    expect(s.game).toEqual(newGame({ seed: 12, landEdition: 2 }));
     expect(s).toMatchObject({ isGameOverHidden: false, lastRejection: null, eventLog: [], orderLog: [], activeNationId: N1 });
 
     // The cleared turn orders are not carried into the new game's log.

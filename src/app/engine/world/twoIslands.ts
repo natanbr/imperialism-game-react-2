@@ -4,6 +4,7 @@
 import { MapStyle, type GameMap } from "@/types/Map";
 import { ResourceType } from "@/types/Resource";
 import { TerrainType, type Resource, type Tile } from "@/types/Tile";
+import type { LandEdition } from "@/types/World";
 import { createTileId } from "@/utils/tileIdUtils";
 
 /**
@@ -61,13 +62,23 @@ export const CAPITAL_SITES: readonly { x: number; y: number }[] = (() => {
   return [{ x, y }, { x: x + HALF_WIDTH, y }];
 })();
 
-function tileAt(x: number, y: number): Tile {
+/**
+ * FR-585 (land edition 2): a short river on each island's east shore, through open range into the forest, its mouth
+ * at the sea east of island column 10, row 8. Island-relative, so the twin islands stay symmetric. New land on the
+ * Great Power islands themselves moved the protected measurements (docs/ai-tuning/BACKLOG.md T-006), so the river is
+ * the only change here.
+ */
+export const ISLAND_RIVER: readonly (readonly [number, number])[] = [[9, 8], [10, 8]];
+
+function tileAt(x: number, y: number, edition: LandEdition): Tile {
   const { terrain, resource } = LEGEND[charAt(x, y)];
+  const river = edition >= 2 && ISLAND_RIVER.some(([rx, ry]) => rx === x % HALF_WIDTH && ry === y);
   return {
     id: createTileId(x, y),
     x,
     y,
     terrain,
+    ...(river && { hasRiver: true }),
     resource: resource?.(),
     workers: [],
     explored: true,
@@ -75,10 +86,10 @@ function tileAt(x: number, y: number): Tile {
   };
 }
 
-/** The 24x16 two-island map with nobody on it: no owner, city or worker anywhere. */
-export function twoIslandsMap(): GameMap {
+/** The 24x16 two-island map with nobody on it: no owner, city or worker anywhere. Edition 2 adds the river (FR-585). */
+export function twoIslandsMap(edition: LandEdition = 1): GameMap {
   return {
     config: { cols: COLS, rows: ROWS, style: MapStyle.SquareGrid },
-    tiles: Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => tileAt(x, y))),
+    tiles: Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => tileAt(x, y, edition))),
   };
 }

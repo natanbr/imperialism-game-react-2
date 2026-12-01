@@ -14,7 +14,7 @@ import {
 } from "@/engine";
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
-import type { WorldId } from "@/types/World";
+import { CURRENT_LAND_EDITION, type WorldId } from "@/types/World";
 import type { GameStore } from "./rootStore";
 import type { ReplayBoundary } from "./sessionReplay";
 import { projectRankings, type RankRecord } from "./rankHistory";
@@ -125,7 +125,7 @@ export const createGameSlice =
   (options: GameSliceOptions = {}): StateCreator<GameStore, [], [], GameSlice> =>
   (set, get) => {
     const game = options.game ?? newGame({ seed: options.seed ?? randomSeed(), world: options.world ?? APP_WORLD,
-      market: options.market, randomMapSize: options.randomMapSize });
+      market: options.market, randomMapSize: options.randomMapSize, landEdition: CURRENT_LAND_EDITION });
     return {
       game,
       activeNationId: options.activeNationId ?? game.nations[0]?.id ?? "nation-1",
@@ -209,7 +209,7 @@ export const createGameSlice =
 
       // Nothing of the old game's session survives: selection, dialogs, news, logs (FR-105, FR-109).
       startNewGame: (settings = {}) => {
-        const next = newGame({ ...settings, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
+        const next = newGame({ landEdition: CURRENT_LAND_EDITION, ...settings, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
         set({
           ...NO_SELECTION_NO_DIALOG,
           game: next,

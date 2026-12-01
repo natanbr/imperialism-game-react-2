@@ -1,5 +1,5 @@
 import type { Difficulty, GameState } from "@/types/GameState";
-import type { RandomMapSize, WorldId } from "@/types/World";
+import type { LandEdition, RandomMapSize, WorldId } from "@/types/World";
 import type { MarketMode } from "@/types/Market";
 import { TIME_CONFIG } from "@/constants/gameConstants";
 import { initializeRailroadNetworks } from "./systems/railroadSystem";
@@ -20,6 +20,8 @@ export interface NewGameOptions {
   market?: MarketMode;
   /** The level; "normal" when omitted. Only "demo" changes the start (FR-561): the human nation's Demo kit. */
   difficulty?: Difficulty;
+  /** FR-684: the drawing of a hand-made world; 1 (the original land) when omitted, so every engine baseline is unchanged. */
+  landEdition?: LandEdition;
 }
 
 /** A whole number of turns from 1 to MAX_TURN_LIMIT; anything that is not a finite number is the default (FR-105). */
@@ -37,9 +39,10 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal" }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1 }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
-  const { map, nations, minorNations, provinces } = buildWorld(world, seed, randomMapSize);
+  const drawn = landEdition === 2 && world !== "random";
+  const { map, nations, minorNations, provinces } = buildWorld(world, seed, randomMapSize, drawn ? 2 : 1);
   const start = withStartForces({
     turn: TIME_CONFIG.STARTING_TURN,
     rulesRevision: "m16.1",
@@ -47,6 +50,7 @@ export function newGame(options: number | NewGameOptions): GameState {
     seed,
     worldId: world,
     ...(world === "random" && randomMapSize !== undefined && { randomMapSize }),
+    ...(drawn && { landEdition: 2 as const }),
     turnLimit: clampTurnLimit(turnLimit),
     nations,
     minorNations,
