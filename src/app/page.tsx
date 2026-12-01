@@ -10,6 +10,7 @@ import { CapitalModal } from './components/CapitalModal';
 import { DealBookModal } from './components/DealBookModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
 import { InterceptionsModal } from './components/InterceptionsModal';
+import { RewardModal } from './components/RewardModal';
 import { DiplomacyModal } from './components/DiplomacyModal';
 import { AcceptOfferModal } from './components/AcceptOfferModal';
 import { DefenderPrompt } from './components/DefenderPrompt';
@@ -135,6 +136,7 @@ export default function Home() {
       <DealBookModal />
       <ImperialTimesModal />
       <InterceptionsModal />
+      <RewardModal />
       <DiplomacyModal />
       <ArmouryModal />
       <ArmyModal />
