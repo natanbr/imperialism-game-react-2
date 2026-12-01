@@ -128,9 +128,10 @@ function endWarsOf(diplomacy: DiplomacyState, countryId: CountryId): DiplomacySt
  * FR-224: the minor becomes (or stays) a colony of `ownerId`: `colonyOf` set, the other Great Powers' consulates,
  * embassies, pacts, subsidies and locked grants with it end (each grant with `grant-stopped`, reason "colony"), its
  * points with the owner become 89; `minor-colonised`. Also when a colony changes hands (review E1): the old owner is
- * then one of the other Great Powers.
+ * then one of the other Great Powers. FR-740, FR-742: Join the Empire and an accepted intervention call it directly, so
+ * the minor keeps its provinces (`how` names the way).
  */
-function makeColony(state: GameState, minorId: MinorNationId, ownerId: NationId, emit: Emit): GameState {
+export function makeColony(state: GameState, minorId: MinorNationId, ownerId: NationId, emit: Emit, how?: "joined" | "intervention"): GameState {
   const diplomacy: DiplomacyState = { ...state.diplomacy };
   const stopped: GameEvent[] = [];
   for (const nation of state.nations) {
@@ -147,7 +148,7 @@ function makeColony(state: GameState, minorId: MinorNationId, ownerId: NationId,
     diplomacy[key] = { ...entry, consulates: [], embassies: [], pact: false, subsidies: {}, lockedGrants: {} };
   }
   const s = { ...state, diplomacy, minorNations: state.minorNations.map((m) => (m.id === minorId ? { ...m, colonyOf: ownerId } : m)) };
-  emit({ type: "minor-colonised", nationId: ownerId, minorId });
+  emit({ type: "minor-colonised", nationId: ownerId, minorId, ...(how ? { how } : {}) });
   for (const event of stopped) emit(event);
   return s;
 }

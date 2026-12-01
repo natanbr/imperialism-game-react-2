@@ -7,7 +7,7 @@ import { canAfford } from "../credit/account";
 import type { Nation } from "@/types/Nation";
 import type { PairDiplomacy } from "@/types/Diplomacy";
 import type { AnswerIntent, DiplomacyIntent, GrantIntent, GrantStopIntent, OvertureIntent, TradePolicyIntent } from "@/types/Intent";
-import { GRANT_AMOUNTS, OVERTURE_COST, SUBSIDY_PERCENTS } from "@/definisions/diplomacyRules";
+import { EMPIRE_MIN_POINTS, GRANT_AMOUNTS, OVERTURE_COST, SUBSIDY_PERCENTS } from "@/definisions/diplomacyRules";
 import { addIntent, removeIntent } from "../turn/intents";
 import { relationOf } from "../diplomacy/relations";
 import { intentCost, isAnswerable, isDiplomacyIntent, isOverture, proposalsOf } from "../diplomacy/queries";
@@ -79,15 +79,17 @@ function held(pair: PairDiplomacy, overture: ProposeOvertureOrder["overture"], n
  * FR-162: an unknown target, the nation itself, a pact with a Great Power or an alliance with a minor ->
  * invalid-target; war while at war or declared this turn -> already-in-place; peace while not at war ->
  * not-at-war; any other overture while at war -> at-war; held or ordered this turn -> already-in-place;
- * an embassy without a consulate -> needs-consulate; a pact without an embassy -> needs-embassy; the cost
+ * an embassy without a consulate -> needs-consulate; a pact or Join the Empire without an embassy -> needs-embassy; Join the
+ * Empire to a Great Power -> invalid-target, below dark green -> relations-too-low (FR-740); the cost
  * above available funds -> insufficient-funds (embassies require cash). A consulate or embassy "established before this turn" is one
  * in the state: the diplomacy phase is the only place that adds them. Any overture to a colony -> colony (FR-224).
  */
 function validateOverture(state: GameState, nation: Nation, { overture, targetId }: ProposeOvertureOrder): ValidationResult {
   const pair = pairWith(state, nation.id, targetId);
   if (!pair || !isOverture(overture)) return reject("invalid-target");
-  if (isColony(state, targetId)) return reject("colony");
-  if (overture === "pact" && !isMinorNation(state, targetId)) return reject("invalid-target");
+  // FR-742: a minor taken under protection while at war stays at war; peace with it is still possible
+  if (isColony(state, targetId) && !(overture === "peace" && pair.war)) return reject("colony");
+  if ((overture === "pact" || overture === "empire") && !isMinorNation(state, targetId)) return reject("invalid-target");
   if (overture === "alliance" && !isGreatPower(state, targetId)) return reject("invalid-target");
   const ordered = intentOf(state, nation.id, overture, targetId) !== undefined;
   if (overture === "war") {
@@ -101,7 +103,9 @@ function validateOverture(state: GameState, nation: Nation, { overture, targetId
   if (pair.war) return reject("at-war");
   if (ordered || held(pair, overture, nation.id)) return reject("already-in-place");
   if (overture === "embassy" && !pair.consulates.includes(nation.id)) return reject("needs-consulate");
-  if (overture === "pact" && !pair.embassies.includes(nation.id)) return reject("needs-embassy");
+  if ((overture === "pact" || overture === "empire") && !pair.embassies.includes(nation.id)) return reject("needs-embassy");
+  // FR-740: dark green with the minor (rules 07 section 7.1)
+  if (overture === "empire" && pair.points < EMPIRE_MIN_POINTS) return reject("relations-too-low");
   return canAfford(nation, OVERTURE_COST[overture], overture === "embassy");
 }
 

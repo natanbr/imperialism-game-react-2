@@ -19,6 +19,33 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-008 The computer and the new diplomacy (2026-12-01, alliances and Join the Empire, FR-740 to FR-745)
+- **Built for the human only, by default:** the scripted Great Power never requests Join the Empire (FR-740), always
+  declines an intervention offer for its pact partners (`acceptsIntervention` in
+  `src/app/engine/diplomacy/scriptedAnswers.ts` returns false, FR-742), and never asks an ally to join a war it starts.
+  It does defend an ally a Great Power attacks (FR-743, a rule, not a choice), which no two-power world can trigger.
+- **Why not more:** each would change what the computer orders in its own wars and spending. FR-545 has no margin, and
+  the owner deferred all computer behaviour to the difficulty levels.
+- **Measured:** nothing moved: the full `npm test` after the change kept every FR-260 digest, FR-125, FR-545, FR-546 and
+  FR-597 record (only 8 expectations of the colony's offers, its vote and the Diplomacy screen were re-recorded).
+- **Ideas for the tuning phase:** intervene when its strength is at least the aggressor's and it is at peace; request
+  Join the Empire from a minor at dark green with its embassy (FR-490's grants already push minors there before
+  meetings); offer alliances when threatened (rules 07 section 7.2: "the AI offers one when it feels threatened").
+- **Found in review (PR 83, probes of 16 Join games and 8 intervention games, 40 turns, continent seeds 1 to 4):**
+  - *Intervention gains nothing against the computer.* Valdoria declares war on our pact minor (turn 16 in the probe),
+    our offer and its first attack both come on turn 17, and combat runs after the diplomacy phase in the same End Turn:
+    it takes the capital and the colony passes to it (`minor-colonised` to nation-2, 4 of 4 seeds). Accepting costs a war
+    and -40 with Valdoria. The offer's text now warns of this (FR-742). Ideas: the aggressor waits a turn before its first
+    attack on a minor with a human pact partner, or the human answers the plea before End Turn of the declaring turn.
+  - *Valdoria's campaign ignores colonies.* When the human joins the border minor (minor-1, seeds 1 to 4) Valdoria
+    declares no war at all in 40 turns: its target choice skips colonies and finds no other.
+  - *Horse bids.* After the human joins minor-1, Valdoria's horses bid goes from allowed to `sellers-barred`
+    (`bidSellersOf` counts a rival's colony among the sellers, as FR-644 intends, so the bid toward Testland is not
+    offered). Kept: changing it changes a computer order.
+  - *A joined minor's war with the computer has no exit.* The computer never proposes peace to minors and we are not at
+    war with it (`not-at-war` blocks our peace), so the war runs until it takes the capital or makes peace with us.
+  - *Rival holdings stay in a joined colony* (FR-637): nothing ends them until the colony boycott Order exists.
+
 ### T-007 The computer recruits era-1 names only (2026-12-01, FR-708 to FR-712)
 - `SCRIPTED_WAR.threatRegiments` and `campaignRegiments` (`src/app/definisions/combatRules.ts`) list era-1 types. A
   nation owning Breech-Loading Rifles (or Bessemer, Rifled Artillery) has those types refused (`invalid-target`, FR-709),
