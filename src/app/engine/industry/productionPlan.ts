@@ -9,6 +9,7 @@ import { BUILDING_ORDER, BUILDINGS } from "@/definisions/industryBuildings";
 import { FREIGHT_CAR_COST, RECIPES } from "@/definisions/ResourceConversions";
 import type { Recipe } from "@/definisions/RecipeTypes";
 import { labourTotal } from "./labour";
+import { LABOUR_PER_FUEL } from "@/definisions/powerPlant";
 
 type Stock = Record<string, number>;
 
@@ -25,8 +26,10 @@ export const acceptsProductionInputs = (nation: Nation, building: BuildingType, 
   building !== "refinery" || oil || nation.legacyOilSupply === true;
 
 export interface Labour {
-  /** Labour of the healthy workers not in training. */
+  /** Labour of the healthy workers not in training, plus the Power Plant's power (FR-686). */
   total: number;
+  /** FR-686: the part of `total` the Power Plant makes from fuel this turn. */
+  power: number;
   /** Labour the production phase will use: this turn's freight cars and what the standing orders really make (FR-117). */
   committed: number;
   free: number;
@@ -39,6 +42,9 @@ export interface ProductionPlan {
   made: Partial<Record<ProductionOutput, number>>;
   /** Labour the cars and the buildings use. */
   labourUsed: number;
+  /** FR-686: fuel the Power Plant burns this turn (taken from `stock`), and the labour it adds. */
+  fuelBurned: number;
+  power: number;
   /** The warehouse once the inputs are taken and the unbuilt cars' lumber and steel are back; outputs not added. */
   stock: Stock;
 }
@@ -69,7 +75,12 @@ function takeInputs(stock: Stock, recipe: Recipe, batches: number): void {
 export function planProduction(nation: Nation, { labour: labourGiven, refinesOil: oil }: { labour?: number; refinesOil: boolean }): ProductionPlan {
   const industry = nation.industry;
   const stock: Stock = { ...(nation.warehouse as Stock) };
-  let labour = labourGiven ?? labourTotal(industry);
+  // FR-686: power is made from fuel in stock at the start of production and joins the labour (rules 05 section 6).
+  const plant = industry.powerPlant;
+  const fuelBurned = plant ? Math.max(0, Math.min(plant.fuel, plant.capacity, stock[MaterialType.Fuel] ?? 0)) : 0;
+  const power = fuelBurned * LABOUR_PER_FUEL;
+  if (fuelBurned > 0) stock[MaterialType.Fuel] -= fuelBurned;
+  let labour = labourGiven ?? labourTotal(industry) + power;
   let used = 0;
 
   // Freight cars first: their lumber and steel were paid when ordered (FR-039).
@@ -99,7 +110,7 @@ export function planProduction(nation: Nation, { labour: labourGiven, refinesOil
       made[output] = (made[output] ?? 0) + batches * recipe.batch;
     }
   }
-  return { cars, made, labourUsed: used, stock };
+  return { cars, made, labourUsed: used, stock, fuelBurned, power };
 }
 
 /**
@@ -107,7 +118,7 @@ export function planProduction(nation: Nation, { labour: labourGiven, refinesOil
  * a standing order that cannot run for lack of inputs commits nothing and blocks no other order.
  */
 export function labourOf(nation: Nation, refinesOil: boolean): Labour {
-  const total = labourTotal(nation.industry);
-  const committed = planProduction(nation, { refinesOil }).labourUsed;
-  return { total, committed, free: total - committed };
+  const plan = planProduction(nation, { refinesOil });
+  const total = labourTotal(nation.industry) + plan.power;
+  return { total, power: plan.power, committed: plan.labourUsed, free: total - plan.labourUsed };
 }

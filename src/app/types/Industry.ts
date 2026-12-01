@@ -62,9 +62,24 @@ export interface Workers {
 
 export type WorkerGrade = keyof Workers;
 
+/**
+ * FR-685: the Power Plant (rules 05: "turns fuel into labour"). Absent until first built. Not a production building:
+ * it makes no commodity, so it is kept apart from `buildings` and the computer's production plans.
+ */
+export interface PowerPlant {
+  /** Most fuel it burns a turn. */
+  capacity: number;
+  /** Capacity ordered this turn; it counts from next turn (as FR-038). */
+  pendingCapacity: number;
+  /** The standing order: fuel to burn each turn (FR-686). */
+  fuel: number;
+}
+
 /** A nation's industry: its buildings and its industrial workforce (the workers that eat). */
 export interface IndustryState {
   buildings: Partial<Record<BuildingType, IndustryBuilding>>;
+  /** FR-685: absent until the nation first orders one. */
+  powerPlant?: PowerPlant;
   workers: Workers;
   /** Ate the wrong food at the last meal: no labour until the next good meal (FR-040). */
   sick: Workers;

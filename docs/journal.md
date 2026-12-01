@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Power Plant** (2026-12-01, Task 84, FR-685 to FR-687): Fuel becomes labour the same turn, 1 for 1 (assumed, gaps.md A9); factory ladder from nothing after Oil Drilling; a card in the capital's Industry section. Kept out of `buildings` so the computer's plans and every start digest are unchanged.
 - **M18t reward pop-ups** on `claude/project-thread-w9y1yq` (2026-12-01, coordinator's screens track, ids FR-720 to FR-739): FR-721, FR-722, a card per reward at the start of the turn (the Developer today). FR-720 (first colony's two Clippers) parked: it moves 25 protected results; tuning backlog T-006, card Q147. Next on this track: the original-style score sheet.
 - **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Next on the track: generals, medals and era-2 regiments (FR-708 on).
 - **Computer tuning deferred** (owner 2026-11-30, answer D on the research-gates card): all computer-player tuning waits for the difficulty levels. Every balance item goes in [`docs/ai-tuning/BACKLOG.md`](ai-tuning/BACKLOG.md) with its numbers; the research-gates patch is beside it.
@@ -26,6 +27,16 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-01 Task 84 — the Power Plant
+
+Size M. Roadmap item "Add the Power Plant (card Q134)". Owner's standing rule: an undocumented number gets a reasonable default, recorded as an assumption. Used gaps.md A9's default (1 Fuel -> 1 labour) and rules 05's factory ladder.
+Plan-lite: change `types/Industry.ts` (`powerPlant?`), `definisions/powerPlant.ts`, orders `expandPowerPlant` and `setPowerPlant` (`orders/industryOrders.ts`, `validate.ts`, `apply.ts`), `industry/productionPlan.ts` (fuel burned first, power joins the labour), `systems/productionSystem.ts` (steps in service, two events), the capital's `PowerPlantCard`; tests FR-685 → no plant at start, Oil Drilling, ladder and cost, cancel; FR-686 → order limits, labour total, stock limit and events, extra production, computer untouched; FR-687 → card hidden, build, fuel control, short note. Verify `npx vitest run tests/engine/powerPlant.test.ts tests/ui/powerPlantCard.test.tsx`. Objection: a separate `powerPlant` field rather than a `BuildingType`; adding a building type would add an entry to every nation's start state (every start digest) and to the computer's plans, which then would need tuning.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | the two files with src restored to main | `Tests  12 failed \| 2 passed (14)` |
+| FR-685 to FR-687 | same, built | `Tests  10 passed (10)`, `Tests  4 passed (4)` |
 
 ## 2026-12-01 Task 83 — M18t reward pop-ups
 

@@ -6,6 +6,7 @@ import type { IndustryState, ProductionOutput } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
 import { MaterialType } from "@/types/Resource";
 import { BUILDINGS, nextCapacity } from "@/definisions/industryBuildings";
+import { nextPowerPlantCapacity } from "@/definisions/powerPlant";
 import {
   EXPANSION_COST_PER_POINT,
   FREIGHT_CAR_COST,
@@ -21,7 +22,9 @@ import type {
   OrdinaryRejectReason,
   ChangeTransportCapacityOrder,
   ExpandBuildingOrder,
+  ExpandPowerPlantOrder,
   RecruitWorkersOrder,
+  SetPowerPlantOrder,
   SetProductionOrder,
   TrainWorkersOrder,
   ValidationResult,
@@ -143,6 +146,57 @@ export function validateExpandBuilding(state: GameState, nation: Nation, order: 
   return expansionPoints(nation, order, affordable) === undefined ? reject("insufficient-resources") : OK;
 }
 
+// --- the Power Plant (FR-685, FR-686) -------------------------------------------------------
+
+/** The plant's state; a nation that never built one has none. */
+export const powerPlantOf = (nation: Nation): NonNullable<IndustryState["powerPlant"]> =>
+  nation.industry.powerPlant ?? { capacity: 0, pendingCapacity: 0, fuel: 0 };
+
+/** Capacity points the steps add from the size already ordered (negative cancels this turn's); as `expansionPoints`. */
+function powerPlantPoints(nation: Nation, steps: number, budget = Infinity): number | undefined {
+  const { capacity, pendingCapacity } = powerPlantOf(nation);
+  const ordered = capacity + pendingCapacity;
+  if (steps < 0) {
+    const sizes = [capacity];
+    while (sizes[sizes.length - 1] < ordered) sizes.push(nextPowerPlantCapacity(sizes[sizes.length - 1]));
+    const back = sizes.length - 1 + steps;
+    return back >= 0 ? sizes[back] - ordered : undefined;
+  }
+  let size = ordered;
+  for (let step = 0; step < steps; step++) {
+    size = nextPowerPlantCapacity(size);
+    if (size - ordered > budget) return undefined;
+  }
+  return size - ordered;
+}
+
+const hasOilDrilling = (state: GameState, nation: Nation): boolean =>
+  state.technologyState?.oilDrillingTechUnlocked ?? owns(state, nation.id, "oilDrilling");
+
+/** FR-685: Oil Drilling, a whole non-zero number of steps, the lumber and steel for them; a cancel only this turn's. */
+export function validateExpandPowerPlant(state: GameState, nation: Nation, order: ExpandPowerPlantOrder): ValidationResult {
+  const steps = order.delta ?? 1;
+  if (!isWholeNumber(steps) || steps === 0) return reject("invalid-amount");
+  if (steps < 0) return powerPlantPoints(nation, steps) === undefined ? reject("invalid-amount") : OK;
+  if (!hasOilDrilling(state, nation)) return reject("invalid-target"); // as the refinery (FR-525)
+  const stock = stockOf(nation);
+  const affordable = Math.min(
+    Math.floor((stock[MaterialType.Lumber] ?? 0) / EXPANSION_COST_PER_POINT.lumber),
+    Math.floor((stock[MaterialType.Steel] ?? 0) / EXPANSION_COST_PER_POINT.steel),
+  );
+  return powerPlantPoints(nation, steps, affordable) === undefined ? reject("insufficient-resources") : OK;
+}
+
+/** FR-686: a whole amount from 0 to the plant's capacity in service; lowering is always allowed. */
+export function validateSetPowerPlant(nation: Nation, order: SetPowerPlantOrder): ValidationResult {
+  const { fuel } = order;
+  if (!isWholeNumber(fuel) || fuel < 0) return reject("invalid-amount");
+  const plant = powerPlantOf(nation);
+  if (fuel <= plant.fuel) return OK;
+  if (plant.capacity <= 0) return reject("invalid-target");
+  return fuel > plant.capacity ? reject("limit-reached") : OK;
+}
+
 export function validateCapacityChange(nation: Nation, order: ChangeTransportCapacityOrder, refinesOil: boolean): ValidationResult {
   const { delta } = order;
   if (!isWholeNumber(delta) || delta === 0) return reject("invalid-amount");
@@ -223,6 +277,20 @@ export const applyExpandBuilding = (state: GameState, order: ExpandBuildingOrder
     const expanded = { ...building, pendingCapacity: building.pendingCapacity + points };
     return withIndustry(paid, { buildings: { ...nation.industry.buildings, [order.building]: expanded } });
   });
+
+export const applyExpandPowerPlant = (state: GameState, order: ExpandPowerPlantOrder): GameState =>
+  updateNation(state, order.nationId, (nation) => {
+    const points = powerPlantPoints(nation, order.delta ?? 1) ?? 0; // validated: defined
+    const plant = powerPlantOf(nation);
+    const paid = withStock(nation, {
+      [MaterialType.Lumber]: -points * EXPANSION_COST_PER_POINT.lumber,
+      [MaterialType.Steel]: -points * EXPANSION_COST_PER_POINT.steel,
+    });
+    return withIndustry(paid, { powerPlant: { ...plant, pendingCapacity: plant.pendingCapacity + points } });
+  });
+
+export const applySetPowerPlant = (state: GameState, order: SetPowerPlantOrder): GameState =>
+  updateNation(state, order.nationId, (nation) => withIndustry(nation, { powerPlant: { ...powerPlantOf(nation), fuel: order.fuel } }));
 
 export const applyCapacityChange = (state: GameState, order: ChangeTransportCapacityOrder): GameState =>
   updateNation(state, order.nationId, (nation) => {

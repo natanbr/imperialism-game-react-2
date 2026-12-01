@@ -6338,7 +6338,7 @@
      {
       "name": "Oil Refinery and fuel",
       "status": "done",
-      "note": "M18q (pull request 68): the refinery turns Oil from our own wells into Fuel on province maps (FR-661, FR-662). The Power Plant is a separate item (card Q134)."
+      "note": "M18q (pull request 68): the refinery turns Oil from our own wells into Fuel on province maps (FR-661, FR-662). The Power Plant burns that Fuel for labour, 1 for 1 (FR-685 to FR-687, assumed rate, 2026-12-01)."
      },
      {
       "name": "Power Plant",
@@ -6619,8 +6619,8 @@
     "area": "Map view"
    },
    {
-    "text": "Add the Power Plant (card Q134: its fuel-to-labour rate is undocumented; the refinery is built, M18q)",
-    "kind": "Build",
+    "text": "Confirm or change the Power Plant's assumed numbers: 1 Fuel gives 1 labour, factory capacity steps from nothing, 1 Lumber and 1 Steel per point (FR-685, FR-686; built 2026-12-01)",
+    "kind": "You",
     "area": "Capital screen"
    },
    {

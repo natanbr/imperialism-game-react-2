@@ -3,7 +3,8 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useStat
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation, selectFoodForecast } from "../store/selectors";
 import TransportAllocationModal from "./TransportAllocationModal";
-import { labourView, productionCards, tradeSchoolCosts } from "./capital/capitalView";
+import { labourView, powerPlantView, productionCards, tradeSchoolCosts } from "./capital/capitalView";
+import { PowerPlantCard } from "./capital/PowerPlantCard";
 import { ProductionCard } from "./capital/ProductionCard";
 import { LabourBar, TradeSchoolPanel } from "./capital/LabourPanel";
 import { FreightCars } from "./capital/FreightCars";
@@ -90,6 +91,7 @@ const CapitalDialog: React.FC = () => {
   const [sectionPanel, sectionCut] = useCutAtBottom<HTMLElement>();
 
   const cards = useMemo(() => (nation ? productionCards(game, nation) : []), [game, nation]);
+  const powerPlant = useMemo(() => (nation ? powerPlantView(game, nation) : null), [game, nation]);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
   const schoolCosts = useMemo(() => (nation ? tradeSchoolCosts(nation) : null), [nation]);
 
@@ -151,6 +153,7 @@ const CapitalDialog: React.FC = () => {
                   {cards.map((card) => (
                     <ProductionCard key={card.building} card={card} nationId={nation.id} submitOrder={submitOrder} />
                   ))}
+                  {powerPlant && <PowerPlantCard view={powerPlant} nationId={nation.id} submitOrder={submitOrder} />}
                 </div>
               </main>
               <div {...panelProps("tradeSchool")} className={styles.sectionPanel}>

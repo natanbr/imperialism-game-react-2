@@ -14,7 +14,8 @@ import type { TurnContext, TurnSystem } from "../turn/context";
  */
 function produceNation(nation: Nation, ctx: TurnContext, oil: boolean): Nation {
   const industry = nation.industry;
-  const { cars, made, stock } = planProduction(nation, { refinesOil: oil });
+  const { cars, made, stock, fuelBurned, power } = planProduction(nation, { refinesOil: oil });
+  if (fuelBurned > 0) ctx.emit({ type: "power-generated", nationId: nation.id, fuel: fuelBurned, labour: power });
   if (cars > 0) ctx.emit({ type: "freight-cars-built", nationId: nation.id, count: cars });
 
   for (const [output, amount] of Object.entries(made) as [ProductionOutput, number][]) {
@@ -28,7 +29,7 @@ function produceNation(nation: Nation, ctx: TurnContext, oil: boolean): Nation {
     ...nation,
     warehouse: stock as Nation["warehouse"],
     transportCapacityPendingIncrease: cars,
-    industry: promoteTrainees(nation.id, { ...industry, buildings: finishBuildings(nation.id, industry, ctx) }, ctx),
+    industry: promoteTrainees(nation.id, { ...industry, buildings: finishBuildings(nation.id, industry, ctx), ...finishPowerPlant(nation.id, industry, ctx) }, ctx),
   };
 }
 
@@ -43,6 +44,15 @@ export function finishBuildings(nationId: string, industry: IndustryState, ctx: 
     buildings[name] = { capacity, pendingCapacity: 0, orders: def?.keepsOrders === false ? {} : building.orders };
   }
   return buildings;
+}
+
+/** FR-685: this turn's Power Plant steps take effect; nothing for a nation without one (its state is unchanged). */
+function finishPowerPlant(nationId: string, industry: IndustryState, ctx: TurnContext): Pick<IndustryState, "powerPlant"> | Record<string, never> {
+  const plant = industry.powerPlant;
+  if (!plant || plant.pendingCapacity <= 0) return {};
+  const capacity = plant.capacity + plant.pendingCapacity;
+  ctx.emit({ type: "power-plant-expanded", nationId, capacity });
+  return { powerPlant: { ...plant, capacity, pendingCapacity: 0 } };
 }
 
 /** Trainees finished their turn of training and move up one grade (FR-041). */

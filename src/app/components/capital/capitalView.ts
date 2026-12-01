@@ -10,6 +10,7 @@ import type { GameState } from "@/types/GameState";
 import type { BuildingType, ProductionOutput, WorkerGrade, Workers } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
 import { MaterialType, type WarehouseCommodities } from "@/types/Resource";
+import { LABOUR_PER_FUEL, nextPowerPlantCapacity } from "@/definisions/powerPlant";
 import { commodityName, money } from "../gameText";
 
 export interface InputView {
@@ -129,6 +130,41 @@ export function productionCards(state: GameState, nation: Nation): BuildingCardV
       expansion: expansionView(building, capacity, pendingCapacity),
     }];
   });
+}
+
+/** FR-687: the Power Plant card. */
+export interface PowerPlantView {
+  capacity: number;
+  pendingCapacity: number;
+  /** The standing order. */
+  fuel: number;
+  /** Fuel it will really burn this turn (the stock may be short). */
+  burned: number;
+  /** Labour that fuel gives this turn. */
+  power: number;
+  fuelInStock: number;
+  labourPerFuel: number;
+  expansion: ExpansionView;
+}
+
+/** FR-687: shown once the nation owns Oil Drilling or has a plant (it keeps an old one); null otherwise. */
+export function powerPlantView(state: GameState, nation: Nation): PowerPlantView | null {
+  const plant = nation.industry.powerPlant;
+  if (!plant && !owns(state, nation.id, "oilDrilling")) return null;
+  const { capacity = 0, pendingCapacity = 0, fuel = 0 } = plant ?? {};
+  const plan = planProduction(nation, { refinesOil: refinesOil(state) });
+  const from = capacity + pendingCapacity;
+  const to = nextPowerPlantCapacity(from);
+  return {
+    capacity,
+    pendingCapacity,
+    fuel,
+    burned: plan.fuelBurned,
+    power: plan.power,
+    fuelInStock: (nation.warehouse as Stock)[MaterialType.Fuel] ?? 0,
+    labourPerFuel: LABOUR_PER_FUEL,
+    expansion: { to, lumber: (to - from) * EXPANSION_COST_PER_POINT.lumber, steel: (to - from) * EXPANSION_COST_PER_POINT.steel },
+  };
 }
 
 export interface GradeView {
