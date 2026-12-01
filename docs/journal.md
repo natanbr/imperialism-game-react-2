@@ -36,6 +36,7 @@ Objection: one card type only; the queue earns its keep when Generals, medals an
 | Red before the build | `npx vitest run tests/ui/rewardPopup.test.tsx` before `RewardModal.tsx` existed | import of `@/components/RewardModal` failed |
 | FR-721, FR-722 | `npx vitest run tests/ui/rewardPopup.test.tsx` | `Tests  5 passed (5)` |
 | FR-720 measured | `npm test` with the Clippers patch | `Tests  25 failed \| 4788 passed (4813)` |
+| Full gate | `npm test`; tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | `4815 passed (4815)`; tsc exit 0; lint only the existing warning; build exit 0; `200 passed (7.8m)`; perf `3 passed` |
 
 ## 2026-11-30 Task 82 — review round 2: debug tools for development
 
