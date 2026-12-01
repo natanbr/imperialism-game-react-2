@@ -34,6 +34,7 @@ Objection: the prompt warns before an attack instead of during it (no tactical m
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | FR-700 to FR-707 | `npx vitest run tests/engine/taskForce.test.ts tests/engine/defenderPrompt.test.ts tests/ui/taskForceAndDefender.test.tsx` | `10 passed`, `7 passed`, `7 passed` |
+| Review (Sonnet, one pass) | 1 should-fix: with a blockade and a larger patrol on one approach the patrol was named at blockade odds; fixed (`closesPorts` in `exposureOf`), new test red before the fix; test gaps (Blockade/Move pending, prompt close, next turn, offer wait) added | `npx vitest run tests/engine/taskForce.test.ts` before the fix `1 failed \| 10 passed`; after, with the UI file, `20 passed` |
 | Full gate | `npm test`; tsc; lint; build; Playwright (3 workers); `npm run test:perf` alone | `Tests 4834 passed (4834)`; tsc exit 0; lint `0 errors, 1 warning` (existing); build exit 0; Playwright `2 failed \| 198 passed (8.8m)`: the idle war games now meet the prompt, so `e2e/idleWar.ts` closes it, then `3 passed`; perf `3 passed` |
 
 ## 2026-11-30 Task 82 — review round 2: debug tools for development

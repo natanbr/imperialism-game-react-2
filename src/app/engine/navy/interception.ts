@@ -6,7 +6,7 @@ import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { Approach } from "@/types/Navy";
 import { warActive } from "../diplomacy/queries";
-import { homeApproach, homeFleet, isPortClosed } from "./fleets";
+import { closesPorts, homeApproach, homeFleet, isPortClosed } from "./fleets";
 
 /** FR-668: the chance an exposed deal is caught, and with an escort at the home berth. */
 export const INTERCEPTION_CHANCE = 1 / 2;
@@ -39,7 +39,7 @@ export function exposureOf(state: GameState, nationId: NationId): Exposure | und
   if (!isPortClosed(state, nationId, approach.provinceId, approach.seaId)) return patrolExposure(state, nationId, approach);
   const squadron = state.fleets
     .filter(f => f.approach?.provinceId === approach.provinceId && f.approach.seaId === approach.seaId && !f.contested &&
-      f.ships.some(ship => isWarship(ship.type)) && warActive(state, nationId, f.ownerNationId))
+      closesPorts(f) && f.ships.some(ship => isWarship(ship.type)) && warActive(state, nationId, f.ownerNationId))
     .sort((a, b) => b.ships.length - a.ships.length || a.id.localeCompare(b.id))[0];
   if (!squadron) return undefined;
   return { approach, blockaderId: squadron.ownerNationId, ships: squadron.ships.length,

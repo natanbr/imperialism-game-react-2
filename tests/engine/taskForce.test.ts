@@ -87,12 +87,15 @@ describe('FR-700 standing missions', () => {
     expect(fleet(home).mission).toBeUndefined();
   });
 
-  it('a pending Patrol or Move refuses a sea landing booked this turn (the site ends at settlement)', () => {
+  it('a pending Patrol, Blockade or Move refuses a sea landing booked this turn (the site ends at settlement)', () => {
     const s = withFleets(atWar(), [{ ...frigate(N2, homeApproach(atWar(), N1)!), siteSinceTurn: 0 }]);
-    const pending = tryApplyOrder(s, order('patrol', testlandCoast(s))).state;
+    for (const mission of ['patrol', 'blockade', 'move'] as const) {
+    const pending = tryApplyOrder(s, order(mission, testlandCoast(s))).state;
+    expect(pending).not.toBe(s);
     const land: Order = { kind: 'moveArmy', nationId: N2, fromProvinceId: homeApproach(s, N2)!.provinceId,
       toProvinceId: testlandCoast(s), regimentIds: [s.armies.find(a => a.ownerId === N2 && a.regiments.some(r => r.type === 'regulars'))!.regiments.find(r => r.type === 'regulars')!.id], via: 'sea' };
     expect(tryApplyOrder(pending, land).result).toEqual({ ok: false, reason: 'no-landing-site' });
+    }
   });
 });
 
@@ -136,6 +139,18 @@ describe('FR-702 a patrol on the sea exposes enemy merchants at lower odds', () 
     expect(share).toBeGreaterThan(0.17);
     expect(share).toBeLessThan(0.33);
     expect(results.flat().every(e => e.mission === 'patrol')).toBe(true);
+  });
+});
+
+describe('FR-702 with a blockade and a patrol on one approach', () => {
+  it('the blockader is named with blockade odds, even when the patrol is larger', () => {
+    const s = atWar();
+    const home = homeApproach(s, N1)!;
+    const twoShips = { ...frigate('nation-3', home), id: 'fleet-patrol', ownerNationId: N2, mission: 'patrol' as const,
+      ships: [...frigate(N2, home).ships, { ...frigate(N2, home).ships[0], id: 'ship-2' }] };
+    const both = withFleets(s, [frigate(N2, home), twoShips]);
+    expect(exposureOf(both, N1)).toMatchObject({ ships: 1, chance: 1 / 2 });
+    expect(exposureOf(both, N1)?.mission).toBeUndefined();
   });
 });
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // FR-706 (Task Force Report), FR-707 (defender prompt), FR-703 (a patrol's interception reads "patrol").
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { FleetPanel } from '@/components/capital/FleetPanel';
 import { DefenderPrompt } from '@/components/DefenderPrompt';
 import { InterceptionsModal } from '@/components/InterceptionsModal';
@@ -104,6 +104,26 @@ describe('FR-707 defender prompt', () => {
     fireEvent.click(screen.getByRole('button', { name: 'I will deploy' }));
     expect(useGameStore.getState().armyProvinceId).toBe(NE1);
     expect(useGameStore.getState().game.intents).toEqual([]);
+  });
+
+  it('closing keeps it away this turn; it comes back the next turn', () => {
+    start(threatened());
+    render(<DefenderPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close garrison threatened' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(useGameStore.getState().game.intents).toEqual([]);
+    const game = useGameStore.getState().game;
+    act(() => useGameStore.setState({ game: { ...game, turn: game.turn + 1 } }));
+    expect(screen.getByRole('dialog', { name: 'Garrison Threatened' })).toBeTruthy();
+  });
+
+  it('waits while an offer is unanswered, then opens once it is closed', () => {
+    const game: GameState = { ...threatened(), turn: 2, proposals: [{ id: 'proposal-x', fromId: N2, toId: N1, kind: 'alliance', turn: 1 }] };
+    start(game);
+    render(<DefenderPrompt />);
+    expect(screen.queryByRole('dialog', { name: 'Garrison Threatened' })).toBeNull();
+    act(() => useGameStore.getState().dismissProposal('proposal-x'));
+    expect(screen.getByRole('dialog', { name: 'Garrison Threatened' })).toBeTruthy();
   });
 
   it('nothing at peace, and nothing while another dialog is open', () => {
