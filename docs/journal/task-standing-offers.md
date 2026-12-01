@@ -34,4 +34,5 @@ frozen state; replay gate checked). Fixed:
 | Full suite | `npm test`; `npx tsc --noEmit`; `npm run lint` | `Test Files  225 passed (225)`, `Tests  4894 passed (4894)`; tsc exit 0; `0 errors` |
 | Playwright (2 workers, before the review fixes) | `npx playwright test --workers=2` | `2 failed, 198 passed (7.2m)`: m12-save's autosave marker 'm18r' -> 'm18t' (FR-748, re-recorded); m18e-new-game's capitals after recreating a Random/Large game differed once under load (map generation, not touched here) |
 | The two again | `npx playwright test e2e/m12-save.spec.ts e2e/m18e-new-game.spec.ts` | `9 passed (33.9s)` |
+| Gate after merging main (era-2 regiments, score sheet) | `npm test`; tsc; lint; build; `npx playwright test --workers=2`; `npm run test:perf` alone | `Test Files  229 passed (229)`, `Tests  4917 passed (4917)`; tsc exit 0; `0 errors`; build exit 0; `202 passed (6.8m)`; perf `Tests  3 passed (3)` |
 
