@@ -74,6 +74,18 @@ Objection: the prompt warns before an attack instead of during it (no tactical m
 | Review (Sonnet, one pass) | 1 should-fix: with a blockade and a larger patrol on one approach the patrol was named at blockade odds; fixed (`closesPorts` in `exposureOf`), new test red before the fix; test gaps (Blockade/Move pending, prompt close, next turn, offer wait) added | `npx vitest run tests/engine/taskForce.test.ts` before the fix `1 failed \| 10 passed`; after, with the UI file, `20 passed` |
 | Full gate | `npm test`; tsc; lint; build; Playwright (3 workers); `npm run test:perf` alone | `Tests 4834 passed (4834)`; tsc exit 0; lint `0 errors, 1 warning` (existing); build exit 0; Playwright `2 failed \| 198 passed (8.8m)`: the idle war games now meet the prompt, so `e2e/idleWar.ts` closes it, then `3 passed`; perf `3 passed` |
 
+## 2026-12-01 Task 85 — docs: settled decision cards Q84 to Q143, fort drawing finished
+
+Size S. Roadmap items "Clean up the old decision cards Q84 to Q143 that later builds already settled" and "Finish fort drawing (FR-388)".
+- Cards: of 55 open cards in Q84 to Q143, 49 are `settled` with a ruling naming the requirement rows that built their default (each row tested, or an owner decision such as FR-546 or FR-616); Q133, Q137, Q138 and Q143 are `done`, deferred to the difficulty levels like Q147 (computer behaviour). Still open: Q128 (living minors, never built) and Q134 (era-2 units; the Power Plant half is FR-685 to FR-687).
+- FR-388: the two clauses that "wait for a decision" are written as the code and its tests behave: the mark follows `fortLevel`, the fort a battle counts, so a minor's capital (rated 1 by `fortLevelOf` only to block building there) shows none; FR-346's 30% check does not count the fort mark. Status tested; card Q88 settled. The roadmap's remaining item there is a finger drag on a real phone (FR-365), for the owner.
+Objection: settling 49 cards in one pass trusts each row's status; a card whose default the owner never saw stays reopenable, and every ruling says so.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Cards settled | a script over `docs/report/roadmap.json` and the FR rows naming each card | `49 4` (settled, deferred); open in Q84 to Q143 afterwards: Q128, Q134 |
+| FR-388 tests | `npx vitest run tests/ui/mapIcons.test.tsx tests/ui/accessibleNames.test.tsx` | `Tests  29 passed (29)` |
+
 ## 2026-11-30 Task 82 — review round 2: debug tools for development
 
 Size S. Owner picked "Research gates and debug panel" (2026-11-30). Built what holds under any gate choice: FR-681 (Demo dashboard switch, free development: no invention, no price, via the order `setDebugOption`; refused off Demo and for a computer), FR-682 (Tile Info lists each level's price and the rules' invention: owned, needed, not yet required, or skipped on Demo) and FR-683 (the University's Driller row waits for Oil Drilling). Not built, for the owner's card: the gates themselves. Measured with every rules 02 §3 gate on plus a scripted buyer (patch `/mnt/project-files/notes/research-gates-experiment-2026-11-30.patch`): FR-125 at turn 15 fell to 1.40 to 1.47 (floor 1.5), FR-545 to 13/24 (floor 14), FR-488 to 12/24; reverted.
