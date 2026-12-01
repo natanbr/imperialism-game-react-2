@@ -177,6 +177,11 @@ export function lastTradeOrdersOf(state: GameState, nationId: NationId): TradeOr
   return { sell: { ...(last?.sell ?? {}) }, buy: { ...(last?.buy ?? {}) } };
 }
 
+/** FR-747: the nation's offers the last trade phase sold to nobody (`market.unsoldOffers`), as a copy; empty when none. */
+export function unsoldOffersOf(state: GameState, nationId: NationId): TradeAmounts {
+  return { ...(state.market?.unsoldOffers?.[nationId] ?? {}) };
+}
+
 /** FR-541: the nation's public trade orders of the trade phase before the last one (`market.ordersTwoTurnsAgo`); empty as above. */
 export function tradeOrdersTwoTurnsAgoOf(state: GameState, nationId: NationId): TradeOrders {
   const before = state.market?.ordersTwoTurnsAgo?.[nationId];

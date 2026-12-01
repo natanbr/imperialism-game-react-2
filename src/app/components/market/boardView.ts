@@ -20,7 +20,7 @@ import {
   type TradeCapacity,
   type ValidationResult,
 } from "@/engine";
-import { bidSellersOf, lastTradeOrdersOf } from "@/engine/market/partners";
+import { bidSellersOf, lastTradeOrdersOf, unsoldOffersOf } from "@/engine/market/partners";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
 import { RECIPES } from "@/definisions/ResourceConversions";
@@ -303,7 +303,10 @@ function rivalLastTurnText(state: GameState, nationId: string, commodity: TradeC
       const last = lastTradeOrdersOf(state, id);
       const bid = last.buy[commodity] ?? 0;
       const offer = last.sell[commodity] ?? 0;
-      return [...(bid > 0 ? [`${nameOf(id)} wanted to buy ${bid} last turn`] : []), ...(offer > 0 ? [`${nameOf(id)} wanted to sell ${offer} last turn`] : [])];
+      // FR-749: the units it took back unsold stay buyable this turn (FR-748)
+      const unsold = unsoldOffersOf(state, id)[commodity] ?? 0;
+      const sell = offer > 0 ? [`${nameOf(id)} wanted to sell ${offer} last turn${unsold > 0 ? `, ${unsold} still for sale` : ""}`] : [];
+      return [...(bid > 0 ? [`${nameOf(id)} wanted to buy ${bid} last turn`] : []), ...sell];
     });
   return lines.length > 0 ? lines.join("; ") : undefined;
 }

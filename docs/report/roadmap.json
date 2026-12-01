@@ -6370,7 +6370,7 @@
      {
       "name": "Trade between the two Great Powers",
       "status": "partial",
-      "note": "Possible, but in scripted test games it settled in 0 of 24 games. A target is open for you."
+      "note": "Your offers left unsold stay buyable by the computer for one more turn, and its unsold offers by you (FR-746 to FR-749; trader test 14 to 17 units in 40 turns). Two computer powers still never trade: they offer and bid for different goods (tuning item T-007, waits for the difficulty levels)."
      },
      {
       "name": "Living minor markets (supply and prices that move)",
@@ -6629,8 +6629,8 @@
     "area": "Capital screen"
    },
    {
-    "text": "Trade between the two Great Powers that actually settles",
-    "kind": "Build",
+    "text": "Decide whether computer Great Powers should trade with each other (offer surplus lumber or steel; tuning item T-007), at the difficulty levels",
+    "kind": "Decision",
     "area": "Trade screens"
    },
    {
@@ -6685,7 +6685,7 @@
     "area": "Trade screens",
     "kind": "Gap",
     "source": "Journal Task 33, open balance question",
-    "status": "Open, needs a target from you"
+    "status": "Partly done 2026-12-01: standing offers let you and the computer meet (FR-748); computer to computer waits for the difficulty levels (T-007)"
    },
    {
     "id": "IS-03",

@@ -35,6 +35,8 @@ export interface PartnerSettlement {
   sold: TradeAmounts;
   /** Per commodity: the units the Great Powers bought, from anyone (FR-243: the price step's demand). */
   bought: TradeAmounts;
+  /** FR-747: per Great Power, the offered units nobody bought (taken back); a nation with none has no entry. */
+  unsold: Record<NationId, TradeAmounts>;
 }
 
 /** One Great Power during the phase: what it still has to spend, carry, buy and sell. */
@@ -58,7 +60,17 @@ const add = (amounts: TradeAmounts, commodity: TradeCommodity, n: number): void 
 export const dealPrice = (price: number, percent: number): number => Math.max(0, Math.floor((price * (100 + percent)) / 100));
 const subsidyOf = (state: GameState, nationId: NationId, otherId: CountryId): number => relationOf(state, nationId, otherId)?.subsidies[nationId] ?? 0;
 
-export function settlePartnerTrade(state: GameState, turn: number, emit: (event: GameEvent) => void, intercept?: Interceptor): PartnerSettlement {
+/**
+ * `standing` (FR-748, M18t): the other Great Powers' unsold offers of the last trade phase, still buyable this turn
+ * (absent: none, as under older rules).
+ */
+export function settlePartnerTrade(
+  state: GameState,
+  turn: number,
+  emit: (event: GameEvent) => void,
+  intercept?: Interceptor,
+  standing?: Readonly<Record<NationId, TradeAmounts>>
+): PartnerSettlement {
   const market = marketOf(state);
   const order = intentOrder(state, turn);
   const minors: MinorNationId[] = state.minorNations.map((m) => m.id).sort();
@@ -83,6 +95,8 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
   );
   const deliveries: Record<NationId, TradeAmounts> = { ...market.deliveries };
   const returned = new Map<NationId, TradeAmounts>();
+  /** FR-748: per seller, the units of its standing offers bought this phase (they leave its warehouse). */
+  const takenFromStock = new Map<NationId, TradeAmounts>();
   /** By pair key: the commodity types the pair dealt in (FR-191). */
   const dealt = new Map<string, Set<TradeCommodity>>();
   const sold: TradeAmounts = {};
@@ -214,6 +228,34 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
       }
     }
 
+    // (3b) FR-748: what is left of a bid goes to another Great Power's unsold offer of last turn, while the seller still
+    // holds the units (its offers of this turn already left the warehouse); sellers and buyers in `intentOrder`, at P less
+    // the seller's subsidy, carried in the buyer's holds, as step 3.
+    if (standing) {
+      for (const sellerId of order) {
+        const offered = standing[sellerId]?.[commodity] ?? 0;
+        if (offered <= 0) continue;
+        const stock = (accounts.get(sellerId)!.nation.warehouse as Record<string, number>)[commodity] ?? 0;
+        let left = Math.min(offered, stock);
+        for (const buyerId of order) {
+          if (left <= 0) break;
+          const wanted = accounts.get(buyerId)!.bid[commodity] ?? 0;
+          if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
+          const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
+          if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(left, wanted)))) continue;
+          const units = take(buyerId, sellerId, unitPrice, Math.min(left, wanted));
+          if (units <= 0) continue;
+          left -= units;
+          accounts.get(sellerId)!.treasury += units * unitPrice;
+          const taken = takenFromStock.get(sellerId) ?? {};
+          add(taken, commodity, units);
+          takenFromStock.set(sellerId, taken);
+          deal("goods-sold", sellerId, buyerId, unitPrice, units);
+          deal("goods-bought", buyerId, sellerId, unitPrice, units);
+        }
+      }
+    }
+
     /** What a counterparty still had after the deals: a minor's offer or demand left, a Great Power's offer or bid. */
     const unitsLeft = (countryId: CountryId, side: "bid" | "offer"): number =>
       side === "bid"
@@ -273,11 +315,13 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
   const nations = state.nations.map((nation): Nation => {
     const account = accounts.get(nation.id);
     const home = returned.get(nation.id);
+    const taken = takenFromStock.get(nation.id);
     if (!account) return nation;
     const settled = state.provinces?.length ? recordHolds(nation, cargoHolds(nation.merchantMarine) - account.holds) : nation;
-    if (account.treasury === (nation.treasury ?? 0) && !home) return settled;
+    if (account.treasury === (nation.treasury ?? 0) && !home && !taken) return settled;
     const warehouse = { ...nation.warehouse } as Record<string, number>;
     for (const [commodity, n] of Object.entries(home ?? {})) warehouse[commodity] = (warehouse[commodity] ?? 0) + (n ?? 0);
+    for (const [commodity, n] of Object.entries(taken ?? {})) warehouse[commodity] = (warehouse[commodity] ?? 0) - (n ?? 0);
     return { ...settled, treasury: account.treasury, warehouse: warehouse as Nation["warehouse"] };
   });
 
@@ -285,6 +329,7 @@ export function settlePartnerTrade(state: GameState, turn: number, emit: (event:
     state: { ...state, nations, diplomacy, market: { ...market, orders: {}, deliveries } },
     sold,
     bought,
+    unsold: Object.fromEntries([...returned].filter(([, amounts]) => Object.keys(amounts).length > 0)),
   };
 }
 

@@ -397,8 +397,10 @@ describe('FR-493 (a) the computer bids for lumber and steel toward the other Gre
         log.push(`t${turn}${bidLast ? ' offered' : ''}${sold ? ' sold' : ''}`);
         s = state;
       }
-      expect(log).toEqual(['t1', 't2 offered', 't3', 't4 offered sold', 't5 offered sold', 't6 offered sold',
-        't7 offered sold', 't8 offered', 't9', 't10 offered sold']);
+      // FR-748 (M18t): Testland's lumber left unsold on turn 2 sells on turn 3 to Valdoria's bid, and on turn 8 at once;
+      // before: 't3', 't8 offered', 't9', 't10 offered sold' (sold on 5 of 10 turns, now 7)
+      expect(log).toEqual(['t1', 't2 offered', 't3 sold', 't4 offered sold', 't5 offered sold', 't6 offered sold',
+        't7 offered sold', 't8 offered sold', 't9 offered sold', 't10 offered']);
     });
   });
 
