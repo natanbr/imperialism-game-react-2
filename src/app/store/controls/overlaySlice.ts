@@ -2,6 +2,7 @@ import { StateCreator } from 'zustand';
 import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
 import type { CouncilMetEvent } from '@/engine';
+import type { RewardEvent } from './rewardQueue';
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {
@@ -59,6 +60,10 @@ export interface OverlaySlice {
   dismissedProposalIds: string[];
   dismissProposal: (proposalId: string) => void;
 
+  // The defender prompt (FR-707): the turn whose prompt the player answered or closed; it does not come back that turn
+  defenderPromptTurn: number | null;
+  answerDefenderPrompt: (turn: number) => void;
+
   // The Army screen (FR-211): the province whose army it shows, opened from our marker on the map (FR-210); the "March
   // to" entry it opens on, the attacked province when the Attack screen gives it back (FR-279), else null (the first)
   armyProvinceId: string | null;
@@ -89,6 +94,11 @@ export interface OverlaySlice {
   showCouncil: (event: CouncilMetEvent) => void;
   closeCouncil: () => void;
 
+  // FR-721: the reward cards still to see, the first shown; End Turn queues the player's rewards of the resolved turn.
+  // They wait for the Battle and Council screens and come before Accept Offer.
+  rewardQueue: RewardEvent[];
+  closeReward: () => void;
+
   // The Armoury (FR-212), opened from the capital dialog
   isArmouryOpen: boolean;
   openArmoury: () => void;
@@ -118,6 +128,7 @@ export interface OverlaySlice {
 export const isDialogOpen = (s: GameStore): boolean =>
   s.battleQueue.length > 0 ||
   s.councilShown !== null ||
+  s.rewardQueue.length > 0 ||
   s.isWarehouseOpen ||
   s.isCapitalOpen ||
   s.isMarketOpen ||
@@ -164,6 +175,8 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   openDiplomacy: () => set({ isDiplomacyOpen: true, lastRejection: null }),
   closeDiplomacy: () => set({ isDiplomacyOpen: false }),
 
+  defenderPromptTurn: null,
+  answerDefenderPrompt: (turn) => set({ defenderPromptTurn: turn }),
   dismissedProposalIds: [],
   dismissProposal: (proposalId) =>
     set((s) => (s.dismissedProposalIds.includes(proposalId) ? {} : { dismissedProposalIds: [...s.dismissedProposalIds, proposalId] })),
@@ -195,6 +208,8 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   showBattle: (report) => set({ battleQueue: [report] }),
   closeBattle: () => set((s) => ({ battleQueue: s.battleQueue.slice(1) })),
 
+  rewardQueue: [],
+  closeReward: () => set((s) => ({ rewardQueue: s.rewardQueue.slice(1) })),
   councilShown: null,
   showCouncil: (event) => set({ councilShown: event }),
   closeCouncil: () => set({ councilShown: null }),

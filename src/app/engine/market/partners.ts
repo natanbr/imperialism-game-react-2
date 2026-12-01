@@ -19,14 +19,16 @@ export const marketModeOf = (state: GameState): MarketMode => state.market?.mode
 
 /**
  * What the minor offers this turn (FR-183, Q27): for each tradeable resource, one unit per tile of its
- * provinces that holds it (found), at most MINOR_OFFER_CAP; nothing for a colony or an unknown id. The
+ * provinces that holds it (found), at most MINOR_OFFER_CAP; nothing for an unknown id. The
  * stock is endless: units not sold vanish and the same offer comes every turn.
  * FR-635: a tile a Great Power holds (FR-634) leaves that count, and its `yieldOf` units at the held level join the
  * offer outside the cap; a colony offers those developed units, which only its owner may buy (`settledTradeBarrier`).
  */
 export function minorOffers(state: GameState, minorId: MinorNationId): TradeAmounts {
   const minor = minorNationById(state, minorId);
-  if (!minor || (minor.colonyOf !== undefined && !state.overseasLand)) return {};
+  // FR-744: a colony offers the raw materials of the land it kept (joined or protected, FR-740, FR-742), to its owner only;
+  // a conquered colony owns no province (FR-224), so its own count is empty
+  if (!minor) return {};
   const tileIds = new Set(state.provinces.filter((p) => p.ownerId === minorId).flatMap((p) => p.tileIds));
   const offers: TradeAmounts = {};
   const developed: TradeAmounts = {};
@@ -34,7 +36,7 @@ export function minorOffers(state: GameState, minorId: MinorNationId): TradeAmou
     const resource = tile.resource;
     if (!tileIds.has(tile.id) || !resource || resource.discovered === false || !isTradeCommodity(resource.type)) continue;
     if (state.overseasLand?.[tile.id]) developed[resource.type] = (developed[resource.type] ?? 0) + yieldOf(tile);
-    else if (minor.colonyOf === undefined) offers[resource.type] = Math.min(MINOR_OFFER_CAP, (offers[resource.type] ?? 0) + 1);
+    else offers[resource.type] = Math.min(MINOR_OFFER_CAP, (offers[resource.type] ?? 0) + 1);
   }
   for (const [commodity, units] of Object.entries(developed) as [TradeCommodity, number][]) {
     if (units > 0) offers[commodity] = (offers[commodity] ?? 0) + units;
@@ -173,6 +175,11 @@ const otherPowersOf = (state: GameState, nationId: NationId): NationId[] =>
 export function lastTradeOrdersOf(state: GameState, nationId: NationId): TradeOrders {
   const last = state.market?.lastOrders?.[nationId];
   return { sell: { ...(last?.sell ?? {}) }, buy: { ...(last?.buy ?? {}) } };
+}
+
+/** FR-747: the nation's offers the last trade phase sold to nobody (`market.unsoldOffers`), as a copy; empty when none. */
+export function unsoldOffersOf(state: GameState, nationId: NationId): TradeAmounts {
+  return { ...(state.market?.unsoldOffers?.[nationId] ?? {}) };
 }
 
 /** FR-541: the nation's public trade orders of the trade phase before the last one (`market.ordersTwoTurnsAgo`); empty as above. */

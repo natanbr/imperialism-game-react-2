@@ -10,8 +10,10 @@ import { CapitalModal } from './components/CapitalModal';
 import { DealBookModal } from './components/DealBookModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
 import { InterceptionsModal } from './components/InterceptionsModal';
+import { RewardModal } from './components/RewardModal';
 import { DiplomacyModal } from './components/DiplomacyModal';
 import { AcceptOfferModal } from './components/AcceptOfferModal';
+import { DefenderPrompt } from './components/DefenderPrompt';
 import { ArmyModal } from './components/ArmyModal';
 import { ArmouryModal } from './components/ArmouryModal';
 import { AttackModal } from './components/AttackModal';
@@ -134,6 +136,7 @@ export default function Home() {
       <DealBookModal />
       <ImperialTimesModal />
       <InterceptionsModal />
+      <RewardModal />
       <DiplomacyModal />
       <ArmouryModal />
       <ArmyModal />
@@ -145,6 +148,8 @@ export default function Home() {
       {/* After the game-over screen: a conquest's last battle is seen first (FR-232) */}
       <BattleModal />
       <AcceptOfferModal />
+      {/* FR-707: after the offers, the start of a turn names a threatened garrison */}
+      <DefenderPrompt />
       {isTransportAllocationOpen && (
         <TransportAllocationModal
           capacity={capacity}

@@ -1,13 +1,20 @@
 // The army steps of End Turn outside the combat phase (M8): right after the trade phase the ordered disbands (FR-207)
 // and then the upkeep (FR-202); after the combat phase the regiments recruited this turn join (FR-201). The marches and
 // the healing are the combat phase's (combatSystem.ts). A world without armies (two-islands) passes unchanged.
-import type { GameState } from "@/types/GameState";
+import { settlementRevision, settlesUnder, type GameState } from "@/types/GameState";
+import type { Nation } from "@/types/Nation";
+import { GENERALS } from "@/definisions/combatRules";
+import { provinceById } from "../world/provinces";
 import type { RegimentId } from "@/types/Common";
 import type { DisbandIntent } from "@/types/Intent";
-import { isMilitia, REGIMENT_TYPES, REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
+import { bestTypeOf, isMilitia, REGIMENT_TYPES, REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
+import type { RegimentType } from "@/types/Unit";
 import {
+  armiesOf,
   capitalProvinceOf,
   findRegiment,
+  forceSize,
+  ordinal,
   raiseRegiments,
   recruitingOf,
   regimentsOf,
@@ -15,6 +22,7 @@ import {
   serialOf,
   upkeepOf,
   withRecruiting,
+  withUpgrade,
 } from "../army/armies";
 import { byIntentOrder, intentOrder } from "../turn/intents";
 import { hasOpenCredit } from "../credit/account";
@@ -110,4 +118,105 @@ export const recruitSystem: TurnSystem = (state: GameState, ctx: TurnContext): G
       return cleared;
     }),
   };
+};
+
+/** FR-710, FR-711: the regiment as its new type, named with the owner's next ordinal of that type ("1st Rifle Infantry"). */
+function renamed(state: GameState, ownerId: string, regimentId: RegimentId, to: RegimentType): GameState {
+  const byOwner = state.regimentsRaised?.[ownerId] ?? {};
+  const next = (byOwner[to] ?? 0) + 1;
+  const regimentsRaised = { ...(state.regimentsRaised ?? {}), [ownerId]: { ...byOwner, [to]: next } };
+  const armies = state.armies.map((army) => army.ownerId !== ownerId || !army.regiments.some((r) => r.id === regimentId) ? army : {
+    ...army, regiments: army.regiments.map((r) => (r.id === regimentId ? { ...r, type: to, name: `${ordinal(next)} ${REGIMENTS[to].name}` } : r)),
+  });
+  return { ...state, armies, regimentsRaised };
+}
+
+/**
+ * FR-710, FR-711 (rules 08 sections 1 and 2): after the new regiments join, each nation (founding order) gets its paid
+ * upgrades, in regiment id order: a regiment still its own takes its new type (health and medals kept); one lost this
+ * turn gives the cash and armaments back (`upgrade-refunded`). Then its militia of an older type than its technologies
+ * unlock become the newer militia for free. One `regiments-upgraded` per old and new type.
+ */
+export const upgradeSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
+  // A turn replayed under an older revision converted no militia (FR-641); none bought a paid upgrade either
+  const free = settlesUnder(ctx.rulesRevision, "medals");
+  const militiaFor = (techs: readonly string[] | undefined) => (free ? bestTypeOf(REGIMENTS.minutemen.category, techs ?? []) : "minutemen");
+  if (!state.nations.some((n) => n.upgrading !== undefined || militiaFor(n.technologies) !== "minutemen")) return state;
+  let s = state;
+  for (const nation of [...state.nations].sort((a, b) => a.colorSlot - b.colorSlot)) {
+    const counts = new Map<string, number>();
+    const count = (from: RegimentType, to: RegimentType) => counts.set(`${from}>${to}`, (counts.get(`${from}>${to}`) ?? 0) + 1);
+    const ordered = Object.entries(nation.upgrading ?? {}).sort(([a], [b]) => serialOf(a) - serialOf(b));
+    for (const [id, to] of ordered) {
+      const found = findRegiment(s, id);
+      if (found && found.army.ownerId === nation.id) {
+        count(found.regiment.type, to);
+        s = renamed(s, nation.id, id, to);
+      } else {
+        s = { ...s, nations: s.nations.map((n) => (n.id === nation.id ? withUpgrade(n, id, undefined) : n)) };
+        ctx.emit({ type: "upgrade-refunded", nationId: nation.id, regiment: to });
+      }
+    }
+    const militia = militiaFor(nation.technologies);
+    for (const r of s.armies.filter((a) => a.ownerId === nation.id).flatMap((a) => a.regiments)) {
+      if (!isMilitia(r.type) || r.type === militia || REGIMENTS[r.type].era >= REGIMENTS[militia].era) continue;
+      count(r.type, militia);
+      s = renamed(s, nation.id, r.id, militia);
+    }
+    for (const [key, n] of counts) {
+      const [from, to] = key.split(">") as [RegimentType, RegimentType];
+      ctx.emit({ type: "regiments-upgraded", nationId: nation.id, from, to, count: n });
+    }
+  }
+  return {
+    ...s,
+    nations: s.nations.map((n) => {
+      if (n.upgrading === undefined) return n;
+      const cleared = { ...n };
+      delete cleared.upgrading;
+      return cleared;
+    }),
+  };
+};
+
+/**
+ * FR-714 (rules 08 section 3): after the upgrades, each Great Power (founding order) keeps its Generals in provinces it
+ * holds: one whose province fell goes to the capital province (`general-withdrawn`), or is lost without one. Then it
+ * earns a General for each `GENERALS.armsThresholds` entry its Force Size (all armies, non-militia ARMS) first reaches,
+ * placed in the capital province (`general-awarded`). Province maps only; a turn replayed under an older revision has
+ * none (FR-641).
+ */
+export const generalSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
+  if (settlementRevision(state) === "m18d" || !settlesUnder(ctx.rulesRevision, "medals")) return state;
+  const updated = new Map<string, Nation>();
+  for (const nation of [...state.nations].sort((a, b) => a.colorSlot - b.colorSlot)) {
+    const capital = capitalProvinceOf(state, nation.id);
+    const holds = (provinceId: string) => provinceById(state, provinceId)?.ownerId === nation.id;
+    let generals = nation.generals ?? [];
+    let changed = false;
+    if (generals.some((g) => !holds(g.provinceId))) {
+      changed = true;
+      generals = generals.flatMap((g) => {
+        if (holds(g.provinceId)) return [g];
+        const home = capital && holds(capital.id) ? capital.id : undefined;
+        ctx.emit({ type: "general-withdrawn", nationId: nation.id, name: g.name, ...(home && { provinceId: home }) });
+        return home ? [{ ...g, provinceId: home }] : [];
+      });
+    }
+    let awarded = nation.generalsAwarded ?? 0;
+    const arms = armiesOf(state, nation.id).reduce((sum, a) => sum + forceSize(a), 0);
+    while (awarded < GENERALS.armsThresholds.length && arms >= GENERALS.armsThresholds[awarded] && capital && holds(capital.id)) {
+      awarded += 1;
+      changed = true;
+      const general = { id: `general-${nation.id}-${awarded}`, name: `${ordinal(awarded)} General`, provinceId: capital.id };
+      generals = [...generals, general];
+      ctx.emit({ type: "general-awarded", nationId: nation.id, generalId: general.id, name: general.name, provinceId: capital.id });
+    }
+    if (!changed) continue;
+    const next: Nation = { ...nation, generalsAwarded: awarded, generals };
+    if (!generals.length) delete next.generals;
+    if (!awarded) delete next.generalsAwarded;
+    updated.set(nation.id, next);
+  }
+  return updated.size ? { ...state, nations: state.nations.map((n) => updated.get(n.id) ?? n) } : state;
 };

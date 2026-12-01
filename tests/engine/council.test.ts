@@ -369,9 +369,11 @@ describe('FR-293 a free minor\'s vote', () => {
     expect(sundmarkBallot(s)).toEqual(weighed(SUNDMARK_P, [N2, 40], [N1, 20]));
   });
 
-  it('FR-310 a colony still holding its own province (hand-built) abstains as a colony; a ballot that votes carries no abstention', () => {
-    const colony = { ...continent('world'), minorNations: continent('world').minorNations.map(m => (m.id === ARVELIA ? { ...m, colonyOf: N1 } : m)) };
-    const v = vote(colony);
+  it('FR-310 FR-741 a colony still holding its own province votes for its owner as Colonies when the owner is a nominee, else abstains as a colony; a ballot that votes carries no abstention', () => {
+    const colonyOf = (ownerId: string) => ({ ...continent('world'), minorNations: continent('world').minorNations.map(m => (m.id === ARVELIA ? { ...m, colonyOf: ownerId } : m)) });
+    // FR-741 (was: abstains): Join the Empire and intervention (FR-740, FR-742) make such colonies in play
+    expect(ballotOf(vote(colonyOf(N1)), ARVELIA_P)).toEqual({ provinceId: ARVELIA_P, forId: N1, row: 'colonies' });
+    const v = vote(colonyOf('nation-9'));
     expect(ballotOf(v, ARVELIA_P)).toEqual({ provinceId: ARVELIA_P, abstention: { reason: 'colony', ownerId: ARVELIA } });
     for (const b of v.ballots.filter(x => x.forId !== undefined)) expect('abstention' in b).toBe(false);
   });

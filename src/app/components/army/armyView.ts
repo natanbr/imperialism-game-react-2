@@ -16,6 +16,7 @@ import {
   REGIMENTS,
   regimentStatus,
   UPKEEP_PER_ARMS,
+  upgradeOf,
   upkeepForecast,
   upkeepIn,
   validateOrder,
@@ -373,6 +374,24 @@ export interface RegimentRowView {
    * "Cancel disband" (`cancelDisband`, review F4).
    */
   cancel?: ArmyControl & { label: "Cancel march" | "Cancel attack" | "Cancel disband" | "Cancel deployment" | "Cancel landing" };
+  /**
+   * FR-712: "Upgrade to Rifle Infantry ($3,000, 2 armaments)" (`setUpgrade`) when a technology of ours unlocks a newer type
+   * of its category, or "Cancel upgrade to Rifle Infantry" once ordered; absent otherwise and for militia (free, FR-711).
+   */
+  upgrade?: ArmyControl & { label: string };
+  /** FR-713: its medals (1 to 4), shown as "2 medals" beside its name; absent with none. */
+  medals?: number;
+}
+
+/**
+ * FR-715: one of our Generals on the Army screen of a province: "1st General commands here", or, when he is elsewhere,
+ * "Bring the 1st General here (now in Testland North-East)" (`moveGeneral`).
+ */
+export interface GeneralRowView {
+  id: string;
+  name: string;
+  text: string;
+  bring?: ArmyControl & { label: string };
 }
 
 /**
@@ -410,6 +429,8 @@ export interface ArmyView {
    * "Attack Arvelia" (FR-230), at war or not: the Attack screen says when no attack can be ordered yet.
    */
   targets: ArmyTarget[];
+  /** FR-715: our Generals, the ones here first; empty when we have none. */
+  generals: GeneralRowView[];
 }
 
 /** One entry of "March to": a march into a province of ours, or an attack on another country's (FR-230). */
@@ -437,7 +458,16 @@ export function armyRoster(state: GameState, nationId: string, provinceId: strin
     const status = regimentStatus(state, r.id);
     const intent = pendingArmyIntent(state, r.id);
     const via = intent?.kind === "army-move" || intent?.kind === "attack" ? intent.via : undefined;
-    const base = { id: r.id, name: r.name, type: r.type, category: CATEGORY_TEXT[def.category], arms: def.stats.armamentsCost, health: r.health };
+    const ordered = state.nations.find((n) => n.id === nationId)?.upgrading?.[r.id];
+    const target = ordered ?? (isMilitia(r.type) ? undefined : upgradeOf(r.type, state.nations.find((n) => n.id === nationId)?.technologies));
+    const upgrade = target && {
+      ...control(state, { kind: "setUpgrade", nationId, regimentId: r.id, upgrade: !ordered }),
+      label: ordered
+        ? `Cancel upgrade to ${REGIMENTS[target].name}`
+        : `Upgrade to ${REGIMENTS[target].name} (${money(REGIMENTS[target].cash)}, ${REGIMENTS[target].stats.armamentsCost} armaments)`,
+    };
+    const base = { id: r.id, name: r.name, type: r.type, category: CATEGORY_TEXT[def.category], arms: def.stats.armamentsCost, health: r.health,
+      ...(upgrade && { upgrade }), ...(r.medals && { medals: r.medals }) };
     switch (status?.kind) {
       case "available":
         return { ...base, status: "Available", selectable: true };
@@ -494,11 +524,28 @@ export function armyView(state: GameState, nationId: string, provinceId: string)
     militiaOnly: roster.rows.length > 0 && roster.rows.every((r) => isMilitia(r.type)),
     ...(warning ? { upkeepWarning: warning } : {}),
     attackCancels,
+    generals: generalRows(state, nationId, provinceId),
     targets: [
       ...marchTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ id: p.id, name: p.name, kind: "march", text: p.name })),
       ...attackTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ id: p.id, name: p.name, kind: "attack", text: `Attack ${p.name}` })),
     ],
   };
+}
+
+/** FR-715: our Generals for the Army screen of `provinceId`, the ones commanding here first, each group in award order. */
+export function generalRows(state: GameState, nationId: string, provinceId: string): GeneralRowView[] {
+  const generals = state.nations.find((n) => n.id === nationId)?.generals ?? [];
+  const here = generals.filter((g) => g.provinceId === provinceId);
+  const away = generals.filter((g) => g.provinceId !== provinceId);
+  return [
+    ...here.map((g): GeneralRowView => ({ id: g.id, name: g.name, text: `${g.name} commands here: our regiments fight with one more medal.` })),
+    ...away.map((g): GeneralRowView => ({
+      id: g.id,
+      name: g.name,
+      text: `${g.name} is in ${provinceName(state, g.provinceId)}.`,
+      bring: { ...control(state, { kind: "moveGeneral", nationId, generalId: g.id, provinceId }), label: `Bring the ${g.name} here` },
+    })),
+  ];
 }
 
 /**

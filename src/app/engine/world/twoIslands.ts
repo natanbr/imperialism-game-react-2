@@ -65,7 +65,7 @@ export const CAPITAL_SITES: readonly { x: number; y: number }[] = (() => {
 /**
  * FR-585 (land edition 2): a short river on each island's east shore, through open range into the forest, its mouth
  * at the sea east of island column 10, row 8. Island-relative, so the twin islands stay symmetric. New land on the
- * Great Power islands themselves moved the protected measurements (docs/ai-tuning/BACKLOG.md T-006), so the river is
+ * Great Power islands themselves moved the protected measurements (docs/ai-tuning/BACKLOG.md T-011), so the river is
  * the only change here.
  */
 export const ISLAND_RIVER: readonly (readonly [number, number])[] = [[9, 8], [10, 8]];

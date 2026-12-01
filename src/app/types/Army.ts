@@ -16,6 +16,23 @@ export interface Regiment {
   movedOnTurn?: number;
   /** The turn it last fought a battle (FR-221); it does not heal on that turn (FR-208). Absent until it first fights. */
   foughtOnTurn?: number;
+  /** FR-713: battles it survived on the winning and on the losing side; absent until the first. */
+  victories?: number;
+  defeats?: number;
+  /** FR-713: medals 1 to 4 (one per 3 victories or 5 defeats); absent with none. Kept through an upgrade. */
+  medals?: number;
+}
+
+/**
+ * FR-714: a General, the reward for a growing army (rules 08 section 3). He stays in a province the nation holds and
+ * commands its army there: its regiments, and those attacking from there, fight with one more medal (at most 4).
+ */
+export interface General {
+  /** "general-<nationId>-<n>", n counting the nation's Generals in award order. */
+  id: string;
+  /** "1st General", "2nd General". */
+  name: string;
+  provinceId: ProvinceId;
 }
 
 export interface Army {

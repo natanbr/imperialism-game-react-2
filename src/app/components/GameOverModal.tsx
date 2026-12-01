@@ -7,6 +7,7 @@ import { useGameStore } from "../store/rootStore";
 import { dateText, groupedNumber } from "./gameText";
 import styles from "./market/Market.module.css";
 import { NationFlag } from "./NationFlag";
+import { ScoreSheetPanel } from "./ScoreSheet";
 import { Modal } from "./Modal";
 import { startNewGameOnCapital } from "@/hooks/mapActions";
 
@@ -98,6 +99,10 @@ export const GameOverModal: React.FC = () => {
           </p>
         )}
         {bestScore && <p className={styles.note}>Best score: {nationOf(bestScore.nationId)?.name ?? bestScore.nationId} ({groupedNumber(bestScore.total)})</p>}
+
+        {/* FR-724: the player's original-style score sheet; the standings below still rank by FR-067's score */}
+        <ScoreSheetPanel game={game} nationId={activeNationId}
+          won={gameOver.winnerId === activeNationId || bestScore?.nationId === activeNationId} />
 
         <div className={styles.finalScoresScroll} role="region" aria-label="Final standings" ref={observeTableWidth}>
           <table className={styles.table} aria-label="Final scores">

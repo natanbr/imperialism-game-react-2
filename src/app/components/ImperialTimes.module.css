@@ -116,3 +116,41 @@
 .interceptions li:last-child {
   border-bottom: none;
 }
+
+/* FR-721: a reward card, a short notice on the paper: the picture beside the minister's message, OK under it */
+.reward {
+  width: 440px;
+}
+
+.reward .masthead h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: 24px;
+}
+
+.rewardBody {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.rewardBody p {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.rewardFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--spacing-md);
+}
+
+@media (max-width: 480px) {
+  .rewardBody {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

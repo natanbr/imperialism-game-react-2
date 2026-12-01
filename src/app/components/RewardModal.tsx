@@ -1,0 +1,56 @@
+"use client";
+import React, { useId } from "react";
+import { countryName } from "@/engine";
+import { useGameStore } from "../store/rootStore";
+import { civilianArt, regimentArt } from "./art/inkArt";
+import { InkPicture } from "./art/ArtPicture";
+import { NationFlag } from "./NationFlag";
+import { Modal } from "./Modal";
+import { rewardCard } from "./news/rewardCards";
+import { rewardKey } from "../store/controls/rewardQueue";
+import marketStyles from "./market/Market.module.css";
+import styles from "./ImperialTimes.module.css";
+
+/**
+ * The reward pop-up (FR-721; rules 11 §9: a card over the Imperial Times with the minister, a picture, the crest, the
+ * text and OK). End Turn queues the player's rewards of the resolved turn; each card shows by itself, one after another,
+ * once the Battle and Council screens are closed. OK, Escape or the backdrop shows the next. It orders nothing.
+ */
+export const RewardModal: React.FC = () => {
+  const reward = useGameStore((s) => s.rewardQueue[0]);
+  const waiting = useGameStore((s) => s.battleQueue.length > 0 || s.councilShown !== null);
+  const close = useGameStore((s) => s.closeReward);
+  const game = useGameStore((s) => s.game);
+  const activeNationId = useGameStore((s) => s.activeNationId);
+  const titleId = useId();
+  const textId = useId();
+  if (!reward || waiting) return null;
+
+  const card = rewardCard(reward, (id) => countryName(game, id) ?? game.provinces.find((p) => p.id === id)?.name ?? id);
+  // FR-716: the pack has no General; the rider of the original's General card is the Cuirassiers' horseman
+  const picture = card.picture.kind === "civilian" ? civilianArt(card.picture.civilian) : regimentArt("cuirassiers");
+
+  return (
+    <Modal titleId={titleId} describedBy={textId} onClose={close} focusKey={rewardKey(reward)}
+      overlayClassName={marketStyles.overlay} className={`${styles.paper} ${styles.reward}`}>
+      <header className={styles.masthead}>
+        <h2 id={titleId}>
+          <NationFlag nationId={activeNationId} />
+          {card.title}
+        </h2>
+      </header>
+      <p className={styles.date}>A message from the {card.minister}</p>
+      <div className={styles.rewardBody}>
+        <InkPicture src={picture} alt="" size={112} testId="reward-picture" />
+        <p id={textId} data-testid="reward-text">{card.text}</p>
+      </div>
+      <div className={styles.rewardFooter}>
+        <button type="button" className={marketStyles.primaryButton} onClick={close}>
+          OK
+        </button>
+      </div>
+    </Modal>
+  );
+};
+
+export default RewardModal;

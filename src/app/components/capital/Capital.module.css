@@ -297,12 +297,57 @@
   justify-self: start;
 }
 
+.taskForce {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.taskForceFacts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 0;
+}
+
+.taskForceFacts dt {
+  font-weight: 600;
+}
+
+.taskForceFacts dd {
+  margin: 0;
+}
+
+.taskForceMissions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.taskForceMissions .note {
+  flex-basis: 100%;
+}
+
+.taskForceMission {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 28px;
+}
+
 .fleetSightings {
   margin: 4px 0 0;
   padding-inline-start: 1.25rem;
 }
 
 @media (pointer: coarse) {
+  .taskForceMission,
   .fleetSelect,
   .fleetAction button {
     min-block-size: 48px;

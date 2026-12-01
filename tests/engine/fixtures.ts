@@ -278,13 +278,14 @@ export function worldViolations(state: GameState, start: GameState, previous: Ga
       if (byId.get(id)?.provinceId !== p.id) problems.push(`province ${p.id} lists ${id}, which names ${byId.get(id)?.provinceId}`);
     }
   }
-  // M9 conquest: colonyOf and the province owners may change, nothing else of them
+  // M9 conquest, FR-740, FR-742: colonyOf and the province owners may change, nothing else of them
   const withoutColony = (s: GameState) => s.minorNations.map(m => ({ ...m, colonyOf: undefined }));
   if (canonical(withoutColony(state)) !== canonical(withoutColony(start))) problems.push('minorNations changed');
   for (const m of state.minorNations) {
     if (m.colonyOf === undefined) continue;
     const capital = state.provinces.find(p => p.tileIds.includes(m.capitalTileId));
-    if (!greatPowers.has(m.colonyOf) || capital?.ownerId !== m.colonyOf) problems.push(`minor ${m.id} colony of ${m.colonyOf}, its capital province held by ${capital?.ownerId}`);
+    // FR-740, FR-742: a minor that joined, or was taken under protection, keeps its land (capital held by itself)
+    if (!greatPowers.has(m.colonyOf) || (capital?.ownerId !== m.colonyOf && capital?.ownerId !== m.id)) problems.push(`minor ${m.id} colony of ${m.colonyOf}, its capital province held by ${capital?.ownerId}`);
   }
   const withoutOwner = (s: GameState) => s.provinces.map(p => ({ ...p, ownerId: undefined }));
   if (canonical(withoutOwner(state)) !== canonical(withoutOwner(start))) problems.push('provinces changed');

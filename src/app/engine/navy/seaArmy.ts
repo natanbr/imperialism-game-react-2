@@ -46,7 +46,7 @@ export function validateSeaDeployment(state: GameState, order: MoveArmyOrder, ph
   const fleet = deployedFleet(state, nationId);
   const mission = phase === "planning" ? pendingFleetMission(state, nationId)?.mission : undefined;
   if (!fleet?.approach || fleet.approach.provinceId !== toProvinceId || fleet.contested ||
-      fleet.siteSinceTurn === undefined || state.turn < firstLandingTurn(fleet.siteSinceTurn) || mission === "sail" || mission === "return") {
+      fleet.siteSinceTurn === undefined || state.turn < firstLandingTurn(fleet.siteSinceTurn) || (mission !== undefined && mission !== "station")) {
     return { ok: false, reason: "no-landing-site" };
   }
   const seaId = fleet.approach.seaId;

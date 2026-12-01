@@ -1,5 +1,6 @@
 // The diplomacy phase (FR-163 to FR-173, decision 5): the turn's diplomacy intents resolve together, by kind
-// in this order: peace, war, consulate, embassy, pact, alliance, grants (this turn's, then the locked
+// in this order: peace, the answers to defence demands and interventions (FR-742, FR-743), war (with the wars
+// alliances and protections oblige), consulate, embassy, pact, Join the Empire (FR-740), alliance, grants (this turn's, then the locked
 // repeats), trade policies; within a kind in `intentOrder`, so no nation always goes first. Every intent is
 // checked again when it resolves; one that is no longer valid fails with its cost refunded. The phase
 // works on its own copies (the diplomacy record entry by entry, the proposals, the intents, the
@@ -9,6 +10,7 @@ import type { DiplomacyState, Overture, PairDiplomacy, Proposal, ProposalKind } 
 import type { GameState } from "@/types/GameState";
 import type { AnswerIntent, DiplomacyIntent, GrantIntent, GrantStopIntent, Intent, OvertureIntent, TradePolicyIntent } from "@/types/Intent";
 import {
+  EMPIRE_MIN_POINTS,
   GRANT_POINTS,
   PACT_POINTS,
   VICTIM_ENEMY_LEVELS,
@@ -22,7 +24,9 @@ import { levelOfPoints as levelOf, MAX_RELATION_POINTS, pairKey } from "../diplo
 import { intentCost, isDiplomacyIntent, proposalsOf } from "../diplomacy/queries";
 import { canReachWar, reportFailedLanding } from "../navy/seaArmy";
 import { isAttackIntent } from "../army/armies";
-import { acceptsAlliance, acceptsPeace } from "../diplomacy/scriptedAnswers";
+import { acceptsAlliance, acceptsIntervention, acceptsPeace } from "../diplomacy/scriptedAnswers";
+import { makeColony } from "../army/conquest";
+import type { MinorNation } from "@/types/MinorNation";
 
 const clampPoints = (points: number): number => Math.min(MAX_RELATION_POINTS, Math.max(0, points));
 /** The list with the id added once, in id order (consulates, embassies, boycotts). */
@@ -41,6 +45,15 @@ interface Work {
   treasury: Map<NationId, number>;
   /** By pair key: the declarations of this phase that moved the pair's points (FR-239). */
   warCauses: Map<string, WarCause[]>;
+  /** FR-740, FR-742: the minors, with the colonies made in this phase. */
+  minorNations: MinorNation[];
+}
+
+/** A war declared in this phase: by an overture, or (FR-742, FR-743) one a Great Power owes, which has no intent. */
+interface Declaration {
+  nationId: NationId;
+  targetId: CountryId;
+  intent?: OvertureIntent;
 }
 
 const entry = (w: Work, a: CountryId, b: CountryId): PairDiplomacy => w.diplomacy[pairKey(a, b)];
@@ -52,7 +65,8 @@ const isGreatPower = (w: Work, id: CountryId): boolean => w.state.nations.some((
 const isMinor = (w: Work, id: CountryId): boolean => w.state.minorNations.some((m) => m.id === id);
 const isHuman = (w: Work, id: CountryId): boolean => w.state.nations.find((n) => n.id === id)?.controller === "human";
 /** The state as it stands in this phase, for the scripted answers. */
-const view = (w: Work): GameState => ({ ...w.state, diplomacy: w.diplomacy });
+const view = (w: Work): GameState => ({ ...w.state, diplomacy: w.diplomacy, minorNations: w.minorNations });
+const isColony = (w: Work, id: CountryId): boolean => w.minorNations.some((m) => m.id === id && m.colonyOf !== undefined);
 const pay = (w: Work, nationId: NationId, amount: number): void => {
   w.treasury.set(nationId, (w.treasury.get(nationId) ?? 0) - amount);
 };
@@ -70,15 +84,16 @@ function done(w: Work, overture: "alliance" | "peace", proposerId: NationId, tar
   if (isGreatPower(w, targetId)) emit(w, { type: "overture-done", nationId: targetId, overture, targetId: proposerId });
 }
 
-const refuse = (w: Work, proposerId: NationId, overture: ProposalKind, targetId: CountryId): void =>
+const refuse = (w: Work, proposerId: NationId, overture: "alliance" | "peace", targetId: CountryId): void =>
   emit(w, { type: "overture-refused", nationId: proposerId, overture, targetId });
 
 /** A proposal to a human Great Power, answered next turn (FR-166); "proposal-<turn>-<n>". */
-function propose(w: Work, fromId: NationId, toId: NationId, kind: ProposalKind): void {
+function propose(w: Work, fromId: CountryId, toId: NationId, kind: ProposalKind, aggressorId?: NationId): void {
   const prefix = `proposal-${w.ctx.turn}-`;
   const id = `${prefix}${w.proposals.filter((p) => p.id.startsWith(prefix)).length + 1}`;
-  w.proposals = [...w.proposals, { id, fromId, toId, kind, turn: w.ctx.turn }];
-  emit(w, { type: "proposal-received", nationId: toId, fromId, proposalId: id, kind });
+  const about = aggressorId === undefined ? {} : { aggressorId };
+  w.proposals = [...w.proposals, { id, fromId, toId, kind, turn: w.ctx.turn, ...about }];
+  emit(w, { type: "proposal-received", nationId: toId, fromId, proposalId: id, kind, ...about });
 }
 
 /** The proposal an answer intent answers, if it is one of the nation's that expire now. */
@@ -93,11 +108,138 @@ const mutualIntent = (list: readonly DiplomacyIntent[], used: Set<string>, kind:
  * The expiring proposals of this kind leave the state; one that was not answered is refused (FR-166) unless
  * it no longer applies (the peace or the alliance came about another way this turn).
  */
-function closeProposals(w: Work, kind: ProposalKind, handled: Set<string>, stillOpen: (p: Proposal) => boolean): void {
+function closeProposals(w: Work, kind: "alliance" | "peace", handled: Set<string>, stillOpen: (p: Proposal) => boolean): void {
   const closing = w.expiring.filter((p) => p.kind === kind);
   for (const p of closing) if (!handled.has(p.id) && stillOpen(p)) refuse(w, p.fromId, kind, p.toId);
   const ids = new Set(closing.map((p) => p.id));
   if (ids.size > 0) w.proposals = w.proposals.filter((p) => !ids.has(p.id));
+}
+
+// --- alliance duties, intervention, Join the Empire (FR-740 to FR-743) --------------------------
+
+/** The Great Powers allied with the nation, in id order. */
+const alliesOf = (w: Work, nationId: NationId): NationId[] =>
+  w.state.nations.map((n) => n.id).filter((id) => id !== nationId && entry(w, id, nationId)?.alliance).sort();
+
+/** FR-743: the alliance ends; each of the two hears who broke it and why. */
+function breakAlliance(w: Work, a: NationId, b: NationId, refuserId: NationId, reason: "refused-defence" | "separate-peace"): void {
+  setEntry(w, a, b, { ...entry(w, a, b), alliance: false });
+  emit(w, { type: "alliance-broken", nationId: a, allyId: b, refuserId, reason });
+  emit(w, { type: "alliance-broken", nationId: b, allyId: a, refuserId, reason });
+}
+
+/**
+ * FR-743 (Imp1 manual p80, p84): a Great Power that does not defend its ally loses the alliance and `refusedDefence`
+ * points with every other country.
+ */
+function refuseDefence(w: Work, nationId: NationId, allyId: NationId): void {
+  breakAlliance(w, nationId, allyId, nationId, "refused-defence");
+  for (const key of Object.keys(w.diplomacy).sort()) {
+    const ids = key.split("|");
+    if (!ids.includes(nationId)) continue;
+    const e = w.diplomacy[key];
+    w.diplomacy = { ...w.diplomacy, [key]: { ...e, points: clampPoints(e.points + WAR_RELATION.refusedDefence) } };
+  }
+}
+
+/**
+ * FR-740, FR-742: the minor becomes the nation's colony and keeps its land (`makeColony`); the owner's own subsidy and
+ * locked grant toward it end too, as they do for every other Great Power.
+ */
+function colonyNow(w: Work, minorId: CountryId, ownerId: NationId, how: "joined" | "intervention"): void {
+  const s = makeColony(view(w), minorId, ownerId, (e) => emit(w, e), how);
+  w.diplomacy = s.diplomacy;
+  w.minorNations = s.minorNations;
+  const e = entry(w, ownerId, minorId);
+  const amount = e.lockedGrants[ownerId];
+  if (amount !== undefined) emit(w, { type: "grant-stopped", nationId: ownerId, targetId: minorId, amount, reason: "colony" });
+  setEntry(w, ownerId, minorId, { ...e, subsidies: {}, lockedGrants: {} });
+}
+
+/** FR-742: the minor's plea still holds: not a colony, still at war with the aggressor, and the pact with the nation stands. */
+const interventionOpen = (w: Work, nationId: NationId, minorId: CountryId, aggressorId: NationId): boolean =>
+  !isColony(w, minorId) && entry(w, aggressorId, minorId)?.war !== undefined && entry(w, nationId, minorId)?.pact === true
+  && entry(w, nationId, minorId)?.war === undefined;
+
+/** FR-743: the demand still holds: the alliance stands, the ally is at war with the aggressor and the nation is not yet. */
+const defenceOpen = (w: Work, nationId: NationId, allyId: NationId, aggressorId: NationId): boolean =>
+  entry(w, nationId, allyId)?.alliance === true && entry(w, allyId, aggressorId)?.war !== undefined && entry(w, nationId, aggressorId)?.war === undefined;
+
+/**
+ * FR-742: the nation takes the minor under its protection: it becomes its colony at once and the nation declares war on the
+ * aggressor (Imp1 manual p85: "you become the aggressor"), unless already at war with it.
+ */
+function intervene(w: Work, nationId: NationId, minorId: CountryId, aggressorId: NationId, owed: Declaration[]): void {
+  colonyNow(w, minorId, nationId, "intervention");
+  if (!entry(w, nationId, aggressorId)?.war) owed.push({ nationId, targetId: aggressorId });
+}
+
+/**
+ * FR-742, FR-743: the duties the wars declared in this phase raise. A Great Power with a pact with an invaded minor is
+ * offered the intervention (a human answers next turn; a computer by `acceptsIntervention`); a Great Power allied with an
+ * attacked Great Power must defend it (a human answers next turn; a computer always does). Wars between a Great Power and a
+ * minor ask no ally (v1.0 readme [07:W3]).
+ */
+function dutiesOf(w: Work, declared: readonly Declaration[], owed: Declaration[]): void {
+  for (const { nationId: aggressorId, targetId } of declared) {
+    if (!isGreatPower(w, aggressorId)) continue;
+    for (const other of w.state.nations.map((n) => n.id).filter((id) => id !== aggressorId && id !== targetId)) {
+      if (isMinor(w, targetId)) {
+        if (!interventionOpen(w, other, targetId, aggressorId) || declared.some((d) => d.nationId === other && d.targetId === targetId)) continue;
+        if (isHuman(w, other)) propose(w, targetId, other, "intervention", aggressorId);
+        else if (acceptsIntervention(view(w), other, targetId, aggressorId)) intervene(w, other, targetId, aggressorId, owed);
+      } else if (isGreatPower(w, targetId) && defenceOpen(w, other, targetId, aggressorId)) {
+        if (isHuman(w, other)) propose(w, targetId, other, "defence", aggressorId);
+        else owed.push({ nationId: other, targetId: aggressorId });
+      }
+    }
+  }
+}
+
+/** FR-742, FR-743: this turn's answers to last turn's demands and pleas; one not answered is refused. */
+function resolveDuties(w: Work, answers: readonly AnswerIntent[], owed: Declaration[]): void {
+  // Interventions first: a war one of them owes on the aggressor also keeps a defence demand against it (review of PR 83)
+  const closing = [
+    ...w.expiring.filter((p) => p.kind === "intervention"),
+    ...w.expiring.filter((p) => p.kind === "defence"),
+  ];
+  for (const p of closing) {
+    const aggressorId = p.aggressorId;
+    if (aggressorId === undefined) continue;
+    const accept = answers.find((a) => a.proposalId === p.id && a.nationId === p.toId)?.accept === true;
+    if (p.kind === "intervention") {
+      if (accept && interventionOpen(w, p.toId, p.fromId, aggressorId)) intervene(w, p.toId, p.fromId, aggressorId, owed);
+    } else if (defenceOpen(w, p.toId, p.fromId, aggressorId)) {
+      const owedAlready = owed.some((d) => d.nationId === p.toId && d.targetId === aggressorId);
+      if (owedAlready) continue;
+      if (accept) owed.push({ nationId: p.toId, targetId: aggressorId });
+      else refuseDefence(w, p.toId, p.fromId);
+    }
+  }
+  const ids = new Set(closing.map((p) => p.id));
+  if (ids.size > 0) w.proposals = w.proposals.filter((p) => !ids.has(p.id));
+}
+
+/** FR-740: Join the Empire, checked again: at peace, still a free minor, our embassy, dark green. */
+function resolveEmpire(w: Work, list: readonly OvertureIntent[]): void {
+  for (const i of list) {
+    const e = entry(w, i.nationId, i.targetId);
+    const reason: RejectReason | undefined = e.war
+      ? "at-war"
+      : isColony(w, i.targetId)
+        ? "colony"
+        : !e.embassies.includes(i.nationId)
+          ? "needs-embassy"
+          : e.points < EMPIRE_MIN_POINTS
+            ? "relations-too-low"
+            : undefined;
+    if (reason) {
+      fail(w, i, reason);
+      continue;
+    }
+    emit(w, { type: "overture-done", nationId: i.nationId, overture: "empire", targetId: i.targetId });
+    colonyNow(w, i.targetId, i.nationId, "joined");
+  }
 }
 
 // --- peace (FR-169) ------------------------------------------------------------------------------
@@ -111,6 +253,21 @@ function makePeace(w: Work, proposerId: NationId, targetId: CountryId): void {
   delete rest.war;
   setEntry(w, proposerId, targetId, rest);
   done(w, "peace", proposerId, targetId);
+  // FR-742: peace with a Great Power ends its wars with the other's colonies too (a protected minor's war goes on until then)
+  for (const [a, b] of [[proposerId, targetId], [targetId, proposerId]]) {
+    for (const colony of w.minorNations.filter((m) => m.colonyOf === b)) {
+      const e = entry(w, a, colony.id);
+      if (!e?.war) continue;
+      const calm = { ...e, peaceTurn: w.ctx.turn };
+      delete calm.war;
+      setEntry(w, a, colony.id, calm);
+    }
+  }
+  // FR-743 (v1.0 readme [07:W3]): a separate peace with an enemy an ally still fights ends that alliance
+  for (const [maker, enemy] of [[proposerId, targetId], [targetId, proposerId]]) {
+    if (!isGreatPower(w, maker)) continue;
+    for (const ally of alliesOf(w, maker)) if (entry(w, ally, enemy)?.war) breakAlliance(w, maker, ally, maker, "separate-peace");
+  }
   const between = (i: Intent) =>
     i.kind === "attack" && ((i.nationId === proposerId && i.targetId === targetId) || (i.nationId === targetId && i.targetId === proposerId));
   const dropped = w.intents.filter(between);
@@ -166,23 +323,29 @@ function resolvePeace(w: Work, list: readonly DiplomacyIntent[]): void {
 
 // --- war (FR-167, FR-168) ------------------------------------------------------------------------
 
-function resolveWars(w: Work, list: readonly OvertureIntent[]): void {
-  if (list.length === 0) return;
+/**
+ * The declarations of this step; returns those that took effect. A war a Great Power owes (FR-742, FR-743) has no intent:
+ * it needs no land route (an alliance or a protection is kept whatever the map) and one already in place is dropped.
+ */
+function resolveWars(w: Work, list: readonly Declaration[]): Declaration[] {
+  if (list.length === 0) return [];
   // Relation effects are measured on the levels at the start of this step and summed per pair, then
   // clamped once, so the order of the declarations changes nothing (FR-173).
   const start = w.diplomacy;
   const groups = new Map<string, { a: CountryId; b: CountryId; declarers: NationId[] }>();
+  const declared: Declaration[] = [];
   for (const i of list) {
     const key = pairKey(i.nationId, i.targetId);
-    if (start[key].war) {
-      fail(w, i, "already-in-place");
+    if (start[key].war || groups.get(key)?.declarers.includes(i.nationId)) {
+      if (i.intent) fail(w, i.intent, "already-in-place");
       continue;
     }
     // FR-406: checked again like every intent (provinces do not move in this phase)
-    if (!canReachWar({ ...view(w), intents: w.intents }, i.nationId, i.targetId)) {
-      fail(w, i, "no-land-route");
+    if (i.intent && !canReachWar({ ...view(w), intents: w.intents }, i.nationId, i.targetId)) {
+      fail(w, i.intent, "no-land-route");
       continue;
     }
+    declared.push(i);
     const group = groups.get(key) ?? { a: i.nationId, b: i.targetId, declarers: [] };
     group.declarers.push(i.nationId);
     groups.set(key, group);
@@ -242,6 +405,18 @@ function resolveWars(w: Work, list: readonly OvertureIntent[]): void {
   for (const [key, delta] of deltas) {
     const e = w.diplomacy[key];
     w.diplomacy = { ...w.diplomacy, [key]: { ...e, points: clampPoints(e.points + delta) } };
+  }
+  return declared;
+}
+
+/** FR-167 with FR-742, FR-743: the declared wars, then the wars they oblige others to, until none is owed. */
+function resolveAllWars(w: Work, intents: readonly OvertureIntent[], owedBefore: readonly Declaration[]): void {
+  let pending: Declaration[] = [...intents.map((intent) => ({ nationId: intent.nationId, targetId: intent.targetId, intent })), ...owedBefore];
+  // Every round puts at least one more pair at war, so the rounds are bounded by the number of pairs
+  while (pending.length > 0) {
+    const declared = resolveWars(w, pending);
+    pending = [];
+    dutiesOf(w, declared, pending);
   }
 }
 
@@ -332,6 +507,11 @@ function resolveGrants(w: Work, stops: readonly GrantStopIntent[], grants: reado
   const paidNow = new Set<string>();
   for (const i of grants) {
     const e = entry(w, i.nationId, i.targetId);
+    // FR-740, FR-742: a minor that became a colony earlier in this phase takes no grant (FR-224, checked again).
+    if (isColony(w, i.targetId)) {
+      fail(w, i, "colony");
+      continue;
+    }
     if (e.war) {
       fail(w, i, "at-war");
       continue;
@@ -373,6 +553,11 @@ function resolveGrants(w: Work, stops: readonly GrantStopIntent[], grants: reado
 function resolveTradePolicies(w: Work, list: readonly TradePolicyIntent[]): void {
   for (const i of list) {
     const e = entry(w, i.nationId, i.targetId);
+    // FR-740, FR-742: no policy toward a minor that became a colony earlier in this phase (FR-224, checked again).
+    if (isColony(w, i.targetId)) {
+      fail(w, i, "colony");
+      continue;
+    }
     if (i.subsidyPercent > 0 && e.war) {
       fail(w, i, "at-war");
       continue;
@@ -419,6 +604,7 @@ function finish(w: Work): GameState {
     nations,
     diplomacy: w.diplomacy,
     intents: w.intents,
+    ...(w.minorNations !== state.minorNations ? { minorNations: w.minorNations } : {}),
     ...(proposalsChanged ? { proposals: w.proposals } : {}),
   };
 }
@@ -444,6 +630,7 @@ export const diplomacySystem: TurnSystem = (state: GameState, ctx: TurnContext):
     intents: state.intents,
     treasury: new Map(state.nations.map((n) => [n.id, n.treasury ?? 0])),
     warCauses: new Map(),
+    minorNations: state.minorNations,
   };
   const before = state.diplomacy;
   const proposalKind = (i: AnswerIntent) => expiring.find((p) => p.id === i.proposalId)?.kind;
@@ -451,10 +638,13 @@ export const diplomacySystem: TurnSystem = (state: GameState, ctx: TurnContext):
   const withAnswers = (kind: ProposalKind) => intents.filter((i) => i.kind === kind || (i.kind === "answer" && proposalKind(i) === kind));
 
   resolvePeace(w, withAnswers("peace"));
-  resolveWars(w, overtures("war"));
+  const owed: Declaration[] = [];
+  resolveDuties(w, intents.filter((i): i is AnswerIntent => i.kind === "answer"), owed);
+  resolveAllWars(w, overtures("war"), owed);
   resolveEstablished(w, overtures("consulate"));
   resolveEstablished(w, overtures("embassy"));
   resolveEstablished(w, overtures("pact"));
+  resolveEmpire(w, overtures("empire"));
   resolveAlliances(w, withAnswers("alliance"));
   resolveGrants(
     w,

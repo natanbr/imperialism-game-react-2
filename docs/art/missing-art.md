@@ -26,6 +26,12 @@ reason:
 | `status/warning`, `status/success` | the toasts have two tones only, error and note |
 | `navy/marks/sea-battle`, `damaged`, `sunk` | the news reports sea battles in words only |
 
+## Wanted 2026-12-01: a General
+
+The General's reward card (FR-716) and the Army screen's Generals (FR-715) have no picture of their own: the card shows
+the Cuirassiers' rider (`army/cuirassiers.png`). Wanted: `army/general.png`, a mounted officer in the pack's
+ink-and-wash style, the same size as the regiment figures (the original's General card shows a rider).
+
 Since the 2026-11-30 play-test (FR-675, FR-676) every town seat draws `terrain/town.png` and its mark above the tile is the pack's town mark of its state at 14 px, no longer a glyph.
 
 ## Shared rules (same as the approved pack)
@@ -188,9 +194,13 @@ Power and one per minor, 64×48 PNG, plain cloth on a short pole, no emblems wit
 
 ## 4. Possible later screens (not listed above)
 
-The original game has screens this remake has not built, such as the Offer Sheet, Foreign Minister advice and
-reward popups (see `docs/REVIVAL_PLAN.md`). They may want advisor portraits or backdrops. List them once a screen is
-specified, not before.
+The original game has screens this remake has not built, such as the Offer Sheet (see `docs/REVIVAL_PLAN.md`). List
+their art once a screen is specified, not before.
+
+Specified since (2026-12-01): the reward pop-up (FR-721) and the ministers' advice (FR-658 to FR-660) name a minister
+but show no portrait. Wanted, 128x128 icons in `ui/`, centre anchor: `ui/foreign-minister.png` (a bust of a statesman in
+a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat with epaulettes), `ui/trade-minister.png`
+(a bust with a ledger under the arm). The score sheet (FR-724) uses `ui/final-scores.png`.
 
 ## 5. Already in the pack: wire, do not generate
 

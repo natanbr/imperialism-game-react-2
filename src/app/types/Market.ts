@@ -55,4 +55,10 @@ export interface WorldMarket {
    * be answering (scriptedGreatPowerTrade.ts). Optional like `lastOrders`: absent reads as empty, so older saves load.
    */
   ordersTwoTurnsAgo?: Record<NationId, TradeOrders>;
+  /**
+   * FR-747 (M18t): in "partners", each Great Power's offers the last trade phase sold to nobody (the units it took back), by
+   * commodity; positive amounts only, a nation with none has no entry. Public like `lastOrders`, and buyable by another
+   * Great Power's bid in this turn's trade phase while the seller still holds them (FR-748). Optional: absent reads empty.
+   */
+  unsoldOffers?: Record<NationId, TradeAmounts>;
 }

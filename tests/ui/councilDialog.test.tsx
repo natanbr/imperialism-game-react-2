@@ -245,8 +245,8 @@ describe('FR-298 the Council screen: what it shows', () => {
     ['a tie at 50 or more', 'Sundmark: relation 60 with both, a tie', sundmarkAt(continent('world'), 60, 60)],
     // Valdoria is the 1st nominee here, but the reason names the player's nation first, as the columns do (FR-313)
     ['the player second in standing', 'Sundmark: relation 20 with Testland and 40 with Valdoria, of the 50 needed', sundmarkAt(transferProvince(continent('world'), NE1, N2), 20, 40)],
-    // Hand-built: a colony keeps its province only on a state no turn gives (FR-224)
-    ['a colony holding its province', 'Arvelia: a colony that still holds its province', { ...continent('world'), minorNations: continent('world').minorNations.map((m) => (m.id === ARVELIA ? { ...m, colonyOf: N1 } : m)) }],
+    // FR-741: a colony that kept its province votes for its owner; hand-built, one whose owner is not a nominee abstains
+    ['a colony holding its province', 'Arvelia: a colony whose owner is not a nominee', { ...continent('world'), minorNations: continent('world').minorNations.map((m) => (m.id === ARVELIA ? { ...m, colonyOf: 'nation-9' } : m)) }],
   ] as const)('FR-311 a minor abstaining with %s says why: "%s"', (_, reason, state) => {
     open(meeting(state));
     expect(reasons()).toContain(reason);

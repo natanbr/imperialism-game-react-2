@@ -3734,6 +3734,57 @@
     "Q143"
    ],
    "ruling": "approved by owner 2026-11-22. Use existing hulls or fund one Frigate after a hostile squadron is seen off one of the computer’s ports."
+  },
+  {
+   "id": "Q147",
+   "title": "Should a first colony give two free Clippers to every nation now?",
+   "status": "done",
+   "group": "decided",
+   "context": "Rules 06 and 07: a first colony gives two free Clippers. The computer colonises minors in the pinned games, so the rule moves 25 protected results (FR-545 13/24, FR-489 23/24).",
+   "options": [
+    {
+     "label": "Wait for difficulty levels",
+     "means": "Pop-up for the Developer only; the rule stays parked in docs/ai-tuning/BACKLOG.md T-006 with its patch."
+    },
+    {
+     "label": "Turn it on and re-pin",
+     "means": "Every nation gets the ships; floors lowered and pins re-recorded."
+    },
+    {
+     "label": "Human player only",
+     "means": "The computer is unchanged, but the rule differs between players."
+    }
+   ],
+   "suggestion": "Wait for difficulty levels.",
+   "objection": "The original grants it to everyone, so the human misses a documented reward until then.",
+   "ids": [
+    "FR-720",
+    "FR-721"
+   ],
+   "ruling": "2026-12-01: wait for difficulty levels, under the owner's standing rule of 2026-11-30 (all computer tuning at the end)."
+  },
+  {
+   "id": "Q148",
+   "title": "Should the nine-category score sheet also decide the winner and the ranking?",
+   "status": "new",
+   "group": "new",
+   "context": "The game-over screen now shows the original's nine categories with inferred weights (FR-723). The ranking at the turn limit and the Council standing still use the project score (treasury, industry, development, work in progress, FR-067). Switching would move the protected results.",
+   "options": [
+    {
+     "label": "Keep it a display",
+     "means": "The sheet shows the original's categories; the project score keeps ranking until the difficulty levels."
+    },
+    {
+     "label": "Rank by the sheet",
+     "means": "The turn-limit winner and the Council standing use the sheet's total; the pinned results are re-recorded."
+    }
+   ],
+   "suggestion": "Keep it a display until the difficulty levels, when the multipliers matter too.",
+   "objection": "Two scores on one screen can confuse: the sheet's total and the table's Score differ.",
+   "ids": [
+    "FR-723",
+    "FR-724"
+   ]
   }
  ],
  "history": [
@@ -6180,15 +6231,15 @@
   }
  ],
  "overview": {
-  "asOf": "2026-11-30",
-  "basis": "main after M18s (the computer blockades, 2026-11-30)",
-  "headline": "About 69% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 69,
+  "asOf": "2026-12-01",
+  "basis": "main after generals and medals (FR-713 to FR-716, 2026-12-01)",
+  "headline": "About 79% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 79,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 30,
-   "partial": 15,
-   "missing": 9
+   "done": 36,
+   "partial": 13,
+   "missing": 5
   },
   "total": 54,
   "facts": [
@@ -6267,8 +6318,8 @@
      },
      {
       "name": "Imperial Times paper, minister advice and reward pop-ups",
-      "status": "partial",
-      "note": "M18o (pull request 66): the Imperial Times newspaper with world headlines, opened from the News. M18p (pull request 67): the Foreign and Defense Ministers' advice (Prepare for Battle, Strengthen the Army, Capitol in Danger!) in the paper. Reward pop-ups are still missing."
+      "status": "done",
+      "note": "M18o (pull request 66): the Imperial Times newspaper. M18p (pull request 67): the ministers' advice in the paper. M18t (pull request 81): reward pop-ups, a card per reward at the start of the turn (FR-721, FR-722), for the Developer and, since military task 3, a General. The first colony's two Clippers wait for the difficulty levels (card Q147, tuning backlog T-006);"
      },
      {
       "name": "New-player guidance",
@@ -6276,7 +6327,7 @@
       "note": "How to play and first-turn hints exist; there is no guided tutorial."
      }
     ],
-    "percent": 80
+    "percent": 90
    },
    {
     "name": "Capital screen",
@@ -6318,7 +6369,7 @@
       "note": "Named in the technology list as planned (card Q134)."
      }
     ],
-    "percent": 79
+    "percent": 86
    },
    {
     "name": "Trade screens",
@@ -6342,7 +6393,7 @@
      {
       "name": "Trade between the two Great Powers",
       "status": "partial",
-      "note": "Possible, but in scripted test games it settled in 0 of 24 games. A target is open for you."
+      "note": "Your offers left unsold stay buyable by the computer for one more turn, and its unsold offers by you (FR-746 to FR-749; trader test 14 to 17 units in 40 turns). Two computer powers still never trade: they offer and bid for different goods (tuning item T-009, waits for the difficulty levels)."
      },
      {
       "name": "Living minor markets (supply and prices that move)",
@@ -6368,23 +6419,23 @@
      },
      {
       "name": "Alliances that do something (allied defence, intervention)",
-      "status": "missing",
-      "note": "An alliance is still mostly a label (audit RULES-GAP-21)."
+      "status": "partial",
+      "note": "FR-742, FR-743: a pact partner invaded asks for your protection (accept: war on the invader, it becomes your colony). Allied defence and the separate-peace rule are built and tested but need a third Great Power to happen in play."
      },
      {
       "name": "Join the Empire",
-      "status": "missing",
-      "note": "Left out by card Q37; minors become colonies only by conquest."
+      "status": "done",
+      "note": "FR-740, FR-741, FR-744: at dark green with an embassy a minor joins as a colony, keeps its land, trades with you alone and votes for you."
      }
     ],
-    "percent": 50
+    "percent": 88
    },
    {
     "name": "Army and battle screens",
     "kind": "Screen",
     "items": [
      {
-      "name": "Armoury: recruit the 9 era-1 regiments",
+      "name": "Armoury: recruit the era-1 and era-2 regiments",
       "status": "done",
       "note": "M8, Armoury note wording fixed in FR-647."
      },
@@ -6405,8 +6456,8 @@
      },
      {
       "name": "Defender prompt at the start of an attacked turn",
-      "status": "missing",
-      "note": "Rules 11 section 5.3."
+      "status": "done",
+      "note": "FR-704, FR-705, FR-707: \"Garrison Threatened\" at the start of a turn names the most threatened province; Deploy for me rails free regiments there. Assumption: battles resolve inside End Turn with no tactical map, so the prompt warns before the attack, not during it."
      },
      {
       "name": "Hands-on tactical battlefield",
@@ -6415,11 +6466,11 @@
      },
      {
       "name": "Generals, medals and later-era regiments",
-      "status": "missing",
-      "note": "9 of the original 27 regiment types exist."
+      "status": "done",
+      "note": "Era-2 regiments, the Armoury's best type per category, paid upgrades and free militia (FR-708 to FR-712); medals from battles survived and Generals for a growing army (FR-713 to FR-716); 18 of the original 27 types exist. Assumptions: a medal adds 25% firepower and fires first within its arm; Generals at 20, 75 and 130 ARMS of Force Size, each adding one medal to the regiments defending his province or attacking from it, moved at once from the Army screen. Era-3 regiments wait for their technologies."
      }
     ],
-    "percent": 57
+    "percent": 86
    },
    {
     "name": "Navy and sea",
@@ -6432,8 +6483,8 @@
      },
      {
       "name": "Task Force Report with Patrol, Blockade, Landing and Move",
-      "status": "partial",
-      "note": "Missions exist as sail, station and return; there is no Task Force Report screen with the original four orders."
+      "status": "done",
+      "note": "FR-700 to FR-703, FR-706: Patrol, Blockade, Landing and Move as standing missions in Fleet operations. Blockade stays the default (the computer only blockades). Assumptions: Patrol keeps ports open and catches merchants on its sea at 1/4 (1/8 escorted), half a blockade; a landing site still closes the port as in M17."
      },
      {
       "name": "Enemy Merchants Intercepted screen",
@@ -6441,7 +6492,7 @@
       "note": "M18r (FR-667 to FR-671): an enemy blockade of a home approach intercepts merchant deals (odds inferred: 1/2, 1/4 escorted); the News opens the report. M18s (FR-672 to FR-674): the computer blockades too, with a squadron it already has."
      }
     ],
-    "percent": 83
+    "percent": 100
    },
    {
     "name": "Technology",
@@ -6481,8 +6532,8 @@
      },
      {
       "name": "Original score screen with categories and difficulty multiplier",
-      "status": "partial",
-      "note": "The game ends with a score table, not the original nine-category score."
+      "status": "done",
+      "note": "M18u (pull request 85): the game-over screen opens with the player's sheet: Victory for <Nation>!, the nine categories, Subtotal, Difficulty and Total (FR-723, FR-724). The weights and multipliers are inferred; the ranking still uses the project score (card Q148)."
      },
      {
       "name": "400-turn historical calendar",
@@ -6495,7 +6546,7 @@
       "note": "Pull request 62 is open: it gets the diplomat to 14 of 24 wins. You asked to ship this last."
      }
     ],
-    "percent": 60
+    "percent": 70
    },
    {
     "name": "Game setup and saving",
@@ -6566,6 +6617,11 @@
   ],
   "todo": [
    {
+    "text": "Decide whether the computer should use the new diplomacy (intervene, ask minors to join, offer alliances); built for you only for now, logged as tuning item T-008",
+    "kind": "You",
+    "area": "Diplomacy screen"
+   },
+   {
     "text": "Answer the five M18l questions: fogged or exact Scouting Report, who may scout, the Military word thresholds, which strength it compares, \"1 Regulars\" or \"1 Regular\"",
     "kind": "You",
     "area": "Army and battle screens"
@@ -6586,7 +6642,7 @@
     "area": "Trade screens"
    },
    {
-    "text": "Oil land, Gold/Gems mountains and new terrain on the Great Power islands (FR-585 rest): waits for the computer-tuning phase (BACKLOG T-006); rivers, mountains and wool are built (FR-684)",
+    "text": "Oil land, Gold/Gems mountains and new terrain on the Great Power islands (FR-585 rest): waits for the computer-tuning phase (BACKLOG T-011); rivers, mountains and wool are built (FR-684)",
     "kind": "Build",
     "area": "Map view"
    },
@@ -6596,29 +6652,9 @@
     "area": "Capital screen"
    },
    {
-    "text": "Defender prompt and a Task Force Report with Patrol, Blockade, Landing and Move",
-    "kind": "Build",
-    "area": "Army and battle screens"
-   },
-   {
-    "text": "Reward pop-ups (the Imperial Times and minister advice are built, M18o and M18p)",
-    "kind": "Build",
-    "area": "Side panel and top bar"
-   },
-   {
-    "text": "Alliances with effect (allied defence, intervention) and Join the Empire",
-    "kind": "Build",
-    "area": "Diplomacy screen"
-   },
-   {
-    "text": "Trade between the two Great Powers that actually settles",
-    "kind": "Build",
+    "text": "Decide whether computer Great Powers should trade with each other (offer surplus lumber or steel; tuning item T-009), at the difficulty levels",
+    "kind": "Decision",
     "area": "Trade screens"
-   },
-   {
-    "text": "Original-style score screen",
-    "kind": "Build",
-    "area": "Council and end of game"
    },
    {
     "text": "Finish fort drawing (FR-388); try a finger drag on a real phone (FR-365 is tested in the browser)",
@@ -6634,11 +6670,6 @@
     "text": "Measure technology timing in the original game, then let the computer buy technology (M16b)",
     "kind": "Build",
     "area": "Technology"
-   },
-   {
-    "text": "Generals, medals and era-2 regiments",
-    "kind": "Build",
-    "area": "Army and battle screens"
    },
    {
     "text": "Last, as you asked: merge pull request 62 (diplomat floor 14 of 24) and finish the Council end game",
@@ -6667,7 +6698,7 @@
     "area": "Trade screens",
     "kind": "Gap",
     "source": "Journal Task 33, open balance question",
-    "status": "Open, needs a target from you"
+    "status": "Partly done 2026-12-01: standing offers let you and the computer meet (FR-748); computer to computer waits for the difficulty levels (T-009)"
    },
    {
     "id": "IS-03",
@@ -6685,7 +6716,7 @@
     "area": "Map view",
     "kind": "Gap",
     "source": "FR-585",
-    "status": "Partial: rivers, mountains and a wool pasture drawn for new games (FR-585, FR-684); the rest moved protected floors and waits for tuning (T-006)"
+    "status": "Partial: rivers, mountains and a wool pasture drawn for new games (FR-585, FR-684); the rest moved protected floors and waits for tuning (T-011)"
    },
    {
     "id": "IS-05",
@@ -6825,20 +6856,20 @@
    {
     "id": "IS-20",
     "priority": "P3",
-    "title": "Alliances have no effect beyond relations; no allied defence or intervention",
+    "title": "Allied defence waits for a third Great Power (built and tested, FR-743); intervention is built (FR-742) but against the computer the capital usually falls the same turn (BACKLOG T-008)",
     "area": "Diplomacy screen",
     "kind": "Gap",
     "source": "Audit RULES-GAP-21, diplomacy-council-05",
-    "status": "Not planned yet"
+    "status": "Partly done 2026-12-01"
    },
    {
     "id": "IS-21",
     "priority": "P3",
-    "title": "Join the Empire is not built",
+    "title": "Join the Empire (FR-740)",
     "area": "Diplomacy screen",
     "kind": "Gap",
     "source": "Card Q37, diplomacy-council-15",
-    "status": "Not planned yet"
+    "status": "Done 2026-12-01"
    },
    {
     "id": "IS-22",
@@ -6902,6 +6933,15 @@
     "kind": "Bug",
     "source": "Pull request 65, FR-653 to FR-655",
     "status": "Fixed, merged 2026-11-29"
+   },
+   {
+    "id": "IS-29",
+    "priority": "P3",
+    "title": "A colony that joined keeps rival Great Powers' land holdings: the colony boycott Order (FR-637) is not built yet",
+    "area": "Diplomacy screen",
+    "kind": "Gap",
+    "source": "Review of pull request 83, FR-740",
+    "status": "Open"
    }
   ]
  }

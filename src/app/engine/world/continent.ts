@@ -34,7 +34,7 @@ const MINOR_LEGEND: Record<MinorLetter, { terrain: TerrainType; resource?: Resou
 /**
  * FR-585 (land edition 2): the minor tiles redrawn, and Arvelia's river, from beside its capital to the southern sea.
  * Every placement here was measured against the protected results (journal Task 83); oil land and Great Power
- * terrain moved them and wait in docs/ai-tuning/BACKLOG.md T-006.
+ * terrain moved them and wait in docs/ai-tuning/BACKLOG.md T-011.
  */
 export const EDITION_2_MINOR_LAND: Readonly<Record<TileId, MinorLetter>> = {
   "12-3": "M", // Arvelia: coal in mountains

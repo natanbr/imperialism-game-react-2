@@ -13,6 +13,8 @@ import { expect, Page } from '@playwright/test';
 export async function closeWarScreens(page: Page) {
   const battle = page.getByRole('dialog', { name: /^Battle at / });
   const offer = page.getByRole('dialog', { name: 'Accept Offer' });
+  // FR-707: the defender prompt comes after the offers; closed, so the idle player deploys nothing
+  const threat = page.getByRole('dialog', { name: 'Garrison Threatened' });
   for (let guard = 0; guard < 20; guard++) {
     if (await battle.count()) {
       await battle.getByRole('button', { name: 'Close', exact: true }).click();
@@ -22,8 +24,13 @@ export async function closeWarScreens(page: Page) {
       await offer.getByRole('button', { name: 'Close offer' }).click();
       continue;
     }
+    if (await threat.count()) {
+      await threat.getByRole('button', { name: 'Close garrison threatened' }).click();
+      continue;
+    }
     break;
   }
   await expect(battle).toHaveCount(0);
   await expect(offer).toHaveCount(0);
+  await expect(threat).toHaveCount(0);
 }
