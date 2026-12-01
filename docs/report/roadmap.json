@@ -3762,6 +3762,29 @@
     "FR-721"
    ],
    "ruling": "2026-12-01: wait for difficulty levels, under the owner's standing rule of 2026-11-30 (all computer tuning at the end)."
+  },
+  {
+   "id": "Q148",
+   "title": "Should the nine-category score sheet also decide the winner and the ranking?",
+   "status": "new",
+   "group": "new",
+   "context": "The game-over screen now shows the original's nine categories with inferred weights (FR-723). The ranking at the turn limit and the Council standing still use the project score (treasury, industry, development, work in progress, FR-067). Switching would move the protected results.",
+   "options": [
+    {
+     "label": "Keep it a display",
+     "means": "The sheet shows the original's categories; the project score keeps ranking until the difficulty levels."
+    },
+    {
+     "label": "Rank by the sheet",
+     "means": "The turn-limit winner and the Council standing use the sheet's total; the pinned results are re-recorded."
+    }
+   ],
+   "suggestion": "Keep it a display until the difficulty levels, when the multipliers matter too.",
+   "objection": "Two scores on one screen can confuse: the sheet's total and the table's Score differ.",
+   "ids": [
+    "FR-723",
+    "FR-724"
+   ]
   }
  ],
  "history": [
@@ -6210,12 +6233,12 @@
  "overview": {
   "asOf": "2026-12-01",
   "basis": "main after generals and medals (FR-713 to FR-716, 2026-12-01)",
-  "headline": "About 78% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 78,
+  "headline": "About 79% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 79,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 35,
-   "partial": 14,
+   "done": 36,
+   "partial": 13,
    "missing": 5
   },
   "total": 54,
@@ -6370,7 +6393,7 @@
      {
       "name": "Trade between the two Great Powers",
       "status": "partial",
-      "note": "Possible, but in scripted test games it settled in 0 of 24 games. A target is open for you."
+      "note": "Your offers left unsold stay buyable by the computer for one more turn, and its unsold offers by you (FR-746 to FR-749; trader test 14 to 17 units in 40 turns). Two computer powers still never trade: they offer and bid for different goods (tuning item T-009, waits for the difficulty levels)."
      },
      {
       "name": "Living minor markets (supply and prices that move)",
@@ -6509,8 +6532,8 @@
      },
      {
       "name": "Original score screen with categories and difficulty multiplier",
-      "status": "partial",
-      "note": "The game ends with a score table, not the original nine-category score."
+      "status": "done",
+      "note": "M18u (pull request 85): the game-over screen opens with the player's sheet: Victory for <Nation>!, the nine categories, Subtotal, Difficulty and Total (FR-723, FR-724). The weights and multipliers are inferred; the ranking still uses the project score (card Q148)."
      },
      {
       "name": "400-turn historical calendar",
@@ -6523,7 +6546,7 @@
       "note": "Pull request 62 is open: it gets the diplomat to 14 of 24 wins. You asked to ship this last."
      }
     ],
-    "percent": 60
+    "percent": 70
    },
    {
     "name": "Game setup and saving",
@@ -6629,14 +6652,9 @@
     "area": "Capital screen"
    },
    {
-    "text": "Trade between the two Great Powers that actually settles",
-    "kind": "Build",
+    "text": "Decide whether computer Great Powers should trade with each other (offer surplus lumber or steel; tuning item T-009), at the difficulty levels",
+    "kind": "Decision",
     "area": "Trade screens"
-   },
-   {
-    "text": "Original-style score screen",
-    "kind": "Build",
-    "area": "Council and end of game"
    },
    {
     "text": "Finish fort drawing (FR-388); try a finger drag on a real phone (FR-365 is tested in the browser)",
@@ -6680,7 +6698,7 @@
     "area": "Trade screens",
     "kind": "Gap",
     "source": "Journal Task 33, open balance question",
-    "status": "Open, needs a target from you"
+    "status": "Partly done 2026-12-01: standing offers let you and the computer meet (FR-748); computer to computer waits for the difficulty levels (T-009)"
    },
    {
     "id": "IS-03",

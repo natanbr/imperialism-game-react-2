@@ -108,17 +108,17 @@ export interface OverseasHolding {
 
 /**
  * Province maps settle town development (M18h), towns-first freight (M18i), the Developer (M18j, FR-641), the
- * refinery fed by our own wells (M18q, FR-662), merchants intercepted at sea (M18r, FR-671) and medals, generals and
- * free militia upgrades ("medals", FR-711, FR-713 on); every province map has
- * Minor Nations, drilling land and the "partners" market. Two islands, which has none, retains its fishing-era replay
- * semantics.
+ * refinery fed by our own wells (M18q, FR-662), merchants intercepted at sea (M18r, FR-671), a Great Power's unsold
+ * offers that stay buyable for one turn (M18t, FR-748) and medals, Generals and free militia upgrades ("medals", FR-711,
+ * FR-713 on); every province map has Minor Nations, drilling land and the "partners" market. Two islands, which has
+ * none, retains its fishing-era replay semantics.
  */
 export function settlementRevision(state: GameState): "medals" | "m18d" {
   return state.provinces?.length ? "medals" : "m18d";
 }
 
 /** The settlement rules a v1 save records, oldest first. */
-export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "medals"] as const;
+export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "m18t", "medals"] as const;
 export type RulesRevision = (typeof RULES_REVISIONS)[number];
 
 /** Whether a turn settled under `revision` ran the rules `since` added; undefined is a live settlement, today's rules. */
