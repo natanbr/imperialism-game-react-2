@@ -106,7 +106,8 @@ export const GameOverModal: React.FC = () => {
         {declined.length > 0 && (
           // FR-761: the elections we turned down to play on
           <p className={styles.note} data-testid="game-over-declined">
-            You declined the Council&apos;s election on turn {declined.join(" and turn ")} to play on.
+            You declined the Council&apos;s election on {declined.length === 1 ? `turn ${declined[0]}`
+              : `turns ${declined.slice(0, -1).join(", ")} and ${declined.at(-1)}`} to play on.
           </p>
         )}
         {mayDecline && (

@@ -60,11 +60,17 @@ describe('FR-761 the game-over screen offers to decline an early election', () =
     expect(screen.queryByTestId('decline-council')).toBeNull();
   });
 
+  it('FR-761 one declined election is named by its turn', () => {
+    show({ ...electedAt(40), councilDeclined: [{ turn: 30, nationId: N1 }] });
+    render(<GameOverModal />);
+    expect(text(screen.getByTestId('game-over-declined'))).toBe("You declined the Council's election on turn 30 to play on.");
+  });
+
   it('FR-761 a later game-over screen names the elections we declined', () => {
     const declined = { ...electedAt(40), councilDeclined: [{ turn: 10, nationId: N1 }, { turn: 20, nationId: N1 }] };
     show(declined);
     render(<GameOverModal />);
-    expect(text(screen.getByTestId('game-over-declined'))).toBe("You declined the Council's election on turn 10 and turn 20 to play on.");
+    expect(text(screen.getByTestId('game-over-declined'))).toBe("You declined the Council's election on turns 10 and 20 to play on.");
   });
 });
 
