@@ -10,6 +10,7 @@ import { fallCapital } from '@/engine/army/conquest';
 import { armyAt, capitalProvinceOf } from '@/engine/army/armies';
 import { isMilitia, REGIMENTS } from '@/definisions/regiments';
 import { approachesOf, homeApproach, openPortApproaches } from '@/engine/navy/fleets';
+import { squadronSpeed, voyageRoute, voyageTurns } from '@/engine/navy/voyages';
 import type { GameState } from '@/types/GameState';
 import { ShipType, type Fleet } from '@/types/Navy';
 import { TerrainType } from '@/types/Tile';
@@ -28,6 +29,13 @@ const home = (nationId: string): Fleet => ({
   id: nationId + '-test', name: 'Home squadron', ownerNationId: nationId, location: 'berth', aggression: 'normal',
   ships: [{id: nationId + '-ship', type: ShipType.Frigate, firepower: 3, range: 5, armour: 10, hull: 35, battleMove: 4, speed: 3, experience: 0}],
 });
+/** FR-780: End Turn until no squadron is under way; the number of turns that took. */
+function sailUntilArrived(state: GameState, orders: Parameters<typeof resolveTurn>[1] = {}): { state: GameState; turns: number } {
+  let next = resolveTurn(state, orders).state;
+  let turns = 1;
+  while (next.fleets.some(f => f.voyage) && turns < 10) { next = resolveTurn(next, {}).state; turns++; }
+  return { state: next, turns };
+}
 function withFleets(state: GameState, ...fleets: Fleet[]): GameState {
   return { ...state, fleets, nations: state.nations.map(n => ({ ...n, fleets: fleets.filter(f => f.ownerNationId === n.id).map(f => f.id) })) };
 }
@@ -68,7 +76,11 @@ it('FR-549 sails from either home to each island, edits, cancels and consolidate
     const next = tryApplyOrder(start,order);
     expect(next.result).toEqual({ok:true});
     expect(next.state.fleets).toEqual(start.fleets);
-    expect(resolveTurn(next.state,{}).state.fleets.find(f => f.id === fleet.id)?.approach).toEqual({provinceId,seaId:'0-0'});
+    // FR-780: the voyage takes one turn per `speed` sea-region boundaries crossed
+    const expected = voyageTurns(voyageRoute(start, fleet, {provinceId,seaId:'0-0'}), squadronSpeed(fleet));
+    const arrived = sailUntilArrived(next.state);
+    expect(arrived.turns).toBe(expected);
+    expect(arrived.state.fleets.find(f => f.id === fleet.id)?.approach).toEqual({provinceId,seaId:'0-0'});
   }
   const fleetId = home(N1).id;
   const first = tryApplyOrder(start,sail(N1,fleetId,island)).state;
@@ -77,11 +89,11 @@ it('FR-549 sails from either home to each island, edits, cancels and consolidate
   expect(tryApplyOrder(edited,sail(N1,fleetId,'unknown')).state).toBe(edited);
   const cancelled = tryApplyOrder(edited,{kind:'setFleetMission',nationId:N1,fleetId,mission:'cancel'}).state;
   expect(resolveTurn(cancelled,{}).state.fleets).toEqual(start.fleets);
-  const away = resolveTurn(edited,{[N1]:[build('frigate',1)]}).state;
+  const away = sailUntilArrived(edited,{[N1]:[build('frigate',1)]}).state;
   const atHome = away.fleets.find(f => f.ownerNationId === N1 && !f.approach)!;
   expect(away.fleets.find(f => f.id === fleetId)?.approach?.provinceId).toBe(otherIsland);
   expect(tryApplyOrder(away,sail(N1,atHome.id,island)).result.ok).toBe(false);
-  const returned = resolveTurn(away,{[N1]:[{kind:'setFleetMission',nationId:N1,fleetId,mission:'return'}]}).state;
+  const returned = sailUntilArrived(away,{[N1]:[{kind:'setFleetMission',nationId:N1,fleetId,mission:'return'}]}).state;
   const own = returned.fleets.filter(f => f.ownerNationId === N1);
   expect(own).toHaveLength(1);
   expect(own[0].approach).toBeUndefined();
@@ -237,7 +249,9 @@ it('FR-552 reports a tied landing site as blocked in every engagement, even afte
   const war = setPair(setPair(three,N1,N2,{war:{since:1,aggressors:[N1]}}),N1,N3,{war:{since:1,aggressors:[N1]}});
   const attacker = {...home(N1), approach:{provinceId:to,seaId:'0-0'},siteSinceTurn:0};
   const defender = home(N2);
+  // FR-780: the third squadron is fast enough (9 sea zones a turn) to arrive from the other island in the same turn
   const third = {...home(N3),approach:{provinceId:otherIsland,seaId:'0-0'}};
+  third.ships = third.ships.map(ship => ({...ship, speed: 9}));
   for (const fleet of [attacker,defender]) fleet.ships.push({...fleet.ships[0], id:fleet.id+'-2'});
   const base = withFleets(war,attacker,defender,third);
   const regiment = armyAt(base,N1,from)!.regiments.find(r=>!isMilitia(r.type))!;

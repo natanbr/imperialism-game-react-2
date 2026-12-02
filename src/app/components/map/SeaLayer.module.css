@@ -64,6 +64,11 @@ button.squadron {
   cursor: pointer;
 }
 
+/* FR-784: a squadron at sea between coasts */
+.squadron[data-place="underway"] {
+  border-style: dashed;
+}
+
 button.squadron:hover,
 button.squadron:focus-visible {
   outline: 2px solid var(--color-accent);
