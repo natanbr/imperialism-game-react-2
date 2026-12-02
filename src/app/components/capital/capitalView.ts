@@ -150,7 +150,8 @@ export interface PowerPlantView {
 /** FR-687: shown once the nation owns Oil Drilling or has a plant (it keeps an old one); null otherwise. */
 export function powerPlantView(state: GameState, nation: Nation): PowerPlantView | null {
   const plant = nation.industry.powerPlant;
-  if (!plant && !owns(state, nation.id, "oilDrilling")) return null;
+  const oilDrilling = state.technologyState?.oilDrillingTechUnlocked ?? owns(state, nation.id, "oilDrilling");
+  if (!plant && !oilDrilling) return null;
   const { capacity = 0, pendingCapacity = 0, fuel = 0 } = plant ?? {};
   const plan = planProduction(nation, { refinesOil: refinesOil(state) });
   const from = capacity + pendingCapacity;

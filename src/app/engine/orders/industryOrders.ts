@@ -187,12 +187,21 @@ export function validateExpandPowerPlant(state: GameState, nation: Nation, order
   return powerPlantPoints(nation, steps, affordable) === undefined ? reject("insufficient-resources") : OK;
 }
 
-/** FR-686: a whole amount from 0 to the plant's capacity in service; lowering is always allowed. */
-export function validateSetPowerPlant(nation: Nation, order: SetPowerPlantOrder): ValidationResult {
+/**
+ * FR-686: a whole amount from 0 to the plant's capacity in service, for a nation that has ordered a plant. Lowering is
+ * refused while the labour it gives is committed (freight cars, training, standing orders): the plan would drop them.
+ */
+export function validateSetPowerPlant(nation: Nation, order: SetPowerPlantOrder, refinesOil: boolean): ValidationResult {
   const { fuel } = order;
   if (!isWholeNumber(fuel) || fuel < 0) return reject("invalid-amount");
+  if (!nation.industry.powerPlant) return reject("invalid-target");
   const plant = powerPlantOf(nation);
-  if (fuel <= plant.fuel) return OK;
+  if (fuel < plant.fuel) {
+    // The plan clamps work to the labour it has, so compare the lowered total with today's committed work.
+    const lowered = withIndustry(nation, { powerPlant: { ...plant, fuel } });
+    return labourOf(lowered, refinesOil).total < labourOf(nation, refinesOil).committed ? reject("insufficient-labour") : OK;
+  }
+  if (fuel === plant.fuel) return OK;
   if (plant.capacity <= 0) return reject("invalid-target");
   return fuel > plant.capacity ? reject("limit-reached") : OK;
 }

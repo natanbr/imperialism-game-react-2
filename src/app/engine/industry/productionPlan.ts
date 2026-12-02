@@ -80,6 +80,7 @@ export function planProduction(nation: Nation, { labour: labourGiven, refinesOil
   const fuelBurned = plant ? Math.max(0, Math.min(plant.fuel, plant.capacity, stock[MaterialType.Fuel] ?? 0)) : 0;
   const power = fuelBurned * LABOUR_PER_FUEL;
   if (fuelBurned > 0) stock[MaterialType.Fuel] -= fuelBurned;
+  // A given `labour` (validation's Infinity) replaces the whole pool, power included; the fuel is still taken from the copy.
   let labour = labourGiven ?? labourTotal(industry) + power;
   let used = 0;
 

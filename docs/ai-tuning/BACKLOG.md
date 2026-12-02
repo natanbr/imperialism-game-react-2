@@ -19,6 +19,13 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-012 The computer ignores Power Plant labour (2026-12-02, Power Plant, FR-685 to FR-687)
+
+The computer's economy plan (`engine/ai/economy.ts`) budgets labour from `labourTotal(industry)`, which leaves out
+the labour a Power Plant adds (1 per Fuel burned, gaps A9). The computer never builds or fuels a plant today, so
+nothing moves; once it does, its plan will under-count labour by the fuel it burns. No sim measurement moved: the
+plant needs Oil Drilling and an explicit order, and the computer issues neither. Fix with the difficulty levels.
+
 ### T-006 First colony gives two free Clippers (2026-12-01, reward pop-ups, FR-720)
 - **Rule:** rules 06 §2 and 07 §4 ([M p80], wiki Reward): a Great Power's first colony gives it two free Clippers.
 - **Tried:** in `makeColony` (`src/app/engine/army/conquest.ts`), add `{ clipper: 2 }` to the owner's merchant marine

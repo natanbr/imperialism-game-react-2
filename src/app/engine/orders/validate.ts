@@ -121,7 +121,7 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
     case "expandPowerPlant":
       return validateExpandPowerPlant(state, nation, order);
     case "setPowerPlant":
-      return validateSetPowerPlant(nation, order);
+      return validateSetPowerPlant(nation, order, refinesOil(state));
     case "trainWorkers":
       return validateTrainWorkers(nation, order, refinesOil(state));
     case "recruitWorkers":

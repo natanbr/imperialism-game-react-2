@@ -37,8 +37,9 @@ describe('FR-685 building and enlarging the Power Plant', () => {
     const ordered = applyOrder(start, { kind: 'expandPowerPlant', nationId: N1 });
     expect(plantOf(ordered)).toEqual({ capacity: 0, pendingCapacity: 1, fuel: 0 });
     expect([stockOf(ordered, N1, MaterialType.Lumber), stockOf(ordered, N1, MaterialType.Steel)]).toEqual([4, 4]);
-    const next = resolveTurn(ordered, {}).state;
+    const { state: next, events } = resolveTurn(ordered, {});
     expect(plantOf(next)).toEqual({ capacity: 1, pendingCapacity: 0, fuel: 0 });
+    expect(events).toContainEqual({ type: 'power-plant-expanded', nationId: N1, capacity: 1 });
   });
 
   it('FR-685 steps follow the factory ladder 1, 2, 4, 8, 12, 16 and cost a point each', () => {
@@ -70,6 +71,18 @@ describe('FR-686 burning Fuel for labour', () => {
     expect(reason(state, { kind: 'setPowerPlant', nationId: N1, fuel: -1 })).toBe('invalid-amount');
     expect(reason(state, { kind: 'setPowerPlant', nationId: N1, fuel: 1.5 })).toBe('invalid-amount');
     expect(reason(withOil(), { kind: 'setPowerPlant', nationId: N1, fuel: 1 })).toBe('invalid-target');
+    // No plant ordered: nothing to set, not even 0 (the state carries no plant until one is ordered)
+    expect(reason(withOil(), { kind: 'setPowerPlant', nationId: N1, fuel: 0 })).toBe('invalid-target');
+  });
+
+  it('FR-686 lowering is allowed while the labour is free, refused once the power is committed', () => {
+    const state = built(4, 4, { fuel: 10, lumber: 20, steel: 20 });
+    expect(reason(state, { kind: 'setPowerPlant', nationId: N1, fuel: 3 })).toBe('ok');
+    // Commit every unit of labour to freight cars (2 labour each), then try to take the power away.
+    const free = labourOf(nationOf(state, N1), true).free;
+    const busy = applyOrder(state, { kind: 'changeTransportCapacity', nationId: N1, delta: Math.floor(free / 2) });
+    expect(labourOf(nationOf(busy, N1), true).free).toBeLessThan(2);
+    expect(reason(busy, { kind: 'setPowerPlant', nationId: N1, fuel: 0 })).toBe('insufficient-labour');
   });
 
   it('FR-686 each Fuel burned adds 1 labour the same turn, counted in total and free labour', () => {
@@ -97,6 +110,27 @@ describe('FR-686 burning Fuel for labour', () => {
     const powered = setIndustry(base, N1, { powerPlant: { capacity: 8, pendingCapacity: 0, fuel: 6 } });
     const withPower = planProduction(nationOf(powered, N1), { refinesOil: true }).made.steel ?? 0;
     expect(withPower).toBeGreaterThan(without);
+  });
+
+  it('FR-686 in a real turn the power makes goods the workers alone could not', () => {
+    const base = setIndustry(emptyWarehouse(withOil(), N1, { coal: 20, ironOre: 20, fuel: 6 }), N1, {
+      buildings: { ...industryOf(withOil(), N1).buildings, steelMill: { capacity: 8, pendingCapacity: 0, orders: { steel: 8 } } },
+    });
+    const powered = setIndustry(base, N1, { powerPlant: { capacity: 8, pendingCapacity: 0, fuel: 6 } });
+    const steel = (s: GameState) => stockOf(resolveTurn(s, {}).state, N1, MaterialType.Steel);
+    expect(steel(powered)).toBeGreaterThan(steel(base));
+  });
+
+  it('FR-686 the plan does not change the warehouse, and Fuel the refinery makes this turn is not burned this turn', () => {
+    const state = setIndustry(emptyWarehouse(withOil(), N1, { oil: 4, fuel: 0 }), N1, {
+      buildings: { ...industryOf(withOil(), N1).buildings, refinery: { capacity: 2, pendingCapacity: 0, orders: { fuel: 2 } } },
+      powerPlant: { capacity: 4, pendingCapacity: 0, fuel: 4 },
+    });
+    const before = structuredClone(nationOf(state, N1).warehouse);
+    const plan = planProduction(nationOf(state, N1), { refinesOil: true });
+    expect(nationOf(state, N1).warehouse).toEqual(before);
+    expect(plan.fuelBurned).toBe(0);
+    expect(plan.made.fuel).toBe(2);
   });
 
   it('FR-686 the computer and a nation without a plant are untouched', () => {

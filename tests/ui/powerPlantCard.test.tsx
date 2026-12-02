@@ -33,6 +33,11 @@ describe('FR-687 the Power Plant card', () => {
     expect(submitted).toEqual([{ kind: 'expandPowerPlant', nationId: N1 }]);
     expect(industryOf(now(), N1).powerPlant?.pendingCapacity).toBe(1);
     expect(within(screen.getByTestId('building-powerPlant')).getByTestId('capacity').textContent).toBe('Not built (+1 next turn)');
+    // Ordered once, the next step reads Expand; Cancel takes this turn's step back with its lumber and steel
+    expect(within(screen.getByTestId('building-powerPlant')).getByRole('button', { name: 'Expand Power Plant' }).textContent).toBe('Expand to 2 (1 Lumber, 1 Steel)');
+    fireEvent.click(within(screen.getByTestId('building-powerPlant')).getByRole('button', { name: 'Cancel expansion of Power Plant' }));
+    expect(submitted.at(-1)).toEqual({ kind: 'expandPowerPlant', nationId: N1, delta: -1 });
+    expect(industryOf(now(), N1).powerPlant?.pendingCapacity).toBe(0);
   });
 
   it('FR-687 a built plant sets the fuel to burn and shows the labour it adds', () => {
