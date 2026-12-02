@@ -135,6 +135,8 @@ export interface RunOptions {
   seed: number;
   world?: NewGameOptions['world'];
   randomMapSize?: NewGameOptions['randomMapSize'];
+  /** FR-800: 3 or 4 Great Powers (Random map only); 2 when omitted. */
+  greatPowers?: NewGameOptions['greatPowers'];
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
   human: HumanName | HumanPolicy;
   /** Turns to play at most (default 40, the game's limit). */
@@ -150,10 +152,10 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1. Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
-  const start = newGame({ seed, world, randomMapSize });
+  const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }) });
   let state = start;
   let lastTrade: Record<string, TradeOrders> = {};
   const records: TurnRecord[] = [];

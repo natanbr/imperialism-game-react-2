@@ -189,3 +189,16 @@ it.each(['unknown', 'constructor'])('FR-588 reads and replays a hand-edited Rand
   expect(replaySession(slot.save)).toStrictEqual(game);
   expect(slot.save.game).toStrictEqual(game);
 });
+
+it.each([3, 4] as const)('FR-808 a Random save with %i Great Powers replays to the same game and reads without a replay boundary', greatPowers => {
+  const store = createGameStore({ game: newGame({ seed: 42, world: 'random', randomMapSize: 'standard', greatPowers }) });
+  const control = createGameStore({ game: newGame({ seed: 42, world: 'random', randomMapSize: 'standard', greatPowers }) });
+  store.getState().advanceTurn();
+  control.getState().advanceTurn();
+  const session = saved(store);
+  expect(replaySession(session)).toEqual(control.getState().game);
+  const slot = read(session);
+  if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
+  expect(slot.save.replayBoundary).toBeUndefined();
+  expect(slot.save.game.nations).toHaveLength(greatPowers);
+});

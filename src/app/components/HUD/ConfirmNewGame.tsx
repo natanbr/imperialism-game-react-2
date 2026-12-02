@@ -2,8 +2,8 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "reac
 import { parseMapSeed } from "@/engine";
 import { startGameOnCapital } from "@/hooks/mapActions";
 import { APP_WORLD } from "@/store/gameSlice";
-import type { RandomMapSize, WorldId } from "@/types/World";
-import { DIFFICULTY_LABEL, leftInWindow, SIZE_LABEL, WORLD_LABEL } from "./hudView";
+import { GREAT_POWER_COUNTS, type GreatPowerCount, type RandomMapSize, type WorldId } from "@/types/World";
+import { DIFFICULTY_LABEL, GREAT_POWERS_LABEL, leftInWindow, SIZE_LABEL, WORLD_LABEL } from "./hudView";
 
 export const CONFIRM_NEW_GAME_ID = "confirm-new-game";
 
@@ -23,6 +23,7 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
   const id = useId();
   const [world, setWorld] = useState<WorldId>(APP_WORLD);
   const [size, setSize] = useState<RandomMapSize>("standard");
+  const [greatPowers, setGreatPowers] = useState<GreatPowerCount>(2);
   const [difficulty, setDifficulty] = useState<"normal" | "demo">("normal");
   const [fixedSeedOpen, setFixedSeedOpen] = useState(false);
   const [seedText, setSeedText] = useState("");
@@ -36,6 +37,8 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
     startGameOnCapital({
       world, difficulty: level,
       ...(randomMap && { randomMapSize: size }),
+      // FR-806: only the Random map holds more than two (FR-801); the stock count is not passed, as before
+      ...(randomMap && greatPowers !== 2 && { greatPowers }),
       ...(seed.kind === "seed" && { seed: seed.seed }),
     });
     onDone();
@@ -87,12 +90,21 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
           </select>
         </div>
         {randomMap ? (
-          <div className="confirm-field">
-            <label htmlFor={`${id}-size`}>Random size</label>
-            <select id={`${id}-size`} name="randomMapSize" value={size} onChange={e => setSize(e.target.value as RandomMapSize)}>
-              {(["standard", "large"] as const).map(value => <option key={value} value={value}>{SIZE_LABEL[value]}</option>)}
-            </select>
-          </div>
+          <>
+            <div className="confirm-field">
+              <label htmlFor={`${id}-size`}>Random size</label>
+              <select id={`${id}-size`} name="randomMapSize" value={size} onChange={e => setSize(e.target.value as RandomMapSize)}>
+                {(["standard", "large"] as const).map(value => <option key={value} value={value}>{SIZE_LABEL[value]}</option>)}
+              </select>
+            </div>
+            <div className="confirm-field">
+              <label htmlFor={`${id}-powers`}>Great Powers</label>
+              <select id={`${id}-powers`} name="greatPowers" value={greatPowers}
+                onChange={e => setGreatPowers(Number(e.target.value) as GreatPowerCount)}>
+                {GREAT_POWER_COUNTS.map(value => <option key={value} value={value}>{GREAT_POWERS_LABEL[value]}</option>)}
+              </select>
+            </div>
+          </>
         ) : (
           <button type="button" className="btn btn-plain btn-sm confirm-disclosure" aria-expanded={fixedSeedOpen}
             aria-controls={`${id}-seed-field`} onClick={() => setFixedSeedOpen(!fixedSeedOpen)}>

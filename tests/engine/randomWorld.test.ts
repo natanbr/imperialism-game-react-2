@@ -17,7 +17,7 @@ import type { GameMap } from '@/types/Map';
 import type { Province } from '@/types/Province';
 import { ResourceType as R } from '@/types/Resource';
 import { TerrainType as T, type Tile } from '@/types/Tile';
-import type { RandomMapSize } from '@/types/World';
+import type { GreatPowerCount, RandomMapSize } from '@/types/World';
 
 const sizes = ['standard', 'large'] as const;
 const seeds = [0, ...Array.from({ length: 64 }, (_, i) => i + 1), 4294967295, 2813929771];
@@ -27,7 +27,8 @@ const terrainFor = new Map<R, T>([
   [R.Grain, T.Farm], [R.Fruit, T.Orchard], [R.Livestock, T.OpenRange], [R.Cotton, T.Plantation],
   [R.Timber, T.HardwoodForest], [R.IronOre, T.BarrenHills], [R.Coal, T.BarrenHills],
 ]);
-const random = (seed: number, randomMapSize: RandomMapSize) => newGame({ world: 'random', seed, randomMapSize });
+const random = (seed: number, randomMapSize: RandomMapSize, greatPowers?: GreatPowerCount) =>
+  newGame({ world: 'random', seed, randomMapSize, ...(greatPowers && { greatPowers }) });
 const neighbours = (map: GameMap, tile: Tile) => getAdjacentTiles(map, tile.x, tile.y);
 const context = (g: GameState) => `seed ${g.seed}, ${g.randomMapSize ?? 'standard'}`;
 const worldOf = (g: GameState) => ({ map: g.map, provinces: g.provinces, nations: g.nations, minorNations: g.minorNations });
@@ -85,16 +86,19 @@ function foodParity(g: GameState): void {
         return sum + yieldOf(t);
       }, 0);
     });
-    if (!units[0] || units[0] !== units[1]) {
+    if (!units[0] || units.some(u => u !== units[0])) {
       throw new Error(`${context(g)}, ${resource} capital yield: ${g.nations.map((n, i) => `${n.id}=${units[i]}`).join(', ')}`);
     }
   }
 }
 
-function checkWorld(g: GameState, size: RandomMapSize) {
-  const label = context(g);
+const POWER_NAMES = [['nation-1', 'Testland', 'human'], ['nation-2', 'Valdoria', 'scripted'], ['nation-3', 'Corvenia', 'scripted'], ['nation-4', 'Estmoor', 'scripted']];
+
+/** FR-589 to FR-592 at founding; FR-802 the same for 3 or 4 Great Powers, on a taller map. */
+function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCount = 2) {
+  const label = `${context(g)}, ${powerCount} powers`;
   const { map, provinces } = g;
-  const [cols, rows] = size === 'large' ? [32, 20] : [24, 16];
+  const [cols, rows] = powerCount === 2 ? (size === 'large' ? [32, 20] : [24, 16]) : (size === 'large' ? [32, 30] : [24, 24]);
   expect(map.config, label).toMatchObject({ cols, rows });
   expect(map.tiles.map(row => row.length), label).toEqual(Array(rows).fill(cols));
   expect(neighbours(map, map.tiles[0][0]).map(t => [t.x, t.y]), label).toEqual([[1, 0], [0, 1]]);
@@ -102,14 +106,12 @@ function checkWorld(g: GameState, size: RandomMapSize) {
   const byId = new Map(map.tiles.flat().map(t => [t.id, t]));
   expect(byId.size, label).toBe(cols * rows);
   expect(g.market?.mode, label).toBe('partners');
-  expect(g.nations.map(n => [n.id, n.name, n.controller]), label).toEqual([
-    ['nation-1', 'Testland', 'human'], ['nation-2', 'Valdoria', 'scripted'],
-  ]);
+  expect(g.nations.map(n => [n.id, n.name, n.controller]), label).toEqual(POWER_NAMES.slice(0, powerCount));
   expect(g.minorNations.map(n => [n.id, n.name]), label).toEqual([
     ['minor-1', 'Arvelia'], ['minor-2', 'Sundmark'], ['minor-3', 'Lorran'], ['minor-4', 'Pellis'],
   ]);
-  expect(provinces.length, label).toBe(12);
-  expect(new Set(provinces.map(p => p.id)).size, label).toBe(12);
+  expect(provinces.length, label).toBe(4 * powerCount + 4);
+  expect(new Set(provinces.map(p => p.id)).size, label).toBe(4 * powerCount + 4);
   const owner = new Map(provinces.map(p => [p.id, p.ownerId]));
   const members = new Set<string>();
   for (const province of provinces) {
@@ -137,9 +139,9 @@ function checkWorld(g: GameState, size: RandomMapSize) {
     ...g.nations.map(n => [n.id, map.tiles.flat().find(t => t.cityId === n.cities[0])!] as const),
     ...g.minorNations.map(n => [n.id, byId.get(n.capitalTileId)!] as const),
   ];
-  expect(new Set(capitals.map(([, t]) => t.id)).size, label).toBe(6);
-  expect(map.tiles.flat().filter(t => t.terrain === T.Capital).length, label).toBe(6);
-  const plan = randomWorldPlan(g.seed, size);
+  expect(new Set(capitals.map(([, t]) => t.id)).size, label).toBe(powerCount + 4);
+  expect(map.tiles.flat().filter(t => t.terrain === T.Capital).length, label).toBe(powerCount + 4);
+  const plan = randomWorldPlan(g.seed, size, powerCount);
   const seats = new Set(provinces.map(p => p.seatTileId));
   for (const [country, capital] of capitals) {
     const own = provinces.filter(p => p.ownerId === country);
@@ -214,6 +216,26 @@ describe('FR-588 replayable keys and worlds', () => {
       standard: '4c738cad32f5714170916df77b19cb8c06490722fccd3ca0226ebb6badfe70b1',
       large: '0045d736a358d7c0c61426267065e005181b618fb29a5427f289321400f78e16',
     }[size]);
+  });
+});
+
+describe('FR-802 three or four Great Powers on the Random map', () => {
+  it.each(seeds)('seed %i has a playable, contiguous and resource-fair world with 3 and 4 powers on both sizes', seed => {
+    for (const powers of [3, 4] as const) for (const size of sizes) checkWorld(random(seed, size, powers), size, powers);
+  });
+  it('FR-802 two powers, named or not, is the stock world: the 2-power plan draws as before FR-802', () => {
+    for (const size of sizes) {
+      expect(worldOf(random(2813929771, size, 2))).toEqual(worldOf(random(2813929771, size)));
+      expect(randomWorldPlan(42, size, 2)).toStrictEqual(randomWorldPlan(42, size));
+    }
+  });
+  it('FR-802 the extra powers are founded after the stock two, each on its own land with a capital and four provinces', () => {
+    const g = random(2813929771, 'standard', 4);
+    expect(g.nations.map(n => [n.id, n.colorSlot, n.cities[0]])).toEqual([
+      ['nation-1', 1, 'capital-1'], ['nation-2', 2, 'capital-2'], ['nation-3', 3, 'capital-3'], ['nation-4', 4, 'capital-4'],
+    ]);
+    expect(worldOf(random(2813929771, 'standard', 4))).toEqual(worldOf(g));
+    expect(worldOf(random(2813929771, 'standard', 3)).map).not.toEqual(g.map);
   });
 });
 

@@ -391,13 +391,13 @@ describe('FR-110 (b) the selection ring is drawn above the borders and the rail'
     expect(container.querySelectorAll('img[data-art="map-ui/tile-selection.svg"]')).toHaveLength(1);
   });
 
-  it('FR-326 the brackets\' brown is no nation\'s colour, so the selection never reads as ownership (FR-087)', () => {
+  it('FR-326 FR-807 the brackets\' brown is no nation\'s colour, so the selection never reads as ownership (FR-087)', () => {
     const svg = readFileSync(join(ROOT, 'public/assets/ink-and-wash/map-ui/tile-selection.svg'), 'utf8');
     const strokes = [...svg.matchAll(/stroke="(#[0-9a-f]{6})"/gi)].map((m) => m[1].toLowerCase());
     expect(strokes.length).toBeGreaterThan(0);
     const tokens = css('src/app/styles/tokens.css');
     const nations = NATION_COLORS.map((v) => new RegExp(`${/var\((--[\w-]+)\)/.exec(v)![1]}:\\s*(#[0-9a-f]{6})`, 'i').exec(tokens)![1].toLowerCase());
-    expect(nations).toHaveLength(2);
+    expect(nations).toHaveLength(4);
     expect(strokes.filter((s) => nations.includes(s))).toEqual([]);
   });
 });

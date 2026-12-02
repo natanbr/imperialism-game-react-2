@@ -144,3 +144,29 @@ it.each(['Escape', 'Keep playing'])('FR-595 %s discards staged choices and retur
   expect(screen.queryByRole('textbox', { name: /seed/i })).toBeNull();
   expect(within(screen.getByRole('combobox', { name: 'Map' })).getByRole('option', { selected: true }).textContent).toBe('Continent');
 });
+
+it('FR-806 the Random map offers 2, 3 or 4 Great Powers (2 chosen); 4 starts a game with four, Continent never sends a count', () => {
+  const { start, form, choose } = openOptions();
+  expect(form.queryByRole('combobox', { name: 'Great Powers' })).toBeNull();
+  choose(/^Map$/, 'Random');
+  const powers = form.getByRole('combobox', { name: 'Great Powers' });
+  expect(within(powers).getAllByRole('option').map(el => el.textContent)).toEqual(['2 (you and 1 rival)', '3 (you and 2 rivals)', '4 (you and 3 rivals)']);
+  expect(within(powers).getByRole('option', { selected: true }).textContent).toBe('2 (you and 1 rival)');
+  choose(/^Great Powers$/, '4 (you and 3 rivals)');
+  fireEvent.change(form.getByRole('textbox', { name: /seed/i }), { target: { value: 'Brete' } });
+  fireEvent.click(form.getByRole('button', { name: 'Start new game' }));
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(start.mock.calls[0][0]).toMatchObject({ world: 'random', greatPowers: 4, seed: 2813929771 });
+  expect(useGameStore.getState().game.nations.map(n => n.name)).toEqual(['Testland', 'Valdoria', 'Corvenia', 'Estmoor']);
+});
+
+it('FR-806 a count staged on Random is not carried to another map, and 2 is not sent at all', () => {
+  const { start, form, choose } = openOptions();
+  choose(/^Map$/, 'Random');
+  choose(/^Great Powers$/, '3 (you and 2 rivals)');
+  choose(/^Map$/, 'Continent');
+  expect(form.queryByRole('combobox', { name: 'Great Powers' })).toBeNull();
+  fireEvent.click(form.getByRole('button', { name: 'Start new game' }));
+  expect(start.mock.calls[0][0]).not.toHaveProperty('greatPowers');
+  expect(useGameStore.getState().game.nations).toHaveLength(2);
+});

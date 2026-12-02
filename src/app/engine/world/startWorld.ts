@@ -6,7 +6,7 @@ import type { Nation, NationController } from "@/types/Nation";
 import { START_TECHNOLOGIES } from "@/definisions/technologies";
 import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { TerrainType } from "@/types/Tile";
-import type { LandEdition } from "@/types/World";
+import type { GreatPowerCount, LandEdition } from "@/types/World";
 import { WorkerStatus, WorkerType, type Worker } from "@/types/Workers";
 import { FARMING_TERRAINS } from "@/definisions/terrainDefinitions";
 import { createIndustry, START_WORKERS } from "../industry/industryState";
@@ -63,8 +63,24 @@ export const START_FOUNDINGS: readonly NationFounding[] = [
   { id: "nation-2", name: "Valdoria", capitalId: "capital-2", site: CAPITAL_SITES[1], colorSlot: 2, controller: "scripted" },
 ];
 
+/** A Great Power's founding without a fixed site: the random world places every country itself (FR-588). */
+export type PowerFounding = Omit<NationFounding, "site">;
+
+/**
+ * FR-800: the third and fourth Great Powers of a game set up with 3 or 4 (the Random map only, FR-801). Computer players,
+ * founded after the stock two so those keep their ids, names and colours. The remake's own names, none from the original.
+ */
+export const EXTRA_FOUNDINGS: readonly PowerFounding[] = [
+  { id: "nation-3", name: "Corvenia", capitalId: "capital-3", colorSlot: 3, controller: "scripted" },
+  { id: "nation-4", name: "Estmoor", capitalId: "capital-4", colorSlot: 4, controller: "scripted" },
+];
+
+/** FR-800: the Great Powers of a game with `count` of them, in founding order. */
+export const powerFoundings = (count: GreatPowerCount): readonly PowerFounding[] =>
+  [...START_FOUNDINGS, ...EXTRA_FOUNDINGS].slice(0, count);
+
 /** A nation at the start of a game: the founding plus the start kit (rules 01 section 3 and 05 section 4). */
-export function startNation({ id, name, capitalId, colorSlot, controller }: NationFounding): Nation {
+export function startNation({ id, name, capitalId, colorSlot, controller }: PowerFounding): Nation {
   return {
     id,
     name,
