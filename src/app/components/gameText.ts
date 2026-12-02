@@ -70,6 +70,7 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   setDebugOption: "Set a Demo testing switch",
   expandPowerPlant: "Power Plant",
   setPowerPlant: "Power Plant fuel",
+  declineCouncil: "Decline the Council's election",
 };
 
 export const REFUSAL_TEXT: Record<RejectReason, string> = {

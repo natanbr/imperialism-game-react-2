@@ -124,6 +124,8 @@ Version: **Imp1**. The Let's Play (LP, Kangra, nation Visisik) is the 1997 game:
 
 ## CODE MISMATCH
 
+- RESOLVED 2026-12-02 (FR-760 to FR-762), was "no way to refuse an early election": `engine/council/decline.ts` lets the human elected before the last meeting decline and play on (the v1.1 row of section 4); the game-over screen offers it.
+
 - RESOLVED in M2 (FR-027), was: `constants/gameConstants.ts` `TIME_CONFIG.STARTING_YEAR = 1900`; random worlds start Spring 1815. `TURNS_PER_YEAR = 4` is right.
 - CODE MISMATCH (rewritten 2026-11-15; the old text named a `TurnOrderSummary` type and a `systems/runTurnPhases.ts`, neither of which exists now): `engine/turn/phases.ts` `TURN_PHASES` runs 13 systems (development, diplomacy, trade, disband, upkeep, production, combat, recruit, interceptions, transport connectivity, logistics, trade delivery, food) against the manual's six. The extra ones are internal and acceptable. The manual's phase 5 (intercepted trades cancelled) does not run: `systems/interceptionsSystem.ts` is a documented no-op stub (card Q37; the navy is M17). The manual's phase 6 (commodities and delivered trades to the warehouse) is `logisticsSystem` plus `tradeDeliverySystem`, and `foodSystem` runs after them.
 - CODE MISMATCH (checked 2026-11-15, still true): `GameState.difficulty` names match the five levels, but `engine/newGame.ts` sets it to "normal" and nothing reads it; there is no difficulty choice in the UI, so no effect of difficulty exists in code.

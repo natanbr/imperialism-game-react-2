@@ -176,6 +176,8 @@ describe('M10 the Council code is headless, draws nothing and is not read by the
     [...runtimeImports(join(app, entry), stopAt.map(f => join(app, f)))].map(rel).filter(f => f === 'engine/council/council.ts' || f === 'definisions/council.ts');
   /** FR-490 (M13) narrows FR-302: the grants before a Council read when the next meeting is and who is nominated. */
   const INFLUENCE = 'engine/ai/scriptedInfluence.ts';
+  /** FR-760: the one order accepted after game over asks whether the electing meeting was the last one. */
+  const DECLINE = 'engine/council/decline.ts';
 
   // Re-recorded by M13 T-15 (FR-490 narrows FR-302): was "no file of engine/ai loads the council code". FR-490's grants
   // (scriptedInfluence.ts) read `nextCouncilTurn` and `councilNominees`, as a human reads the HUD's Council line and the
@@ -185,9 +187,16 @@ describe('M10 the Council code is headless, draws nothing and is not read by the
     expect(aiFiles.length).toBeGreaterThanOrEqual(8);
     expect(aiFiles).toContain(INFLUENCE);
     const others = aiFiles.filter(f => f !== INFLUENCE);
-    expect(others.map(f => [f, reachesCouncil(f, [INFLUENCE])])).toEqual(others.map(f => [f, []]));
+    // FR-760 narrows it once more: every Order's validation reaches decline.ts, which reads only the meeting schedule
+    // (`isLastMeeting`) of the election that ended the game; the scan stops there, and the import is pinned below
+    expect(others.map(f => [f, reachesCouncil(f, [INFLUENCE, DECLINE])])).toEqual(others.map(f => [f, []]));
     // the scan still sees the council code from that file, so stopping there hides nothing else
     expect(reachesCouncil(INFLUENCE)).toContain('engine/council/council.ts');
+  });
+
+  it('FR-760 decline.ts takes only the meeting schedule from the council code', () => {
+    const src = readFileSync(join(app, DECLINE), 'utf8');
+    expect([...src.matchAll(/import\s+\{([^}]*)\}\s+from\s+["']\.\/council["']/g)].map(m => m[1].trim())).toEqual(['isLastMeeting']);
   });
 
   it('FR-302 the scan sees the council code where it is loaded: resolveTurn and the public API reach it', () => {

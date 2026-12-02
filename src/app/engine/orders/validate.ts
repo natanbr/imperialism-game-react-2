@@ -36,6 +36,7 @@ import type {
   SetTransportAllocationsOrder,
   ValidationResult,
 } from "./Order";
+import { validateDeclineCouncil } from "../council/decline";
 import {
   DEVELOPMENT_TERRAINS,
   DEVELOPMENT_WORKER_TYPES,
@@ -68,6 +69,7 @@ type Checked<T> = { ok: true; value: T } | { ok: false; reason: OrdinaryRejectRe
  * what an AI may do.
  */
 export function validateOrder(state: GameState, order: Order): ValidationResult {
+  if (order.kind === "declineCouncil") return validateDeclineCouncil(state, order);
   if (isGameOver(state)) return reject("game-over");
   const nation = nationById(state, order.nationId);
   if (!nation) return reject("unknown-nation");

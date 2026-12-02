@@ -199,4 +199,5 @@ export {
 } from "./council/council";
 export { yearOfTurn } from "./calendar";
 export { COUNCIL } from "@/definisions/council";
+export { canDeclineCouncil } from "./council/decline";
 export type { CouncilAbstention, CouncilBallot, CouncilDecision, CouncilNominee, CouncilRelation, CouncilRow, CouncilVote } from "@/types/Council";
