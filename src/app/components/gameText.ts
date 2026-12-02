@@ -55,6 +55,7 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   setRecruitment: "Recruiting",
   setUpgrade: "Upgrade",
   moveGeneral: "Move General",
+  setStance: "Defend or activate",
   moveArmy: "March",
   cancelArmyMove: "Cancel march",
   disbandRegiments: "Disband",
