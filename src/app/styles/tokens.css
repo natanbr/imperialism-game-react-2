@@ -73,6 +73,10 @@
   --color-ground-desert: #dcb976;
   --color-ground-tundra: #afb69e;
   --color-map-halo: #c8b18a;
+  /* FR-696: a sea region's name, pale italic on the water over a halo of deep water, and the faint line where two meet */
+  --color-sea-name: #f4efe0;
+  --color-sea-name-halo: #2f5866;
+  --color-sea-line: rgba(244, 239, 224, 0.6);
   /* Army orders on the map (FR-273, NR-031): the art pack's own colours, RED for an attack and GREEN for a march.
      Copied from the pack's attack arrow and committed movement arrow SVGs (fill, then stroke);
      tests/ui/inkArt.test.ts checks they still match the files. */

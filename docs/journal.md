@@ -3,6 +3,9 @@
 ## Resuming here
 
 - **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-014.
+- **New-player tutorial** on `claude/project-thread-uzmgns` (2026-12-02, FR-790 to FR-796): "Start the tutorial" in How to play and "Tutorial" in About show a card of ten steps over the page (goal, civilians, City, a mill, production, Diplomacy, Board of Trade, army, End Turn, finish) with a ring around each step's control; a step the store shows done moves on by itself. A view only: no Order, no engine change. Battles are one line (the redesign is parked).
+- **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
+- **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
 - **Play-test feedback** on `claude/project-thread-syebq7` (2026-12-02, FR-770 to FR-773): regiments are sent with a click on the map ("Choose on map"), the march arrow is the attack arrow in green, town names on the map, rail and sea are ways of going in "March to" with a walk/rail/sea/attack mark on each arrow (the deployment panels are gone). The 100-of-everything start is the Demo level (FR-679). Battle redesign is a separate brainstorm.
 - **Council end game** on `claude/project-thread-c658lp` (2026-12-02, FR-760 to FR-762): the human elected by the Council before the last meeting may decline and play on (rules 01 §4, v1.1 readme); a "Decline and play on" button on the game-over screen. Pull request 62 was already merged (2026-11-29); its FR-545 floor of 14 of 24 is computer balance, logged as BACKLOG T-013. The score sheet still does not decide the winner (card Q148).
@@ -60,6 +63,62 @@ starts only at its own capital (T-014).
 | Gate | `npm test`, lint, `tsc --noEmit`, build | "Tests  5021 passed (5021)", lint/tsc/build exit 0 |
 | e2e (2 specs updated: FR-505 line gone, "conquest" marker) | local Playwright recipe | "200 passed", then the 2 updated specs "5 passed" |
 | Perf | `npm run test:perf` | "Tests  3 passed (3)" |
+## 2026-12-02 New-player tutorial
+
+Size: M. Roadmap "New-player guidance" was partial (How to play and first-turn hints, no tutorial; card Q98's second option). FR-790 to FR-796 from the coordinator's block FR-790 to FR-799. UI only: the store gains `tutorialStep` (reset by a new or restored game); `components/tutorial/` holds the pure steps (`tutorialSteps`, `tutorialSnapshot`) and the card with its ring.
+
+Plan-lite: the change is a card and a ring over the page, consumed by page.tsx, started from How to play and About; tests `tests/ui/tutorial.test.tsx` (FR-790 entry points and reset, FR-791 card and view-only, FR-792 steps and marks, FR-793 each auto-advance, FR-794 `targetBox` and the ring, plus `e2e/tutorial.spec.ts` for FR-795 at 390x844); verify with those and the gate. Objection: the card sits over every dialog at the map's bottom right, so on the Capital it covers part of the second row of cards (the player can press Next or End tutorial); a card docked in the dialog itself would mean touching every dialog.
+
+Red before the build: `npx vitest run tests/ui/tutorial.test.tsx` with the source stashed gave "Failed to resolve import "@/components/tutorial/Tutorial"", "Test Files 1 failed (1)".
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-790 to FR-794 (first build) | `npx vitest run tests/ui/tutorial.test.tsx` | "Tests 27 passed (27)" |
+| FR-790 to FR-796 in the page | `npx playwright test e2e/tutorial.spec.ts` | "3 passed (27.4s)" |
+| neighbours (About, City, names, palette) | `npx vitest run tests/ui/about.test.tsx tests/ui/cityView.test.tsx tests/ui/accessibleNames.test.tsx tests/ui/palette.test.ts tests/ui/noEmoji.test.ts` | "Tests 70 passed (70)" |
+| lint, types | `npm run lint`, `npx tsc --noEmit` | clean |
+| full unit suite | `npm test` | "Tests 1 failed / 5075 passed (5076)": FR-236's scan found the literal role text in a Tutorial.tsx comment; reworded, `npx vitest run tests/ui/dialogs.test.tsx` "Tests 52 passed (52)" |
+| build | `npm run build` | "Compiled successfully" |
+| e2e (2 workers) | `npx playwright test` | "206 passed (6.8m)" |
+| review (Sonnet 5.5 xhigh): no blocker; should-fix: the army step moved on at the first tick, Back bounced forward, the phone card covered City, a covered control still got a ring, two islands has no minors or army | fixed (FR-793 change-only and Army screen closed, FR-794 `elementFromPoint`, FR-795 under the top bar, new FR-796, production moves on when the Capital closes, Demo stock from `DEMO_START`); `npx vitest run tests/ui/tutorial.test.tsx` and `e2e/tutorial.spec.ts` | "Tests 32 passed (32)"; "3 passed (17.4s)" |
+| after the fixes: neighbours, lint, types, perf | `npx vitest run tests/ui/dialogs.test.tsx tests/ui/tutorial.test.tsx tests/ui/about.test.tsx tests/ui/palette.test.ts`; `npm run lint`; `npx tsc --noEmit`; `npm run test:perf` | "Tests 122 passed (122)"; clean; clean; "Tests 3 passed (3)" |
+
+Left open (nits): with a dialog open its focus trap keeps the card out of the Tab order (the pointer still works); at 1280 px the card can overlap the right end of the map's status line during the army step.
+
+## 2026-12-02 City view — the capital's buildings open its screens
+
+Size: M. Owner play-test 2026-12-02: "I would prefer like the original game to have a city with all the buildings that I can click on". FR-726 (the City view, its map button and the key "c"), FR-727 (a building opens its screen), FR-728 (empty lots). UI only: no Order, no engine change; the store gains `isCityOpen` and `capitalAt` (the Capital's opening section), both reset by a new or restored game.
+
+Plan-lite: the change is `components/city/` (a pure `cityPlots` view and the `CityView` layer under the top bar), consumed by the page and the top bar; tests in `tests/ui/cityView.test.tsx` (FR-726 order, names, art, back/Escape, top bar; FR-727 each target; FR-728 lots and notes); verify with that file and the gate. Objection: the way in is a button over the map, not the top bar. A first build put City first in the top bar: e2e found the game-over bar 68 px too wide at 1800 px and the phone strip scrolled, so it moved to the map's bottom left (above the zoom steps). Swapping Open Capital for the City instead would move about 30 e2e steps; the owner can still ask for it.
+
+`city/city-ground.png` stays unused (FR-343): it bakes in a capitol, a mine and houses. The plots draw `terrain/grass-base.png` and the shipyard `open-water.png`. Re-recorded pin: the How to play first-turn line (tests/ui/about.test.tsx). Review (Sonnet 5.5 xhigh): 1 blocker and 2 should-fix were the top-bar placement, gone with the move; fixed the rest: map and pane `inert` under the City, the map's keys and Ctrl+wheel off there (Escape kept a selection), focus back on close, tests for the restore reset, the card scroll, the Power Plant, "Not built", pending capacity and a parity test with the Capital's cards.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-726 to FR-728 | `npx vitest run tests/ui/cityView.test.tsx` | "Tests 15 passed (15)" |
+| full unit suite (after merging main `4f53c95`) | `npm test` | "Tests 5026 passed (5026)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, "Compiled successfully" |
+| e2e | `npx playwright test` (2 workers) | "201 passed", 1 failed: FR-339 first paint 21 files (the button's capitol picture); drawn from the interface sheet instead, rerun "FR-339 first paint: 20 pack files, 1895669 bytes", "1 passed" |
+| first build in the top bar | `npx playwright test` | "7 failed, 195 passed": FR-467 game over at 1800x1000 "the score block ends at 361.09375, past the buttons' start at 293.625", m18f-credit strip scrolled 5 px, five Tab-order pins; hence the move to the map |
+| perf | `npm run test:perf` (alone) | "Tests 3 passed (3)" |
+| after merging main `03d962b` (ships on the map) | `npm test`; `npm run build`; `npx playwright test` (2 workers); `npm run test:perf` | "Tests 5049 passed (5049)"; "Compiled successfully"; "203 passed (7.1m)", "FR-339 first paint: 20 pack files, 1895669 bytes"; "Tests 3 passed (3)" |
+
+## 2026-12-02 Ships and sea regions on the map
+
+Size: M. Owner play-test: "I don't see any ships after building them", "I don't see sea regions". FR-696 to FR-699 (map lane, top of its block). The regions are a view of the water (`engine/map/seaRegions.ts`); squadrons still sail to a coast's approach, so no save, digest or protected result moves. The squadron marks load the ship pictures only when a squadron exists, so the FR-339 first paint is unchanged (a new game has none).
+
+Plan-lite: pure `seaRegionsOf(map)` and `approachTiles(state, approach)`; views in `components/navy/squadronView.ts`; `SeaNames` and `SquadronMarks` in `components/map/SeaLayer.tsx`; `openShipyard` in the overlay slice. Tests: FR-696 regions cover the water once, connected, named once; FR-697 marks on water, missions, two tiles off one coast; FR-698 button opens the Shipyard; FR-699 report and Tile Info wording. Objection: the original's sea zones were also movement spaces (speed in zones a turn); here they are names only, so a squadron still reaches any coast in one turn.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-696, FR-697 engine | `npx vitest run tests/engine/seaRegions.test.ts` | "Tests 14 passed (14)" |
+| FR-696 to FR-699 UI | `npx vitest run tests/ui/seaMap.test.tsx` | "Tests 9 passed (9)" |
+| FR-706 wording, FR-160 store key | `npx vitest run tests/ui/taskForceAndDefender.test.tsx tests/store/computerNations.test.ts` | "Tests 21 passed (21)" |
+| review (Sonnet): the report's sea could differ from the mark's; a third "Lesser" name repeated | fixed in `2551630`; `npx vitest run tests/engine/seaRegions.test.ts tests/ui/seaMap.test.tsx tests/ui/taskForceAndDefender.test.tsx` | "Tests 32 passed (32)" |
+| full unit suite after merging main (FR-774 to FR-776) | `npm test` | "Tests 5034 passed (5034)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean |
+| e2e (incl. `e2e/sea-map.spec.ts`), perf | `npx playwright test` (2 workers); `npm run test:perf` | "203 passed (7.4m)"; "Tests 3 passed (3)" |
+
 ## 2026-12-02 Play-test round 2 — short arrows, way cursors, larger civilians
 
 Size: S. FR-774 (arrows at most 56 px, next to the city they leave), FR-775 (civilians on towns at 32 px; way marks 20 px), FR-776 (with regiments selected, the cursor shows the way a click sends them). UI only. The migrant cap question went to the owner (gaps.md B8 guess); conquest bugs, the City view, ships on the map and sea regions went to their own threads or the roadmap.

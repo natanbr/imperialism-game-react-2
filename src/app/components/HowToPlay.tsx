@@ -37,7 +37,7 @@ export function howToPlayText(state: GameState): HowToPlayText {
     money: `Open a consulate with a minor nation in Diplomacy (${money(OVERTURE_COST.consulate)}). Once it opens at End Turn, that minor buys ${goods} from you on the Board of Trade.`,
     firstTurn: [
       "Pick a civilian from the stack at your capital and click a tile to send it there or set it to work.",
-      "Open Capital and set what your mills and factories make.",
+      "Open the City and click a mill or factory to set what it makes.",
       'End the turn with Advance Turn or the key "n".',
     ],
   };
@@ -51,6 +51,7 @@ export function howToPlayText(state: GameState): HowToPlayText {
  */
 export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const game = useGameStore((s) => s.game);
+  const startTutorial = useGameStore((s) => s.startTutorial);
   const titleId = useId();
   const text = howToPlayText(game);
   return (
@@ -73,6 +74,17 @@ export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </ol>
       </div>
       <div className="confirm-actions">
+        {/* FR-790: the tutorial takes over from here; closing How to play this way records it as seen too */}
+        <button
+          type="button"
+          className="btn btn-plain btn-sm"
+          onClick={() => {
+            onClose();
+            startTutorial();
+          }}
+        >
+          Start the tutorial
+        </button>
         <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
           Close
         </button>

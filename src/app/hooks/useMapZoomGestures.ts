@@ -32,7 +32,8 @@ export function useMapZoomGestures(containerRef: RefObject<HTMLDivElement | null
       if (!e.ctrlKey) return;
       // The page's own zoom would resize the HUD too: the map takes this one, over the whole game screen
       e.preventDefault();
-      if (isDialogOpen()) return;
+      // FR-726: the City hides the map
+      if (isDialogOpen() || useGameStore.getState().isCityOpen) return;
       const overMap = e.target instanceof Node && el.contains(e.target);
       const pixels = e.deltaY * (e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? el.clientHeight : 1);
       zoomMapTo(useGameStore.getState().zoom * Math.exp(-pixels * WHEEL_ZOOM_RATE), overMap ? inArea({ x: e.clientX, y: e.clientY }) : undefined);

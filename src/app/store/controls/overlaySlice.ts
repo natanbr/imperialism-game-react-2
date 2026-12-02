@@ -3,6 +3,8 @@ import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
 import type { CouncilMetEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
+import type { CapitalSectionId, CityTarget } from '@/components/city/cityView';
+import type { BuildingType } from '@/types/Industry';
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {
@@ -27,8 +29,20 @@ export interface OverlaySlice {
 
   // Capital modal controls
   isCapitalOpen: boolean;
+  /** FR-698: the Capital opened on its Shipyard (a click on one's own squadron on the map); else it opens on Industry. */
+  capitalOnShipyard: boolean;
   openCapital: () => void;
+  openShipyard: () => void;
   closeCapital: () => void;
+  /** FR-727: the section the Capital opens on, and the building whose card it shows; "industry" from the top bar. */
+  capitalAt: { section: CapitalSectionId; building?: BuildingType | "powerPlant" };
+
+  // FR-726: the City view, the capital drawn as its buildings, in place of the map (not a dialog: dialogs open over it)
+  isCityOpen: boolean;
+  openCity: () => void;
+  closeCity: () => void;
+  /** FR-727: a building of the City opens its screen. */
+  openCityTarget: (target: CityTarget) => void;
 
   // Market dialog controls (FR-073)
   isMarketOpen: boolean;
@@ -118,6 +132,12 @@ export interface OverlaySlice {
   isHowToPlayOpen: boolean;
   openHowToPlay: () => void;
   closeHowToPlay: () => void;
+
+  // The tutorial (FR-790): the step shown, from 0, or null when it is not running; not a dialog, so not in isDialogOpen
+  tutorialStep: number | null;
+  startTutorial: () => void;
+  setTutorialStep: (step: number) => void;
+  endTutorial: () => void;
 }
 
 /**
@@ -152,8 +172,23 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   // Capital modal
   isCapitalOpen: false,
   // A refusal from the map is stale here; only refusals of the dialog's own orders show in it (FR-055).
-  openCapital: () => set({ isCapitalOpen: true, lastRejection: null }),
+  openCapital: () => set({ isCapitalOpen: true, capitalOnShipyard: false, capitalAt: { section: "industry" }, lastRejection: null }),
+  capitalOnShipyard: false,
+  openShipyard: () => set({ isCapitalOpen: true, capitalOnShipyard: true, capitalAt: { section: "shipyard" }, lastRejection: null }),
   closeCapital: () => set({ isCapitalOpen: false }),
+  capitalAt: { section: "industry" },
+
+  isCityOpen: false,
+  openCity: () => set({ isCityOpen: true }),
+  closeCity: () => set({ isCityOpen: false }),
+  // Each target opens as its top bar or Capital header button does (the same stale-refusal rule, FR-055)
+  openCityTarget: (target) => {
+    if (target.kind === "capital") set({ isCapitalOpen: true, capitalOnShipyard: false, capitalAt: { section: target.section, building: target.building }, lastRejection: null });
+    else if (target.kind === "warehouse") set({ isWarehouseOpen: true });
+    else if (target.kind === "armoury") set({ isArmouryOpen: true, lastRejection: null });
+    else if (target.kind === "market") set({ isMarketOpen: true, lastRejection: null });
+    else set({ isDiplomacyOpen: true, lastRejection: null });
+  },
 
   // Market dialog: same stale-refusal rule as the capital (FR-074, FR-055)
   isMarketOpen: false,
@@ -230,4 +265,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   isHowToPlayOpen: false,
   openHowToPlay: () => set({ isHowToPlayOpen: true }),
   closeHowToPlay: () => set({ isHowToPlayOpen: false }),
+
+  tutorialStep: null,
+  startTutorial: () => set({ tutorialStep: 0, isHowToPlayOpen: false }),
+  setTutorialStep: (step) => set({ tutorialStep: Math.max(0, step) }),
+  endTutorial: () => set({ tutorialStep: null }),
 });

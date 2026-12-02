@@ -16,6 +16,7 @@ import styles from "./capital/Capital.module.css";
 import { Modal } from "./Modal";
 import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { CAPITOL_ART, buildingArt } from "./art/inkArt";
+import type { CapitalSectionId } from "./city/cityView";
 
 /**
  * FR-426: whether a scrolling column has more below its visible bottom; measured after each render, on its scroll and on
@@ -40,7 +41,7 @@ function useCutAtBottom<T extends HTMLElement>(): [(el: T | null) => void, boole
   return [setEl, cut];
 }
 
-type SectionId = "industry" | "tradeSchool" | "transport" | "university" | "shipyard";
+type SectionId = CapitalSectionId;
 
 /**
  * FR-565: the Capital's sections, one open at a time, in this order on the left (FR-566); Industry opens first. FR-572: the
@@ -85,7 +86,10 @@ const CapitalDialog: React.FC = () => {
   // The HUD's food warning reads the same memoised forecast, so the bar costs no second run of the turn's phases
   const food = useGameStore(selectFoodForecast);
   const [isAllocOpen, setAllocOpen] = useState(false);
-  const [openSection, setOpenSection] = useState<SectionId>("industry");
+  // FR-727: the section a City building opens on (Industry from the top bar), and the building whose card to show; FR-698:
+  // a click on our squadron on the map opens the Shipyard, where its Task Force Report is
+  const at = useGameStore((s) => s.capitalAt);
+  const [openSection, setOpenSection] = useState<SectionId>(() => (useGameStore.getState().capitalOnShipyard ? "shipyard" : at.section));
   const titleId = useId();
   const sectionId = useId();
   const [sectionPanel, sectionCut] = useCutAtBottom<HTMLElement>();
@@ -94,6 +98,13 @@ const CapitalDialog: React.FC = () => {
   const powerPlant = useMemo(() => (nation ? powerPlantView(game, nation) : null), [game, nation]);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
   const schoolCosts = useMemo(() => (nation ? tradeSchoolCosts(nation) : null), [nation]);
+
+  // FR-727: opened from an industry building of the City, its card scrolls into view (`?.`: jsdom has no scrollIntoView)
+  const focusBuilding = at.building;
+  useEffect(() => {
+    if (!focusBuilding) return;
+    document.querySelector(`[data-testid="${focusBuilding === "powerPlant" ? "power-plant" : `building-${focusBuilding}`}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }, [focusBuilding]);
 
   const panelId = (id: SectionId) => `${sectionId}-${id}`;
   /** The open section's panel scrolls by itself and answers the fade (FR-426); the others are hidden. */
