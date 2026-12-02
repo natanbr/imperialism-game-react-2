@@ -1,5 +1,5 @@
-import { GameState } from "@/types/GameState";
-import type { Tile } from "@/types/Tile";
+import { GameState, settlesUnder } from "@/types/GameState";
+import { TerrainType, type Tile } from "@/types/Tile";
 import { RailroadNode, RailroadNetworks, RailroadNetwork } from "@/types/Transport";
 import { isRailLand } from "../map/mapHelpers";
 import { portMouths } from "../navy/approaches";
@@ -67,9 +67,24 @@ export function portWaterRoute(state: GameState, nationId: string, site: Tile, f
   }) ? "open" : "closed";
 }
 
+/**
+ * FR-688 (rules 04 §3, 08 §4: conquered land works like home land and its depots link to the former capital): every
+ * capital tile the nation holds other than its own, in map order. Each joins the graph as a node, so rail can be laid
+ * from it, and starts the search like the own capital.
+ */
+function withFormerCapitals(network: RailroadNetwork, capitalTiles: readonly Tile[], nationId: string): void {
+  const own = network.capital;
+  const seats = capitalTiles
+    .filter(t => t.ownerNationId === nationId && !(own && own.x === t.x && own.y === t.y))
+    .map(t => ({ x: t.x, y: t.y }));
+  for (const seat of seats) network.graph[key(seat.x, seat.y)] ??= [];
+  if (seats.length) network.formerCapitals = seats;
+  else delete network.formerCapitals;
+}
+
 function updateNetworkConnectivity(network: RailroadNetwork, state: GameState, nationId: string, fleetsAtSea: boolean): void {
   const { graph, capital, ports, depots } = network;
-  const starts: RailroadNode[] = capital ? [capital] : [];
+  const starts: RailroadNode[] = [...(capital ? [capital] : []), ...(network.formerCapitals ?? [])];
   const closedFishingPorts: string[] = [];
   if (capital && fleetsAtSea) {
     const home = homeApproach(state, nationId);
@@ -93,7 +108,7 @@ function updateNetworkConnectivity(network: RailroadNetwork, state: GameState, n
   else delete network.closedFishingPorts;
 }
 
-export const transportConnectivitySystem: TurnSystem = (state: GameState): GameState => {
+export const transportConnectivitySystem: TurnSystem = (state: GameState, ctx): GameState => {
   const originalNetworks = state.transportNetwork.railroadNetworks;
   if (!originalNetworks) {
     return state;
@@ -102,6 +117,11 @@ export const transportConnectivitySystem: TurnSystem = (state: GameState): GameS
   const newNetworks: RailroadNetworks = JSON.parse(JSON.stringify(originalNetworks));
 
   const fleetsAtSea = state.fleets.some(fleet => fleet.approach);
+  // FR-688: a turn replayed under a revision before "conquest" collected nothing at a held capital (FR-641)
+  const capitalTiles = settlesUnder(ctx?.rulesRevision, "conquest")
+    ? state.map.tiles.flat().filter(t => t.terrain === TerrainType.Capital && t.ownerNationId)
+    : [];
+  for (const nationId in newNetworks) withFormerCapitals(newNetworks[nationId], capitalTiles, nationId);
   for (const nationId in newNetworks) updateNetworkConnectivity(newNetworks[nationId], state, nationId, fleetsAtSea);
 
   return {

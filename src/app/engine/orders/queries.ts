@@ -97,8 +97,8 @@ const isCapital = (tile: Tile): boolean => tile.terrain === TerrainType.Capital;
 
 /**
  * A Great Power's own capital: a Capital tile that is not a minor nation's capital (FR-146). A minor's
- * capital keeps the Capital terrain when `transferProvince` gives it to a Great Power (FR-148), but it
- * gathers nothing for it: the Great Power's rail network and logistics know only its own capital.
+ * capital keeps the Capital terrain when `transferProvince` gives it to a Great Power (FR-148). Since FR-688 it
+ * collects the land next to it for its holder, but the depot-site and rail-plan rules still count only the own capital.
  */
 export const isGreatPowerCapital = (state: GameState, tile: Tile): boolean =>
   isCapital(tile) && !state.minorNations.some((m) => m.capitalTileId === tile.id);

@@ -23,6 +23,12 @@ export interface RailroadNetwork {
   depots: DepotNode[];
   /** Active hubs with no fishing access this turn. Older saves have no closures recorded. */
   closedFishingPorts?: string[];
+  /**
+   * FR-688: capitals of other countries this nation holds (a conquered Minor Nation's or a fallen Great Power's). Each
+   * collects the land around it and starts the rail search like the nation's own capital. Set by
+   * `transportConnectivitySystem` from the map; older saves have none until the next settlement.
+   */
+  formerCapitals?: RailroadNode[];
 }
 
 export type RailroadNetworks = Record<string, RailroadNetwork>;

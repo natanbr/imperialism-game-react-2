@@ -6,7 +6,7 @@ import { getNeighborCoords } from "./mapHelpers";
 
 export interface CollectingHub {
   tileId: string;
-  kind: "capital" | "depot" | "port";
+  kind: "capital" | "former-capital" | "depot" | "port";
 }
 
 /** Active land-freight hubs in collection order. A closed port can still carry land freight by rail. */
@@ -14,6 +14,7 @@ export function hubsOf(network: RailroadNetwork | undefined): CollectingHub[] {
   if (!network) return [];
   const hubs: CollectingHub[] = [];
   if (network.capital) hubs.push({ tileId: createTileId(network.capital.x, network.capital.y), kind: "capital" });
+  for (const seat of network.formerCapitals ?? []) hubs.push({ tileId: createTileId(seat.x, seat.y), kind: "former-capital" });
   for (const depot of network.depots) {
     if (depot.isActive) hubs.push({ tileId: createTileId(depot.x, depot.y), kind: "depot" });
   }

@@ -340,14 +340,15 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
 
   await page.getByRole('button', { name: 'Stats', exact: true }).click();
   await score.focus();
-  // FR-517: Arvelia's ranch supplies horses at level zero, replacing one developed plantation.
-  await expect(page.getByTestId('score-parts')).toContainText('Conquered land not collected: 10 levels, 0 points');
+  // FR-689: Arvelia's land taken by force is back at level 0, so no conquered level waits uncollected (was 10 levels)
+  await expect(page.getByTestId('score-parts')).not.toContainText('Conquered land not collected');
   await expect(page.getByTestId('score-parts').getByText(/^Development \d+$/)).toHaveText(development);
   await score.press('Escape');
   // Escape closes the score's parts and, through the dialog, the Stats dialog itself (Modal, FR-175)
   await expect(page.getByRole('dialog', { name: 'Stats' })).toHaveCount(0);
   await page.locator('[data-tile-id="10-3"]').click();
-  await expect(page.getByTestId('tile-collected')).toContainText('Not collected: 0 points');
+  // FR-688: the former capital next to it collects it for Testland
+  await expect(page.getByTestId('tile-collected')).toContainText('Collected by the former capital at');
 
   // "Colony" for Arvelia in Diplomacy
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
