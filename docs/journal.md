@@ -43,7 +43,7 @@ Plan-lite: change `types/Industry.ts` (`powerPlant?`), `definisions/powerPlant.t
 | FR-685 to FR-687 | same, built | `Tests  10 passed (10)`, `Tests  4 passed (4)` |
 | Review (one reviewer pass) | blocker: FR-003 needed accepted examples for the two orders (added); should-fix: lowering the fuel could take labour already committed, now refused with `insufficient-labour` (the plan clamps work, so the check compares the lowered total with today's committed labour); nits: setting fuel with no plant refused, the card uses the shared Oil Drilling check | `npx vitest run tests/engine/powerPlant.test.ts tests/ui/powerPlantCard.test.tsx tests/engine/validate.test.ts` `Tests  226 passed (226)` |
 | First full run after merging main | `npx vitest run` | `Tests  5 failed \| 4967 passed (4972)`: four `labourOf` shapes (the new `power` field; now present only when the plant makes power) and FR-333's card count (the card's test id began `building-`; now `power-plant`) |
-| Gate | `npx vitest run`; tsc; lint | `Tests  4972 passed (4972)`; tsc exit 0; lint 0 errors |
+| Gate | `npx vitest run`; tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | `Tests  4972 passed (4972)`; tsc exit 0; lint 0 errors; build exit 0; Playwright `202 passed (6.4m)`; perf `Tests  3 passed (3)` |
 | Computer | not changed | its labour budget leaves out power: BACKLOG T-012 |
 
 ## 2026-12-01 Task 83 — FR-585 rivers and land in the hand-made worlds
