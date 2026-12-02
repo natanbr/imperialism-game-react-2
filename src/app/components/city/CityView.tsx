@@ -2,7 +2,7 @@
 import React, { useEffect, useId, useMemo, useRef } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
-import { InkPicture } from "../art/ArtPicture";
+import { InkPicture, UiIcon } from "../art/ArtPicture";
 import { CAPITOL_ART, GROUND_ART, terrainArt } from "../art/inkArt";
 import { TerrainType } from "@/types/Tile";
 import { isDialogOpen, isField } from "@/hooks/useMapKeyboard";
@@ -55,7 +55,8 @@ export const CityButton: React.FC = () => {
   }, []);
   return (
     <button type="button" className={styles.cityButton} title='City: click a building to open it (key "c")' onClick={openCity} data-edge-scroll="">
-      <InkPicture src={CAPITOL_ART} alt="" size={28} />
+      {/* From the interface sheet, already loaded for the top bar: no extra first-paint file (FR-339) */}
+      <UiIcon src={CAPITOL_ART} size={28} />
       City
     </button>
   );

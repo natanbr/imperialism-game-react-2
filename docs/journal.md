@@ -47,6 +47,12 @@ Plan-lite: the change is `components/city/` (a pure `cityPlots` view and the `Ci
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
+| FR-726 to FR-728 | `npx vitest run tests/ui/cityView.test.tsx` | "Tests 15 passed (15)" |
+| full unit suite (after merging main `4f53c95`) | `npm test` | "Tests 5026 passed (5026)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, "Compiled successfully" |
+| e2e | `npx playwright test` (2 workers) | "201 passed", 1 failed: FR-339 first paint 21 files (the button's capitol picture); drawn from the interface sheet instead, rerun "FR-339 first paint: 20 pack files, 1895669 bytes", "1 passed" |
+| first build in the top bar | `npx playwright test` | "7 failed, 195 passed": FR-467 game over at 1800x1000 "the score block ends at 361.09375, past the buttons' start at 293.625", m18f-credit strip scrolled 5 px, five Tab-order pins; hence the move to the map |
+| perf | `npm run test:perf` (alone) | "Tests 3 passed (3)" |
 
 ## 2026-12-02 Play-test round 2 — short arrows, way cursors, larger civilians
 
