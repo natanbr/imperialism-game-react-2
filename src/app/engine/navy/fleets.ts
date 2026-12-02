@@ -13,7 +13,11 @@ const LANDING_DELAY_TURNS = 1;
 export const firstLandingTurn = (stationTurn: number) => stationTurn + LANDING_DELAY_TURNS;
 
 export const homeFleet = (state: GameState, nationId: string) =>
-  state.fleets.find(f => f.ownerNationId === nationId && !f.approach && f.ships.length > 0);
+  state.fleets.find(f => f.ownerNationId === nationId && !f.approach && !f.voyage && f.ships.length > 0);
+
+/** FR-781: the nation's squadron at sea between coasts, if any. */
+export const fleetUnderway = (state: GameState, nationId: string) =>
+  state.fleets.find(f => f.ownerNationId === nationId && f.voyage && f.ships.length > 0);
 
 export const deployedFleet = (state: GameState, nationId: string) =>
   state.fleets.find(f => f.ownerNationId === nationId && f.approach && f.ships.length > 0);

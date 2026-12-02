@@ -55,7 +55,7 @@ export const CityButton: React.FC = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
   return (
-    <button type="button" className={styles.cityButton} title='City: click a building to open it (key "c")' onClick={openCity} data-edge-scroll="">
+    <button type="button" className={styles.cityButton} title='City: click a building to open it (key "c")' onClick={openCity} data-edge-scroll="" data-tutorial="city">
       {/* From the interface sheet, already loaded for the top bar: no extra first-paint file (FR-339) */}
       <UiIcon src={CAPITOL_ART} size={28} />
       City

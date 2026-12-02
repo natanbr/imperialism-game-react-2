@@ -4,7 +4,7 @@ import { WARSHIPS } from "@/definisions/ships";
 import { isWarship } from "@/definisions/ships";
 import type { Fleet } from "@/types/Navy";
 import { warActive } from "../diplomacy/queries";
-import { deployedFleet, fleetApproach, fleetFirepower, homeApproach, homeFleet, pendingFleetMission, threatenedPorts } from "../navy/fleets";
+import { deployedFleet, fleetApproach, fleetUnderway, fleetFirepower, homeApproach, homeFleet, pendingFleetMission, threatenedPorts } from "../navy/fleets";
 import { provinceById } from "../world/provinces";
 import type { Order } from "../orders/Order";
 import { nationById } from "../orders/queries";
@@ -16,7 +16,8 @@ const DEFENSIVE_FRIGATES = 1;
 export function coastalDefenceOrder(state: GameState, nationId: NationId): Order | undefined {
   if (state.fleets.length === 0) return;
   const threatened = threatenedPorts(state, nationId);
-  if (!threatened.length) return;
+  // FR-783: a squadron under way finishes its voyage first
+  if (!threatened.length || fleetUnderway(state, nationId)) return;
 
   const fleet = deployedFleet(state, nationId) ?? homeFleet(state, nationId);
   if (fleet) {
@@ -47,6 +48,7 @@ const fitToSail = (fleet: Fleet) => fleet.ships.length > 0 && fleet.ships.every(
  */
 export function blockadeOrder(state: GameState, nationId: NationId): Order | undefined {
   if (state.fleets.length === 0 || pendingFleetMission(state, nationId) || threatenedPorts(state, nationId).length) return;
+  if (fleetUnderway(state, nationId)) return;
   const deployed = deployedFleet(state, nationId);
   if (deployed?.approach) {
     const ownerId = provinceById(state, deployed.approach.provinceId)?.ownerId;

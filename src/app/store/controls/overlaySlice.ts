@@ -134,6 +134,12 @@ export interface OverlaySlice {
   isHowToPlayOpen: boolean;
   openHowToPlay: () => void;
   closeHowToPlay: () => void;
+
+  // The tutorial (FR-790): the step shown, from 0, or null when it is not running; not a dialog, so not in isDialogOpen
+  tutorialStep: number | null;
+  startTutorial: () => void;
+  setTutorialStep: (step: number) => void;
+  endTutorial: () => void;
 }
 
 /**
@@ -265,4 +271,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   isHowToPlayOpen: false,
   openHowToPlay: () => set({ isHowToPlayOpen: true }),
   closeHowToPlay: () => set({ isHowToPlayOpen: false }),
+
+  tutorialStep: null,
+  startTutorial: () => set({ tutorialStep: 0, isHowToPlayOpen: false }),
+  setTutorialStep: (step) => set({ tutorialStep: Math.max(0, step) }),
+  endTutorial: () => set({ tutorialStep: null }),
 });

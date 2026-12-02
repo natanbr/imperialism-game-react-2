@@ -68,6 +68,22 @@ export interface Fleet {
    */
   mission?: "patrol" | "blockade" | "landing" | "move";
   targetPortCityId?: string;
+  /**
+   * FR-781: at sea between coasts, on a voyage longer than one turn. The squadron has no approach (it blockades,
+   * patrols, closes and fights nowhere) and is not at the berth. Absent on every squadron in port or off a coast.
+   */
+  voyage?: Voyage;
+}
+
+export interface Voyage {
+  /** The coast it is bound for; absent when it is going home to the berth. */
+  to?: Approach;
+  /** The standing mission it takes up on arrival (FR-700); absent is Blockade. */
+  mission?: "patrol" | "move";
+  /** Sea region ids from where it set out to where it is bound, both included (FR-780). */
+  route: string[];
+  /** The index in `route` of the region it is in now. */
+  reached: number;
 }
 
 export interface NavalBattleSide {
