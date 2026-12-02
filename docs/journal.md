@@ -3,6 +3,7 @@
 ## Resuming here
 
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
+- **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
 - **Play-test feedback** on `claude/project-thread-syebq7` (2026-12-02, FR-770 to FR-773): regiments are sent with a click on the map ("Choose on map"), the march arrow is the attack arrow in green, town names on the map, rail and sea are ways of going in "March to" with a walk/rail/sea/attack mark on each arrow (the deployment panels are gone). The 100-of-everything start is the Demo level (FR-679). Battle redesign is a separate brainstorm.
 - **Council end game** on `claude/project-thread-c658lp` (2026-12-02, FR-760 to FR-762): the human elected by the Council before the last meeting may decline and play on (rules 01 §4, v1.1 readme); a "Decline and play on" button on the game-over screen. Pull request 62 was already merged (2026-11-29); its FR-545 floor of 14 of 24 is computer balance, logged as BACKLOG T-013. The score sheet still does not decide the winner (card Q148).
 - **Night shift 2026-12-02** on `claude/project-thread-1nkkho`: open issues by priority; triage and evidence in [night shift](journal/night-shift-2026-12-02.md).
@@ -46,6 +47,17 @@ Plan-lite: the change is `components/city/` (a pure `cityPlots` view and the `Ci
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
+
+## 2026-12-02 Play-test round 2 — short arrows, way cursors, larger civilians
+
+Size: S. FR-774 (arrows at most 56 px, next to the city they leave), FR-775 (civilians on towns at 32 px; way marks 20 px), FR-776 (with regiments selected, the cursor shows the way a click sends them). UI only. The migrant cap question went to the owner (gaps.md B8 guess); conquest bugs, the City view, ships on the map and sea regions went to their own threads or the roadmap.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-774 to FR-776 | `npx vitest run tests/ui/armyMarkers.test.tsx tests/ui/marchOnMap.test.tsx tests/ui/accessibleNames.test.tsx` | "Tests 42 passed (42)" |
+| full unit suite | `npm test` | "Tests 5011 passed (5011)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean |
+| e2e | `npx playwright test` (2 workers) | "200 passed", then the 2 updated arrow specs "1 passed" each; perf "Tests 3 passed (3)" |
 
 ## 2026-12-02 Play-test feedback — moving armies and town names
 

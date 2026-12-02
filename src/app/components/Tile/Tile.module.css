@@ -422,6 +422,18 @@
   pointer-events: none;
 }
 
+/* FR-775 (owner 2026-12-02: "increase the size of the [worker], it's impossible to spot"): on a town or a tile with a
+   depot or port the figure is 32 px, rising up and left out of its 24 px target in the corner like FR-680's; it takes no
+   pointer, so the target stays the button */
+.tile .workersCorner .workerFigure {
+  position: absolute;
+  right: -1px;
+  bottom: 0;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+}
+
 .workerButtonSelected:hover {
   color: var(--color-on-accent);
 }

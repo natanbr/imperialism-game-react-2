@@ -2,7 +2,8 @@
 // cannot be an SVG that loads another file and is ignored above 128 px, and the pack's files stay as supplied, so each
 // picture is drawn once at runtime into a 32 x 32 canvas and used as a PNG data URL. Not React: tiles read it through
 // useTileVisuals, which re-renders a tile when its cursor becomes ready.
-import { CURSOR_ART, artInfoOf, civilianArt } from "@/components/art/inkArt";
+import { CURSOR_ART, MOVE_KIND_ART, artInfoOf, civilianArt } from "@/components/art/inkArt";
+import type { MoveKind } from "@/components/army/moveChoice";
 import type { PossibleAction } from "@/types/actions";
 import { WorkerType } from "@/types/Workers";
 
@@ -14,7 +15,7 @@ const HOTSPOT = CURSOR_PX / 2;
  * What a click on a tile would do, for its cursor (FR-379): a job or a construction (its picture), a plain move (`move`:
  * the pointer, no picture), or nothing the engine would take (null: `auto`).
  */
-export type CursorAction = PossibleAction | { type: "move" };
+export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind };
 
 /** The picture a tile's cursor is drawn from, by the action a click there would take (FR-330); none without one. */
 export function cursorArtOf(action: CursorAction): string | undefined {
@@ -22,6 +23,9 @@ export function cursorArtOf(action: CursorAction): string | undefined {
   switch (action.type) {
     case "move":
       return undefined;
+    // FR-776: ticked regiments, the way a click sends them (march, rail, sea, attack)
+    case "army":
+      return MOVE_KIND_ART[action.kind];
     case "prospect":
       return CURSOR_ART.prospect;
     case "develop":
