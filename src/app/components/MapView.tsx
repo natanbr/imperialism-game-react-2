@@ -56,8 +56,9 @@ const SEA_PAST_THE_MAP: React.CSSProperties = {
  */
 const KindMark: React.FC<{ at: { x: number; y: number }; href: string; testId: string; kind?: string }> = ({ at, href, testId, kind }) => (
   <g data-testid={testId} data-kind={kind} aria-hidden="true">
-    <circle cx={at.x + 15} cy={at.y} r={8} className={styles.kindBack} />
-    <image href={href} x={at.x + 9} y={at.y - 6} width={12} height={12} />
+    {/* FR-775: the way's mark at 20 px, readable beside the count */}
+    <circle cx={at.x + 19} cy={at.y} r={12} className={styles.kindBack} />
+    <image href={href} x={at.x + 9} y={at.y - 10} width={20} height={20} />
   </g>
 );
 
