@@ -16,6 +16,7 @@ export interface TutorialSnapshot {
   /** FR-432's count: the player's civilians with no move or job this turn. */
   idleCivilians: number;
   isCityOpen: boolean;
+  /** The Capital or a City building's own popup (FR-729) is open: where the cards are. */
   isCapitalOpen: boolean;
   isDiplomacyOpen: boolean;
   isMarketOpen: boolean;
@@ -30,6 +31,8 @@ export interface TutorialStoreView {
   activeNationId: string;
   isCityOpen: boolean;
   isCapitalOpen: boolean;
+  /** FR-729: the City building whose own popup is open. */
+  cityBuilding?: string | null;
   isDiplomacyOpen: boolean;
   isMarketOpen: boolean;
   armySelection: unknown;
@@ -40,7 +43,7 @@ export const tutorialSnapshot = (s: TutorialStoreView): TutorialSnapshot => ({
   turn: s.game.turn,
   idleCivilians: idleCivilianCount(s.game, s.activeNationId),
   isCityOpen: s.isCityOpen,
-  isCapitalOpen: s.isCapitalOpen,
+  isCapitalOpen: s.isCapitalOpen || (s.cityBuilding ?? null) !== null,
   isDiplomacyOpen: s.isDiplomacyOpen,
   isMarketOpen: s.isMarketOpen,
   regimentsSelected: s.armySelection !== null && s.armySelection !== undefined,
