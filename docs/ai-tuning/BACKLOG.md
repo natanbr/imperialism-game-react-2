@@ -19,6 +19,10 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-014 The computer never uses army stances (2026-12-02, army groups, FR-717)
+
+The computer never sets a regiment to defend, so its play and every protected result are unchanged by FR-717. Latent hazard for the difficulty levels: `fieldRegiments` in `src/app/engine/ai/scriptedWar.ts` does not filter `stance`; if a computer ever drives a nation with guards (a hand-over or a future "computer takes my nation"), one guard in its `moveArmy` list makes the whole order fail validation. Measured: no stance in any computer state today (the only writer is the human's `setStance`). Tuning: filter guards there, and decide whether the computer keeps a home guard.
+
 ### T-013 The peaceful diplomat wins 14 of 24 Councils, no margin (2026-12-02, end game, FR-545)
 
 - Pull request 62 (M18m, merged 2026-11-29) lowered the FR-545 floor from 15 to 14 of 24 with the owner's approval; measured

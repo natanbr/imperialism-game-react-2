@@ -292,7 +292,9 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
   // player's ticks stay
   useEffect(() => {
     const current = useGameStore.getState().armySelection;
-    if (!returnedTo && current?.provinceId !== provinceId) selectRegiments(provinceId, activeGroupIds(useGameStore.getState().game, nationId, provinceId));
+    const group = activeGroupIds(useGameStore.getState().game, nationId, provinceId);
+    // review F3: a province with no free active regiment leaves a group selected elsewhere as it is
+    if (!returnedTo && current?.provinceId !== provinceId && group.length > 0) selectRegiments(provinceId, group);
     // only when the screen opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -391,6 +393,10 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
                 onTickAll={(on) => setTicked(() => (on ? activeRows.filter((r) => r.selectable).map((r) => r.id) : []))}
                 onSubmit={send} legendId={legendId} armsLegend={view.armsLegend} label="Active regiments" />
             )
+          ) : defendRows.length === 0 ? (
+            <p className={styles.empty} data-testid="no-defenders">
+              No regiment defends here. Tick regiments in the Active tab and set them to defend to keep them here.
+            </p>
           ) : (
             <RegimentTable rows={defendRows} pickable={(r) => r.guard === true} ticked={guardTicks}
               onTick={(id, on) => setGuardTicks((list) => (on ? [...list, id] : list.filter((x) => x !== id)))}

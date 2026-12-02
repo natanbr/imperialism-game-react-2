@@ -61,7 +61,7 @@ export function deselectOneStep(): void {
 
 /**
  * The map's keys, except in a form field or while a dialog is open: "+" zooms in and "-" out (FR-368); Escape drops the
- * civilian selection, a second one the tile selection (FR-370). A part that takes Escape itself (the civilians' tray)
+ * army selection (FR-719), then the civilian selection, then the tile selection (FR-370). A part that takes Escape itself (the civilians' tray)
  * stops it before it gets here.
  */
 export function useMapKeyboard(): void {

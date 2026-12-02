@@ -112,6 +112,39 @@ describe('FR-718 the Army screen: Active and Defend tabs, the group comes ticked
     expect(within(dialog()).queryByRole('button', { name: 'Choose on map' })).toBeNull();
   });
 
+  it('"Tick all" in Active unticks and ticks the group; reopened, the player\'s ticks stay', () => {
+    const s = continent();
+    const { unmount } = openArmy(s);
+    fireEvent.click(box(/^Tick all/));
+    expect(selection()).toBeNull();
+    fireEvent.click(box(/^Tick all/));
+    expect(selection()?.regimentIds).toHaveLength(3);
+    fireEvent.click(box('2nd Regulars'));
+    act(() => useGameStore.getState().closeArmy());
+    unmount();
+    act(() => useGameStore.getState().openArmy(SW1));
+    render(<ArmyModal />);
+    expect(box('2nd Regulars').checked).toBe(false);
+    expect(selection()?.regimentIds).toEqual([idOf(s, N1, '1st Regulars'), idOf(s, N1, '1st Artillery')]);
+  });
+
+  it('FR-279: back from the Attack screen the screen ticks nothing by itself', () => {
+    show(continent());
+    act(() => useGameStore.setState({ armyProvinceId: SW1, armyTargetId: NW1, armySelection: null }));
+    render(<ArmyModal />);
+    expect(selection()).toBeNull();
+    expect(box('1st Regulars').checked).toBe(false);
+  });
+
+  it('a province with no free active regiment leaves a group selected elsewhere (review F3)', () => {
+    const s = addRegiments(continent(), N1, NE1, ['regulars']);
+    show(s);
+    act(() => useGameStore.getState().selectRegiments(NE1, ['regiment-x']));
+    act(() => useGameStore.getState().openArmy(NW1));
+    render(<ArmyModal />);
+    expect(selection()).toEqual({ provinceId: NE1, regimentIds: ['regiment-x'] });
+  });
+
   it('Arrow keys move between the tabs', () => {
     openArmy(continent());
     fireEvent.keyDown(tab(/^Active/), { key: 'ArrowRight' });

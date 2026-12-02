@@ -52,6 +52,8 @@ Plan-lite: engine `Regiment.stance?: "defend"`, order `setStance`, status `guard
 | older Army screen tests | `npx vitest run tests/ui/armyDialog.test.tsx` | "Tests 38 passed (38)" |
 | lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, clean, "Compiled successfully" |
 
+Review (Sonnet 5.5): no blocker. Fixed: an empty province no longer wipes a group selected elsewhere (F3), an empty Defend tab says so (F5), the Escape doc line (F7), and the test gaps (F1, F2: FR-279 return, kept ticks, Active Tick all, an attack, rail and sea for a guard, a guard through an upgrade). Logged: the computer's `fieldRegiments` does not filter guards, BACKLOG T-014 (F8). Left: F4 (unticking all and closing re-ticks the group on reopen: a null selection means none chosen) and F6 (the arrow keys assume two tabs).
+
 ## 2026-12-02 City view — the capital's buildings open its screens
 
 Size: M. Owner play-test 2026-12-02: "I would prefer like the original game to have a city with all the buildings that I can click on". FR-726 (the City view, its map button and the key "c"), FR-727 (a building opens its screen), FR-728 (empty lots). UI only: no Order, no engine change; the store gains `isCityOpen` and `capitalAt` (the Capital's opening section), both reset by a new or restored game.

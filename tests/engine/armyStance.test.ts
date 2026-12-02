@@ -9,8 +9,8 @@ import { defenceDeployment } from '@/engine/army/defence';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import type { Order } from '@/engine/orders/Order';
 import type { GameState } from '@/types/GameState';
-import { deepFreeze, N1, N2, setPair } from './fixtures';
-import { addRegiments, ARVELIA, ARVELIA_P, armyIn, continent, idOf, NE1, NW1, SW1 } from './armyFixtures';
+import { deepFreeze, N1, N2, setPair, setWarehouse } from './fixtures';
+import { addRegiments, ARVELIA, ARVELIA_P, armyIn, continent, idOf, NE1, NW1, relocate, SW1 } from './armyFixtures';
 
 const R1 = 'regiment-1';
 const R2 = 'regiment-2';
@@ -65,6 +65,16 @@ describe('FR-717 setStance: defend and active', () => {
 
   it('a guard is refused a march, an attack and a disband until made active', () => {
     const s = ordered(setPair(continent(), N1, ARVELIA, { war: { since: 1, aggressors: [ARVELIA] } }), stance([R1], 'defend'));
+    // review F2: an attack, and the rail and sea ways, go through the same gate
+    expect(validateOrder(s, { kind: 'moveArmy', nationId: N1, fromProvinceId: SW1, toProvinceId: NE1, regimentIds: [R1], via: 'rail' }))
+      .toEqual({ ok: false, reason: 'invalid-target' });
+    expect(validateOrder(s, { kind: 'moveArmy', nationId: N1, fromProvinceId: SW1, toProvinceId: ARVELIA_P, regimentIds: [R1], via: 'sea' }))
+      .toEqual({ ok: false, reason: 'invalid-target' });
+    const border = ordered(relocate(setPair(continent(), N1, ARVELIA, { war: { since: 1, aggressors: [ARVELIA] } }), [R1, R2], NE1),
+      stance([R1], 'defend', NE1));
+    expect(validateOrder(border, { kind: 'moveArmy', nationId: N1, fromProvinceId: NE1, toProvinceId: ARVELIA_P, regimentIds: [R1] }))
+      .toEqual({ ok: false, reason: 'invalid-target' });
+    expect(validateOrder(border, { kind: 'moveArmy', nationId: N1, fromProvinceId: NE1, toProvinceId: ARVELIA_P, regimentIds: [R2] })).toEqual({ ok: true });
     expect(validateOrder(s, { kind: 'moveArmy', nationId: N1, fromProvinceId: SW1, toProvinceId: NW1, regimentIds: [R1, R2] }))
       .toEqual({ ok: false, reason: 'invalid-target' });
     expect(validateOrder(s, { kind: 'disbandRegiments', nationId: N1, provinceId: SW1, regimentIds: [R1] })).toEqual({ ok: false, reason: 'invalid-target' });
@@ -72,11 +82,16 @@ describe('FR-717 setStance: defend and active', () => {
     expect(validateOrder(active, { kind: 'moveArmy', nationId: N1, fromProvinceId: SW1, toProvinceId: NW1, regimentIds: [R1, R2] })).toEqual({ ok: true });
   });
 
-  it('a guard keeps its stance through End Turn and still upgrades', () => {
+  it('a guard keeps its stance through End Turn and through an upgrade', () => {
     const s = ordered(continent(), stance([R1], 'defend'));
     const { state } = resolveTurn(s, {}, s.seed);
     expect(regimentIn(state, R1)?.stance).toBe('defend');
     expect(regimentStatus(state, R1)).toEqual({ kind: 'guarding' });
+    const rich = setWarehouse({ ...s, nations: s.nations.map((n) => (n.id === N1 ? { ...n, technologies: ['bessemerConverter', 'breechLoadingRifles'] } : n)) }, N1, { armaments: 2 });
+    const upgrading = ordered(rich, { kind: 'setUpgrade', nationId: N1, regimentId: R1, upgrade: true });
+    const after = resolveTurn(upgrading, {}, upgrading.seed).state;
+    expect(regimentIn(after, R1)?.type).toBe('rifleInfantry');
+    expect(regimentIn(after, R1)?.stance).toBe('defend');
   });
 
   it("the Defense Minister's deployment leaves guards where they are", () => {
