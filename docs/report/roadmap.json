@@ -6287,13 +6287,13 @@
  "overview": {
   "asOf": "2026-12-01",
   "basis": "main after generals and medals (FR-713 to FR-716, 2026-12-01)",
-  "headline": "About 79% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 79,
+  "headline": "About 81% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
+  "percent": 81,
   "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 36,
+   "done": 37,
    "partial": 13,
-   "missing": 5
+   "missing": 4
   },
   "total": 54,
   "facts": [
@@ -6423,7 +6423,7 @@
       "note": "FR-685 to FR-687 (2026-12-02): built and enlarged after Oil Drilling, burns Fuel for labour 1 for 1 (assumed, gaps.md A9). The computer does not use it (BACKLOG T-012)."
      }
     ],
-    "percent": 86
+    "percent": 100
    },
    {
     "name": "Trade screens",
