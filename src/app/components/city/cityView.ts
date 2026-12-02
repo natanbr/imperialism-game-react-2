@@ -127,3 +127,42 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
     building("shipyard", "Shipyard", "Build ships", { kind: "building", building: "shipyard" }),
   ];
 }
+
+/**
+ * FR-731: where each plot stands on the painted capital (`CITY_GROUND_ART`), in percent of the picture: `x` the centre,
+ * `y` the line the building stands on, `w` its width (`ar` its width over height, 1 for a square sprite). The government
+ * quarter fills the lot at the top left, the mills the lot at the top right and the factories the lot at the bottom; the
+ * railyard stands by the river, the shipyard on its bank, the offices either side of the plaza, and the Capitol is the
+ * one the picture draws. `stagger` drops a label one line so neighbours' labels do not overlap.
+ */
+export interface CitySpot {
+  x: number;
+  y: number;
+  w: number;
+  ar?: number;
+  stagger?: boolean;
+}
+
+const SPRITE = 6.6;
+const OFFICE = 4.7;
+
+export const CITY_SPOTS: Record<CityPlot["id"], CitySpot> = {
+  university: { x: 15.8, y: 39, w: SPRITE },
+  tradeSchool: { x: 22.7, y: 39, w: SPRITE, stagger: true },
+  capitol: { x: 50.8, y: 45.6, w: 18, ar: 1.6 },
+  warehouse: { x: 29.5, y: 39, w: SPRITE },
+  armoury: { x: 36.3, y: 39, w: SPRITE, stagger: true },
+  steelMill: { x: 65.4, y: 39, w: SPRITE },
+  lumberMill: { x: 72.1, y: 39, w: SPRITE, stagger: true },
+  textileMill: { x: 78.8, y: 39, w: SPRITE },
+  foodProcessing: { x: 85.4, y: 39, w: SPRITE, stagger: true },
+  refinery: { x: 59.7, y: 80, w: SPRITE, stagger: true },
+  powerPlant: { x: 68.1, y: 80, w: SPRITE },
+  metalWorks: { x: 34.5, y: 80, w: SPRITE },
+  furnitureFactory: { x: 42.9, y: 80, w: SPRITE, stagger: true },
+  clothingFactory: { x: 51.3, y: 80, w: SPRITE },
+  boardOfTrade: { x: 37.5, y: 58.5, w: OFFICE },
+  foreignOffice: { x: 64.6, y: 58.5, w: OFFICE },
+  railyard: { x: 18.3, y: 75, w: SPRITE + 0.8 },
+  shipyard: { x: 7.9, y: 88, w: SPRITE },
+};

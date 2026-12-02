@@ -59,76 +59,60 @@
   display: flex;
 }
 
-/* Six plots a row (the government quarter, two rows of industry, then the railyard and the waterfront); the gaps are the
-   streets. Each plot names its area in --area (its id). */
-.grid {
-  /* The height left under the header, shared by the four rows; below 120 px a row the page scrolls */
+/* FR-731: the stage holds the painted capital at its 3:2 shape, as large as fits, on grass; on a narrow window it is a
+   plain column and the plots are cards (the media query at the end) */
+.stage {
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(4, minmax(120px, 1fr));
-  grid-template-areas:
-    "university tradeSchool capitol capitol warehouse armoury"
-    "steelMill lumberMill textileMill foodProcessing refinery powerPlant"
-    "metalWorks furnitureFactory clothingFactory boardOfTrade foreignOffice park"
-    "railyard railyard railyard shipyard shipyard shipyard";
-  gap: 14px;
-  margin: 0;
-  padding: 14px;
-  list-style: none;
-}
-
-.plot,
-.park {
-  grid-area: var(--area);
-  min-width: 0;
-  /* The rows share the height (none below 120 px), whatever the pictures' own size */
-  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  border-radius: var(--radius-lg);
+  container-type: size;
   background-color: var(--color-ground-grass);
   background-image: var(--city-grass);
   background-size: 256px;
-  box-shadow: inset 0 0 0 1px var(--color-map-halo);
 }
 
-.park {
-  grid-area: park;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-evenly;
-  padding: var(--spacing-md);
+.scene {
+  position: relative;
+  width: min(100cqw, 150cqh);
+  aspect-ratio: 3 / 2;
+  background-image: var(--city-scene);
+  background-size: 100% 100%;
 }
 
-.park img {
-  width: 45%;
-  max-width: 120px;
-  height: auto;
+/* The picture's old coal mine at the lower left, under the railyard: covered by a patch of its own grass from the lower
+   right, faded at the edges (the pack's file stays as supplied, FR-343) */
+.patch {
+  position: absolute;
+  left: 5.8%;
+  top: 52.5%;
+  width: 24.2%;
+  height: 26.25%;
+  background-image: var(--city-scene);
+  background-size: 413.2% 381%;
+  background-position: 95.6% 100%;
+  mask-image: radial-gradient(closest-side, var(--color-ink) 72%, transparent);
 }
 
-/* The railyard's two tracks along its bottom; the shipyard on the water */
-.plot[data-plot="railyard"] {
-  background-image:
-    linear-gradient(var(--color-rail), var(--color-rail)),
-    linear-gradient(var(--color-rail), var(--color-rail)),
-    repeating-linear-gradient(90deg, var(--color-rail-tie) 0 4px, transparent 4px 14px),
-    var(--city-grass);
-  background-size: 100% 2px, 100% 2px, 100% 14px, 256px;
-  background-position: 0 calc(100% - 20px), 0 calc(100% - 10px), 0 calc(100% - 8px), 0 0;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+/* Each plot stands on its spot (CITY_SPOTS, cityView.ts): --x its centre, --y the line it stands on, --w its width and
+   --ar its width over height, all in percent of the picture */
+.grid {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.plot[data-plot="shipyard"] {
-  background-color: var(--color-ground-water);
-  background-image:
-    linear-gradient(90deg, transparent 0 30%, var(--color-ground-sand) 30% 33%, transparent 33%),
-    var(--city-grass),
-    var(--city-water);
-  background-size: 100% 100%, 30% 100%, 256px;
-  background-position: 0 0, 0 0, 0 0;
-  background-repeat: no-repeat, no-repeat, repeat;
+.plot {
+  position: absolute;
+  left: calc(var(--x) - var(--w) / 2);
+  top: calc(var(--y) - var(--w) * 1.5 / var(--ar, 1));
+  width: var(--w);
+  aspect-ratio: var(--ar, 1);
 }
 
 .building {
@@ -252,6 +236,80 @@
   .building:hover .picture,
   .building:focus-visible .picture {
     transform: none;
+  }
+}
+
+/* FR-731: on the painted capital a plot is its picture alone, the label hanging under it (the complement of the
+   card query below, so no width falls between the two) */
+@media not (max-width: 1100px) {
+  .building {
+    position: relative;
+    padding: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  .building:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .stand,
+  .iconStand {
+    flex: none;
+    height: 100%;
+  }
+
+  .stand .picture {
+    width: 100%;
+    height: 100%;
+  }
+
+  .iconStand .picture {
+    width: 62%;
+    height: auto;
+    padding: 19%;
+  }
+
+  /* The picture draws the Capitol: its plot is a hit area over it */
+  .plot[data-plot="capitol"] .stand {
+    visibility: hidden;
+  }
+
+  .plot[data-plot="capitol"] .building:hover,
+  .plot[data-plot="capitol"] .building:focus-visible {
+    background: color-mix(in srgb, var(--color-surface) 22%, transparent);
+  }
+
+  .plate {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 2px;
+    max-width: none;
+    padding: 1px var(--spacing-sm);
+    white-space: nowrap;
+  }
+
+  .plot[data-stagger] .plate {
+    margin-top: 40px;
+  }
+
+  .plot[data-plot="capitol"] .plate {
+    top: auto;
+    bottom: 4px;
+  }
+
+  .name {
+    font-size: var(--font-size-sm);
+  }
+
+  /* The note says why a lot is empty; a built one's size is in its title */
+  .note {
+    display: none;
+  }
+
+  .building[data-empty] .note {
+    display: block;
   }
 }
 
@@ -409,24 +467,78 @@
   }
 }
 
-/* Narrow windows: three plots a row, in reading order, the page scrolls */
-@media (max-width: 900px) {
+/* FR-731: up to 1100 px the picture is too small for its labels: three plot cards a row, in reading order (FR-726) */
+@media (max-width: 1100px) {
+  .stage {
+    display: block;
+    container-type: normal;
+    overflow: auto;
+    background: var(--color-ground-sand);
+  }
+
+  .scene {
+    width: auto;
+    aspect-ratio: auto;
+    background: none;
+  }
+
+  .patch {
+    display: none;
+  }
+
   .grid {
-    flex: none;
+    position: static;
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: none;
-    grid-template-areas: none;
     grid-auto-rows: 150px;
     gap: 10px;
     padding: 10px;
   }
 
+  /* A card on grass, as before the painted capital (FR-726) */
   .plot {
-    grid-area: auto;
+    position: static;
+    width: auto;
+    aspect-ratio: auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-ground-grass);
+    background-image: var(--city-grass);
+    background-size: 256px;
+    box-shadow: inset 0 0 0 1px var(--color-map-halo);
   }
 
-  .park {
-    display: none;
+  /* The railyard's two tracks along its bottom; the shipyard on the water */
+  .plot[data-plot="railyard"] {
+    background-image:
+      linear-gradient(var(--color-rail), var(--color-rail)),
+      linear-gradient(var(--color-rail), var(--color-rail)),
+      repeating-linear-gradient(90deg, var(--color-rail-tie) 0 4px, transparent 4px 14px),
+      var(--city-grass);
+    background-size: 100% 2px, 100% 2px, 100% 14px, 256px;
+    background-position: 0 calc(100% - 20px), 0 calc(100% - 10px), 0 calc(100% - 8px), 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  }
+
+  .plot[data-plot="shipyard"] {
+    background-color: var(--color-ground-water);
+    background-image:
+      linear-gradient(90deg, transparent 0 30%, var(--color-ground-sand) 30% 33%, transparent 33%),
+      var(--city-grass),
+      var(--city-water);
+    background-size: 100% 100%, 30% 100%, 256px;
+    background-position: 0 0, 0 0, 0 0;
+    background-repeat: no-repeat, no-repeat, repeat;
+  }
+}
+
+/* Narrow windows: the page scrolls as one */
+@media (max-width: 900px) {
+  .stage {
+    flex: none;
+    overflow: visible;
   }
 
   .hint {

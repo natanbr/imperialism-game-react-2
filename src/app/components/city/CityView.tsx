@@ -3,18 +3,19 @@ import React, { useEffect, useId, useMemo, useRef } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
 import { InkPicture, UiIcon } from "../art/ArtPicture";
-import { CAPITOL_ART, GROUND_ART, terrainArt } from "../art/inkArt";
-import { TerrainType } from "@/types/Tile";
+import { CAPITOL_ART, CITY_GROUND_ART, GROUND_ART } from "../art/inkArt";
 import { isDialogOpen, isField } from "@/hooks/useMapKeyboard";
-import { cityPlots, type CityPlot } from "./cityView";
+import { CITY_SPOTS, cityPlots, type CityPlot } from "./cityView";
 import { CityHud } from "./CityHud";
 import styles from "./City.module.css";
 
 
 const Plot: React.FC<{ plot: CityPlot; onOpen: (plot: CityPlot) => void }> = ({ plot, onOpen }) => {
   const empty = plot.emptyReason !== null;
+  const spot = CITY_SPOTS[plot.id];
+  const place = { "--x": `${spot.x}%`, "--y": `${spot.y}%`, "--w": `${spot.w}%`, "--ar": spot.ar ?? 1 } as React.CSSProperties;
   return (
-    <li className={styles.plot} style={{ "--area": plot.id } as React.CSSProperties} data-plot={plot.id}>
+    <li className={styles.plot} style={place} data-plot={plot.id} data-stagger={spot.stagger || undefined}>
       <button
         type="button"
         className={styles.building}
@@ -64,8 +65,8 @@ export const CityButton: React.FC = () => {
 };
 
 /**
- * FR-726: the City, the capital drawn as its buildings as in the original game, in place of the map under the
- * top bar; each building is a button that opens its screen over it (FR-727). Not a dialog: dialogs open over it and give
+ * FR-726: the City, the capital drawn as its buildings as in the original game (on the painted capital, FR-731), in
+ * place of the map under the top bar; each building is a button that opens its screen over it (FR-727, FR-729). Not a dialog: dialogs open over it and give
  * it back when they close. "Back to map", the key "c" and Escape (with no dialog open) return to the map.
  * Mounted only while open, so its pictures load only then (the first-paint budget, FR-339).
  */
@@ -105,6 +106,7 @@ const CityScene: React.FC = () => {
   const ground = {
     "--city-grass": `url(${GROUND_ART.grass})`,
     "--city-water": `url(${GROUND_ART.water})`,
+    "--city-scene": `url(${CITY_GROUND_ART})`,
   } as React.CSSProperties;
 
   return (
@@ -120,16 +122,17 @@ const CityScene: React.FC = () => {
         </button>
       </header>
       <div className={styles.main}>
-        <ul className={styles.grid} aria-label="Buildings">
-          {plots.map((plot) => (
-            <Plot key={plot.id} plot={plot} onOpen={(p) => openCityTarget(p.target)} />
-          ))}
-          {/* A park of the pack's trees in the one plot no building takes (decorative) */}
-          <li className={styles.park} aria-hidden="true">
-            <InkPicture src={terrainArt(TerrainType.HardwoodForest)!} alt="" />
-            <InkPicture src={terrainArt(TerrainType.HardwoodForest)!} alt="" />
-          </li>
-        </ul>
+        {/* FR-731: the painted capital, its buildings standing in its lots */}
+        <div className={styles.stage}>
+          <div className={styles.scene} data-testid="city-scene">
+            <div className={styles.patch} aria-hidden="true" />
+            <ul className={styles.grid} aria-label="Buildings">
+              {plots.map((plot) => (
+                <Plot key={plot.id} plot={plot} onOpen={(p) => openCityTarget(p.target)} />
+              ))}
+            </ul>
+          </div>
+        </div>
         <CityHud />
       </div>
     </section>

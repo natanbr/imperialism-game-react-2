@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **City painted capital** on `claude/project-thread-rjpl2p` (2026-12-02, FR-731): the owner chose mockup A; the City draws `city/city-ground.png` with the buildings in its lots (spots in `CITY_SPOTS`), cards below 900 px.
 - **City popups and HUD** on `claude/project-thread-rjpl2p` (2026-12-02, FR-729, FR-730): a City building opens its own popup (its card or panel with the labour bar), the Capitol the whole Capital; a HUD panel at the City's right (labour, food, stock, Capital/Transport/Trade/Diplomacy). Three art options mocked in the project files (`screens/city-options/`), waiting on the owner's pick.
 - **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-015.
 - **Voyages through the sea regions** on `claude/project-thread-7r0b66` (2026-12-02, FR-780 to FR-785): a squadron crosses the named sea regions at its slowest ship's speed (sea zones per turn), so a far coast can take more than one turn; at sea it holds no coast, fights nobody and is not repaired; the Fleet panel says how long a voyage takes and the map draws it at sea in a dashed frame. Coasts stay the destinations (Q144). No protected result moved; four naval tests that assumed one-turn crossings were updated.
@@ -42,6 +43,20 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+
+
+## 2026-12-02 The City is the painted capital (FR-731)
+
+The owner picked mockup A of three (`/mnt/project-files/screens/city-options/`). Above 1100 px the City draws `city/city-ground.png` at 3:2 (a size container), the plots on `CITY_SPOTS`; the painted Capitol is the Capitol's hit area; a masked patch of the picture's own grass covers its mine (the file stays byte for byte). At 1100 px and below the FR-726 cards stay, the two modes complementary media queries. FR-343's "city-ground unused" rule gives way (FR-272, FR-318, FR-319, FR-343 rows annotated).
+
+| Check | Result |
+|---|---|
+| `npx vitest run tests/ui/cityView.test.tsx tests/ui/inkArt.test.ts` | 53 passed |
+| `npm test` | 5112 of 5113; the 1 was the palette guard (two colour literals in the new CSS), fixed with tokens and re-run: `tests/ui/palette.test.ts` + City 50 passed |
+| `npx tsc --noEmit`, `npm run lint`, `npm run build` | clean |
+| e2e (local recipe, 2 workers) | 206 passed |
+| `npm run test:perf` (alone) | 3 passed |
+| Review (subagent) | applied: the guard scanned `city-ground` and the new `--city-ground` property matched it (renamed `--city-scene`, scan `city-ground.png`); a fractional gap between 900 and 901 px media queries (now `not (max-width: 1100px)`); labels too wide for the picture at 901 to 1100 px (cards there); stale docs fixed |
 
 ## 2026-12-02 City popups and HUD (FR-729, FR-730)
 

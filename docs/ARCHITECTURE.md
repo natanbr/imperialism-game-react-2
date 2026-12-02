@@ -852,7 +852,7 @@ terrain), `resourceMarkArt(tile)` (a known coal, iron ore, gold, gems or oil), `
 width, height, anchor), `INK_ART_UNUSED` every other manifest file with its reason; `artFileOf(url)` gives the manifest
 file and `artInfoOf(url)` its entry. tests/ui/inkArt.test.ts checks the table against the manifest, every pack file
 (the five the manifest does not list too) against `docs/art/ink-and-wash-SHA256SUMS.txt`, and that no other source file
-names the pack or one of its files (`city-ground` only in `INK_ART_UNUSED`, FR-343). `components/art/ArtPicture.tsx` `InkPicture` draws one picture as a plain
+names the pack or one of its files (`city/city-ground.png` is the City's ground through `CITY_GROUND_ART`, FR-731). `components/art/ArtPicture.tsx` `InkPicture` draws one picture as a plain
 `<img>` (`alt` required, `""` beside the text that names it) with `data-art` (the manifest file, as `data-icon` names a
 Game Icon) and `data-art-anchor`; `size`, or `width` and `height`, set its box in px, `inline` puts it on a text line
 (1.25em, the `img[data-art-inline]` rule in globals.css; its `max-width: none` undoes Tailwind's `max-width: 100%`, which

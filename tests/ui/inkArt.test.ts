@@ -27,6 +27,7 @@ import {
   SHIP_ART,
   technologyArt,
   CAPITOL_ART,
+  CITY_GROUND_ART,
   CURSOR_ART,
   DEPOT_ART,
   FORT_LEVELS,
@@ -97,21 +98,6 @@ function sourceFiles(dir: string): string[] {
 }
 
 const TABLE = join(ROOT, 'src', 'app', 'components', 'art', 'inkArt.ts');
-/** The table's `INK_ART_UNUSED` list, from its declaration to its closing `];`. */
-const unusedList = (source: string): string => {
-  const start = source.indexOf('export const INK_ART_UNUSED');
-  expect(start).toBeGreaterThan(-1);
-  return source.slice(start, source.indexOf('\n];', start) + 3);
-};
-/**
- * A source file's text that may not name city/city-ground.png: all of it, but for the table's INK_ART_UNUSED list, the
- * one place that records the file as unused (FR-343, review P6).
- */
-const mayNotNameCityGround = (path: string): string => {
-  const source = readFileSync(path, 'utf8');
-  return path === TABLE ? source.replace(unusedList(source), '') : source;
-};
-
 describe('FR-272 one table maps the game to the art pack', () => {
   it('FR-272 the pack is served from /assets/ink-and-wash/', () => {
     expect(INK_ART_BASE).toBe('/assets/ink-and-wash/');
@@ -197,8 +183,10 @@ describe('FR-272 one table maps the game to the art pack', () => {
     }
   });
 
-  it("FR-272 FR-343 the game's code never uses city/city-ground.png (an earlier study, not a capital ground): only INK_ART_UNUSED names it", () => {
-    const offenders = sourceFiles(join(ROOT, 'src', 'app')).filter((f) => mayNotNameCityGround(f).includes('city-ground'));
+  it("FR-731 the painted capital, city/city-ground.png, is the City's ground, named by the table only", () => {
+    expect(packFile(CITY_GROUND_ART)).toBe('city/city-ground.png');
+    expect(byFile.get('city/city-ground.png')).toMatchObject({ family: 'city', width: 1536, height: 1024 });
+    const offenders = sourceFiles(join(ROOT, 'src', 'app')).filter((f) => f !== TABLE && readFileSync(f, 'utf8').includes('city-ground.png'));
     expect(offenders.map((f) => relative(ROOT, f))).toEqual([]);
   });
 
@@ -245,6 +233,7 @@ function everyUrl(): string[] {
     ...REGIMENT_TYPES.map(regimentArt),
     ...FORT_LEVELS.map((l) => fortArt(l)!),
     CAPITOL_ART,
+    CITY_GROUND_ART,
     ATTACK_ARROW_ART.url,
     ...Object.values(TerrainType).flatMap((t) => [terrainArt(t), ...Object.values(ResourceType).map((r) => terrainArt(t, r))]),
     ...Object.values(ResourceType).flatMap((r) => levels.map((l) => improvementArt(r, l))),
@@ -471,7 +460,6 @@ describe("FR-319 the table's guards", () => {
       // FR-666: the Shipyard's five ships are used; the eight later ones are not
       ...firstPack.filter((e) => e.family === 'navy' && !used.includes(e.file)).map((e) => e.file),
       ...firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file),
-      'city/city-ground.png',
       'improvements/horse-ranch-1.png',
       'infrastructure/rail-curve.svg',
       'infrastructure/rail-bridge.svg',
@@ -484,7 +472,8 @@ describe("FR-319 the table's guards", () => {
     ];
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
     // FR-708: 7 of the 16 army pictures are now era-2 regiments
-    expect(expected).toHaveLength(13 - 5 + 16 - 7 + 10);
+    // FR-731: the painted capital is used
+    expect(expected).toHaveLength(13 - 5 + 16 - 7 + 9);
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,
     // FR-677 the army chip's three larger camps and the militia
     expect(batch2).toHaveLength(93 - 13 - 14 - 49 - 4);
@@ -498,23 +487,15 @@ describe("FR-319 the table's guards", () => {
     expect([...unused].sort()).toEqual([...expected, ...batch2].sort());
   });
 
-  it('FR-319 FR-343 no .ts, .tsx or .css file under src/app but the table names the pack or any of its files (comments included); city-ground only in INK_ART_UNUSED', () => {
+  it('FR-319 no .ts, .tsx or .css file under src/app but the table names the pack or any of its files (comments included)', () => {
     const offenders = sourceFiles(join(ROOT, 'src', 'app')).flatMap((f) => {
       const source = readFileSync(f, 'utf8');
-      if (mayNotNameCityGround(f).includes('city-ground')) return [`${relative(ROOT, f)}: city-ground`];
       if (f === TABLE) return [];
       const named = manifest.filter((e) => source.includes(e.file)).map((e) => e.file);
       if (source.includes('ink-and-wash')) named.unshift('ink-and-wash');
       return named.map((n) => `${relative(ROOT, f)}: ${n}`);
     });
     expect(offenders).toEqual([]);
-  });
-
-  // Review P6: the table wrote the name in two parts so the old scan, which allowed it nowhere, kept passing
-  it('FR-343 INK_ART_UNUSED names city/city-ground.png as plain text, the one place under src/app that names it', () => {
-    const list = unusedList(readFileSync(TABLE, 'utf8'));
-    expect(list).toContain('file: "city/city-ground.png"');
-    expect(list.match(/city-ground/g)).toHaveLength(1);
   });
 
   it('FR-319 .gitattributes keeps the pack byte for byte on a core.autocrlf=true checkout; every manifest file keeps its checksum', () => {

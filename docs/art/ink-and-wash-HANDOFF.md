@@ -13,7 +13,7 @@ Inspect public/assets/ink-and-wash/index.html and its manifest.json. Keep the fo
 - Goods: Armaments is a cannon, Hardware a hammer, Iron Ore is rust-red to distinguish it from Coal, Canned Food is a sealed tin.
 - RED means attack; GREEN means transport. Use the exported broad curved arrow SVGs. Existing generic movement/preview files use the transport treatment.
 - There are eight full-body map specialists and four separate compact economy icons: Untrained, Trained, Expert and Labour.
-- Capital has16 separate building sprites. The current preview lays out all16. city/city-ground.png is an earlier background study with baked scenery; it is not the complete capital or a clean empty placement ground.
+- Capital has16 separate building sprites. The current preview lays out all16. city/city-ground.png is an earlier background study with baked scenery; it is not the complete capital or a clean empty placement ground. (Game note, 2026-12-02: the owner chose it as the City view's ground anyway, FR-731; the mine is covered by a patch.)
 
 ## Rendering and integration
 Goods and economic icons are128×128 PNGs, reviewed at22px. Other sprites are256×256, reviewed at42px map scale. Full-body workers, army, navy and buildings use a bottom-center anchor with18px transparent bottom margin; ground features and goods are centered. Ground/water textures are512×512; see the manifest for all exact dimensions. Preserve alpha and aspect ratios.
