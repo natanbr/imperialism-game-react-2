@@ -54,6 +54,8 @@ Plan-lite: engine `Regiment.stance?: "defend"`, order `setStance`, status `guard
 | older Army screen tests | `npx vitest run tests/ui/armyDialog.test.tsx` | "Tests 38 passed (38)" |
 | lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, clean, "Compiled successfully" |
 
+| after merging main (voyages, tutorial) | `npm test`; `npm run build`; `npx playwright test` (2 workers); `npm run test:perf` | "Tests 5119 passed (5119)"; "Compiled successfully"; "206 passed (6.3m)"; "Tests 3 passed (3)" |
+
 Review (Sonnet 5.5): no blocker. Fixed: an empty province no longer wipes a group selected elsewhere (F3), an empty Defend tab says so (F5), the Escape doc line (F7), and the test gaps (F1, F2: FR-279 return, kept ticks, Active Tick all, an attack, rail and sea for a guard, a guard through an upgrade). Logged: the computer's `fieldRegiments` does not filter guards, BACKLOG T-014 (F8). Left: F4 (unticking all and closing re-ticks the group on reopen: a null selection means none chosen) and F6 (the arrow keys assume two tabs).
 
 ## 2026-12-02 Voyages through the sea regions
