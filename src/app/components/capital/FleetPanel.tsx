@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { capitalProvinceOf, provinceById, validateOrder, type Order } from "@/engine";
-import { approachesOf, deployedFleet, firstLandingTurn, fleetArms, fleetFirepower, homeFleet, isPortClosed, pendingFleetMission, standingMission, threatenedPorts } from "@/engine/navy/fleets";
+import { approachesOf, deployedFleet, firstLandingTurn, fleetApproach, fleetArms, fleetFirepower, fleetUnderway, homeApproach, homeFleet, isPortClosed, pendingFleetMission, standingMission, threatenedPorts } from "@/engine/navy/fleets";
+import { squadronSpeed, turnsToArrival, voyageRoute, voyageTurns } from "@/engine/navy/voyages";
 import { WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
@@ -8,7 +9,7 @@ import type { Fleet } from "@/types/Navy";
 import { InkPicture } from "../art/ArtPicture";
 import { NAVAL_MARK_ART } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
-import { squadronSea } from "../navy/squadronView";
+import { squadronSea, turnsText } from "../navy/squadronView";
 import styles from "./Capital.module.css";
 
 interface Props {
@@ -34,6 +35,7 @@ function FleetButton({ game, order, submitOrder, label }: { game: GameState; ord
     if (order.mission === "sail" && result.reason === "invalid-target") refusal = "Choose a different coast.";
     else if (order.mission === "sail" && result.reason === "invalid-site") refusal = "This coast is on disconnected waters.";
     else if (order.mission === "station" && result.reason === "already-in-place") refusal = "The squadron already has a landing site here.";
+    else if (order.mission === "sail" && result.reason === "already-in-place") refusal = "The squadron is already bound for this coast.";
     else if (result.reason === "already-in-place") refusal = "The squadron already has these orders here.";
     else if (order.mission === "blockade" && result.reason === "not-at-war") refusal = "Blockade only a coast of a country we are at war with.";
     else if (result.reason === "invalid-target" && order.mission !== "cancel" && order.mission !== "return") refusal = "Only one squadron can be at sea. Choose its own coast or recall it first.";
@@ -57,8 +59,36 @@ const MISSION_TEXT = {
 type Mission = keyof typeof MISSION_TEXT;
 const MISSIONS: Mission[] = ["patrol", "blockade", "landing", "move"];
 
+/** FR-785: the coast a squadron under way is bound for, in words ("Arvelia North" or "the home berth"). */
+const boundFor = (game: GameState, fleet: Fleet) =>
+  fleet.voyage?.to ? provinceById(game, fleet.voyage.to.provinceId)?.name ?? fleet.voyage.to.provinceId : "the home berth";
+
+/**
+ * FR-785: how many turns a voyage to `provinceId` would take from where the squadron is, counting the coming End Turn;
+ * undefined when it is already there or no water of its sea joins them.
+ */
+export function voyageEstimate(game: GameState, fleet: Fleet, provinceId: string | undefined): number | undefined {
+  if (!provinceId || fleet.approach?.provinceId === provinceId) return undefined;
+  const sea = (fleet.voyage ? fleet.voyage.to ?? homeApproach(game, fleet.ownerNationId) : fleetApproach(game, fleet))?.seaId;
+  const to = approachesOf(game, provinceId).find(a => a.seaId === sea);
+  const route = to && voyageRoute(game, fleet, to);
+  return route ? voyageTurns(route, squadronSpeed(fleet)) : undefined;
+}
+
+/** FR-785: the turns the voyage home takes from where the squadron is. */
+function returnEstimate(game: GameState, fleet: Fleet): number | undefined {
+  const route = fleet.approach || fleet.voyage?.to ? voyageRoute(game, fleet, undefined) : undefined;
+  return route ? voyageTurns(route, squadronSpeed(fleet)) : undefined;
+}
+
 /** FR-706: the squadron's standing orders, in words. */
-function ordersText(fleet: Fleet, coastName: string | undefined): string {
+function ordersText(fleet: Fleet, coastName: string | undefined, game?: GameState): string {
+  if (fleet.voyage && game) {
+    // FR-785: under way, the mission it takes up on arrival
+    if (!fleet.voyage.to) return "Returning to the home berth.";
+    const on = fleet.voyage.mission === "patrol" ? "Patrol" : fleet.voyage.mission === "move" ? "Hold" : "Blockade";
+    return `Sailing to ${boundFor(game, fleet)}; ${on} on arrival.`;
+  }
   switch (standingMission(fleet)) {
     case "patrol": return `Patrol off ${coastName}.`;
     case "blockade": return `Blockade of ${coastName}.`;
@@ -95,14 +125,17 @@ function TaskForceReport({ game, squadron, coastName, targetId, targetName, orde
     <section className={styles.taskForce} aria-label="Task Force Report">
       <h5 className={styles.fleetHeading}>Task Force Report</h5>
       {/* FR-699: the original's "Force currently located in [sea zone]", with the coast it holds */}
-      <p>Force currently located {coastName ? `off ${coastName}` : "at the home berth"}{sea ? `, in the ${sea}` : ""}.</p>
+      {squadron.voyage
+        // FR-785: at sea between coasts
+        ? <p>Force currently at sea{sea ? ` in the ${sea}` : ""}, bound for {boundFor(game, squadron)}; arrives in {turnsText(turnsToArrival(squadron))}.</p>
+        : <p>Force currently located {coastName ? `off ${coastName}` : "at the home berth"}{sea ? `, in the ${sea}` : ""}.</p>}
       <dl className={styles.taskForceFacts}>
         <dt>Composition</dt>
         <dd>{composition(squadron)}</dd>
         <dt>Admiral</dt>
         <dd>{squadron.admiral ? squadron.admiral.name : "None"}</dd>
         <dt>Orders</dt>
-        <dd>{ordersText(squadron, coastName)}</dd>
+        <dd>{ordersText(squadron, coastName, game)}</dd>
       </dl>
       <fieldset className={styles.taskForceMissions} aria-describedby={groupId}>
         <legend>New orders at {targetName}</legend>
@@ -121,23 +154,36 @@ function TaskForceReport({ game, squadron, coastName, targetId, targetName, orde
   );
 }
 
+/** FR-785: " It arrives in 2 turns." for a voyage longer than one turn; nothing otherwise. */
+const arrivalNote = (turns: number | undefined) => (turns && turns > 1 ? ` It arrives in ${turnsText(turns)}.` : "");
+
 export function FleetPanel({ game, nation, submitOrder }: Props) {
   const coastId = useId();
   const [chosenCoast, chooseCoast] = useState("");
   const nameOf = (id: string) => provinceById(game, id)?.name ?? id;
   const home = homeFleet(game, nation.id);
   const deployed = deployedFleet(game, nation.id);
-  const squadron = deployed ?? home;
+  const underway = fleetUnderway(game, nation.id);
+  const squadron = deployed ?? underway ?? home;
   const pending = pendingFleetMission(game, nation.id);
   const coast = deployed?.approach?.provinceId;
   const homeProvince = capitalProvinceOf(game, nation.id);
   const coasts = game.provinces.filter(province => approachesOf(game, province.id).length > 0);
-  const target = coasts.find(province => province.id === chosenCoast) ?? coasts.find(province => province.id === coast) ?? coasts[0];
+  const target = coasts.find(province => province.id === chosenCoast) ?? coasts.find(province => province.id === (coast ?? underway?.voyage?.to?.provinceId)) ?? coasts[0];
   const closed = threatenedPorts(game, nation.id).filter(port => isPortClosed(game, nation.id, port.provinceId, port.seaId));
   const observers = game.nations.flatMap(rival => {
     if (rival.id === nation.id) return [];
     const fleet = deployedFleet(game, rival.id);
     const approach = fleet?.approach;
+    const atSea = fleetUnderway(game, rival.id);
+    if (atSea) {
+      // FR-785: a rival squadron between coasts: where it is, not where it is going
+      const sea = squadronSea(game, atSea);
+      return [<li key={atSea.id}>
+        <InkPicture src={NAVAL_MARK_ART.fleet} alt="" inline />
+        {rival.name} at sea{sea ? ` in the ${sea}` : ""} · {fleetFirepower(atSea)} firepower
+      </li>];
+    }
     if (!fleet || !approach) return [];
     return [<li key={fleet.id}>
       <InkPicture src={NAVAL_MARK_ART.fleet} alt="" inline />
@@ -145,6 +191,7 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
       {fleet.siteSinceTurn !== undefined && " · Landing site"}{fleet.contested && " · Contested"}
     </li>];
   });
+  const estimate = squadron ? voyageEstimate(game, squadron, target?.id) : undefined;
   const order = (mission: FleetOrder["mission"], provinceId?: string): FleetOrder => ({ kind: "setFleetMission", nationId: nation.id, fleetId: squadron?.id ?? "", mission, provinceId });
 
   return (
@@ -154,16 +201,18 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
         <>
           <p role="status">
             <InkPicture src={NAVAL_MARK_ART.fleet} alt="" inline />
-            {coast ? `Off ${nameOf(coast)}` : `Home berth${homeProvince ? ` in ${homeProvince.name}` : ""}`} · {composition(squadron)} · {fleetArms(squadron)} ARMS · {fleetFirepower(squadron)} firepower
+            {underway && squadron === underway
+              ? `At sea, bound for ${boundFor(game, underway)}, arrives in ${turnsText(turnsToArrival(underway))}`
+              : coast ? `Off ${nameOf(coast)}` : `Home berth${homeProvince ? ` in ${homeProvince.name}` : ""}`} · {composition(squadron)} · {fleetArms(squadron)} ARMS · {fleetFirepower(squadron)} firepower
           </p>
-          {deployed && home && <p className={styles.note}>At home berth: {composition(home)}. These ships join the squadron when it returns.</p>}
+          {(deployed ?? underway) && home && <p className={styles.note}>At home berth: {composition(home)}. These ships join the squadron when it returns.</p>}
           {deployed?.siteSinceTurn !== undefined && <p className={styles.note}><InkPicture src={NAVAL_MARK_ART.landing} alt="" inline />Landing site {deployed.contested ? "contested" : `usable from turn ${firstLandingTurn(deployed.siteSinceTurn)} from an open port`}.</p>}
           {pending && <p role="status" className={styles.note}>
-            {pending.mission === "return" ? "Return to berth at End Turn." : pending.mission === "sail"
-              ? `Sail to ${nameOf(pending.provinceId ?? "")} at End Turn.`
+            {pending.mission === "return" ? `Return to berth at End Turn.${arrivalNote(returnEstimate(game, squadron))}` : pending.mission === "sail"
+              ? `Sail to ${nameOf(pending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, pending.provinceId))}`
               : pending.mission === "station"
                 ? `Landing site at ${nameOf(coast ?? "")} planned. Usable on turn ${firstLandingTurn(game.turn)}.`
-                : `${MISSION_TEXT[pending.mission].pending} ${nameOf(pending.provinceId ?? "")} at End Turn.`}
+                : `${MISSION_TEXT[pending.mission].pending} ${nameOf(pending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, pending.provinceId))}`}
           </p>}
           <div className={styles.fleetField}>
             <label htmlFor={coastId}>Destination coast</label>
@@ -171,12 +220,15 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
               {coasts.map(province => <option key={province.id} value={province.id}>{province.name}</option>)}
             </select>
           </div>
+          {estimate !== undefined && <p className={styles.note} data-testid="voyage-estimate">
+            The voyage to {target?.name} takes {turnsText(estimate)} at {squadronSpeed(squadron)} sea zones a turn.
+          </p>}
           <TaskForceReport game={game} squadron={squadron} coastName={coast ? nameOf(coast) : undefined} targetId={target?.id}
             targetName={target ? target.name : ""} order={order} submitOrder={submitOrder} />
           <div className={styles.fleetActions}>
             <FleetButton game={game} order={order("sail", target?.id)} submitOrder={submitOrder} label="Sail" />
             {coast && <FleetButton game={game} order={order("station", coast)} submitOrder={submitOrder} label="Set landing site" />}
-            {deployed && <FleetButton game={game} order={order("return")} submitOrder={submitOrder} label="Return to berth" />}
+            {(deployed || underway?.voyage?.to) && <FleetButton game={game} order={order("return")} submitOrder={submitOrder} label="Return to berth" />}
             {pending && <FleetButton game={game} order={order("cancel")} submitOrder={submitOrder} label="Cancel fleet order" />}
           </div>
         </>

@@ -89,7 +89,7 @@ General rules
 | If you buy your own output | you pay full price and receive the share back as profit | [M p34] |
 | Buying one tile of a resource | the Minor Nation then offers its whole output of that resource each turn | [W14] [?] (one author) |
 | Break-even | roughly 18-20 turns per tile in Imperialism 1 (one author) | [W14] [?] |
-| Conquest | tiles developed by others remain, but the conqueror owns them; you then need rail, depots, ports | [M p35] |
+| Conquest | tiles developed by others remain, but the conqueror owns them; you then need rail, depots, ports. RESOLVED 2026-12-02: FR-689 (`engine/army/conquest.ts`) puts the Minor Nation's own land back at level 0 and keeps the holdings' levels | [M p35] |
 | Colonisation | said to wipe other powers' land investments; a colony boycott of that power removes them | [W19] [W20] |
 
 ## 6. Forts and defence (Engineer)

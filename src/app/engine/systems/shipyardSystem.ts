@@ -22,7 +22,7 @@ export const shipyardSystem: TurnSystem = state => {
     if (buildWarships && nation.pendingWarships) {
       const built = commissionedShips(nation, state.turn);
       if (built.length) {
-        const berth = fleets.findIndex(f => f.ownerNationId === nation.id && !f.approach);
+        const berth = fleets.findIndex(f => f.ownerNationId === nation.id && !f.approach && !f.voyage);
         if (berth >= 0) fleets[berth] = { ...fleets[berth], ships: [...fleets[berth].ships, ...built] };
         else fleets.push(newHomeSquadron(nation, built));
         updated = { ...nation, pendingWarships: {} };

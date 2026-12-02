@@ -27,8 +27,10 @@ it('FR-559 counts both ports closed by the same squadron and one if the second p
   const berth = commissioned();
   for (const secondPort of [false, true]) {
     const start = setTile(setTile(berth, '3-1', { port: true }), '4-1', { port: secondPort });
-    const atCoast = resolveTurn(start, { [N2]: [{ kind: 'setFleetMission', nationId: N2, mission: 'sail',
+    let atCoast = resolveTurn(start, { [N2]: [{ kind: 'setFleetMission', nationId: N2, mission: 'sail',
       provinceId: NW1, fleetId: homeFleet(start, N2)!.id }] }).state;
+    // FR-780: the Ship-of-the-Line (2 sea zones a turn) may need more than one turn to reach the coast
+    while (atCoast.fleets.some(f => f.voyage)) atCoast = resolveTurn(atCoast, {}).state;
     const end = resolveTurn(atCoast, {});
     expect(navalTurn(atCoast, end, N1, atCoast)).toMatchObject({
       threats: secondPort ? 2 : 1, blockaded: secondPort ? 2 : 1,
@@ -59,7 +61,9 @@ it('FR-559 counts the opportunity even when the attacker chooses to leave the co
 });
 
 it('FR-559 credits only the land regiments that fought when relief stops a simultaneous sea sortie', () => {
-  const site = landingSite();
+  const landed = landingSite();
+  // FR-780: the relief must arrive the same turn as the sortie, so its Ship-of-the-Line is made fast (9 zones a turn)
+  const site = { ...landed, fleets: landed.fleets.map(f => f.ownerNationId === N2 ? { ...f, ships: f.ships.map(s => ({ ...s, speed: 9 })) } : f) };
   const neighbor = adjacentProvinces(site, ARVELIA_P).find(p => p.ownerId === N1 && p.id !== SW1)!.id;
   const start = addRegiments(clearArmy(site, ARVELIA, ARVELIA_P), N1, neighbor, ['regulars']);
   const fromLand = armyAt(start, N1, neighbor)!.regiments.find(r => r.type === 'regulars')!.id;

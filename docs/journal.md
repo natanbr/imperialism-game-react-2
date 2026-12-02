@@ -3,6 +3,8 @@
 ## Resuming here
 
 - **Three or four Great Powers** on `claude/project-thread-coyi8y` (2026-12-02, FR-800 to FR-808): New game, Map Random, "Great Powers" 2, 3 or 4 adds Corvenia and Estmoor (computer players, violet and navy) on a taller three-band Random map. Continent and Two islands keep 2; the default is 2, so no protected result moved. Allied defence and separate peace now happen in play (the computer still proposes no alliance: BACKLOG T-014).
+- **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-015.
+- **Voyages through the sea regions** on `claude/project-thread-7r0b66` (2026-12-02, FR-780 to FR-785): a squadron crosses the named sea regions at its slowest ship's speed (sea zones per turn), so a far coast can take more than one turn; at sea it holds no coast, fights nobody and is not repaired; the Fleet panel says how long a voyage takes and the map draws it at sea in a dashed frame. Coasts stay the destinations (Q144). No protected result moved; four naval tests that assumed one-turn crossings were updated.
 - **New-player tutorial** on `claude/project-thread-uzmgns` (2026-12-02, FR-790 to FR-796): "Start the tutorial" in How to play and "Tutorial" in About show a card of ten steps over the page (goal, civilians, City, a mill, production, Diplomacy, Board of Trade, army, End Turn, finish) with a ring around each step's control; a step the store shows done moves on by itself. A view only: no Order, no engine change. Battles are one line (the redesign is parked).
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
 - **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
@@ -40,6 +42,45 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-12-02 Conquered land — the former capital collects, minor land undeveloped
+
+Size M (fix). Owner play-test: after taking Arvelia's capital nothing around it reached Transport, and the land should be
+undeveloped. Rules: conquered land works like home land and its resources enter the network (08 §4 [M p18, p35]); a
+conquered minor's depots link to the former capital (04 §3 [04:W7]); tiles developed by others remain (03 §5 [M p35]);
+conquered land needs no purchase [M p80], so re-developing uses the ordinary civilians, not Buy land.
+Root cause: conquest removed the minor's rail, depots and ports and the winner had no hub there, so `hubOf` found none;
+the minor's level-1 ring and its hand-mined seams kept their levels.
+Plan-lite: FR-688 `transportConnectivitySystem` records `formerCapitals` from the map (capital tiles a nation holds that are
+not its own), adds them to the graph and the search starts, `hubsOf` collects there (kind `former-capital`); FR-689
+`passProvince` puts a minor's tiles at level 0 except holdings. Both behind rules revision "conquest" (FR-641 replays).
+Objection: the former capital needs no sea link and ignores blockade (assumed, no source); the computer's rail plan still
+starts only at its own capital (T-015).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the fix | `npx vitest run tests/engine/conqueredLand.test.ts` (src stashed) | "Tests  6 failed \| 2 passed (8)" |
+| Green after | same | "Tests  9 passed (9)" |
+| Moved pins re-recorded, nothing else | 14 affected files | "Tests  289 passed (289)" (see T-015 for every number) |
+| Review finding fixed (former capital fished through blockades) | `npx vitest run tests/engine/conqueredLand.test.ts` | red "1 failed \| 9 passed (10)" without, "Tests  10 passed (10)" with |
+| Gate | `npm test`, lint, `tsc --noEmit`, build | "Tests  5021 passed (5021)", lint/tsc/build exit 0 |
+| e2e (2 specs updated: FR-505 line gone, "conquest" marker) | local Playwright recipe | "200 passed", then the 2 updated specs "5 passed" |
+| Perf | `npm run test:perf` | "Tests  3 passed (3)" |
+## 2026-12-02 Voyages through the sea regions
+
+Size M. Roadmap item "zone-by-zone ship movement" (coordinator, finishing the roadmap). Plan-lite: (1) the change: `engine/navy/voyages.ts` gives a voyage a route of sea regions (FR-696) and a length of `ceil(boundaries / slowest speed)` turns; `interceptionsSystem` moves a squadron along it, a squadron at sea carries `voyage` and no approach; (2) consumers: fleet orders, the computer's blockade and coastal defence, the shipyard berth, the map marks, the Fleet panel and Task Force Report; (3) tests: FR-780 to FR-783 in `tests/engine/seaVoyages.test.ts` (11), FR-784, FR-785 in `tests/ui/seaVoyage.test.tsx` (4); (4) verify: `npm test`; (5) Objection: owner card Q144 chose one-turn crossings to coasts on 2026-11-22; this keeps coasts as destinations and adds travel time only, reversible by setting every voyage to one turn.
+
+Tests were written after the engine change (not red first); recorded here. Moved tests (the rule change, not a regression): `navalFleet.test.ts` FR-549 now sails until arrival and checks the turns equal `voyageTurns`, FR-552's third squadron is made fast to arrive in the same turn; `sim/navalOutcomes.test.ts` FR-559 sails the Ship-of-the-Line until it arrives, and makes the relief fast for the simultaneous-sortie case; `sim/navalCampaign.test.ts` FR-559's scripted landing makes the human's Ship-of-the-Line fast so its pinned timeline (sail 2, station 3, land 4) holds. No computer-only game changed: the 48 FR-559 campaign games (24 seeds, idle and diplomat) and every protected floor passed unchanged.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+Review (code-review skill, medium, on the diff against main): five findings. Fixed: a pending Return now says when it arrives; the Fleet panel's destination starts on the coast the squadron is bound for (Patrol no longer sends it to the first listed coast by default); the army's transport line says the squadron is at sea; FR-780's text no longer claims the route region is always the drawn tile. Not a bug: "a Blockade voyage arrives after peace still blockading": a Blockade is stored as no mission, exactly as a plain Sail (valid without war), and `isPortClosed` closes a port only for a squadron at war with its owner, so a peace coast is not closed (same as a one-turn Sail there before this change).
+
+| unit suite | `npm test` | "Test Files  246 passed (246)", "Tests  5064 passed (5064)" |
+| types | `npx tsc --noEmit` | no output |
+| lint | `npm run lint` | no warnings |
+| build | `npm run build` | "○  (Static)  prerendered as static content" |
+| browser suite | `npx playwright test` (local recipe, 2 workers) | "201 passed", 2 failed in `m17-sea-war.spec.ts` (both sail a Ship-of-the-Line one turn); re-recorded for the two-turn voyage (the landing turn moves to 11, where the Council also meets), then "5 passed" for `m17-sea-war` and `sea-map` |
+| timing | `npm run test:perf` | "Tests  3 passed (3)" |
 ## 2026-12-02 New-player tutorial
 
 Size: M. Roadmap "New-player guidance" was partial (How to play and first-turn hints, no tutorial; card Q98's second option). FR-790 to FR-796 from the coordinator's block FR-790 to FR-799. UI only: the store gains `tutorialStep` (reset by a new or restored game); `components/tutorial/` holds the pure steps (`tutorialSteps`, `tutorialSnapshot`) and the card with its ring.
