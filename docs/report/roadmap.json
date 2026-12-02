@@ -6286,13 +6286,13 @@
  ],
  "overview": {
   "asOf": "2026-12-02",
-  "basis": "main after the Council end game (decline an early election, FR-760 to FR-762, 2026-12-02)",
-  "headline": "About 82% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology.",
-  "percent": 82,
+  "basis": "main after the new-player tutorial (FR-790 to FR-796, 2026-12-02)",
+  "headline": "About 83% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology.",
+  "percent": 83,
   "method": "Each of the 55 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 39,
-   "partial": 12,
+   "done": 40,
+   "partial": 11,
    "missing": 4
   },
   "total": 55,
@@ -6377,11 +6377,11 @@
      },
      {
       "name": "New-player guidance",
-      "status": "partial",
-      "note": "How to play and first-turn hints exist; there is no guided tutorial."
+      "status": "done",
+      "note": "How to play, first-turn hints and a ten-step guided tutorial of the first turn (FR-790 to FR-796, 2026-12-02), started from How to play or About."
      }
     ],
-    "percent": 90
+    "percent": 100
    },
    {
     "name": "Capital screen",
