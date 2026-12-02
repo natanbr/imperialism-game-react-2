@@ -111,12 +111,16 @@ async function expectArrowOnMarkers(arrow: Locator, from: Locator, to: Locator, 
     right: (p.x - c.x) * -uy + (p.y - c.y) * ux,
   });
   const start = seen(at.start, at.from);
-  const tip = seen(at.tip, at.to);
+  // FR-774: the arrow is 56 px long (ARROW_MAX_PX), next to the city it leaves, still on the way to the destination
+  const tip = seen(at.tip, at.from);
+  const toward = seen(at.to, at.from);
   const near = (value: number, expected: number) => Math.abs(value - expected) <= 1.5;
   expect(near(start.along, 15), `the line starts ${start.along.toFixed(1)} px on from the source marker's centre`).toBe(true);
   expect(near(start.right, right), `the line starts ${start.right.toFixed(1)} px right of the source marker's centre`).toBe(true);
-  expect(near(tip.along, -15), `the tip stops ${(-tip.along).toFixed(1)} px short of the destination marker's centre`).toBe(true);
-  expect(near(tip.right, right), `the tip lies ${tip.right.toFixed(1)} px right of the destination marker's centre`).toBe(true);
+  expect(near(tip.along, 15 + 56), `the tip lies ${tip.along.toFixed(1)} px on from the source marker's centre`).toBe(true);
+  expect(near(tip.right, right), `the tip lies ${tip.right.toFixed(1)} px right of the source marker's centre`).toBe(true);
+  expect(near(toward.right, 0), `the destination lies ${toward.right.toFixed(1)} px off the arrow's way`).toBe(true);
+  expect(toward.along).toBeGreaterThan(15 + 56);
 }
 
 /** Two boxes share no pixel. */
