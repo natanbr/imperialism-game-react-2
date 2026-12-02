@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// FR-726 to FR-728 (Nathan 2026-12-02: "I would prefer like the original game to have a city with all the
+// FR-726 to FR-730 (Nathan 2026-12-02: "I would prefer like the original game to have a city with all the
 // buildings that I can click on to open the different popups"): the City view, the capital drawn as its buildings, each a
 // button that opens its screen; an unbuilt building is an empty lot that says why.
 import { describe, it, expect } from 'vitest';
@@ -7,14 +7,16 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityButton, CityView } from '@/components/city/CityView';
-import { cityPlots } from '@/components/city/cityView';
-import { CapitalModal } from '@/components/CapitalModal';
+import { cityPlots, type CityPlot } from '@/components/city/cityView';
+import { CityBuildingModal } from '@/components/city/CityBuildingModal';
+import { HUD_FOOD, HUD_STOCK } from '@/components/city/CityHud';
+import { BUILDINGS } from '@/definisions/industryBuildings';
 import { INK_ART_FILES } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
-import { newGame } from '@/engine';
+import { foodForecast, newGame } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import { game, N1, nationOf, setBuilding, setTechnologies } from '../engine/fixtures';
-import { powerPlantView, productionCards } from '@/components/capital/capitalView';
+import { labourView, powerPlantView, productionCards } from '@/components/capital/capitalView';
 import { useMapKeyboard } from '@/hooks/useMapKeyboard';
 import { text } from './domText';
 
@@ -54,8 +56,9 @@ describe('FR-726 the City shows the capital as its buildings', () => {
   it('FR-726 every picture comes from the art table (FR-318) and is decorative beside its name', () => {
     openCity();
     const files = new Set(INK_ART_FILES.map((f) => f.file));
-    const pictures = [...screen.getByTestId('city-view').querySelectorAll('img')];
-    expect(screen.getByTestId('city-view').querySelectorAll('button img')).toHaveLength(PLOT_NAMES.length);
+    const buildings = screen.getByRole('list', { name: 'Buildings' });
+    const pictures = [...buildings.querySelectorAll('img')];
+    expect(buildings.querySelectorAll('button img')).toHaveLength(PLOT_NAMES.length);
     for (const img of pictures) {
       expect(files.has(img.getAttribute('data-art')!), img.getAttribute('src')!).toBe(true);
       expect(img.getAttribute('alt')).toBe('');
@@ -145,57 +148,75 @@ describe('FR-726 the City shows the capital as its buildings', () => {
   });
 });
 
-describe('FR-727 a building opens its screen', () => {
-  it('FR-727 each Capital building opens the Capital on its section, over the City', () => {
-    const cases: [string, string][] = [
-      ['university', 'University'],
-      ['tradeSchool', 'Trade School'],
-      ['capitol', 'Industry'],
-      ['steelMill', 'Industry'],
-      ['powerPlant', 'Industry'],
-      ['railyard', 'Transport'],
-      ['shipyard', 'Shipyard'],
+describe('FR-727 FR-729 a building opens its own popup', () => {
+  // Nathan 2026-12-02: "when clicking on the build inside the city it should open the inner popup"
+  it('FR-729 each building opens its own popup over the City, with only its card or panel and the labour bar', () => {
+    const cases: [string, string, string][] = [
+      ['steelMill', 'Steel mill', '[data-testid="building-steelMill"]'],
+      ['lumberMill', 'Lumber mill', '[data-testid="building-lumberMill"]'],
+      ['foodProcessing', 'Food processing', '[data-testid="building-foodProcessing"]'],
+      ['powerPlant', 'Power Plant', '[data-testid="power-plant"]'],
+      ['tradeSchool', 'Trade School', 'section[aria-label="Trade School"]'],
+      ['railyard', 'Railyard', '[data-testid="freight-cars"]'],
+      ['university', 'University', 'section[aria-label="University"]'],
+      ['shipyard', 'Shipyard', 'section[aria-label="Shipyard"]'],
     ];
-    for (const [id, section] of cases) {
+    for (const [id, name, part] of cases) {
       const { unmount } = openCity(withOil(game()));
       act(() => useGameStore.setState({ lastRejection: { reason: 'stale' } as never }));
       fireEvent.click(plotButton(id));
-      expect(store().isCapitalOpen, id).toBe(true);
+      expect(store().cityBuilding, id).toBe(id);
+      expect(store().isCapitalOpen, id).toBe(false);
       expect(store().lastRejection, id).toBeNull();
       expect(store().isCityOpen, id).toBe(true);
-      const capital = render(<CapitalModal />);
-      const sections = within(screen.getByRole('navigation', { name: 'Capital sections' })).getAllByRole('button');
-      expect(sections.filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.textContent), id).toEqual([section]);
-      capital.unmount();
+      const popup = render(<CityBuildingModal />);
+      const dialog = screen.getByRole('dialog', { name: name });
+      expect(dialog.querySelector(part), id).not.toBeNull();
+      // Its own card alone: no other building's card, no Capital sections
+      expect(dialog.querySelectorAll('[data-testid^="building-"], [data-testid="power-plant"]').length, id).toBe(part.includes('building-') || part.includes('power-plant') ? 1 : 0);
+      expect(within(dialog).queryByRole('navigation', { name: 'Capital sections' }), id).toBeNull();
+      expect(within(dialog).getByTestId('labour-panel'), id).toBeTruthy();
+      popup.unmount();
+      act(() => store().closeCityBuilding());
       unmount();
     }
   });
 
-  it('FR-727 an industry building\'s card, or the Power Plant\'s, scrolls into view in the Capital', () => {
-    const scrolled: string[] = [];
-    // jsdom has no scrollIntoView: give it one that records its element
-    const had = Object.hasOwn(Element.prototype, 'scrollIntoView');
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this.getAttribute('data-testid') ?? '');
-    };
-    for (const id of ['lumberMill', 'powerPlant']) {
-      const { unmount } = openCity(withOil(game()));
-      fireEvent.click(plotButton(id));
-      const capital = render(<CapitalModal />);
-      capital.unmount();
-      unmount();
-    }
-    if (!had) delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
-    expect(scrolled).toEqual(['building-lumberMill', 'power-plant']);
-  });
-
-  it('FR-727 an industry building names its card; the top bar\'s Open Capital opens on Industry with none', () => {
+  it('FR-729 the popup closes by its button and Escape, leaving the City open; Escape is the popup\'s while it is open', () => {
     openCity();
+    fireEvent.click(plotButton('textileMill'));
+    const popup = render(<CityBuildingModal />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close Textile mill' }));
+    expect(store().cityBuilding).toBeNull();
+    popup.rerender(<CityBuildingModal />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(plotButton('textileMill'));
+    popup.rerender(<CityBuildingModal />);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(store().cityBuilding).toBeNull();
+    expect(store().isCityOpen).toBe(true);
+  });
+
+  it('FR-729 the popup\'s card sends its orders as the Capital\'s does', () => {
+    openCity();
+    const orders: unknown[] = [];
+    act(() => useGameStore.setState({ submitOrder: ((o: unknown) => { orders.push(o); return { ok: true }; }) as never }));
     fireEvent.click(plotButton('lumberMill'));
-    expect(store().capitalAt).toEqual({ section: 'industry', building: 'lumberMill' });
-    act(() => store().closeCapital());
-    act(() => store().openCapital());
+    render(<CityBuildingModal />);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Lumber mill' }));
+    expect(orders).toHaveLength(1);
+    expect(orders[0]).toMatchObject({ nationId: N1 });
+  });
+
+  it('FR-727 the Capitol opens the whole Capital on Industry; a new game closes a popup', () => {
+    openCity();
+    fireEvent.click(plotButton('capitol'));
+    expect(store().isCapitalOpen).toBe(true);
     expect(store().capitalAt).toEqual({ section: 'industry' });
+    expect(store().cityBuilding).toBeNull();
+    act(() => useGameStore.setState({ cityBuilding: 'steelMill' }));
+    act(() => store().startNewGame({ seed: 2 }));
+    expect(store().cityBuilding).toBeNull();
   });
 
   it('FR-727 Warehouse, Board of Trade, Foreign Office and (with provinces) Armoury open their dialogs', () => {
@@ -212,6 +233,44 @@ describe('FR-727 a building opens its screen', () => {
       expect(store()[flag], id).toBe(true);
       unmount();
     }
+  });
+});
+
+describe('FR-730 the City has its own HUD', () => {
+  it('FR-730 it shows the workforce by grade, free and total labour, the meal and the food held', () => {
+    const state = game();
+    openCity(state);
+    const nation = nationOf(state, N1);
+    const hud = screen.getByRole('complementary', { name: 'City summary' });
+    const view = labourView(state, nation);
+    for (const g of view.grades) expect(text(within(hud).getByTestId(`hud-grade-${g.grade}`)), g.grade).toContain(String(g.count));
+    expect(text(within(hud).getByTestId('hud-labour'))).toContain(`${view.labour.free} / ${view.labour.total}`);
+    const meal = foodForecast(state, N1);
+    expect(text(within(hud).getByTestId('hud-meal'))).toContain(`${meal.fed} of ${meal.mouths} fed`);
+    for (const c of [...HUD_FOOD, ...HUD_STOCK]) expect(text(within(hud).getByTestId(`hud-${c}`)), c).toContain(String(nation.warehouse[c] ?? 0));
+  });
+
+  it('FR-730 its buttons open the Capital, transport orders, trade and diplomacy', () => {
+    const cases: [string, 'isCapitalOpen' | 'isTransportAllocationOpen' | 'isMarketOpen' | 'isDiplomacyOpen'][] = [
+      ['Capital', 'isCapitalOpen'],
+      ['Transport', 'isTransportAllocationOpen'],
+      ['Trade', 'isMarketOpen'],
+      ['Diplomacy', 'isDiplomacyOpen'],
+    ];
+    for (const [name, flag] of cases) {
+      const { unmount } = openCity();
+      const nav = screen.getByRole('navigation', { name: 'City screens' });
+      fireEvent.click(within(nav).getByRole('button', { name }));
+      expect(store()[flag], name).toBe(true);
+      unmount();
+    }
+  });
+
+  it('FR-730 it stands at the right of the buildings, and under them on a narrow window (CSS)', () => {
+    const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
+    expect(css).toMatch(/\.main \{[^}]*display: flex;/);
+    expect(css).toMatch(/\.hud \{[^}]*flex: 0 0 272px;[^}]*border-left:/);
+    expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.main \{[^}]*flex-direction: column;/);
   });
 });
 
@@ -250,7 +309,8 @@ describe('FR-728 an unbuilt building is an empty lot that says why', () => {
       const nation = nationOf(state, N1);
       const cards = new Set<string>(productionCards(state, nation).map((c) => c.building));
       if (powerPlantView(state, nation)) cards.add('powerPlant');
-      const open = cityPlots(state, nation).filter((p) => p.target.kind === 'capital' && p.target.section === 'industry' && p.target.building && p.emptyReason === null);
+      const isCard = (p: CityPlot) => p.target.kind === 'building' && (p.id === 'powerPlant' || p.id in BUILDINGS);
+      const open = cityPlots(state, nation).filter((p) => isCard(p) && p.emptyReason === null);
       expect(new Set(open.map((p) => p.id))).toEqual(cards);
     }
   });

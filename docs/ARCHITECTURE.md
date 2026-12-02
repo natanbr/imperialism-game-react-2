@@ -333,10 +333,12 @@ only (FR-018).
   opens the Attack screen (`attackPlanAt`, `hooks/useTileClickHandler.ts`). One dialog at a time (FR-279): the Attack
   screen closes the Army screen, and a plan with `fromArmyScreen` reopens it on close. End Turn queues the battles the player
   fought (`battleQueue`, `battlesFoughtBy`); a battle's news line (`newsItems` in `gameText.ts`) opens its replay.
-- **City view** (UI, FR-726 to FR-728): `components/city/cityView.ts` lists the capital's plots from the game (the same
+- **City view** (UI, FR-726 to FR-730): `components/city/cityView.ts` lists the capital's plots from the game (the same
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
-  while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog, the Capital on `capitalAt`'s section.
-  While it shows, `page.tsx` makes the map and the pane `inert` and the map's keys and Ctrl+wheel do nothing.
+  while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog: the whole Capital for the Capitol,
+  or `CityBuildingModal.tsx` on the store's `cityBuilding`, which reuses the Capital's card and panel components for that
+  one building. `CityHud.tsx` is the City's right-hand panel (labour, food, stock; read-only). While the City shows,
+  `page.tsx` makes the map and the pane `inert` and the map's keys and Ctrl+wheel do nothing.
 - **Council screens** (UI, M10, FR-297 to FR-301): `components/council/councilView.ts` words one `council-met` event (the
   table's cells and the provinces behind them, the abstentions and their reasons, the result) from the event alone, the
   player's column first (`playerFirst` in `gameText.ts`, FR-313); `CouncilModal.tsx`
