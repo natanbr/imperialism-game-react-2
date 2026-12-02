@@ -6286,7 +6286,7 @@
  ],
  "overview": {
   "asOf": "2026-12-02",
-  "basis": "main after army groups (FR-717 to FR-719, PR 103), the City popups and HUD, conquered land, voyages and the tutorial, 2026-12-02",
+  "basis": "main after three or four Great Powers on the Random map (FR-800 to FR-808, PR 105), army groups (PR 103), the City popups and HUD, conquered land, voyages and the tutorial, 2026-12-02",
   "headline": "About 83% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology.",
   "percent": 83,
   "method": "Each of the 55 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
