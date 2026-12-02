@@ -51,23 +51,11 @@ export const ActionButtons: React.FC<{ children?: React.ReactNode }> = ({ childr
   const openTransportAllocation = useGameStore((s) => s.openTransportAllocation);
   const showGameOver = useGameStore((s) => s.showGameOver);
   const isOver = useGameStore((s) => s.game.gameOver !== undefined);
-  const isCityOpen = useGameStore((s) => s.isCityOpen);
-  const openCity = useGameStore((s) => s.openCity);
-  const closeCity = useGameStore((s) => s.closeCity);
 
   // One accent colour for the primary action, Advance Turn (FR-086); the rest are plain.
   return (
     <div className="topbar-buttons">
       <div className="topbar-strip" data-testid="topbar-strip" onFocus={showFocusedButton}>
-        {/* FR-726: the City, the capital's buildings, the main way into its screens; pressed while it shows */}
-        <BarButton
-          name="City"
-          title={isCityOpen ? "Back to the map" : "City: click a building to open it"}
-          aria-pressed={isCityOpen}
-          className="topbar-city"
-          onClick={isCityOpen ? closeCity : openCity}
-          icon={<UiIcon src={CAPITOL_ART} />}
-        />
         <div className="action-buttons-container">
           <BarButton name="Open Warehouse" onClick={openWarehouse} icon={<UiIcon src={buildingArt("warehouse")} />} />
           <BarButton name="Open Capital" onClick={openCapital} icon={<UiIcon src={CAPITOL_ART} />} />

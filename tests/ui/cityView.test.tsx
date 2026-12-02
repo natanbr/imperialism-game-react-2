@@ -1,20 +1,21 @@
 // @vitest-environment jsdom
-// FR-726 to FR-728 (roadmap IS-30, Nathan 2026-12-02: "I would prefer like the original game to have a city with all the
+// FR-726 to FR-728 (Nathan 2026-12-02: "I would prefer like the original game to have a city with all the
 // buildings that I can click on to open the different popups"): the City view, the capital drawn as its buildings, each a
 // button that opens its screen; an unbuilt building is an empty lot that says why.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { CityView } from '@/components/city/CityView';
+import { CityButton, CityView } from '@/components/city/CityView';
 import { cityPlots } from '@/components/city/cityView';
 import { CapitalModal } from '@/components/CapitalModal';
-import { TopBar } from '@/components/HUD/TopBar';
 import { INK_ART_FILES } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
 import type { GameState } from '@/types/GameState';
-import { game, N1, nationOf, setTechnologies } from '../engine/fixtures';
+import { game, N1, nationOf, setBuilding, setTechnologies } from '../engine/fixtures';
+import { powerPlantView, productionCards } from '@/components/capital/capitalView';
+import { useMapKeyboard } from '@/hooks/useMapKeyboard';
 import { text } from './domText';
 
 const ROOT = join(__dirname, '..', '..');
@@ -61,6 +62,8 @@ describe('FR-726 the City shows the capital as its buildings', () => {
     }
     expect(plotButton('steelMill').querySelector('img')!.getAttribute('data-art')).toBe('buildings/steel-mill.png');
     expect(plotButton('capitol').querySelector('img')!.getAttribute('data-art')).toBe('buildings/capitol.png');
+    expect(plotButton('boardOfTrade').querySelector('img')!.getAttribute('data-art')).toBe('ui/market.png');
+    expect(plotButton('foreignOffice').querySelector('img')!.getAttribute('data-art')).toBe('ui/diplomacy.png');
   });
 
   it('FR-726 "Back to map" and Escape return to the map; Escape is a dialog\'s key while one is open', () => {
@@ -81,27 +84,63 @@ describe('FR-726 the City shows the capital as its buildings', () => {
     expect(screen.queryByTestId('city-view')).toBeNull();
   });
 
-  it('FR-726 the top bar\'s City button opens and closes it, pressed while it shows; a new game starts on the map', () => {
+  it('FR-726 the map\'s City button opens it, and the key "c" opens and closes it (not in a field, not under a dialog); a new game starts on the map', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: game(), activeNationId: N1 });
-    render(<TopBar />);
-    const city = within(screen.getByTestId('topbar-strip')).getAllByRole('button')[0];
-    expect(text(city)).toBe('City');
-    expect(city.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(city);
+    render(<CityButton />);
+    const button = screen.getByRole('button', { name: 'City' });
+    fireEvent.click(button);
     expect(store().isCityOpen).toBe(true);
-    expect(city.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(city);
+    fireEvent.keyDown(window, { key: 'c' });
     expect(store().isCityOpen).toBe(false);
+    fireEvent.keyDown(window, { key: 'C' });
+    expect(store().isCityOpen).toBe(true);
+    act(() => store().closeCity());
 
-    act(() => useGameStore.setState({ isCityOpen: true }));
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    fireEvent.keyDown(field, { key: 'c' });
+    expect(store().isCityOpen).toBe(false);
+    field.remove();
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.appendChild(dialog);
+    fireEvent.keyDown(window, { key: 'c' });
+    expect(store().isCityOpen).toBe(false);
+    dialog.remove();
+
+    act(() => useGameStore.setState({ isCityOpen: true, capitalAt: { section: 'shipyard' } }));
     act(() => store().startNewGame());
     expect(store().isCityOpen).toBe(false);
+    expect(store().capitalAt).toEqual({ section: 'industry' });
+    // A restored game too (the Saved game dialog's Continue)
+    act(() => useGameStore.setState({ isCityOpen: true, capitalAt: { section: 'shipyard' } }));
+    const s = store();
+    act(() => s.restoreGame({ game: s.game, activeNationId: s.activeNationId, eventLog: [], rankHistory: [], orderLog: [], ordersThisTurn: [] } as never));
+    expect(store().isCityOpen).toBe(false);
+    expect(store().capitalAt).toEqual({ section: 'industry' });
   });
 
-  it('FR-726 City keeps its label at every width, and the scene draws under the top bar and over the map (CSS)', () => {
-    const globals = readFileSync(join(ROOT, 'src/app/globals.css'), 'utf8');
-    expect(globals).toMatch(/\.topbar-strip \.btn\.topbar-button\.topbar-city > \.topbar-label \{[^}]*position: static;[^}]*clip-path: none;/);
+  it('FR-726 the focus comes back where it was when the City closes; under the City the map keys do nothing (Escape keeps a selection)', () => {
+    const Keys = () => { useMapKeyboard(); return null; };
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: game(), activeNationId: N1 });
+    render(<><Keys /><CityButton /><CityView /></>);
+    const button = screen.getByRole('button', { name: 'City' });
+    button.focus();
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Back to map' }));
+    act(() => useGameStore.setState({ selectedTileId: 'tile-1' }));
+    const zoom = store().zoom;
+    fireEvent.keyDown(window, { key: '+' });
+    expect(store().zoom).toBe(zoom);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(store().isCityOpen).toBe(false);
+    expect(store().selectedTileId).toBe('tile-1');
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('FR-726 the button sits above the zoom steps over the map; the scene draws under the top bar and over the map (CSS)', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
+    expect(css).toMatch(/\.cityButton \{[^}]*left: 12px;[^}]*bottom: 52px;[^}]*z-index: 9;/);
     expect(css).toMatch(/\.city \{[^}]*top: var\(--topbar-height\);[^}]*z-index: 20;/);
   });
 });
@@ -113,13 +152,16 @@ describe('FR-727 a building opens its screen', () => {
       ['tradeSchool', 'Trade School'],
       ['capitol', 'Industry'],
       ['steelMill', 'Industry'],
+      ['powerPlant', 'Industry'],
       ['railyard', 'Transport'],
       ['shipyard', 'Shipyard'],
     ];
     for (const [id, section] of cases) {
-      const { unmount } = openCity();
+      const { unmount } = openCity(withOil(game()));
+      act(() => useGameStore.setState({ lastRejection: { reason: 'stale' } as never }));
       fireEvent.click(plotButton(id));
       expect(store().isCapitalOpen, id).toBe(true);
+      expect(store().lastRejection, id).toBeNull();
       expect(store().isCityOpen, id).toBe(true);
       const capital = render(<CapitalModal />);
       const sections = within(screen.getByRole('navigation', { name: 'Capital sections' })).getAllByRole('button');
@@ -127,6 +169,24 @@ describe('FR-727 a building opens its screen', () => {
       capital.unmount();
       unmount();
     }
+  });
+
+  it('FR-727 an industry building\'s card, or the Power Plant\'s, scrolls into view in the Capital', () => {
+    const scrolled: string[] = [];
+    // jsdom has no scrollIntoView: give it one that records its element
+    const had = Object.hasOwn(Element.prototype, 'scrollIntoView');
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.getAttribute('data-testid') ?? '');
+    };
+    for (const id of ['lumberMill', 'powerPlant']) {
+      const { unmount } = openCity(withOil(game()));
+      fireEvent.click(plotButton(id));
+      const capital = render(<CapitalModal />);
+      capital.unmount();
+      unmount();
+    }
+    if (!had) delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    expect(scrolled).toEqual(['building-lumberMill', 'power-plant']);
   });
 
   it('FR-727 an industry building names its card; the top bar\'s Open Capital opens on Industry with none', () => {
@@ -173,6 +233,25 @@ describe('FR-728 an unbuilt building is an empty lot that says why', () => {
       const plot = plots.find((p) => p.id === id)!;
       expect(plot.emptyReason, id).toBeNull();
       expect(plot.note, id).toBe('Not built yet');
+    }
+  });
+
+  it('FR-728 a capped mill of size 0 is a lot that says "Not built"; capacity counts the pending build', () => {
+    let state = setBuilding(game(), N1, 'steelMill', { capacity: 0, pendingCapacity: 0 });
+    state = setBuilding(state, N1, 'lumberMill', { capacity: 2, pendingCapacity: 2 });
+    const plots = cityPlots(state, nationOf(state, N1));
+    expect(plots.find((p) => p.id === 'steelMill')).toMatchObject({ emptyReason: 'Not built', note: 'Not built' });
+    expect(plots.find((p) => p.id === 'lumberMill')).toMatchObject({ emptyReason: null, note: 'Capacity 4' });
+  });
+
+  it('FR-728 FR-727 a plot opens exactly when the Capital shows its card (parity with productionCards and powerPlantView)', () => {
+    const states = [game(), withOil(game()), setBuilding(game(), N1, 'textileMill', { capacity: 0, pendingCapacity: 0 }), newGame({ seed: 1, world: 'continent' })];
+    for (const state of states) {
+      const nation = nationOf(state, N1);
+      const cards = new Set<string>(productionCards(state, nation).map((c) => c.building));
+      if (powerPlantView(state, nation)) cards.add('powerPlant');
+      const open = cityPlots(state, nation).filter((p) => p.target.kind === 'capital' && p.target.section === 'industry' && p.target.building && p.emptyReason === null);
+      expect(new Set(open.map((p) => p.id))).toEqual(cards);
     }
   });
 

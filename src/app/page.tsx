@@ -7,7 +7,7 @@ import { TopBar } from './components/HUD/TopBar';
 import { MapView } from './components/MapView';
 import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
-import { CityView } from './components/city/CityView';
+import { CityButton, CityView } from './components/city/CityView';
 import { DealBookModal } from './components/DealBookModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
 import { InterceptionsModal } from './components/InterceptionsModal';
@@ -114,6 +114,7 @@ export default function Home() {
   const capacity = useGameStore(selectActiveNationCapacity);
   const endTurn = useGameStore((s) => s.endTurn);
   const isHowToPlayOpen = useGameStore((s) => s.isHowToPlayOpen);
+  const isCityOpen = useGameStore((s) => s.isCityOpen);
   const closeHowToPlay = useGameStore((s) => s.closeHowToPlay);
   const { offered, onContinue, onNewGame } = useSavedGame();
 
@@ -127,8 +128,12 @@ export default function Home() {
       {/* FR-535: in the order the eye meets them, so Tab runs the bar (the buttons, Advance Turn), then the
           map, then the pane; each is placed by its own CSS, the bar drawn over the map by its z-index */}
       <TopBar />
-      <MapView />
-      <HUD />
+      {/* FR-726: under the City the map and the pane are out of the Tab order and the accessibility tree */}
+      <div style={{ display: "contents" }} inert={isCityOpen || undefined}>
+        <MapView />
+        <CityButton />
+        <HUD />
+      </div>
       <CityView />
       {/* FR-569: refused orders and other messages slide in over the page */}
       <Toasts />

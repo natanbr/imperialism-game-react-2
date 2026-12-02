@@ -3,9 +3,9 @@ import React, { useEffect, useId, useMemo, useRef } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
 import { InkPicture } from "../art/ArtPicture";
-import { GROUND_ART, terrainArt } from "../art/inkArt";
+import { CAPITOL_ART, GROUND_ART, terrainArt } from "../art/inkArt";
 import { TerrainType } from "@/types/Tile";
-import { isDialogOpen } from "@/hooks/useKeyboardShortcuts";
+import { isDialogOpen, isField } from "@/hooks/useMapKeyboard";
 import { cityPlots, type CityPlot } from "./cityView";
 import styles from "./City.module.css";
 
@@ -36,9 +36,35 @@ const Plot: React.FC<{ plot: CityPlot; onOpen: (plot: CityPlot) => void }> = ({ 
 };
 
 /**
- * FR-726 (roadmap IS-30): the City, the capital drawn as its buildings as in the original game, in place of the map under the
+ * FR-726: the way into the City, a labelled button at the map area's bottom left above the zoom steps (the top bar is full
+ * at 1800 px and on a phone), and the key "c" (not in a form field, not under a dialog). The City covers it while open.
+ */
+export const CityButton: React.FC = () => {
+  const openCity = useGameStore((s) => s.openCity);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isField(e.target) || isDialogOpen()) return;
+      if (e.key !== "c" && e.key !== "C") return;
+      e.preventDefault();
+      const { isCityOpen, openCity: open, closeCity } = useGameStore.getState();
+      if (isCityOpen) closeCity();
+      else open();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+  return (
+    <button type="button" className={styles.cityButton} title='City: click a building to open it (key "c")' onClick={openCity} data-edge-scroll="">
+      <InkPicture src={CAPITOL_ART} alt="" size={28} />
+      City
+    </button>
+  );
+};
+
+/**
+ * FR-726: the City, the capital drawn as its buildings as in the original game, in place of the map under the
  * top bar; each building is a button that opens its screen over it (FR-727). Not a dialog: dialogs open over it and give
- * it back when they close. "Back to map", the top bar's City button and Escape (with no dialog open) return to the map.
+ * it back when they close. "Back to map", the key "c" and Escape (with no dialog open) return to the map.
  * Mounted only while open, so its pictures load only then (the first-paint budget, FR-339).
  */
 export const CityView: React.FC = () => {
@@ -55,8 +81,14 @@ const CityScene: React.FC = () => {
   const back = useRef<HTMLButtonElement>(null);
   const plots = useMemo(() => (nation ? cityPlots(game, nation) : []), [game, nation]);
 
-  // The focus comes in on open, so the keyboard starts in the City
-  useEffect(() => back.current?.focus(), []);
+  // The focus comes in on open, so the keyboard starts in the City, and goes back where it was on close (as a dialog's)
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    back.current?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       // With a dialog open, Escape is the dialog's key

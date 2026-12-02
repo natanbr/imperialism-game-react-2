@@ -1,4 +1,4 @@
-// The City view (FR-726, roadmap IS-30): the capital drawn as its buildings, as in the original game, each a button that
+// The City view (FR-726, the roadmap's Capital screen item): the capital drawn as its buildings, as in the original game, each a button that
 // opens its screen. What each plot shows and opens is derived here from the game; no React, no store.
 import { BUILDINGS } from "@/definisions/industryBuildings";
 import { owns } from "@/engine/orders/queries";

@@ -4,6 +4,7 @@ import type { BattleReport } from '@/types/Battle';
 import type { CouncilMetEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
 import type { CapitalSectionId, CityTarget } from '@/components/city/cityView';
+import type { BuildingType } from '@/types/Industry';
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {
@@ -31,7 +32,7 @@ export interface OverlaySlice {
   openCapital: () => void;
   closeCapital: () => void;
   /** FR-727: the section the Capital opens on, and the building whose card it shows; "industry" from the top bar. */
-  capitalAt: { section: CapitalSectionId; building?: string };
+  capitalAt: { section: CapitalSectionId; building?: BuildingType | "powerPlant" };
 
   // FR-726: the City view, the capital drawn as its buildings, in place of the map (not a dialog: dialogs open over it)
   isCityOpen: boolean;

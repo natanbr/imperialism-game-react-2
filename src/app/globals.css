@@ -1405,27 +1405,3 @@ img[data-art-anchor="bottom-center"] {
   margin-right: 8px;
   vertical-align: -2px;
 }
-
-/* FR-726: City, the main way into the capital's screens, keeps its short label at every width (the other buttons show
-   theirs from 1800 px), and shows that the City is open while it is pressed */
-.btn.topbar-button.topbar-city {
-  width: auto;
-  padding: 0 8px;
-}
-
-.topbar-strip .btn.topbar-button.topbar-city > .topbar-label {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-}
-
-.topbar-strip .btn.topbar-button.topbar-city > img[data-art-inline] {
-  margin: 0 0.28em 0 0;
-}
-
-.btn.topbar-button.topbar-city[aria-pressed="true"] {
-  background: var(--color-bg-you);
-  border-color: var(--color-accent);
-}
