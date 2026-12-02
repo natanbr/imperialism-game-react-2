@@ -6285,22 +6285,22 @@
   }
  ],
  "overview": {
-  "asOf": "2026-12-01",
-  "basis": "main after generals and medals (FR-713 to FR-716, 2026-12-01)",
-  "headline": "About 81% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology, and the end-game balance you asked to keep for last.",
-  "percent": 81,
-  "method": "Each of the 54 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
+  "asOf": "2026-12-02",
+  "basis": "main after the Council end game (decline an early election, FR-760 to FR-762, 2026-12-02)",
+  "headline": "About 82% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology.",
+  "percent": 82,
+  "method": "Each of the 55 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 37,
-   "partial": 13,
+   "done": 39,
+   "partial": 12,
    "missing": 4
   },
-  "total": 54,
+  "total": 55,
   "facts": [
    {
     "value": "M18q",
     "label": "latest merged",
-    "text": "Pull request 69 (a finger drag pans the map, the tab icon) merged on 2026-11-29, after 68 (the refinery runs on our own oil); pull request 62 (the diplomat floor) is open and held for last."
+    "text": "Pull request 69 (a finger drag pans the map, the tab icon) merged on 2026-11-29, after 68 (the refinery runs on our own oil); pull request 62 (the diplomat floor) merged on 2026-11-29."
    },
    {
     "value": "598",
@@ -6596,11 +6596,16 @@
      },
      {
       "name": "Peaceful diplomat balance (end game, last item)",
-      "status": "partial",
-      "note": "Pull request 62 is open: it gets the diplomat to 14 of 24 wins. You asked to ship this last."
+      "status": "done",
+      "note": "Pull request 62 merged on 2026-11-29: the diplomat floor is 14 of 24 (FR-545, no margin). More is computer balance, logged for the difficulty levels (tuning T-013)."
+     },
+     {
+      "name": "Decline an early election and play on (v1.1)",
+      "status": "done",
+      "note": "2026-12-02, FR-760 to FR-762: elected before the last meeting, you may press \"Decline and play on\" on the game-over screen. Assumed: no cost; the computer never declines. The score sheet still does not decide the winner (card Q148)."
      }
     ],
-    "percent": 70
+    "percent": 83
    },
    {
     "name": "Game setup and saving",
@@ -6719,11 +6724,6 @@
     "text": "Measure technology timing in the original game, then let the computer buy technology (M16b)",
     "kind": "Build",
     "area": "Technology"
-   },
-   {
-    "text": "Last, as you asked: merge pull request 62 (diplomat floor 14 of 24) and finish the Council end game",
-    "kind": "Build",
-    "area": "Council and end of game"
    }
   ],
   "main": "0751455"
@@ -6734,11 +6734,11 @@
    {
     "id": "IS-01",
     "priority": "P1",
-    "title": "The peaceful diplomat wins only 14 of 24 test games; pull request 62 lowers the floor to 14 with the protein reservation",
+    "title": "The peaceful diplomat wins 14 of 24 test games (FR-545, no margin); pull request 62 merged the protein reservation",
     "area": "Council and end of game",
     "kind": "Balance",
     "source": "Pull request 62, journal Task 60",
-    "status": "Open, held for last by you on 2026-11-27"
+    "status": "Closed 2026-12-02: merged 2026-11-29; further balance waits for the difficulty levels (tuning T-013)"
    },
    {
     "id": "IS-02",

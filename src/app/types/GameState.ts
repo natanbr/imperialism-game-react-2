@@ -83,6 +83,8 @@ export interface GameState {
   turnLimit?: number;
   /** Set when the last turn has resolved; no order or turn changes the state after it (FR-069). */
   gameOver?: GameOver;
+  /** FR-760: each Council election the human declined to play on, oldest first; absent until the first. */
+  councilDeclined?: { turn: number; nationId: NationId }[];
 
   /** Shared ownership in pre-M16 version-1 saves. readSave migrates it to the individual nations. */
   technologyState?: TechnologyState;

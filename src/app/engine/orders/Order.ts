@@ -63,6 +63,14 @@ export interface SetDebugOptionOrder extends OrderBase {
 
 export type DebugOption = "freeDevelopment";
 
+/**
+ * FR-760: the human elected by the Council before the last meeting declines and plays on (rules 01 section 4, v1.1 readme:
+ * "a solo player elected before 1915 may refuse and keep playing"). The one order accepted after game over.
+ */
+export interface DeclineCouncilOrder extends OrderBase {
+  kind: "declineCouncil";
+}
+
 /** Engineer builds the named structure on the tile it stands on. */
 export interface StartConstructionOrder extends OrderBase {
   kind: "startConstruction";
@@ -392,7 +400,8 @@ export type Order =
   | CancelArmyMoveOrder
   | DisbandRegimentsOrder
   | CancelDisbandOrder
-  | SetDebugOptionOrder;
+  | SetDebugOptionOrder
+  | DeclineCouncilOrder;
 
 export type OrderKind = Order["kind"];
 
@@ -444,6 +453,7 @@ export const ORDER_KINDS = [
   "setDebugOption",
   "expandPowerPlant",
   "setPowerPlant",
+  "declineCouncil",
 ] as const satisfies readonly OrderKind[];
 
 /** Why an order was refused. A fixed list so UIs and AI players can switch on it (FR-004). */

@@ -2,7 +2,7 @@
 import React, { useId } from "react";
 import { UiIcon } from "./art/ArtPicture";
 import type { GameOver } from "@/types/Score";
-import { finalStandings, isLastMeeting } from "@/engine";
+import { canDeclineCouncil, finalStandings, isLastMeeting, nextCouncilTurn, turnLimitOf } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { dateText, groupedNumber } from "./gameText";
 import styles from "./market/Market.module.css";
@@ -43,6 +43,7 @@ export const GameOverModal: React.FC = () => {
   const activeNationId = useGameStore((s) => s.activeNationId);
   const hidden = useGameStore((s) => s.isGameOverHidden);
   const hide = useGameStore((s) => s.hideGameOver);
+  const submitOrder = useGameStore((s) => s.submitOrder);
   // FR-299: the last meeting's Council screen comes first; this screen shows once it is closed
   const councilFirst = useGameStore((s) => s.councilShown !== null);
   const titleId = useId();
@@ -60,6 +61,10 @@ export const GameOverModal: React.FC = () => {
     : "";
   const standings = finalStandings(game, gameOver);
   const bestScore = !gameOver.reason && gameOver.winnerId === undefined ? gameOver.scores[0] : undefined;
+  // FR-761: an early election of ours may be declined (rules 01 section 4, v1.1); the next meeting is read as if it went on
+  const mayDecline = canDeclineCouncil(game, activeNationId);
+  const nextMeeting = mayDecline ? nextCouncilTurn({ ...game, gameOver: undefined }) : undefined;
+  const declined = (game.councilDeclined ?? []).filter((d) => d.nationId === activeNationId).map((d) => d.turn);
 
   return (
     // No onClose: neither Escape nor the backdrop ends the game-over screen (FR-236); "Back to the map" does
@@ -96,6 +101,19 @@ export const GameOverModal: React.FC = () => {
           <p className={styles.note} data-testid="game-over-council">
             The Council of Governors chose {nationOf(gameOver.winnerId)?.name ?? gameOver.winnerId}:{" "}
             {gameOver.council.nominees.find((n) => n.nationId === gameOver.winnerId)?.total ?? 0} of {gameOver.council.totalVotes} votes.
+          </p>
+        )}
+        {declined.length > 0 && (
+          // FR-761: the elections we turned down to play on
+          <p className={styles.note} data-testid="game-over-declined">
+            You declined the Council&apos;s election on {declined.length === 1 ? `turn ${declined[0]}`
+              : `turns ${declined.slice(0, -1).join(", ")} and ${declined.at(-1)}`} to play on.
+          </p>
+        )}
+        {mayDecline && (
+          <p className={styles.note} data-testid="game-over-decline">
+            You may decline the election and play on to turn {turnLimitOf(game)}
+            {nextMeeting !== undefined ? `; the Council meets again on turn ${nextMeeting}` : ""}.
           </p>
         )}
         {bestScore && <p className={styles.note}>Best score: {nationOf(bestScore.nationId)?.name ?? bestScore.nationId} ({groupedNumber(bestScore.total)})</p>}
@@ -153,6 +171,12 @@ export const GameOverModal: React.FC = () => {
           <button className={styles.plainButton} onClick={hide}>
             Back to the map
           </button>
+          {mayDecline && (
+            <button className={styles.plainButton} data-testid="decline-council"
+              onClick={() => submitOrder({ kind: "declineCouncil", nationId: activeNationId })}>
+              Decline and play on
+            </button>
+          )}
           <button className={styles.primaryButton} onClick={startNewGameOnCapital}>
             <UiIcon name="newGame" />New game
           </button>
