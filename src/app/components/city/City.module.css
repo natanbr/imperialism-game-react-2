@@ -1,0 +1,319 @@
+/* FR-726: the City, the capital's buildings on grass plots between sand streets (the grid's gaps), over the map and the
+   right pane, under the top bar (z-index 30) and every dialog. The textures come from the art table as custom properties
+   set on the section (--city-grass, --city-water). */
+.city {
+  position: absolute;
+  top: var(--topbar-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--color-ground-sand);
+  color: var(--color-ink);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  flex: 1;
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-md);
+}
+
+.back {
+  min-height: 32px;
+  padding: 0 var(--spacing-lg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-button);
+  color: var(--color-ink);
+  font-size: var(--font-size-md);
+  cursor: pointer;
+}
+
+.back:hover {
+  background: var(--color-bg-button-hover);
+}
+
+/* Six plots a row (the government quarter, two rows of industry, then the railyard and the waterfront); the gaps are the
+   streets. Each plot names its area in --area (its id). */
+.grid {
+  /* The height left under the header, shared by the four rows; below 120 px a row the page scrolls */
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(120px, 1fr));
+  grid-template-areas:
+    "university tradeSchool capitol capitol warehouse armoury"
+    "steelMill lumberMill textileMill foodProcessing refinery powerPlant"
+    "metalWorks furnitureFactory clothingFactory boardOfTrade foreignOffice park"
+    "railyard railyard railyard shipyard shipyard shipyard";
+  gap: 14px;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+}
+
+.plot,
+.park {
+  grid-area: var(--area);
+  min-width: 0;
+  /* The rows share the height (none below 120 px), whatever the pictures' own size */
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-ground-grass);
+  background-image: var(--city-grass);
+  background-size: 256px;
+  box-shadow: inset 0 0 0 1px var(--color-map-halo);
+}
+
+.park {
+  grid-area: park;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  padding: var(--spacing-md);
+}
+
+.park img {
+  width: 45%;
+  max-width: 120px;
+  height: auto;
+}
+
+/* The railyard's two tracks along its bottom; the shipyard on the water */
+.plot[data-plot="railyard"] {
+  background-image:
+    linear-gradient(var(--color-rail), var(--color-rail)),
+    linear-gradient(var(--color-rail), var(--color-rail)),
+    repeating-linear-gradient(90deg, var(--color-rail-tie) 0 4px, transparent 4px 14px),
+    var(--city-grass);
+  background-size: 100% 2px, 100% 2px, 100% 14px, 256px;
+  background-position: 0 calc(100% - 20px), 0 calc(100% - 10px), 0 calc(100% - 8px), 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+}
+
+.plot[data-plot="shipyard"] {
+  background-color: var(--color-ground-water);
+  background-image:
+    linear-gradient(90deg, transparent 0 30%, var(--color-ground-sand) 30% 33%, transparent 33%),
+    var(--city-grass),
+    var(--city-water);
+  background-size: 100% 100%, 30% 100%, 256px;
+  background-position: 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+
+.building {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.building:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+
+.stand,
+.iconStand {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.iconStand {
+  align-items: center;
+}
+
+.picture {
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
+  width: auto;
+  object-fit: contain;
+  transition: transform var(--transition-fast);
+}
+
+.stand .picture {
+  width: 120px;
+  height: 100%;
+}
+
+.iconStand .picture {
+  width: 44px;
+  padding: var(--spacing-md);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  box-sizing: content-box;
+}
+
+.plot[data-plot="capitol"] .stand .picture {
+  width: 160px;
+}
+
+.building:hover .picture,
+.building:focus-visible .picture {
+  transform: translateY(-3px);
+}
+
+.plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  line-height: 1.25;
+}
+
+.name {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  text-align: center;
+  max-width: 100%;
+}
+
+.note {
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.building:hover .plate {
+  background: var(--color-surface);
+}
+
+/* An empty lot: the building faint, the plate saying why */
+.building[data-empty] {
+  cursor: default;
+}
+
+.building[data-empty] .picture {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.building[data-empty]:hover .picture {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture {
+    transition: none;
+  }
+
+  .building:hover .picture,
+  .building:focus-visible .picture {
+    transform: none;
+  }
+}
+
+/* Narrow windows: three plots a row, in reading order, the page scrolls */
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-template-areas: none;
+    grid-auto-rows: 150px;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .plot {
+    grid-area: auto;
+  }
+
+  .park {
+    display: none;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .header {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 140px;
+  }
+
+  .stand .picture,
+  .plot[data-plot="capitol"] .stand .picture {
+    width: 96px;
+  }
+}
+
+/* FR-726: the way in, at the map area's bottom left above the zoom steps (MapView.module.css: 12 px in, 32 px high), over
+   the map (z-index 9, as the map's status line), under the right pane and the City */
+.cityButton {
+  position: absolute;
+  left: 12px;
+  bottom: 52px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  height: 44px;
+  padding: 0 var(--spacing-lg) 0 var(--spacing-md);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+}
+
+.cityButton:hover {
+  background: var(--color-bg-button-hover);
+}
+
+.cityButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}

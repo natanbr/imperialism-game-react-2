@@ -5,7 +5,7 @@ import { ZOOM_STEPS, cameraAfterZoom, clampZoom, mapAreaOf, minZoom, type MapAre
 import { useGameStore } from "@/store/rootStore";
 
 /** A form field or editable text: its keys are typing. */
-function isField(target: EventTarget | null): boolean {
+export function isField(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
     target instanceof HTMLInputElement ||
@@ -64,7 +64,8 @@ export function deselectOneStep(): void {
 export function useMapKeyboard(): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isField(e.target) || isDialogOpen()) return;
+      // FR-726: under the City the map is hidden, so its keys (Escape, the zoom) are not its own
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isField(e.target) || isDialogOpen() || useGameStore.getState().isCityOpen) return;
       if (e.key === "Escape") {
         deselectOneStep();
       } else if (e.key === "+" || e.key === "=") {

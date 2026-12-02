@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
 - **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
 - **Play-test feedback** on `claude/project-thread-syebq7` (2026-12-02, FR-770 to FR-773): regiments are sent with a click on the map ("Choose on map"), the march arrow is the attack arrow in green, town names on the map, rail and sea are ways of going in "March to" with a walk/rail/sea/attack mark on each arrow (the deployment panels are gone). The 100-of-everything start is the Demo level (FR-679). Battle redesign is a separate brainstorm.
@@ -36,6 +37,24 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 City view — the capital's buildings open its screens
+
+Size: M. Owner play-test 2026-12-02: "I would prefer like the original game to have a city with all the buildings that I can click on". FR-726 (the City view, its map button and the key "c"), FR-727 (a building opens its screen), FR-728 (empty lots). UI only: no Order, no engine change; the store gains `isCityOpen` and `capitalAt` (the Capital's opening section), both reset by a new or restored game.
+
+Plan-lite: the change is `components/city/` (a pure `cityPlots` view and the `CityView` layer under the top bar), consumed by the page and the top bar; tests in `tests/ui/cityView.test.tsx` (FR-726 order, names, art, back/Escape, top bar; FR-727 each target; FR-728 lots and notes); verify with that file and the gate. Objection: the way in is a button over the map, not the top bar. A first build put City first in the top bar: e2e found the game-over bar 68 px too wide at 1800 px and the phone strip scrolled, so it moved to the map's bottom left (above the zoom steps). Swapping Open Capital for the City instead would move about 30 e2e steps; the owner can still ask for it.
+
+`city/city-ground.png` stays unused (FR-343): it bakes in a capitol, a mine and houses. The plots draw `terrain/grass-base.png` and the shipyard `open-water.png`. Re-recorded pin: the How to play first-turn line (tests/ui/about.test.tsx). Review (Sonnet 5.5 xhigh): 1 blocker and 2 should-fix were the top-bar placement, gone with the move; fixed the rest: map and pane `inert` under the City, the map's keys and Ctrl+wheel off there (Escape kept a selection), focus back on close, tests for the restore reset, the card scroll, the Power Plant, "Not built", pending capacity and a parity test with the Capital's cards.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-726 to FR-728 | `npx vitest run tests/ui/cityView.test.tsx` | "Tests 15 passed (15)" |
+| full unit suite (after merging main `4f53c95`) | `npm test` | "Tests 5026 passed (5026)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, "Compiled successfully" |
+| e2e | `npx playwright test` (2 workers) | "201 passed", 1 failed: FR-339 first paint 21 files (the button's capitol picture); drawn from the interface sheet instead, rerun "FR-339 first paint: 20 pack files, 1895669 bytes", "1 passed" |
+| first build in the top bar | `npx playwright test` | "7 failed, 195 passed": FR-467 game over at 1800x1000 "the score block ends at 361.09375, past the buttons' start at 293.625", m18f-credit strip scrolled 5 px, five Tab-order pins; hence the move to the map |
+| perf | `npm run test:perf` (alone) | "Tests 3 passed (3)" |
+| after merging main `03d962b` (ships on the map) | `npm test`; `npm run build`; `npx playwright test` (2 workers); `npm run test:perf` | "Tests 5049 passed (5049)"; "Compiled successfully"; "203 passed (7.1m)", "FR-339 first paint: 20 pack files, 1895669 bytes"; "Tests 3 passed (3)" |
 
 ## 2026-12-02 Ships and sea regions on the map
 

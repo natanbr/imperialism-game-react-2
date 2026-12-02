@@ -115,7 +115,8 @@ describe('FR-430 FR-431 How to play', () => {
     );
     expect(within(within(dialog).getByTestId('howto-first-turn')).getAllByRole('listitem').map((li) => text(li))).toEqual([
       'Pick a civilian from the stack at your capital and click a tile to send it there or set it to work.',
-      'Open Capital and set what your mills and factories make.',
+      // Re-recorded by FR-726 (old: 'Open Capital and set what your mills and factories make.')
+      'Open the City and click a mill or factory to set what it makes.',
       'End the turn with Advance Turn or the key "n".',
     ]);
   });
