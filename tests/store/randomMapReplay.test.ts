@@ -26,11 +26,15 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
   const starts = {
     engine: newGame(7),
     app: createGameStore({ seed: 7 }).getState().game,
+    // FR-684: the app's start before FR-585, the original land, is still the same bytes.
+    appOriginalLand: newGame({ seed: 7, world: 'continent' }),
     demoIslands: newGame({ seed: 7, world: 'two-islands', difficulty: 'demo' }),
     demoContinent: newGame({ seed: 7, world: 'continent', difficulty: 'demo' }),
   };
   expect(Object.fromEntries(Object.entries(starts).map(([id, game]) => [id, digest(game)]))).toEqual({
-    app: 'de74b00e5429cb7c21d65956af274bb6433c412c54a120fbbcd6dec774f7672b',
+    // FR-585 FR-684 re-recorded: the app now starts on land edition 2 (rivers and new land), de74b00e… -> 8d465be2….
+    app: '8d465be253b6abebc15e61f3eebeb0fc54eef462f2aaad054ad9bae26d8df767',
+    appOriginalLand: 'de74b00e5429cb7c21d65956af274bb6433c412c54a120fbbcd6dec774f7672b',
     demoContinent: '3143f1f4e9bcdb11b98055fce48922ee230dcd213eeefa547751c2ddf1a4abff',
     demoIslands: '49a12b09dcc542a2e75e13b8fb16332d36c77b2c659cf17aa06a126134bfce20',
     engine: 'ce71eedcc639aa1c02d3b5a33f9ab6ece2dc361ef8cc27e1835ec9a894ab1298',

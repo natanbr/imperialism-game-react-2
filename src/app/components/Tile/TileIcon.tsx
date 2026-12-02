@@ -1,6 +1,6 @@
 import React from 'react';
 import { InkPicture } from '../art/ArtPicture';
-import { FARMLAND_ATLAS, farmlandFrame } from '../art/inkArt';
+import { FARMLAND_ATLAS, WOOL_TOWN_ATLAS, farmlandFrame, woolTownFrame } from '../art/inkArt';
 import styles from './Tile.module.css';
 
 /** The tile's 40 x 40 content box: the picture fills it, as the art pack's demo draws its map objects. */
@@ -28,6 +28,12 @@ const TileIconInner: React.FC<TileIconProps> = ({ src, crowded = false }) => {
   if (!src) return null;
   const frame = farmlandFrame(src);
   const pictureClass = crowded ? `${styles.icon} ${styles.iconCrowded}` : styles.icon;
+  const shared = woolTownFrame(src);
+  if (shared) {
+    return (
+      <InkPicture src={src} sheet={WOOL_TOWN_ATLAS} frame={shared} alt="" size={crowded ? CROWDED_PX : PICTURE_PX} className={pictureClass} testId="tile-icon" />
+    );
+  }
   return (
     <InkPicture
       src={src}

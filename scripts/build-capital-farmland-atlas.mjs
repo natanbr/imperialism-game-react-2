@@ -32,3 +32,5 @@ async function buildAtlas(name, files, size) {
 await mkdir("public/assets/map-atlases", { recursive: true });
 await buildAtlas("capital-farmland", ["terrain/horse-ranch.png", "improvements/orchard-2.png"], 256);
 await buildAtlas("coal-fish", ["goods/coal.png", "goods/fish.png"], 128);
+// FR-585: Pellis's level-1 wool farm (land edition 2) shares the towns' request, so the first paint stays at 20 (FR-339).
+await buildAtlas("wool-town", ["improvements/wool-1.png", "terrain/town.png"], 256);

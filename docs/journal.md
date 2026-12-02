@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **FR-585 land edition 2** on `claude/project-thread-hibqry` (2026-12-01, Task 83): new games draw rivers, mountains and a wool pasture on the hand-made worlds (FR-684 records the edition; old saves and engine baselines keep the original land). Oil land and Great Power terrain moved protected floors: BACKLOG T-011. Parallel threads own military, diplomacy and screens; this lane owns map and buildings, FR-684 to FR-699.
 - **Standing offers between the Great Powers** on `claude/project-thread-mwibe1` (2026-12-01): FR-746 to FR-749. An offer nobody bought stays buyable by the other Great Power's bid for one turn (rules revision `m18t`); the Board says how many are still for sale. Computer-to-computer trade still never settles (BACKLOG T-009). [Standing offers](journal/task-standing-offers.md)
 - **M18u score sheet** on `claude/project-thread-w9y1yq` (2026-12-01): FR-723, FR-724, the original's nine categories with inferred weights on the game-over screen; ranking unchanged (card Q148 open).
 - **Task Force Report and defender prompt** (2026-12-01, military track): FR-700 to FR-707. Patrol, Blockade, Landing and Move as standing missions (Blockade default; Patrol keeps ports open and catches merchants on its sea at 1/4); a "Garrison Threatened" prompt with the Defense Minister's rail deployment. Era-2 regiments and upgrades: FR-708 to FR-712 (military task 2). Medals and Generals: FR-713 to FR-716 (military task 3), under a new rules revision "medals". The military track's three pull requests are done.
@@ -29,6 +30,28 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-01 Task 83 — FR-585 rivers and land in the hand-made worlds
+
+Size M. Roadmap item "Draw terrain and rivers into the two fixed starting worlds". FR-585 says "stop on movement", so each placement was measured one at a time against the protected floors before it was kept.
+Plan-lite: change `engine/world/twoIslands.ts` (river), `continent.ts` (minor land, Arvelia river), `startWorld.ts`, `worlds.ts`, `newGame.ts` (option `landEdition`), `store/gameSlice.ts` (app starts edition 2), `sessionReplay.ts` and `persistence.ts` (replay the recorded land); tests FR-585 → placements, rivers reach a mouth, coastline/capitals/provinces/twins unchanged, only the drawn tiles differ; FR-684 → recorded, ignored on random, app default, replay old/new, save read. Verify `npx vitest run tests/engine/landEdition.test.ts`. Objection: engine tests keep measuring edition 1, so a later change could move edition 2's floors unseen; edition 2 was measured once here.
+Decision (no owner input needed): a game records its land edition so that saves made before FR-585 replay on their own land (FR-587); without it, every old save's replay changed (developerSave, legacyTechnology, the 400-turn campaign all failed in the first attempt).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Baseline on main 951e69f | `npx vitest run` | `Tests  4810 passed (4810)` |
+| First attempt (river + six Great Power tiles, no edition) | `npx vitest run` | `Tests  61 failed \| 4749 passed (4810)`; FR-125 seed 3, FR-124 dead end, FR-487 20/24, FR-489 23/24 |
+| Placements one at a time | the four protected files, see BACKLOG T-011 | river alone `117 passed (117)`; each Great Power tile red; minor mountains, scrub (10-1) and Pellis wool `117 passed (117)` |
+| Red before the build | `npx vitest run tests/engine/landEdition.test.ts` with src stashed | `Tests  6 failed \| 4 passed (10)` |
+| FR-585, FR-684 | same, built | `Tests  10 passed (10)` |
+| Edition 2's protected results | default edition set to 2 for one run: `npx vitest run tests/engine/scriptedScore.test.ts tests/engine/scriptedRail.test.ts tests/engine/sim/ tests/engine/continentScore.test.ts tests/engine/twoIslandsGolden.test.ts tests/engine/v2Trade40.test.ts` | `Tests  3 failed \| 302 passed (305)`: only the exact FR-247 trade baseline (2) and the FR-481 seed-1 trader record; every floor green |
+| Store pins | `npx vitest run tests/store` | app start digest `de74b00e…` -> `8d465be2…` (FR-684), the original land's digest kept as `appOriginalLand`; store comparisons name `landEdition: 2` |
+| Browser, first run | Playwright (2 workers) | `5 failed \| 195 passed (6.9m)`: FR-339 first paint 21 files (Pellis's `wool-1.png`), Pellis now sells Wool (m18f twice, m7 Board title), m15 bought 7 of 8 (Lorran scrub cut its timber) |
+| Fixes | scrub dropped; `wool-town.webp` sheet (wool-1 + town, `scripts/build-capital-farmland-atlas.mjs`); three e2e expectations re-recorded with FR-585 notes | the four specs `14 passed (38.5s)`, `FR-339 first paint: 20 pack files, 1895669 bytes`; edition 2's protected run again `3 failed \| 302 passed (305)` (the same exact records only) |
+| Browser, full | Playwright (2 workers) | `200 passed (6.6m)` |
+| Review (Sonnet, high) | one reviewer pass over the diff | no blockers; fixed: TileIcon render test for the sheet (town plain and crowded, wool frame 0), replay of Demo and two-islands games on edition 2 after a turn with orders, `startNewGame` keeps an explicit edition only when given; FR-339's count quoted above |
+| Unit gate | `npx vitest run`; `npx tsc --noEmit`; `npm run lint` | `Tests  4822 passed (4822)`; tsc exit 0; lint: only the untracked local Playwright config and the existing warning |
+| Gate after merging main | `npx vitest run`; tsc; build; Playwright (2 workers); `npm run test:perf` alone | `Tests  4953 passed (4953)`; tsc exit 0; build exit 0; Playwright `202 passed (6.9m)`; perf `Tests  3 passed (3)` |
 
 ## 2026-12-01 Military task 3 — medals and Generals
 
@@ -159,95 +182,9 @@ Size L (owner's pick, card "Pick the next build"). Plan-lite: rules 06, 08 and 1
 | Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  205 passed (205)`, `Tests  3861 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `200 passed (7.5m)`; perf `3 passed`, FR-497 p95 15.8 ms |
 | Review | one reviewer pass (L) | no blockers; fixed: an interception now counts only the units the buyer's holds and money could carry (a buyer with no cash keeps its `no-cash` miss). Left: the Deal Book names "intercepted" for all of a commodity's unfilled units even when some went unfilled for another reason (cosmetic) |
 
-## 2026-11-29 FR-666 — the screens' pictures from the pack
+## 2026-11-29 Art batch 2, FR-365, M18o to M18q (archived)
 
-Size M. Wires 49 of the 2026-11-28 pictures and the first pack's five buildable ships into the screens: Diplomacy's order buttons and Boycott, the Board of Trade's Buy and Sell, the toasts and the two HUD warnings, the Council's three lines, one picture per invention in Technology, the Shipyard's ships and the Fleet's marks. Screen pictures load with their dialog, so first paint is unchanged. 17 batch-2 files stay unused, each for a missing feature (rivers, town sizes, chip-size camps, price changes, warning and success tones, sea-battle marks); `docs/art/missing-art.md` now has the status table.
-Plan-lite: change `inkArt.ts` (DIPLOMACY_ART, MARKET_ART, NOTICE_ART, COUNCIL_ART, technologyArt, SHIP_ART, NAVAL_MARK_ART; INK_ART_UNUSED reasons), CountryDetails, BoardOfTrade, Toasts, FoodWarning, UpkeepWarning, CouncilModal, TechnologyModal, ShipyardPanel, FleetPanel; tests FR-666 → `tests/ui/screenArt.test.tsx`, `inkArt` (the 17 still unused), `councilDialog` (inline pictures). Objection: none; all pictures are decorative, names unchanged.
-
-| Claim | Command | Result |
-|---|---|---|
-| Old expectations red | `npm test` | `3 failed \| 3856 passed` (inkArt guards, council inline pictures) |
-| FR-666 tests and re-targeted suites | `npx vitest run tests/ui/screenArt.test.tsx tests/ui/inkArt.test.ts tests/ui/councilDialog.test.tsx` | `Tests  82 passed (82)` |
-| Full gate | `npm test`; `npx playwright test`; `npm run build`; `npm run test:perf` | `3865 passed \| 2 skipped`; `199 passed (7.3m)` with first paint `19 pack files, 1802579 bytes` (unchanged); build exit 0; perf `3 passed` |
-
-## 2026-11-29 FR-665 — the map's small marks from the pack
-
-Size M. A second 48 px sheet (map-marks, 36,302 bytes) carries the civilians' group, the job marks, the empty survey, the camp, the town states and the civilian states. Previewed at their map sizes first: the group (20 px), the job marks (12 px) and the survey mark (16 px) read; the camp and militia at 8 to 10 px and the town pictures at 14 px do not, so the army chip and the town gable keep their Game Icons and glyphs, and the town pictures go to Tile Info at text size.
-Plan-lite: change `inkArt.ts` (MARK_ART, TOWN_STATUS_ART, WORKER_STATUS_ART, SHEETS, surveyMarkArt), `UiIcon` over any sheet, TileJobs, TileWorkers, Tile, TileInfoPanel, TownInspection, ArmyModal; tests FR-665 → `uiAtlas.test.tsx` (sheet order, size, survey rule, job marks), `townInspection` (state picture); verify unit + e2e m11-map, m15. Objection: the empty-survey mark tells every viewer a site was searched; Tile Info already said so in words to every viewer, so no new information leaks.
-
-| Claim | Command | Result |
-|---|---|---|
-| Old expectations red | `npx vitest run tests/ui` | `6 failed \| 1438 passed (1444)` (GiMeepleGroup, the coloured dot, the guards) |
-| FR-665 tests and re-targeted suites | same | `Tests  1444 passed (1444)`; `tests/ui/uiAtlas.test.tsx` `7 passed` |
-| FR-339 budget | `npx playwright test e2e/m11-map.spec.ts e2e/m15-people-ships.spec.ts` | `19 pack files, 1802579 bytes`, `8 passed` |
-| Full gate | `npm test`; `npx playwright test`; `npm run build`; `npm run test:perf` | `3859 passed \| 2 skipped`; `199 passed (7.7m)`; build exit 0; perf `3 passed` |
-
-## 2026-11-29 FR-664 — the interface icons from the pack
-
-Size M. The 13 `ui/` pictures replace the top bar's and the dialogs' Game Icons, and with the HUD's three buildings they are 48 px frames of one lossless WebP sheet (45,302 bytes), drawn by `UiIcon` (object-position on the strip). Stats gets its own icon instead of the Council's. The map's Game Icons wait for the map-marks task.
-Plan-lite: change `inkArt.ts` (UI_ART, UI_ATLAS_FRAMES), `ArtPicture.tsx` (frame, UiIcon), 12 components; consumers the HUD and dialog titles; tests FR-664 → `uiAtlas.test.tsx` (frames equal the sidecar, sizes, art per frame, the img's frame); verify unit + `e2e/m11-map.spec.ts`. Objection: a 48 px frame is soft on a 3x screen at 24 px; 72 px frames would cost about 2x bytes, and the budget now has room for that if it shows.
-
-| Claim | Command | Result |
-|---|---|---|
-| Old guards red after the swap | `npx vitest run tests/ui` | `10 failed \| 1431 passed (1441)` (FR-334, FR-335, FR-298, FR-468, FR-354 expectations) |
-| FR-664 and re-targeted suites | `npx vitest run tests/ui/uiAtlas.test.tsx tests/ui/listArt.test.tsx tests/ui/topBar.test.tsx tests/ui/inkArt.test.ts tests/ui/icons.test.tsx tests/ui/councilDialog.test.tsx` | `Tests  128 passed (128)` |
-| FR-339 budget | `npx playwright test e2e/m11-map.spec.ts` | `18 pack files, 1766277 bytes` (was 20, 1990043) |
-| Bar width after the swap | `npx playwright test e2e/m13-hud.spec.ts` | red first: `the score block ends at 361.09375, past the buttons' start at 358.765625` (game over, 1800x1000: Advance Turn's picture took 1.25em + margin); `28 passed` with m11-lists after the 1em rule |
-| Full gate | `npm test`; `npx playwright test`; `npm run test:perf` | `3855 passed \| 2 skipped`; 199 browser tests passed (179 in the full run, the 18 that need the hidden-scrollbar launch and the 2 fixed specs re-run); perf `3 passed` |
-
-## 2026-11-29 FR-663 — art batch 2 joins the pack
-
-Size S. Codex delivered the 93 pictures of `docs/art/missing-art.md` (Nathan's `public/assets-new`). All 93 paths match the list, each checksum matches its manifest entry, the 256 px sprites keep their bottom margin and the 128 px icons are centred; a contact sheet looked consistent with the pack. The manifest gains 93 entries with `batch: "2026-11-28"` (the 154 old entries unchanged), the gallery shows the new families, and every new file is in `INK_ART_UNUSED` until a task wires it.
-
-| Claim | Command | Result |
-|---|---|---|
-| FR-663 guards red with files added | `npx vitest run tests/ui/inkArt.test.ts` | `Tests  2 failed \| 30 passed (32)` |
-| FR-663 guards green | same | `Tests  32 passed (32)` |
-| Full functional suite | `npm test` | `Tests  3852 passed \| 2 skipped (3854)` |
-| Types, lint, build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | exit 0; lint `0 errors, 1 warning` (existing) |
-| FR-339 first paint unchanged | `npx playwright test e2e/m11-map.spec.ts` | `20 pack files, 1990043 bytes`, `6 passed` |
-
-## 2026-11-29 Task 77 — FR-365 a finger drag pans the map
-
-Size S. Plan-lite: write the e2e the FR-365 Verify clause names (390x844 with touch) and fix what it finds. Skipped as the next roadmap item: the original-style score screen, which changes the end-game score the owner keeps for last. Found: `Input.synthesizeScrollGesture` does not scroll in the headless shell, so the drag is raw touch events; a tap during the fling after a drag only stops it (as on a phone), so the test taps the still map. The FR-364 wheel test failed 4 of 4 runs locally on `Failed to load resource: ... 404` for `/favicon.ico` (the app had no icon); `src/app/icon.svg` adds one, so the browser no longer asks for it.
-
-| Claim | Command | Result (quoted) |
-|---|---|---|
-| Pan and tap | `npx playwright test e2e/touch-pan.spec.ts --repeat-each=8 --workers=2` | `8 passed (29.2s)` |
-| Icon fix | `npx playwright test e2e/m12-map.spec.ts -g FR-364 --repeat-each=3` | before `3 failed` (`"Failed to load resource: the server responded with a status of 404 (Not Found)"`, at `/favicon.ico`); after `3 passed (19.2s)` |
-| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  203 passed (203)`, `Tests  3852 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `199 passed (7.7m)`; perf `3 passed`, FR-497 p95 15.4 ms |
-
-## 2026-11-29 Task 76 — M18q the refinery runs on our own oil
-
-Size M. Plan-lite: Drillers have found Oil since M18d, but FR-525 kept the refinery closed, so the oil piled up. Open it on province maps under a new settlement marker `m18q`, so older saves replay as they settled (FR-641). Consumers: `planProduction`, `labourOf` and `freeWorkersOf` now take whether the refinery runs (production passes the turn's revision; orders, the AI and views ask `refinesOil(state)`); the capital card, Warehouse source notes, Armoury, University. Test rows: FR-661, FR-662 → `tests/engine/oilRefinery.test.ts`; marker updates in `tests/store` and `e2e/m12-save.spec.ts`. Skipped: the defender prompt (battles resolve inside the turn, so there is no choice to offer) and the Task Force Report (the Fleet panel shows composition and orders). Objection: the Power Plant stays out (card Q134), so Fuel still has no domestic use beyond sale.
-
-| Claim | Command | Result (quoted) |
-|---|---|---|
-| Red before the build | `npx vitest run tests/engine/oilRefinery.test.ts` (src stashed) | `TypeError: (0 , refinesOil) is not a function`; `expected 'm18j' to be 'm18q'`; `Tests  3 failed \| 1 passed (4)` |
-| Green | the same, with `refinerySupply` | `5 passed`, `2 passed` |
-| Old saves | `tests/store/developerSave`, `randomMapReplay`, `townReplay` | marker 'm18j' -> 'm18q' in 6 asserts; seed-7 digests with the 'm18j' marker substituted equal the old ones exactly (T10 `8469011…`, T11 `779c9c0…`); `Tests  28 passed (28)` |
-| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  203 passed (203)`, `Tests  3852 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.1m)`; perf `3 passed`, FR-497 p95 15.6 ms |
-
-## 2026-11-29 Task 75 — M18p advice from the ministers
-
-Size M. Plan-lite: the ministers' cards of rules 08 ("Strengthen the Army", "Capitol in Danger!") and rules 07 ("Prepare for Battle") as a read-only section of the Imperial Times, computed from public facts. Consumers: NewsPanel (the paper's line now also appears for advice), ImperialTimesModal. Test rows: FR-658..660, NR-043 → `tests/ui/ministerAdvice.test.tsx`. Verify: that, the FLOW gate. Objection: advice reads the state at the start of the player's turn, so it can change within the turn if the player recruits; the News line follows it.
-
-| Claim | Command | Result (quoted) |
-|---|---|---|
-| Red before the build | `npx vitest run tests/ui/ministerAdvice.test.tsx` | `Failed to resolve import "@/components/news/ministerAdvice"`; then NR-043 `Unable to find an accessible element with the role "button" and name "The Imperial Times: advice from our ministers"` |
-| Green | the same, with `imperialTimes`, `newsPanel`, `battleReplay` | `Tests  60 passed (60)`; no existing expectation changed (the continent starts with equal armies) |
-| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  202 passed (202)`, `Tests  3847 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.2m)`; perf `3 passed`, FR-497 p95 14.5 ms |
-
-## 2026-11-29 Task 74 — M18o the Imperial Times
-
-Size M. Plan-lite: the original's newspaper (rules 11 section 3.5) as a read-only dialog of the last resolved turn's public headlines, opened from a News line. Consumers: NewsPanel, the new ImperialTimesModal, `isDialogOpen`. Test rows: FR-656 → `tests/ui/imperialTimes.test.tsx` (headline per event type, treaty once, none for trade); FR-657 → the same file, `newsPanel`, `battleReplay`, `e2e/playtest-1128.spec.ts`; NR-042 → state unchanged. Verify: those, the FLOW gate. Objection: the original shows the paper by itself each turn; opening it from the News keeps the Battle, Council and Accept Offer order untouched and does not interrupt quiet turns, at the cost of being easy to miss.
-
-| Claim | Command | Result (quoted) |
-|---|---|---|
-| Red before the build | `npx vitest run tests/ui/imperialTimes.test.tsx` | `Failed to resolve import "@/components/ImperialTimesModal"` |
-| Green | the same, with `newsPanel`, `watchNation`, `gameText`, `battleReplay` | `7 passed`; news and battle suites green after adding the paper line to four expected lists (FR-657) |
-| In the app | `e2e/playtest-1128.spec.ts` FR-657 (declare war on Arvelia, End Turn) | `4 passed (32.4s)`; the paper reads "SPRING 1815 / Testland Declares War on Arvelia!" |
-| Full gate | `npm test`, `tsc`, `lint`, `build`, Playwright (2 workers), `npm run test:perf` alone | `Test Files  201 passed (201)`, `Tests  3840 passed \| 2 skipped`; tsc, build exit 0; lint `0 errors, 1 warning` (existing); `198 passed (7.0m)`; perf `3 passed`, FR-497 p95 15.8 ms |
+FR-663 to FR-666 put the pack's art on the screens, icons and map marks; Task 77 made a finger drag pan the map (FR-365); Tasks 74 to 76 built the Imperial Times (M18o), ministers' advice (M18p) and the refinery on our own oil (M18q). [Entries and evidence](journal/archive-2026-11-29.md)
 
 ## 2026-11-28 Task 73 — M18n play-test fixes
 
