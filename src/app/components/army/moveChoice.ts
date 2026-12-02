@@ -1,0 +1,105 @@
+// FR-773 (owner 2026-12-02: "rail deployment should be baked into the regular deployment, just a different icon on the
+// map: rail, walking, by sea, attack"): one way to send ticked regiments somewhere. The destination decides how they go:
+// on foot into a bordering province of ours, by rail into any other of ours on the same land, by sea to the coast our
+// squadron holds when no rail reaches it. An attack on a bordering foreign province still opens the Attack screen (FR-230). No React, no store;
+// validateOrder stays the judge.
+import { attackTargets, isGameOver, marchTargets, provinceById, provincesOf, validateOrder, type Order } from "@/engine";
+import { bookedArms, regimentArms } from "@/engine/army/deployment";
+import { railAllowance, sameLandmass } from "@/engine/army/railDeployment";
+import { deployedFleet, fleetArms, firstLandingTurn } from "@/engine/navy/fleets";
+import type { GameState } from "@/types/GameState";
+import { ARMY_REASON, noneToTick, refusalSentence, type ArmyControl } from "./armyView";
+
+/** How regiments go to a province: on foot, by rail, by sea; or an attack (the Attack screen's). */
+export type MoveKind = "walk" | "rail" | "sea" | "attack";
+
+export interface MoveChoice {
+  kind: MoveKind;
+  /** The order to send (an attack's opens the Attack screen instead), or the sentence that refuses it. */
+  control: ArmyControl;
+}
+
+const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+const nameOf = (state: GameState, provinceId: string) => provinceById(state, provinceId)?.name ?? provinceId;
+
+/** The coast our squadron holds (FR-551), where regiments may go by sea; undefined without one. */
+export const seaCoastOf = (state: GameState, nationId: string): string | undefined => deployedFleet(state, nationId)?.approach?.provinceId;
+
+/** The kind of move to `toProvinceId`, or undefined when the regiments cannot go there in any way. */
+export function moveKindTo(state: GameState, nationId: string, fromProvinceId: string, toProvinceId: string): MoveKind | undefined {
+  if (toProvinceId === fromProvinceId) return undefined;
+  if (attackTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId)) return "attack";
+  if (marchTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId)) return "walk";
+  if (provinceById(state, toProvinceId)?.ownerId === nationId && sameLandmass(state, fromProvinceId, toProvinceId)) return "rail";
+  return seaCoastOf(state, nationId) === toProvinceId ? "sea" : undefined;
+}
+
+/** The refusal of a move order in the player's words (the old deployment panels' sentences, FR-705's rail limit). */
+function refusal(state: GameState, order: Order & { kind: "moveArmy" }, kind: MoveKind, reason: Parameters<typeof refusalSentence>[0]): string {
+  if (reason === "game-over") return refusalSentence(reason);
+  const none = noneToTick(state, order.nationId, order.fromProvinceId);
+  if (none) return none;
+  if (order.regimentIds.length === 0) return kind === "walk" ? ARMY_REASON.tickToMarch : "Tick the regiments to deploy first.";
+  if (kind === "rail" && reason === "limit-reached") {
+    return `Selected troops need ${regimentArms(state, order.regimentIds)} ARMS, beyond the remaining rail allowance.`;
+  }
+  return refusalSentence(reason);
+}
+
+/**
+ * How the selected regiments go from `fromProvinceId` to `toProvinceId`, with the order to send or why not; undefined
+ * when they cannot go there at all. An attack's control is the Attack screen's (no order sent from here).
+ */
+export function moveChoice(state: GameState, nationId: string, fromProvinceId: string, regimentIds: readonly string[], toProvinceId: string): MoveChoice | undefined {
+  const kind = moveKindTo(state, nationId, fromProvinceId, toProvinceId);
+  if (!kind) return undefined;
+  const via: "rail" | "sea" | undefined = kind === "rail" ? "rail" : kind === "sea" ? "sea" : undefined;
+  const order: Order & { kind: "moveArmy" } = { kind: "moveArmy", nationId, fromProvinceId, regimentIds: [...regimentIds], toProvinceId, ...(via && { via }) };
+  if (kind === "attack") {
+    if (isGameOver(state)) return { kind, control: { order, refusal: refusalSentence("game-over") } };
+    return { kind, control: regimentIds.length === 0 ? { order, refusal: ARMY_REASON.tickToAttack } : { order } };
+  }
+  const result = validateOrder(state, order);
+  return { kind, control: result.ok ? { order } : { order, refusal: refusal(state, order, kind, result.reason) } };
+}
+
+/** "March", "Deploy by rail", "Reinforce by sea" or "Land troops", "Attack…": the Army screen's button for the kind. */
+export function moveButtonText(state: GameState, nationId: string, kind: MoveKind, toProvinceId: string): string {
+  if (kind === "rail") return "Deploy by rail";
+  if (kind === "sea") return provinceById(state, toProvinceId)?.ownerId === nationId ? "Reinforce by sea" : "Land troops";
+  return kind === "attack" ? "Attack…" : "March";
+}
+
+/** The map's line after a move ordered by a click: "2 regiments march to Testland North-East at End Turn." */
+export function movedText(state: GameState, kind: MoveKind, order: Order): string {
+  if (order.kind !== "moveArmy") return "";
+  const n = order.regimentIds.length;
+  const to = nameOf(state, order.toProvinceId);
+  const verb =
+    kind === "rail" ? (n === 1 ? "goes by rail" : "go by rail") :
+    kind === "sea" ? (provinceById(state, order.toProvinceId)?.ownerId === order.nationId ? (n === 1 ? "sails" : "sail") : (n === 1 ? "lands" : "land")) :
+    n === 1 ? "marches" : "march";
+  return `${count(n, "regiment")} ${verb} ${kind === "sea" && provinceById(state, order.toProvinceId)?.ownerId !== order.nationId ? "at" : "to"} ${to} at End Turn.`;
+}
+
+/** Every destination of "March to" besides the bordering ones (FR-773): ours by rail, then the squadron's coast by sea. */
+export function farTargets(state: GameState, nationId: string, fromProvinceId: string): { id: string; name: string; kind: "rail" | "sea" }[] {
+  const bordering = new Set(marchTargets(state, nationId, fromProvinceId).map((p) => p.id));
+  const coast = seaCoastOf(state, nationId);
+  const rail = provincesOf(state, nationId)
+    .filter((p) => p.id !== fromProvinceId && !bordering.has(p.id) && sameLandmass(state, fromProvinceId, p.id))
+    .map((p) => ({ id: p.id, name: p.name, kind: "rail" as const }));
+  const sea = coast && moveKindTo(state, nationId, fromProvinceId, coast) === "sea" ? [{ id: coast, name: nameOf(state, coast), kind: "sea" as const }] : [];
+  return [...rail, ...sea];
+}
+
+/** FR-773: the one line on transport under "March to": the rail allowance used, and the squadron's ARMS and landing site. */
+export function transportText(state: GameState, nationId: string): string {
+  const rail = `Rail: ${bookedArms(state, nationId, "rail")} of ${railAllowance(state, nationId)} ARMS used this turn.`;
+  const fleet = deployedFleet(state, nationId);
+  if (!fleet?.approach) return `${rail} Sea: sail a squadron to a coast from Capital → Shipyard.`;
+  const coast = nameOf(state, fleet.approach.provinceId);
+  const site = fleet.siteSinceTurn === undefined ? "set a landing site in Capital → Shipyard first" : fleet.contested
+    ? "the landing site is contested" : `usable from turn ${firstLandingTurn(fleet.siteSinceTurn)}`;
+  return `${rail} Sea: ${bookedArms(state, nationId, "sea")} of ${fleetArms(fleet)} ARMS to ${coast}, ${site}.`;
+}

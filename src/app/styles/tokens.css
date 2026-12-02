@@ -80,6 +80,10 @@
   --color-army-attack-ink: #553a30;
   --color-army-move: #527e45;
   --color-army-move-ink: #423e2c;
+  /* FR-771: the attack arrow's halo and washes, in the movement green for a march */
+  --color-arrow-halo: #cbb48b;
+  --color-army-move-light: #9cc285;
+  --color-army-move-shade: #2f4a28;
   /* The nine Imp1 relation swatches, level 0 to 8 (FR-151, FR-179): dark brown, red, orange, yellow, beige,
      brown, grey, light green, dark green. Neighbours are at least 10 apart (ΔE76; tests/ui/palette.test.ts),
      and the Diplomacy screen always names the level in words as well. */

@@ -7,7 +7,7 @@ import { createGameStore } from '../src/app/store/rootStore';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import type { Fleet } from '../src/app/types/Navy';
 import { GoodsType, MaterialType, ResourceType } from '../src/app/types/Resource';
-import { continueSavedGame, expect, startFreshSeededGame, test, type Page } from './seededGame';
+import { continueSavedGame, expect, startFreshSeededGame, test, type Locator, type Page } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -47,6 +47,13 @@ async function startShipyardGame(page: Page) {
   await capital.getByTestId('building-textileMill').getByRole('button', { name: 'More Fabric' }).click();
   await capital.getByRole('button', { name: 'Close capital' }).click();
   for (let turn = 2; turn <= 6; turn++) await advance(page, turn);
+}
+
+/** FR-773: picks the squadron's coast, the "March to" entry that ends "(by sea)". */
+async function chooseBySea(army: Locator) {
+  const select = army.getByRole('combobox', { name: 'March to' });
+  const label = await select.locator('option').filter({ hasText: /\(by sea\)$/ }).first().textContent();
+  await select.selectOption({ label: label! });
 }
 
 test('FR-556 commission, sail and land at Sundmark, then see the survivors and colony', async ({ page }, testInfo) => {
@@ -114,10 +121,11 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
   await origin.click();
   for (const checkbox of await army.getByRole('checkbox').all()) await checkbox.check();
-  await army.getByText(/^Sea deployment/).click();
-  await expect(army).toContainText('Landing site usable from turn 9.');
+  // FR-773: the squadron's coast is a "March to" destination "(by sea)"; the transport line says the landing site
+  await expect(army.getByTestId('transport-line')).toContainText('usable from turn 9');
+  await chooseBySea(army);
   await army.getByRole('button', { name: 'Land troops' }).click();
-  await expect(army.getByText(/^Sea deployment/)).toContainText('4 of 5 ARMS used');
+  await expect(army.getByTestId('transport-line')).toContainText('Sea: 4 of 5 ARMS');
   await expect(army.getByTestId('status').filter({ hasText: 'Landing at Sundmark' })).toHaveCount(3);
   await army.getByRole('button', { name: 'Close army' }).click();
   await advance(page, 10);
@@ -188,9 +196,9 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
   await origin.click();
   await army.getByRole('checkbox', { name: '1st Regulars' }).check();
-  await army.getByText(/^Sea deployment/).click();
+  await chooseBySea(army);
   await army.getByRole('button', { name: 'Reinforce by sea' }).click();
-  await expect(army.getByText(/^Sea deployment/)).toContainText('1 of 2 ARMS used');
+  await expect(army.getByTestId('transport-line')).toContainText('Sea: 1 of 2 ARMS');
   await army.getByRole('button', { name: 'Close army' }).click();
 
   // Reload a pending reinforcement. Compare the resolved game to the engine continuing the same save directly.
@@ -200,7 +208,7 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   await page.reload();
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
   await origin.click();
-  await expect(army.getByText(/^Sea deployment/)).toContainText('1 of 2 ARMS used');
+  await expect(army.getByTestId('transport-line')).toContainText('Sea: 1 of 2 ARMS');
   const regulars = army.getByTestId('regiment-1st Regulars');
   await expect(regulars.getByTestId('status')).toHaveText('Reinforcing by sea to Sundmark');
   await army.getByRole('button', { name: 'Close army' }).click();
@@ -298,33 +306,21 @@ test.describe('phone', () => {
 
     await page.getByRole('button', { name: /Testland army: force size 4, 3 regiments/ }).click();
     const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
-    const rails = army.getByText(/^Rail deployment/);
-    await expect(rails).toHaveText('Rail deployment · 0 of 3 ARMS used');
-    await rails.click();
-    const deploy = army.getByRole('button', { name: 'Deploy by rail' });
-    const troops = await army.getByRole('checkbox').all();
-    for (const troop of troops) await troop.check();
-    await expect(deploy).toBeDisabled();
-    await expect(deploy).toHaveAccessibleDescription('Selected troops need 4 ARMS, beyond the remaining rail allowance.');
-    await troops[0].uncheck();
-    await deploy.click();
-    await expect(rails).toHaveText('Rail deployment · 3 of 3 ARMS used');
-    const cancel = army.getByRole('button', { name: 'Cancel deployment of 2nd Regulars' });
-    await cancel.click();
-    await expect(rails).toHaveText('Rail deployment · 2 of 3 ARMS used');
-    await army.getByRole('checkbox', { name: '1st Regulars' }).check();
-    const destination = army.getByLabel('Rail destination');
-    await destination.selectOption({ label: 'Testland North-West' });
-    await deploy.click();
-    await expect(rails).toHaveText('Rail deployment · 3 of 3 ARMS used');
-    const box = (await deploy.boundingBox())!;
+    // FR-773: no rail panel; the transport line says the rail allowance, and the one button goes
+    const transport = army.getByTestId('transport-line');
+    await expect(transport).toHaveText(/^Rail: 0 of 3 ARMS used this turn\./);
+    for (const troop of await army.getByRole('checkbox').all()) await troop.check();
+    await army.getByRole('combobox', { name: 'March to' }).selectOption({ label: 'Testland North-West' });
+    const go = army.getByRole('button', { name: 'March', exact: true });
+    const box = (await go.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(48);
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
-    await rails.scrollIntoViewIfNeeded();
+    await go.click();
+    await transport.scrollIntoViewIfNeeded();
     if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m17-army-phone.png` });
     await army.getByRole('button', { name: 'Close army' }).click();
     await advance(page, 7);
-    await expect(page.getByTestId('news-list')).toContainText('deployed by rail');
+    await expect(page.getByTestId('news-list')).toContainText('marched from Testland South-West to Testland North-West');
   });
 });

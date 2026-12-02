@@ -160,6 +160,8 @@ export interface PendingMarch {
   toProvinceId: ProvinceId;
   /** Regiments ordered to march from the one to the other this turn. */
   count: number;
+  /** FR-773: by rail or by sea; none on foot. A pair of provinces has one entry per way of going. */
+  via?: "rail" | "sea";
 }
 
 export interface PendingArmyOrders {
@@ -184,8 +186,8 @@ export function pendingArmyOrders(state: GameState, nationId: NationId): Pending
       if (intent?.kind === "disband") disbands[army.provinceId] = (disbands[army.provinceId] ?? 0) + 1;
       if (intent?.kind !== "army-move" && intent?.kind !== "attack") continue;
       const into = routes[intent.kind];
-      const key = `${army.provinceId}>${intent.toProvinceId}`;
-      const march = into.get(key) ?? { fromProvinceId: army.provinceId, toProvinceId: intent.toProvinceId, count: 0 };
+      const key = `${army.provinceId}>${intent.toProvinceId}>${intent.via ?? ""}`;
+      const march = into.get(key) ?? { fromProvinceId: army.provinceId, toProvinceId: intent.toProvinceId, count: 0, ...(intent.via && { via: intent.via }) };
       into.set(key, { ...march, count: march.count + 1 });
     }
   }

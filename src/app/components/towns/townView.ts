@@ -97,15 +97,26 @@ export const selectOwnTownViews = createSelector(
 );
 
 
+/**
+ * FR-772 (owner 2026-12-02: "add small label for city name on the map"): the town's name for its map label, the
+ * province's name without a Great Power's name in front ("Testland North-West" reads "North-West"), as the tile already
+ * sits inside that country's border.
+ */
+export function townShortName(provinceName: string, powerNames: readonly string[]): string {
+  const power = powerNames.find(name => provinceName.startsWith(`${name} `));
+  return power ? provinceName.slice(power.length + 1) : provinceName;
+}
+
 export const selectTownMarkers = createSelector(
-  [(s: GameStore) => s.game.provinces, selectOwnTownViews],
-  (provinces, ownTowns) => {
+  [(s: GameStore) => s.game.provinces, (s: GameStore) => s.game.nations, selectOwnTownViews],
+  (provinces, nations, ownTowns) => {
     const statuses = new Map(ownTowns.map(town => [town.province.id, town.status]));
+    const powerNames = nations.map(n => n.name);
     return new Map(provinces.map(province => {
       const status = statuses.get(province.id);
       const label = `${province.name} town${status ? `, ${status}` : ""}`;
       // FR-676: the pack's town mark of its state; a seat with no state of ours its plain mark
-      return [province.seatTileId, { label, art: status ? TOWN_STATUS_ART[status] : TOWN_STATUS_ART.seat }];
+      return [province.seatTileId, { label, name: townShortName(province.name, powerNames), art: status ? TOWN_STATUS_ART[status] : TOWN_STATUS_ART.seat }];
     }));
   }
 );

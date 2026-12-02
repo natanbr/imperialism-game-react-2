@@ -36,7 +36,7 @@ interface TileProps {
   transportNetwork: TransportNetwork;
   /** On a province's seat: its army markers (FR-210); absent elsewhere. */
   armyMarkers?: readonly MarkerView[];
-  townMarker?: { label: string; art: string };
+  townMarker?: { label: string; name: string; art: string };
   /** The map's one Tab stop (FR-369). */
   tabbable?: boolean;
 }
@@ -178,6 +178,13 @@ const TileComponentInner: React.FC<TileProps> = ({
       {townMarker && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}
         data-testid="town-marker"><UiIcon src={townMarker.art} size={14} className={styles.townMarkerArt} /></span>}
       {minorCapital && <TileName minorId={minorCapital.id} name={minorCapital.name} />}
+      {/* FR-772: a town's name, a Great Power's capital its country's; hidden from assistive technology (the tile's own
+          description names the town) */}
+      {townMarker && !minorCapital && (
+        <span className={styles.townName} data-testid="town-name" aria-hidden="true">
+          {tile.terrain === TerrainType.Capital && ownerName ? ownerName : townMarker.name}
+        </span>
+      )}
 
       {tile.resource && <TileResource resource={tile.resource} low={marksLow} />}
       {/* FR-665: searched, nothing found; where a known mineral's mark would stand */}

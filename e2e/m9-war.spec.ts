@@ -256,7 +256,7 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   // GREEN means movement (FR-273): the march arrow is drawn in the pack's movement colour
   const march = page.getByRole('img', { name: 'Testland North-East: 3 regiments marching in from Testland South-West' });
   await expect(march).toBeVisible();
-  await expect(march.getByTestId('march-line')).toHaveAttribute('stroke', 'var(--color-army-move)');
+  await expect(march.getByTestId('march-body')).toHaveAttribute('fill', 'var(--color-army-move)');
   await endTurn(page, 2);
 
   // FR-505: compare the same player's development before and after the real conquest.

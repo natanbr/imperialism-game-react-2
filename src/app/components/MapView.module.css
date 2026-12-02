@@ -229,27 +229,33 @@
 }
 
 .marchHalo {
-  stroke: var(--color-surface);
-  stroke-width: 5;
-  stroke-linecap: round;
-  opacity: 0.85;
-}
-
-/* FR-273: GREEN means movement (the art pack's committed movement arrow, NR-031): a solid green line on its dark ink
-   outline, under a pale halo for any terrain tint */
-.marchOutline {
-  stroke-width: 4.5;
-  stroke-linecap: butt;
-}
-
-.marchLine {
-  stroke-width: 2.5;
-  stroke-linecap: butt;
-}
-
-.marchHead {
-  stroke-width: 1;
+  fill: none;
+  stroke: var(--color-arrow-halo);
+  stroke-width: 2.6;
   stroke-linejoin: round;
+  opacity: 0.64;
+}
+
+/* FR-771: the attack arrow's outline in the movement green (fill and stroke from the view), its washes in green tints */
+.marchBody {
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+}
+
+.marchLight {
+  fill: var(--color-army-move-light);
+  opacity: 0.48;
+}
+
+.marchShade {
+  fill: var(--color-army-move-shade);
+  opacity: 0.52;
+}
+
+.kindBack {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-ink);
+  stroke-width: 1;
 }
 
 .marchCountBack {

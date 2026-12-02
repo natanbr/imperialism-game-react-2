@@ -5,6 +5,8 @@ import { Worker } from '@/types/Workers';
 import { PossibleAction } from '@/types/actions';
 import { useGameStore } from '@/store/rootStore';
 import { attackPlanAt } from '@/components/army/attackView';
+import { moveChoice, movedText } from '@/components/army/moveChoice';
+import { selectedRegimentIds } from '@/components/army/armyView';
 import { clickStatusText, mayEnterOverseas, moveOrders, notNextToText, spendAskOf, submitFirstAccepted, tileClickOrders } from './tileClickOrders';
 
 /**
@@ -45,12 +47,29 @@ export function useTileClickHandler(
     };
 
     // FR-230: with regiments of ours selected, a tile of a bordering enemy province opens the Attack screen (no order
-    // yet: its Attack button orders it); FR-373: another country's province they do not border is said, and the
+    // yet: its Attack button orders it); FR-770, FR-773: one of ours sends them there; FR-373: another country's province they do not border is said, and the
     // selection stays; any other tile drops the selection and is clicked as usual
     if (armySelection) {
       const plan = tile.provinceId ? attackPlanAt(game, activeNationId, armySelection, tile.provinceId) : undefined;
       if (plan) {
         openAttack(plan);
+        selectTile(tile.id);
+        return;
+      }
+      // FR-770: a province of ours sends them there (no list to pick from), FR-773: on foot when it borders theirs, by
+      // rail on the same land, by sea to our squadron's coast; a refusal is said and the selection stays
+      const move = tile.provinceId
+        ? moveChoice(game, activeNationId, armySelection.provinceId, selectedRegimentIds(game, activeNationId, armySelection), tile.provinceId)
+        : undefined;
+      if (move && move.kind !== 'attack') {
+        if (move.control.refusal) {
+          showMapStatus(move.control.refusal);
+          return;
+        }
+        if (submitOrder(move.control.order).ok) {
+          clearArmySelection();
+          showMapStatus(movedText(game, move.kind, move.control.order));
+        }
         selectTile(tile.id);
         return;
       }
