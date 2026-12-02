@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **New-player tutorial** on `claude/project-thread-uzmgns` (2026-12-02, FR-790 to FR-796): "Start the tutorial" in How to play and "Tutorial" in About show a card of ten steps over the page (goal, civilians, City, a mill, production, Diplomacy, Board of Trade, army, End Turn, finish) with a ring around each step's control; a step the store shows done moves on by itself. A view only: no Order, no engine change. Battles are one line (the redesign is parked).
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
 - **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
@@ -37,6 +38,28 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 New-player tutorial
+
+Size: M. Roadmap "New-player guidance" was partial (How to play and first-turn hints, no tutorial; card Q98's second option). FR-790 to FR-796 from the coordinator's block FR-790 to FR-799. UI only: the store gains `tutorialStep` (reset by a new or restored game); `components/tutorial/` holds the pure steps (`tutorialSteps`, `tutorialSnapshot`) and the card with its ring.
+
+Plan-lite: the change is a card and a ring over the page, consumed by page.tsx, started from How to play and About; tests `tests/ui/tutorial.test.tsx` (FR-790 entry points and reset, FR-791 card and view-only, FR-792 steps and marks, FR-793 each auto-advance, FR-794 `targetBox` and the ring, plus `e2e/tutorial.spec.ts` for FR-795 at 390x844); verify with those and the gate. Objection: the card sits over every dialog at the map's bottom right, so on the Capital it covers part of the second row of cards (the player can press Next or End tutorial); a card docked in the dialog itself would mean touching every dialog.
+
+Red before the build: `npx vitest run tests/ui/tutorial.test.tsx` with the source stashed gave "Failed to resolve import "@/components/tutorial/Tutorial"", "Test Files 1 failed (1)".
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-790 to FR-794 (first build) | `npx vitest run tests/ui/tutorial.test.tsx` | "Tests 27 passed (27)" |
+| FR-790 to FR-796 in the page | `npx playwright test e2e/tutorial.spec.ts` | "3 passed (27.4s)" |
+| neighbours (About, City, names, palette) | `npx vitest run tests/ui/about.test.tsx tests/ui/cityView.test.tsx tests/ui/accessibleNames.test.tsx tests/ui/palette.test.ts tests/ui/noEmoji.test.ts` | "Tests 70 passed (70)" |
+| lint, types | `npm run lint`, `npx tsc --noEmit` | clean |
+| full unit suite | `npm test` | "Tests 1 failed / 5075 passed (5076)": FR-236's scan found the literal role text in a Tutorial.tsx comment; reworded, `npx vitest run tests/ui/dialogs.test.tsx` "Tests 52 passed (52)" |
+| build | `npm run build` | "Compiled successfully" |
+| e2e (2 workers) | `npx playwright test` | "206 passed (6.8m)" |
+| review (Sonnet 5.5 xhigh): no blocker; should-fix: the army step moved on at the first tick, Back bounced forward, the phone card covered City, a covered control still got a ring, two islands has no minors or army | fixed (FR-793 change-only and Army screen closed, FR-794 `elementFromPoint`, FR-795 under the top bar, new FR-796, production moves on when the Capital closes, Demo stock from `DEMO_START`); `npx vitest run tests/ui/tutorial.test.tsx` and `e2e/tutorial.spec.ts` | "Tests 32 passed (32)"; "3 passed (17.4s)" |
+| after the fixes: neighbours, lint, types, perf | `npx vitest run tests/ui/dialogs.test.tsx tests/ui/tutorial.test.tsx tests/ui/about.test.tsx tests/ui/palette.test.ts`; `npm run lint`; `npx tsc --noEmit`; `npm run test:perf` | "Tests 122 passed (122)"; clean; clean; "Tests 3 passed (3)" |
+
+Left open (nits): with a dialog open its focus trap keeps the card out of the Tab order (the pointer still works); at 1280 px the card can overlap the right end of the map's status line during the army step.
 
 ## 2026-12-02 City view — the capital's buildings open its screens
 
