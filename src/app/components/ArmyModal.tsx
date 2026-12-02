@@ -2,12 +2,14 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useGameStore } from "../store/rootStore";
 import {
+  activeGroupIds,
   ARMY_REASON,
   armyView,
   attackScreenControl,
   disbandControl,
   disbandQuestion,
   marchControl,
+  stanceControl,
   type ArmyControl,
   type AttackCancelView,
   type GeneralRowView,
@@ -58,6 +60,8 @@ const Reason: React.FC<{ id: string; control: ArmyControl; testId?: string }> = 
 
 interface RowProps {
   row: RegimentRowView;
+  /** It has a tick box: Available in the Active tab, on guard in the Defend tab (FR-718). */
+  pickable: boolean;
   ticked: boolean;
   onTick: (id: string, on: boolean) => void;
   onSubmit: (control: ArmyControl) => void;
@@ -93,7 +97,7 @@ const Generals: React.FC<{ rows: readonly GeneralRowView[]; onSubmit: (control: 
   );
 };
 
-const RegimentRow: React.FC<RowProps> = ({ row, ticked, onTick, onSubmit }) => {
+const RegimentRow: React.FC<RowProps> = ({ row, pickable, ticked, onTick, onSubmit }) => {
   const reasonId = useId();
   const upgradeReasonId = useId();
   const statusClass =
@@ -101,7 +105,7 @@ const RegimentRow: React.FC<RowProps> = ({ row, ticked, onTick, onSubmit }) => {
   return (
     <tr data-testid={`regiment-${row.name}`}>
       <td>
-        {row.selectable ? (
+        {pickable ? (
           <label className={styles.pick}>
             <input type="checkbox" checked={ticked} onChange={(e) => onTick(row.id, e.target.checked)} />
             <RegimentPicture type={row.type} size={28} className={styles.rowPicture} />
@@ -167,6 +171,57 @@ const RegimentRow: React.FC<RowProps> = ({ row, ticked, onTick, onSubmit }) => {
   );
 };
 
+/** FR-718: one tab's regiments; the head's tick box ticks or unticks every one that may be ticked. */
+const RegimentTable: React.FC<{
+  rows: readonly RegimentRowView[];
+  pickable: (row: RegimentRowView) => boolean;
+  ticked: readonly string[];
+  onTick: (id: string, on: boolean) => void;
+  onTickAll: (on: boolean) => void;
+  onSubmit: (control: ArmyControl) => void;
+  legendId: string;
+  armsLegend: string;
+  label: string;
+}> = ({ rows, pickable, ticked, onTick, onTickAll, onSubmit, legendId, armsLegend, label }) => {
+  const picks = rows.filter(pickable);
+  const all = picks.length > 0 && picks.every((r) => ticked.includes(r.id));
+  return (
+    <div className={styles.listPane} role="region" aria-label={label} tabIndex={0}>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th scope="col">
+              {picks.length > 0 ? (
+                <label className={styles.pick}>
+                  <input type="checkbox" aria-label={`Tick all: ${label}`} checked={all} onChange={(e) => onTickAll(e.target.checked)} />
+                  Regiment
+                </label>
+              ) : (
+                "Regiment"
+              )}
+            </th>
+            <th scope="col">Category</th>
+            <th scope="col" className={styles.number} aria-describedby={legendId} title={armsLegend}>
+              Arms
+            </th>
+            <th scope="col">Health</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <RegimentRow key={row.id} row={row} pickable={pickable(row)} ticked={ticked.includes(row.id)} onTick={onTick} onSubmit={onSubmit} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+type ArmyTab = "active" | "defend";
+const TABS: readonly ArmyTab[] = ["active", "defend"];
+const TAB_NAME: Record<ArmyTab, string> = { active: "Active", defend: "Defend" };
+
 /** FR-420: "Cancel attack on Arvelia" for each planned attack out of the province; the rows keep their own Cancel. */
 const AttackCancels: React.FC<{ cancels: AttackCancelView[]; onCancel: (cancel: AttackCancelView) => void }> = ({ cancels, onCancel }) => {
   const titleId = useId();
@@ -222,6 +277,27 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
   const [asking, setAsking] = useState(false);
 
   const view = useMemo(() => armyView(game, nationId, provinceId), [game, nationId, provinceId]);
+  // FR-718: two tabs, Active (they march as a group) and Defend (militia and the regiments set to defend); it opens on
+  // Active unless only the Defend tab has regiments
+  const activeRows = view.rows.filter((r) => r.tab === "active");
+  const defendRows = view.rows.filter((r) => r.tab === "defend");
+  const [tab, setTab] = useState<ArmyTab>(() => (activeRows.length === 0 && defendRows.length > 0 ? "defend" : "active"));
+  const tabsId = useId();
+  const tabId = (t: ArmyTab) => `${tabsId}-${t}`;
+  const panelId = `${tabsId}-panel`;
+  // FR-718: the Defend tab's ticks (guards to make active); they are not the army selection
+  const [guardTicks, setGuardTicks] = useState<string[]>([]);
+  // FR-718 (owner 2026-12-02: "active troops (auto selected)"): the screen opens with the free active regiments ticked,
+  // so they go as a group; back from the Attack screen (FR-279: none left after Attack), or with ticks here already, the
+  // player's ticks stay
+  useEffect(() => {
+    const current = useGameStore.getState().armySelection;
+    const group = activeGroupIds(useGameStore.getState().game, nationId, provinceId);
+    // review F3: a province with no free active regiment leaves a group selected elsewhere as it is
+    if (!returnedTo && current?.provinceId !== provinceId && group.length > 0) selectRegiments(provinceId, group);
+    // only when the screen opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Only regiments that are still Available count as ticked, in the list's order
   const selected = view.rows.filter((r) => r.selectable && ticked.includes(r.id));
   const selectedIds = selected.map((r) => r.id);
@@ -234,6 +310,11 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
   const march = attacking ? attackScreenControl(game, nationId, provinceId, selectedIds, target.id) : choice?.control ?? marchControl(game, nationId, provinceId, selectedIds, target?.id);
   const goText = choice ? moveButtonText(game, nationId, choice.kind, target!.id) : "March";
   const disband = disbandControl(game, nationId, provinceId, selectedIds);
+  const toDefend = stanceControl(game, nationId, provinceId, selectedIds, "defend");
+  const guardIds = defendRows.filter((r) => r.guard && guardTicks.includes(r.id)).map((r) => r.id);
+  const toActive = stanceControl(game, nationId, provinceId, guardIds, "active");
+  const toDefendReasonId = useId();
+  const toActiveReasonId = useId();
 
   const tick = (id: string, on: boolean) => setTicked((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
   const clearTicks = () => setTicked(() => []);
@@ -283,25 +364,45 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
           No regiment of ours is here.
         </p>
       ) : (
-        <div className={styles.listPane} role="region" aria-label="Regiments" tabIndex={0}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Regiment</th>
-                <th scope="col">Category</th>
-                <th scope="col" className={styles.number} aria-describedby={legendId} title={view.armsLegend}>
-                  Arms
-                </th>
-                <th scope="col">Health</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {view.rows.map((row) => (
-                <RegimentRow key={row.id} row={row} ticked={ticked.includes(row.id)} onTick={tick} onSubmit={send} />
-              ))}
-            </tbody>
-          </table>
+        <div role="tablist" aria-label="Regiment lists" className={styles.tabs}>
+          {TABS.map((t, index) => (
+            <button key={t} id={tabId(t)} type="button" role="tab" aria-selected={t === tab} aria-controls={t === tab ? panelId : undefined}
+              tabIndex={t === tab ? 0 : -1} onClick={() => setTab(t)}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
+                event.preventDefault();
+                const target = event.key === "Home" ? TABS[0] : event.key === "End" ? TABS[TABS.length - 1] : TABS[(index + 1) % TABS.length];
+                setTab(target);
+                event.currentTarget.ownerDocument.getElementById(tabId(target))?.focus();
+              }}>
+              {TAB_NAME[t]} ({t === "active" ? activeRows.length : defendRows.length})
+            </button>
+          ))}
+        </div>
+      )}
+
+      {view.rows.length > 0 && (
+        <div role="tabpanel" id={panelId} aria-labelledby={tabId(tab)} className={styles.tabPanel}>
+          {tab === "active" ? (
+            activeRows.length === 0 ? (
+              <p className={styles.empty} data-testid="no-active">
+                No active regiment here. Tick regiments in the Defend tab and make them active to march them.
+              </p>
+            ) : (
+              <RegimentTable rows={activeRows} pickable={(r) => r.selectable} ticked={ticked} onTick={tick}
+                onTickAll={(on) => setTicked(() => (on ? activeRows.filter((r) => r.selectable).map((r) => r.id) : []))}
+                onSubmit={send} legendId={legendId} armsLegend={view.armsLegend} label="Active regiments" />
+            )
+          ) : defendRows.length === 0 ? (
+            <p className={styles.empty} data-testid="no-defenders">
+              No regiment defends here. Tick regiments in the Active tab and set them to defend to keep them here.
+            </p>
+          ) : (
+            <RegimentTable rows={defendRows} pickable={(r) => r.guard === true} ticked={guardTicks}
+              onTick={(id, on) => setGuardTicks((list) => (on ? [...list, id] : list.filter((x) => x !== id)))}
+              onTickAll={(on) => setGuardTicks(on ? defendRows.filter((r) => r.guard).map((r) => r.id) : [])}
+              onSubmit={send} legendId={legendId} armsLegend={view.armsLegend} label="Defending regiments" />
+          )}
         </div>
       )}
 
@@ -319,13 +420,32 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
       )}
 
       {/* FR-267: militia never march or disband, so a militia-only province has no controls, only the reason, once */}
-      {view.militiaOnly && (
+      {view.militiaOnly && tab === "defend" && (
         <p className={styles.noOrders} data-testid="army-no-orders">
           {ARMY_REASON.militiaStay}
         </p>
       )}
 
-      {view.rows.length > 0 && !view.militiaOnly && (
+      {/* FR-718: the ticked guards back to the Active tab, where they are ticked to go with the group */}
+      {tab === "defend" && defendRows.some((r) => r.guard) && (
+        <div className={styles.controls}>
+          <div className={styles.controlGroup}>
+            <button className={styles.button} disabled={toActive.refusal !== undefined}
+              aria-describedby={toActive.refusal ? toActiveReasonId : undefined}
+              onClick={() => {
+                if (submitOrder(toActive.order).ok) {
+                  setGuardTicks([]);
+                  selectRegiments(provinceId, [...ticked, ...guardIds]);
+                }
+              }}>
+              Make active
+            </button>
+            <Reason id={toActiveReasonId} control={toActive} testId="activate-reason" />
+          </div>
+        </div>
+      )}
+
+      {tab === "active" && activeRows.length > 0 && (
         <div className={styles.controls}>
           {/* FR-770 (owner 2026-12-02): the ticked regiments march or attack by a click on the map; the screen closes
               and keeps the ticks, and the map's line says what to click */}
@@ -391,17 +511,28 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
             </button>
             <Reason id={disbandReasonId} control={disband} testId="disband-reason" />
           </div>
+          {/* FR-718: the ticked regiments to the Defend tab: on guard here, out of the group */}
+          <div className={styles.controlGroup}>
+            <button className={styles.button} disabled={toDefend.refusal !== undefined}
+              aria-describedby={toDefend.refusal ? toDefendReasonId : undefined}
+              onClick={() => {
+                if (submitOrder(toDefend.order).ok) clearTicks();
+              }}>
+              Set to defend
+            </button>
+            <Reason id={toDefendReasonId} control={toDefend} testId="defend-reason" />
+          </div>
         </div>
       )}
 
       {/* FR-773: rail and sea are ways of going in "March to", not panels of their own; their limits in one line */}
-      {view.rows.length > 0 && !view.militiaOnly && (
+      {tab === "active" && activeRows.length > 0 && (
         <p className={styles.legend} data-testid="transport-line">
           {transportText(game, nationId)}
         </p>
       )}
 
-      {asking && selected.length > 0 && !view.militiaOnly && (
+      {asking && selected.length > 0 && tab === "active" && (
         <ConfirmDisband
           question={disbandQuestion(selected.map((r) => r.name))}
           onDisband={() => {

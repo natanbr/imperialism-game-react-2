@@ -65,7 +65,7 @@ const firepower = (r: Regiment): number => REGIMENTS[r.type].stats.fpNormal * r.
 
 /**
  * FR-705: the Defense Minister's deployment to the threatened province: rail moves (`moveArmy` via rail) of the
- * nation's free regiments (not militia, no order this turn) from its provinces that are not threatened themselves, in
+ * nation's free regiments (not militia, not on guard (FR-717), no order this turn) from its provinces that are not threatened themselves, in
  * province order, strongest regiment first (FPN x health, then id), while each order stays valid (same landmass, the
  * rail allowance left after this turn's rail bookings, FR-555). Each order is checked against the state with the
  * orders before it applied. Empty when nothing can go.
@@ -78,7 +78,7 @@ export function defenceDeployment(state: GameState, nationId: NationId, province
   for (const source of provincesOf(state, nationId)) {
     if (source.id === provinceId || threatened.has(source.id)) continue;
     const free = (armyAt(state, nationId, source.id)?.regiments ?? [])
-      .filter((r) => !isMilitia(r.type) && !pendingArmyIntent(state, r.id))
+      .filter((r) => !isMilitia(r.type) && r.stance !== "defend" && !pendingArmyIntent(state, r.id))
       .sort((a, b) => firepower(b) - firepower(a) || a.id.localeCompare(b.id));
     const chosen: string[] = [];
     for (const regiment of free) {

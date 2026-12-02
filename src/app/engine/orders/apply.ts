@@ -138,6 +138,7 @@ function applyValidOrder(state: GameState, order: Order): GameState {
     case "setRecruitment":
     case "setUpgrade":
     case "moveGeneral":
+    case "setStance":
     case "moveArmy":
     case "cancelArmyMove":
     case "disbandRegiments":

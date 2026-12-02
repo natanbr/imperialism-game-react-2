@@ -19,6 +19,10 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-016 The computer never uses army stances (2026-12-02, army groups, FR-717)
+
+The computer never sets a regiment to defend, so its play and every protected result are unchanged by FR-717. Latent hazard for the difficulty levels: `fieldRegiments` in `src/app/engine/ai/scriptedWar.ts` does not filter `stance`; if a computer ever drives a nation with guards (a hand-over or a future "computer takes my nation"), one guard in its `moveArmy` list makes the whole order fail validation. Measured: no stance in any computer state today (the only writer is the human's `setStance`). Tuning: filter guards there, and decide whether the computer keeps a home guard.
+
 ### T-015 Conquered land now feeds the computer's freight (2026-12-02, FR-688, FR-689)
 
 - **What changed (rules, not tuning):** a held capital collects the land around it and starts the rail search (FR-688); a

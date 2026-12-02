@@ -162,7 +162,8 @@ async function openNorthEast(page: Page) {
 /** Ticks every regiment that may go, picks "Attack Arvelia", opens the Attack screen, checks it and attacks. */
 async function attackArvelia(page: Page, attempt: number) {
   const army = await openNorthEast(page);
-  const boxes = army.getByRole('checkbox');
+  // FR-718: the rows' boxes, not the head's "Tick all"
+  const boxes = army.locator('tbody').getByRole('checkbox');
   const count = await boxes.count();
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) await boxes.nth(i).check();

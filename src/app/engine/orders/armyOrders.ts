@@ -26,6 +26,7 @@ import type {
   SetRecruitmentOrder,
   SetUpgradeOrder,
   MoveGeneralOrder,
+  SetStanceOrder,
   ValidationResult,
 } from "./Order";
 
@@ -42,6 +43,8 @@ export function validateArmyOrder(state: GameState, nation: Nation, order: ArmyO
       return validateUpgrade(state, nation, order);
     case "moveGeneral":
       return validateMoveGeneral(state, nation, order);
+    case "setStance":
+      return validateStance(state, order);
     case "moveArmy":
       return validateMove(state, order);
     case "cancelArmyMove":
@@ -132,16 +135,52 @@ function checkList(ids: unknown): ValidationResult {
   return new Set(ids).size === ids.length ? OK : reject("invalid-amount");
 }
 
-/** Each regiment is the nation's, in its army in the province, and not militia (Imp1: militia cannot move). */
-function checkOwnRegiments(state: GameState, nationId: NationId, provinceId: ProvinceId, ids: readonly RegimentId[]): ValidationResult {
+/**
+ * Each regiment is the nation's, in its army in the province, and not militia (Imp1: militia cannot move); for a march
+ * or a disband, not on guard either (FR-717: it is made active first).
+ */
+function checkOwnRegiments(state: GameState, nationId: NationId, provinceId: ProvinceId, ids: readonly RegimentId[], guards = false): ValidationResult {
   if (!provinceById(state, provinceId)) return reject("invalid-target");
   for (const id of ids) {
     const found = findRegiment(state, id);
     if (!found) return reject("invalid-target");
     if (found.army.ownerId !== nationId) return reject("not-owner");
     if (found.army.provinceId !== provinceId || isMilitia(found.regiment.type)) return reject("invalid-target");
+    if (!guards && found.regiment.stance === "defend") return reject("invalid-target");
   }
   return OK;
+}
+
+/** FR-717: our regiments (not militia) in the province; set to defend only while no march, attack or disband names them. */
+function validateStance(state: GameState, order: SetStanceOrder): ValidationResult {
+  if (order.stance !== "active" && order.stance !== "defend") return reject("invalid-target");
+  const list = checkList(order.regimentIds);
+  if (!list.ok) return list;
+  const own = checkOwnRegiments(state, order.nationId, order.provinceId, order.regimentIds, true);
+  if (!own.ok) return own;
+  if (order.stance === "defend" && order.regimentIds.some((id) => state.intents.some((i) => isArmyIntent(i) && i.regimentIds.includes(id)))) {
+    return reject("invalid-target");
+  }
+  return OK;
+}
+
+/** FR-717: the stance on each named regiment; "active" removes the field, so an active regiment is as before FR-717. */
+function applyStance(state: GameState, order: SetStanceOrder): GameState {
+  const ids = new Set(order.regimentIds);
+  return {
+    ...state,
+    armies: state.armies.map((army) =>
+      army.ownerId !== order.nationId || army.provinceId !== order.provinceId ? army : {
+        ...army,
+        regiments: army.regiments.map((r) => {
+          if (!ids.has(r.id)) return r;
+          if (order.stance === "defend") return { ...r, stance: "defend" as const };
+          const { stance: _dropped, ...active } = r;
+          void _dropped;
+          return active;
+        }),
+      }),
+  };
 }
 
 function validateMove(state: GameState, order: MoveArmyOrder): ValidationResult {
@@ -217,6 +256,8 @@ export function applyArmyOrder(state: GameState, order: ArmyOrder): GameState {
         nations: state.nations.map((n) => (n.id !== order.nationId ? n
           : { ...n, generals: n.generals!.map((g) => (g.id === order.generalId ? { ...g, provinceId: order.provinceId } : g)) })),
       };
+    case "setStance":
+      return applyStance(state, order);
     case "moveArmy": {
       const { nationId, fromProvinceId, toProvinceId, regimentIds } = order;
       const cleared = withoutRegiments(state, nationId, regimentIds);
