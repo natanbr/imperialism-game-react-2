@@ -12,8 +12,10 @@ Coordinator's brief: work through `docs/report/roadmap.json` issues, P1 then P2,
 | IS-11 | Already fixed by FR-661 (M18q); status updated |
 | IS-14 | FR-642's evidence shows no protected result moved; closed |
 | IS-17 | FR-388 finished 2026-12-01 (Task 85); status updated |
-| IS-27 | Fixed in PR A (lint warning) |
-| IS-10, IS-12, IS-29 | Built in their own pull requests (below) |
+| IS-27 | Fixed in PR A, pull request 92 (lint warning) |
+| IS-10, IS-29 | Built in their own pull requests (below): 94 and 95 |
+| IS-12 | Left: on main every undone move puts the civilian last on its tile; restoring the old place changed every save's replay when tried (Codex task 63), and FR-632 left the choice to the owner |
+| IS-26 | Already settled by the 2026-12-01 docs cleanup (only Q128 and the new Q148 are real questions) |
 
 ## PR A — stale statuses and the lint warning
 
