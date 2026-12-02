@@ -3,8 +3,7 @@ import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
 import type { CouncilMetEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
-import type { CapitalSectionId, CityTarget } from '@/components/city/cityView';
-import type { BuildingType } from '@/types/Industry';
+import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityView';
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {
@@ -34,8 +33,8 @@ export interface OverlaySlice {
   openCapital: () => void;
   openShipyard: () => void;
   closeCapital: () => void;
-  /** FR-727: the section the Capital opens on, and the building whose card it shows; "industry" from the top bar. */
-  capitalAt: { section: CapitalSectionId; building?: BuildingType | "powerPlant" };
+  /** The section the Capital opens on: "industry" from the top bar and the City's Capitol, "shipyard" from a squadron. */
+  capitalAt: { section: CapitalSectionId };
 
   // FR-726: the City view, the capital drawn as its buildings, in place of the map (not a dialog: dialogs open over it)
   isCityOpen: boolean;
@@ -43,6 +42,9 @@ export interface OverlaySlice {
   closeCity: () => void;
   /** FR-727: a building of the City opens its screen. */
   openCityTarget: (target: CityTarget) => void;
+  /** FR-729: the City building whose own popup is open (its card or panel alone), or null. */
+  cityBuilding: CityBuildingId | null;
+  closeCityBuilding: () => void;
 
   // Market dialog controls (FR-073)
   isMarketOpen: boolean;
@@ -145,6 +147,7 @@ export const isDialogOpen = (s: GameStore): boolean =>
   s.rewardQueue.length > 0 ||
   s.isWarehouseOpen ||
   s.isCapitalOpen ||
+  s.cityBuilding !== null ||
   s.isMarketOpen ||
   s.isDealBookOpen ||
   s.isImperialTimesOpen ||
@@ -177,12 +180,15 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   closeCity: () => set({ isCityOpen: false }),
   // Each target opens as its top bar or Capital header button does (the same stale-refusal rule, FR-055)
   openCityTarget: (target) => {
-    if (target.kind === "capital") set({ isCapitalOpen: true, capitalOnShipyard: false, capitalAt: { section: target.section, building: target.building }, lastRejection: null });
+    if (target.kind === "capital") set({ isCapitalOpen: true, capitalOnShipyard: false, capitalAt: { section: "industry" }, lastRejection: null });
+    else if (target.kind === "building") set({ cityBuilding: target.building, lastRejection: null });
     else if (target.kind === "warehouse") set({ isWarehouseOpen: true });
     else if (target.kind === "armoury") set({ isArmouryOpen: true, lastRejection: null });
     else if (target.kind === "market") set({ isMarketOpen: true, lastRejection: null });
     else set({ isDiplomacyOpen: true, lastRejection: null });
   },
+  cityBuilding: null,
+  closeCityBuilding: () => set({ cityBuilding: null }),
 
   // Market dialog: same stale-refusal rule as the capital (FR-074, FR-055)
   isMarketOpen: false,

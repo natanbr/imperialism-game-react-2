@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **City popups and HUD** on `claude/project-thread-rjpl2p` (2026-12-02, FR-729, FR-730): a City building opens its own popup (its card or panel with the labour bar), the Capitol the whole Capital; a HUD panel at the City's right (labour, food, stock, Capital/Transport/Trade/Diplomacy). Three art options mocked in the project files (`screens/city-options/`), waiting on the owner's pick.
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
 - **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
@@ -37,6 +38,20 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+
+## 2026-12-02 City popups and HUD (FR-729, FR-730)
+
+Owner play-test, relayed: "when clicking on the build inside the city it should open the inner popup / also the city should have it's own HUD similar to the original game". Plan-lite: a store field `cityBuilding` and a `CityBuildingModal` that reuses the Capital's card and panel components for one building; a read-only `CityHud` at the City's right. The art itself waits on the owner's pick of three mockups (`/mnt/project-files/screens/city-options/`). No screenshot of the original city screen was in the project files; the HUD follows rules 11 §4 (labour list and stock at the edges).
+
+| Check | Result |
+|---|---|
+| `npx vitest run tests/ui/cityView.test.tsx` | 19 passed |
+| `npm test` | 244 files, 5053 passed |
+| `npx tsc --noEmit`, `npm run lint`, `npm run build` | clean |
+| e2e (local recipe, 2 workers) | 203 passed |
+| `npm run test:perf` (alone) | 3 passed |
+| Review (subagent) | no bugs; applied: HUD narrower at 900 to 1200 px, HUD named "City summary", unused export dropped |
 
 ## 2026-12-02 City view — the capital's buildings open its screens
 

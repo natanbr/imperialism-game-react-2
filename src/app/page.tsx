@@ -8,6 +8,7 @@ import { MapView } from './components/MapView';
 import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
 import { CityButton, CityView } from './components/city/CityView';
+import { CityBuildingModal } from './components/city/CityBuildingModal';
 import { DealBookModal } from './components/DealBookModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
 import { InterceptionsModal } from './components/InterceptionsModal';
@@ -139,6 +140,8 @@ export default function Home() {
       <Toasts />
       <WarehouseModal />
       <CapitalModal />
+      {/* FR-729: a City building's own popup */}
+      <CityBuildingModal />
       <MarketModal />
       <DealBookModal />
       <ImperialTimesModal />

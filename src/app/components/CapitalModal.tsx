@@ -86,8 +86,8 @@ const CapitalDialog: React.FC = () => {
   // The HUD's food warning reads the same memoised forecast, so the bar costs no second run of the turn's phases
   const food = useGameStore(selectFoodForecast);
   const [isAllocOpen, setAllocOpen] = useState(false);
-  // FR-727: the section a City building opens on (Industry from the top bar), and the building whose card to show; FR-698:
-  // a click on our squadron on the map opens the Shipyard, where its Task Force Report is
+  // The section it opens on: Industry from the top bar and the City's Capitol; FR-698: a click on our squadron on the map
+  // opens the Shipyard, where its Task Force Report is
   const at = useGameStore((s) => s.capitalAt);
   const [openSection, setOpenSection] = useState<SectionId>(() => (useGameStore.getState().capitalOnShipyard ? "shipyard" : at.section));
   const titleId = useId();
@@ -98,13 +98,6 @@ const CapitalDialog: React.FC = () => {
   const powerPlant = useMemo(() => (nation ? powerPlantView(game, nation) : null), [game, nation]);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
   const schoolCosts = useMemo(() => (nation ? tradeSchoolCosts(nation) : null), [nation]);
-
-  // FR-727: opened from an industry building of the City, its card scrolls into view (`?.`: jsdom has no scrollIntoView)
-  const focusBuilding = at.building;
-  useEffect(() => {
-    if (!focusBuilding) return;
-    document.querySelector(`[data-testid="${focusBuilding === "powerPlant" ? "power-plant" : `building-${focusBuilding}`}"]`)?.scrollIntoView?.({ block: "nearest" });
-  }, [focusBuilding]);
 
   const panelId = (id: SectionId) => `${sectionId}-${id}`;
   /** The open section's panel scrolls by itself and answers the fade (FR-426); the others are hidden. */

@@ -11,9 +11,13 @@ import { BUILDING_TEXT } from "../gameText";
 /** The Capital dialog's sections (FR-565, FR-572), in their order. */
 export type CapitalSectionId = "industry" | "tradeSchool" | "transport" | "university" | "shipyard";
 
-/** What a plot's click opens. */
+/** A building that opens its own popup (FR-729): a production building, the Power Plant, or one of the Capital's offices. */
+export type CityBuildingId = BuildingType | "powerPlant" | "tradeSchool" | "railyard" | "university" | "shipyard";
+
+/** What a plot's click opens: the Capitol the whole Capital, every other building its own popup or screen (FR-729). */
 export type CityTarget =
-  | { kind: "capital"; section: CapitalSectionId; building?: BuildingType | "powerPlant" }
+  | { kind: "capital" }
+  | { kind: "building"; building: CityBuildingId }
   | { kind: "warehouse" }
   | { kind: "armoury" }
   | { kind: "market" }
@@ -54,7 +58,7 @@ function productionPlot(state: GameState, nation: Nation, building: BuildingType
     note,
     art: buildingArt(building),
     artKind: "building",
-    target: { kind: "capital", section: "industry", building },
+    target: { kind: "building", building },
     emptyReason,
   };
 }
@@ -91,9 +95,9 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
   const plantSize = (plant?.capacity ?? 0) + (plant?.pendingCapacity ?? 0);
   const plantOpen = plant !== undefined || oilDrilling;
   return [
-    building("university", "University", "Train civilians", { kind: "capital", section: "university" }),
-    building("tradeSchool", "Trade School", "Workers and migrants", { kind: "capital", section: "tradeSchool" }),
-    building("capitol", "Capitol", "Industry and labour", { kind: "capital", section: "industry" }),
+    building("university", "University", "Train civilians", { kind: "building", building: "university" }),
+    building("tradeSchool", "Trade School", "Workers and migrants", { kind: "building", building: "tradeSchool" }),
+    building("capitol", "Capitol", "Industry and labour", { kind: "capital" }),
     building("warehouse", "Warehouse", "What we hold", { kind: "warehouse" }),
     building(
       "armoury",
@@ -111,7 +115,7 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
       "powerPlant",
       "Power Plant",
       plantOpen ? (plantSize > 0 ? `Capacity ${plantSize}` : "Not built yet") : "Needs Oil Drilling",
-      { kind: "capital", section: "industry", building: "powerPlant" },
+      { kind: "building", building: "powerPlant" },
       plantOpen ? null : "Needs Oil Drilling"
     ),
     productionPlot(state, nation, "metalWorks"),
@@ -119,7 +123,7 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
     productionPlot(state, nation, "clothingFactory"),
     office("boardOfTrade", "Board of Trade", "Buy and sell", UI_ART.market, { kind: "market" }),
     office("foreignOffice", "Foreign Office", "Diplomacy", UI_ART.diplomacy, { kind: "diplomacy" }),
-    building("railyard", "Railyard", "Freight cars", { kind: "capital", section: "transport" }),
-    building("shipyard", "Shipyard", "Build ships", { kind: "capital", section: "shipyard" }),
+    building("railyard", "Railyard", "Freight cars", { kind: "building", building: "railyard" }),
+    building("shipyard", "Shipyard", "Build ships", { kind: "building", building: "shipyard" }),
   ];
 }
