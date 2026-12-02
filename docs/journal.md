@@ -46,6 +46,9 @@ Red (before implementing): `npx vitest run tests/engine/declineCouncil.test.ts` 
 | FR-760 engine | `npx vitest run tests/engine/declineCouncil.test.ts tests/engine/validate.test.ts` | "Tests 218 passed (218)" |
 | FR-761, FR-762 screen and replay | `npx vitest run tests/ui/declineCouncil.test.tsx tests/ui/scoreAndGameOver.test.tsx tests/ui/councilDialog.test.tsx` | "Tests 75 passed (75)" |
 | lint, types | `npm run lint`, `npx tsc --noEmit` | "0 errors, 1 warning" (the warning is on main), tsc clean |
+| full unit suite | `npm test` | "Tests 1 failed / 4985 passed": FR-302's purity scan (validation now reaches `decline.ts`); narrowed with a pin, `tests/engine/purity.test.ts` "Tests 11 passed (11)" |
+| review | one reviewer agent on the diff | no blocker; fixed: the list wording of several declines; recorded: the declined turn's news still says "Game over" |
+| build, e2e, perf | `npm run build`; `npx playwright test`; `npm run test:perf` | build clean; "202 passed (6.4m)"; "Tests 3 passed (3)" |
 
 ## 2026-12-01 Task 86 — the Power Plant
 
