@@ -60,8 +60,9 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const wool = warehouse.getByTestId('stock-wool');
       await expect(wool).toContainText('10');
       await expect(wool).toContainText(/no known local source/i);
-      // FR-563: “may offer” → “may sell” for a possible Great Power supplier.
-      await expect(wool).toContainText(/another power may sell/i);
+      // FR-585 re-recorded: Pellis now sells Wool (land edition 2), so the note points to its consulate; old
+      // "another power may sell" (FR-563, still covered in tests/ui/goodsSources.test.ts).
+      await expect(wool).toContainText(/open a consulate/i);
       await expectFits(warehouse);
       await page.keyboard.press('Escape');
 
@@ -81,7 +82,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: /Open Market/ }).click();
       const board = page.getByRole('dialog', { name: 'Board of Trade' });
-      await expect(board.getByTestId('trade-row-wool')).toContainText(/another power may sell/i);
+      // FR-585 re-recorded: Pellis sells Wool on land edition 2; old /another power may sell/
+      await expect(board.getByTestId('trade-row-wool')).toContainText(/open a consulate/i);
       await expect(board.getByTestId('trade-row-fish')).toHaveCount(0);
       await expect(board.getByTestId('market-power')).toContainText('$250');
       const buy = board.getByRole('button', { name: 'Buy one more Coal', exact: true });

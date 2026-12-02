@@ -9,12 +9,13 @@ import type { Nation } from "@/types/Nation";
 import type { Province } from "@/types/Province";
 import { ResourceType } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
+import type { LandEdition } from "@/types/World";
 import { createTileId, parseTileIdToArray } from "@/utils/tileIdUtils";
 import { startWorld } from "./startWorld";
 import { HALF_WIDTH } from "./twoIslands";
 
 /** The minor land's letters, as in twoIslands.ts; "cap" is the minor's capital (the Capital terrain). */
-type MinorLetter = "T" | "c" | "i" | "P" | "H" | "cap";
+type MinorLetter = "T" | "c" | "i" | "P" | "H" | "cap" | "M" | "W";
 
 const MINOR_LEGEND: Record<MinorLetter, { terrain: TerrainType; resource?: ResourceType }> = {
   T: { terrain: TerrainType.HardwoodForest, resource: ResourceType.Timber },
@@ -23,7 +24,25 @@ const MINOR_LEGEND: Record<MinorLetter, { terrain: TerrainType; resource?: Resou
   P: { terrain: TerrainType.Plantation, resource: ResourceType.Cotton },
   H: { terrain: TerrainType.HorseRanch, resource: ResourceType.Horses },
   cap: { terrain: TerrainType.Capital },
+  // FR-585 (land edition 2): the M18d terrains. Mountains keep the tile's own coal, so the minor's offers are unchanged;
+  // the wool pasture replaces one of Pellis's two forests. No scrub: Lorran then sold less timber (scrub is not offered
+  // abroad, rules 02) and its picture took the first paint past FR-339's 20 files.
+  M: { terrain: TerrainType.Mountains, resource: ResourceType.Coal },
+  W: { terrain: TerrainType.FertileHills, resource: ResourceType.Wool },
 };
+
+/**
+ * FR-585 (land edition 2): the minor tiles redrawn, and Arvelia's river, from beside its capital to the southern sea.
+ * Every placement here was measured against the protected results (journal Task 83); oil land and Great Power
+ * terrain moved them and wait in docs/ai-tuning/BACKLOG.md T-011.
+ */
+export const EDITION_2_MINOR_LAND: Readonly<Record<TileId, MinorLetter>> = {
+  "12-3": "M", // Arvelia: coal in mountains
+  "12-10": "M", // Sundmark: coal in mountains
+  "11-14": "M", // Pellis: coal in mountains
+  "12-14": "W", // Pellis: wool pasture
+};
+export const EDITION_2_MINOR_RIVER: readonly TileId[] = ["12-4", "12-5"];
 
 interface MinorFounding {
   id: MinorNationId;
@@ -127,8 +146,8 @@ function capitalFarmland(tile: Tile): Tile {
 }
 
 /** The continent: the map, the 2 Great Powers, the 4 minor nations and the 12 provinces. */
-export function continentWorld(): { map: GameMap; nations: Nation[]; minorNations: MinorNation[]; provinces: Province[] } {
-  const { map: settled, nations } = startWorld();
+export function continentWorld(edition: LandEdition = 1): { map: GameMap; nations: Nation[]; minorNations: MinorNation[]; provinces: Province[] } {
+  const { map: settled, nations } = startWorld(edition);
   const minorNations: MinorNation[] = MINOR_FOUNDINGS.map(({ id, name, capitalTileId }) => ({ id, name, capitalTileId }));
   const provinces = [...nations.flatMap((n) => greatPowerProvinces(settled, n)), ...MINOR_FOUNDINGS.map(minorProvince)];
 
@@ -136,8 +155,9 @@ export function continentWorld(): { map: GameMap; nations: Nation[]; minorNation
   const provinceOfTile = new Map(provinces.flatMap((p) => p.tileIds.map((tileId) => [tileId, p.id] as const)));
   const tiles = settled.tiles.map((row) =>
     row.map((t) => {
-      const letter = minorLand.get(t.id);
-      const site = letter ? minorTile(t.id, letter) : capitalFarmland(t);
+      const letter = (edition >= 2 && EDITION_2_MINOR_LAND[t.id]) || minorLand.get(t.id);
+      const drawn = letter ? minorTile(t.id, letter) : capitalFarmland(t);
+      const site = edition >= 2 && EDITION_2_MINOR_RIVER.includes(t.id) ? { ...drawn, hasRiver: true } : drawn;
       const provinceId = provinceOfTile.get(t.id);
       return provinceId ? { ...site, provinceId } : site;
     })
