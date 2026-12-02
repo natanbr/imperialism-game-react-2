@@ -6474,7 +6474,7 @@
      {
       "name": "Alliances that do something (allied defence, intervention)",
       "status": "partial",
-      "note": "FR-742, FR-743: a pact partner invaded asks for your protection (accept: war on the invader, it becomes your colony). Allied defence and the separate-peace rule are built and tested but need a third Great Power to happen in play."
+      "note": "FR-742, FR-743: a pact partner invaded asks for your protection (accept: war on the invader, it becomes your colony). Allied defence and the separate-peace rule happen in play on a Random map with 3 or 4 Great Powers (FR-804, FR-805); the computer never proposes an alliance itself (BACKLOG T-014)."
      },
      {
       "name": "Join the Empire",
@@ -6624,7 +6624,7 @@
      {
       "name": "Number of Great Powers and which one you play",
       "status": "partial",
-      "note": "Always 2 Great Powers and 4 minors (the original has 7 and 16)."
+      "note": "FR-800 to FR-807 (2026-12-02): a Random map may start with 2, 3 or 4 Great Powers (New game, Map Random, Great Powers). Continent and Two islands keep 2; you always play Testland, and there are 4 minors (the original has 7 and 16)."
      },
      {
       "name": "Phone-sized layout",
@@ -6909,7 +6909,7 @@
     "area": "Diplomacy screen",
     "kind": "Gap",
     "source": "Audit RULES-GAP-21, diplomacy-council-05",
-    "status": "Partly done 2026-12-01"
+    "status": "Partly done 2026-12-02: allied defence and separate peace happen with 3 or 4 Great Powers (FR-800 to FR-807); the computer makes no alliances (T-014); intervention still loses the capital (T-008)"
    },
    {
     "id": "IS-21",

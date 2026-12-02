@@ -115,5 +115,11 @@ describe('FR-596 starting settings in Stats', () => {
     expect(stats).toMatch(/Council\s*:?\s*(?:every )?10[- ]turns?\b/i);
     expect(stats).toMatch(/Difficulty\s*:?\s*Hard\b/i);
     expect(stats).not.toMatch(/\b(?:random )?size\b/i);
+    expect(stats).toMatch(/Great Powers\s*:?\s*2\b/);
+  });
+
+  it('FR-806 Stats names the game\'s number of Great Powers among the starting settings', () => {
+    show(newGame({ seed: 15, world: 'random', greatPowers: 4 }));
+    expect(settingsText()).toMatch(/Great Powers\s*:?\s*4\b/);
   });
 });

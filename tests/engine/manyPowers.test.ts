@@ -8,7 +8,9 @@ import type { Order } from '@/engine/orders/Order';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { computerOrders } from '@/engine/ai/players';
 import { pairKey } from '@/engine/diplomacy/relations';
-import { councilVote } from '@/engine/council/council';
+import { councilVote, votesNeeded } from '@/engine/council/council';
+import { armiesOf } from '@/engine/army/armies';
+import { militaryStrength } from '@/engine/diplomacy/queries';
 import { scoreTable } from '@/engine/score/score';
 import { normalizeGreatPowers } from '@/types/World';
 import type { GameState } from '@/types/GameState';
@@ -72,9 +74,11 @@ describe('FR-801 only the Random map holds more than two', () => {
 describe('FR-803 a game with 3 or 4 Great Powers plays', () => {
   it.each([
     [3, 'standard', 'scripted', 1], [3, 'large', 'diplomat', 2], [4, 'standard', 'diplomat', 1], [4, 'large', 'scripted', 1],
+    [3, 'standard', 'idle', 2], [4, 'large', 'idle', 1],
   ] as const)('FR-803 %i powers, %s, the %s human, seed %i: every turn keeps the invariants and no computer Order is refused', (greatPowers, randomMapSize, human, seed) => {
     const g = runGame({ seed, world: 'random', randomMapSize, greatPowers, human });
-    expect(g.turns.length).toBeGreaterThanOrEqual(20);
+    // to its end: the turn limit or a Council election
+    expect(g.final.gameOver).toBeDefined();
     expect(g.turns.flatMap(t => t.invariantViolations.map(v => `turn ${t.turn}: ${v}`))).toEqual([]);
     expect(g.turns.flatMap(t => t.ordersRejected)).toEqual([]);
     expect(g.final.nations).toHaveLength(greatPowers);
@@ -98,6 +102,10 @@ describe('FR-803 a game with 3 or 4 Great Powers plays', () => {
     expect(scoreTable(g).map(r => r.nationId).sort()).toEqual([N1, N2, N3, N4]);
     const vote = councilVote(g);
     expect(vote?.nominees).toHaveLength(2);
+    // FR-503: more than two thirds with 3 or more powers (20 provinces: 14)
+    expect(vote!.totalVotes).toBe(20);
+    expect(vote!.needed).toBe(votesNeeded(20, 4));
+    expect(vote!.needed).toBe(14);
     // the 8 provinces of the two other powers go to the stronger nominee, or abstain while both are equal (the start)
     const nominees = vote!.nominees.map(n => n.nationId);
     const others = g.provinces.filter(p => g.nations.some(n => n.id === p.ownerId) && !nominees.includes(p.ownerId)).map(p => p.id);
@@ -105,6 +113,16 @@ describe('FR-803 a game with 3 or 4 Great Powers plays', () => {
     for (const b of vote!.ballots.filter(b => others.includes(b.provinceId))) {
       expect(b.row === 'otherGreatPowers' || b.abstention?.reason === 'equal-strength', b.provinceId).toBe(true);
     }
+    // unequal strength: the other powers' provinces vote for the stronger nominee
+    const unequal: GameState = { ...g, armies: armiesOf(g, nominees[0]) };
+    const after = councilVote(unequal)!;
+    const [x, y] = after.nominees.map(n => n.nationId);
+    const strongest = militaryStrength(unequal, x) > militaryStrength(unequal, y) ? x : y;
+    expect(strongest).toBe(nominees[0]);
+    expect(militaryStrength(unequal, x)).not.toBe(militaryStrength(unequal, y));
+    const rest = unequal.provinces.filter(p => unequal.nations.some(n => n.id === p.ownerId) && ![x, y].includes(p.ownerId)).map(p => p.id);
+    expect(rest).toHaveLength(8);
+    expect(after.ballots.filter(b => rest.includes(b.provinceId)).map(b => [b.forId, b.row])).toEqual(rest.map(() => [strongest, 'otherGreatPowers']));
   });
 });
 

@@ -34,7 +34,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
 
 /**
  * The start of a game (FR-027, FR-080, FR-098, FR-144): Spring 1815 on the chosen world, one Great
- * Power on each island (the human's on island 1, a scripted one on island 2), each with its workforce,
+ * Power on each island (the human's on island 1, a scripted one on island 2; on the Random map 2 to 4 powers, FR-800), each with its workforce,
  * buildings and warehouse, its civilians on the capital and its rail network built; on the continent
  * also the minor nations, the provinces (FR-145 to FR-147) and the start forces (FR-203: armies, capital
  * forts, 4 more horses each; none on two-islands). The caller chooses the seed (the store
