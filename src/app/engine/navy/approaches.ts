@@ -96,3 +96,30 @@ export function homeApproach(state: GameState, nationId: string): Approach | und
   }
   return undefined;
 }
+
+/**
+ * FR-697: the water a squadron on `approach` is drawn on: of the ocean tiles of its sea that touch its province, the one
+ * nearest the province's seat (the city), ties in row then column order. The home berth is the home approach, so it is
+ * drawn by the capital. A view of the approach only: no rule reads the tile.
+ */
+export function approachTile(state: GameState, approach: Approach): Tile | undefined {
+  return approachTiles(state, approach)[0];
+}
+
+/** FR-697: every ocean tile of the approach's sea touching its province, nearest the province's seat first. */
+export function approachTiles(state: GameState, approach: Approach): Tile[] {
+  const seas = seasOf(state.map);
+  const seat = state.provinces.find(p => p.id === approach.provinceId)?.seatTileId;
+  const all = state.map.tiles.flat();
+  const seatTile = all.find(t => t.id === seat) ?? all.find(t => t.provinceId === approach.provinceId);
+  if (!seatTile) return [];
+  const centre = (t: Tile) => ({ x: t.x + (t.y % 2 === 1 ? 0.5 : 0), y: t.y });
+  const from = centre(seatTile);
+  const water = new Map<string, Tile>();
+  for (const tile of all) {
+    if (tile.provinceId !== approach.provinceId) continue;
+    for (const n of getAdjacentTiles(state.map, tile.x, tile.y)) if (isOcean(n) && seas.get(n.id) === approach.seaId) water.set(n.id, n);
+  }
+  const distance = (t: Tile) => Math.hypot(centre(t).x - from.x, centre(t).y - from.y);
+  return [...water.values()].sort((a, b) => distance(a) - distance(b) || rowThenColumn(a, b));
+}

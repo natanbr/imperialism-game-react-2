@@ -13,6 +13,7 @@ import { nextZoom, useMapKeyboard, zoomBy, zoomMapTo } from "@/hooks/useMapKeybo
 import { useMapZoomGestures } from "@/hooks/useMapZoomGestures";
 import { openMap } from "@/hooks/mapActions";
 import { MapGround } from "./map/MapGround";
+import { SeaNames, SquadronMarks } from "./map/SeaLayer";
 import { MapStatus } from "./MapStatus";
 import { ConfirmSpend } from "./ConfirmSpend";
 import { groundSignature } from "./map/shoreline";
@@ -265,6 +266,9 @@ export const MapView: React.FC = () => {
             </div>
           ))}
 
+          {/* FR-696: the sea regions' names and the lines between them, under the borders */}
+          <SeaNames map={map} width={overlayWidth} height={overlayHeight} />
+
           {/* Above the tile pictures, below every tile mark (FR-328). The pale halos first, each under its line (FR-327); then
               province lines, territory borders, minor borders on top where they meet one, then the railroad (FR-079, FR-153) */}
           <svg
@@ -343,6 +347,8 @@ export const MapView: React.FC = () => {
               ))}
             </svg>
           )}
+          {/* FR-697: every squadron on the water, over the arrows, as the army markers are */}
+          <SquadronMarks />
         </div>
       </div>
       {/* FR-368: the zoom steps, at the map area's bottom left; the keys "+" and "-" too (useMapKeyboard) */}

@@ -27,7 +27,10 @@ export interface OverlaySlice {
 
   // Capital modal controls
   isCapitalOpen: boolean;
+  /** FR-698: the Capital opened on its Shipyard (a click on one's own squadron on the map); else it opens on Industry. */
+  capitalOnShipyard: boolean;
   openCapital: () => void;
+  openShipyard: () => void;
   closeCapital: () => void;
 
   // Market dialog controls (FR-073)
@@ -152,7 +155,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   // Capital modal
   isCapitalOpen: false,
   // A refusal from the map is stale here; only refusals of the dialog's own orders show in it (FR-055).
-  openCapital: () => set({ isCapitalOpen: true, lastRejection: null }),
+  openCapital: () => set({ isCapitalOpen: true, capitalOnShipyard: false, lastRejection: null }),
+  capitalOnShipyard: false,
+  openShipyard: () => set({ isCapitalOpen: true, capitalOnShipyard: true, lastRejection: null }),
   closeCapital: () => set({ isCapitalOpen: false }),
 
   // Market dialog: same stale-refusal rule as the capital (FR-074, FR-055)

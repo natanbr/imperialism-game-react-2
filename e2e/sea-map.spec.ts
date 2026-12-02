@@ -1,0 +1,61 @@
+import { newHomeSquadron, WARSHIPS } from '../src/app/definisions/ships';
+import { approachesOf } from '../src/app/engine/navy/fleets';
+import type { GameState } from '../src/app/types/GameState';
+import type { Ship } from '../src/app/types/Navy';
+import { expect, startSeededGame, test } from './seededGame';
+
+test.use({ viewport: { width: 1280, height: 720 } });
+
+// FR-696 to FR-699 (owner play-test 2026-12-02: "I don't see any ships after building them", "I don't see sea regions").
+// Set SCREENSHOT_DIR to also save sea-map.png there.
+
+const ship = (owner: string, type: 'frigate' | 'shipOfTheLine', n: number): Ship => {
+  const { type: shipType, firepower, range, armour, hull, battleMove, speed } = WARSHIPS[type];
+  return { id: `${owner}-0-${type}-${n}`, type: shipType, firepower, range, armour, hull, battleMove, speed, experience: 0 };
+};
+
+/** Two Frigates in our port, and the rival's Ship-of-the-Line blockading our capital's coast. */
+function withSquadrons(game: GameState) {
+  const [us, rival] = game.nations;
+  const capital = game.provinces.find(p => p.ownerId === us.id && game.map.tiles.flat().some(t => t.id === p.seatTileId && t.cityId === us.cities[0]))!;
+  const approach = approachesOf(game, capital.id)[0];
+  game.fleets = [
+    newHomeSquadron(us, [ship(us.id, 'frigate', 1), ship(us.id, 'frigate', 2)]),
+    { ...newHomeSquadron(rival, [ship(rival.id, 'shipOfTheLine', 1)]), location: approach.seaId, approach },
+  ];
+}
+
+test('FR-696 FR-697 FR-698 FR-699 the sea regions are named on the map and every squadron is drawn on the water', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await startSeededGame(page, withSquadrons);
+  await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+
+  // FR-696: the nine compass seas of the continent, each named once, with the faint lines between them
+  const names = page.getByTestId('sea-name');
+  await expect(names).toHaveCount(9);
+  await expect(names.filter({ hasText: /^Northern Sea$/ })).toHaveCount(1);
+  await expect(page.getByTestId('sea-line')).toHaveCount(1);
+
+  // FR-697: both squadrons on the water, with their ship counts and the blockade mark on the rival's
+  const marks = page.getByTestId('squadron');
+  await expect(marks).toHaveCount(2);
+  const ours = page.getByRole('button', { name: /Testland squadron, 2 Frigates: in port at .*Open the Task Force Report/ });
+  await expect(ours).toBeVisible();
+  await expect(ours).toHaveText('2');
+  const theirs = page.getByRole('img', { name: /squadron, 1 Ship-of-the-Line: blockade of / });
+  await expect(theirs).toBeVisible();
+  await expect(theirs.getByTestId('squadron-mission')).toHaveCount(1);
+  for (const mark of await marks.all()) {
+    const tileId = await mark.getAttribute('data-tile-id');
+    await expect(page.locator(`[data-testid="tile"][data-tile-id="${tileId}"]`)).toHaveAttribute('data-terrain', /water|coast/i);
+  }
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/sea-map.png` });
+
+  // FR-698, FR-699: our squadron opens the Capital on its Shipyard, whose Task Force Report names the sea
+  await ours.click();
+  const capital = page.getByRole('dialog', { name: /^Capital/ });
+  await expect(capital.getByRole('button', { name: 'Shipyard' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(capital.getByRole('region', { name: 'Task Force Report' })).toContainText(/Force currently located at the home berth, in the [A-Z][a-z]+ (Sea|Ocean|Gulf)\./);
+  expect(errors).toEqual([]);
+});

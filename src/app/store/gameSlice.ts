@@ -248,6 +248,7 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   hoveredTileId: undefined,
   selectedWorkerId: undefined,
   isCapitalOpen: false,
+  capitalOnShipyard: false,
   isMarketOpen: false,
   isDealBookOpen: false,
   isImperialTimesOpen: false,
