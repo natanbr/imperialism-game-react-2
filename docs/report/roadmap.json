@@ -1672,7 +1672,7 @@
   {
    "id": "Q84",
    "title": "Centre and zoom the map?",
-   "status": "open",
+   "status": "settled",
    "context": "Today the map has no zoom, and on a large screen the small map sits in the top-left corner: at 1920x1080 it fills about a quarter of the screen and the rest is empty sea (UIV-10).",
    "options": [
     {
@@ -1689,12 +1689,13 @@
    "ids": [
     "UIV-10"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-367, FR-368, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q85",
    "title": "How does the keyboard reach the map?",
-   "status": "open",
+   "status": "settled",
    "context": "Today the map tiles cannot be reached with the keyboard, so a keyboard-only player cannot select a tile or give any map order (UIV-11).",
    "options": [
     {
@@ -1711,12 +1712,13 @@
    "ids": [
     "UIV-11"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-369, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q86",
    "title": "Keep the plain-move fallback of a refused job?",
-   "status": "open",
+   "status": "settled",
    "context": "Today a rail click onto a tile that already has a job, and the last rail section into the capital, silently become a plain move: no rail, no message, and the civilian's turn is lost (ECONOMY-24, ECONOMY-02).",
    "options": [
     {
@@ -1734,12 +1736,13 @@
     "ECONOMY-24",
     "ECONOMY-02"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-374, replaced in part by FR-446, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q87",
    "title": "Clicking another civilian: select it or move onto it?",
-   "status": "open",
+   "status": "settled",
    "context": "Today clicking another civilian while one is selected moves the selected one next to it instead of switching the selection, and there is no other way to deselect (ECONOMY-08).",
    "options": [
     {
@@ -1756,12 +1759,13 @@
    "ids": [
     "ECONOMY-08"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-385, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q88",
    "title": "Draw forts on the map?",
-   "status": "open",
+   "status": "settled",
    "context": "Today forts are never drawn on the map (not even the one the Engineer builds for $5,000), only level 1 exists, and the Attack screen is the only place that shows one (ARMY-WAR-10, ECONOMY-04). This replaces the default \"no\" of card Q74.",
    "options": [
     {
@@ -1779,12 +1783,13 @@
     "ARMY-WAR-10",
     "ECONOMY-04"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-388 (finished 2026-12-01), see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q89",
    "title": "Trade orders are forgotten every turn: what helps?",
-   "status": "open",
+   "status": "settled",
    "context": "Today trade bids and offers are cleared every turn, while production orders in the same Capital dialog persist (MKT-04, RULES-GAP-12). Card Q15 was answered on 2026-11-09 with one-turn trade orders and a repeat button \"if play feels tedious\"; the audit found it tedious: up to four clicks a turn for 40 turns.",
    "options": [
     {
@@ -1802,12 +1807,13 @@
     "MKT-04",
     "RULES-GAP-12"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-397, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q90",
    "title": "How does a tie between Great Powers for a minor's favour break?",
-   "status": "open",
+   "status": "settled",
    "context": "Today the favourite partner of a minor flips every turn when two Great Powers have equal relations, against the fixed order in the rules (MKT-11).",
    "options": [
     {
@@ -1824,12 +1830,13 @@
    "ids": [
     "MKT-11"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-401, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q91",
    "title": "Should the score stop punishing investment?",
-   "status": "open",
+   "status": "settled",
    "context": "Today the score formula punishes investment: ordering a job lowers the score at once, and level 3 development costs 50 points for +10 (ECONOMY-23).",
    "options": [
     {
@@ -1846,12 +1853,13 @@
    "ids": [
     "ECONOMY-23"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-402, FR-403, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q92",
    "title": "When does the computer ask for peace?",
-   "status": "open",
+   "status": "settled",
    "context": "Today Valdoria asks for peace every 3 turns from the first turn of war, before any battle, and the offer, the Battle screen and the Council dialog can stack at turn start (ARMY-WAR-17, diplomacy-council-16).",
    "options": [
     {
@@ -1869,12 +1877,13 @@
     "ARMY-WAR-17",
     "diplomacy-council-16"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-408, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q93",
    "title": "What does closing Accept Offer do?",
-   "status": "open",
+   "status": "settled",
    "context": "Today closing an Accept Offer with the x cannot be undone: the offer is gone from every screen for the turn. The dialog and the alliance flow cannot happen in normal play and have no browser test (diplomacy-council-19, FR-TRUTH-10).",
    "options": [
     {
@@ -1892,12 +1901,13 @@
     "diplomacy-council-19",
     "FR-TRUTH-10"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-410, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q94",
    "title": "Council nominees: by standing or by votes?",
-   "status": "open",
+   "status": "settled",
    "context": "Today \"1st nominee / 2nd nominee\" and the news line contradict the vote counts (diplomacy-council-08).",
    "options": [
     {
@@ -1914,12 +1924,13 @@
    "ids": [
     "diplomacy-council-08"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-413, FR-414, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q95",
    "title": "Guard Advance Turn how?",
-   "status": "open",
+   "status": "settled",
    "context": "Today Advance Turn has no guard: a double click ends two turns and five quick clicks end five, even with all civilians idle and no orders given (UIV-20). A new player is also not told that civilians are idle (UIV-21).",
    "options": [
     {
@@ -1937,12 +1948,13 @@
     "UIV-20",
     "UIV-21"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-423, FR-432 (FR-471), see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q96",
    "title": "Are phones supported?",
-   "status": "open",
+   "status": "settled",
    "context": "Today at phone width (390x844) the Capital, Diplomacy and Board of Trade dialogs break and the map cannot be used; on the Board the Bid and Offer columns sit 623 px off to the side (UIV-12, MKT-15).",
    "options": [
     {
@@ -1960,12 +1972,13 @@
     "UIV-12",
     "MKT-15"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-428, FR-429 (FR-479), see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q97",
    "title": "Make the Capital dialog fit 1280x720, or show that it scrolls?",
-   "status": "open",
+   "status": "settled",
    "context": "Today the Capital dialog is cut off at 1280x720 and 1366x768: the Clothing factory card and the Transport footer need an inner scroll that is easy to miss (ECONOMY-17, UIV-14).",
    "options": [
     {
@@ -1983,12 +1996,13 @@
     "ECONOMY-17",
     "UIV-14"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-426, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q98",
    "title": "When does \"How to play\" open?",
-   "status": "open",
+   "status": "settled",
    "context": "Today a new player gets no hint what to do: no goal text, no tutorial, no first-step prompt, a hidden \"n\" shortcut, and no guidance for the first turns of trade (ECONOMY-11, UIV-21, MKT-12).",
    "options": [
     {
@@ -2007,12 +2021,13 @@
     "UIV-21",
     "MKT-12"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-430, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q99",
    "title": "A small upkeep shortfall disbands the whole army: change the rule?",
-   "status": "open",
+   "status": "settled",
    "context": "Today a $100 upkeep shortfall disbands the whole army, the warning does not say so, and its wording contradicts itself (\"$50 is due ... and $16 will be left\") (ECONOMY-21, ARMY-WAR-13, MKT-07).",
    "options": [
     {
@@ -2031,12 +2046,13 @@
     "ARMY-WAR-13",
     "MKT-07"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-393, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q100",
    "title": "NR-016 says orders wait for End Turn; FR-021 says they apply at once. Which holds?",
-   "status": "open",
+   "status": "settled",
    "context": "Today two requirements marked \"tested\" contradict each other (FR-TRUTH-09). In the code, only freight cars wait for End Turn; every other order applies when it is given.",
    "options": [
     {
@@ -2053,12 +2069,13 @@
    "ids": [
     "FR-TRUTH-09"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (NR-016 and FR-440: only freight cars wait for End Turn; FR-021 kept, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q101",
    "title": "The v1 \"World market\" dialog cannot be reached in the app: show it or document it?",
-   "status": "open",
+   "status": "settled",
    "context": "Today Open Market always opens the Board of Trade, so the v1 World market dialog (FR-073, FR-074, FR-078) cannot be reached in the app (MKT-05).",
    "options": [
     {
@@ -2075,7 +2092,8 @@
    "ids": [
     "MKT-05"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-073, FR-074, FR-078 and FR-439: the World market stays a two-islands test fixture, documented, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q102",
@@ -2103,7 +2121,7 @@
   {
    "id": "Q103",
    "title": "A baseline moves: keep the old behaviour or re-record the number?",
-   "status": "open",
+   "status": "settled",
    "context": "Several M12 changes move numbers that tests pin for the scripted player: transport sliders (FR-389), the favourite partner (FR-401) and the score (FR-403). This card has no finding of its own; the ids are the findings behind those three changes (FR-405). Measured at the M12 integration: FR-403 and the 1.5 margin conflict. The frozen M4 player's level-3 tiles gain 40 points each, the scripted player builds none, and the margin at turn 15 falls to 1.39 to 1.46 (FR-125 red, not loosened). Choose: an AI task for the scripted player's early economy, a lower turn-15 margin, or a smaller level-3 value. Review round 2 (2026-11-16): changing the scripted player's cash reserve ($1,500 to $6,000) leaves the lowest turn-15 ratio at 1.35 to 1.42, so the AI task is a work item of its own, not a constant. Update 2026-11-16: the AI task was done (M12 strategy C, FR-454 to FR-458): the scripted player holds the 1.5 margin on seeds 1 to 4 (lowest 1.50, seed 3 at turn 25), so FR-125 is green again; the baselines that moved were re-recorded with their reasons (Q105 to Q107).",
    "options": [
     {
@@ -2122,12 +2140,13 @@
     "MKT-11",
     "ECONOMY-23"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-405, FR-499 and FR-616 (owner 2026-11-25): baselines are re-recorded on purpose, old -> new, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q104",
    "title": "Cap offers at the buyers' demand in the engine or on the Board only?",
-   "status": "open",
+   "status": "settled",
    "context": "Today the Board of Trade lets you offer more units than the minor buyers take; the surplus wastes a cargo hold (ECONOMY-20).",
    "options": [
     {
@@ -2144,12 +2163,13 @@
    "ids": [
     "ECONOMY-20"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-400, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q105",
    "title": "Keep the paper rule that changed three v1 turn-1 test cases, or turn it off on the two-islands world?",
-   "status": "open",
+   "status": "settled",
    "context": "What happened: FR-159 (decision 1) says the v1 two-islands tests keep their numbers. The new rule FR-455 (the computer makes no paper for training while its workers can already handle everything its depots bring in) changes what it makes on turn 1, so three turn-1 test cases were re-recorded: in twoNations.test.ts the trade orders of newGame(11) (nation 1 now buys steel 2, lumber 1, steel 3 and sells timber 1; before: lumber 1, steel 1, lumber 2, steel 2 and timber 1) and the goods-first test (after the furniture it now bids for steel 2; before: lumber 1 and steel 1), and in scriptedScore.test.ts the FR-129 plan (lumber 2 and no paper; before: paper 2). Without FR-455 the computer falls below the 1.5 margin at turn 15 (1.41 to 1.48, FR-125 red). The default below is in the code now; nothing waits on it.",
    "options": [
     {
@@ -2166,12 +2186,13 @@
    "ids": [
     "Q103"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-159, FR-455, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q106",
    "title": "The rail check at turns 15, 25 and 40 sees a rail still being laid: keep it strict, or let it skip the end of a rail going to a built depot?",
-   "status": "open",
+   "status": "settled",
    "context": "What happened: FR-125's check \"no dead end at any checkpoint\" (a rail end that is not a depot, NR-022) passes on seeds 1 to 4, but by timing. On seeds 3 and 4 the depot 20-2 gets its two rail sections on turns 24 and 25, so the open end 19,2 is gone at the turn-25 checkpoint by one turn. Before FR-459 the sections came on turns 25 and 28 and the check was red; FR-459 removed the block (a forester working on 20-2), but that alone would have laid them on turns 25 and 26, still red; the check cleared because the rail also came one turn earlier. A rail being laid always has an open end for a turn or more: on the continent (start army, its default market) every seed 1 to 16 has one at 15,8 at turn 15, where no test looks. So any later AI change that moves the rail by one turn can turn the check red with nothing wrong. The strategy C gate listed this decision with no card; this is that card. FR-459 and FR-460 removed the two things that kept the engineer from laying a section (a job on the tile, a training that spent his cash). The default below is how the test is now; nothing waits on it.",
    "options": [
     {
@@ -2188,12 +2209,13 @@
    "ids": [
     "Q103"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-459, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q107",
    "title": "Should a nation with an army also keep its civilians' cash when it trains workers?",
-   "status": "open",
+   "status": "settled",
    "context": "What happened: the computer plans its economy before its civilians, so training could spend the cash the engineer needed for his next rail section. FR-460 makes a nation without an army keep its reserve (FR-454: $100 a developer plus a depot or a rail section) when it trains; on two-islands seeds 7 and 15 a depot no longer joins a turn late. A nation with an army still trains as before. Measured on the continent (world market, start army): on seed 7, turn 15 four trainings to expert left $264, and the engineer's $100 section was dropped because it would take the treasury under the army's upkeep floor of $200 (FR-213). Keeping a reserve there too costs score: the whole reserve ($2,500) lowered FR-260's start-army scores on seeds 2, 3 and 4 (1546 -> 1521, 1548 -> 1531, 1685 -> 1630); only the civilians' share plus the upkeep lowered seed 2 (1546 -> 1495). The default below is in the code now; nothing waits on it.",
    "options": [
     {
@@ -2210,12 +2232,13 @@
    "ids": [
     "Q103"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-460, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q108",
    "title": "Should the top bar have Army and Council buttons?",
-   "status": "open",
+   "status": "settled",
    "context": "The original game has an army panel on the map screen. Here no standing screen exists behind such buttons: the Army screen needs a province (it opens from the map) and the Council screen only replays a meeting from the news. Council information sits in the turn block and the Nation group.",
    "options": [
     {
@@ -2232,12 +2255,13 @@
    "ids": [
     "UIV-09"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (M12b top bar (no Army or Council button), see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q109",
    "title": "New game and About as two buttons or a Game menu, and is a Save button needed?",
-   "status": "open",
+   "status": "settled",
    "context": "The top bar needs a place for New game and About. Autosave runs on every order (FR-357, FR-358) and the \"Not saved\" alert covers the failure case.",
    "options": [
     {
@@ -2254,12 +2278,13 @@
    "ids": [
     "UIV-01"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (M12b top bar (two buttons, autosave, no Save button), see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q110",
    "title": "Should the right pane show a Warehouse summary group?",
-   "status": "open",
+   "status": "settled",
    "context": "Open Warehouse is one click away in the top bar. A group with food, coal and iron would save that click while placing civilians.",
    "options": [
     {
@@ -2276,12 +2301,13 @@
    "ids": [
     "UIV-04"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (M12b right pane (no Warehouse group), see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q111",
    "title": "Should the war lines stay always in sight, or move into the Nation group?",
-   "status": "open",
+   "status": "settled",
    "context": "A war is rare and must not be missed. The alerts block under Tile Info costs 16 px per war.",
    "options": [
     {
@@ -2298,12 +2324,13 @@
    "ids": [
     "ARMY-WAR-16"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-534, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q112",
    "title": "With no tile selected, should the pane show a placeholder line or nothing?",
-   "status": "open",
+   "status": "settled",
    "context": "FR-315 removed the \"No tile selected\" hint only to save space; the new pane has the room.",
    "options": [
     {
@@ -2320,7 +2347,8 @@
    "ids": [
     "UIV-04"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-470, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q113",
@@ -2336,7 +2364,7 @@
   {
    "id": "Q114",
    "title": "Should the computer go to war with the player?",
-   "status": "open",
+   "status": "settled",
    "context": "After Arvelia falls (turn 16 or 17 in every game), the computer has nothing left to do for 23 turns. The rules report that the AI declares war when the military balance is lopsided (rules 10 section 3). Decides FR-488 (War on the other Great Power).",
    "options": [
     {
@@ -2360,12 +2388,13 @@
     "diplomacy-council-03"
    ],
    "group": "new",
-   "needed": "Nathan accepted option (b) for the current 40-turn game on 2026-11-17. NR-035 calls for separate war-start rules for each future difficulty level. See docs/specs/war-and-difficulty-notes.md."
+   "needed": "Nathan accepted option (b) for the current 40-turn game on 2026-11-17. NR-035 calls for separate war-start rules for each future difficulty level. See docs/specs/war-and-difficulty-notes.md.",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-488, FR-538, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q115",
    "title": "What does the computer want from a war with the player?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-489 (One province, then peace).",
    "options": [
     {
@@ -2387,12 +2416,13 @@
     "ARMY-WAR-03"
    ],
    "group": "new",
-   "needed": "Nathan accepted option (a) for M13 on 2026-11-17. The one-province aim and peace offers every six turns are temporary. NR-035 calls for war-stop rules per difficulty level."
+   "needed": "Nathan accepted option (a) for M13 on 2026-11-17. The one-province aim and peace offers every six turns are temporary. NR-035 calls for war-stop rules per difficulty level.",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-489, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q116",
    "title": "Recruit workers: only to replace losses, or also to staff the mills?",
-   "status": "open",
+   "status": "settled",
    "context": "NR-028 says the computer recruits to use its capacity. M4.4 measured that this lowers its score by about 6%, and FR-125's thinnest margin is 58.5 points (seed 3, turn 25: 903 against 844.5 needed), so a 6% loss would leave about 4. Decides FR-485 (Migrants keep the workforce), FR-486 (The mills it builds are staffed).",
    "options": [
     {
@@ -2414,12 +2444,13 @@
     "AISIM-03",
     "MKT-13"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-485, FR-486, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q117",
    "title": "How does the computer compete for minors' votes?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-490 (Grants before a Council) and FR-542. Before: option (a) was built and gave Valdoria a minor's vote at the turn-30 Council in 0 of 24 idle games (required 18): no embassy, so no grant, in any game. Nobody had answered, so the M13 close round (2026-11-17, branch claude/m13-nations, not merged) built option (b) as FR-542: the embassy from 25 relation points (the start's 30 qualifies), with the minor that has the most points and does not border Valdoria (the campaign's next target), not for the first meeting, kept only above the upkeep reserve, while the recruits and the training keep its $5,000; the pact the turn after; the campaign spares a pact partner. Measured (24 idle games): embassy and pact before the turn-30 meeting in 21, a minor's vote at the turn-30 meeting in 0, at the turn-40 meeting in 18. Not checked by eye in the app.",
    "options": [
     {
@@ -2441,12 +2472,13 @@
     "diplomacy-council-03",
     "AISIM-04"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-490, FR-542, FR-546 (owner 2026-11-21), see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q118",
    "title": "How do the two Great Powers trade with each other?",
-   "status": "open",
+   "status": "settled",
    "context": "Imp1 shows offer sheets from other powers during the turn. Here the computer orders after the player, so the player cannot see its orders of this turn. Decides FR-491 (Last turn's trade orders are public), FR-494 (The Board shows the other Great Power's last turn).",
    "options": [
     {
@@ -2468,12 +2500,13 @@
     "MKT-02",
     "AISIM-04"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-491, FR-492, FR-540, FR-541, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q119",
    "title": "What does the computer recruit, and how low may its cash go when invaded?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-482 (Recruit what can be raised), FR-483 (The cash floor under invasion).",
    "options": [
     {
@@ -2495,12 +2528,13 @@
     "AISIM-02",
     "ARMY-WAR-01"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-482, FR-483, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q120",
    "title": "Should the last Council force every governor to choose?",
-   "status": "open",
+   "status": "settled",
    "context": "The rules say yes (rules 01 section 4). Decides FR-501 (Every governor chooses at the last meeting).",
    "options": [
     {
@@ -2517,12 +2551,13 @@
    "ids": [
     "diplomacy-council-14"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-501, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q121",
    "title": "How many votes win with only two Great Powers?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-503 (Votes needed in a world of two Great Powers).",
    "options": [
     {
@@ -2546,12 +2581,13 @@
     "diplomacy-council-01"
    ],
    "group": "new",
-   "needed": "Default taken before implementing FR-503 on 2026-11-20. The peaceful election target is 7 of the 12 votes."
+   "needed": "Default taken before implementing FR-503 on 2026-11-20. The peaceful election target is 7 of the 12 votes.",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-503, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q122",
    "title": "Equal votes at the last meeting: who wins?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-502 (The last meeting always names a winner).",
    "options": [
     {
@@ -2572,12 +2608,13 @@
    "ids": [
     "FR-TRUTH-02"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-502, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q123",
    "title": "How should conquered land count in the score?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-505 (A conquered province counts when it is collected).",
    "options": [
     {
@@ -2598,12 +2635,13 @@
    "ids": [
     "ARMY-WAR-18"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-505, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q124",
    "title": "Should a game with no Council name a result?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-508 (The end of a game without a Council).",
    "options": [
     {
@@ -2620,12 +2658,13 @@
    "ids": [
     "FR-TRUTH-02"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-508, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q125",
    "title": "What does each civilian cost at the University?",
-   "status": "open",
+   "status": "settled",
    "context": "The rules give 1 expert, 2 paper and $500 to $1,500 (Prospector $500, Miner $1,500 seen). Decides FR-511 (The University).",
    "options": [
     {
@@ -2647,12 +2686,13 @@
     "RULES-GAP-03",
     "ECONOMY-13"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-511, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q126",
    "title": "How do ships and the computer's fleet start?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-514 (Merchant ships), FR-516 (The computer builds ships).",
    "options": [
     {
@@ -2675,12 +2715,13 @@
     "MKT-01",
     "FR-TRUTH-16"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-514, FR-516, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q127",
    "title": "Where do the Horse Ranch tiles go?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-517 (Horses from a ranch).",
    "options": [
     {
@@ -2702,7 +2743,8 @@
     "ARMY-WAR-09",
     "RULES-GAP-09"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-517, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q128",
@@ -2735,7 +2777,7 @@
   {
    "id": "Q129",
    "title": "Should the computer build civilians in M15?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-518 (Baselines).",
    "options": [
     {
@@ -2753,12 +2795,13 @@
     "ECONOMY-13",
     "RULES-GAP-03"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-518, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q130",
    "title": "What game length and which technology years should M16 use?",
-   "status": "open",
+   "status": "settled",
    "context": "The game ends in Winter 1824. With the rules' real years only 5 technologies can appear (Cotton Gin and the four of 1821 to 1825), and level 2 for farms (Steel and Iron Plows, 1831) would never come. Decides FR-521 (The technology clock).",
    "options": [
     {
@@ -2781,12 +2824,13 @@
     "FR-TRUTH-03"
    ],
    "group": "new",
-   "needed": "Default taken for Task 11. Revisit the clock and affordability when the game gains difficulty levels."
+   "needed": "Default taken for Task 11. Revisit the clock and affordability when the game gains difficulty levels.",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-521, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q131",
    "title": "Keep NR-015's three free technologies?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-520 (Each nation owns its technologies).",
    "options": [
     {
@@ -2803,12 +2847,13 @@
    "ids": [
     "RULES-GAP-01"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (NR-015, FR-520, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q132",
    "title": "Do the start civilians need technology?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-524 (Civilians need their technology).",
    "options": [
     {
@@ -2825,12 +2870,13 @@
    "ids": [
     "RULES-GAP-02"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-524, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q133",
    "title": "Which technology does the computer buy?",
-   "status": "open",
+   "status": "done",
    "context": "Decides FR-527 (The computer buys technology).",
    "options": [
     {
@@ -2851,7 +2897,8 @@
    "ids": [
     "RULES-GAP-01"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "2026-12-01: computer behaviour; waits for the difficulty levels under the owner's standing rule of 2026-11-30 (all computer tuning at the end, docs/ai-tuning/BACKLOG.md)."
   },
   {
    "id": "Q134",
@@ -2879,7 +2926,7 @@
   {
    "id": "Q135",
    "title": "What happens to saves made before technologies belong to each nation?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-520 (Each nation owns its technologies).",
    "options": [
     {
@@ -2896,7 +2943,8 @@
    "ids": [
     "FR-TRUTH-03"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-520, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q51",
@@ -3506,7 +3554,7 @@
   {
    "id": "Q136",
    "title": "Should the computer place a standing steel and lumber bid toward you?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-539 (the Steel row of the Board of Trade in a real game; M13 review ST-02 and by-eye QA check 4). Before: Valdoria never bid for steel toward you in a real game (0 of 24 sim games, and every QA game), so the Steel row never invited an offer. Nobody had answered, so the M13 close round (2026-11-17, branch claude/m13-nations, not merged) built option (b), narrowed: from turn 7 Valdoria bids for 1 steel a turn toward a Great Power a person plays, before the bids for its mills' inputs, and keeps only the upkeep reserve as its cash floor (an unanswered bid is refunded the same turn). Measured: the Steel row says \"Valdoria bid for 1 last turn\" on 10 to 12 of turns 3 to 20 in 24 of 24 idle games (was 0), and a player who answers sells it 7 to 10 steel in 24 of 24 games (was 1); every other M13 row still holds and the v1 tests did not move. Not checked by eye in the app.",
    "options": [
     {
@@ -3527,12 +3575,13 @@
    "ids": [
     "AISIM-04"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-539, see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q137",
    "title": "Should a Great Power's bid be served before the minors' demand?",
-   "status": "open",
+   "status": "done",
    "context": "Decides how the trade phase shares Valdoria's goods (FR-186, FR-492, FR-493 (b)). In the QA games none of 69 bids of the player for Valdoria's clothing or furniture filled: the minors' demand takes Valdoria's 1 to 2 a turn first (settlement step 2). For the same reason a timber offer to Valdoria never sells (the minors fill its timber bid first, step 1).",
    "options": [
     {
@@ -3553,12 +3602,13 @@
    "ids": [
     "MKT-02"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "2026-12-01: computer behaviour; waits for the difficulty levels under the owner's standing rule of 2026-11-30 (all computer tuning at the end, docs/ai-tuning/BACKLOG.md)."
   },
   {
    "id": "Q138",
    "title": "After you accept the computer's peace, may it declare war on you again?",
-   "status": "open",
+   "status": "done",
    "context": "Decides FR-488's 10-turn pause after a peace (by-eye QA track A). An idle player who accepts the first peace (turn 27) is attacked again on turn 37 and loses a second province by turn 40. The spec's QA check 8 asks only for 10 quiet turns.",
    "options": [
     {
@@ -3579,12 +3629,13 @@
    "ids": [
     "ARMY-WAR-03"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "2026-12-01: computer behaviour; waits for the difficulty levels under the owner's standing rule of 2026-11-30 (all computer tuning at the end, docs/ai-tuning/BACKLOG.md)."
   },
   {
    "id": "Q139",
    "title": "What should change so a minor can vote for the computer at the turn-30 Council?",
-   "status": "open",
+   "status": "settled",
    "context": "Decides FR-542, which replaces FR-490's turn-30 threshold (M13 close round, 2026-11-17). FR-490 asked for a minor's vote for Valdoria at the turn-30 meeting in 18 of 24 idle games. With the embassy, the pact and the grants it gets 0 of 24 at turn 30 and 18 of 24 at turn 40: the best free minor stands at 37 to 48 points at turn 30 and a vote needs 50. Valdoria can afford the $5,000 embassy from about turn 23, the turn it goes to war with you, and that war keeps its cash at the upkeep of every turn left, so it pays almost no grant before turn 30. 36 rule sets were measured (.gate/m13/close/grants-notes.md).",
    "options": [
     {
@@ -3611,7 +3662,8 @@
     "diplomacy-council-03",
     "AISIM-04"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Docs cleanup, 2026-12-01: the default ran unchallenged and later builds settled it (FR-546 (owner 2026-11-21), see docs/requirements.md). Reopen to change it."
   },
   {
    "id": "Q140",
@@ -3652,14 +3704,15 @@
   {
    "id": "Q143",
    "title": "When should the computer buy a technology?",
-   "status": "open",
+   "status": "done",
    "group": "new",
    "context": "The parked buyer-only branch proposes FR-547. It buys at most one affordable invention per turn when a recruit, ship or collected resource project will use it within three turns. The main game has no computer technology buyer.",
    "suggestion": "Record the availability, affordability, purchase and first use of inventions in the original game before tuning the buyer.",
    "objection": "The branch bought Streamlined Hulls on turn 3 and ordered a Clipper on turn 6. Its spending weakened minor votes and province captures.",
    "ids": [
     "Q133"
-   ]
+   ],
+   "ruling": "2026-12-01: computer behaviour; waits for the difficulty levels under the owner's standing rule of 2026-11-30 (all computer tuning at the end, docs/ai-tuning/BACKLOG.md)."
   },
   {
    "id": "Q144",
@@ -6657,14 +6710,9 @@
     "area": "Trade screens"
    },
    {
-    "text": "Finish fort drawing (FR-388); try a finger drag on a real phone (FR-365 is tested in the browser)",
-    "kind": "Fix",
+    "text": "Try a finger drag on a real phone (FR-365 is tested in the browser); fort drawing is finished (FR-388, 2026-12-01)",
+    "kind": "You",
     "area": "Map view"
-   },
-   {
-    "text": "Clean up the old decision cards Q84 to Q143 that later builds already settled",
-    "kind": "Docs",
-    "area": "Roadmap"
    },
    {
     "text": "Measure technology timing in the original game, then let the computer buy technology (M16b)",
