@@ -329,8 +329,8 @@ describe('logisticsSystem', () => {
     const nationId = 'nation-1';
     const otherNationId = 'nation-2';
 
-    // Find capital
-    const capital = map.tiles.flat().find(t => t.terrain === TerrainType.Capital)!;
+    // The world has a capital, the only tile the rule below leaves to the nation
+    expect(map.tiles.flat().some(t => t.terrain === TerrainType.Capital)).toBe(true);
 
     // Change all non-capital tiles to be owned by a different nation
     // This ensures the capital can't collect from any adjacent tiles

@@ -6828,7 +6828,7 @@
     "area": "Capital screen",
     "kind": "Bug",
     "source": "FR-584 partial",
-    "status": "Open"
+    "status": "Fixed, merged 2026-11-29 (FR-661, M18q): on province maps the refinery takes our own oil; Two islands has no drilling land"
    },
    {
     "id": "IS-12",
@@ -6855,7 +6855,7 @@
     "area": "Tests",
     "kind": "Process",
     "source": "FR-642",
-    "status": "Open"
+    "status": "Closed 2026-12-02: the Developer moved no protected result (FR-642 evidence), so nothing needed re-recording"
    },
    {
     "id": "IS-15",
@@ -6882,7 +6882,7 @@
     "area": "Map view",
     "kind": "Gap",
     "source": "FR-388 partial",
-    "status": "Open"
+    "status": "Fixed 2026-12-01 (FR-388 finished, Task 85)"
    },
    {
     "id": "IS-18",
@@ -6972,7 +6972,7 @@
     "area": "Tests",
     "kind": "Cleanup",
     "source": "Gate 72",
-    "status": "Open"
+    "status": "Fixed 2026-12-02: the unused variable in the logistics test now checks the world has a capital"
    },
    {
     "id": "IS-28",
