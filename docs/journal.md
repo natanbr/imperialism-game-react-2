@@ -54,6 +54,7 @@ Plan-lite: the change is `components/city/` (a pure `cityPlots` view and the `Ci
 | e2e | `npx playwright test` (2 workers) | "201 passed", 1 failed: FR-339 first paint 21 files (the button's capitol picture); drawn from the interface sheet instead, rerun "FR-339 first paint: 20 pack files, 1895669 bytes", "1 passed" |
 | first build in the top bar | `npx playwright test` | "7 failed, 195 passed": FR-467 game over at 1800x1000 "the score block ends at 361.09375, past the buttons' start at 293.625", m18f-credit strip scrolled 5 px, five Tab-order pins; hence the move to the map |
 | perf | `npm run test:perf` (alone) | "Tests 3 passed (3)" |
+| after merging main `03d962b` (ships on the map) | `npm test`; `npm run build`; `npx playwright test` (2 workers); `npm run test:perf` | "Tests 5049 passed (5049)"; "Compiled successfully"; "203 passed (7.1m)", "FR-339 first paint: 20 pack files, 1895669 bytes"; "Tests 3 passed (3)" |
 
 ## 2026-12-02 Ships and sea regions on the map
 
