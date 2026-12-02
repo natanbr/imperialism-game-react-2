@@ -13,6 +13,8 @@ import { moveKindTo } from '@/components/army/moveChoice';
 import { MOVE_KIND_ART } from '@/components/art/inkArt';
 import { townShortName } from '@/components/towns/townView';
 import { text } from './domText';
+import { selectClickCursors } from '@/store/selectors';
+import { cursorArtOf } from '@/hooks/tileCursor';
 import { failOnActWarnings } from './actWarnings';
 
 failOnActWarnings();
@@ -159,5 +161,27 @@ describe('FR-772 town names on the map', () => {
     expect(nameOn('province-minor-1')).toBeUndefined();
     expect(townShortName('Testland North-West', ['Testland', 'Valdoria'])).toBe('North-West');
     expect(townShortName('Lorran', ['Testland', 'Valdoria'])).toBe('Lorran');
+  });
+});
+
+// FR-776 (owner 2026-12-02: "with a 'choose on map' option show an 'attack' or 'March' or 'by rail' mouse icon"): with
+// regiments selected, each province's tiles carry the cursor of the way a click sends them there.
+describe('FR-776 the map cursor says how a click sends the selected regiments', () => {
+  it('FR-776 march next door, rail farther, nothing in their own province; dropped with the selection', () => {
+    const state = continent();
+    show(state);
+    act(() => useGameStore.getState().selectRegiments(SW1, [idOf(state, N1, '1st Regulars')]));
+    const cursorOn = (provinceId: string) => selectClickCursors(useGameStore.getState()).get(tileOf(state, provinceId).id);
+    expect(cursorOn(NW1)).toEqual({ type: 'army', kind: 'walk' });
+    expect(cursorArtOf(cursorOn(NW1)!)).toBe(MOVE_KIND_ART.walk);
+    expect(cursorOn(SW1)).toBeUndefined();
+    const far = relocate(state, [idOf(state, N1, '1st Regulars')], NW1);
+    show(far);
+    act(() => useGameStore.getState().selectRegiments(NW1, [idOf(far, N1, '1st Regulars')]));
+    expect(selectClickCursors(useGameStore.getState()).get(tileOf(far, SE1).id)).toEqual({ type: 'army', kind: 'rail' });
+    expect(cursorArtOf({ type: 'army', kind: 'rail' })).toBe(MOVE_KIND_ART.rail);
+    expect(cursorArtOf({ type: 'army', kind: 'attack' })).toBe(MOVE_KIND_ART.attack);
+    act(() => useGameStore.getState().clearArmySelection());
+    expect(selectClickCursors(useGameStore.getState()).size).toBe(0);
   });
 });
