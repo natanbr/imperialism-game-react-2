@@ -1,7 +1,7 @@
 // FR-696 to FR-698: the sea on the map: the named sea regions (their names and the lines between them) and every
 // squadron at sea or in port. Pixel geometry and words, not game rules: the engine decides where a squadron is.
 import { WARSHIPS, WARSHIP_TYPES, type WarshipType } from "@/definisions/ships";
-import { approachTile, approachTiles, homeApproach } from "@/engine/navy/approaches";
+import { approachTiles, homeApproach } from "@/engine/navy/approaches";
 import { standingMission } from "@/engine/navy/fleets";
 import { seaRegionAt, seaRegionsOf } from "@/engine/map/seaRegions";
 import { provinceById } from "@/engine/world/provinces";
@@ -151,9 +151,8 @@ export function squadronMarks(state: GameState, viewerId: string, tilePx = TILE_
   });
 }
 
-/** FR-699: the sea region a squadron lies in (its coast's water, or its home berth's); undefined without one. */
+/** FR-699: the sea region a squadron lies in: the region of the tile its map mark is on (FR-697), so the two agree. */
 export function squadronSea(state: GameState, fleet: Fleet): string | undefined {
-  const approach = fleet.approach ?? homeApproach(state, fleet.ownerNationId);
-  const tile = approach && approachTile(state, approach);
-  return tile && seaRegionAt(state.map, tile.id)?.name;
+  const mark = squadronMarks(state, fleet.ownerNationId).find((m) => m.fleetId === fleet.id);
+  return mark && seaRegionAt(state.map, mark.tileId)?.name;
 }

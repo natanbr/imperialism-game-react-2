@@ -116,14 +116,17 @@ export function seaRegionsOf(map: GameMap): SeaRegions {
     pieces.splice(pieces.indexOf(p), 1);
   }
 
-  // A name used twice: the largest keeps it, the others are "Lesser"
+  // A name used twice: the largest keeps it, the others are "Lesser", numbered from the third
   const ordered = [...pieces].sort((a, b) => b.tiles.length - a.tiles.length || rowThenColumn(a.tiles[0], b.tiles[0]));
-  const named = new Set<string>();
+  const uses = new Map<string, number>();
   const nameOf = new Map<Piece, string>();
+  const ROMAN = ["", "", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
   for (const p of ordered) {
     const base = SEA_PARTS[p.part].name;
-    nameOf.set(p, named.has(base) ? `Lesser ${base}` : base);
-    named.add(base);
+    const n = uses.get(base) ?? 0;
+    uses.set(base, n + 1);
+    // The second is "Lesser", the third "Lesser … II" and so on, so no two regions share a name
+    nameOf.set(p, n === 0 ? base : `Lesser ${base}${n > 1 ? ` ${ROMAN[n] ?? n}` : ""}`);
   }
 
   const regions = pieces

@@ -13,7 +13,7 @@ const WORLDS: [string, GameState][] = [
   ['continent, land edition 1', newGame({ seed: 1, world: 'continent' })],
   ['two islands', newGame({ seed: 1 })],
   ['random large', newGame({ seed: 1, world: 'random', randomMapSize: 'large' })],
-  ['random small, seed 7', newGame({ seed: 7, world: 'random', randomMapSize: 'small' })],
+  ['random standard, seed 7', newGame({ seed: 7, world: 'random', randomMapSize: 'standard' })],
 ];
 
 describe('FR-696 named sea regions', () => {
