@@ -75,6 +75,12 @@ export function voyageEstimate(game: GameState, fleet: Fleet, provinceId: string
   return route ? voyageTurns(route, squadronSpeed(fleet)) : undefined;
 }
 
+/** FR-785: the turns the voyage home takes from where the squadron is. */
+function returnEstimate(game: GameState, fleet: Fleet): number | undefined {
+  const route = fleet.approach || fleet.voyage?.to ? voyageRoute(game, fleet, undefined) : undefined;
+  return route ? voyageTurns(route, squadronSpeed(fleet)) : undefined;
+}
+
 /** FR-706: the squadron's standing orders, in words. */
 function ordersText(fleet: Fleet, coastName: string | undefined, game?: GameState): string {
   if (fleet.voyage && game) {
@@ -163,7 +169,7 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
   const coast = deployed?.approach?.provinceId;
   const homeProvince = capitalProvinceOf(game, nation.id);
   const coasts = game.provinces.filter(province => approachesOf(game, province.id).length > 0);
-  const target = coasts.find(province => province.id === chosenCoast) ?? coasts.find(province => province.id === coast) ?? coasts[0];
+  const target = coasts.find(province => province.id === chosenCoast) ?? coasts.find(province => province.id === (coast ?? underway?.voyage?.to?.provinceId)) ?? coasts[0];
   const closed = threatenedPorts(game, nation.id).filter(port => isPortClosed(game, nation.id, port.provinceId, port.seaId));
   const observers = game.nations.flatMap(rival => {
     if (rival.id === nation.id) return [];
@@ -202,7 +208,7 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
           {(deployed ?? underway) && home && <p className={styles.note}>At home berth: {composition(home)}. These ships join the squadron when it returns.</p>}
           {deployed?.siteSinceTurn !== undefined && <p className={styles.note}><InkPicture src={NAVAL_MARK_ART.landing} alt="" inline />Landing site {deployed.contested ? "contested" : `usable from turn ${firstLandingTurn(deployed.siteSinceTurn)} from an open port`}.</p>}
           {pending && <p role="status" className={styles.note}>
-            {pending.mission === "return" ? "Return to berth at End Turn." : pending.mission === "sail"
+            {pending.mission === "return" ? `Return to berth at End Turn.${arrivalNote(returnEstimate(game, squadron))}` : pending.mission === "sail"
               ? `Sail to ${nameOf(pending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, pending.provinceId))}`
               : pending.mission === "station"
                 ? `Landing site at ${nameOf(coast ?? "")} planned. Usable on turn ${firstLandingTurn(game.turn)}.`

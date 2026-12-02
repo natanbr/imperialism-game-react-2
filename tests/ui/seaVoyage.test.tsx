@@ -14,6 +14,7 @@ import { newGame } from '@/engine/newGame';
 import { CapitalModal } from '@/components/CapitalModal';
 import { MapView } from '@/components/MapView';
 import { squadronMarks, squadronSea } from '@/components/navy/squadronView';
+import { transportText } from '@/components/army/moveChoice';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import type { Ship } from '@/types/Navy';
@@ -96,8 +97,22 @@ describe('FR-785 the Fleet panel and Task Force Report', () => {
     expect(report.textContent).toContain(`Sailing to ${target.name}; Hold on arrival.`);
     expect(within(dialog).getByText(new RegExp(`^At sea, bound for ${target.name}, arrives in 1 turn`))).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Return to berth' })).toBeTruthy();
-    act(() => fireEvent.change(within(dialog).getByLabelText('Destination coast'), { target: { value: target.id } }));
+    // The destination list starts on the coast it is bound for
+    expect((within(dialog).getByLabelText('Destination coast') as HTMLSelectElement).value).toBe(target.id);
+    expect(transportText(game, N1)).toMatch(new RegExp(`Sea: the squadron is at sea, bound for ${target.name}, arriving in 1 turn\\.$`));
     expect(within(dialog).getByRole('button', { name: 'Sail' }).hasAttribute('disabled')).toBe(true);
     expect(within(dialog).getByText('The squadron is already bound for this coast.')).toBeTruthy();
+  });
+
+  it('a Return from a far coast says it arrives in 2 turns', () => {
+    const game = inPort();
+    const target = capitalProvinceOf(game, N2)!;
+    const fleet = { ...game.fleets[0], approach: { provinceId: target.id, seaId: homeApproach(game, N2)!.seaId }, location: homeApproach(game, N2)!.seaId };
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: { ...game, fleets: [fleet] }, activeNationId: N1 });
+    render(<CapitalModal />);
+    act(() => useGameStore.getState().openShipyard());
+    const dialog = screen.getByRole('dialog', { name: /^Capital/ });
+    act(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Return to berth' })));
+    expect(within(dialog).getByText('Return to berth at End Turn. It arrives in 2 turns.')).toBeTruthy();
   });
 });

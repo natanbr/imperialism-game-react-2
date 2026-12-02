@@ -6,7 +6,8 @@
 import { attackTargets, isGameOver, marchTargets, provinceById, provincesOf, validateOrder, type Order } from "@/engine";
 import { bookedArms, regimentArms } from "@/engine/army/deployment";
 import { railAllowance, sameLandmass } from "@/engine/army/railDeployment";
-import { deployedFleet, fleetArms, firstLandingTurn } from "@/engine/navy/fleets";
+import { deployedFleet, fleetArms, fleetUnderway, firstLandingTurn } from "@/engine/navy/fleets";
+import { turnsToArrival } from "@/engine/navy/voyages";
 import type { GameState } from "@/types/GameState";
 import { ARMY_REASON, noneToTick, refusalSentence, type ArmyControl } from "./armyView";
 
@@ -97,6 +98,13 @@ export function farTargets(state: GameState, nationId: string, fromProvinceId: s
 export function transportText(state: GameState, nationId: string): string {
   const rail = `Rail: ${bookedArms(state, nationId, "rail")} of ${railAllowance(state, nationId)} ARMS used this turn.`;
   const fleet = deployedFleet(state, nationId);
+  const underway = fleetUnderway(state, nationId);
+  if (underway) {
+    // FR-785: the squadron is at sea; it can carry troops once it holds a coast and a landing site
+    const n = turnsToArrival(underway);
+    const bound = underway.voyage?.to ? nameOf(state, underway.voyage.to.provinceId) : "the home berth";
+    return `${rail} Sea: the squadron is at sea, bound for ${bound}, arriving in ${n} ${n === 1 ? "turn" : "turns"}.`;
+  }
   if (!fleet?.approach) return `${rail} Sea: sail a squadron to a coast from Capital → Shipyard.`;
   const coast = nameOf(state, fleet.approach.provinceId);
   const site = fleet.siteSinceTurn === undefined ? "set a landing site in Capital → Shipyard first" : fleet.contested

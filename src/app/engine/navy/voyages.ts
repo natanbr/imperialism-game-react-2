@@ -29,7 +29,10 @@ export function seaRegionGraph(map: GameMap): ReadonlyMap<string, string[]> {
   return graph;
 }
 
-/** The region a squadron on `approach` lies in: the region of the water it is drawn on (FR-697), so map and rule agree. */
+/**
+ * The region a squadron on `approach` lies in, for voyages: the region of the approach's water nearest the coast's seat
+ * (`approachTiles(…)[0]`), where FR-697 draws it unless another squadron took that tile first.
+ */
 export function approachRegion(state: GameState, approach: Approach): string | undefined {
   const tile = approachTiles(state, approach)[0];
   return tile && seaRegionsOf(state.map).regionOf.get(tile.id);

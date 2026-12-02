@@ -47,6 +47,8 @@ Tests were written after the engine change (not red first); recorded here. Moved
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
+Review (code-review skill, medium, on the diff against main): five findings. Fixed: a pending Return now says when it arrives; the Fleet panel's destination starts on the coast the squadron is bound for (Patrol no longer sends it to the first listed coast by default); the army's transport line says the squadron is at sea; FR-780's text no longer claims the route region is always the drawn tile. Not a bug: "a Blockade voyage arrives after peace still blockading": a Blockade is stored as no mission, exactly as a plain Sail (valid without war), and `isPortClosed` closes a port only for a squadron at war with its owner, so a peace coast is not closed (same as a one-turn Sail there before this change).
+
 | unit suite | `npm test` | "Test Files  246 passed (246)", "Tests  5064 passed (5064)" |
 | types | `npx tsc --noEmit` | no output |
 | lint | `npm run lint` | no warnings |
