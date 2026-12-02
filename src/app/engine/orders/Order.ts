@@ -259,6 +259,26 @@ export interface SetRecruitmentOrder extends OrderBase {
 }
 
 /**
+ * FR-710: order (`upgrade` true) or withdraw the upgrade of one regiment to its category's best type. Paid when ordered
+ * (the new type's cash and armaments; no worker, no horse); the regiment changes type after End Turn.
+ */
+export interface SetUpgradeOrder extends OrderBase {
+  kind: "setUpgrade";
+  regimentId: RegimentId;
+  upgrade: boolean;
+}
+
+/**
+ * FR-715: moves one of the nation's Generals to a province it holds, at once (staff travel is not modelled). He
+ * commands the army there from the next battle on.
+ */
+export interface MoveGeneralOrder extends OrderBase {
+  kind: "moveGeneral";
+  generalId: string;
+  provinceId: ProvinceId;
+}
+
+/**
  * Marches regiments of the nation's army in `fromProvinceId` into a bordering province (FR-205): stores a move intent
  * that the combat phase resolves (FR-206). A later order for a regiment replaces its earlier one.
  */
@@ -366,6 +386,8 @@ export type Order =
   | WithdrawOvertureOrder
   | AnswerProposalOrder
   | SetRecruitmentOrder
+  | SetUpgradeOrder
+  | MoveGeneralOrder
   | MoveArmyOrder
   | CancelArmyMoveOrder
   | DisbandRegimentsOrder
@@ -378,7 +400,7 @@ export type OrderKind = Order["kind"];
 export type DiplomacyOrder = ProposeOvertureOrder | GiveGrantOrder | SetTradePolicyOrder | WithdrawOvertureOrder | AnswerProposalOrder;
 
 /** The army orders (FR-200, FR-205, FR-207). */
-export type ArmyOrder = SetRecruitmentOrder | MoveArmyOrder | CancelArmyMoveOrder | DisbandRegimentsOrder | CancelDisbandOrder;
+export type ArmyOrder = SetRecruitmentOrder | SetUpgradeOrder | MoveGeneralOrder | MoveArmyOrder | CancelArmyMoveOrder | DisbandRegimentsOrder | CancelDisbandOrder;
 
 export const ORDER_KINDS = [
   "openCredit",
@@ -406,6 +428,8 @@ export const ORDER_KINDS = [
   "withdrawOverture",
   "answerProposal",
   "setRecruitment",
+  "setUpgrade",
+  "moveGeneral",
   "moveArmy",
   "cancelArmyMove",
   "disbandRegiments",
@@ -458,6 +482,8 @@ export type RejectReason =
   | "boycott"
   /** Diplomacy (FR-162): peace while not at war. */
   | "not-at-war"
+  /** Diplomacy (FR-740): Join the Empire below dark green (EMPIRE_MIN_POINTS). */
+  | "relations-too-low"
   /** Diplomacy (FR-224, M9 review F2): an overture, grant or trade policy toward a colony, which its owner rules. */
   | "colony"
   /** "Partners" market (FR-252): no minor nation offers the commodity this turn. */

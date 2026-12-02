@@ -219,6 +219,30 @@ export function withRecruiting(nation: Nation, type: RegimentType, count: number
 }
 
 /**
+ * FR-710: the nation with the regiment's upgrade ordered (`to` its new type: the new type's cash and armaments paid) or
+ * withdrawn (`to` undefined: what the ordered type took given back).
+ */
+export function withUpgrade(nation: Nation, regimentId: RegimentId, to: RegimentType | undefined): Nation {
+  const was = nation.upgrading?.[regimentId];
+  const back = was ? REGIMENTS[was] : undefined;
+  const now = to ? REGIMENTS[to] : undefined;
+  const stock = nation.warehouse as Record<string, number>;
+  const arms = (now?.stats.armamentsCost ?? 0) - (back?.stats.armamentsCost ?? 0);
+  const cash = (now?.cash ?? 0) - (back?.cash ?? 0);
+  const upgrading = { ...(nation.upgrading ?? {}) };
+  if (to) upgrading[regimentId] = to;
+  else delete upgrading[regimentId];
+  const next: Nation = {
+    ...nation,
+    treasury: nation.treasury - cash,
+    warehouse: { ...stock, [GoodsType.Armaments]: (stock[GoodsType.Armaments] ?? 0) - arms } as Nation["warehouse"],
+    upgrading,
+  };
+  if (Object.keys(upgrading).length === 0) delete next.upgrading;
+  return next;
+}
+
+/**
  * The nation as it was before this turn's recruit orders (FR-264): every count set back to 0, so the cash, armaments,
  * horses and workers they took are back. The same nation when it recruits nothing this turn. A read: nothing is ordered.
  */

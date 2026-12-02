@@ -342,9 +342,10 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // FR-518: reserving materials for the fleet changes Valdoria's public bids and offers.
   // The trader fills 14 units (was 19); it submits two blocked clothing bids (was eight).
   // FR-616: fishing changes the public offers the trader answers. Blocked wartime bids 2 -> 1 (turn 38).
-  it('FR-481 FR-492 FR-493 FR-538 FR-539 FR-541 FR-518 the trader human trades 14 units with Valdoria and has one blocked wartime bid', () => {
+  // FR-748 (M18t): an offer left unsold stays buyable for a turn, so the trader fills 17 units (was 14).
+  it('FR-481 FR-492 FR-493 FR-538 FR-539 FR-541 FR-518 FR-748 the trader human trades 17 units with Valdoria and has one blocked wartime bid', () => {
     const game = runGame({ seed: 1, human: 'trader' });
-    expect(unitsTradedBetweenGreatPowers(game)).toBe(14);
+    expect(unitsTradedBetweenGreatPowers(game)).toBe(17);
     const blocked = game.turns.filter(t => t.humanRefused.length);
     expect(blocked.flatMap(t => t.humanRefused)).toEqual([
       { kind: 'buyCommodity', reason: 'sellers-barred' },

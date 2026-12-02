@@ -82,6 +82,16 @@ const REGIMENT_ART: Record<RegimentType, string> = {
   lightArtillery: figure("army", "army/horse-artillery.png"),
   artillery: figure("army", "army/heavy-artillery.png"),
   sappers: figure("army", "army/sappers.png"),
+  // FR-708: era 2. The pack has one militia figure for every era; Combat Engineers reuse the Sappers.
+  militia: figure("army", "army/militia.png"),
+  sharpshooters: figure("army", "army/sharpshooters.png"),
+  rifleInfantry: figure("army", "army/rifle-infantry.png"),
+  guards: figure("army", "army/guards.png"),
+  scouts: figure("army", "army/scouts.png"),
+  carbineers: figure("army", "army/carbine-cavalry.png"),
+  fieldArtillery: figure("army", "army/field-artillery.png"),
+  siegeArtillery: figure("army", "army/siege-artillery.png"),
+  combatEngineers: figure("army", "army/sappers.png"),
 };
 
 /** The regiment type's picture. */
@@ -428,6 +438,8 @@ export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", s
   alliance: icon("diplomacy", "diplomacy/alliance.png"),
   war: icon("diplomacy", "diplomacy/war.png"),
   peace: icon("diplomacy", "diplomacy/peace.png"),
+  // FR-740: the pack has no Empire scroll yet (art/missing-art.md); the pact's stands in
+  empire: icon("diplomacy", "diplomacy/pact.png"),
   grant: icon("diplomacy", "diplomacy/grant.png"),
   subsidy: icon("diplomacy", "diplomacy/subsidy.png"),
   boycott: icon("diplomacy", "diplomacy/boycott.png"),
@@ -485,8 +497,8 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ...["paddlewheeler", "freighter", "raider", "armoured-cruiser", "battlecruiser", "ironclad", "advanced-ironclad", "dreadnought"].map(
     (ship) => ({ file: `navy/${ship}.png`, reason: "a later ship: the Shipyard builds the Trader, Indiaman, Clipper, Frigate and Ship-of-the-Line only" })
   ),
-  ...["rifle-infantry", "modern-infantry", "sharpshooters", "rangers", "guards", "machine-gunners", "scouts", "armour", "carbine-cavalry", "mechanised-cavalry", "field-artillery", "mobile-artillery", "siege-artillery", "railroad-gun", "demolitionists", "fort-guns"].map(
-    (unit) => ({ file: `army/${unit}.png`, reason: "an era-2 or era-3 unit: the game has era-1 regiments only" })
+  ...["modern-infantry", "rangers", "machine-gunners", "armour", "mechanised-cavalry", "mobile-artillery", "railroad-gun", "demolitionists", "fort-guns"].map(
+    (unit) => ({ file: `army/${unit}.png`, reason: "an era-3 unit or fort gun: the game has era-1 and era-2 regiments only (FR-708)" })
   ),
   // The one place under src/app that may name it (FR-343): the text scans prove no code uses the file
   { file: "city/city-ground.png", reason: "an earlier background study with baked scenery, not a capital ground (FR-272)" },

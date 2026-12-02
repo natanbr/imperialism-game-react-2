@@ -145,6 +145,7 @@ const OVERTURE_LABEL: Record<Overture, string> = {
   alliance: "Alliance",
   war: "Declare war",
   peace: "Propose peace",
+  empire: "Join the Empire",
 };
 
 /** How this turn's overture reads in the ordered list. */
@@ -155,6 +156,7 @@ const ORDERED_TEXT: Record<Overture, string> = {
   alliance: "Alliance",
   war: "Declaration of war",
   peace: "Peace proposal",
+  empire: "Join the Empire request",
 };
 
 /** The button text of an overture, with its cost when it has one: "Consulate ($500)", "Pact" (FR-178). */
@@ -342,6 +344,14 @@ function stopGrantOf(state: GameState, nationId: NationId, id: CountryId, intent
   return stop.refusal ? undefined : stop;
 }
 
+/** The short line of an offer in the proposer's panel (FR-410; FR-742, FR-743). */
+const OFFER_TEXT: Record<Proposal["kind"], (name: string) => string> = {
+  alliance: (name) => `${name} offers an alliance`,
+  peace: (name) => `${name} asks for peace`,
+  defence: (name) => `${name}, our ally, calls on us to defend it`,
+  intervention: (name) => `${name} asks for our protection`,
+};
+
 /** The country's unanswered offers to the player, with the orders that answer them (FR-410, FR-411). */
 function offersOf(state: GameState, nationId: NationId, id: CountryId): OfferView[] {
   const name = countryName(state, id) ?? id;
@@ -351,7 +361,7 @@ function offersOf(state: GameState, nationId: NationId, id: CountryId): OfferVie
       const answer = (accept: boolean): Order => ({ kind: "answerProposal", nationId, proposalId: p.id, accept });
       return {
         id: p.id,
-        text: p.kind === "alliance" ? `${name} offers an alliance` : `${name} asks for peace`,
+        text: OFFER_TEXT[p.kind](name),
         effect: offerEffectText(state, p),
         accept: control(state, "Accept", answer(true)),
         reject: control(state, "Reject", answer(false)),
@@ -382,6 +392,8 @@ function overtureHelp(state: GameState, id: CountryId, kind: CountryKind, overtu
     peace: minor
       ? `${name} always accepts; the war ends at End Turn`
       : `${name} accepts when it is losing, or after ${peaceAfterTurns} turns of war if no province changed hands in the last ${quietTurns}`,
+    // FR-740
+    empire: `needs our embassy and dark green relations (level ${RELATION_SWATCHES.length} of ${RELATION_SWATCHES.length}); at End Turn ${name} becomes our colony, keeping its land, and trades with us alone`,
   };
   return `${cost}: ${effect[overture]}.`;
 }
@@ -431,7 +443,7 @@ function rowOf(state: GameState, nationId: NationId, id: CountryId, kind: Countr
   const level = relationLevel(state, nationId, id);
   const intents = diplomacyIntentsOf(state, nationId, id);
   // A pact is between a Great Power and a minor, an alliance between Great Powers (FR-162)
-  const offered = OVERTURES.filter((o) => (kind === "Great Power" ? o !== "pact" : o !== "alliance"));
+  const offered = OVERTURES.filter((o) => (kind === "Great Power" ? o !== "pact" && o !== "empire" : o !== "alliance"));
   const pair = relationOf(state, nationId, id);
   const name = countryName(state, id) ?? id;
   return {
@@ -518,9 +530,17 @@ export function tradePolicyRows(state: GameState, nationId: NationId): TradePoli
  */
 export function proposalText(state: GameState, proposal: Proposal): string {
   const from = countryName(state, proposal.fromId) ?? proposal.fromId;
-  return proposal.kind === "alliance"
-    ? `${from} seeks to enter into an alliance with our great Empire. Do you accept their offer?`
-    : `${from} asks for an end to our war. Do you accept?`;
+  const aggressor = proposal.aggressorId ? (countryName(state, proposal.aggressorId) ?? proposal.aggressorId) : "a Great Power";
+  switch (proposal.kind) {
+    case "alliance":
+      return `${from} seeks to enter into an alliance with our great Empire. Do you accept their offer?`;
+    case "peace":
+      return `${from} asks for an end to our war. Do you accept?`;
+    case "defence":
+      return `${aggressor} has declared war on our ally ${from}. Do we honour our alliance and declare war on ${aggressor}?`;
+    case "intervention":
+      return `${aggressor} has invaded ${from}, which asks for our protection. Do we intervene?`;
+  }
 }
 
 /**
@@ -530,6 +550,18 @@ export function proposalText(state: GameState, proposal: Proposal): string {
  */
 export function offerEffectText(state: GameState, proposal: Proposal): string {
   if (proposal.kind === "alliance") return "We become allies at End Turn.";
+  const from = countryName(state, proposal.fromId) ?? proposal.fromId;
+  const aggressor = proposal.aggressorId ? (countryName(state, proposal.aggressorId) ?? proposal.aggressorId) : "the aggressor";
+  // FR-743: refusing breaks the alliance and costs relations with everyone (WAR_RELATION.refusedDefence)
+  if (proposal.kind === "defence") {
+    return `Accepting declares war on ${aggressor} at End Turn. Refusing ends the alliance and costs ${-WAR_RELATION.refusedDefence} relation points with every country.`;
+  }
+  // FR-742: Imp1 manual p85, the minor becomes a colony at once and we are the aggressor
+  // FR-742 (review of PR 83): the aggressor's armies already in the field still fight this End Turn, and taking the
+  // capital passes the colony to it; only our own regiments there can hold it
+  if (proposal.kind === "intervention") {
+    return `Accepting declares war on ${aggressor} and makes ${from} our colony at End Turn. ${aggressor}'s armies may still take its capital in this End Turn's battles, and the colony passes with it: only our regiments can hold it. Refusing changes nothing.`;
+  }
   const level = relationLevel(state, proposal.toId, proposal.fromId);
   const relations = level === undefined ? "as they are" : RELATION_SWATCHES[level];
   return `Accepting ends the war at End Turn. Relations stay ${relations}; treaties are not restored.`;

@@ -10,6 +10,7 @@ import {
   marchControl,
   type ArmyControl,
   type AttackCancelView,
+  type GeneralRowView,
   type RegimentRowView,
 } from "./army/armyView";
 import { RegimentPicture, UiIcon } from "./art/ArtPicture";
@@ -62,8 +63,39 @@ interface RowProps {
   onSubmit: (control: ArmyControl) => void;
 }
 
+/** FR-713: "2 medals" beside a regiment's name; nothing without. */
+const Medals: React.FC<{ count?: number }> = ({ count }) =>
+  count ? <span className={styles.medals} data-testid="medals">{count === 1 ? "1 medal" : `${count} medals`}</span> : null;
+
+/** FR-715: our Generals: the one commanding here, or "Bring the 1st General here" for one elsewhere. */
+const Generals: React.FC<{ rows: readonly GeneralRowView[]; onSubmit: (control: ArmyControl) => void }> = ({ rows, onSubmit }) => {
+  const reasonId = useId();
+  return (
+    <section className={styles.generals} aria-label="Generals">
+      <h3 className={styles.label}>Generals</h3>
+      <ul>
+        {rows.map((g, i) => (
+          <li key={g.id} data-testid={`general-${g.name}`}>
+            <span>{g.text}</span>
+            {g.bring && (
+              <>
+                <button className={`${styles.button} ${styles.small}`} disabled={g.bring.refusal !== undefined}
+                  aria-describedby={g.bring.refusal ? `${reasonId}-${i}` : undefined} onClick={() => onSubmit(g.bring!)}>
+                  {g.bring.label}
+                </button>
+                <Reason id={`${reasonId}-${i}`} control={g.bring} />
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
 const RegimentRow: React.FC<RowProps> = ({ row, ticked, onTick, onSubmit }) => {
   const reasonId = useId();
+  const upgradeReasonId = useId();
   const statusClass =
     row.status === "Disband ordered" ? styles.disbanding : row.cancel?.label === "Cancel attack" || row.cancel?.label === "Cancel landing" ? styles.attacking : row.cancel ? styles.marching : row.selectable ? "" : styles.militia;
   return (
@@ -74,11 +106,13 @@ const RegimentRow: React.FC<RowProps> = ({ row, ticked, onTick, onSubmit }) => {
             <input type="checkbox" checked={ticked} onChange={(e) => onTick(row.id, e.target.checked)} />
             <RegimentPicture type={row.type} size={28} className={styles.rowPicture} />
             {row.name}
+            <Medals count={row.medals} />
           </label>
         ) : (
           <span className={styles.unpicked}>
             <RegimentPicture type={row.type} size={28} className={styles.rowPicture} />
             {row.name}
+            <Medals count={row.medals} />
           </span>
         )}
       </td>
@@ -111,6 +145,20 @@ const RegimentRow: React.FC<RowProps> = ({ row, ticked, onTick, onSubmit }) => {
                 {row.cancel.label}
               </button>
               <Reason id={reasonId} control={row.cancel} />
+            </>
+          )}
+          {row.upgrade && (
+            <>
+              <button
+                className={`${styles.button} ${styles.small}`}
+                aria-label={`${row.upgrade.label}: ${row.name}`}
+                disabled={row.upgrade.refusal !== undefined}
+                aria-describedby={row.upgrade.refusal ? upgradeReasonId : undefined}
+                onClick={() => onSubmit(row.upgrade!)}
+              >
+                {row.upgrade.label}
+              </button>
+              <Reason id={upgradeReasonId} control={row.upgrade} />
             </>
           )}
         </span>
@@ -256,6 +304,8 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
           {view.armsLegend}
         </p>
       )}
+
+      {view.generals.length > 0 && <Generals rows={view.generals} onSubmit={send} />}
 
       {view.attackCancels.length > 0 && (
         // One order a regiment, sent together (FR-420)

@@ -7,7 +7,7 @@ import type { Province } from "@/types/Province";
 import type { Regiment } from "@/types/Army";
 import type { RegimentType } from "@/types/Unit";
 import type { BattleResult, BattleRound, BattleShot, BattleSide } from "@/types/Battle";
-import { COMBAT, ESTIMATE, FIRING_ORDER } from "@/definisions/combatRules";
+import { COMBAT, ESTIMATE, FIRING_ORDER, MEDALS } from "@/definisions/combatRules";
 import { entrenches, isMilitia, REGIMENTS } from "@/definisions/regiments";
 import type { Rng } from "../rng";
 import { warActive, warBetween } from "../diplomacy/queries";
@@ -36,8 +36,10 @@ export function protectionOf(type: RegimentType, side: BattleSide, fortLevel: nu
  * FR-219: a hit removes max(1, floor((FPN x 4 - DEF x 2) x (1 - R))) health, FPN the shooter's, DEF the target's normal
  * defence, R its protection. Whole numbers only (R in percent), so 22.4 is 22 and never 21.99.
  */
-export function shotDamage(shooter: RegimentType, target: RegimentType, protection: Pick<Protection, "percent">): number {
-  const base = REGIMENTS[shooter].stats.fpNormal * COMBAT.firepowerFactor - REGIMENTS[target].stats.defense * COMBAT.defenceFactor;
+export function shotDamage(shooter: RegimentType, target: RegimentType, protection: Pick<Protection, "percent">, medals = 0): number {
+  // FR-713: each medal adds 25% to the shooter's FPN x 4 (whole numbers: x (100 + 25 m) / 100, rounded down)
+  const fire = Math.floor((REGIMENTS[shooter].stats.fpNormal * COMBAT.firepowerFactor * (100 + MEDALS.firepowerPercentPerMedal * medals)) / 100);
+  const base = fire - REGIMENTS[target].stats.defense * COMBAT.defenceFactor;
   return Math.max(1, Math.floor((base * (100 - protection.percent)) / 100));
 }
 
@@ -59,6 +61,8 @@ export interface BattleUnit {
   name: string;
   health: number;
   side: BattleSide;
+  /** FR-713, FR-715: its medals for this battle (a General on its side adds one, at most 4); absent with none. */
+  medals?: number;
 }
 
 export interface BattleFight {
@@ -90,7 +94,9 @@ export function fightBattle(input: { units: readonly BattleUnit[]; fortLevel: nu
   const protection = new Map(units.map((u) => [u.id, protectionOf(u.type, u.side, fortLevel)]));
   const standing = (u: BattleUnit) => (health.get(u.id) ?? 0) > 0 && !routed.includes(u.id);
   const sideStanding = (side: BattleSide) => units.some((u) => u.side === side && standing(u));
-  const firing = (side: BattleSide) => units.filter((u) => u.side === side).sort((a, b) => groupOf(a.type) - groupOf(b.type) || byRegimentId(a, b));
+  // FR-713: within an arm, more medals fire first
+  const firing = (side: BattleSide) => units.filter((u) => u.side === side)
+    .sort((a, b) => groupOf(a.type) - groupOf(b.type) || (b.medals ?? 0) - (a.medals ?? 0) || byRegimentId(a, b));
   const order: Record<BattleSide, BattleUnit[]> = { defender: firing("defender"), attacker: firing("attacker") };
 
   const rounds: BattleRound[] = [];
@@ -109,7 +115,7 @@ export function fightBattle(input: { units: readonly BattleUnit[]; fortLevel: nu
         let damage = 0;
         if (hit) {
           const left = health.get(target.id)!;
-          damage = Math.min(left, shotDamage(shooter.type, target.type, protection.get(target.id)!));
+          damage = Math.min(left, shotDamage(shooter.type, target.type, protection.get(target.id)!, shooter.medals ?? 0));
           const now = left - damage;
           health.set(target.id, now);
           if (now > 0 && now <= COMBAT.routHealth && !isMilitia(target.type)) routed.push(target.id);

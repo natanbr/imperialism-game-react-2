@@ -36,7 +36,7 @@ const TABLE: Row[] = [
 
 describe('FR-199 the era-1 regiments', () => {
   it('FR-199 the 9 era-1 types, in the Imp1 table order', () => {
-    expect(REGIMENT_TYPES).toEqual(TABLE.map(r => r[0]));
+    expect(REGIMENT_TYPES.filter(t => REGIMENTS[t].era === 1)).toEqual(TABLE.map(r => r[0]));
     expect(Object.keys(REGIMENTS).sort()).toEqual([...REGIMENT_TYPES].sort());
   });
 
@@ -59,7 +59,7 @@ describe('FR-199 the era-1 regiments', () => {
   });
 
   it('FR-199 a type entrenches only with an entrenched DEF and when it is not artillery: Minutemen, Skirmishers, Regulars, Grenadiers, Sappers', () => {
-    expect(REGIMENT_TYPES.filter(entrenches)).toEqual(['minutemen', 'skirmishers', 'regulars', 'grenadiers', 'sappers']);
+    expect(REGIMENT_TYPES.filter(t => REGIMENTS[t].era === 1).filter(entrenches)).toEqual(['minutemen', 'skirmishers', 'regulars', 'grenadiers', 'sappers']);
     // Artillery has an entrenched DEF in the table and still does not entrench
     expect(REGIMENTS.artillery.stats.defenseEntrenched).toBe(3);
     expect(entrenches('artillery')).toBe(false);
@@ -70,7 +70,7 @@ describe('FR-199 the era-1 regiments', () => {
   });
 
   it('FR-199 FR-202 Minutemen are the only militia; upkeep is $25 per arms point', () => {
-    expect(REGIMENT_TYPES.filter(t => REGIMENTS[t].category === RegimentCategory.Militia)).toEqual(['minutemen']);
+    expect(REGIMENT_TYPES.filter(t => REGIMENTS[t].era === 1 && REGIMENTS[t].category === RegimentCategory.Militia)).toEqual(['minutemen']);
     expect(UPKEEP_PER_ARMS).toBe(25);
   });
 });

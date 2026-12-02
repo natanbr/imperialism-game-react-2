@@ -26,6 +26,60 @@ the labour a Power Plant adds (1 per Fuel burned, gaps A9). The computer never b
 nothing moves; once it does, its plan will under-count labour by the fuel it burns. No sim measurement moved: the
 plant needs Oil Drilling and an explicit order, and the computer issues neither. Fix with the difficulty levels.
 
+### T-010 The computer earns no Generals and few medals (2026-12-01, military task 3, FR-713 to FR-716)
+- **Built for every controller:** medals from battles survived (+25% firepower each, initiative within the arm) and a
+  General at 20, 75 and 130 ARMS of Force Size, +1 medal to the regiments he commands (`GENERALS`, `MEDALS` in
+  `src/app/definisions/combatRules.ts`). No protected result moved (`npm test`: `Tests 4917 passed`).
+- **Why nothing moved:** a 60-turn all-computer probe (continent and random, seeds 1 to 3) gave 0 to 4 battles a game,
+  a largest Force Size of 4 to 11 ARMS, no General and no medal. The computer never reaches the first threshold.
+- **The computer never moves a General** (`moveGeneral`): rules 10 ("never uses Generals to move armies"). A General it
+  earns stays in its capital province, which only strengthens its capital's defence.
+- **Ideas for the tuning phase:** thresholds per difficulty; let a computer that plans a campaign move its General to the
+  attack's staging province; check FR-488/489 captures once the computer's armies grow.
+
+### T-009 Trade between two computer Great Powers never settles (2026-12-01, FR-746 to FR-749)
+- **What happens:** in "partners" the scripted Great Power offers only clothing, furniture and hardware (FR-245 (c)) and
+  bids toward the other Great Power only for lumber and steel (FR-493 (a), `src/app/engine/ai/scriptedGreatPowerTrade.ts`).
+  Two scripted powers therefore never meet: Task 33 measured 0 of 24 random-map games with any trade between them.
+- **Built instead (no computer decision changed):** an offer left unsold stays buyable for one more turn (FR-748), so a
+  person's bids and offers meet the computer's more often (trader seed 1: 14 -> 17 units over 40 turns).
+- **Ideas for the tuning phase:** let the computer offer lumber or steel it holds beyond its next expansion when the
+  other Great Power bid for it last turn; let it bid for a good the other one left unsold when its own mill is idle;
+  measure with the random-map sweep (`tests/engine/sim/randomMaps.test.ts`) and the FR-545 and FR-125 bars.
+
+### T-008 The computer and the new diplomacy (2026-12-01, alliances and Join the Empire, FR-740 to FR-745)
+- **Built for the human only, by default:** the scripted Great Power never requests Join the Empire (FR-740), always
+  declines an intervention offer for its pact partners (`acceptsIntervention` in
+  `src/app/engine/diplomacy/scriptedAnswers.ts` returns false, FR-742), and never asks an ally to join a war it starts.
+  It does defend an ally a Great Power attacks (FR-743, a rule, not a choice), which no two-power world can trigger.
+- **Why not more:** each would change what the computer orders in its own wars and spending. FR-545 has no margin, and
+  the owner deferred all computer behaviour to the difficulty levels.
+- **Measured:** nothing moved: the full `npm test` after the change kept every FR-260 digest, FR-125, FR-545, FR-546 and
+  FR-597 record (only 8 expectations of the colony's offers, its vote and the Diplomacy screen were re-recorded).
+- **Ideas for the tuning phase:** intervene when its strength is at least the aggressor's and it is at peace; request
+  Join the Empire from a minor at dark green with its embassy (FR-490's grants already push minors there before
+  meetings); offer alliances when threatened (rules 07 section 7.2: "the AI offers one when it feels threatened").
+- **Found in review (PR 83, probes of 16 Join games and 8 intervention games, 40 turns, continent seeds 1 to 4):**
+  - *Intervention gains nothing against the computer.* Valdoria declares war on our pact minor (turn 16 in the probe),
+    our offer and its first attack both come on turn 17, and combat runs after the diplomacy phase in the same End Turn:
+    it takes the capital and the colony passes to it (`minor-colonised` to nation-2, 4 of 4 seeds). Accepting costs a war
+    and -40 with Valdoria. The offer's text now warns of this (FR-742). Ideas: the aggressor waits a turn before its first
+    attack on a minor with a human pact partner, or the human answers the plea before End Turn of the declaring turn.
+  - *Valdoria's campaign ignores colonies.* When the human joins the border minor (minor-1, seeds 1 to 4) Valdoria
+    declares no war at all in 40 turns: its target choice skips colonies and finds no other.
+  - *Horse bids.* After the human joins minor-1, Valdoria's horses bid goes from allowed to `sellers-barred`
+    (`bidSellersOf` counts a rival's colony among the sellers, as FR-644 intends, so the bid toward Testland is not
+    offered). Kept: changing it changes a computer order.
+  - *A joined minor's war with the computer has no exit.* The computer never proposes peace to minors and we are not at
+    war with it (`not-at-war` blocks our peace), so the war runs until it takes the capital or makes peace with us.
+  - *Rival holdings stay in a joined colony* (FR-637): nothing ends them until the colony boycott Order exists.
+
+### T-007 The computer recruits era-1 names only (2026-12-01, FR-708 to FR-712)
+- `SCRIPTED_WAR.threatRegiments` and `campaignRegiments` (`src/app/definisions/combatRules.ts`) list era-1 types. A
+  nation owning Breech-Loading Rifles (or Bessemer, Rifled Artillery) has those types refused (`invalid-target`, FR-709),
+  so the scripted garrison would stop recruiting them. Harmless on main: the computer buys no technology (M16b parked).
+- When the computer buys technology: map each entry through `bestTypeOf`, and decide whether it orders upgrades (FR-710).
+
 ### T-006 First colony gives two free Clippers (2026-12-01, reward pop-ups, FR-720)
 - **Rule:** rules 06 §2 and 07 §4 ([M p80], wiki Reward): a Great Power's first colony gives it two free Clippers.
 - **Tried:** in `makeColony` (`src/app/engine/army/conquest.ts`), add `{ clipper: 2 }` to the owner's merchant marine

@@ -266,9 +266,9 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
       .getAllByRole('button')
       .map((b) => b.textContent);
 
-  it('FR-178 a minor offers Consulate ($500), Embassy ($5,000), Pact, Declare war, Propose peace; a Great Power Alliance instead of Pact', () => {
+  it('FR-178 FR-740 a minor offers Consulate ($500), Embassy ($5,000), Pact, Declare war, Propose peace, Join the Empire; a Great Power Alliance instead of Pact and no Join the Empire', () => {
     openDiplomacy(start());
-    expect(overtureButtons('Arvelia')).toEqual(['Consulate ($500)', 'Embassy ($5,000)', 'Pact', 'Declare war', 'Propose peace']);
+    expect(overtureButtons('Arvelia')).toEqual(['Consulate ($500)', 'Embassy ($5,000)', 'Pact', 'Declare war', 'Propose peace', 'Join the Empire']);
     expect(overtureButtons('Valdoria')).toEqual(['Consulate ($500)', 'Embassy ($5,000)', 'Alliance', 'Declare war', 'Propose peace']);
   });
 
@@ -585,14 +585,14 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
 
     expect(reasons('Arvelia', 'Overtures')).toEqual([
       'Embassy: we need a consulate there first',
-      'Pact: we need an embassy there first',
+      'Pact, Join the Empire: we need an embassy there first',
       'Propose peace: we are not at war with them',
     ]);
     expect(reasons('Arvelia', 'Grant')).toEqual(['Give: we need an embassy there first']);
     expect(reasons('Arvelia', 'Trade policy')).toEqual([]);
 
     // At war: three controls with the same reason share one line
-    expect(reasons('Lorran', 'Overtures')).toEqual(['Consulate, Embassy, Pact: we are at war with them', 'Declare war: we are already at war with them']);
+    expect(reasons('Lorran', 'Overtures')).toEqual(['Consulate, Embassy, Pact, Join the Empire: we are at war with them', 'Declare war: we are already at war with them']);
     for (const name of ['Consulate ($500)', 'Embassy ($5,000)', 'Pact']) expect(description(button('Lorran', name))).toBe('we are at war with them');
     // Once per group (the overtures and the grant), not once per button
     expect(text(country('Lorran')).split('we are at war with them').length - 1).toBe(2);
@@ -1144,6 +1144,8 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
       'Free: needs our embassy; Arvelia accepts at End Turn and relations rise by 10 points.',
       'Free: the war starts next turn; relations with Arvelia fall by 40 points.',
       'Free: Arvelia always accepts; the war ends at End Turn.',
+      // FR-740
+      'Free: needs our embassy and dark green relations (level 9 of 9); at End Turn Arvelia becomes our colony, keeping its land, and trades with us alone.',
     ]);
     expect(help('Valdoria')).toEqual([
       '$500: opens at End Turn; then we may set a subsidy and build an embassy.',
