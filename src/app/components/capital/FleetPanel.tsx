@@ -8,6 +8,7 @@ import type { Fleet } from "@/types/Navy";
 import { InkPicture } from "../art/ArtPicture";
 import { NAVAL_MARK_ART } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
+import { squadronSea } from "../navy/squadronView";
 import styles from "./Capital.module.css";
 
 interface Props {
@@ -85,6 +86,7 @@ interface ReportProps {
 function TaskForceReport({ game, squadron, coastName, targetId, targetName, order, submitOrder }: ReportProps) {
   const groupId = useId();
   const [mission, chooseMission] = useState<Mission>("patrol");
+  const sea = squadronSea(game, squadron);
   const current = squadron.approach?.provinceId;
   const chosen: FleetOrder | undefined = mission === "landing"
     ? (current && current === targetId ? order("station", current) : undefined)
@@ -92,7 +94,8 @@ function TaskForceReport({ game, squadron, coastName, targetId, targetName, orde
   return (
     <section className={styles.taskForce} aria-label="Task Force Report">
       <h5 className={styles.fleetHeading}>Task Force Report</h5>
-      <p>Force currently located {coastName ? `off ${coastName}` : "at the home berth"}.</p>
+      {/* FR-699: the original's "Force currently located in [sea zone]", with the coast it holds */}
+      <p>Force currently located {coastName ? `off ${coastName}` : "at the home berth"}{sea ? `, in the ${sea}` : ""}.</p>
       <dl className={styles.taskForceFacts}>
         <dt>Composition</dt>
         <dd>{composition(squadron)}</dd>

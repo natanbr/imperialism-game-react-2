@@ -86,9 +86,10 @@ const CapitalDialog: React.FC = () => {
   // The HUD's food warning reads the same memoised forecast, so the bar costs no second run of the turn's phases
   const food = useGameStore(selectFoodForecast);
   const [isAllocOpen, setAllocOpen] = useState(false);
-  // FR-727: the section a City building opens on (Industry from the top bar), and the building whose card to show
+  // FR-727: the section a City building opens on (Industry from the top bar), and the building whose card to show; FR-698:
+  // a click on our squadron on the map opens the Shipyard, where its Task Force Report is
   const at = useGameStore((s) => s.capitalAt);
-  const [openSection, setOpenSection] = useState<SectionId>(at.section);
+  const [openSection, setOpenSection] = useState<SectionId>(() => (useGameStore.getState().capitalOnShipyard ? "shipyard" : at.section));
   const titleId = useId();
   const sectionId = useId();
   const [sectionPanel, sectionCut] = useCutAtBottom<HTMLElement>();

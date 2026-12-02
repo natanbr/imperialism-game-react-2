@@ -29,7 +29,10 @@ export interface OverlaySlice {
 
   // Capital modal controls
   isCapitalOpen: boolean;
+  /** FR-698: the Capital opened on its Shipyard (a click on one's own squadron on the map); else it opens on Industry. */
+  capitalOnShipyard: boolean;
   openCapital: () => void;
+  openShipyard: () => void;
   closeCapital: () => void;
   /** FR-727: the section the Capital opens on, and the building whose card it shows; "industry" from the top bar. */
   capitalAt: { section: CapitalSectionId; building?: BuildingType | "powerPlant" };
@@ -163,7 +166,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   // Capital modal
   isCapitalOpen: false,
   // A refusal from the map is stale here; only refusals of the dialog's own orders show in it (FR-055).
-  openCapital: () => set({ isCapitalOpen: true, capitalAt: { section: "industry" }, lastRejection: null }),
+  openCapital: () => set({ isCapitalOpen: true, capitalOnShipyard: false, capitalAt: { section: "industry" }, lastRejection: null }),
+  capitalOnShipyard: false,
+  openShipyard: () => set({ isCapitalOpen: true, capitalOnShipyard: true, capitalAt: { section: "shipyard" }, lastRejection: null }),
   closeCapital: () => set({ isCapitalOpen: false }),
   capitalAt: { section: "industry" },
 
@@ -172,7 +177,7 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   closeCity: () => set({ isCityOpen: false }),
   // Each target opens as its top bar or Capital header button does (the same stale-refusal rule, FR-055)
   openCityTarget: (target) => {
-    if (target.kind === "capital") set({ isCapitalOpen: true, capitalAt: { section: target.section, building: target.building }, lastRejection: null });
+    if (target.kind === "capital") set({ isCapitalOpen: true, capitalOnShipyard: false, capitalAt: { section: target.section, building: target.building }, lastRejection: null });
     else if (target.kind === "warehouse") set({ isWarehouseOpen: true });
     else if (target.kind === "armoury") set({ isArmouryOpen: true, lastRejection: null });
     else if (target.kind === "market") set({ isMarketOpen: true, lastRejection: null });

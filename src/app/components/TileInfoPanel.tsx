@@ -18,6 +18,7 @@ import type { GameEvent } from "@/engine";
 import { Modal } from "./Modal";
 import { TownInspection } from "./towns/TownInspection";
 import { ScoutingReport } from "./army/ScoutingReport";
+import { seaRegionAt } from "@/engine/map/seaRegions";
 
 const NO_EVENTS: readonly GameEvent[] = [];
 
@@ -110,6 +111,7 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
   const ownerName = countryId ? (countryName(game, countryId) ?? countryId) : undefined;
   const minor = countryId !== undefined && isMinorNation(game, countryId);
   const province = provinceOf(game, selectedTile.id);
+  const seaName = seaRegionAt(game.map, selectedTile.id)?.name;
   const isTheirs = countryId !== undefined && countryId !== activeNationId;
   const ownerText = !ownerName ? "Unclaimed" : minor ? `${ownerName} (minor nation)` : `${ownerName}${countryId === activeNationId ? " (you)" : ""}`;
   const resource = selectedTile.resource;
@@ -193,6 +195,8 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
       <p data-testid="tile-terrain">
         <strong>Terrain:</strong> {TERRAIN_TEXT[selectedTile.terrain] ?? selectedTile.terrain}
         {selectedTile.hasRiver && ", river"}
+        {/* FR-699: the water's sea region */}
+        {seaName && `, ${seaName}`}
       </p>
       <p>
         <strong>Resource:</strong>{" "}

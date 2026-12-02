@@ -3,6 +3,7 @@
 ## Resuming here
 
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
+- **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
 - **Play-test feedback** on `claude/project-thread-syebq7` (2026-12-02, FR-770 to FR-773): regiments are sent with a click on the map ("Choose on map"), the march arrow is the attack arrow in green, town names on the map, rail and sea are ways of going in "March to" with a walk/rail/sea/attack mark on each arrow (the deployment panels are gone). The 100-of-everything start is the Demo level (FR-679). Battle redesign is a separate brainstorm.
 - **Council end game** on `claude/project-thread-c658lp` (2026-12-02, FR-760 to FR-762): the human elected by the Council before the last meeting may decline and play on (rules 01 §4, v1.1 readme); a "Decline and play on" button on the game-over screen. Pull request 62 was already merged (2026-11-29); its FR-545 floor of 14 of 24 is computer balance, logged as BACKLOG T-013. The score sheet still does not decide the winner (card Q148).
@@ -53,6 +54,22 @@ Plan-lite: the change is `components/city/` (a pure `cityPlots` view and the `Ci
 | e2e | `npx playwright test` (2 workers) | "201 passed", 1 failed: FR-339 first paint 21 files (the button's capitol picture); drawn from the interface sheet instead, rerun "FR-339 first paint: 20 pack files, 1895669 bytes", "1 passed" |
 | first build in the top bar | `npx playwright test` | "7 failed, 195 passed": FR-467 game over at 1800x1000 "the score block ends at 361.09375, past the buttons' start at 293.625", m18f-credit strip scrolled 5 px, five Tab-order pins; hence the move to the map |
 | perf | `npm run test:perf` (alone) | "Tests 3 passed (3)" |
+
+## 2026-12-02 Ships and sea regions on the map
+
+Size: M. Owner play-test: "I don't see any ships after building them", "I don't see sea regions". FR-696 to FR-699 (map lane, top of its block). The regions are a view of the water (`engine/map/seaRegions.ts`); squadrons still sail to a coast's approach, so no save, digest or protected result moves. The squadron marks load the ship pictures only when a squadron exists, so the FR-339 first paint is unchanged (a new game has none).
+
+Plan-lite: pure `seaRegionsOf(map)` and `approachTiles(state, approach)`; views in `components/navy/squadronView.ts`; `SeaNames` and `SquadronMarks` in `components/map/SeaLayer.tsx`; `openShipyard` in the overlay slice. Tests: FR-696 regions cover the water once, connected, named once; FR-697 marks on water, missions, two tiles off one coast; FR-698 button opens the Shipyard; FR-699 report and Tile Info wording. Objection: the original's sea zones were also movement spaces (speed in zones a turn); here they are names only, so a squadron still reaches any coast in one turn.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-696, FR-697 engine | `npx vitest run tests/engine/seaRegions.test.ts` | "Tests 14 passed (14)" |
+| FR-696 to FR-699 UI | `npx vitest run tests/ui/seaMap.test.tsx` | "Tests 9 passed (9)" |
+| FR-706 wording, FR-160 store key | `npx vitest run tests/ui/taskForceAndDefender.test.tsx tests/store/computerNations.test.ts` | "Tests 21 passed (21)" |
+| review (Sonnet): the report's sea could differ from the mark's; a third "Lesser" name repeated | fixed in `2551630`; `npx vitest run tests/engine/seaRegions.test.ts tests/ui/seaMap.test.tsx tests/ui/taskForceAndDefender.test.tsx` | "Tests 32 passed (32)" |
+| full unit suite after merging main (FR-774 to FR-776) | `npm test` | "Tests 5034 passed (5034)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean |
+| e2e (incl. `e2e/sea-map.spec.ts`), perf | `npx playwright test` (2 workers); `npm run test:perf` | "203 passed (7.4m)"; "Tests 3 passed (3)" |
 
 ## 2026-12-02 Play-test round 2 — short arrows, way cursors, larger civilians
 
