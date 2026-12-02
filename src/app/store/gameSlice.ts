@@ -273,6 +273,8 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   constructionModalTileId: null,
   constructionModalWorkerId: null,
   isHowToPlayOpen: false,
+  // FR-790: a new or restored game ends a running tutorial
+  tutorialStep: null,
   // M12 lane L2: the map's status line (FR-373) and a spend still asked (FR-383) belong to the old game
   mapStatus: null,
   pendingSpend: null,

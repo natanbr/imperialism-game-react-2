@@ -21,6 +21,7 @@ const LineSample: React.FC<{ stroke: string; className: string }> = ({ stroke, c
 export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const nation = useGameStore(selectActiveNation);
   const openHowToPlay = useGameStore((s) => s.openHowToPlay);
+  const startTutorial = useGameStore((s) => s.startTutorial);
   const titleId = useId();
   const legendId = useId();
   return (
@@ -45,6 +46,17 @@ export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           }}
         >
           How to play
+        </button>{" "}
+        {/* FR-790: the tutorial at any time */}
+        <button
+          type="button"
+          className="btn btn-plain btn-sm"
+          onClick={() => {
+            onClose();
+            startTutorial();
+          }}
+        >
+          Tutorial
         </button>
       </p>
       <p>
