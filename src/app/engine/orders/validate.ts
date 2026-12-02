@@ -140,6 +140,7 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
     case "setRecruitment":
     case "setUpgrade":
     case "moveGeneral":
+    case "setStance":
     case "moveArmy":
     case "cancelArmyMove":
     case "disbandRegiments":

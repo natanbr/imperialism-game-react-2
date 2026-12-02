@@ -34,6 +34,7 @@ describe('FR-712 Upgrade on the Army screen', () => {
     expect(dialog.queryByRole('button', { name: /^Upgrade to/ })).toBeNull();
     cleanup();
     const militia = open(withTech(continent(), 'bessemerConverter', 'breechLoadingRifles'));
+    fireEvent.click(militia.getByRole('tab', { name: /^Defend/ }));
     expect(text(militia.getByTestId('regiment-12th Minutemen'))).not.toContain('Upgrade');
   });
 

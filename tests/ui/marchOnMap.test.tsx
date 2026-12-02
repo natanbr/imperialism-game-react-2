@@ -59,6 +59,9 @@ describe('FR-770 the Army screen\'s "Choose on map"', () => {
     act(() => useGameStore.getState().openArmy(SW1));
     render(<><MapView /><ArmyModal /></>);
     const choose = screen.getByRole('button', { name: 'Choose on map' });
+    // FR-718: the group comes ticked; with every tick taken off it is disabled
+    expect((choose as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Tick all/ }));
     expect((choose as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole('checkbox', { name: '1st Regulars' }));
@@ -118,7 +121,7 @@ describe('FR-773 rail deployment is a way of going, not a panel', () => {
     const select = screen.getByRole('combobox', { name: 'March to' }) as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toContain('Testland South-East (by rail)');
     fireEvent.change(select, { target: { value: SE1 } });
-    fireEvent.click(screen.getByRole('checkbox', { name: '1st Regulars' }));
+    expect((screen.getByRole('checkbox', { name: '1st Regulars' }) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole('button', { name: 'Deploy by rail' })).toBeTruthy();
     expect(screen.queryByText(/^Rail deployment/)).toBeNull();
     expect(screen.queryByText(/^Sea deployment/)).toBeNull();

@@ -8,6 +8,7 @@ import { MapView } from './components/MapView';
 import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
 import { CityButton, CityView } from './components/city/CityView';
+import { NextArmyButton } from './components/army/NextArmyButton';
 import { CityBuildingModal } from './components/city/CityBuildingModal';
 import { DealBookModal } from './components/DealBookModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
@@ -133,6 +134,7 @@ export default function Home() {
       {/* FR-726: under the City the map and the pane are out of the Tab order and the accessibility tree */}
       <div style={{ display: "contents" }} inert={isCityOpen || undefined}>
         <MapView />
+        <NextArmyButton />
         <CityButton />
         <HUD />
       </div>

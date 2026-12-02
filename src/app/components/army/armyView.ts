@@ -352,13 +352,18 @@ export const ARMY_REASON = {
   tickToDisband: "Tick the regiments to disband first.",
   noTarget: "No province of ours borders this one.",
   tickToAttack: "Tick the regiments to attack with first.",
+  allGuarding: "Every regiment here defends it: make some active in the Defend tab first.",
+  tickToDefend: "Tick the regiments to set to defend first.",
+  tickToActivate: "Tick the regiments to make active first.",
 } as const;
 
 /** Why no regiment of the nation's army in the province can be ticked, or undefined when one can (FR-211, review F1). */
 export function noneToTick(state: GameState, nationId: string, provinceId: string): string | undefined {
   const regiments = armyAt(state, nationId, provinceId)?.regiments ?? [];
   if (regiments.some((r) => regimentStatus(state, r.id)?.kind === "available")) return undefined;
-  return regiments.some((r) => !isMilitia(r.type)) ? ARMY_REASON.allOrdered : ARMY_REASON.militiaStay;
+  if (!regiments.some((r) => !isMilitia(r.type))) return ARMY_REASON.militiaStay;
+  // FR-717: only guards are free
+  return regiments.some((r) => regimentStatus(state, r.id)?.kind === "guarding") ? ARMY_REASON.allGuarding : ARMY_REASON.allOrdered;
 }
 
 /** An engine refusal as a sentence: "The game is over." */
@@ -392,6 +397,13 @@ export interface RegimentRowView {
   status: string;
   /** Available: it may be ticked to march or to disband. */
   selectable: boolean;
+  /**
+   * FR-718: the Army screen's tab it is listed on: "defend" for militia and the regiments set to defend (FR-717), else
+   * "active" (free, or with an order this turn).
+   */
+  tab: "active" | "defend";
+  /** FR-718: set to defend and free: it may be ticked in the Defend tab to be made active. */
+  guard?: boolean;
   /**
    * Marching: its "Cancel march"; attacking: its "Cancel attack" (both `cancelArmyMove`, FR-230); disband ordered: its
    * "Cancel disband" (`cancelDisband`, review F4).
@@ -494,12 +506,15 @@ export function armyRoster(state: GameState, nationId: string, provinceId: strin
       ...(upgrade && { upgrade }), ...(r.medals && { medals: r.medals }) };
     switch (status?.kind) {
       case "available":
-        return { ...base, status: "Available", selectable: true };
+        return { ...base, status: "Available", selectable: true, tab: "active" };
+      case "guarding":
+        return { ...base, status: "On guard", selectable: false, tab: "defend", guard: true };
       case "marching":
         return {
           ...base,
           status: `${via === "rail" ? "Deploying by rail" : via === "sea" ? "Reinforcing by sea" : "Marching"} to ${provinceName(state, status.toProvinceId)}`,
           selectable: false,
+          tab: "active",
           cancel: { ...control(state, { kind: "cancelArmyMove", nationId, regimentIds: [r.id] }), label: via ? "Cancel deployment" : "Cancel march" },
         };
       case "attacking":
@@ -507,6 +522,7 @@ export function armyRoster(state: GameState, nationId: string, provinceId: strin
           ...base,
           status: `${via === "sea" ? "Landing at" : "Attacking"} ${provinceName(state, status.toProvinceId)}`,
           selectable: false,
+          tab: "active",
           cancel: { ...control(state, { kind: "cancelArmyMove", nationId, regimentIds: [r.id] }), label: via === "sea" ? "Cancel landing" : "Cancel attack" },
         };
       case "disband-ordered":
@@ -514,10 +530,11 @@ export function armyRoster(state: GameState, nationId: string, provinceId: strin
           ...base,
           status: "Disband ordered",
           selectable: false,
+          tab: "active",
           cancel: { ...control(state, { kind: "cancelDisband", nationId, regimentIds: [r.id] }), label: "Cancel disband" },
         };
       default:
-        return { ...base, status: "Defending", selectable: false };
+        return { ...base, status: "Defending", selectable: false, tab: "defend" };
     }
   });
   return { rows, forceSize: army ? forceSize(army) : 0 };
@@ -615,6 +632,53 @@ export function disbandControl(state: GameState, nationId: string, provinceId: s
   }
   return { order, refusal: refusalSentence(result.reason) };
 }
+
+/**
+ * FR-718: "Set to defend" (the ticked Active regiments) or "Make active" (the ticked guards): one `setStance` for all of
+ * them. Game over first, then nothing ticked.
+ */
+export function stanceControl(state: GameState, nationId: string, provinceId: string, regimentIds: readonly string[], stance: "active" | "defend"): ArmyControl {
+  const order: Order = { kind: "setStance", nationId, provinceId, regimentIds: [...regimentIds], stance };
+  const result = validateOrder(state, order);
+  if (result.ok) return { order };
+  if (result.reason !== "game-over" && regimentIds.length === 0) return { order, refusal: stance === "defend" ? ARMY_REASON.tickToDefend : ARMY_REASON.tickToActivate };
+  return { order, refusal: refusalSentence(result.reason) };
+}
+
+/** FR-718: the regiments of ours in the province that are free and active (not on guard, no order this turn), in the army's order. */
+export function activeGroupIds(state: GameState, nationId: string, provinceId: string): string[] {
+  return (armyAt(state, nationId, provinceId)?.regiments ?? []).filter((r) => regimentStatus(state, r.id)?.kind === "available").map((r) => r.id);
+}
+
+/** FR-719: an army group "Next army" selects: its province, the seat tile it is drawn on and its free active regiments. */
+export interface ArmyGroup {
+  provinceId: string;
+  provinceName: string;
+  seatTileId: string;
+  regimentIds: string[];
+}
+
+/**
+ * FR-719: the next province, in the state's province order after `afterProvinceId` (from the first without one, wrapping
+ * round), that holds free active regiments of ours; undefined when none does.
+ */
+export function nextArmyGroup(state: GameState, nationId: string, afterProvinceId?: string): ArmyGroup | undefined {
+  const groups = state.provinces.flatMap((p): ArmyGroup[] => {
+    const ids = activeGroupIds(state, nationId, p.id);
+    return ids.length > 0 ? [{ provinceId: p.id, provinceName: p.name, seatTileId: p.seatTileId, regimentIds: ids }] : [];
+  });
+  if (groups.length === 0) return undefined;
+  const at = afterProvinceId ? state.provinces.findIndex((p) => p.id === afterProvinceId) : -1;
+  const order = (id: string) => state.provinces.findIndex((p) => p.id === id);
+  return groups.find((g) => order(g.provinceId) > at) ?? groups[0];
+}
+
+/** FR-719: the map's line once "Next army" selected a group: "Testland South-West: 3 regiments selected. Click where to send them." */
+export const groupSelectedText = (group: ArmyGroup): string =>
+  `${group.provinceName}: ${count(group.regimentIds.length, "regiment")} selected. Click where to send them; Next army for the next, Escape to drop them.`;
+
+/** FR-719: no free active regiment of ours anywhere. */
+export const NO_ARMY_TEXT = "Every active regiment of ours has its orders this turn.";
 
 /** "Disband 2nd Regulars and 1st Artillery? They leave at End Turn; no money, armaments or workers come back." (FR-207) */
 export const disbandQuestion = (names: readonly string[]): string =>

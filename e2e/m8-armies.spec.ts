@@ -201,6 +201,9 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await expect(third.getByTestId('category')).toHaveText('Regular Infantry');
   await expect(third.getByTestId('health')).toHaveText('100%');
   await expect(third.getByTestId('status')).toHaveText('Available');
+  // FR-718: the free active regiments come ticked as a group; with none ticked March says why
+  await expect(army.getByRole('checkbox', { name: '3rd Regulars' })).toBeChecked();
+  await army.getByRole('checkbox', { name: /^Tick all/ }).uncheck();
   await expect(army.getByTestId('march-reason')).toHaveText('Tick the regiments to march first.');
   // FR-265, FR-266: the Arms legend under the table; this province's upkeep apart from the whole army's
   await expect(army.getByTestId('arms-legend')).toHaveText('Arms: armaments per regiment; each costs $25 a turn and counts toward force size');
@@ -250,6 +253,7 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
 
   await page.getByRole('button', { name: 'Testland army: force size 4, 3 regiments, 4 militia, 1 marching in', exact: true }).click();
   await expect(army).toBeVisible();
+  await army.getByRole('checkbox', { name: /^Tick all/ }).uncheck();
   await army.getByRole('checkbox', { name: '1st Regulars' }).check();
   await army.getByRole('checkbox', { name: '2nd Regulars' }).check();
   await army.getByRole('combobox', { name: 'March to' }).selectOption({ label: 'Testland North-West' });
