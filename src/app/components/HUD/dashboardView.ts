@@ -92,7 +92,7 @@ function militaryLines(game: GameState, nation: Nation): DashboardLine[] {
   const fleets = game.fleets.filter((f) => f.ownerNationId === nation.id);
   const ships = fleets.flatMap((f) => f.ships.map((s) => (isWarship(s.type) ? WARSHIPS[s.type].name : s.type)));
   const firepower = fleets.reduce((sum, f) => sum + fleetFirepower(f), 0);
-  const atSea = fleets.filter((f) => f.approach !== undefined).length;
+  const atSea = fleets.filter((f) => f.approach !== undefined || f.voyage !== undefined).length;
   return [
     { term: "Regiments", value: String(regiments.length) },
     { term: "Strength", value: strengthText(militaryStrength(game, nation.id)) },

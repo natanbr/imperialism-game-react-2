@@ -32,6 +32,7 @@ import { HOW_TO_PLAY_SEEN_KEY, readFlag, readSave, startAutosave, writeFlag, typ
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { openMap, startNewGameOnCapital } from './hooks/mapActions';
 import { Toasts } from './components/Toasts';
+import { Tutorial } from './components/tutorial/Tutorial';
 
 // Keep the market screens in their own production chunk. Merging them into the map page
 // exceeds Turbopack 15's source-position limit during code generation.
@@ -174,6 +175,8 @@ export default function Home() {
           }}
         />
       )}
+      {/* FR-791: over every dialog, outside the part the City makes inert */}
+      <Tutorial />
       {/* FR-359: last, above every dialog the saved game may open (its game-over screen) */}
       {offered && <SavedGameDialog save={offered.kind === 'usable' ? offered.save : undefined} onContinue={onContinue} onNewGame={onNewGame} />}
     </div>

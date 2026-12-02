@@ -3,6 +3,8 @@
 ## Resuming here
 
 - **Army groups** on `claude/project-thread-vpkhgw` (2026-12-02, military lane, FR-717 to FR-719): regiments are Active (they go as a group: the Army screen opens with them ticked, "Next army" over the map selects the next province's group) or set to defend (`setStance`, on guard: no march or disband, the Defense Minister leaves them). The Army screen has Active and Defend tabs with "Tick all", "Set to defend" and "Make active". Escape drops an army selection. No battle rule moved.
+- **Voyages through the sea regions** on `claude/project-thread-7r0b66` (2026-12-02, FR-780 to FR-785): a squadron crosses the named sea regions at its slowest ship's speed (sea zones per turn), so a far coast can take more than one turn; at sea it holds no coast, fights nobody and is not repaired; the Fleet panel says how long a voyage takes and the map draws it at sea in a dashed frame. Coasts stay the destinations (Q144). No protected result moved; four naval tests that assumed one-turn crossings were updated.
+- **New-player tutorial** on `claude/project-thread-uzmgns` (2026-12-02, FR-790 to FR-796): "Start the tutorial" in How to play and "Tutorial" in About show a card of ten steps over the page (goal, civilians, City, a mill, production, Diplomacy, Board of Trade, army, End Turn, finish) with a ring around each step's control; a step the store shows done moves on by itself. A view only: no Order, no engine change. Battles are one line (the redesign is parked).
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
 - **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
@@ -53,6 +55,44 @@ Plan-lite: engine `Regiment.stance?: "defend"`, order `setStance`, status `guard
 | lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, clean, "Compiled successfully" |
 
 Review (Sonnet 5.5): no blocker. Fixed: an empty province no longer wipes a group selected elsewhere (F3), an empty Defend tab says so (F5), the Escape doc line (F7), and the test gaps (F1, F2: FR-279 return, kept ticks, Active Tick all, an attack, rail and sea for a guard, a guard through an upgrade). Logged: the computer's `fieldRegiments` does not filter guards, BACKLOG T-014 (F8). Left: F4 (unticking all and closing re-ticks the group on reopen: a null selection means none chosen) and F6 (the arrow keys assume two tabs).
+
+## 2026-12-02 Voyages through the sea regions
+
+Size M. Roadmap item "zone-by-zone ship movement" (coordinator, finishing the roadmap). Plan-lite: (1) the change: `engine/navy/voyages.ts` gives a voyage a route of sea regions (FR-696) and a length of `ceil(boundaries / slowest speed)` turns; `interceptionsSystem` moves a squadron along it, a squadron at sea carries `voyage` and no approach; (2) consumers: fleet orders, the computer's blockade and coastal defence, the shipyard berth, the map marks, the Fleet panel and Task Force Report; (3) tests: FR-780 to FR-783 in `tests/engine/seaVoyages.test.ts` (11), FR-784, FR-785 in `tests/ui/seaVoyage.test.tsx` (4); (4) verify: `npm test`; (5) Objection: owner card Q144 chose one-turn crossings to coasts on 2026-11-22; this keeps coasts as destinations and adds travel time only, reversible by setting every voyage to one turn.
+
+Tests were written after the engine change (not red first); recorded here. Moved tests (the rule change, not a regression): `navalFleet.test.ts` FR-549 now sails until arrival and checks the turns equal `voyageTurns`, FR-552's third squadron is made fast to arrive in the same turn; `sim/navalOutcomes.test.ts` FR-559 sails the Ship-of-the-Line until it arrives, and makes the relief fast for the simultaneous-sortie case; `sim/navalCampaign.test.ts` FR-559's scripted landing makes the human's Ship-of-the-Line fast so its pinned timeline (sail 2, station 3, land 4) holds. No computer-only game changed: the 48 FR-559 campaign games (24 seeds, idle and diplomat) and every protected floor passed unchanged.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+Review (code-review skill, medium, on the diff against main): five findings. Fixed: a pending Return now says when it arrives; the Fleet panel's destination starts on the coast the squadron is bound for (Patrol no longer sends it to the first listed coast by default); the army's transport line says the squadron is at sea; FR-780's text no longer claims the route region is always the drawn tile. Not a bug: "a Blockade voyage arrives after peace still blockading": a Blockade is stored as no mission, exactly as a plain Sail (valid without war), and `isPortClosed` closes a port only for a squadron at war with its owner, so a peace coast is not closed (same as a one-turn Sail there before this change).
+
+| unit suite | `npm test` | "Test Files  246 passed (246)", "Tests  5064 passed (5064)" |
+| types | `npx tsc --noEmit` | no output |
+| lint | `npm run lint` | no warnings |
+| build | `npm run build` | "○  (Static)  prerendered as static content" |
+| browser suite | `npx playwright test` (local recipe, 2 workers) | "201 passed", 2 failed in `m17-sea-war.spec.ts` (both sail a Ship-of-the-Line one turn); re-recorded for the two-turn voyage (the landing turn moves to 11, where the Council also meets), then "5 passed" for `m17-sea-war` and `sea-map` |
+| timing | `npm run test:perf` | "Tests  3 passed (3)" |
+## 2026-12-02 New-player tutorial
+
+Size: M. Roadmap "New-player guidance" was partial (How to play and first-turn hints, no tutorial; card Q98's second option). FR-790 to FR-796 from the coordinator's block FR-790 to FR-799. UI only: the store gains `tutorialStep` (reset by a new or restored game); `components/tutorial/` holds the pure steps (`tutorialSteps`, `tutorialSnapshot`) and the card with its ring.
+
+Plan-lite: the change is a card and a ring over the page, consumed by page.tsx, started from How to play and About; tests `tests/ui/tutorial.test.tsx` (FR-790 entry points and reset, FR-791 card and view-only, FR-792 steps and marks, FR-793 each auto-advance, FR-794 `targetBox` and the ring, plus `e2e/tutorial.spec.ts` for FR-795 at 390x844); verify with those and the gate. Objection: the card sits over every dialog at the map's bottom right, so on the Capital it covers part of the second row of cards (the player can press Next or End tutorial); a card docked in the dialog itself would mean touching every dialog.
+
+Red before the build: `npx vitest run tests/ui/tutorial.test.tsx` with the source stashed gave "Failed to resolve import "@/components/tutorial/Tutorial"", "Test Files 1 failed (1)".
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-790 to FR-794 (first build) | `npx vitest run tests/ui/tutorial.test.tsx` | "Tests 27 passed (27)" |
+| FR-790 to FR-796 in the page | `npx playwright test e2e/tutorial.spec.ts` | "3 passed (27.4s)" |
+| neighbours (About, City, names, palette) | `npx vitest run tests/ui/about.test.tsx tests/ui/cityView.test.tsx tests/ui/accessibleNames.test.tsx tests/ui/palette.test.ts tests/ui/noEmoji.test.ts` | "Tests 70 passed (70)" |
+| lint, types | `npm run lint`, `npx tsc --noEmit` | clean |
+| full unit suite | `npm test` | "Tests 1 failed / 5075 passed (5076)": FR-236's scan found the literal role text in a Tutorial.tsx comment; reworded, `npx vitest run tests/ui/dialogs.test.tsx` "Tests 52 passed (52)" |
+| build | `npm run build` | "Compiled successfully" |
+| e2e (2 workers) | `npx playwright test` | "206 passed (6.8m)" |
+| review (Sonnet 5.5 xhigh): no blocker; should-fix: the army step moved on at the first tick, Back bounced forward, the phone card covered City, a covered control still got a ring, two islands has no minors or army | fixed (FR-793 change-only and Army screen closed, FR-794 `elementFromPoint`, FR-795 under the top bar, new FR-796, production moves on when the Capital closes, Demo stock from `DEMO_START`); `npx vitest run tests/ui/tutorial.test.tsx` and `e2e/tutorial.spec.ts` | "Tests 32 passed (32)"; "3 passed (17.4s)" |
+| after the fixes: neighbours, lint, types, perf | `npx vitest run tests/ui/dialogs.test.tsx tests/ui/tutorial.test.tsx tests/ui/about.test.tsx tests/ui/palette.test.ts`; `npm run lint`; `npx tsc --noEmit`; `npm run test:perf` | "Tests 122 passed (122)"; clean; clean; "Tests 3 passed (3)" |
+
+Left open (nits): with a dialog open its focus trap keeps the card out of the Tab order (the pointer still works); at 1280 px the card can overlap the right end of the map's status line during the army step.
 
 ## 2026-12-02 City view — the capital's buildings open its screens
 

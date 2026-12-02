@@ -59,9 +59,9 @@ export const ActionButtons: React.FC<{ children?: React.ReactNode }> = ({ childr
         <div className="action-buttons-container">
           <BarButton name="Open Warehouse" onClick={openWarehouse} icon={<UiIcon src={buildingArt("warehouse")} />} />
           <BarButton name="Open Capital" onClick={openCapital} icon={<UiIcon src={CAPITOL_ART} />} />
-          <BarButton name="Open Market" onClick={openMarket} icon={<UiIcon name="market" />} />
+          <BarButton name="Open Market" onClick={openMarket} data-tutorial="market" icon={<UiIcon name="market" />} />
           <BarButton name="Deal Book" onClick={openDealBook} icon={<UiIcon name="dealBook" />} />
-          <BarButton name="Diplomacy" onClick={openDiplomacy} icon={<UiIcon name="diplomacy" />} />
+          <BarButton name="Diplomacy" onClick={openDiplomacy} data-tutorial="diplomacy" icon={<UiIcon name="diplomacy" />} />
           <BarButton
             name="Transportation of Commodities"
             onClick={openTransportAllocation}
@@ -79,6 +79,7 @@ export const ActionButtons: React.FC<{ children?: React.ReactNode }> = ({ childr
         type="button"
         onClick={endTurn}
         className="btn btn-primary topbar-advance"
+        data-tutorial="advance-turn"
         disabled={isOver}
         aria-busy={locked || undefined}
         aria-disabled={locked || undefined}

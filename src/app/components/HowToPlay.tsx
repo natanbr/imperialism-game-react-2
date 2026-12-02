@@ -51,6 +51,7 @@ export function howToPlayText(state: GameState): HowToPlayText {
  */
 export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const game = useGameStore((s) => s.game);
+  const startTutorial = useGameStore((s) => s.startTutorial);
   const titleId = useId();
   const text = howToPlayText(game);
   return (
@@ -73,6 +74,17 @@ export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </ol>
       </div>
       <div className="confirm-actions">
+        {/* FR-790: the tutorial takes over from here; closing How to play this way records it as seen too */}
+        <button
+          type="button"
+          className="btn btn-plain btn-sm"
+          onClick={() => {
+            onClose();
+            startTutorial();
+          }}
+        >
+          Start the tutorial
+        </button>
         <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
           Close
         </button>

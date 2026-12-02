@@ -1,6 +1,6 @@
 import type { GameState } from "@/types/GameState";
 import { warActive } from "../diplomacy/queries";
-import { approachesOf, deployedFleet, fleetApproach, pendingFleetMission, standingMission } from "../navy/fleets";
+import { approachesOf, deployedFleet, fleetApproach, fleetUnderway, homeApproach, pendingFleetMission, standingMission } from "../navy/fleets";
 import { addIntent, removeIntent } from "../turn/intents";
 import { provinceById } from "../world/provinces";
 import type { SetFleetMissionOrder, ValidationResult } from "./Order";
@@ -15,6 +15,8 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
       return pendingFleetMission(state, nationId)?.fleetId === fleetId ? { ok: true } : { ok: false, reason: "invalid-target" };
     case "sail":
       if (!provinceId || fleet.approach?.provinceId === provinceId) return { ok: false, reason: "invalid-target" };
+      // FR-782: already bound for that coast
+      if (fleet.voyage?.to?.provinceId === provinceId) return { ok: false, reason: "already-in-place" };
       return validateVoyage(state, fleet, provinceId);
     case "patrol":
     case "blockade":
@@ -29,9 +31,14 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
       if (fleet.approach?.provinceId === provinceId) {
         return standingMission(fleet) === mission ? { ok: false, reason: "already-in-place" } : { ok: true };
       }
+      // FR-782: bound for that coast already: a new mission for the arrival, unless it is the same one
+      if (fleet.voyage?.to?.provinceId === provinceId && (fleet.voyage.mission ?? "blockade") === mission) {
+        return { ok: false, reason: "already-in-place" };
+      }
       return validateVoyage(state, fleet, provinceId);
     }
     case "return":
+      if (fleet.voyage) return fleet.voyage.to ? { ok: true } : { ok: false, reason: "already-in-place" };
       return fleet.approach ? { ok: true } : { ok: false, reason: "invalid-target" };
     case "station": {
       if (!fleet.approach || (provinceId && provinceId !== fleet.approach.provinceId)) return { ok: false, reason: "invalid-site" };
@@ -47,8 +54,11 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
 
 /** A voyage to another coast: one squadron at sea per nation, on the same connected sea. */
 function validateVoyage(state: GameState, fleet: GameState["fleets"][number], provinceId: string): ValidationResult {
-  if (!fleet.approach && deployedFleet(state, fleet.ownerNationId)) return { ok: false, reason: "invalid-target" };
-  const from = fleetApproach(state, fleet);
+  // FR-781: a squadron under way counts as the one at sea
+  if (!fleet.approach && !fleet.voyage && (deployedFleet(state, fleet.ownerNationId) || fleetUnderway(state, fleet.ownerNationId))) {
+    return { ok: false, reason: "invalid-target" };
+  }
+  const from = fleet.voyage ? fleet.voyage.to ?? homeApproach(state, fleet.ownerNationId) : fleetApproach(state, fleet);
   return from && approachesOf(state, provinceId).some(a => a.seaId === from.seaId) ? { ok: true } : { ok: false, reason: "invalid-site" };
 }
 

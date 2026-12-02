@@ -15,7 +15,11 @@ const exercise = (target: 'Sundmark' | 'Valdoria' | 'neutral coast', fundMerchan
   name: fundMerchantReserve ? target + ' with merchant reserves' : target,
   setup: s => s.turn === 1 ? setWarehouse(setWarehouse(s, HUMAN_ID, { armaments: 5, lumber: 8, fabric: 3 }),
     COMPUTER_ID, { armaments: 20, lumber: 25 + (fundMerchantReserve ? SHIPS.indiaman.lumber : 0),
-      fabric: 20 + (fundMerchantReserve ? SHIPS.indiaman.fabric : 0) }) : s,
+      fabric: 20 + (fundMerchantReserve ? SHIPS.indiaman.fabric : 0) })
+    // FR-780: this measurement's timeline (sail turn 2, station turn 3, land turn 4) needs a one-turn crossing; the
+    // human's Ship-of-the-Line (2 sea zones a turn) would take two, so its ships are made fast (9 zones a turn).
+    : s.turn === 2 ? { ...s, fleets: s.fleets.map(f => f.ownerNationId === HUMAN_ID ? { ...f, ships: f.ships.map(ship => ({ ...ship, speed: 9 })) } : f) }
+    : s,
   orders(s) {
     const nationId = HUMAN_ID;
     const island = target === 'Sundmark';

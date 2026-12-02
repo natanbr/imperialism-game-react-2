@@ -1,8 +1,9 @@
-import type { Fleet } from "@/types/Navy";
+import type { Approach, Fleet } from "@/types/Navy";
 import type { GameState } from "@/types/GameState";
 import { warActive } from "../diplomacy/queries";
 import { repairAtBerth, seaBattle } from "../navy/battle";
-import { fleetApproach, fleetFirepower, pendingFleetMission, withFleets } from "../navy/fleets";
+import { fleetApproach, fleetFirepower, homeApproach, pendingFleetMission, withFleets } from "../navy/fleets";
+import { squadronSpeed, voyageRoute } from "../navy/voyages";
 import { validateFleetMission } from "../orders/fleetOrders";
 import type { RejectReason, SetFleetMissionOrder } from "../orders/Order";
 import type { TurnContext, TurnSystem } from "../turn/context";
@@ -14,7 +15,33 @@ function atBerth(fleet: Fleet): Fleet {
   delete home.contested;
   delete home.contestedWith;
   delete home.mission;
+  delete home.voyage;
   return home;
+}
+
+/** FR-781: the squadron arrives: off the coast it was bound for, with the mission it sailed for, or at the berth. */
+function arrive(fleet: Fleet, to: Approach | undefined, mission: Fleet["mission"]): Fleet {
+  const berth = atBerth(fleet);
+  if (!to) return berth;
+  const placed: Fleet = { ...berth, location: to.seaId, approach: to };
+  if (mission) placed.mission = mission;
+  return placed;
+}
+
+/** FR-780, FR-781: one turn of a voyage: the squadron crosses as many region boundaries as its speed, or arrives. */
+function sailOn(fleet: Fleet): Fleet {
+  const voyage = fleet.voyage!;
+  const reached = voyage.reached + squadronSpeed(fleet);
+  if (reached >= voyage.route.length - 1) return arrive(fleet, voyage.to, voyage.mission);
+  return { ...fleet, voyage: { ...voyage, reached } };
+}
+
+/** FR-780: a squadron sets out from where it is (its coast, the berth or its voyage) for `to` (or home). */
+function setOut(state: GameState, fleet: Fleet, to: Approach | undefined, mission?: "patrol" | "move"): Fleet {
+  const route = voyageRoute(state, fleet, to) ?? [];
+  const leaving: Fleet = { ...atBerth(fleet), location: (to ?? fleetApproach(state, fleet))?.seaId ?? "berth",
+    voyage: { ...(to && { to }), ...(mission && { mission }), route, reached: 0 } };
+  return sailOn(leaving);
 }
 
 /**
@@ -23,23 +50,28 @@ function atBerth(fleet: Fleet): Fleet {
  */
 export function sailedPosition(state: GameState, fleet: Fleet): { fleet: Fleet; rejected?: { order: SetFleetMissionOrder; reason: RejectReason } } {
   const intent = pendingFleetMission(state, fleet.ownerNationId);
-  if (!intent || intent.fleetId !== fleet.id) return { fleet };
+  // FR-781: a squadron under way sails on unless a new order turns it
+  const onward = fleet.voyage ? sailOn(fleet) : fleet;
+  if (!intent || intent.fleetId !== fleet.id) return { fleet: onward };
   const order: SetFleetMissionOrder = {kind:"setFleetMission",nationId:intent.nationId,fleetId:intent.fleetId,mission:intent.mission,
     ...(intent.provinceId && {provinceId:intent.provinceId})};
   const result = validateFleetMission(state, order);
-  if (!result.ok) return { fleet, rejected: { order, reason: result.reason } };
-  if (intent.mission === "return") return { fleet: atBerth(fleet) };
+  if (!result.ok) return { fleet: onward, rejected: { order, reason: result.reason } };
+  if (intent.mission === "return") return { fleet: setOut(state, fleet, undefined) };
   if (intent.mission === "station") {
     const landing = { ...fleet, siteSinceTurn: state.turn };
     delete landing.mission;
     return { fleet: landing };
   }
-  const seaId = fleetApproach(state, fleet)!.seaId;
-  const here = fleet.approach?.provinceId === intent.provinceId;
-  const placed: Fleet = here ? { ...fleet } : { ...atBerth(fleet), location: seaId, approach: { provinceId: intent.provinceId!, seaId } };
+  const mission = intent.mission === "patrol" || intent.mission === "move" ? intent.mission : undefined;
+  if (fleet.approach?.provinceId !== intent.provinceId) {
+    const seaId = (fleet.voyage ? fleet.voyage.to ?? homeApproach(state, fleet.ownerNationId) : fleetApproach(state, fleet))!.seaId;
+    return { fleet: setOut(state, fleet, { provinceId: intent.provinceId!, seaId }, mission) };
+  }
   // FR-700: a new standing mission ends a landing site; Blockade is the default, so it is stored as no mission.
+  const placed: Fleet = { ...fleet };
   delete placed.siteSinceTurn;
-  if (intent.mission === "patrol" || intent.mission === "move") placed.mission = intent.mission;
+  if (mission) placed.mission = mission;
   else delete placed.mission;
   return { fleet: placed };
 }
@@ -53,7 +85,7 @@ function missionPosition(state: GameState, fleet: Fleet, ctx: TurnContext): Flee
 function consolidateBerths(fleets: Fleet[]): Fleet[] {
   const result: Fleet[] = [];
   for (const fleet of fleets) {
-    const berth = !fleet.approach && result.find(f => f.ownerNationId === fleet.ownerNationId && !f.approach);
+    const berth = !fleet.approach && !fleet.voyage && result.find(f => f.ownerNationId === fleet.ownerNationId && !f.approach && !f.voyage);
     if (berth) {
       const i = result.indexOf(berth);
       result[i] = { ...berth, ships: [...berth.ships, ...fleet.ships] };
@@ -67,7 +99,7 @@ export const interceptionsSystem: TurnSystem = (state, ctx) => {
   if (!state.fleets.length) return state;
   const positioned = state.fleets.map(f => {
     const moved = missionPosition(state, f, ctx);
-    return !f.approach && !moved.approach ? repairAtBerth(moved) : moved;
+    return !f.approach && !f.voyage && !moved.approach && !moved.voyage ? repairAtBerth(moved) : moved;
   });
   const current = new Map(positioned.map(f => [f.id, f]));
   const contacts = positioned.filter(f => f.approach).map(f => ({fleet:f, power:fleetFirepower(f)}));

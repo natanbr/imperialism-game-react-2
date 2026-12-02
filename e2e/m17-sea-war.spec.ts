@@ -105,36 +105,46 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await expect(operations).toContainText('5 ARMS');
   await operations.getByLabel('Destination coast').selectOption({ label: 'Sundmark' });
   await operations.getByRole('button', { name: 'Sail', exact: true }).click();
-  await expect(operations).toContainText('Sail to Sundmark at End Turn.');
+  // FR-780, FR-785: the Ship-of-the-Line (2 sea zones a turn) needs two turns to reach Sundmark
+  await expect(operations).toContainText('Sail to Sundmark at End Turn. It arrives in 2 turns.');
   await closeCapital.click();
   await advance(page, 8);
+  await openCapital.click();
+  await openShipyard();
+  await expect(operations).toContainText('At sea, bound for Sundmark, arrives in 1 turn');
+  await closeCapital.click();
+  await advance(page, 9);
 
   await openCapital.click();
   await openShipyard();
   await expect(operations).toContainText('Off Sundmark');
   await operations.getByRole('button', { name: 'Set landing site' }).click();
-  await expect(operations).toContainText('Usable on turn 9.');
+  await expect(operations).toContainText('Usable on turn 10.');
   await closeCapital.click();
-  await advance(page, 9);
+  await advance(page, 10);
 
   const origin = page.getByRole('button', { name: /Testland army: force size 4, 3 regiments/ });
   const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
   await origin.click();
   for (const checkbox of await army.getByRole('checkbox').all()) await checkbox.check();
   // FR-773: the squadron's coast is a "March to" destination "(by sea)"; the transport line says the landing site
-  await expect(army.getByTestId('transport-line')).toContainText('usable from turn 9');
+  await expect(army.getByTestId('transport-line')).toContainText('usable from turn 10');
   await chooseBySea(army);
   await army.getByRole('button', { name: 'Land troops' }).click();
   await expect(army.getByTestId('transport-line')).toContainText('Sea: 4 of 5 ARMS');
   await expect(army.getByTestId('status').filter({ hasText: 'Landing at Sundmark' })).toHaveCount(3);
   await army.getByRole('button', { name: 'Close army' }).click();
-  await advance(page, 10);
+  await advance(page, 11);
 
   const battle = page.getByRole('dialog', { name: 'Battle at Sundmark' });
   await battle.getByRole('button', { name: 'Skip to result' }).click();
   await expect(battle.getByTestId('battle-result')).toHaveText('Province Taken!');
   await battle.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByTestId('news-list')).toContainText('Sundmark is now our colony.');
+  // FR-780: the landing is a turn later than before voyages took time, so the turn-11 Council meets the same End Turn
+  const council = page.getByRole('dialog', { name: 'Council of Governors' });
+  await expect(council.getByTestId('council-cell-nation-1-colonies')).toHaveAttribute('data-count', '1');
+  await council.getByRole('button', { name: 'Close', exact: true }).click();
   const islandMarker = page.locator('[data-tile-id="12-9"]').getByRole('button', { name: /^Testland army:/ });
   await islandMarker.click();
   const survivors = page.getByRole('dialog', { name: 'Army in Sundmark' });
@@ -154,8 +164,6 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
   await expect(page.getByTestId('market-holds')).toHaveText(/^Holds: 0 of 4 used \(/);
   await page.getByRole('button', { name: 'Close Board of Trade' }).click();
-  await advance(page, 11);
-  await expect(page.getByRole('dialog', { name: 'Council of Governors' }).getByTestId('council-cell-nation-1-colonies')).toHaveAttribute('data-count', '1');
   expect(errors).toEqual([]);
 });
 
@@ -252,7 +260,9 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   }
   await operations.getByRole('button', { name: 'Sail', exact: true }).click();
   await closeCapital.click();
+  // FR-780: the relief Ship-of-the-Line takes two turns to reach Sundmark
   await advance(page, 6);
+  await advance(page, 7);
   await expect(news).toContainText("Valdoria's survivors returned to berth.");
   await openCapital.click();
   await openShipyard();
