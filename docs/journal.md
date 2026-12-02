@@ -56,6 +56,10 @@ starts only at its own capital (T-014).
 | Red before the fix | `npx vitest run tests/engine/conqueredLand.test.ts` (src stashed) | "Tests  6 failed \| 2 passed (8)" |
 | Green after | same | "Tests  9 passed (9)" |
 | Moved pins re-recorded, nothing else | 14 affected files | "Tests  289 passed (289)" (see T-014 for every number) |
+| Review finding fixed (former capital fished through blockades) | `npx vitest run tests/engine/conqueredLand.test.ts` | red "1 failed \| 9 passed (10)" without, "Tests  10 passed (10)" with |
+| Gate | `npm test`, lint, `tsc --noEmit`, build | "Tests  5021 passed (5021)", lint/tsc/build exit 0 |
+| e2e (2 specs updated: FR-505 line gone, "conquest" marker) | local Playwright recipe | "200 passed", then the 2 updated specs "5 passed" |
+| Perf | `npm run test:perf` | "Tests  3 passed (3)" |
 ## 2026-12-02 Play-test round 2 — short arrows, way cursors, larger civilians
 
 Size: S. FR-774 (arrows at most 56 px, next to the city they leave), FR-775 (civilians on towns at 32 px; way marks 20 px), FR-776 (with regiments selected, the cursor shows the way a click sends them). UI only. The migrant cap question went to the owner (gaps.md B8 guess); conquest bugs, the City view, ships on the map and sea regions went to their own threads or the roadmap.
