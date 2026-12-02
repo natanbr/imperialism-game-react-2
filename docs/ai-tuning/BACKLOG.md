@@ -19,6 +19,13 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-012 The computer ignores Power Plant labour (2026-12-02, Power Plant, FR-685 to FR-687)
+
+The computer's economy plan (`engine/ai/economy.ts`) budgets labour from `labourTotal(industry)`, which leaves out
+the labour a Power Plant adds (1 per Fuel burned, gaps A9). The computer never builds or fuels a plant today, so
+nothing moves; once it does, its plan will under-count labour by the fuel it burns. No sim measurement moved: the
+plant needs Oil Drilling and an explicit order, and the computer issues neither. Fix with the difficulty levels.
+
 ### T-011 Oil land, Gold/Gems mountains and new terrain on the Great Power islands (2026-12-01, FR-585)
 - **Built instead (FR-585, FR-684, land edition 2):** rivers on both Great Power islands (island columns 9-10, row 8) and
   on Arvelia (12-4, 12-5); mountains keeping their coal on Arvelia 12-3, Sundmark 12-10, Pellis 11-14; a wool pasture

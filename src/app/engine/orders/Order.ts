@@ -158,6 +158,21 @@ export interface ExpandBuildingOrder extends OrderBase {
   delta?: number;
 }
 
+/**
+ * FR-685: build or enlarge the Power Plant `delta` capacity steps (default 1), paid with lumber and steel now; a
+ * negative delta cancels this turn's steps with a refund. Needs Oil Drilling.
+ */
+export interface ExpandPowerPlantOrder extends OrderBase {
+  kind: "expandPowerPlant";
+  delta?: number;
+}
+
+/** FR-686: the fuel the Power Plant burns each turn, a standing order up to its capacity. */
+export interface SetPowerPlantOrder extends OrderBase {
+  kind: "setPowerPlant";
+  fuel: number;
+}
+
 /** Train `delta` workers one grade up this turn; a negative delta cancels with a refund (FR-041). */
 export interface TrainWorkersOrder extends OrderBase {
   kind: "trainWorkers";
@@ -359,6 +374,8 @@ export type Order =
   | ChangeTransportCapacityOrder
   | SetProductionOrder
   | ExpandBuildingOrder
+  | ExpandPowerPlantOrder
+  | SetPowerPlantOrder
   | TrainWorkersOrder
   | RecruitWorkersOrder
   | SellCommodityOrder
@@ -425,6 +442,8 @@ export const ORDER_KINDS = [
   "buyTechnology",
   "withdrawTechnology",
   "setDebugOption",
+  "expandPowerPlant",
+  "setPowerPlant",
 ] as const satisfies readonly OrderKind[];
 
 /** Why an order was refused. A fixed list so UIs and AI players can switch on it (FR-004). */

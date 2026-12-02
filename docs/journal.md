@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Power Plant** (2026-12-01, Task 86, FR-685 to FR-687): Fuel becomes labour the same turn, 1 for 1 (assumed, gaps.md A9); factory ladder from nothing after Oil Drilling; a card in the capital's Industry section. Kept out of `buildings` so the computer's plans and every start digest are unchanged.
 - **FR-585 land edition 2** on `claude/project-thread-hibqry` (2026-12-01, Task 83): new games draw rivers, mountains and a wool pasture on the hand-made worlds (FR-684 records the edition; old saves and engine baselines keep the original land). Oil land and Great Power terrain moved protected floors: BACKLOG T-011. Parallel threads own military, diplomacy and screens; this lane owns map and buildings, FR-684 to FR-699.
 - **Standing offers between the Great Powers** on `claude/project-thread-mwibe1` (2026-12-01): FR-746 to FR-749. An offer nobody bought stays buyable by the other Great Power's bid for one turn (rules revision `m18t`); the Board says how many are still for sale. Computer-to-computer trade still never settles (BACKLOG T-009). [Standing offers](journal/task-standing-offers.md)
 - **M18u score sheet** on `claude/project-thread-w9y1yq` (2026-12-01): FR-723, FR-724, the original's nine categories with inferred weights on the game-over screen; ranking unchanged (card Q148 open).
@@ -30,6 +31,20 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-01 Task 86 — the Power Plant
+
+Size M. Roadmap item "Add the Power Plant (card Q134)". Owner's standing rule: an undocumented number gets a reasonable default, recorded as an assumption. Used gaps.md A9's default (1 Fuel -> 1 labour) and rules 05's factory ladder.
+Plan-lite: change `types/Industry.ts` (`powerPlant?`), `definisions/powerPlant.ts`, orders `expandPowerPlant` and `setPowerPlant` (`orders/industryOrders.ts`, `validate.ts`, `apply.ts`), `industry/productionPlan.ts` (fuel burned first, power joins the labour), `systems/productionSystem.ts` (steps in service, two events), the capital's `PowerPlantCard`; tests FR-685 → no plant at start, Oil Drilling, ladder and cost, cancel; FR-686 → order limits, labour total, stock limit and events, extra production, computer untouched; FR-687 → card hidden, build, fuel control, short note. Verify `npx vitest run tests/engine/powerPlant.test.ts tests/ui/powerPlantCard.test.tsx`. Objection: a separate `powerPlant` field rather than a `BuildingType`; adding a building type would add an entry to every nation's start state (every start digest) and to the computer's plans, which then would need tuning.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | the two files with src restored to main | `Tests  12 failed \| 2 passed (14)` |
+| FR-685 to FR-687 | same, built | `Tests  10 passed (10)`, `Tests  4 passed (4)` |
+| Review (one reviewer pass) | blocker: FR-003 needed accepted examples for the two orders (added); should-fix: lowering the fuel could take labour already committed, now refused with `insufficient-labour` (the plan clamps work, so the check compares the lowered total with today's committed labour); nits: setting fuel with no plant refused, the card uses the shared Oil Drilling check | `npx vitest run tests/engine/powerPlant.test.ts tests/ui/powerPlantCard.test.tsx tests/engine/validate.test.ts` `Tests  226 passed (226)` |
+| First full run after merging main | `npx vitest run` | `Tests  5 failed \| 4967 passed (4972)`: four `labourOf` shapes (the new `power` field; now present only when the plant makes power) and FR-333's card count (the card's test id began `building-`; now `power-plant`) |
+| Gate | `npx vitest run`; tsc; lint; build; Playwright (2 workers); `npm run test:perf` alone | `Tests  4972 passed (4972)`; tsc exit 0; lint 0 errors; build exit 0; Playwright `202 passed (6.4m)`; perf `Tests  3 passed (3)` |
+| Computer | not changed | its labour budget leaves out power: BACKLOG T-012 |
 
 ## 2026-12-01 Task 83 — FR-585 rivers and land in the hand-made worlds
 

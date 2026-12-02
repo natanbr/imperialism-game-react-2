@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 3,
- "updated": "2026-12-01",
+ "updated": "2026-12-02",
  "audit": {
   "date": "2026-11-14",
   "reviewers": 8,
@@ -2903,7 +2903,7 @@
   {
    "id": "Q134",
    "title": "Power Plant, oil and era-2 units: now or later?",
-   "status": "open",
+   "status": "settled",
    "context": "The fuel-to-labour rate is not documented, and the map has no oil. Decides FR-525 (What else the technologies unlock now).",
    "options": [
     {
@@ -2921,7 +2921,8 @@
     "RULES-GAP-16",
     "RULES-GAP-06"
    ],
-   "group": "new"
+   "group": "new",
+   "ruling": "Settled 2026-12-02 by the owner standing rule (an undocumented number gets a reasonable default): the Power Plant is built on an assumed 1 Fuel to 1 labour (FR-685 to FR-687, gaps.md A9); era-2 regiments came with the military track (FR-708 to FR-712); oil land on the hand-made maps waits for the difficulty levels (BACKLOG T-011). Reopen to change the rate."
   },
   {
    "id": "Q135",
@@ -6414,12 +6415,12 @@
      {
       "name": "Oil Refinery and fuel",
       "status": "done",
-      "note": "M18q (pull request 68): the refinery turns Oil from our own wells into Fuel on province maps (FR-661, FR-662). The Power Plant is a separate item (card Q134)."
+      "note": "M18q (pull request 68): the refinery turns Oil from our own wells into Fuel on province maps (FR-661, FR-662). The Power Plant burns that Fuel for labour, 1 for 1 (FR-685 to FR-687, assumed rate, 2026-12-01)."
      },
      {
       "name": "Power Plant",
-      "status": "missing",
-      "note": "Named in the technology list as planned (card Q134)."
+      "status": "done",
+      "note": "FR-685 to FR-687 (2026-12-02): built and enlarged after Oil Drilling, burns Fuel for labour 1 for 1 (assumed, gaps.md A9). The computer does not use it (BACKLOG T-012)."
      }
     ],
     "percent": 86
@@ -6700,8 +6701,8 @@
     "area": "Map view"
    },
    {
-    "text": "Add the Power Plant (card Q134: its fuel-to-labour rate is undocumented; the refinery is built, M18q)",
-    "kind": "Build",
+    "text": "Confirm or change the Power Plant's assumed numbers: 1 Fuel gives 1 labour, factory capacity steps from nothing, 1 Lumber and 1 Steel per point (FR-685, FR-686; built 2026-12-01)",
+    "kind": "You",
     "area": "Capital screen"
    },
    {

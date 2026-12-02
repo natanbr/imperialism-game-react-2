@@ -33,6 +33,10 @@ export type GameEvent =
       lines: { commodity: TownCommodity; offered: number; delivered: number }[] }
   | { type: "freight-cars-built"; nationId: NationId; count: number }
   | { type: "building-expanded"; nationId: NationId; building: BuildingType; capacity: number }
+  /** FR-686: the Power Plant burned `fuel` for `labour` this turn. */
+  | { type: "power-generated"; nationId: NationId; fuel: number; labour: number }
+  /** FR-685: the Power Plant's new steps are in service. */
+  | { type: "power-plant-expanded"; nationId: NationId; capacity: number }
   | { type: "workers-trained"; nationId: NationId; to: "trained" | "expert"; count: number }
   | { type: "workers-fed"; nationId: NationId; fed: number; sick: number; starved: number }
   | { type: "workers-recruited"; nationId: NationId; count: number }

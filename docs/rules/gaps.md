@@ -52,7 +52,7 @@ Source tags in this file: `[06:W31]` means tag `[W31]` in the Sources list at th
 | A6 (narrowed) | **Starting state by difficulty**: warehouse contents, initial civilians, initial army, initial buildings, credit limit, tech owned | the start balance of v1 | Play log (screens of turn 1) | Normal: $10,000, 4/2/1 workers, 4 holds, 15 cars, six processing buildings built [?] |
 | A7 (narrowed) | **Score formula** and scale of the in-game score | v1 needs a score; original weights unknown | Play log (read the final score table with known chart values) | use the project score from `REVIVAL_PLAN.md` |
 | A8 (narrowed) | **Credit rules**: credit-limit formula, interest per turn, forced-sale price, behaviour when over the limit | affects whether the player may overspend | Play log | limit = 10% of last 4 turns' trade income, interest 3% per turn above half the limit [?] |
-| A9 | **Power Plant**: fuel-to-labour ratio, build cost and capacity steps; Refinery build cost | strong late labour source | Video of the Power Plant dialog | 1 fuel -> 1 labour, cap 100 [?] |
+| A9 | **Power Plant**: fuel-to-labour ratio, build cost and capacity steps; Refinery build cost | strong late labour source | Video of the Power Plant dialog | 1 fuel -> 1 labour, cap 100 [?]. **Used** (FR-685, FR-686, 2026-12-01): 1 Fuel -> 1 labour; factory ladder 1, 2, 4, 8, 12, +4 from nothing; 1 Lumber + 1 Steel per point |
 
 ## B. Needed for a faithful v1 (can be approximated first)
 

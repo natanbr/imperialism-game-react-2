@@ -35,7 +35,7 @@ export const LabourBar: React.FC<{ view: LabourView; food: FoodForecast }> = ({ 
         <span>
           <InkPicture src={LABOUR_ART} alt="" inline />Labour
         </span>
-        <span>{`${labour.total} total, ${labour.committed} committed, ${labour.free} free`}</span>
+        <span>{`${labour.total} total${labour.power ? ` (${labour.power} from power)` : ""}, ${labour.committed} committed, ${labour.free} free`}</span>
       </div>
 
       <ul className={styles.grades}>

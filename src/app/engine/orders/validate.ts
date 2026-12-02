@@ -9,6 +9,8 @@ import { CONSTRUCTION_COST, DEVELOPMENT_COST, PROSPECT_COST, constructionCost } 
 import {
   validateCapacityChange,
   validateExpandBuilding,
+  validateExpandPowerPlant,
+  validateSetPowerPlant,
   validateRecruitWorkers,
   validateSetProduction,
   validateTrainWorkers,
@@ -116,6 +118,10 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
       return validateSetProduction(nation, order, refinesOil(state));
     case "expandBuilding":
       return validateExpandBuilding(state, nation, order);
+    case "expandPowerPlant":
+      return validateExpandPowerPlant(state, nation, order);
+    case "setPowerPlant":
+      return validateSetPowerPlant(nation, order, refinesOil(state));
     case "trainWorkers":
       return validateTrainWorkers(nation, order, refinesOil(state));
     case "recruitWorkers":

@@ -68,6 +68,8 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   withdrawTechnology: "Cancel technology purchase",
   buyLand: "Buy land",
   setDebugOption: "Set a Demo testing switch",
+  expandPowerPlant: "Power Plant",
+  setPowerPlant: "Power Plant fuel",
 };
 
 export const REFUSAL_TEXT: Record<RejectReason, string> = {
@@ -496,6 +498,10 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
       return `${event.count} freight car${event.count === 1 ? "" : "s"} built.`;
     case "building-expanded":
       return `${BUILDING_TEXT[event.building]} expanded to ${event.capacity}.`;
+    case "power-generated":
+      return `Power Plant burned ${event.fuel} Fuel for ${event.labour} labour.`;
+    case "power-plant-expanded":
+      return `Power Plant expanded to ${event.capacity}.`;
     case "workers-trained":
       return `${event.count} worker${event.count === 1 ? "" : "s"} trained to ${event.to}.`;
     case "workers-fed":

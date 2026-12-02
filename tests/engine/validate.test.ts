@@ -11,7 +11,7 @@ import { newGame } from '@/engine/newGame';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { applyOrder } from '@/engine/orders/apply';
 import { transferProvince } from '@/engine/world/provinces';
-import { deepFreeze, game, N1, N2, put, setIndustry, setPair, setTile, setTreasury, setWarehouse, T, workerId } from './fixtures';
+import { deepFreeze, game, N1, N2, nationOf, put, setIndustry, setPair, setTechnologies, setTile, setTreasury, setWarehouse, T, workerId } from './fixtures';
 import { ARVELIA_P, continent as armyContinent, idOf, NE1, NW1, relocate, SW1, SW2 } from './armyFixtures';
 
 const W = {
@@ -193,6 +193,8 @@ const cases: Case[] = [
 
   // industry orders (more rows in industry.test.ts)
   { name: 'FR-036 a production order the stock and labour allow is ok', setup: s => setWarehouse(s, N1, { timber: 4 }), order: { kind: 'setProduction', nationId: N1, building: 'lumberMill', amount: 2 }, expected: 'ok' },
+  { name: 'FR-685 building the Power Plant after Oil Drilling, with lumber and steel, is ok', setup: s => setWarehouse(setTechnologies(s, N1, ...(nationOf(s, N1).technologies ?? []), 'oilDrilling'), N1, { lumber: 1, steel: 1 }), order: { kind: 'expandPowerPlant', nationId: N1 }, expected: 'ok' },
+  { name: 'FR-686 ordering fuel up to a built plant\'s capacity is ok', setup: s => setIndustry(s, N1, { powerPlant: { capacity: 2, pendingCapacity: 0, fuel: 0 } }), order: { kind: 'setPowerPlant', nationId: N1, fuel: 2 }, expected: 'ok' },
   { name: 'FR-038 expanding a mill with lumber and steel is ok', setup: s => setWarehouse(s, N1, { lumber: 2, steel: 2 }), order: { kind: 'expandBuilding', nationId: N1, building: 'textileMill' }, expected: 'ok' },
   { name: 'FR-041 training a worker with cash and paper is ok', setup: s => setWarehouse(s, N1, { paper: 1 }), order: { kind: 'trainWorkers', nationId: N1, from: 'untrained', delta: 1 }, expected: 'ok' },
   { name: 'FR-042 recruiting a migrant with the three goods is ok', setup: s => setWarehouse(s, N1, { cannedFood: 1, clothing: 1, furniture: 1 }), order: { kind: 'recruitWorkers', nationId: N1, delta: 1 }, expected: 'ok' },

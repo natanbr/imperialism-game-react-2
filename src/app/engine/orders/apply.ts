@@ -11,7 +11,9 @@ import { openCredit } from "../credit/account";
 import {
   applyCapacityChange,
   applyExpandBuilding,
+  applyExpandPowerPlant,
   applyRecruitWorkers,
+  applySetPowerPlant,
   applySetProduction,
   applyTrainWorkers,
 } from "./industryOrders";
@@ -112,6 +114,10 @@ function applyValidOrder(state: GameState, order: Order): GameState {
       return applySetProduction(state, order);
     case "expandBuilding":
       return applyExpandBuilding(state, order);
+    case "expandPowerPlant":
+      return applyExpandPowerPlant(state, order);
+    case "setPowerPlant":
+      return applySetPowerPlant(state, order);
     case "trainWorkers":
       return applyTrainWorkers(state, order);
     case "recruitWorkers":
