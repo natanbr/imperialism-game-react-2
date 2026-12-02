@@ -193,7 +193,7 @@ describe('FR-650 the Scouting report in Tile Info', () => {
     fireEvent.click(scoutButton()!);
     act(() => useGameStore.setState({ game: settled }));
     const dialog = report('Report on the army forces of Valdoria in the province of Valdoria North-East');
-    expect(forcesOf(dialog)).toEqual(['4 Minutemen', '1 Regulars']);
+    expect(forcesOf(dialog)).toEqual(['4 Minutemen', '1 Regular']);
     expect(description(dialog)).toBe('Estimated by our army in Valdoria North-West');
   });
 

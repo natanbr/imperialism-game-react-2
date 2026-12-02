@@ -1,6 +1,6 @@
 // What Tile Info's Scouting report shows (FR-650; Imp1 rules 11 section 5.3), in words, from the engine's
 // `scoutingReport`. No React, no store: the dialog renders this view and builds no Order.
-import { countryName, provinceById, REGIMENTS, scoutingReport, type ScoutingObserver } from "@/engine";
+import { countryName, provinceById, regimentCountText, scoutingReport, type ScoutingObserver } from "@/engine";
 import type { GameState } from "@/types/GameState";
 
 export const SCOUTING_REFUSAL = "We cannot scout this province without a nearby ship or neighboring armies.";
@@ -38,7 +38,7 @@ export function scoutingView(state: GameState, viewerId: string, provinceId: str
   if (!report.observer) return { title, refusal: SCOUTING_REFUSAL, forces: [] };
   return {
     title,
-    forces: report.forces.map((f) => `${f.count} ${REGIMENTS[f.type].name}`),
+    forces: report.forces.map((f) => regimentCountText(f.type, f.count)),
     estimator: estimatorText(state, report.observer),
   };
 }

@@ -23,7 +23,7 @@ import type { GameState } from "@/types/GameState";
 import { isWarship, WARSHIPS } from "@/definisions/ships";
 import { technologyById } from "@/definisions/technologies";
 import { TerrainType, type Tile } from "@/types/Tile";
-import { REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
+import { REGIMENTS, regimentCountText, UPKEEP_PER_ARMS } from "@/definisions/regiments";
 import type { BuildingType } from "@/types/Industry";
 import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { WorkerStatus, WorkerType, type Worker } from "@/types/Workers";
@@ -538,11 +538,11 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
       return diplomacyText(event, nameOf);
     // FR-209: `nameOf` names the provinces of a march as well
     case "regiments-recruited":
-      return `${event.count} ${REGIMENTS[event.regiment].name} recruited.`;
+      return `${regimentCountText(event.regiment, event.count)} recruited.`;
     case "recruits-refunded":
-      return `${event.count} ${REGIMENTS[event.regiment].name} not raised: our capital province is lost. Their cost is refunded.`;
+      return `${regimentCountText(event.regiment, event.count)} not raised: our capital province is lost. Their cost is refunded.`;
     case "regiments-upgraded":
-      return `${event.count} ${REGIMENTS[event.from].name} upgraded to ${REGIMENTS[event.to].name}.`;
+      return `${regimentCountText(event.from, event.count)} upgraded to ${REGIMENTS[event.to].name}.`;
     case "general-awarded":
       return `The growth of our army has earned us a General. The ${event.name} waits in ${nameOf(event.provinceId)}.`;
     case "general-withdrawn":
@@ -723,7 +723,7 @@ export function otherNationEventText(event: GameEvent, nameOf: (countryId: strin
     case "overture-refused":
       return `${nameOf(event.targetId)} refused its ${event.overture === "alliance" ? "alliance" : "peace offer"}.`;
     case "recruits-refunded":
-      return `${event.count} ${REGIMENTS[event.regiment].name} not raised: its capital province is lost. Their cost is refunded.`;
+      return `${regimentCountText(event.regiment, event.count)} not raised: its capital province is lost. Their cost is refunded.`;
     case "minor-colonised":
       return event.how === "intervention" ? `${nameOf(event.minorId)} is under its protection: it is now its colony.` : `${nameOf(event.minorId)} is now its colony.`;
     case "grant-stopped":

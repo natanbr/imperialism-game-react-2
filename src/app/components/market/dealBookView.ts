@@ -1,6 +1,6 @@
 // What the Deal Book screen shows (FR-244, FR-195, FR-255, FR-256): the engine's `dealBook` data as Imp1 ledger lines
 // ("Sold 1 Clothing to Arvelia @ $810"; rules 06 section 7.5) and the money of the turn. No React, no store.
-import { REGIMENTS, type BarredCounterparty, type DealBook, type DealEntry, type DiplomacyCost, type TradeBarrier, type TradeMissCause } from "@/engine";
+import { regimentCountText, type BarredCounterparty, type DealBook, type DealEntry, type DiplomacyCost, type TradeBarrier, type TradeMissCause } from "@/engine";
 import { commodityName, MISSED_TEXT, money } from "../gameText";
 
 export interface MoneyLine {
@@ -134,7 +134,7 @@ export function dealBookView(book: DealBook, nameOf: (countryId: string) => stri
             ...(militaryUpkeep !== 0 ? [line("Army upkeep", -militaryUpkeep)] : []),
             ...(overseasTotal !== 0 ? [line("Overseas profits", overseasTotal)] : []),
             ...book.diplomacy.map((d) => line(`${DIPLOMACY_TEXT[d.kind]} ${nameOf(d.targetId)}`, -d.amount)),
-            ...book.recruits.map((r) => line(`${r.count} ${REGIMENTS[r.regiment].name} recruited`, -r.amount)),
+            ...book.recruits.map((r) => line(`${regimentCountText(r.regiment, r.count)} recruited`, -r.amount)),
             ...(treasury.interest ? [line(`Interest (${treasury.interest.ratePercent}% per turn, inferred)`, -treasury.interest.amount)] : []),
             ...(treasury.forcedSales ?? []).map(sale =>
               line(`Forced sale of ${sale.amount} ${commodityName(sale.commodity)} @ ${money(sale.price)}`, sale.proceeds)),
