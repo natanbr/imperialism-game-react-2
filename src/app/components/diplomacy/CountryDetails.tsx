@@ -4,6 +4,7 @@ import type { GrantAmount, Order, SubsidyPercent, ValidationResult } from "@/eng
 import type { GameState } from "@/types/GameState";
 import {
   boycottHelp,
+  colonyBoycottHelp,
   GRANT_OPTIONS,
   grantAsk,
   grantControl,
@@ -256,14 +257,20 @@ const GrantForm: React.FC<FormProps> = ({ row, state, nationId, submitOrder }) =
   );
 };
 
-/** Trade policy (FR-171, FR-178): a subsidy step (none to 100%), Boycott, and Set policy. Starts at the policy in force. */
+/**
+ * Trade policy (FR-171, FR-178): a subsidy step (none to 100%), Boycott, toward another Great Power Colony boycott
+ * (FR-750), and Set policy. Starts at the policy in force; the colony boycott goes in the order only when changed.
+ */
 const PolicyForm: React.FC<FormProps> = ({ row, state, nationId, submitOrder }) => {
   const [subsidy, setSubsidy] = useState<0 | SubsidyPercent>(row.policy.subsidyPercent);
   const [boycott, setBoycott] = useState(row.policy.boycott);
+  const [colonyBoycott, setColonyBoycott] = useState(row.policy.colonyBoycott);
   const titleId = useId();
   const subsidyId = useId();
   const boycottId = useId();
-  const set = policyControl(state, nationId, row.id, subsidy, boycott);
+  const colonyBoycottId = useId();
+  const changedColony = colonyBoycott !== row.policy.colonyBoycott ? colonyBoycott : undefined;
+  const set = policyControl(state, nationId, row.id, subsidy, boycott, changedColony);
   const reasons = useReasons([set]);
   return (
     <div className={styles.block} role="group" aria-labelledby={titleId}>
@@ -288,6 +295,12 @@ const PolicyForm: React.FC<FormProps> = ({ row, state, nationId, submitOrder }) 
             Boycott
           </label>
         </span>
+        {colonyBoycott !== undefined && (
+          <span className={styles.check}>
+            <input id={colonyBoycottId} type="checkbox" checked={colonyBoycott} onChange={(e) => setColonyBoycott(e.target.checked)} />
+            <label htmlFor={colonyBoycottId}>Colony boycott</label>
+          </span>
+        )}
         <ControlButton control={set} submitOrder={submitOrder} reasonId={reasons.idOf(set)} />
       </div>
       {/* FR-395, FR-416: what the step chosen costs and what a boycott does */}
@@ -297,6 +310,11 @@ const PolicyForm: React.FC<FormProps> = ({ row, state, nationId, submitOrder }) 
       <p className={styles.help} data-testid="boycott-help">
         {boycottHelp(state, row.id)}
       </p>
+      {colonyBoycott !== undefined && (
+        <p className={styles.help} data-testid="colony-boycott-help">
+          {colonyBoycottHelp(state, row.id)}
+        </p>
+      )}
       {reasons.list}
     </div>
   );

@@ -86,6 +86,11 @@ export interface PairDiplomacy {
   war?: War;
   /** The countries of the pair that boycott the other. */
   boycotts: CountryId[];
+  /**
+   * FR-750: the Great Powers of a pair of two that hold a colony boycott of the other (rules 07: one policy for all
+   * their colonies). Absent when none does, and on older saves.
+   */
+  colonyBoycotts?: NationId[];
   /** Per Great Power of the pair: its subsidy toward the other country. */
   subsidies: Partial<Record<NationId, SubsidyPercent>>;
   /** Per Great Power of the pair: the grant it pays the other country each turn. */

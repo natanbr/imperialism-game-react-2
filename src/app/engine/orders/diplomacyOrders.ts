@@ -128,11 +128,16 @@ function validateGrant(state: GameState, nation: Nation, { targetId, amount, loc
  * FR-162, FR-171: a subsidy step (0 removes it); a subsidy above 0 needs peace and a consulate, a boycott needs nothing;
  * no policy toward a colony (FR-224: it trades with its owner alone).
  */
-function validateTradePolicy(state: GameState, nation: Nation, { targetId, subsidyPercent, boycott }: SetTradePolicyOrder): ValidationResult {
+function validateTradePolicy(state: GameState, nation: Nation, { targetId, subsidyPercent, boycott, colonyBoycott }: SetTradePolicyOrder): ValidationResult {
   const pair = pairWith(state, nation.id, targetId);
   if (!pair) return reject("invalid-target");
   if (isColony(state, targetId)) return reject("colony");
   if (!SUBSIDY_PERCENTS.includes(subsidyPercent) || typeof boycott !== "boolean") return reject("invalid-amount");
+  if (colonyBoycott !== undefined) {
+    // FR-750: a colony boycott is a policy toward another Great Power (rules 07)
+    if (typeof colonyBoycott !== "boolean") return reject("invalid-amount");
+    if (!state.nations.some((n) => n.id === targetId)) return reject("invalid-target");
+  }
   if (subsidyPercent > 0) {
     if (pair.war) return reject("at-war");
     if (!pair.consulates.includes(nation.id)) return reject("needs-consulate");
@@ -194,13 +199,17 @@ export function applyDiplomacyOrder(state: GameState, order: DiplomacyOrder): Ga
       return addIntent(charge(replaced, nationId, order.amount), intent);
     }
     case "setTradePolicy": {
-      const replaced = takeBack(state, intentOf(state, nationId, "trade-policy", order.targetId));
+      const previous = intentOf(state, nationId, "trade-policy", order.targetId);
+      const replaced = takeBack(state, previous);
+      // FR-750: an order without the field keeps the colony boycott ordered earlier this turn, as it keeps the standing one
+      const colonyBoycott = order.colonyBoycott ?? previous?.colonyBoycott;
       const intent: Omit<TradePolicyIntent, "id" | "turn"> = {
         kind: "trade-policy",
         nationId,
         targetId: order.targetId,
         subsidyPercent: order.subsidyPercent,
         boycott: order.boycott,
+        ...(colonyBoycott === undefined ? {} : { colonyBoycott }),
       };
       return addIntent(replaced, intent);
     }

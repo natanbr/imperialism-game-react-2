@@ -239,6 +239,8 @@ export interface SetTradePolicyOrder extends OrderBase {
   targetId: CountryId;
   subsidyPercent: 0 | SubsidyPercent;
   boycott: boolean;
+  /** FR-750: toward another Great Power only, start (true) or lift (false) our colony boycott; absent keeps it as it stands. */
+  colonyBoycott?: boolean;
 }
 
 /** Takes back this turn's overture, grant or trade policy with its cost; "grant" with none this turn ends a standing locked grant. */

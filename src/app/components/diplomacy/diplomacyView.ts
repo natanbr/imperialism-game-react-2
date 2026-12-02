@@ -84,7 +84,8 @@ export interface OrderedView {
   withdraw?: ControlView;
 }
 
-export type PolicyView = { subsidyPercent: 0 | SubsidyPercent; boycott: boolean };
+/** `colonyBoycott` (FR-750) only toward another Great Power. */
+export type PolicyView = { subsidyPercent: 0 | SubsidyPercent; boycott: boolean; colonyBoycott?: boolean };
 
 /** An offer from the country the player has not answered yet (FR-410): it stays answerable here until End Turn. */
 export interface OfferView {
@@ -194,9 +195,16 @@ export function reasonLines(controls: readonly (ControlView | undefined)[]): Rea
 export const grantControl = (state: GameState, nationId: NationId, targetId: CountryId, amount: GrantAmount, locked: boolean): ControlView =>
   control(state, "Give", { kind: "giveGrant", nationId, targetId, amount, locked });
 
-/** "Set policy": the subsidy (0 for none) and the boycott toward the country (FR-171, FR-178). */
-export const policyControl = (state: GameState, nationId: NationId, targetId: CountryId, subsidyPercent: 0 | SubsidyPercent, boycott: boolean): ControlView =>
-  control(state, "Set policy", { kind: "setTradePolicy", nationId, targetId, subsidyPercent, boycott });
+/** "Set policy": the subsidy (0 for none), the boycott and (FR-750, when given) the colony boycott toward the country (FR-171, FR-178). */
+export const policyControl = (
+  state: GameState,
+  nationId: NationId,
+  targetId: CountryId,
+  subsidyPercent: 0 | SubsidyPercent,
+  boycott: boolean,
+  colonyBoycott?: boolean
+): ControlView =>
+  control(state, "Set policy", { kind: "setTradePolicy", nationId, targetId, subsidyPercent, boycott, ...(colonyBoycott === undefined ? {} : { colonyBoycott }) });
 
 /** The grant amounts and subsidy steps the controls offer, with their display text. */
 export const GRANT_OPTIONS: readonly { value: GrantAmount; text: string }[] = GRANT_AMOUNTS.map((value) => ({ value, text: money(value) }));
@@ -212,7 +220,9 @@ function orderedText(intent: DiplomacyIntent): string {
     case "grant-stop":
       return "Grant stops at End Turn";
     case "trade-policy":
-      return `Trade policy: ${intent.subsidyPercent > 0 ? `subsidy ${intent.subsidyPercent}%` : "no subsidy"}${intent.boycott ? ", boycott" : ""}`;
+      return `Trade policy: ${intent.subsidyPercent > 0 ? `subsidy ${intent.subsidyPercent}%` : "no subsidy"}${intent.boycott ? ", boycott" : ""}${
+        intent.colonyBoycott === undefined ? "" : intent.colonyBoycott ? ", colony boycott" : ", no colony boycott"
+      }`;
     case "answer":
       return "Answer";
     default:
@@ -250,6 +260,12 @@ export function boycottHelp(state: GameState, targetId: CountryId): string {
   return marketModeOf(state) === "partners"
     ? `Boycott (free): no trade between us and ${name} while it stands.`
     : "Boycott (free): no effect in the world market.";
+}
+
+/** FR-750: what a colony boycott does (rules 07: it removes the rival's developments in our colonies). */
+export function colonyBoycottHelp(state: GameState, targetId: CountryId): string {
+  const name = countryName(state, targetId) ?? targetId;
+  return `Colony boycott (free): at End Turn ${name} loses the land it bought in our colonies, with no refund, and goes on losing any while it stands.`;
 }
 
 /** FR-416: what the grant chosen adds (FR-170, GRANT_POINTS): "$1,000 once: +2 relation points; needs our embassy." */
@@ -317,6 +333,8 @@ function treatiesOf(state: GameState, nationId: NationId, otherId: CountryId): T
   if (pair.war) chips.push({ text: `At war since turn ${pair.war.since}`, war: true });
   if (pair.boycotts.includes(nationId)) chips.push({ text: "We boycott them" });
   if (pair.boycotts.includes(otherId)) chips.push({ text: "They boycott us" });
+  if (pair.colonyBoycotts?.includes(nationId)) chips.push({ text: "Our colonies boycott them" });
+  if (pair.colonyBoycotts?.includes(otherId)) chips.push({ text: "Their colonies boycott us" });
   const subsidy = pair.subsidies[nationId];
   if (subsidy) chips.push({ text: `Subsidy ${subsidy}%` });
   const grant = pair.lockedGrants[nationId];
@@ -325,10 +343,13 @@ function treatiesOf(state: GameState, nationId: NationId, otherId: CountryId): T
 }
 
 function policyOf(state: GameState, nationId: NationId, otherId: CountryId, intents: readonly DiplomacyIntent[]): PolicyView {
-  const ordered = intents.find((i) => i.kind === "trade-policy");
-  if (ordered?.kind === "trade-policy") return { subsidyPercent: ordered.subsidyPercent, boycott: ordered.boycott };
   const pair = relationOf(state, nationId, otherId);
-  return { subsidyPercent: pair?.subsidies[nationId] ?? 0, boycott: pair?.boycotts.includes(nationId) ?? false };
+  // FR-750: toward another Great Power, the colony boycott ordered this turn or else the standing one
+  const standing = pair?.colonyBoycotts?.includes(nationId) ?? false;
+  const colony = (ordered?: boolean) => (state.nations.some((n) => n.id === otherId) ? { colonyBoycott: ordered ?? standing } : {});
+  const ordered = intents.find((i) => i.kind === "trade-policy");
+  if (ordered?.kind === "trade-policy") return { subsidyPercent: ordered.subsidyPercent, boycott: ordered.boycott, ...colony(ordered.colonyBoycott) };
+  return { subsidyPercent: pair?.subsidies[nationId] ?? 0, boycott: pair?.boycotts.includes(nationId) ?? false, ...colony() };
 }
 
 /** The text of a "Stop grant" that waits for this turn's grant to be withdrawn. */

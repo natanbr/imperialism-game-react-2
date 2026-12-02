@@ -6963,7 +6963,7 @@
     "area": "Roadmap",
     "kind": "Docs",
     "source": "Audit tab, Decisions",
-    "status": "Open"
+    "status": "Done 2026-12-01 (docs cleanup): every card from Q84 to Q143 is settled except Q128 (living minors), a real question for you; Q148 is new"
    },
    {
     "id": "IS-27",
@@ -6990,7 +6990,7 @@
     "area": "Diplomacy screen",
     "kind": "Gap",
     "source": "Review of pull request 83, FR-740",
-    "status": "Open"
+    "status": "Fixed 2026-12-02 (FR-750): the colony boycott Order in the Diplomacy screen's trade policy ends a rival's land in our colonies"
    }
   ]
  }

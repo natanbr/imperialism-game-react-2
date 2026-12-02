@@ -26,6 +26,7 @@ import { canReachWar, reportFailedLanding } from "../navy/seaArmy";
 import { isAttackIntent } from "../army/armies";
 import { acceptsAlliance, acceptsIntervention, acceptsPeace } from "../diplomacy/scriptedAnswers";
 import { makeColony } from "../army/conquest";
+import { endColonyBoycottedHoldings } from "../overseas/holdings";
 import type { MinorNation } from "@/types/MinorNation";
 
 const clampPoints = (points: number): number => Math.min(MAX_RELATION_POINTS, Math.max(0, points));
@@ -570,8 +571,33 @@ function resolveTradePolicies(w: Work, list: readonly TradePolicyIntent[]): void
     if (i.subsidyPercent === 0) delete subsidies[i.nationId];
     else subsidies[i.nationId] = i.subsidyPercent;
     const boycotts = i.boycott ? withId(e.boycotts, i.nationId) : e.boycotts.filter((id) => id !== i.nationId);
-    setEntry(w, i.nationId, i.targetId, { ...e, subsidies, boycotts });
+    const next: PairDiplomacy = { ...e, subsidies, boycotts };
+    if (i.colonyBoycott !== undefined) {
+      // FR-750: the colony boycott stands until lifted; the key is dropped when no side holds one
+      const held = e.colonyBoycotts ?? [];
+      const colonyBoycotts = i.colonyBoycott ? withId(held, i.nationId) : held.filter((id) => id !== i.nationId);
+      if (colonyBoycotts.length > 0) next.colonyBoycotts = colonyBoycotts;
+      else delete next.colonyBoycotts;
+    }
+    setEntry(w, i.nationId, i.targetId, next);
   }
+}
+
+/**
+ * FR-750, FR-637: after the phase, each standing colony boycott ends the boycotted rival's holdings in the owner's
+ * colonies (a colony that joined or was protected keeps its land, FR-740, FR-742). Owners in id order, then rivals.
+ * Returns its input when no pair holds a colony boycott or nobody holds land abroad.
+ */
+function enforceColonyBoycotts(state: GameState, emit: (event: GameEvent) => void): GameState {
+  if (!state.overseasLand) return state;
+  let next = state;
+  for (const key of Object.keys(state.diplomacy).sort()) {
+    const owners = state.diplomacy[key].colonyBoycotts;
+    if (!owners) continue;
+    const [a, b] = key.split("|");
+    for (const ownerId of owners) next = endColonyBoycottedHoldings(next, ownerId, ownerId === a ? b : a, emit);
+  }
+  return next;
 }
 
 // --- the phase -----------------------------------------------------------------------------------
@@ -609,7 +635,7 @@ function finish(w: Work): GameState {
   };
 }
 
-export const diplomacySystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
+const diplomacyPhase: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
   const intents = byIntentOrder(
     state,
     ctx.turn,
@@ -655,3 +681,7 @@ export const diplomacySystem: TurnSystem = (state: GameState, ctx: TurnContext):
   emitRelationChanges(w, before);
   return finish(w);
 };
+
+/** The diplomacy phase, then the standing colony boycotts (FR-750). */
+export const diplomacySystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState =>
+  enforceColonyBoycotts(diplomacyPhase(state, ctx), ctx.emit);
