@@ -21,7 +21,7 @@ interface PowerPlantCardProps {
 export const PowerPlantCard: React.FC<PowerPlantCardProps> = ({ view, nationId, submitOrder }) => {
   const built = view.capacity > 0;
   return (
-    <section className={styles.card} data-testid="building-powerPlant" aria-label="Power Plant">
+    <section className={styles.card} data-testid="power-plant" aria-label="Power Plant">
       <header className={styles.cardHeader}>
         <h3 className={styles.cardTitle}>
           <InkPicture src={buildingArt("powerPlant")} alt="" inline className={styles.buildingPicture} />Power Plant

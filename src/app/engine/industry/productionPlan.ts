@@ -28,8 +28,8 @@ export const acceptsProductionInputs = (nation: Nation, building: BuildingType, 
 export interface Labour {
   /** Labour of the healthy workers not in training, plus the Power Plant's power (FR-686). */
   total: number;
-  /** FR-686: the part of `total` the Power Plant makes from fuel this turn. */
-  power: number;
+  /** FR-686: the part of `total` the Power Plant makes from fuel this turn; absent when it makes none. */
+  power?: number;
   /** Labour the production phase will use: this turn's freight cars and what the standing orders really make (FR-117). */
   committed: number;
   free: number;
@@ -121,5 +121,5 @@ export function planProduction(nation: Nation, { labour: labourGiven, refinesOil
 export function labourOf(nation: Nation, refinesOil: boolean): Labour {
   const plan = planProduction(nation, { refinesOil });
   const total = labourTotal(nation.industry) + plan.power;
-  return { total, power: plan.power, committed: plan.labourUsed, free: total - plan.labourUsed };
+  return { total, ...(plan.power > 0 && { power: plan.power }), committed: plan.labourUsed, free: total - plan.labourUsed };
 }
