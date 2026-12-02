@@ -98,9 +98,10 @@ async function expectArrowOnMarkers(arrow: Locator, from: Locator, to: Locator, 
       const q = new DOMPoint(p.x, p.y).matrixTransform(toMap);
       return { x: q.x, y: q.y };
     };
-    const line = g.querySelector('[data-testid="march-line"]') as SVGLineElement;
-    const tip = (g.querySelector('[data-testid="march-head"]') as SVGPolygonElement).points.getItem(0);
-    return { start: { x: line.x1.baseVal.value, y: line.y1.baseVal.value }, tip: { x: tip.x, y: tip.y }, from: map(c.from), to: map(c.to) };
+    // FR-771: the attack arrow's shape, placed by its matrix; its tail's middle (8, 44) and tip (112, 9) in the file's units
+    const m = (g.querySelector('[data-testid="march-shape"]') as SVGGElement).transform.baseVal.consolidate()!.matrix;
+    const placed = (x: number, y: number) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f });
+    return { start: placed(8, 44), tip: placed(112, 9), from: map(c.from), to: map(c.to) };
   }, centres);
   const length = Math.hypot(at.tip.x - at.start.x, at.tip.y - at.start.y);
   const [ux, uy] = [(at.tip.x - at.start.x) / length, (at.tip.y - at.start.y) / length];
@@ -264,7 +265,7 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   const south = page.getByRole('img', { name: 'Testland South-West: 1 regiment marching in from Testland North-West' });
   await expect(north.getByTestId('march-count')).toHaveText('2');
   await expect(south.getByTestId('march-count')).toHaveText('1');
-  const badges = [(await north.locator('circle').boundingBox())!, (await south.locator('circle').boundingBox())!];
+  const badges = [(await north.locator('circle').first().boundingBox())!, (await south.locator('circle').first().boundingBox())!];
   expect(apart(badges[0], badges[1]), `count badges ${JSON.stringify(badges)} share no pixel`).toBe(true);
   await expectArrowOnMarkers(north, markerOn(page, '2-9'), markerOn(page, '4-4'), 10);
   await expectArrowOnMarkers(south, markerOn(page, '4-4'), markerOn(page, '2-9'), 10);

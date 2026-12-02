@@ -118,6 +118,16 @@ export const ATTACK_ARROW_ART = {
   tip: { x: 112, y: 9 },
 } as const;
 
+/**
+ * FR-771 (owner 2026-12-02): the attack arrow's outline and its two wash strokes, copied from map-ui/army-attack.svg in
+ * its 120 x 56 units, so the map draws a march as the same arrow in the movement green (no second file to load).
+ */
+export const ARROW_SHAPE = {
+  body: "M7 36.3C31 38.8 51.6 36.7 72 27.5C82.3 22.9 90 17.3 98 13.1L95.8 8.7L112 9L103.8 22.4L101.5 18.2C93.7 22.2 87.2 27.8 79.4 32.7C57.4 46.6 31.3 53.2 9 51.7Z",
+  light: "M9.2 37.7C35 39.8 57 36.1 75.5 27.7C85.2 23.5 93.7 17.1 99.5 14.5L98 11L108.5 10.35C98.4 16.8 88.4 24.2 76.8 30.6C55 42.2 32.5 43.6 9.9 41.2Z",
+  shade: "M10 47.7C35.3 49.6 59.7 44 79.7 32.2C62.5 44.7 37.4 51.3 10.1 50.6Z",
+} as const;
+
 /** Each capital building's picture (FR-318 (f)): the camelCase id in kebab-case, but the refinery and the armoury. */
 const BUILDING_ART: Record<IndustryType, string> = {
   textileMill: figure("buildings", "buildings/textile-mill.png"),
@@ -400,6 +410,17 @@ export const TOWN_STATUS_ART = {
   Producing: icon("map-ui", "map-ui/town-producing.png"),
   Disconnected: icon("map-ui", "map-ui/town-disconnected.png"),
   seat: icon("map-ui", "map-ui/town-seat.png"),
+} as const;
+
+/**
+ * FR-773 (owner 2026-12-02: "a different icon on the map: rail, walking, by sea, attack"): the mark beside a move's
+ * count on its map arrow.
+ */
+export const MOVE_KIND_ART = {
+  walk: icon("status", "status/worker-moved.png"),
+  rail: mapObject("infrastructure", "infrastructure/depot.png"),
+  sea: icon("naval-marks", "navy/marks/fleet.png"),
+  attack: icon("ui", "ui/attack.png"),
 } as const;
 
 /** A civilian's state in Tile Info (FR-665), by `WorkerStatus` value. */

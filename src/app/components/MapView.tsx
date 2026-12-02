@@ -7,7 +7,7 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "
 import { flushSync } from "react-dom";
 import { TileComponent } from "./Tile";
 import { selectTownMarkers } from "./towns/townView";
-import { GROUND_ART, GROUND_ART_PX } from "./art/inkArt";
+import { ARROW_SHAPE, GROUND_ART, GROUND_ART_PX } from "./art/inkArt";
 import { mapAreaOf, mapOffset, type MapArea } from "./camera";
 import { nextZoom, useMapKeyboard, zoomBy, zoomMapTo } from "@/hooks/useMapKeyboard";
 import { useMapZoomGestures } from "@/hooks/useMapZoomGestures";
@@ -49,6 +49,17 @@ const SEA_PAST_THE_MAP: React.CSSProperties = {
   backgroundImage: `url(${GROUND_ART.water})`,
   backgroundSize: `${GROUND_ART_PX}px ${GROUND_ART_PX}px`,
 };
+
+/**
+ * FR-773: how a move goes (on foot, by rail, by sea, an attack), a small mark on a white disc beside the arrow's count,
+ * so the four read apart at a glance.
+ */
+const KindMark: React.FC<{ at: { x: number; y: number }; href: string; testId: string; kind?: string }> = ({ at, href, testId, kind }) => (
+  <g data-testid={testId} data-kind={kind} aria-hidden="true">
+    <circle cx={at.x + 15} cy={at.y} r={8} className={styles.kindBack} />
+    <image href={href} x={at.x + 9} y={at.y - 6} width={12} height={12} />
+  </g>
+);
 
 export const MapView: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -293,7 +304,7 @@ export const MapView: React.FC = () => {
           </svg>
 
           {/* This turn's attacks and marches (FR-263, FR-273): above the tile icons and the civilians, below the army
-              markers (Tile.module.css). RED is an attack, the art pack's own arrow; GREEN a march, in the pack's colours */}
+              markers (Tile.module.css). RED is an attack, the art pack's own arrow; GREEN a march, the same arrow in the pack's movement colours (FR-771) */}
           {(marchArrows.length > 0 || attackArrows.length > 0) && (
             <svg width={overlayWidth} height={overlayHeight} className={styles.marchOverlay}>
               {attackArrows.map((a) => (
@@ -310,26 +321,23 @@ export const MapView: React.FC = () => {
                   <text x={a.countAt.x} y={a.countAt.y} className={styles.marchCount} data-testid="attack-count">
                     {a.count}
                   </text>
+                  <KindMark at={a.countAt} href={a.kindArt} testId="attack-kind" />
                 </g>
               ))}
               {marchArrows.map((a) => (
                 <g key={`${a.fromProvinceId}>${a.toProvinceId}`} role="img" aria-label={a.label} data-testid="march-arrow">
-                  <line x1={a.line.x1} y1={a.line.y1} x2={a.line.x2} y2={a.line.y2} className={styles.marchHalo} />
-                  <line
-                    x1={a.line.x1}
-                    y1={a.line.y1}
-                    x2={a.line.x2}
-                    y2={a.line.y2}
-                    stroke={a.ink}
-                    className={styles.marchOutline}
-                    data-testid="march-outline"
-                  />
-                  <line x1={a.line.x1} y1={a.line.y1} x2={a.line.x2} y2={a.line.y2} stroke={a.color} className={styles.marchLine} data-testid="march-line" />
-                  <polygon points={a.head} fill={a.color} stroke={a.ink} className={styles.marchHead} data-testid="march-head" />
+                  {/* FR-771: the attack arrow's own shape, in the movement green */}
+                  <g transform={`matrix(${a.matrix.join(" ")})`} data-testid="march-shape">
+                    <path d={ARROW_SHAPE.body} className={styles.marchHalo} />
+                    <path d={ARROW_SHAPE.body} fill={a.color} stroke={a.ink} className={styles.marchBody} data-testid="march-body" />
+                    <path d={ARROW_SHAPE.light} className={styles.marchLight} />
+                    <path d={ARROW_SHAPE.shade} className={styles.marchShade} />
+                  </g>
                   <circle cx={a.countAt.x} cy={a.countAt.y} r={8} fill={a.color} className={styles.marchCountBack} />
                   <text x={a.countAt.x} y={a.countAt.y} className={styles.marchCount} data-testid="march-count">
                     {a.count}
                   </text>
+                  <KindMark at={a.countAt} href={a.kindArt} testId="march-kind" kind={a.kind} />
                 </g>
               ))}
             </svg>

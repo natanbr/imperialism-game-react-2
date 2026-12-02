@@ -331,42 +331,6 @@
   font-size: var(--font-size-sm);
 }
 
-.deployments {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 8px;
-  margin-top: var(--spacing-md);
-}
-
-.deployment {
-  min-inline-size: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 6px 10px;
-}
-
-.deployment summary {
-  cursor: pointer;
-  font-weight: 700;
-  padding-block: 4px;
-}
-
-.deployment p {
-  margin: 6px 0;
-}
-
-.deploymentField {
-  display: grid;
-  gap: 4px;
-  margin-block-end: 6px;
-}
-
-.deployment .select {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
 @media (max-width: 599.98px) {
   .dialog {
     overflow-y: auto;
@@ -433,18 +397,13 @@
 @media (pointer: coarse) {
   .dialog .button,
   .dialog .select,
-  .dialog .closeButton,
-  .deployment summary {
+  .dialog .closeButton {
     min-block-size: 48px;
     font-size: max(1rem, 1em);
   }
 
   .pick {
     min-block-size: 44px;
-  }
-
-  .deployment summary {
-    align-content: center;
   }
 }
 
@@ -644,4 +603,15 @@
   align-items: center;
   gap: var(--spacing-sm);
   font-size: var(--font-size-sm);
+}
+
+/* FR-770: "Choose on map" is the screen's first way to march or attack */
+.mapButton:not(:disabled) {
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.mapButton:hover:not(:disabled) {
+  background: var(--color-accent-strong);
 }

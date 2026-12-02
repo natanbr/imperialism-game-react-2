@@ -31,7 +31,8 @@ import { THEME, TILE_PX } from "@/styles/theme";
 import { nationMark } from "../nationMark";
 import { money, REFUSAL_TEXT, upkeepDueText, upkeepWarningText } from "../gameText";
 import { namesText } from "../market/dealBookView";
-import { ATTACK_ARROW_ART } from "../art/inkArt";
+import { ATTACK_ARROW_ART, MOVE_KIND_ART } from "../art/inkArt";
+import { farTargets, type MoveKind } from "./moveChoice";
 
 // --- the map markers (FR-210) ------------------------------------------------------------------
 
@@ -155,7 +156,6 @@ const MARKER_CENTRE = { dx: 1, dy: 21, dyHigh: 13, dyLow: 28 };
 /** The line stays this far from each marker's centre (a chip's half width and a little). */
 const MARKER_CLEARANCE = 15;
 const HEAD_LENGTH = 8;
-const HEAD_HALF_WIDTH = 5;
 /**
  * FR-270: marches both ways between two provinces would share one line and one count spot, so each keeps this far to
  * its own right: the two count badges (r 8, a 1.5 px outline) and arrow heads then lie side by side, apart.
@@ -171,13 +171,20 @@ export interface MarchArrowView {
   /** FR-273 (replaces FR-263's nation colour): the art pack's movement green, and its dark ink for the outline. */
   color: string;
   ink: string;
-  /** In map pixels: the dashed line, from the source marker to the arrow head's base. */
-  line: { x1: number; y1: number; x2: number; y2: number };
-  /** The arrow head, "x,y x,y x,y", its tip at the destination marker. */
-  head: string;
-  /** Where the count sits: the middle of the arrow. */
+  /**
+   * FR-771 (owner 2026-12-02, replaces FR-263's straight line and head): the attack arrow's own shape
+   * (ATTACK_ARROW_ART) in the movement green, placed as an attack arrow is, so a march and an attack read alike.
+   */
+  matrix: ArrowMatrix;
+  /** Where the count sits: the middle of the arrow's body. */
   countAt: { x: number; y: number };
+  /** FR-773: on foot, by rail or by sea, and its mark beside the count. */
+  kind: Exclude<MoveKind, "attack">;
+  kindArt: string;
 }
+
+/** The SVG matrix (a b c d e f) from the arrow file's units to map pixels. */
+export type ArrowMatrix = [number, number, number, number, number, number];
 
 /** FR-263, FR-270: the line between the two marker centres, cut short at each marker, moved `offset` px to its right. */
 function arrowPoints(a: { x: number; y: number }, b: { x: number; y: number }, offset: number) {
@@ -189,9 +196,7 @@ function arrowPoints(a: { x: number; y: number }, b: { x: number; y: number }, o
   const right = { x: -uy * offset, y: ux * offset };
   const start = { x: a.x + ux * MARKER_CLEARANCE + right.x, y: a.y + uy * MARKER_CLEARANCE + right.y };
   const tip = { x: b.x - ux * MARKER_CLEARANCE + right.x, y: b.y - uy * MARKER_CLEARANCE + right.y };
-  const base = { x: tip.x - ux * HEAD_LENGTH, y: tip.y - uy * HEAD_LENGTH };
-  const side = { x: -uy * HEAD_HALF_WIDTH, y: ux * HEAD_HALF_WIDTH };
-  return { start, tip, base, side };
+  return { start, tip };
 }
 
 /** The marker centre of a seat tile in map pixels (odd rows shifted half a tile, as MapView draws them). */
@@ -209,6 +214,26 @@ function markerCentre(state: GameState, seatTileId: string): { x: number; y: num
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
+/** The middle of the arrow's body, in the file's units (between its two curved edges, halfway along). */
+const ARROW_MIDDLE = { x: 58, y: 38 };
+
+/**
+ * FR-273: one scale and one turn from the arrow file's units to map pixels, so the arrow keeps the pack's proportions,
+ * its tail's middle on `start` and its tip on `end`; and the count's place, the middle of its body.
+ */
+function placeArrow(start: { x: number; y: number }, end: { x: number; y: number }): { matrix: ArrowMatrix; countAt: { x: number; y: number } } {
+  const { tail, tip } = ATTACK_ARROW_ART;
+  const artAngle = Math.atan2(tip.y - tail.y, tip.x - tail.x);
+  const artLength = Math.hypot(tip.x - tail.x, tip.y - tail.y);
+  const scale = Math.hypot(end.x - start.x, end.y - start.y) / artLength;
+  const turn = Math.atan2(end.y - start.y, end.x - start.x) - artAngle;
+  const [ma, mb] = [scale * Math.cos(turn), scale * Math.sin(turn)];
+  const [mc, md] = [-mb, ma];
+  const matrix: ArrowMatrix = [ma, mb, mc, md, start.x - (ma * tail.x + mc * tail.y), start.y - (mb * tail.x + md * tail.y)];
+  const p = ARROW_MIDDLE;
+  return { matrix, countAt: { x: round1(ma * p.x + mc * p.y + matrix[4]), y: round1(mb * p.x + md * p.y + matrix[5]) } };
+}
+
 /**
  * One arrow per pair of provinces the player ordered regiments to march between this turn (FR-263); marches both ways
  * between two provinces each keep to their own right (FR-270).
@@ -221,22 +246,22 @@ export function marchArrows(state: GameState, playerId: string): MarchArrowView[
     const a = from && markerCentre(state, from.seatTileId);
     const b = to && markerCentre(state, to.seatTileId);
     if (!from || !to || !a || !b) return [];
-    const opposed = marches.some((o) => o.fromProvinceId === m.toProvinceId && o.toProvinceId === m.fromProvinceId);
+    // FR-270: marches both ways keep to their own right; FR-773: so do two ways of going between the same provinces
+    const opposed = marches.some((o) => (o.fromProvinceId === m.toProvinceId && o.toProvinceId === m.fromProvinceId) ||
+      (o !== m && o.fromProvinceId === m.fromProvinceId && o.toProvinceId === m.toProvinceId && (o.via ?? "") < (m.via ?? "")));
     const points = arrowPoints(a, b, opposed ? OPPOSED_OFFSET : 0);
     if (!points) return [];
-    const { start, tip, base, side } = points;
-    const point = (p: { x: number; y: number }) => `${round1(p.x)},${round1(p.y)}`;
     return [
       {
         fromProvinceId: m.fromProvinceId,
         toProvinceId: m.toProvinceId,
         count: m.count,
-        label: `${to.name}: ${count(m.count, "regiment")} marching in from ${from.name}`,
+        label: `${to.name}: ${count(m.count, "regiment")} ${m.via === "rail" ? "coming by rail" : m.via === "sea" ? "coming by sea" : "marching in"} from ${from.name}`,
+        kind: m.via === "rail" ? "rail" : m.via === "sea" ? "sea" : "walk",
+        kindArt: MOVE_KIND_ART[m.via === "rail" ? "rail" : m.via === "sea" ? "sea" : "walk"],
         color: THEME.armyMove,
         ink: THEME.armyMoveInk,
-        line: { x1: round1(start.x), y1: round1(start.y), x2: round1(base.x), y2: round1(base.y) },
-        head: [tip, { x: base.x + side.x, y: base.y + side.y }, { x: base.x - side.x, y: base.y - side.y }].map(point).join(" "),
-        countAt: { x: round1((start.x + tip.x) / 2), y: round1((start.y + tip.y) / 2) },
+        ...placeArrow(points.start, points.tip),
       },
     ];
   });
@@ -259,20 +284,17 @@ export interface AttackArrowView {
    * the pack's proportions, with its tail's middle 15 px on from the source marker's centre and its tip 15 px short of
    * the target's (as a march arrow's ends, FR-271).
    */
-  matrix: [number, number, number, number, number, number];
+  matrix: ArrowMatrix;
   /** Where the count sits: the middle of the arrow's body. */
   countAt: { x: number; y: number };
+  /** FR-773: the attack mark beside the count. */
+  kindArt: string;
 }
-
-/** The middle of the attack arrow's body, in the file's units (between its two curved edges, halfway along). */
-const ATTACK_ARROW_MIDDLE = { x: 58, y: 38 };
 
 /** One red arrow per pair of provinces the player ordered an attack between this turn (FR-273). */
 export function attackArrows(state: GameState, playerId: string): AttackArrowView[] {
   const { attacks } = pendingArmyOrders(state, playerId);
-  const { tail, tip, url, width, height } = ATTACK_ARROW_ART;
-  const artAngle = Math.atan2(tip.y - tail.y, tip.x - tail.x);
-  const artLength = Math.hypot(tip.x - tail.x, tip.y - tail.y);
+  const { url, width, height } = ATTACK_ARROW_ART;
   return attacks.flatMap((m): AttackArrowView[] => {
     const from = provinceById(state, m.fromProvinceId);
     const to = provinceById(state, m.toProvinceId);
@@ -280,13 +302,6 @@ export function attackArrows(state: GameState, playerId: string): AttackArrowVie
     const b = to && markerCentre(state, to.seatTileId);
     const points = a && b ? arrowPoints(a, b, 0) : undefined;
     if (!from || !to || !points) return [];
-    const { start, tip: end } = points;
-    const scale = Math.hypot(end.x - start.x, end.y - start.y) / artLength;
-    const turn = Math.atan2(end.y - start.y, end.x - start.x) - artAngle;
-    const [ma, mb] = [scale * Math.cos(turn), scale * Math.sin(turn)];
-    const [mc, md] = [-mb, ma];
-    const matrix: AttackArrowView["matrix"] = [ma, mb, mc, md, start.x - (ma * tail.x + mc * tail.y), start.y - (mb * tail.x + md * tail.y)];
-    const at = (p: { x: number; y: number }) => ({ x: round1(ma * p.x + mc * p.y + matrix[4]), y: round1(mb * p.x + md * p.y + matrix[5]) });
     return [
       {
         fromProvinceId: m.fromProvinceId,
@@ -296,8 +311,8 @@ export function attackArrows(state: GameState, playerId: string): AttackArrowVie
         href: url,
         width,
         height,
-        matrix,
-        countAt: at(ATTACK_ARROW_MIDDLE),
+        kindArt: MOVE_KIND_ART.attack,
+        ...placeArrow(points.start, points.tip),
       },
     ];
   });
@@ -332,7 +347,7 @@ export const ARMY_REASON = {
 } as const;
 
 /** Why no regiment of the nation's army in the province can be ticked, or undefined when one can (FR-211, review F1). */
-function noneToTick(state: GameState, nationId: string, provinceId: string): string | undefined {
+export function noneToTick(state: GameState, nationId: string, provinceId: string): string | undefined {
   const regiments = armyAt(state, nationId, provinceId)?.regiments ?? [];
   if (regiments.some((r) => regimentStatus(state, r.id)?.kind === "available")) return undefined;
   return regiments.some((r) => !isMilitia(r.type)) ? ARMY_REASON.allOrdered : ARMY_REASON.militiaStay;
@@ -437,8 +452,9 @@ export interface ArmyView {
 export interface ArmyTarget {
   id: string;
   name: string;
-  kind: "march" | "attack";
-  /** The option's text: "Testland North-East", "Attack Arvelia". */
+  /** FR-773: on foot, by rail or by sea into a province of ours, or an attack. */
+  kind: "march" | "rail" | "sea" | "attack";
+  /** The option's text: "Testland North-East", "Testland South-East (by rail)", "Attack Arvelia". */
   text: string;
 }
 
@@ -527,6 +543,7 @@ export function armyView(state: GameState, nationId: string, provinceId: string)
     generals: generalRows(state, nationId, provinceId),
     targets: [
       ...marchTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ id: p.id, name: p.name, kind: "march", text: p.name })),
+      ...farTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ ...p, text: `${p.name} (by ${p.kind})` })),
       ...attackTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ id: p.id, name: p.name, kind: "attack", text: `Attack ${p.name}` })),
     ],
   };

@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Play-test feedback** on `claude/project-thread-syebq7` (2026-12-02, FR-770 to FR-773): regiments are sent with a click on the map ("Choose on map"), the march arrow is the attack arrow in green, town names on the map, rail and sea are ways of going in "March to" with a walk/rail/sea/attack mark on each arrow (the deployment panels are gone). The 100-of-everything start is the Demo level (FR-679). Battle redesign is a separate brainstorm.
 - **Council end game** on `claude/project-thread-c658lp` (2026-12-02, FR-760 to FR-762): the human elected by the Council before the last meeting may decline and play on (rules 01 §4, v1.1 readme); a "Decline and play on" button on the game-over screen. Pull request 62 was already merged (2026-11-29); its FR-545 floor of 14 of 24 is computer balance, logged as BACKLOG T-013. The score sheet still does not decide the winner (card Q148).
 - **Night shift 2026-12-02** on `claude/project-thread-1nkkho`: open issues by priority; triage and evidence in [night shift](journal/night-shift-2026-12-02.md).
 - **Power Plant** (2026-12-01, Task 86, FR-685 to FR-687): Fuel becomes labour the same turn, 1 for 1 (assumed, gaps.md A9); factory ladder from nothing after Oil Drilling; a card in the capital's Industry section. Kept out of `buildings` so the computer's plans and every start digest are unchanged.
@@ -33,6 +34,17 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 Play-test feedback — moving armies and town names
+
+Size: M. Owner play-test of the rebuilt preview. FR-770 (send by a map click), FR-771 (green attack-shaped arrow), FR-772 (town names), FR-773 (rail and sea folded into the move, a mark per way). No engine rule changed: `pendingArmyOrders` now keeps the way (`via`) of each pending move for the arrows. Assumptions in the requirements section. The owner's "100 of everything" is FR-679's Demo level, which the previous preview (PR 77) predated.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-770 to FR-773 | `npx vitest run tests/ui/marchOnMap.test.tsx tests/ui/armyMarkers.test.tsx tests/ui/armyDialog.test.tsx` | "Tests 8 passed (8)", "18 passed", "37 passed" |
+| full unit suite | `npm test` | "Tests 5010 passed (5010)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean |
+| e2e, perf | `npx playwright test` (2 workers); `npm run test:perf` | "202 passed (7.8m)"; "Tests 3 passed (3)" |
 
 ## 2026-12-02 Task 87 — Council end game: decline an early election
 

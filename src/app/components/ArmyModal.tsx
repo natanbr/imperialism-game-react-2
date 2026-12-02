@@ -15,7 +15,7 @@ import {
 } from "./army/armyView";
 import { RegimentPicture, UiIcon } from "./art/ArtPicture";
 import { MARK_ART } from "./art/inkArt";
-import { DeploymentControls } from "./army/DeploymentControls";
+import { moveButtonText, moveChoice, transportText } from "./army/moveChoice";
 import styles from "./army/Army.module.css";
 import { Modal, useEscapeFirst } from "./Modal";
 
@@ -193,6 +193,9 @@ const AttackCancels: React.FC<{ cancels: AttackCancelView[]; onCancel: (cancel: 
   );
 };
 
+/** FR-770: the map's line once "Choose on map" closes the Army screen. */
+export const MAP_PICK_TEXT = "Click where to send them: a province of ours (on foot next door, by rail farther, by sea to our squadron's coast), or a bordering foreign one to attack.";
+
 /** The Army screen of one province (FR-211); keyed by the province, so the ticks start empty for each. */
 const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
   const close = useGameStore((s) => s.closeArmy);
@@ -226,7 +229,10 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
   // FR-230: an "Attack Arvelia" entry turns March into "Attack…", which opens the Attack screen with the ticked regiments,
   // in this screen's place (FR-279)
   const attacking = target?.kind === "attack";
-  const march = attacking ? attackScreenControl(game, nationId, provinceId, selectedIds, target.id) : marchControl(game, nationId, provinceId, selectedIds, target?.id);
+  // FR-773: the destination decides how they go (on foot, by rail, by sea); one button, named for the way
+  const choice = target && !attacking ? moveChoice(game, nationId, provinceId, selectedIds, target.id) : undefined;
+  const march = attacking ? attackScreenControl(game, nationId, provinceId, selectedIds, target.id) : choice?.control ?? marchControl(game, nationId, provinceId, selectedIds, target?.id);
+  const goText = choice ? moveButtonText(game, nationId, choice.kind, target!.id) : "March";
   const disband = disbandControl(game, nationId, provinceId, selectedIds);
 
   const tick = (id: string, on: boolean) => setTicked((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
@@ -321,6 +327,22 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
 
       {view.rows.length > 0 && !view.militiaOnly && (
         <div className={styles.controls}>
+          {/* FR-770 (owner 2026-12-02): the ticked regiments march or attack by a click on the map; the screen closes
+              and keeps the ticks, and the map's line says what to click */}
+          <div className={styles.controlGroup}>
+            <button
+              type="button"
+              className={`${styles.button} ${styles.mapButton}`}
+              disabled={selectedIds.length === 0}
+              aria-describedby={selectedIds.length === 0 && march.refusal ? marchReasonId : undefined}
+              onClick={() => {
+                close();
+                useGameStore.getState().showMapStatus(MAP_PICK_TEXT);
+              }}
+            >
+              Choose on map
+            </button>
+          </div>
           <div className={styles.controlGroup}>
             <label htmlFor={selectId} className={styles.label}>
               March to
@@ -348,11 +370,10 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
                 disabled={march.refusal !== undefined}
                 aria-describedby={march.refusal ? marchReasonId : undefined}
                 onClick={() => {
-                  send(march);
-                  clearTicks();
+                  if (submitOrder(march.order).ok) clearTicks();
                 }}
               >
-                March
+                {goText}
               </button>
             )}
             <Reason id={marchReasonId} control={march} testId="march-reason" />
@@ -373,9 +394,11 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
         </div>
       )}
 
+      {/* FR-773: rail and sea are ways of going in "March to", not panels of their own; their limits in one line */}
       {view.rows.length > 0 && !view.militiaOnly && (
-        <DeploymentControls game={game} nationId={nationId} provinceId={provinceId} regimentIds={selectedIds}
-          onDeploy={order => { if (submitOrder(order).ok) clearTicks(); }} />
+        <p className={styles.legend} data-testid="transport-line">
+          {transportText(game, nationId)}
+        </p>
       )}
 
       {asking && selected.length > 0 && !view.militiaOnly && (

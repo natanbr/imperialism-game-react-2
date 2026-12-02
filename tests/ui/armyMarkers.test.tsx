@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { ArmyModal } from '@/components/ArmyModal';
 import { attackArrows, markerLabel } from '@/components/army/armyView';
-import { ATTACK_ARROW_ART } from '@/components/art/inkArt';
+import { ARROW_SHAPE, ATTACK_ARROW_ART } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import { newGame, type Order } from '@/engine';
 import { tryApplyOrder } from '@/engine/orders/apply';
@@ -185,26 +185,27 @@ describe('FR-263 pending army orders on the map', () => {
     expect(arrow.getAttribute('aria-label')).toBe('Testland North-West: 1 regiment marching in from Testland South-West');
     expect(screen.getByRole('img', { name: 'Testland North-West: 1 regiment marching in from Testland South-West' })).toBe(arrow);
     expect(text(within(arrow).getByTestId('march-count'))).toBe('1');
-    const line = within(arrow).getByTestId('march-line');
-    // FR-273 (NR-031, replaces FR-263's nation colour and dashes): GREEN means movement, a committed order is solid,
-    // outlined in the pack's dark ink; the head and the count badge in the same green
-    expect(line.getAttribute('stroke')).toBe(THEME.armyMove);
-    expect(line.getAttribute('stroke-dasharray')).toBeNull();
-    expect(within(arrow).getByTestId('march-outline').getAttribute('stroke')).toBe(THEME.armyMoveInk);
-    expect(within(arrow).getByTestId('march-head').getAttribute('fill')).toBe(THEME.armyMove);
-    expect(within(arrow).getByTestId('march-head').getAttribute('stroke')).toBe(THEME.armyMoveInk);
+    const body = within(arrow).getByTestId('march-body');
+    // FR-273 (NR-031, replaces FR-263's nation colour and dashes): GREEN means movement, outlined in the pack's dark ink;
+    // FR-771: drawn as the attack arrow's own shape, the count badge in the same green
+    expect(body.getAttribute('fill')).toBe(THEME.armyMove);
+    expect(body.getAttribute('stroke')).toBe(THEME.armyMoveInk);
+    expect(body.getAttribute('d')).toBe(ARROW_SHAPE.body);
+    expect(within(arrow).getByTestId('march-shape').getAttribute('transform')).toMatch(/^matrix\(/);
     expect(arrow.querySelector('circle')!.getAttribute('fill')).toBe(THEME.armyMove);
-    expect(NATION_COLORS).not.toContain(line.getAttribute('stroke'));
+    expect(NATION_COLORS).not.toContain(body.getAttribute('fill'));
 
     // From the South-West marker (seat 2-9, odd row: 105, 378; the marker's centre 1 px right of the tile's left edge,
     // 28 px down: the capital holds its civilians, so the chip sits low, FR-346) towards the North-West seat's marker
     // (4-4: 168, 168), leaving the two markers clear
-    const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((a) => Number(line.getAttribute(a)));
+    const m = within(arrow).getByTestId('march-shape').getAttribute('transform')!.match(/-?[\d.e-]+/g)!.map(Number);
+    const placed = (p: { x: number; y: number }) => [m[0] * p.x + m[2] * p.y + m[4], m[1] * p.x + m[3] * p.y + m[5]];
+    const [x1, y1, x2, y2] = [...placed(ATTACK_ARROW_ART.tail), ...placed(ATTACK_ARROW_ART.tip)];
     const near = (x: number, y: number, cx: number, cy: number) => Math.hypot(x - cx, y - cy);
     expect(near(x1, y1, 106, 406)).toBeGreaterThanOrEqual(12);
     expect(near(x1, y1, 106, 406)).toBeLessThanOrEqual(18);
     expect(near(x2, y2, 169, 189)).toBeGreaterThanOrEqual(12);
-    expect(near(x2, y2, 169, 189)).toBeLessThanOrEqual(26);
+    expect(near(x2, y2, 169, 189)).toBeLessThanOrEqual(18);
     expect(y2).toBeLessThan(y1);
   });
 
@@ -266,9 +267,11 @@ describe('FR-263 pending army orders on the map', () => {
     const [ax, ay, bx, by] = [106, 406, 169, 189];
     const length = Math.hypot(bx - ax, by - ay);
     const side = (x: number, y: number) => ((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / -length;
+    // The arrow's tail middle and tip (ATTACK_ARROW_ART, in the file's units) placed on the map by its matrix
     const ends = (arrow: HTMLElement) => {
-      const line = within(arrow).getByTestId('march-line');
-      return ['x1', 'y1', 'x2', 'y2'].map((a) => Number(line.getAttribute(a)));
+      const m = within(arrow).getByTestId('march-shape').getAttribute('transform')!.match(/-?[\d.e-]+/g)!.map(Number);
+      const at = (p: { x: number; y: number }) => [m[0] * p.x + m[2] * p.y + m[4], m[1] * p.x + m[3] * p.y + m[5]];
+      return [...at(ATTACK_ARROW_ART.tail), ...at(ATTACK_ARROW_ART.tip)];
     };
     const badge = (arrow: HTMLElement) => {
       const circle = arrow.querySelector('circle')!;
