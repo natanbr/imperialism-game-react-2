@@ -45,6 +45,8 @@ export interface TradePolicyIntent extends Intent {
   targetId: CountryId;
   subsidyPercent: 0 | SubsidyPercent;
   boycott: boolean;
+  /** FR-750: absent keeps the colony boycott as it stands. */
+  colonyBoycott?: boolean;
 }
 
 /** `answerProposal` (FR-161, FR-166). */

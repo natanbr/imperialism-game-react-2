@@ -34,3 +34,13 @@ Size S. `regimentCountText` in `definisions/regiments.ts`: a singular name for a
 | FR-725 | `npx vitest run tests/ui/regimentCount.test.ts` | `Tests  3 passed (3)` |
 | Moved expectations (all "1 Regulars" style) | `npx vitest run` before updating them | `Tests  9 failed \| 4966 passed (4975)`, every one a count of 1 |
 | Gate | vitest; tsc; lint; build; Playwright (2 workers); perf alone | `Tests  4975 passed (4975)`; tsc exit 0; lint: only the untracked local Playwright config warned (fixed, not in git); build exit 0; `202 passed (6.3m)`; perf `Tests  3 passed (3)` |
+
+## PR C — the colony boycott Order (FR-750, IS-29)
+
+Size M. Plan-lite: change `SetTradePolicyOrder.colonyBoycott?` (absent keeps), `TradePolicyIntent`, `PairDiplomacy.colonyBoycotts?`, `diplomacyOrders.ts` (validate: Great Power only; apply: a second order without the field keeps this turn's), `diplomacySystem.ts` (resolve, then `enforceColonyBoycotts` after the phase calls FR-637's `endColonyBoycottedHoldings`), Diplomacy screen trade policy (switch, line, ordered text, chips). Tests FR-750 → validation, settlement removes only the rival's holdings in the owner's colonies, later settlement, lift and keep, no field when unused; UI switch only toward the Great Power. Verify `npx vitest run tests/engine/colonyBoycott.test.ts tests/ui/colonyBoycott.test.tsx`. Objection: the original's colony boycott also has a trade effect and map marks; here a colony already trades with its owner alone (FR-740), so only the land effect is built. The computer never orders it.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the build | engine test file on main | `Tests  5 failed \| 1 passed (6)` |
+| FR-750 | the two files | `Tests  11 passed (11)` |
+| Review (one reviewer agent) | should-fix: a second Set policy the same turn dropped the ordered colony boycott (the order left the field out, the intent was replaced); fixed in apply, tested both ways. Nit: the lift wording untested; tested and added to FR-750. No blocker: no digest or replay change without a colony boycott, saves load, war and peace keep the field | reviewer ran 5 files, `Tests  137 passed (137)` |
