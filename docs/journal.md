@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **City painted capital** on `claude/project-thread-rjpl2p` (2026-12-02, FR-731): the owner chose mockup A; the City draws `city/city-ground.png` with the buildings in its lots (spots in `CITY_SPOTS`), cards below 900 px.
 - **Three or four Great Powers** on `claude/project-thread-coyi8y` (2026-12-02, FR-800 to FR-808): New game, Map Random, "Great Powers" 2, 3 or 4 adds Corvenia and Estmoor (computer players, violet and navy) on a taller three-band Random map. Continent and Two islands keep 2; the default is 2, so no protected result moved. Allied defence and separate peace now happen in play (the computer still proposes no alliance: BACKLOG T-014).
 - **Army groups** on `claude/project-thread-vpkhgw` (2026-12-02, military lane, FR-717 to FR-719): regiments are Active (they go as a group: the Army screen opens with them ticked, "Next army" over the map selects the next province's group) or set to defend (`setStance`, on guard: no march or disband, the Defense Minister leaves them). The Army screen has Active and Defend tabs with "Tick all", "Set to defend" and "Make active". Escape drops an army selection. No battle rule moved.
 - **City popups and HUD** on `claude/project-thread-rjpl2p` (2026-12-02, FR-729, FR-730): a City building opens its own popup (its card or panel with the labour bar), the Capitol the whole Capital; a HUD panel at the City's right (labour, food, stock, Capital/Transport/Trade/Diplomacy). Three art options mocked in the project files (`screens/city-options/`), waiting on the owner's pick.
@@ -61,6 +62,20 @@ Plan-lite: engine `Regiment.stance?: "defend"`, order `setStance`, status `guard
 
 Review (Sonnet 5.5): no blocker. Fixed: an empty province no longer wipes a group selected elsewhere (F3), an empty Defend tab says so (F5), the Escape doc line (F7), and the test gaps (F1, F2: FR-279 return, kept ticks, Active Tick all, an attack, rail and sea for a guard, a guard through an upgrade). Logged: the computer's `fieldRegiments` does not filter guards, BACKLOG T-016 (F8; T-014 is held by the Great Powers thread). Left: F4 (unticking all and closing re-ticks the group on reopen: a null selection means none chosen) and F6 (the arrow keys assume two tabs).
 
+
+
+## 2026-12-02 The City is the painted capital (FR-731)
+
+The owner picked mockup A of three (`/mnt/project-files/screens/city-options/`). Above 1100 px the City draws `city/city-ground.png` at 3:2 (a size container), the plots on `CITY_SPOTS`; the painted Capitol is the Capitol's hit area; a masked patch of the picture's own grass covers its mine (the file stays byte for byte). At 1100 px and below the FR-726 cards stay, the two modes complementary media queries. FR-343's "city-ground unused" rule gives way (FR-272, FR-318, FR-319, FR-343 rows annotated).
+
+| Check | Result |
+|---|---|
+| `npx vitest run tests/ui/cityView.test.tsx tests/ui/inkArt.test.ts` | 53 passed |
+| `npm test` | 5112 of 5113; the 1 was the palette guard (two colour literals in the new CSS), fixed with tokens and re-run: `tests/ui/palette.test.ts` + City 50 passed |
+| `npx tsc --noEmit`, `npm run lint`, `npm run build` | clean |
+| e2e (local recipe, 2 workers) | 206 passed |
+| `npm run test:perf` (alone) | 3 passed |
+| Review (subagent) | applied: the guard scanned `city-ground` and the new `--city-ground` property matched it (renamed `--city-scene`, scan `city-ground.png`); a fractional gap between 900 and 901 px media queries (now `not (max-width: 1100px)`); labels too wide for the picture at 901 to 1100 px (cards there); stale docs fixed |
 
 ## 2026-12-02 City popups and HUD (FR-729, FR-730)
 

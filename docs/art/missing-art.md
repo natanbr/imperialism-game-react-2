@@ -223,14 +223,14 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
 
 ## 6. City view (2026-12-02, FR-726 to FR-728)
 
-The City view draws the capital as its buildings on plain grass plots (`terrain/grass-base.png`) between sand streets.
-`city/city-ground.png` is not used: it bakes in a capitol, a mine and houses, so the game's own buildings would stand
-twice (FR-343 keeps it unused). Three pictures would make the City look like the original:
+Since FR-731 (2026-12-02, the owner's pick) the City view draws `city/city-ground.png` itself, with the game's buildings
+in its lots, its baked Capitol as the Capitol, and a patch of its grass over the baked mine. The pictures below would
+still help: the two offices draw interface icons, and an empty ground would drop the patch:
 
 | Picture | Canvas | Prompt subject |
 |---|---|---|
 | `buildings/board-of-trade.png` | 256×256 PNG, transparent, bottom centre | A stone exchange hall with a portico and a clock, the trade office. Today the City draws the `ui/market.png` icon in a round plate. |
 | `buildings/foreign-office.png` | 256×256 PNG, transparent, bottom centre | A small embassy or ministry building with flagpoles, the diplomacy office. Today the City draws `ui/diplomacy.png`. |
-| `city/capital-ground.png` | 1536×1024 PNG, opaque | The same ground as `city/city-ground.png` (grass, cobbled square, streets, river and bridge) with every building plot empty: no capitol, no mine, no houses. 18 rectangular lots in a 6 by 4 layout, the Capitol's lot two wide in the top row, the bottom row a railway on the left and a quay on water on the right. |
+| `city/capital-ground.png` | 1536×1024 PNG, opaque | The same ground as `city/city-ground.png` (grass, cobbled square, streets, river and bridge) with every building plot empty: no capitol, no mine, no houses. 18 rectangular lots in a 6 by 4 layout, the Capitol's lot two wide in the top row, the bottom row a railway on the left and a quay on water on the right. **Lower priority since FR-731 (2026-12-02):** the City now uses `city-ground.png` itself, with the mine covered by a patch; a clean version would only drop the patch. |
 
 Use the sprite style preamble above for the two buildings; the ground follows the city-ground study's style.

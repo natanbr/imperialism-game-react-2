@@ -330,6 +330,13 @@ export const GROUND_ART = {
 } as const;
 
 /**
+ * FR-731 (owner's pick, 2026-12-02, replaces FR-343's "unused"): the painted capital, the City view's ground. Its river,
+ * bridge, plaza and Capitol are part of the picture; the other buildings stand in its lots. 1536x1024, about 3 MB:
+ * loaded only while the City shows.
+ */
+export const CITY_GROUND_ART = packArt("city/city-ground.png", "city", 1536, 1024);
+
+/**
  * The pictures the map's cursors are drawn from (FR-330), by the cursor's name in `hooks/useTileVisuals.ts`; a develop
  * action's cursor is the developing civilian's figure, `civilianArt(action.workerType)`.
  */
@@ -528,8 +535,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ...["modern-infantry", "rangers", "machine-gunners", "armour", "mechanised-cavalry", "mobile-artillery", "railroad-gun", "demolitionists", "fort-guns"].map(
     (unit) => ({ file: `army/${unit}.png`, reason: "an era-3 unit or fort gun: the game has era-1 and era-2 regiments only (FR-708)" })
   ),
-  // The one place under src/app that may name it (FR-343): the text scans prove no code uses the file
-  { file: "city/city-ground.png", reason: "an earlier background study with baked scenery, not a capital ground (FR-272)" },
   { file: "improvements/horse-ranch-1.png", reason: "a fenced variant of the horse ranch, not a level: horses have no tiers" },
   { file: "infrastructure/rail-curve.svg", reason: "a two-link curve sample; the map draws its own curves tile by tile (FR-570)" },
   { file: "infrastructure/rail-bridge.svg", reason: "a bridge: the map draws its own trestle on a river tile (FR-570)" },

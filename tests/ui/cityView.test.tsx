@@ -7,11 +7,11 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityButton, CityView } from '@/components/city/CityView';
-import { cityPlots, type CityPlot } from '@/components/city/cityView';
+import { CITY_SPOTS, cityPlots, type CityPlot } from '@/components/city/cityView';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
 import { HUD_FOOD, HUD_STOCK } from '@/components/city/CityHud';
 import { BUILDINGS } from '@/definisions/industryBuildings';
-import { INK_ART_FILES } from '@/components/art/inkArt';
+import { CITY_GROUND_ART, INK_ART_FILES } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import { foodForecast, newGame } from '@/engine';
 import type { GameState } from '@/types/GameState';
@@ -271,6 +271,56 @@ describe('FR-730 the City has its own HUD', () => {
     expect(css).toMatch(/\.main \{[^}]*display: flex;/);
     expect(css).toMatch(/\.hud \{[^}]*flex: 0 0 272px;[^}]*border-left:/);
     expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.main \{[^}]*flex-direction: column;/);
+  });
+});
+
+describe('FR-731 the City is the painted capital', () => {
+  // Nathan 2026-12-02 picked option A of three mockups: the pack's painted city scene with the buildings in its lots
+  it('FR-731 the scene draws city/city-ground.png from the art table; every plot stands on its own spot inside the picture', () => {
+    openCity();
+    const view = screen.getByTestId('city-view');
+    expect(view.style.getPropertyValue('--city-scene')).toBe(`url(${CITY_GROUND_ART})`);
+    expect(CITY_GROUND_ART.endsWith('city/city-ground.png')).toBe(true);
+    const ids = cityPlots(game(), nationOf(game(), N1)).map((p) => p.id);
+    expect(Object.keys(CITY_SPOTS).sort()).toEqual([...ids].sort());
+    for (const id of ids) {
+      const { x, y, w, ar = 1 } = CITY_SPOTS[id];
+      expect(x - w / 2, id).toBeGreaterThanOrEqual(0);
+      expect(x + w / 2, id).toBeLessThanOrEqual(100);
+      expect(y - (w * 1.5) / ar, id).toBeGreaterThanOrEqual(0);
+      expect(y, id).toBeLessThanOrEqual(100);
+      const li = plotButton(id).closest('li')!;
+      expect(li.style.getPropertyValue('--x'), id).toBe(`${x}%`);
+      expect(li.style.getPropertyValue('--y'), id).toBe(`${y}%`);
+    }
+  });
+
+  it('FR-731 no two plots overlap, and the Capitol is the painted one (a hit area over it)', () => {
+    const ids = Object.keys(CITY_SPOTS) as (keyof typeof CITY_SPOTS)[];
+    const box = (id: keyof typeof CITY_SPOTS) => {
+      const { x, y, w, ar = 1 } = CITY_SPOTS[id];
+      return { l: x - w / 2, r: x + w / 2, t: y - (w * 1.5) / ar, b: y };
+    };
+    for (const a of ids) for (const b of ids) {
+      if (a >= b) continue;
+      const p = box(a), q = box(b);
+      const overlap = p.l < q.r - 0.01 && q.l < p.r - 0.01 && p.t < q.b - 0.01 && q.t < p.b - 0.01;
+      expect(overlap, `${a} ${b}`).toBe(false);
+    }
+    const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
+    expect(css).toMatch(/\.plot\[data-plot="capitol"\] \.stand \{\s*visibility: hidden;/);
+  });
+
+  it('FR-731 the picture keeps its 3:2 shape as large as fits; at 1100 px and below the plots are cards again (CSS)', () => {
+    const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
+    expect(css).toMatch(/\.stage \{[^}]*container-type: size;/);
+    expect(css).toMatch(/\.scene \{[^}]*width: min\(100cqw, 150cqh\);[^}]*aspect-ratio: 3 \/ 2;[^}]*background-image: var\(--city-scene\);/);
+    // The two modes are complements: the scene above 1100 px, the cards at 1100 px and below, no width in between
+    expect(css).toContain('@media not (max-width: 1100px) {');
+    const cards = css.slice(css.indexOf('@media (max-width: 1100px) {'), css.indexOf('@media (max-width: 900px) {'));
+    for (const rule of [/\.stage \{[^}]*container-type: normal;/, /\.scene \{[^}]*aspect-ratio: auto;/, /\.grid \{[^}]*position: static;[^}]*display: grid;/, /\.plot \{[^}]*position: static;/, /\.patch \{\s*display: none;/]) {
+      expect(cards, String(rule)).toMatch(rule);
+    }
   });
 });
 
