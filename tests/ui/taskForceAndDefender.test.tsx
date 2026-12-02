@@ -34,7 +34,8 @@ describe('FR-706 Task Force Report', () => {
     const game = offValdoria();
     const coast = game.provinces.find(p => p.id === homeApproach(game, N2)!.provinceId)!.name;
     const { report } = renderPanel(game);
-    expect(text(report)).toContain(`Force currently located off ${coast}.`);
+    // FR-699 (2026-12-02): the sentence goes on with the sea region
+    expect(text(report)).toContain(`Force currently located off ${coast}, in the Middle Sea.`);
     expect(text(report)).toContain('Composition 1 Frigate');
     expect(text(report)).toContain('Admiral None');
     expect(text(report)).toContain(`Orders Blockade of ${coast}.`);

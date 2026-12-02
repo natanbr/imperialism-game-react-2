@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test feedback** on `claude/project-thread-syebq7` (2026-12-02, FR-770 to FR-773): regiments are sent with a click on the map ("Choose on map"), the march arrow is the attack arrow in green, town names on the map, rail and sea are ways of going in "March to" with a walk/rail/sea/attack mark on each arrow (the deployment panels are gone). The 100-of-everything start is the Demo level (FR-679). Battle redesign is a separate brainstorm.
 - **Council end game** on `claude/project-thread-c658lp` (2026-12-02, FR-760 to FR-762): the human elected by the Council before the last meeting may decline and play on (rules 01 §4, v1.1 readme); a "Decline and play on" button on the game-over screen. Pull request 62 was already merged (2026-11-29); its FR-545 floor of 14 of 24 is computer balance, logged as BACKLOG T-013. The score sheet still does not decide the winner (card Q148).
 - **Night shift 2026-12-02** on `claude/project-thread-1nkkho`: open issues by priority; triage and evidence in [night shift](journal/night-shift-2026-12-02.md).
@@ -34,6 +35,18 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 Ships and sea regions on the map
+
+Size: M. Owner play-test: "I don't see any ships after building them", "I don't see sea regions". FR-696 to FR-699 (map lane, top of its block). The regions are a view of the water (`engine/map/seaRegions.ts`); squadrons still sail to a coast's approach, so no save, digest or protected result moves. The squadron marks load the ship pictures only when a squadron exists, so the FR-339 first paint is unchanged (a new game has none).
+
+Plan-lite: pure `seaRegionsOf(map)` and `approachTiles(state, approach)`; views in `components/navy/squadronView.ts`; `SeaNames` and `SquadronMarks` in `components/map/SeaLayer.tsx`; `openShipyard` in the overlay slice. Tests: FR-696 regions cover the water once, connected, named once; FR-697 marks on water, missions, two tiles off one coast; FR-698 button opens the Shipyard; FR-699 report and Tile Info wording. Objection: the original's sea zones were also movement spaces (speed in zones a turn); here they are names only, so a squadron still reaches any coast in one turn.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-696, FR-697 engine | `npx vitest run tests/engine/seaRegions.test.ts` | "Tests 14 passed (14)" |
+| FR-696 to FR-699 UI | `npx vitest run tests/ui/seaMap.test.tsx` | "Tests 9 passed (9)" |
+| FR-706 wording, FR-160 store key | `npx vitest run tests/ui/taskForceAndDefender.test.tsx tests/store/computerNations.test.ts` | "Tests 21 passed (21)" |
 
 ## 2026-12-02 Play-test feedback — moving armies and town names
 

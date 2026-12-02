@@ -1,0 +1,98 @@
+/* FR-696: the sea regions' names and the lines between them: above the ground and the tile pictures with the borders
+   (MapView .railOverlay, 1), below every tile mark; clicks pass through to the tiles. */
+.seaNames {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.seaLine {
+  fill: none;
+  stroke: var(--color-sea-line);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.seaName {
+  fill: var(--color-sea-name);
+  stroke: var(--color-sea-name-halo);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* FR-697: the squadrons, as the army markers are (Tile.module.css .armies, 5): over the arrows (MapView .marchOverlay, 4) */
+.squadrons {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+
+.squadron {
+  position: absolute;
+  width: 30px;
+  height: 26px;
+  margin: -13px 0 0 -15px;
+  padding: 0 1px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 4px;
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-panel);
+}
+
+button.squadron {
+  cursor: pointer;
+}
+
+button.squadron:hover,
+button.squadron:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.ship {
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.count {
+  position: relative;
+}
+
+/* A blockade or a landing site: a small mark at the top right corner */
+.mission {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  box-shadow: 0 0 0 1px var(--color-ink);
+  pointer-events: none;
+}
