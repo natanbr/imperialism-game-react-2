@@ -53,6 +53,8 @@ Review (code-review skill, medium, on the diff against main): five findings. Fix
 | types | `npx tsc --noEmit` | no output |
 | lint | `npm run lint` | no warnings |
 | build | `npm run build` | "○  (Static)  prerendered as static content" |
+| browser suite | `npx playwright test` (local recipe, 2 workers) | "201 passed", 2 failed in `m17-sea-war.spec.ts` (both sail a Ship-of-the-Line one turn); re-recorded for the two-turn voyage (the landing turn moves to 11, where the Council also meets), then "5 passed" for `m17-sea-war` and `sea-map` |
+| timing | `npm run test:perf` | "Tests  3 passed (3)" |
 
 ## 2026-12-02 City view — the capital's buildings open its screens
 
