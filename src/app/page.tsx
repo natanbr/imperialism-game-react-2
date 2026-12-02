@@ -7,6 +7,7 @@ import { TopBar } from './components/HUD/TopBar';
 import { MapView } from './components/MapView';
 import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
+import { CityView } from './components/city/CityView';
 import { DealBookModal } from './components/DealBookModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
 import { InterceptionsModal } from './components/InterceptionsModal';
@@ -128,6 +129,7 @@ export default function Home() {
       <TopBar />
       <MapView />
       <HUD />
+      <CityView />
       {/* FR-569: refused orders and other messages slide in over the page */}
       <Toasts />
       <WarehouseModal />

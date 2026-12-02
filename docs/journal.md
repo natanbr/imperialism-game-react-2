@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button first in the top bar shows the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The six top-bar dialog buttons stay. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
 - **Play-test feedback** on `claude/project-thread-syebq7` (2026-12-02, FR-770 to FR-773): regiments are sent with a click on the map ("Choose on map"), the march arrow is the attack arrow in green, town names on the map, rail and sea are ways of going in "March to" with a walk/rail/sea/attack mark on each arrow (the deployment panels are gone). The 100-of-everything start is the Demo level (FR-679). Battle redesign is a separate brainstorm.
 - **Council end game** on `claude/project-thread-c658lp` (2026-12-02, FR-760 to FR-762): the human elected by the Council before the last meeting may decline and play on (rules 01 §4, v1.1 readme); a "Decline and play on" button on the game-over screen. Pull request 62 was already merged (2026-11-29); its FR-545 floor of 14 of 24 is computer balance, logged as BACKLOG T-013. The score sheet still does not decide the winner (card Q148).
 - **Night shift 2026-12-02** on `claude/project-thread-1nkkho`: open issues by priority; triage and evidence in [night shift](journal/night-shift-2026-12-02.md).
@@ -34,6 +35,17 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 City view — the capital's buildings open its screens
+
+Size: M. Owner play-test 2026-12-02: "I would prefer like the original game to have a city with all the buildings that I can click on". FR-726 (the City view and its top-bar button), FR-727 (a building opens its screen), FR-728 (empty lots). UI only: no Order, no engine change; the store gains `isCityOpen` and `capitalAt` (the Capital's opening section), both reset by a new or restored game.
+
+Plan-lite: the change is `components/city/` (a pure `cityPlots` view and the `CityView` layer under the top bar), consumed by the page and the top bar; tests in `tests/ui/cityView.test.tsx` (FR-726 order, names, art, back/Escape, top bar; FR-727 each target; FR-728 lots and notes); verify with that file and the gate. Objection: the City is added beside the six top-bar buttons, not in place of Open Capital, so the bar grows by one labelled button; swapping Open Capital for the City would have moved 30 e2e steps, and the owner can still ask for it.
+
+`city/city-ground.png` stays unused (FR-343): it bakes in a capitol, a mine and houses. The plots draw `terrain/grass-base.png` and the shipyard `open-water.png`. Re-recorded pins: the top bar's button lists gain "City" first (tests/ui/topBar.test.tsx, hudQa FR-535 first focus), three `.topbar-label` rules (was two), the How to play first-turn line.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
 
 ## 2026-12-02 Play-test feedback — moving armies and town names
 

@@ -71,7 +71,8 @@ const gameOver = (): GameState => resolveTurn({ ...newGame({ seed: 1, world: 'co
 const barButtons = () => within(screen.getByTestId('topbar-actions')).getAllByRole('button').map(text);
 
 const DIALOGS = ['Open Warehouse', 'Open Capital', 'Open Market', 'Deal Book', 'Diplomacy', 'Transportation of Commodities'];
-const BUTTONS = [...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Advance Turn'];
+// Re-recorded by FR-726: City, the main way into the capital's screens, is the strip's first button (old: DIALOGS first)
+const BUTTONS = ['City', ...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Advance Turn'];
 
 it('FR-605 the named treasury group exposes signed live cash independently of the previous settlement', () => {
   const game = setTreasury(continent(), N1, -25);
@@ -177,7 +178,7 @@ describe('FR-466 the top bar: nation, turn, cash, score, then the buttons, Advan
     render(<TopBar />);
     expect(text(screen.getByTestId('turn-indicator'))).toBe('Game over after turn 1 of 1 Spring 1815');
     expect(screen.queryByTestId('next-council')).toBeNull();
-    expect(barButtons()).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Final scores', 'Advance Turn']);
+    expect(barButtons()).toEqual(['City', ...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Final scores', 'Advance Turn']);
     expect((screen.getByRole('button', { name: 'Advance Turn' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Final scores' }));
     expect(useGameStore.getState().isGameOverHidden).toBe(false);
@@ -210,7 +211,7 @@ describe('FR-467 the fit rules jsdom can read (the boxes: e2e/m13-hud.spec.ts)',
     const strip = screen.getByTestId('topbar-strip');
     const advance = screen.getByRole('button', { name: 'Advance Turn' });
     expect(strip.contains(advance)).toBe(false);
-    expect(within(strip).getAllByRole('button').map(text)).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Final scores']);
+    expect(within(strip).getAllByRole('button').map(text)).toEqual(['City', ...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Final scores']);
     // Strip and Advance Turn are siblings, Advance Turn last
     expect(advance.parentElement).toBe(strip.parentElement);
     expect(advance.parentElement!.lastElementChild).toBe(advance);
@@ -291,8 +292,9 @@ describe('FR-468 the icon buttons', () => {
       expect(hide, d).toContain(d);
     // The only rule that hides the label is that one: from 1800 px it is an ordinary inline span. Pin moved (M12b review
     // A11Y-4, old -> new): "one .topbar-label rule" -> "two": the second shows the label under a keyboard-focused button
-    // from 1024 to 1799 px (the A11Y-4 test below); it hides nothing
-    expect(css.match(/\.topbar-label \{/g)).toHaveLength(2);
+    // from 1024 to 1799 px (the A11Y-4 test below); it hides nothing. Re-recorded by FR-726 (two -> three): the third keeps
+    // City's label in sight at every width; it hides nothing either
+    expect(css.match(/\.topbar-label \{/g)).toHaveLength(3);
     expect(css.match(/\.topbar-label \{[^}]*clip-path: inset\(50%\);/g)).toHaveLength(1);
     // 32 x 32 below 1800 px; from 1800 px as wide as icon and label
     const button = rule(css, '.btn.topbar-button');
@@ -516,8 +518,8 @@ describe('M12b review: what hangs from the bar, and keyboard use (A11Y-2, A11Y-4
     const block = mediaBlock(css, 'min-width: 1024px) and (max-width: 1799.98px');
     const shown = /\.btn\.topbar-button:focus-visible > \.topbar-label \{([^}]*)\}/.exec(block)?.[1] ?? '';
     for (const d of ['clip-path: none;', 'width: auto;', 'height: auto;', 'top: calc(100% + 6px);']) expect(shown, d).toContain(d);
-    // The same span is the accessible name: only its look changes
-    expect(css.match(/\.topbar-label \{/g)).toHaveLength(2);
+    // The same span is the accessible name: only its look changes (three rules since FR-726, City's label)
+    expect(css.match(/\.topbar-label \{/g)).toHaveLength(3);
   });
 
   it('FR-474 FR-404 the bar\'s score parts and the Nation group\'s are one list (scoreParts)', () => {

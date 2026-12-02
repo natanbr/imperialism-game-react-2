@@ -220,3 +220,17 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
 3. Map pictures count against the FR-339 first-paint budget: 20 requests and 2,050,000 bytes at 1280×720 (the opening
    continent used 20 and 1,990,043). Small map marks should share a WebP atlas, as Coal and Fish do
    (`scripts/build-capital-farmland-atlas.mjs`), or the budget must be raised by the owner.
+
+## 6. City view (2026-12-02, FR-726 to FR-728)
+
+The City view draws the capital as its buildings on plain grass plots (`terrain/grass-base.png`) between sand streets.
+`city/city-ground.png` is not used: it bakes in a capitol, a mine and houses, so the game's own buildings would stand
+twice (FR-343 keeps it unused). Three pictures would make the City look like the original:
+
+| Picture | Canvas | Prompt subject |
+|---|---|---|
+| `buildings/board-of-trade.png` | 256×256 PNG, transparent, bottom centre | A stone exchange hall with a portico and a clock, the trade office. Today the City draws the `ui/market.png` icon in a round plate. |
+| `buildings/foreign-office.png` | 256×256 PNG, transparent, bottom centre | A small embassy or ministry building with flagpoles, the diplomacy office. Today the City draws `ui/diplomacy.png`. |
+| `city/capital-ground.png` | 1536×1024 PNG, opaque | The same ground as `city/city-ground.png` (grass, cobbled square, streets, river and bridge) with every building plot empty: no capitol, no mine, no houses. 18 rectangular lots in a 6 by 4 layout, the Capitol's lot two wide in the top row, the bottom row a railway on the left and a quay on water on the right. |
+
+Use the sprite style preamble above for the two buildings; the ground follows the city-ground study's style.

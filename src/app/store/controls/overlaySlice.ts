@@ -3,6 +3,7 @@ import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
 import type { CouncilMetEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
+import type { CapitalSectionId, CityTarget } from '@/components/city/cityView';
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {
@@ -29,6 +30,15 @@ export interface OverlaySlice {
   isCapitalOpen: boolean;
   openCapital: () => void;
   closeCapital: () => void;
+  /** FR-727: the section the Capital opens on, and the building whose card it shows; "industry" from the top bar. */
+  capitalAt: { section: CapitalSectionId; building?: string };
+
+  // FR-726: the City view, the capital drawn as its buildings, in place of the map (not a dialog: dialogs open over it)
+  isCityOpen: boolean;
+  openCity: () => void;
+  closeCity: () => void;
+  /** FR-727: a building of the City opens its screen. */
+  openCityTarget: (target: CityTarget) => void;
 
   // Market dialog controls (FR-073)
   isMarketOpen: boolean;
@@ -152,8 +162,21 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   // Capital modal
   isCapitalOpen: false,
   // A refusal from the map is stale here; only refusals of the dialog's own orders show in it (FR-055).
-  openCapital: () => set({ isCapitalOpen: true, lastRejection: null }),
+  openCapital: () => set({ isCapitalOpen: true, capitalAt: { section: "industry" }, lastRejection: null }),
   closeCapital: () => set({ isCapitalOpen: false }),
+  capitalAt: { section: "industry" },
+
+  isCityOpen: false,
+  openCity: () => set({ isCityOpen: true }),
+  closeCity: () => set({ isCityOpen: false }),
+  // Each target opens as its top bar or Capital header button does (the same stale-refusal rule, FR-055)
+  openCityTarget: (target) => {
+    if (target.kind === "capital") set({ isCapitalOpen: true, capitalAt: { section: target.section, building: target.building }, lastRejection: null });
+    else if (target.kind === "warehouse") set({ isWarehouseOpen: true });
+    else if (target.kind === "armoury") set({ isArmouryOpen: true, lastRejection: null });
+    else if (target.kind === "market") set({ isMarketOpen: true, lastRejection: null });
+    else set({ isDiplomacyOpen: true, lastRejection: null });
+  },
 
   // Market dialog: same stale-refusal rule as the capital (FR-074, FR-055)
   isMarketOpen: false,

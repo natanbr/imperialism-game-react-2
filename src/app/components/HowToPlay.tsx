@@ -37,7 +37,7 @@ export function howToPlayText(state: GameState): HowToPlayText {
     money: `Open a consulate with a minor nation in Diplomacy (${money(OVERTURE_COST.consulate)}). Once it opens at End Turn, that minor buys ${goods} from you on the Board of Trade.`,
     firstTurn: [
       "Pick a civilian from the stack at your capital and click a tile to send it there or set it to work.",
-      "Open Capital and set what your mills and factories make.",
+      "Open the City and click a mill or factory to set what it makes.",
       'End the turn with Advance Turn or the key "n".',
     ],
   };

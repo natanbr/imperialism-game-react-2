@@ -248,6 +248,9 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   hoveredTileId: undefined,
   selectedWorkerId: undefined,
   isCapitalOpen: false,
+  // FR-726: a new or restored game starts on the map
+  isCityOpen: false,
+  capitalAt: { section: "industry" },
   isMarketOpen: false,
   isDealBookOpen: false,
   isImperialTimesOpen: false,

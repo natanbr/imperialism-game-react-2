@@ -17,7 +17,7 @@ function isField(target: EventTarget | null): boolean {
 }
 
 /** Any dialog on the page: the player is entering orders there, so a key never ends the turn under it. */
-const isDialogOpen = (): boolean => document.querySelector('[role="dialog"]') !== null;
+export const isDialogOpen = (): boolean => document.querySelector('[role="dialog"]') !== null;
 
 /**
  * Global keyboard shortcuts. "n" ends the turn (End Turn cannot be undone), but never from a form field or while a
