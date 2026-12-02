@@ -15,7 +15,7 @@ export interface NationMark {
 }
 
 /** Each colour's first pattern: the Great Powers' by colour slot, the minors' by founding order. */
-const GREAT_POWER_PATTERNS: readonly FlagPattern[] = ["solid", "cross"];
+const GREAT_POWER_PATTERNS: readonly FlagPattern[] = ["solid", "cross", "stripes", "triangle"];
 const MINOR_PATTERNS: readonly FlagPattern[] = ["canton", "stripes", "diagonal", "triangle"];
 
 /**

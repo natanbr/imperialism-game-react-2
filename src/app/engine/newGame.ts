@@ -1,5 +1,5 @@
 import type { Difficulty, GameState } from "@/types/GameState";
-import type { LandEdition, RandomMapSize, WorldId } from "@/types/World";
+import { normalizeGreatPowers, type GreatPowerCount, type LandEdition, type RandomMapSize, type WorldId } from "@/types/World";
 import type { MarketMode } from "@/types/Market";
 import { TIME_CONFIG } from "@/constants/gameConstants";
 import { initializeRailroadNetworks } from "./systems/railroadSystem";
@@ -22,6 +22,8 @@ export interface NewGameOptions {
   difficulty?: Difficulty;
   /** FR-684: the drawing of a hand-made world; 1 (the original land) when omitted, so every engine baseline is unchanged. */
   landEdition?: LandEdition;
+  /** FR-800: how many Great Powers; 2 when omitted (every engine baseline). 3 or 4 only on the Random map (FR-801). */
+  greatPowers?: GreatPowerCount;
 }
 
 /** A whole number of turns from 1 to MAX_TURN_LIMIT; anything that is not a finite number is the default (FR-105). */
@@ -32,17 +34,17 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
 
 /**
  * The start of a game (FR-027, FR-080, FR-098, FR-144): Spring 1815 on the chosen world, one Great
- * Power on each island (the human's on island 1, a scripted one on island 2), each with its workforce,
+ * Power on each island (the human's on island 1, a scripted one on island 2; on the Random map 2 to 4 powers, FR-800), each with its workforce,
  * buildings and warehouse, its civilians on the capital and its rail network built; on the continent
  * also the minor nations, the provinces (FR-145 to FR-147) and the start forces (FR-203: armies, capital
  * forts, 4 more horses each; none on two-islands). The caller chooses the seed (the store
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1 }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const drawn = landEdition === 2 && world !== "random";
-  const { map, nations, minorNations, provinces } = buildWorld(world, seed, randomMapSize, drawn ? 2 : 1);
+  const { map, nations, minorNations, provinces } = buildWorld(world, seed, randomMapSize, drawn ? 2 : 1, normalizeGreatPowers(greatPowers));
   const start = withStartForces({
     turn: TIME_CONFIG.STARTING_TURN,
     rulesRevision: "m16.1",

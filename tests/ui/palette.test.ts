@@ -315,6 +315,8 @@ describe('FR-110 (c) the nation colours are told apart', () => {
       ['--color-nation-2', '--color-accent'],
       ['--color-nation-1', '--color-good'],
       ['--color-nation-2', '--color-good'],
+      // FR-807: the third and fourth Great Powers
+      ...['--color-nation-3', '--color-nation-4'].flatMap((n): [string, string][] => ['--color-bad', '--color-accent', '--color-good'].map((o): [string, string] => [n, o])),
     ];
     const close = pairs
       .map(([a, b]) => ({ pair: `${a} vs ${b}`, dE: Math.round(deltaE(lab(token(a)), lab(token(b))) * 10) / 10 }))
@@ -394,13 +396,22 @@ describe("FR-329 the tokens of the pack's look (M11, NR-032)", () => {
     expect(readFileSync(join(PACK, 'infrastructure/rail-straight.svg'), 'utf8')).toContain(`stroke="${token('--color-rail')}"`);
   });
 
-  it('FR-329 both nation colours, the minor and the province border reach 3:1 against the map halo they lie on (WCAG 2.2, 1.4.11)', () => {
-    const lines = ['--color-nation-1', '--color-nation-2', '--color-minor', '--color-province-border'];
-    expect(NATION_COLORS).toEqual(['var(--color-nation-1)', 'var(--color-nation-2)']);
+  it('FR-329 FR-807 the four nation colours, the minor and the province border reach 3:1 against the map halo they lie on (WCAG 2.2, 1.4.11)', () => {
+    const lines = ['--color-nation-1', '--color-nation-2', '--color-nation-3', '--color-nation-4', '--color-minor', '--color-province-border'];
+    expect(NATION_COLORS).toEqual(['var(--color-nation-1)', 'var(--color-nation-2)', 'var(--color-nation-3)', 'var(--color-nation-4)']);
     const low = lines
       .map((line) => ({ line, ratio: Math.round(contrast(token(line), token('--color-map-halo')) * 100) / 100 }))
       .filter(({ ratio }) => ratio < 3);
     expect(low).toEqual([]);
+  });
+
+  it('FR-807 the third and fourth nation colours are the ones FR-807 states, and reach 3:1 on the ground grass too', () => {
+    const row = readFileSync(join(ROOT, 'docs/requirements.md'), 'utf8').split('\n').find((l) => l.startsWith('| FR-807 |')) ?? '';
+    const stated = [...row.matchAll(/`(--color-nation-\d)`\s+(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2].toLowerCase()]);
+    expect(stated).toEqual([['--color-nation-3', token('--color-nation-3')], ['--color-nation-4', token('--color-nation-4')]]);
+    for (const n of ['--color-nation-3', '--color-nation-4']) {
+      expect(contrast(token(n), token('--color-ground-grass')), n).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it('FR-329 the rail reaches 3:1 against the ground grass it runs over (WCAG 2.2, 1.4.11)', () => {

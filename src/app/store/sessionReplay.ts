@@ -1,3 +1,4 @@
+import { normalizeGreatPowers } from "@/types/World";
 import { newGame, resolveTurn, tryApplyOrder, type Order } from "@/engine";
 import { applyCivilianOrder, validateCivilianOrder } from "@/engine/orders/civilianOrders";
 import { cargoHolds, isWarship, shipsOf } from "@/definisions/ships";
@@ -62,7 +63,9 @@ export function replaySession(session: GameSession): GameState {
   const { game, activeNationId, replayBoundary } = session;
   const checkpoint = replayBoundary?.checkpoint;
   let state = checkpoint ?? newGame({ seed: game.seed, world: game.worldId, market: game.market?.mode ?? "world", turnLimit: game.turnLimit,
-    difficulty: game.difficulty, randomMapSize: game.randomMapSize, landEdition: game.landEdition ?? 1 });
+    difficulty: game.difficulty, randomMapSize: game.randomMapSize, landEdition: game.landEdition ?? 1,
+    // FR-808: a Random game with 3 or 4 Great Powers rebuilds with as many
+    ...(game.worldId === "random" && game.nations.length > 2 && { greatPowers: normalizeGreatPowers(game.nations.length) }) });
   if (replayBoundary && !checkpoint) {
     const shared = replayBoundary.sharedTechnology;
     state = {

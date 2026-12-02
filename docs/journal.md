@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Three or four Great Powers** on `claude/project-thread-coyi8y` (2026-12-02, FR-800 to FR-808): New game, Map Random, "Great Powers" 2, 3 or 4 adds Corvenia and Estmoor (computer players, violet and navy) on a taller three-band Random map. Continent and Two islands keep 2; the default is 2, so no protected result moved. Allied defence and separate peace now happen in play (the computer still proposes no alliance: BACKLOG T-014).
 - **Army groups** on `claude/project-thread-vpkhgw` (2026-12-02, military lane, FR-717 to FR-719): regiments are Active (they go as a group: the Army screen opens with them ticked, "Next army" over the map selects the next province's group) or set to defend (`setStance`, on guard: no march or disband, the Defense Minister leaves them). The Army screen has Active and Defend tabs with "Tick all", "Set to defend" and "Make active". Escape drops an army selection. No battle rule moved.
 - **City popups and HUD** on `claude/project-thread-rjpl2p` (2026-12-02, FR-729, FR-730): a City building opens its own popup (its card or panel with the labour bar), the Capitol the whole Capital; a HUD panel at the City's right (labour, food, stock, Capital/Transport/Trade/Diplomacy). Three art options mocked in the project files (`screens/city-options/`), waiting on the owner's pick.
 - **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-015.
@@ -133,6 +134,26 @@ Red before the build: `npx vitest run tests/ui/tutorial.test.tsx` with the sourc
 | after the fixes: neighbours, lint, types, perf | `npx vitest run tests/ui/dialogs.test.tsx tests/ui/tutorial.test.tsx tests/ui/about.test.tsx tests/ui/palette.test.ts`; `npm run lint`; `npx tsc --noEmit`; `npm run test:perf` | "Tests 122 passed (122)"; clean; clean; "Tests 3 passed (3)" |
 
 Left open (nits): with a dialog open its focus trap keeps the card out of the Tab order (the pointer still works); at 1280 px the card can overlap the right end of the map's status line during the army step.
+
+## 2026-12-02 Three or four Great Powers
+
+Size: M. Coordinator's lane, roadmap "Number of Great Powers" and IS-20 (allied defence needed a third power). FR-800 to FR-808.
+
+Plan-lite: `newGame({ greatPowers })` (2 default) feeds `buildWorld`, which allows 3 or 4 only on Random (`MANY_POWER_WORLDS`); `randomWorldPlan` lays out three bands on a taller map (24 x 24, 32 x 30) with `manyPowerOrigins`, and with 2 keeps the old draw order; `EXTRA_FOUNDINGS` adds Corvenia and Estmoor; colour slots 3 and 4; the New game panel and Stats; `replaySession` passes the count. Tests: FR-800, FR-801, FR-803 to FR-805 in `tests/engine/manyPowers.test.ts`; FR-802 in `tests/engine/randomWorld.test.ts`; FR-806 `tests/ui/newGameOptions.test.tsx`, `tests/ui/statsPage.test.tsx`, `e2e/many-powers.spec.ts`; FR-807 palette, flag and watchNation tests; FR-808 `tests/store/randomMapReplay.test.ts`. Objection: the hand-made worlds stay at 2 (a third island moves every continent baseline); the owner may want 3 or 4 on the Continent too.
+
+The engine needed no change for more powers: a 40-turn headless sweep (3 and 4 powers, both sizes, idle, scripted and diplomat humans, seeds 1 and 2) found no invariant violation and no refused computer Order before any test was written. Tests were written after the code; red shown by stashing `src/`: "Tests 14 failed (14)". Balance (the human wins less, Large 4-power Councils end early, computers make no alliances) is BACKLOG T-014, measured on 72 games.
+
+Review (Sonnet 5.5 xhigh): no blocker; 2-power worlds byte-identical to the parent on 600 seeds x 2 sizes; widened FR-802 to 700 seeds, no overlap. Should-fix, all fixed: `replaySession` rebuilt a 4-power save with 2 powers (FR-808), FR-803 asserted less than its row (idle humans, the end, the two-thirds threshold, an unequal-strength vote), Stats line unit test, FR-807 grass contrast and hex cross-check.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-800, FR-801, FR-803 to FR-805 | `npx vitest run tests/engine/manyPowers.test.ts` | "Tests 16 passed (16)" |
+| FR-802 (67 seeds x 2 sizes x 3 and 4 powers) | `npx vitest run tests/engine/randomWorld.test.ts` | "Tests 150 passed (150)" |
+| FR-806 to FR-808 and the palette | `npx vitest run tests/store/randomMapReplay.test.ts tests/ui/statsPage.test.tsx tests/ui/palette.test.ts` (with manyPowers) | "Tests 64 passed (64)" (one red first: the unequal-vote test, fixed in the test) |
+| full unit suite before merging main | `npm test` | "Tests 5140 passed (5140)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, "BUILD EXIT 0" |
+| e2e before the review fixes | `npx playwright test` (2 workers) | "205 passed (8.2m)" (the m18e keyboard pin gained the Great Powers field) |
+| gate after merging main (tutorial, voyages, conquered land) | `npm test`; `npm run lint`; `npm run build`; `npx playwright test` (2 workers); `npm run test:perf` alone | "Tests 5198 passed (5198)"; clean; "Compiled successfully"; "208 passed (7.6m)"; "Tests 3 passed (3)" |
 
 ## 2026-12-02 City view — the capital's buildings open its screens
 

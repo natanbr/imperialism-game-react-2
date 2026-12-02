@@ -28,6 +28,7 @@ const Overview = () => {
       <dl className="stats-settings" aria-label="Starting settings">
         <dt>Map</dt><dd>{WORLD_LABEL[game.worldId ?? DEFAULT_WORLD]}</dd>
         {game.worldId === "random" && <><dt>Random size</dt><dd>{SIZE_LABEL[game.randomMapSize ?? "standard"]}</dd></>}
+        <dt>Great Powers</dt><dd>{game.nations.length}</dd>
         <dt>Seed</dt><dd>{game.seed}</dd>
         <dt>Turn limit</dt><dd>{turnLimitOf(game)}</dd>
         <dt>Council</dt><dd>{lastCouncilTurn(game) === undefined ? "No meetings" : `Every ${COUNCIL.interval} turns`}</dd>
