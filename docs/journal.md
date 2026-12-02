@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Night shift 2026-12-02** on `claude/project-thread-1nkkho`: open issues by priority; triage and evidence in [night shift](journal/night-shift-2026-12-02.md).
 - **Power Plant** (2026-12-01, Task 86, FR-685 to FR-687): Fuel becomes labour the same turn, 1 for 1 (assumed, gaps.md A9); factory ladder from nothing after Oil Drilling; a card in the capital's Industry section. Kept out of `buildings` so the computer's plans and every start digest are unchanged.
 - **FR-585 land edition 2** on `claude/project-thread-hibqry` (2026-12-01, Task 83): new games draw rivers, mountains and a wool pasture on the hand-made worlds (FR-684 records the edition; old saves and engine baselines keep the original land). Oil land and Great Power terrain moved protected floors: BACKLOG T-011. Parallel threads own military, diplomacy and screens; this lane owns map and buildings, FR-684 to FR-699.
 - **Standing offers between the Great Powers** on `claude/project-thread-mwibe1` (2026-12-01): FR-746 to FR-749. An offer nobody bought stays buyable by the other Great Power's bid for one turn (rules revision `m18t`); the Board says how many are still for sale. Computer-to-computer trade still never settles (BACKLOG T-009). [Standing offers](journal/task-standing-offers.md)
