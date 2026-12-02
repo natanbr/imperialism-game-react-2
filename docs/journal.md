@@ -48,6 +48,10 @@ Plan-lite: pure `seaRegionsOf(map)` and `approachTiles(state, approach)`; views 
 | FR-696, FR-697 engine | `npx vitest run tests/engine/seaRegions.test.ts` | "Tests 14 passed (14)" |
 | FR-696 to FR-699 UI | `npx vitest run tests/ui/seaMap.test.tsx` | "Tests 9 passed (9)" |
 | FR-706 wording, FR-160 store key | `npx vitest run tests/ui/taskForceAndDefender.test.tsx tests/store/computerNations.test.ts` | "Tests 21 passed (21)" |
+| review (Sonnet): the report's sea could differ from the mark's; a third "Lesser" name repeated | fixed in `2551630`; `npx vitest run tests/engine/seaRegions.test.ts tests/ui/seaMap.test.tsx tests/ui/taskForceAndDefender.test.tsx` | "Tests 32 passed (32)" |
+| full unit suite after merging main (FR-774 to FR-776) | `npm test` | "Tests 5034 passed (5034)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean |
+| e2e (incl. `e2e/sea-map.spec.ts`), perf | `npx playwright test` (2 workers); `npm run test:perf` | "203 passed (7.4m)"; "Tests 3 passed (3)" |
 
 ## 2026-12-02 Play-test round 2 — short arrows, way cursors, larger civilians
 
