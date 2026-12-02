@@ -56,8 +56,10 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // FR-627 / FR-628: from T26, capped car assignments omit Lumber the computer could not ship.
     // T40 204795 -> 204351 characters, replay overhead 10899 -> 10872. T11 stays at 111446 (+2370).
     // FR-713: the "medals" marker is 2 characters longer than "m18r", and regiments count their battles (T40 +56 more).
-    expect(raw.length).toBe(turn === 40 ? 204409 : 111448);
-    expect(raw.length - ordinarySize).toBe(turn === 40 ? 10872 : 2370);
+    // FR-688 / FR-689: the "conquest" marker is 2 characters longer than "medals" (T11 111448 -> 111450); at T40 the
+    // computer's conquered land ships through its former capital and changes its later Orders, 204409 -> 204313, replay overhead 10872 -> 10830.
+    expect(raw.length).toBe(turn === 40 ? 204313 : 111450);
+    expect(raw.length - ordinarySize).toBe(turn === 40 ? 10830 : 2370);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
     const roundTrip = read(raw);
@@ -87,8 +89,9 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-627 under FR-628: delivered town goods change the saved stock and later Orders. 249543 -> 248908.
   // FR-627 / FR-628: from T29 the Orders omit Lumber and Steel that have no car. T40 248908 -> 248614.
   // FR-713: the "medals" marker (+2) and the battles the regiments count (+56). T40 248614 -> 248672.
-  expect(raw.length).toBe(248672);
-  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(13187);
+  // FR-688 / FR-689: the "conquest" marker (+2) and the conquered land's freight in the computer's later Orders. 248672 -> 250279, replay overhead 13187 -> 14080.
+  expect(raw.length).toBe(250279);
+  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14080);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
   store.getState().advanceTurn();
@@ -103,8 +106,9 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-627 / FR-628: capping the computer's town assignments also changes the last settlement's saved state.
   // 253596 -> 253216 characters; replay overhead 13224 -> 13201.
   // FR-713: the "medals" marker and the battle counts, 253216 -> 253274.
-  expect(finalRaw.length).toBe(253274);
-  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(13201);
+  // FR-688 / FR-689: the "conquest" marker and the conquered land's freight, 253274 -> 255634, replay overhead 13201 -> 14117.
+  expect(finalRaw.length).toBe(255634);
+  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14117);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);
 });

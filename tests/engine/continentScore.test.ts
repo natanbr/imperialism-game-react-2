@@ -199,11 +199,14 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // raw food its plan ships on the forecast; its allocations and every other Order of every seed are unchanged (all
     // 2,230 Orders dumped and diffed). 2: ba1ce171… → 1fd2a49eb56339d39d74b6b4afa7b2c78feee9e186ba82b98e41301045706e82,
     // 4: 1faa8eda… → ae7cf4ce375d5e1db31a7b5bdac8cfab0201c06d827d8f0b33b6cb70ac772376.
+    // FR-688 / FR-689 (rules "conquest"): Arvelia's land, taken on seeds 1, 3 and 4, now ships through its former capital
+    // at level 0, so the later Orders change; seed 2 takes no land and keeps its digest.
+    // 1: 12711a8e… → b5801617…, 3: 8a42689c… → e6ff9ba5…, 4: ae7cf4ce… → 630b38d8….
     expect(SEEDS.map(seed => createHash('sha256').update(JSON.stringify(games.get(seed)!.first.orders)).digest('hex'))).toEqual([
-      '12711a8eace260679975a8841f9db5f10a61c80877ab0427564a30a225db5ce6',
+      'b5801617f4c824e2643a81b6c649d8ddfa586304f458d412d05a6468df0ca7cb',
       '1fd2a49eb56339d39d74b6b4afa7b2c78feee9e186ba82b98e41301045706e82',
-      '8a42689cb28da980c14a0b86579dd9c6248c858b9e438ef40d3ca207708ef9b3',
-      'ae7cf4ce375d5e1db31a7b5bdac8cfab0201c06d827d8f0b33b6cb70ac772376',
+      'e6ff9ba5eb740ba6b2963082aedbf997db9e22a594ab286a91ec407d7ab71f6a',
+      '630b38d81e941e7a20f6b12cca2346c5b6964c9c0d977f8145c0bb9ed2a23df0',
     ]);
   });
 
@@ -255,13 +258,16 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     expect(SEEDS.map(seed => ({ seed, upkeep: games.get(seed)!.first.upkeep, noPay: games.get(seed)!.first.noPay }))).toEqual([
       // FR-616: Fish and reserving payroll before a depot change recruiting and campaign battles.
       // Seed 1 [upkeep, turns] [[100,11],[125,1],[150,8],[175,5],[200,7],[225,3],[250,5]] -> [[100,11],[125,1],[150,10],[175,1],[200,12],[225,5]].
-      { seed: 1, upkeep: UPKEEP([[100, 11], [125, 1], [150, 10], [175, 1], [200, 12], [225, 5]]), noPay: 0 },
+      // FR-688 / FR-689: the conquered land's freight buys the seventh regiment earlier. [[…],[200,12],[225,5]] -> [[…],[200,10],[225,7]].
+      { seed: 1, upkeep: UPKEEP([[100, 11], [125, 1], [150, 10], [175, 1], [200, 10], [225, 7]]), noPay: 0 },
       // FR-616: Fish changes recruiting and campaign battles. [Upkeep, turns] [[100, 11], [125, 1], [150, 8], [175, 4], [200, 16]] -> [[100, 11], [125, 1], [150, 9], [175, 19]].
       { seed: 2, upkeep: UPKEEP([[100, 11], [125, 1], [150, 9], [175, 19]]), noPay: 0 },
       // FR-616: Seed 3 [[100,11],[125,1],[150,8],[175,4],[200,11],[225,5]] -> [[100,11],[125,1],[150,10],[175,1],[200,17]].
-      { seed: 3, upkeep: UPKEEP([[100, 11], [125, 1], [150, 10], [175, 1], [200, 17]]), noPay: 0 },
+      // FR-688 / FR-689: [[…],[200,17]] -> [[…],[200,15],[225,2]] (one more regiment on turn 38).
+      { seed: 3, upkeep: UPKEEP([[100, 11], [125, 1], [150, 10], [175, 1], [200, 15], [225, 2]]), noPay: 0 },
       // FR-616: Seed 4 [[100,11],[125,1],[150,14],[175,13],[200,1]] -> [[100,11],[125,1],[150,9],[175,4],[200,12],[225,3]].
-      { seed: 4, upkeep: UPKEEP([[100, 11], [125, 1], [150, 9], [175, 4], [200, 12], [225, 3]]), noPay: 0 },
+      // FR-688 / FR-689: [[…],[200,12],[225,3]] -> [[…],[200,13],[225,2]].
+      { seed: 4, upkeep: UPKEEP([[100, 11], [125, 1], [150, 9], [175, 4], [200, 13], [225, 2]]), noPay: 0 },
     ]);
     const capitalArms = (s: GameState) => forceSize(s.armies.find(a => a.ownerId === N2 && a.provinceId === 'province-nation-2-sw') ?? { regiments: [] });
     expect(SCRIPTED_GARRISON.capitalArms).toBe(4);
@@ -294,7 +300,9 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // Ship materials compete with factory expansion, changing production and the campaign's timing.
     // FR-616: Fish and the depot payroll reserve change production and the armed campaign.
     // Scores [1159,1225,1207,1222] -> [1207,1225,1317,1330].
-    expect(scores('first')).toEqual([1207, 1225, 1317, 1330]);
+    // FR-688 / FR-689 (rules "conquest"): the conquered Arvelia land ships through its former capital at level 0.
+    // Seeds 1, 3, 4 up, seed 2 (no conquest) unchanged: [1207,1225,1317,1330] -> [1264,1225,1333,1337].
+    expect(scores('first')).toEqual([1264, 1225, 1333, 1337]);
   });
 
   it('FR-260 FR-215 FR-518 pins the army-less continent and protected two-islands turn-40 scores', () => {
