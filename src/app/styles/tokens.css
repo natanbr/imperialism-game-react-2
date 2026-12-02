@@ -32,6 +32,12 @@
   --color-on-accent: #ffffff;
   --color-nation-1: #9e2a5b;
   --color-nation-2: #2c5c9e;
+  /* FR-807: the third and fourth Great Powers (Random map with 3 or 4, FR-800): a violet and a navy, the only hues left at
+     ΔE76 20 or more from the other six nation colours in normal vision and under deuteranopia and protanopia, 25 from
+     bad, good and the accent, and 3:1 on every cream surface, the map halo and the grass (tests/ui/nationFlag.test.tsx,
+     tests/ui/palette.test.ts). */
+  --color-nation-3: #6c24d8;
+  --color-nation-4: #0c0078;
   --color-good: #3b7530;
   --color-bad: #b23b2e;
   --color-warn: #9a6412;

@@ -4,7 +4,7 @@ import type { GameMap } from "@/types/Map";
 import type { MinorNation } from "@/types/MinorNation";
 import type { Nation } from "@/types/Nation";
 import type { Province } from "@/types/Province";
-import type { LandEdition, RandomMapSize, WorldId } from "@/types/World";
+import type { GreatPowerCount, LandEdition, RandomMapSize, WorldId } from "@/types/World";
 import type { MarketMode } from "@/types/Market";
 import { continentWorld } from "./continent";
 import { randomWorld } from "./randomWorld";
@@ -23,17 +23,26 @@ export interface World {
 export const DEFAULT_WORLD: WorldId = "two-islands";
 
 /** Fixed builders ignore the seed and size, the random one the land edition (FR-684). All return fresh game data. */
-export const WORLDS: Readonly<Record<WorldId, (seed?: number, size?: RandomMapSize, edition?: LandEdition) => World>> = {
+export const WORLDS: Readonly<Record<WorldId, (seed?: number, size?: RandomMapSize, edition?: LandEdition, greatPowers?: GreatPowerCount) => World>> = {
   "two-islands": (_seed, _size, edition) => ({ ...startWorld(edition), minorNations: [], provinces: [] }),
   continent: (_seed, _size, edition) => continentWorld(edition),
-  random: (seed, size) => randomWorld(seed, size),
+  random: (seed, size, _edition, greatPowers) => randomWorld(seed, size, greatPowers),
 };
 
 /** The market mode of a new game on each world (FR-242): the v1 world market on two-islands, partners on the continent. */
 export const WORLD_MARKET: Readonly<Record<WorldId, MarketMode>> = { "two-islands": "world", continent: "partners", random: "partners" };
 
-/** The world of that key; an unknown key throws an error naming the known keys (FR-144). */
-export function buildWorld(id: WorldId, seed = 0, size?: RandomMapSize, edition: LandEdition = 1): World {
+/** FR-801: the worlds that can hold 3 or 4 Great Powers. The hand-made ones have an island for each of two. */
+export const MANY_POWER_WORLDS: readonly WorldId[] = ["random"];
+
+/**
+ * The world of that key; an unknown key throws an error naming the known keys (FR-144). FR-801: 3 or 4 Great Powers on a
+ * hand-made world throws an error too, so a game never starts with fewer powers than it was asked for.
+ */
+export function buildWorld(id: WorldId, seed = 0, size?: RandomMapSize, edition: LandEdition = 1, greatPowers: GreatPowerCount = 2): World {
   if (!Object.hasOwn(WORLDS, id)) throw new Error(`Unknown world "${id}"; the worlds are: ${Object.keys(WORLDS).join(", ")}`);
-  return WORLDS[id](seed, size, edition);
+  if (greatPowers !== 2 && !MANY_POWER_WORLDS.includes(id)) {
+    throw new Error(`${greatPowers} Great Powers need the ${MANY_POWER_WORLDS.join(" or ")} map; "${id}" has 2`);
+  }
+  return WORLDS[id](seed, size, edition, greatPowers);
 }

@@ -59,8 +59,8 @@ export const THEME = {
   flagPattern: v("color-flag-pattern"),
 } as const;
 
-/** One strong colour per palette slot (`Nation.colorSlot`, 1 first); used only for territory borders (FR-097). */
-export const NATION_COLORS: readonly string[] = [v("color-nation-1"), v("color-nation-2")];
+/** One strong colour per palette slot (`Nation.colorSlot`, 1 first): the territory borders (FR-097) and flags (FR-564); slots 3 and 4 are FR-807. */
+export const NATION_COLORS: readonly string[] = [1, 2, 3, 4].map((n) => v(`color-nation-${n}`));
 
 /** The colour of a palette slot; a slot past the last colour wraps round, a missing or bad one is slot 1. */
 export const nationColor = (slot: number | undefined): string => {

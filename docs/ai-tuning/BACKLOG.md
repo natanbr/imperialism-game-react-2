@@ -19,6 +19,31 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-014 The computer with 3 or 4 Great Powers: no alliances, few wars between computers, early Councils on Large (2026-12-02, FR-800 to FR-807)
+
+- What changed: the Random map may start with 3 or 4 Great Powers (Corvenia and Estmoor are scripted like Valdoria). The
+  default stays 2, so no protected row moved. The scripted player was written for one rival and was not tuned for more.
+- Measured (Random map, seeds 1 to 4, 40 turns, `runGame` with `greatPowers`; "early" = a Council elected before turn 40):
+
+  | Powers, size | idle human | scripted human | diplomat human |
+  |---|---|---|---|
+  | 2 standard | human wins 1/4, no early end | 2/4 | 3/4 |
+  | 2 large | 0/4 | 2/4 | 0/4, 2 early ends (turn 30) |
+  | 3 standard | 0/4 | 1/4 | 0/4 |
+  | 3 large | 0/4 | 2/4 | 1/4 |
+  | 4 standard | 0/4 | 1/4 | 0/4 |
+  | 4 large | 0/4, 3 early ends (turns 20, 20, 30) | 2/4, 2 early (30, 30) | 0/4, 3 early (30, 30, 30) |
+
+- Wars between Great Powers over the 72 games with 3 or 4: 18, of which 7 between two computers (all 4-power games).
+  Defence demands to the human: 0. The scripted player never proposes an alliance (FR-174 answers only), so allied
+  defence and separate peace (FR-743) fire in play only when the human allies or a test sets one (FR-804, FR-805).
+- The diplomat human wins far less with more powers (3/4 on 2 standard, 0/4 on 3 and 4 standard): the two-thirds rule
+  (FR-503) applies from 3 powers, and the extra powers' provinces vote for the stronger nominee.
+- Where to look at the difficulty levels: computer alliances (propose to a power at grey or better, against a common
+  threat), which rival to watch and arm against when there are several (`scriptedArmy`, `borderThreat`), the Council
+  share with 3 or more powers on small maps, and whether the extra powers should start weaker on easy levels.
+- Measure with a `runGame({ world: 'random', greatPowers, randomMapSize, human, seed })` loop (tests/engine/sim/harness.ts).
+
 ### T-013 The peaceful diplomat wins 14 of 24 Councils, no margin (2026-12-02, end game, FR-545)
 
 - Pull request 62 (M18m, merged 2026-11-29) lowered the FR-545 floor from 15 to 14 of 24 with the owner's approval; measured

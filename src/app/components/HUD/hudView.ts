@@ -11,7 +11,7 @@ import {
 } from "@/engine";
 import { TRAINED_TO } from "@/definisions/ResourceConversions";
 import type { Difficulty, GameState } from "@/types/GameState";
-import type { RandomMapSize, WorldId } from "@/types/World";
+import type { GreatPowerCount, RandomMapSize, WorldId } from "@/types/World";
 import type { WorkerGrade } from "@/types/Industry";
 import type { Tile } from "@/types/Tile";
 import { WorkerStatus } from "@/types/Workers";
@@ -20,6 +20,8 @@ import { commodityName, creditUpkeepText, dateText, money, placeText, TERRAIN_TE
 
 export const WORLD_LABEL: Record<WorldId, string> = { continent: "Continent", "two-islands": "Two islands", random: "Random" };
 export const SIZE_LABEL: Record<RandomMapSize, string> = { standard: "Standard", large: "Large" };
+/** FR-806: the New game choice; the player is one of them. */
+export const GREAT_POWERS_LABEL: Record<GreatPowerCount, string> = { 2: "2 (you and 1 rival)", 3: "3 (you and 2 rivals)", 4: "4 (you and 3 rivals)" };
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   introductory: "Introductory", easy: "Easy", normal: "Normal", hard: "Hard", nighOnImpossible: "Nigh on Impossible", demo: "Demo",
 };

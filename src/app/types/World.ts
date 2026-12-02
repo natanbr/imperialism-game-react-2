@@ -15,3 +15,12 @@ export const CURRENT_LAND_EDITION: LandEdition = 2;
 export function normalizeRandomMapSize(size: unknown): RandomMapSize {
   return size === "large" ? "large" : "standard";
 }
+
+/** FR-800: how many Great Powers a game has. 2 is every hand-made world and the default; 3 and 4 need the Random map (FR-801). */
+export type GreatPowerCount = 2 | 3 | 4;
+export const GREAT_POWER_COUNTS: readonly GreatPowerCount[] = [2, 3, 4];
+
+/** FR-800: anything that is not 3 or 4 is 2, so an old save or a stray value starts the stock game. */
+export function normalizeGreatPowers(count: unknown): GreatPowerCount {
+  return count === 3 || count === 4 ? count : 2;
+}

@@ -140,7 +140,7 @@ describe('FR-564 one colour and one flag pattern per nation', () => {
     expect(file).toContain(`d="${FLAG_CLOTH_PATH}"`);
   });
 
-  it('FR-564 the six colours are told apart: ΔE76 20 or more between any two, in normal vision and under deuteranopia and protanopia', () => {
+  it('FR-564 FR-807 the eight colours are told apart: ΔE76 20 or more between any two, in normal vision and under deuteranopia and protanopia', () => {
     const colours = [...NATION_COLORS, ...MINOR_COLORS].map(hex);
     const pairs = colours.flatMap((a, i) => colours.slice(i + 1).map((b) => [a, b] as const));
     const close = Object.keys(VIEWS)
@@ -150,18 +150,21 @@ describe('FR-564 one colour and one flag pattern per nation', () => {
     expect(deltaE('#a8322d', '#c9483a')).toBeCloseTo(11.0, 0);
   });
 
-  it('FR-564 a third Great Power or a fifth minor still gets a mark of its own: past the last colour the pattern moves on', () => {
+  it('FR-564 FR-807 every Great Power up to a sixth and a fifth minor gets a mark of its own: past the last colour the pattern moves on', () => {
     const g = game();
     const more: GameState = {
       ...g,
-      nations: [...g.nations, { ...g.nations[1], id: 'nation-3', colorSlot: 3 }, { ...g.nations[1], id: 'nation-4', colorSlot: 4 }],
+      nations: [...g.nations, ...[3, 4, 5, 6].map((n) => ({ ...g.nations[1], id: `nation-${n}`, colorSlot: n }))],
       minorNations: [...g.minorNations, ...[5, 6, 7, 8, 9].map((n) => ({ ...g.minorNations[0], id: `minor-${n}` }))],
     };
     const marks = idsOf(more).map((id) => nationMark(more, id));
     expect(new Set(marks.map((m) => `${m.colour} ${m.pattern}`)).size).toBe(marks.length);
     // The stock nations keep their marks
     for (const id of idsOf(g)) expect(nationMark(more, id)).toEqual(nationMark(g, id));
-    expect(nationMark(more, 'nation-3')).toEqual({ colour: NATION_COLORS[0], pattern: 'cross' });
+    // FR-807: the third and fourth have colours of their own; a fifth goes round to the first colour
+    expect(nationMark(more, 'nation-3')).toEqual({ colour: 'var(--color-nation-3)', pattern: 'stripes' });
+    expect(nationMark(more, 'nation-4')).toEqual({ colour: 'var(--color-nation-4)', pattern: 'triangle' });
+    expect(nationMark(more, 'nation-5')).toEqual({ colour: NATION_COLORS[0], pattern: 'cross' });
     expect(nationMark(more, 'minor-5')).toEqual({ colour: MINOR_COLORS[0], pattern: 'stripes' });
   });
 
