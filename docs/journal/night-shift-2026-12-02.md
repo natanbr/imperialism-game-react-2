@@ -44,3 +44,4 @@ Size M. Plan-lite: change `SetTradePolicyOrder.colonyBoycott?` (absent keeps), `
 | Red before the build | engine test file on main | `Tests  5 failed \| 1 passed (6)` |
 | FR-750 | the two files | `Tests  11 passed (11)` |
 | Review (one reviewer agent) | should-fix: a second Set policy the same turn dropped the ordered colony boycott (the order left the field out, the intent was replaced); fixed in apply, tested both ways. Nit: the lift wording untested; tested and added to FR-750. No blocker: no digest or replay change without a colony boycott, saves load, war and peace keep the field | reviewer ran 5 files, `Tests  137 passed (137)` |
+| Gate | vitest; tsc; lint; build; Playwright (2 workers); perf alone | `Tests  5002 passed (5002)`; tsc exit 0; lint clean; build exit 0; `202 passed (6.3m)`; perf `Tests  3 passed (3)` |
