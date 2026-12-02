@@ -52,11 +52,19 @@
   background: var(--color-bg-button-hover);
 }
 
+/* FR-730: the buildings and, at their right, the City's HUD */
+.main {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+}
+
 /* Six plots a row (the government quarter, two rows of industry, then the railyard and the waterfront); the gaps are the
    streets. Each plot names its area in --area (its id). */
 .grid {
   /* The height left under the header, shared by the four rows; below 120 px a row the page scrolls */
   flex: 1 1 0;
+  min-width: 0;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -247,9 +255,164 @@
   }
 }
 
+/* FR-730: the City's HUD, a parchment column at the right as the original's city screen */
+.hud {
+  flex: 0 0 272px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  overflow: auto;
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border-strong);
+}
+
+.hudSection {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hudTitle {
+  margin: 0 0 2px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hudList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hudRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: 26px;
+  font-size: var(--font-size-md);
+}
+
+.hudName {
+  flex: 1;
+  min-width: 0;
+}
+
+.hudValue {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hudNote {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-sm);
+}
+
+.hudWarn {
+  margin: 0;
+  color: var(--color-warn);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.hudStock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hudStockItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  font-size: var(--font-size-md);
+}
+
+.hudButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+  margin-top: auto;
+}
+
+.hudButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-button);
+  color: var(--color-ink);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hudButton:hover {
+  background: var(--color-bg-button-hover);
+}
+
+.hudButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* FR-729: a building's own popup: its card (narrow) or its order panel, the labour bar above */
+.buildingDialog {
+  width: min(820px, 94vw);
+  max-height: 92vh;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.buildingDialogNarrow {
+  width: min(460px, 94vw);
+}
+
+.buildingBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.unbuilt {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+/* Between 900 and 1200 px the HUD gives the buildings more room */
+@media (max-width: 1200px) {
+  .hud {
+    flex-basis: 220px;
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+}
+
 /* Narrow windows: three plots a row, in reading order, the page scrolls */
 @media (max-width: 900px) {
   .grid {
+    flex: none;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: none;
     grid-template-areas: none;
@@ -272,6 +435,18 @@
 
   .header {
     justify-content: space-between;
+  }
+
+  /* The HUD follows the buildings, the page scrolls as one */
+  .main {
+    flex: none;
+    flex-direction: column;
+  }
+
+  .hud {
+    flex: none;
+    border-left: none;
+    border-top: 1px solid var(--color-border-strong);
   }
 }
 
