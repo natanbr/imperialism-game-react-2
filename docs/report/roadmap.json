@@ -6286,7 +6286,7 @@
  ],
  "overview": {
   "asOf": "2026-12-02",
-  "basis": "main after the guided tutorial (FR-790 to FR-796) and voyages through the sea regions (FR-780 to FR-785), 2026-12-02",
+  "basis": "main after army groups (FR-717 to FR-719, PR 103), the City popups and HUD, conquered land, voyages and the tutorial, 2026-12-02",
   "headline": "About 83% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology.",
   "percent": 83,
   "method": "Each of the 55 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
@@ -6494,9 +6494,9 @@
       "note": "M8, Armoury note wording fixed in FR-647."
      },
      {
-      "name": "Army screen, marches, Garrison Book",
+      "name": "Army screen, marches, army groups, Garrison Book",
       "status": "done",
-      "note": "FR-613, FR-645."
+      "note": "FR-613, FR-645. Army groups (FR-717 to FR-719, PR 103): Active and Defend tabs with bulk moves, the free Active regiments ticked as one group, \"Next army\" selects the next group on the map; guards stay put."
      },
      {
       "name": "Attack preview, battle replay and casualty result",
@@ -6996,6 +6996,15 @@
     "kind": "Gap",
     "source": "Review of pull request 83, FR-740",
     "status": "Fixed 2026-12-02 (FR-750): the colony boycott Order in the Diplomacy screen's trade policy ends a rival's land in our colonies"
+   },
+   {
+    "id": "IS-30",
+    "priority": "P2",
+    "title": "Play-test 2026-12-02: armies had to be hand-picked every turn; no way to keep a garrison",
+    "area": "Army screen",
+    "kind": "Gap",
+    "source": "Pull request 103, FR-717 to FR-719",
+    "status": "Fixed, merged 2026-12-02: Active and Defend tabs, the group comes ticked, Next army"
    }
   ]
  }
