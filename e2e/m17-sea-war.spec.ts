@@ -195,6 +195,8 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   const origin = page.getByRole('button', { name: /Testland army: force size 4, 3 regiments/ });
   const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
   await origin.click();
+  // FR-718: the group comes ticked; send 1st Regulars alone
+  await army.getByRole('checkbox', { name: /^Tick all/ }).uncheck();
   await army.getByRole('checkbox', { name: '1st Regulars' }).check();
   await chooseBySea(army);
   await army.getByRole('button', { name: 'Reinforce by sea' }).click();

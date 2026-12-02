@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Army groups** on `claude/project-thread-vpkhgw` (2026-12-02, military lane, FR-717 to FR-719): regiments are Active (they go as a group: the Army screen opens with them ticked, "Next army" over the map selects the next province's group) or set to defend (`setStance`, on guard: no march or disband, the Defense Minister leaves them). The Army screen has Active and Defend tabs with "Tick all", "Set to defend" and "Make active". Escape drops an army selection. No battle rule moved.
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
 - **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
@@ -37,6 +38,19 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 Army groups: Active and Defend
+
+Size: M. Owner play-test 2026-12-02 (army part of his message): armies travel as a group instead of being hand-picked; Defending guards cannot be selected; active troops are auto-selected and "Next" selects the next one as a group; two tabs, Active and Defend, with bulk moves between them. FR-717 (the `setStance` order and the guard rules), FR-718 (the tabs, the group ticked on open, bulk moves), FR-719 (Next army, Escape).
+
+Plan-lite: engine `Regiment.stance?: "defend"`, order `setStance`, status `guarding`; `checkOwnRegiments` refuses guards a march or a disband; `defenceDeployment` skips them. UI `ArmyModal` tabs, `stanceControl`, `activeGroupIds`, `nextArmyGroup`, `NextArmyButton`. Tests `tests/engine/armyStance.test.ts`, `tests/ui/armyGroups.test.tsx`; older Army screen tests start from no ticks (the helper clears the group) and open the Defend tab for militia. Objection: auto-ticking on open means closing the screen leaves the group selected, so the next click on one of our provinces marches it. That is the owner's "auto selected" and the map line and ringed marker show it; Escape now drops it. His third state ("inactive (stay)") is folded into Defend, as his two-tab suggestion says. Tests were written with the code, not red first.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-717 | `npx vitest run tests/engine/armyStance.test.ts` | "Tests 6 passed (6)" |
+| FR-718, FR-719 | `npx vitest run tests/ui/armyGroups.test.tsx` | "Tests 11 passed (11)" |
+| older Army screen tests | `npx vitest run tests/ui/armyDialog.test.tsx` | "Tests 38 passed (38)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, clean, "Compiled successfully" |
 
 ## 2026-12-02 City view — the capital's buildings open its screens
 
