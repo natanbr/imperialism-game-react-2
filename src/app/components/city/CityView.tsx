@@ -7,6 +7,7 @@ import { CAPITOL_ART, GROUND_ART, terrainArt } from "../art/inkArt";
 import { TerrainType } from "@/types/Tile";
 import { isDialogOpen, isField } from "@/hooks/useMapKeyboard";
 import { cityPlots, type CityPlot } from "./cityView";
+import { CityHud } from "./CityHud";
 import styles from "./City.module.css";
 
 
@@ -118,16 +119,19 @@ const CityScene: React.FC = () => {
           Back to map
         </button>
       </header>
-      <ul className={styles.grid} aria-label="Buildings">
-        {plots.map((plot) => (
-          <Plot key={plot.id} plot={plot} onOpen={(p) => openCityTarget(p.target)} />
-        ))}
-        {/* A park of the pack's trees in the one plot no building takes (decorative) */}
-        <li className={styles.park} aria-hidden="true">
-          <InkPicture src={terrainArt(TerrainType.HardwoodForest)!} alt="" />
-          <InkPicture src={terrainArt(TerrainType.HardwoodForest)!} alt="" />
-        </li>
-      </ul>
+      <div className={styles.main}>
+        <ul className={styles.grid} aria-label="Buildings">
+          {plots.map((plot) => (
+            <Plot key={plot.id} plot={plot} onOpen={(p) => openCityTarget(p.target)} />
+          ))}
+          {/* A park of the pack's trees in the one plot no building takes (decorative) */}
+          <li className={styles.park} aria-hidden="true">
+            <InkPicture src={terrainArt(TerrainType.HardwoodForest)!} alt="" />
+            <InkPicture src={terrainArt(TerrainType.HardwoodForest)!} alt="" />
+          </li>
+        </ul>
+        <CityHud />
+      </div>
     </section>
   );
 };

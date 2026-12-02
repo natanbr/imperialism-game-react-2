@@ -252,6 +252,7 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   // FR-726: a new or restored game starts on the map
   isCityOpen: false,
   capitalAt: { section: "industry" },
+  cityBuilding: null,
   isMarketOpen: false,
   isDealBookOpen: false,
   isImperialTimesOpen: false,

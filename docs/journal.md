@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **City popups and HUD** on `claude/project-thread-rjpl2p` (2026-12-02, FR-729, FR-730): a City building opens its own popup (its card or panel with the labour bar), the Capitol the whole Capital; a HUD panel at the City's right (labour, food, stock, Capital/Transport/Trade/Diplomacy). Three art options mocked in the project files (`screens/city-options/`), waiting on the owner's pick.
 - **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-015.
 - **Voyages through the sea regions** on `claude/project-thread-7r0b66` (2026-12-02, FR-780 to FR-785): a squadron crosses the named sea regions at its slowest ship's speed (sea zones per turn), so a far coast can take more than one turn; at sea it holds no coast, fights nobody and is not repaired; the Fleet panel says how long a voyage takes and the map draws it at sea in a dashed frame. Coasts stay the destinations (Q144). No protected result moved; four naval tests that assumed one-turn crossings were updated.
 - **New-player tutorial** on `claude/project-thread-uzmgns` (2026-12-02, FR-790 to FR-796): "Start the tutorial" in How to play and "Tutorial" in About show a card of ten steps over the page (goal, civilians, City, a mill, production, Diplomacy, Board of Trade, army, End Turn, finish) with a ring around each step's control; a step the store shows done moves on by itself. A view only: no Order, no engine change. Battles are one line (the redesign is parked).
@@ -41,6 +42,19 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+
+## 2026-12-02 City popups and HUD (FR-729, FR-730)
+
+Owner play-test, relayed: "when clicking on the build inside the city it should open the inner popup / also the city should have it's own HUD similar to the original game". Plan-lite: a store field `cityBuilding` and a `CityBuildingModal` that reuses the Capital's card and panel components for one building; a read-only `CityHud` at the City's right. The art itself waits on the owner's pick of three mockups (`/mnt/project-files/screens/city-options/`). No screenshot of the original city screen was in the project files; the HUD follows rules 11 §4 (labour list and stock at the edges).
+
+| Check | Result |
+|---|---|
+| `npx vitest run tests/ui/cityView.test.tsx` | 19 passed |
+| `npm test` | 244 files, 5053 passed |
+| `npx tsc --noEmit`, `npm run lint`, `npm run build` | clean |
+| e2e (local recipe, 2 workers) | 203 passed |
+| `npm run test:perf` (alone) | 3 passed |
+| Review (subagent) | no bugs; applied: HUD narrower at 900 to 1200 px, HUD named "City summary", unused export dropped |
 ## 2026-12-02 Conquered land — the former capital collects, minor land undeveloped
 
 Size M (fix). Owner play-test: after taking Arvelia's capital nothing around it reached Transport, and the land should be

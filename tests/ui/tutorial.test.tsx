@@ -232,8 +232,11 @@ describe('FR-793 a step the store shows done moves on by itself', () => {
     render(<Tutorial />);
     act(() => store().openCity());
     expect(stepId()).toBe('building');
-    act(() => store().openCityTarget({ kind: 'capital', section: 'industry' } as never));
+    act(() => store().openCityTarget({ kind: 'building', building: 'textileMill' }));
     expect(stepId()).toBe('production');
+    // FR-729: the mill's own popup is where the cards are; closing it moves on
+    act(() => store().closeCityBuilding());
+    expect(stepId()).toBe('diplomacy');
   });
 
   it('FR-793 End Turn: the next turn moves to the last step, which stays until Finish', () => {

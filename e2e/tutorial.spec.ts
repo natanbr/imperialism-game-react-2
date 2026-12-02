@@ -52,7 +52,7 @@ test.describe('desktop', () => {
     await page.getByTestId('city-textileMill').click();
     await atStep(page, 'production');
 
-    // FR-791: the card is over the Capital dialog and its buttons answer the pointer there
+    // FR-791: the card is over the mill's own popup (FR-729) and its buttons answer the pointer there
     const capital = page.getByRole('dialog').first();
     await expect(capital).toBeVisible();
     await shot(page, 'tutorial-production');
