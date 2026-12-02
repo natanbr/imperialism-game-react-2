@@ -320,11 +320,12 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // FR-518: at turn 40 one fewer worker has finished expert training; the workforce remains seven.
   // FR-616: fishing alters the training budget. Untrained/trained/expert [0,2,5] -> [1,2,4], labour 24 -> 21.
   // FR-627 under FR-628: delivered town goods change the training budget again. [1,2,4] -> [0,2,5], labour 21 -> 24.
-  it('FR-481 FR-485 FR-538 FR-539 FR-542 FR-518 FR-628 Valdoria has 7 healthy workers and 24 labour at turn 40', () => {
+  it('FR-481 FR-485 FR-538 FR-539 FR-542 FR-518 FR-628 Valdoria has 7 healthy workers and 26 labour at turn 40', () => {
     expect(healthyWorkersAt(idle, 1, COMPUTER_ID)).toBeLessThanOrEqual(7);
     expect(healthyWorkersAt(idle, 40, COMPUTER_ID)).toBe(7);
-    expect(atTurn(idle, 40)!.workers[COMPUTER_ID]).toEqual({ untrained: 0, trained: 2, expert: 5 });
-    expect(atTurn(idle, 40)!.labour[COMPUTER_ID]).toBe(24);
+    // FR-688 / FR-689 (rules "conquest"): Arvelia's land ships through its former capital; one more expert finishes. [0,2,5] -> [0,1,6].
+    expect(atTurn(idle, 40)!.workers[COMPUTER_ID]).toEqual({ untrained: 0, trained: 1, expert: 6 });
+    expect(atTurn(idle, 40)!.labour[COMPUTER_ID]).toBe(26); // FR-688 / FR-689: 24 -> 26
   });
 
   // Re-recorded by the M13 final round (FR-541, FR-499): units 6 -> 9 and refused bids 6 -> 8. Valdoria now keeps its lumber
@@ -343,11 +344,14 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // The trader fills 14 units (was 19); it submits two blocked clothing bids (was eight).
   // FR-616: fishing changes the public offers the trader answers. Blocked wartime bids 2 -> 1 (turn 38).
   // FR-748 (M18t): an offer left unsold stays buyable for a turn, so the trader fills 17 units (was 14).
-  it('FR-481 FR-492 FR-493 FR-538 FR-539 FR-541 FR-518 FR-748 the trader human trades 17 units with Valdoria and has one blocked wartime bid', () => {
+  it('FR-481 FR-492 FR-493 FR-538 FR-539 FR-541 FR-518 FR-748 the trader human trades 17 units with Valdoria and has three blocked wartime bids', () => {
     const game = runGame({ seed: 1, human: 'trader' });
     expect(unitsTradedBetweenGreatPowers(game)).toBe(17);
     const blocked = game.turns.filter(t => t.humanRefused.length);
+    // FR-688 / FR-689 (rules "conquest"): Valdoria's conquered land changes its offers; blocked wartime bids 1 -> 3.
     expect(blocked.flatMap(t => t.humanRefused)).toEqual([
+      { kind: 'buyCommodity', reason: 'sellers-barred' },
+      { kind: 'buyCommodity', reason: 'sellers-barred' },
       { kind: 'buyCommodity', reason: 'sellers-barred' },
     ]);
     expect(blocked.every(t => t.turn > 26)).toBe(true);

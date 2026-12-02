@@ -73,8 +73,9 @@ const REQUIRED = {
   /**
    * FR-546 replaces FR-542 (ii), which required 18 of 24. FR-616: fishing changes trade and influence spending; measured 13/24 -> 17/24.
    * FR-627 under FR-628: delivered town goods change Valdoria's trade and influence spending; 17/24 -> 16/24. The floor stays 13.
+   * FR-688 / FR-689 (rules "conquest"): conquered minor land ships through its former capital; 16/24 -> 19/24.
    */
-  votesAt40: { games: 13, recordedGames: 16, of: 24, atLeast: 1, atMeeting: 40 },
+  votesAt40: { games: 13, recordedGames: 19, of: 24, atLeast: 1, atMeeting: 40 },
   /** FR-493: trader: at least 5 units traded between the Great Powers in 40 turns (before: 0 of 24). */
   traded: { games: 18, of: 24, atLeast: 5 },
   /** FR-497: rejected orders 0, invariant breaks 0, no-pay disbands 0 in idle games. */

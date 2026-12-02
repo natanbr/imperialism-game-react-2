@@ -108,7 +108,7 @@ it('FR-626 FR-628 continues a paid M18h save from its saved position and replays
   expect(settled.version).toBe(1);
   // Chain m18h -> m18i -> m18j: the first settlement after the import carried 'm18i' on main (FR-627 / FR-628) and
   // carries 'm18j' (FR-641 / FR-642), since M18j settles towns-first freight together with the Developer; 'm18q' since FR-662 and 'm18r' since FR-671.
-  expect(settled.game.rulesRevision).toBe('medals'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals
+  expect(settled.game.rulesRevision).toBe('conquest'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
   // FR-627 / FR-628: continuing the same saved position on M18h delivered 0 Lumber, 0 Steel.
@@ -161,7 +161,7 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   live.getState().advanceTurn();
   const settled = load(serializeSave(saveOf(continued.getState())));
   // Chain m18h -> m18i -> m18j (FR-641 / FR-642): the first settlement after the import records 'm18i' -> 'm18j', and 'm18q' since FR-662 and 'm18r' since FR-671.
-  expect(settled.game.rulesRevision).toBe('medals'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals
+  expect(settled.game.rulesRevision).toBe('conquest'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
   // Main 521a7b4 continuing the same save with the same Order gives these receipts, this warehouse and these treasuries.
@@ -174,7 +174,9 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   expect(settled.game.nations.map(n => n.treasury)).toEqual([5100, 4844]);
   // No Developer arrives, so M18j settles this turn as M18i did: with the marker set back to 'm18i', the settled game
   // and the event log match main's continuation byte for byte.
-  expect(digest({ ...settled.game, rulesRevision: 'm18i' })).toBe('9a20dc719d9828866207ec8c3c910e86dbfc3d56cdfd7a837f5f47c400a8e768');
+  // FR-688 (rules "conquest"): Valdoria holds a minor's former capital (13,2), which now collects and is recorded in its
+  // network, so the settled game differs from main's M18i continuation: 9a20dc71… -> 27228a02….
+  expect(digest({ ...settled.game, rulesRevision: 'm18i' })).toBe('27228a028f59b1c2cd978d311308ac08bdfde9e357cc754527e16f87341b7719');
   expect(digest(settled.eventLog)).toBe('98c015ea9860d536502639ad3a8e4c1bc676327aad1cb57af76c773c36f7e206');
   expect(settled.eventLog).toEqual(live.getState().eventLog);
   expect(settled.game).toEqual(live.getState().game);

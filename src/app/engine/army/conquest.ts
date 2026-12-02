@@ -17,6 +17,11 @@ import { endHoldings, holdingsOn, sendCiviliansHome, type HoldingLoss } from "..
 
 type Emit = (event: GameEvent) => void;
 
+/** FR-689: the land rules of the settlement; a turn replayed under a revision before "conquest" leaves levels alone. */
+export interface ConquestRules {
+  undevelopMinorLand?: boolean;
+}
+
 /** A Great Power whose capital province another country holds (FR-223). Never on a world without provinces. */
 export function isFallen(state: GameState, nationId: NationId): boolean {
   if (state.provinces.length === 0) return false;
@@ -49,9 +54,13 @@ function withoutNodes(network: RailroadNetwork, keys: ReadonlySet<string>): Rail
   return rest;
 }
 
-/** The tile with its rail, depot, port and jobs gone, and without the civilians that leave it. */
-function clearedTile(tile: Tile, leaving: (w: Worker) => boolean): Tile {
+/**
+ * The tile with its rail, depot, port and jobs gone, and without the civilians that leave it. FR-689: `undevelop` puts
+ * its resource back at level 0 (a Minor Nation's own land; its seams stay discovered).
+ */
+function clearedTile(tile: Tile, leaving: (w: Worker) => boolean, undevelop = false): Tile {
   const copy: Tile = { ...tile };
+  if (undevelop && tile.resource && tile.resource.level > 0) copy.resource = { ...tile.resource, level: 0 };
   delete copy.connected;
   delete copy.depot;
   delete copy.port;
@@ -65,16 +74,22 @@ function clearedTile(tile: Tile, leaving: (w: Worker) => boolean): Tile {
 
 /**
  * FR-222: the province passes to the winner (`transferProvince`); the rail, depots and ports on its tiles are removed,
- * also from the old owner's rail graph; its fort, resources and development levels stay; the jobs under way there end;
+ * also from the old owner's rail graph; its fort, resources and development levels stay (FR-689: a Minor Nation's own
+ * land goes back to level 0); the jobs under way there end;
  * every other nation's civilians on its tiles go to their own capital tiles (removed when it has none; before M18j only
  * the old owner's could stand there); the winner gets no militia there. A capture is recorded in the war between the
  * two (read by FR-174 and FR-228). Event `province-taken`. FR-637: the holdings on its tiles end with no refund, the
  * winner owning them at their level, holder or not; an `overseas-land-lost` for each, with `cause`.
  */
-function passProvince(state: GameState, provinceId: ProvinceId, winnerId: NationId, turn: number, emit: Emit, cause: HoldingLoss = "conquest"): GameState {
+function passProvince(state: GameState, provinceId: ProvinceId, winnerId: NationId, turn: number, emit: Emit, cause: HoldingLoss = "conquest", rules: ConquestRules = {}): GameState {
   const province = provinceById(state, provinceId)!;
   const fromId = province.ownerId;
   const lost = holdingsOn(state, province.tileIds);
+  // FR-689 (rules 03 §5 [M p35], 02: a Minor Nation works its land only at level 0 and mines by hand): the land of a
+  // Minor Nation taken by force is undeveloped, except the tiles a Great Power developed there (its holdings), which the
+  // winner keeps at their level. Land that joins the empire never passes through here, so it keeps its levels.
+  const undevelop = !!rules.undevelopMinorLand && isMinorNation(state, fromId);
+  const developedByOthers = new Set(lost.map((h) => h.tileId));
   let s = transferProvince(state, provinceId, winnerId);
 
   const taken = new Set(province.tileIds);
@@ -87,7 +102,7 @@ function passProvince(state: GameState, provinceId: ProvinceId, winnerId: Nation
           if (!taken.has(t.id)) return t;
           keys.add(nodeKey(t));
           homeless.push(...t.workers.filter(leaving));
-          return clearedTile(t, leaving);
+          return clearedTile(t, leaving, undevelop && !developedByOthers.has(t.id));
         })
       : row
   );
@@ -160,9 +175,9 @@ export function makeColony(state: GameState, minorId: MinorNationId, ownerId: Na
  * level (FR-637, inferred), and its civilians still elsewhere, such as a Developer visiting Minor Nation land, are removed,
  * as it holds no capital tile to send them to; then a `minor-colonised` for each colony the winner gains.
  */
-function fallNation(state: GameState, fallenId: NationId, winnerId: NationId, turn: number, emit: Emit): GameState {
+function fallNation(state: GameState, fallenId: NationId, winnerId: NationId, turn: number, emit: Emit, rules: ConquestRules): GameState {
   let s = state;
-  for (const province of provincesOf(state, fallenId)) s = passProvince(s, province.id, winnerId, turn, emit);
+  for (const province of provincesOf(state, fallenId)) s = passProvince(s, province.id, winnerId, turn, emit, "conquest", rules);
   s = { ...s, armies: s.armies.filter((a) => a.ownerId !== fallenId), diplomacy: endWarsOf(s.diplomacy, fallenId) };
   if (s.fleets.some(f => f.ownerNationId === fallenId) || s.nations.find(n => n.id === fallenId)?.pendingWarships) {
     s = withFleets(s, s.fleets.filter(f => f.ownerNationId !== fallenId));
@@ -190,9 +205,9 @@ function withoutCiviliansOf(state: GameState, nationId: NationId): GameState {
  * FR-224 (Q34; Imp1: a conquered minor's capital keeps buying, only from its conqueror [07:W3]): the minor's other
  * provinces pass to the winner, every war with it ends and it becomes the winner's colony (`makeColony`).
  */
-function colonise(state: GameState, minorId: MinorNationId, winnerId: NationId, turn: number, emit: Emit): GameState {
+function colonise(state: GameState, minorId: MinorNationId, winnerId: NationId, turn: number, emit: Emit, rules: ConquestRules): GameState {
   let s = state;
-  for (const province of provincesOf(state, minorId)) s = passProvince(s, province.id, winnerId, turn, emit, "colonisation");
+  for (const province of provincesOf(state, minorId)) s = passProvince(s, province.id, winnerId, turn, emit, "colonisation", rules);
   s = { ...s, diplomacy: endWarsOf(s.diplomacy, minorId) };
   return makeColony(s, minorId, winnerId, emit);
 }
@@ -202,9 +217,9 @@ function colonise(state: GameState, minorId: MinorNationId, winnerId: NationId, 
  * the colony passes to the winner with it (review E1). The fall of a capital is not applied here: the combat phase
  * applies it after its last battle (`fallCapital`), so every battle of the phase is decided first (review F1).
  */
-export function takeProvince(state: GameState, provinceId: ProvinceId, winnerId: NationId, turn: number, emit: Emit): GameState {
+export function takeProvince(state: GameState, provinceId: ProvinceId, winnerId: NationId, turn: number, emit: Emit, rules: ConquestRules = {}): GameState {
   const fromId = provinceById(state, provinceId)!.ownerId;
-  const s = passProvince(state, provinceId, winnerId, turn, emit);
+  const s = passProvince(state, provinceId, winnerId, turn, emit, "conquest", rules);
   const colony = s.minorNations.find((m) => m.colonyOf === fromId && capitalProvinceOf(s, m.id)?.id === provinceId);
   return colony ? makeColony(s, colony.id, winnerId, emit) : s;
 }
@@ -219,8 +234,8 @@ export function capitalOwnerOf(state: GameState, provinceId: ProvinceId): Countr
  * A capital province taken this phase from `fallenId` now held by `holderId`: the Great Power falls to it (FR-223) or the
  * minor becomes its colony (FR-224).
  */
-export function fallCapital(state: GameState, fallenId: CountryId, holderId: NationId, turn: number, emit: Emit): GameState {
-  if (isGreatPower(state, fallenId)) return fallNation(state, fallenId, holderId, turn, emit);
-  if (isMinorNation(state, fallenId)) return colonise(state, fallenId, holderId, turn, emit);
+export function fallCapital(state: GameState, fallenId: CountryId, holderId: NationId, turn: number, emit: Emit, rules: ConquestRules = {}): GameState {
+  if (isGreatPower(state, fallenId)) return fallNation(state, fallenId, holderId, turn, emit, rules);
+  if (isMinorNation(state, fallenId)) return colonise(state, fallenId, holderId, turn, emit, rules);
   return state;
 }

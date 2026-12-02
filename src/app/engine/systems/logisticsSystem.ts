@@ -190,7 +190,8 @@ export function collectingHub(state: GameState, nationId: string, tileId: string
 function fishingGrounds(map: GameMap, nationId: string, hubs: readonly CollectingHub[], closedPorts: readonly string[] = []): Map<string, CollectingHub> {
   const grounds = new Map<string, CollectingHub>();
   for (const hub of hubs) {
-    if (hub.kind === "depot" || closedPorts.includes(hub.tileId)) continue;
+    // FR-688: a held former capital collects land only; its port is rebuilt like any other (rules 08 §4 [M p18])
+    if (hub.kind === "depot" || hub.kind === "former-capital" || closedPorts.includes(hub.tileId)) continue;
     const [x, y] = parseTileIdToArray(hub.tileId);
     const site = map.tiles[y][x];
     // Custom maps can name a Fish resource directly, including on the port tile itself.
