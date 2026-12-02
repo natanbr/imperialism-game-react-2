@@ -23,6 +23,7 @@ import type { PossibleAction } from "@/types/actions";
 import type { Tile } from "@/types/Tile";
 import { WorkerType, type Worker } from "@/types/Workers";
 import type { CursorAction } from "./tileCursor";
+import { moveKindTo, type MoveKind } from "@/components/army/moveChoice";
 import { getPossibleAction } from "./useTileActions";
 
 /**
@@ -277,4 +278,21 @@ export function submitOrAsk(order: Order, selectTileId?: string): void {
     selectWorker(undefined);
     selectTile(selectTileId);
   }
+}
+
+/**
+ * FR-776 (owner 2026-12-02: "with a 'choose on map' option show an 'attack' or 'March' or 'by rail' mouse icon"): while
+ * regiments are selected, every tile of a province they may go to shows the way a click sends them (moveKindTo: on foot,
+ * by rail, by sea, or an attack). Their own province and anywhere they cannot go keep the plain cursor.
+ */
+export function armyCursors(state: GameState, nationId: string, fromProvinceId: string): ReadonlyMap<string, CursorAction> {
+  const kinds = new Map<string, MoveKind | undefined>();
+  const cursors = new Map<string, CursorAction>();
+  for (const tile of state.map.tiles.flat()) {
+    if (!tile.provinceId) continue;
+    if (!kinds.has(tile.provinceId)) kinds.set(tile.provinceId, moveKindTo(state, nationId, fromProvinceId, tile.provinceId));
+    const kind = kinds.get(tile.provinceId);
+    if (kind) cursors.set(tile.id, { type: "army", kind });
+  }
+  return cursors;
 }
