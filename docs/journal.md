@@ -51,6 +51,8 @@ Decision (no owner input needed): a game records its land edition so that saves 
 | Browser, full | Playwright (2 workers) | `200 passed (6.6m)` |
 | Review (Sonnet, high) | one reviewer pass over the diff | no blockers; fixed: TileIcon render test for the sheet (town plain and crowded, wool frame 0), replay of Demo and two-islands games on edition 2 after a turn with orders, `startNewGame` keeps an explicit edition only when given; FR-339's count quoted above |
 | Unit gate | `npx vitest run`; `npx tsc --noEmit`; `npm run lint` | `Tests  4822 passed (4822)`; tsc exit 0; lint: only the untracked local Playwright config and the existing warning |
+| Gate after merging main | `npx vitest run`; tsc; build; Playwright (2 workers); `npm run test:perf` alone | `Tests  4953 passed (4953)`; tsc exit 0; build exit 0; Playwright `202 passed (6.9m)`; perf `Tests  3 passed (3)` |
+
 ## 2026-12-01 Military task 3 — medals and Generals
 
 Size M. Coordinator 2026-12-01, military track part 2b. Plan-lite: survivors count victories and defeats; a medal per 3 or 5 (max 4) adds 25% firepower and initiative; a General at 20, 75 and 130 ARMS adds one medal to the regiments of his province (defending it or attacking from it), moved at once by `moveGeneral`; a reward card. Consumers: `fightBattle`, `combatSystem`, a new `generalSystem` after `upgradeSystem`, the Army screen, the reward queue, the news. A new rules revision "medals" (FR-641) keeps old saves replaying exactly; it also gates FR-711's free militia, which answers military task 2's objection. Test rows: FR-713 to FR-715 → `tests/engine/generalsAndMedals.test.ts`; FR-713, FR-715, FR-716 → `tests/ui/generalsAndMedals.test.tsx`.
