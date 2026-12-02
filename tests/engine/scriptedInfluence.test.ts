@@ -457,7 +457,8 @@ describe('FR-490 FR-542 real games from the start, no embassy preset (the row\'s
     expect(g.startEmbassies).toBe(0);
     expect(g.done).toEqual([`embassy ${SUNDMARK} 17`, `pact ${SUNDMARK} 18`, `grant ${SUNDMARK} $1000 28`]);
     expect(g.votes[30]).toBe(0);
-    expect(g.points(SUNDMARK)).toBe(45);
+    // FR-688 / FR-689 (rules "conquest"): Valdoria's conquered land changes its trade with Sundmark; points 45 -> 44.
+    expect(g.points(SUNDMARK)).toBe(44);
   }, 60_000);
 
   // FR-516/517: spare cargo supports the embassy; embassy 23 -> 17, pact 24 -> 18, grants [36,37] -> [29].

@@ -19,6 +19,24 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-014 Conquered land now feeds the computer's freight (2026-12-02, FR-688, FR-689)
+
+- **What changed (rules, not tuning):** a held capital collects the land around it and starts the rail search (FR-688); a
+  Minor Nation's land taken by force goes back to level 0 (FR-689). Both under the new rules revision "conquest"; old saves
+  replay unchanged. The computer conquers minors in many sims, so its freight, cash and later Orders move.
+- **What moved:** FR-597 random maps, 32 of 72 rows (one winner flip, large scripted 7 nation-2 -> nation-1; accepted
+  computer Orders 37,526 -> 37,717; computer town deliveries 190 -> 189; no rejection, violation, idle unpaid disband or
+  starvation); FR-260 Order digests of continent seeds 1, 3, 4 and turn-40 scores [1207,1225,1317,1330] ->
+  [1264,1225,1333,1337]; FR-215 upkeep schedules of seeds 1, 3, 4 (noPay still 0); FR-247 trade baseline all 4 seeds;
+  FR-481 idle seed 1 workers [0,2,5] -> [0,1,6], labour 24 -> 26, trader blocked bids 1 -> 3; FR-546 earned votes
+  16 -> 19 of 24 (floor 13); FR-542 seed 13 Sundmark points 45 -> 44. FR-545 (14 of 24, no margin) and FR-125 did not move.
+  Per-row changes are in the comments of `tests/engine/sim/randomMaps.test.ts`, `tests/engine/continentScore.test.ts`,
+  `tests/engine/v2Trade40.test.ts`.
+- **For the difficulty levels:** the computer's rail plan (`engine/ai/railPlan.ts`) still searches from its own capital
+  only, so it never lays rail or depots from a conquered capital to reach the rest of the conquered land; only the ring
+  next to the former capital is collected. It also never redevelops conquered land (Farmer, Forester, Miner on level 0).
+- Measure: `npx vitest run tests/engine/sim/randomMaps.test.ts tests/engine/continentScore.test.ts tests/engine/sim/m14Acceptance.test.ts`.
+
 ### T-013 The peaceful diplomat wins 14 of 24 Councils, no margin (2026-12-02, end game, FR-545)
 
 - Pull request 62 (M18m, merged 2026-11-29) lowered the FR-545 floor from 15 to 14 of 24 with the owner's approval; measured

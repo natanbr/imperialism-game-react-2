@@ -169,6 +169,8 @@ function battles(state: GameState, ctx: TurnContext): GameState {
   const rank = intentOrder(state, turn);
   // FR-713: a turn replayed under an older revision counted no battles and awarded no medals (FR-641)
   const medalsOn = settlesUnder(ctx.rulesRevision, "medals");
+  // FR-689: a turn replayed under an older revision left conquered land at its levels (FR-641)
+  const conquestRules = { undevelopMinorLand: settlesUnder(ctx.rulesRevision, "conquest") };
   const plans = [...sorties.keys()].sort(compareIds).flatMap(provinceId =>
     attackWaves(state, sorties.get(provinceId)!).map((wave, i) => ({ provinceId, wave, waiting: i > 0 })));
   // A contingent awaiting its ally's result stays at its origin until actually dispatched.
@@ -255,7 +257,7 @@ function battles(state: GameState, ctx: TurnContext): GameState {
         leaving.push({ ownerId, regiment: fought(r, fight.health[r.id]), battleProvinceId: provinceId, line: lineOf(r.id) });
       }
       if (capitalOwnerOf(s, provinceId) === ownerId) falls.push({ fallenId: ownerId, provinceId, rank: rank.indexOf(winner) });
-      s = takeProvince(s, provinceId, winner, turn, (e) => news.push(e));
+      s = takeProvince(s, provinceId, winner, turn, (e) => news.push(e), conquestRules);
       const survivors = attackers.filter((x) => x.nationId === winner && fight.health[x.regiment.id] > 0);
       s = placeRegiments(s, winner, provinceId, survivors.map((x) => ({ ...fought(x.regiment, fight.health[x.regiment.id]), movedOnTurn: turn })));
     } else {
@@ -270,7 +272,7 @@ function battles(state: GameState, ctx: TurnContext): GameState {
   const fallEvents: GameEvent[] = [];
   for (const fall of [...falls].sort((a, b) => a.rank - b.rank)) {
     const holderId = provinceById(s, fall.provinceId)!.ownerId;
-    if (holderId !== fall.fallenId) s = fallCapital(s, fall.fallenId, holderId, turn, (e) => fallEvents.push(e));
+    if (holderId !== fall.fallenId) s = fallCapital(s, fall.fallenId, holderId, turn, (e) => fallEvents.push(e), conquestRules);
   }
 
   // Everyone who left a battlefield, in battle order: home if its owner still holds it, else the lowest-id province of

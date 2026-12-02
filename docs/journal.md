@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-014.
 - **Play-test feedback** on `claude/project-thread-syebq7` (2026-12-02, FR-770 to FR-773): regiments are sent with a click on the map ("Choose on map"), the march arrow is the attack arrow in green, town names on the map, rail and sea are ways of going in "March to" with a walk/rail/sea/attack mark on each arrow (the deployment panels are gone). The 100-of-everything start is the Demo level (FR-679). Battle redesign is a separate brainstorm.
 - **Council end game** on `claude/project-thread-c658lp` (2026-12-02, FR-760 to FR-762): the human elected by the Council before the last meeting may decline and play on (rules 01 §4, v1.1 readme); a "Decline and play on" button on the game-over screen. Pull request 62 was already merged (2026-11-29); its FR-545 floor of 14 of 24 is computer balance, logged as BACKLOG T-013. The score sheet still does not decide the winner (card Q148).
 - **Night shift 2026-12-02** on `claude/project-thread-1nkkho`: open issues by priority; triage and evidence in [night shift](journal/night-shift-2026-12-02.md).
@@ -34,6 +35,26 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 Conquered land — the former capital collects, minor land undeveloped
+
+Size M (fix). Owner play-test: after taking Arvelia's capital nothing around it reached Transport, and the land should be
+undeveloped. Rules: conquered land works like home land and its resources enter the network (08 §4 [M p18, p35]); a
+conquered minor's depots link to the former capital (04 §3 [04:W7]); tiles developed by others remain (03 §5 [M p35]);
+conquered land needs no purchase [M p80], so re-developing uses the ordinary civilians, not Buy land.
+Root cause: conquest removed the minor's rail, depots and ports and the winner had no hub there, so `hubOf` found none;
+the minor's level-1 ring and its hand-mined seams kept their levels.
+Plan-lite: FR-688 `transportConnectivitySystem` records `formerCapitals` from the map (capital tiles a nation holds that are
+not its own), adds them to the graph and the search starts, `hubsOf` collects there (kind `former-capital`); FR-689
+`passProvince` puts a minor's tiles at level 0 except holdings. Both behind rules revision "conquest" (FR-641 replays).
+Objection: the former capital needs no sea link and ignores blockade (assumed, no source); the computer's rail plan still
+starts only at its own capital (T-014).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Red before the fix | `npx vitest run tests/engine/conqueredLand.test.ts` (src stashed) | "Tests  6 failed \| 2 passed (8)" |
+| Green after | same | "Tests  9 passed (9)" |
+| Moved pins re-recorded, nothing else | 14 affected files | "Tests  289 passed (289)" (see T-014 for every number) |
 
 ## 2026-12-02 Play-test feedback — moving armies and town names
 

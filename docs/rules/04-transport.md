@@ -41,7 +41,7 @@ Source tags: `[M pN]` manual PDF page marker; `[W#]` web source (see Sources); `
 - A province on the line to the capital is conquered: the line is cut. [M p49]
 - A river port loses access if a province downstream is lost. [M p49]
 - A sea port is cut only by blockade: an enemy fleet in **undisputed** command of the adjacent sea zone (you have no warship there). Any of your warships present keeps all ports on that zone connected. [M p49]
-- Conquered Minor Nation: depots must link to the former capital; a conquered ex-Great-Power province links to any port. [W7]
+- Conquered Minor Nation: depots must link to the former capital; a conquered ex-Great-Power province links to any port. [W7] RESOLVED 2026-12-02: FR-688 (`engine/systems/transportConnectivitySystem.ts`) makes a held capital a hub and a rail start; a conquered ex-Great-Power province's own port already links.
 - Colony or Minor Nation land does not use the network; its resources are sold on the world market. [M p18] [M p34]
 
 ## 4. Transport capacity and freight cars

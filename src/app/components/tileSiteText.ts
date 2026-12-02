@@ -472,7 +472,9 @@ export function stationText(state: GameState, nationId: string, tile: Tile): { l
 }
 
 export function collectingHubText(state: GameState, hub: CollectingHub): string {
-  return hub.kind === "capital" ? "the capital" : `the ${hub.kind} at ${placeText(state, hub.tileId)}`;
+  if (hub.kind === "capital") return "the capital";
+  if (hub.kind === "former-capital") return `the former capital at ${placeText(state, hub.tileId)}`;
+  return `the ${hub.kind} at ${placeText(state, hub.tileId)}`;
 }
 
 /** The overseas profit of `units` at the share, as the trade phase pays it (FR-636); none while at war or boycotted. */

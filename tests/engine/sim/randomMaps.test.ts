@@ -92,6 +92,42 @@ import baseline from './randomMapsBaseline.json';
 // Group large diplomat: submitted 6386 -> 6390, towns.delivered 92 -> 98, score40.min 917 -> 907.
 // Totals: delivered 344 -> 350 of 778 offered (28 games, computer still 190), accepted computer Orders 37,522 -> 37,526.
 
+// FR-688 / FR-689 (rules revision "conquest", 2026-12-02): a held capital collects the land around it and a Minor
+// Nation's land taken by force goes back to level 0. Computer conquests of minors now feed freight; 32 of 72 rows moved,
+// no rejection, violation, unpaid idle disband or starvation appeared (BACKLOG T-014). Scores at turns 15, 25 and 40.
+// standard idle 3: scores [444,693,1059] -> [444,693,1063], submitted 502 -> 507
+// standard idle 5: scores [484,562,820] -> [484,562,844], submitted 546 -> 545
+// standard idle 6: scores [471,723,1122] -> [471,723,1140], submitted 514 -> 515
+// standard idle 7: compulsory 0 -> 1, scores [477,635,1064] -> [477,635,1119], submitted 553 -> 546
+// standard scripted 7: submitted 430 -> 439
+// standard diplomat 7: submitted 430 -> 440
+// standard diplomat 11: submitted 528 -> 522
+// large idle 1: scores [472,660,1024] -> [472,660,1056], submitted 586 -> 593, townDelivered 8 -> 6, computerTownDelivered 8 -> 6
+// large idle 2: scores [503,664,1271] -> [503,664,1189], submitted 603 -> 610
+// large idle 3: scores [495,746,1261] -> [495,746,1260], submitted 548 -> 549, townDelivered 11 -> 10, computerTownDelivered 11 -> 10
+// large idle 5: scores [458,628,1156] -> [458,628,1127], submitted 604 -> 612
+// large idle 6: scores [502,746,1147] -> [502,746,1137]
+// large idle 7: scores [472,681,null] -> [472,670,null], submitted 460 -> 458
+// large idle 8: submitted 449 -> 459
+// large idle 9: scores [500,657,1278] -> [500,657,1246], submitted 598 -> 608
+// large idle 10: firstPact 29 -> 28, scores [505,652,1234] -> [505,652,1264], submitted 557 -> 610
+// large idle 11: scores [457,623,1203] -> [457,623,1178], submitted 567 -> 604
+// large scripted 1: submitted 575 -> 579
+// large scripted 2: submitted 600 -> 594
+// large scripted 5: submitted 588 -> 597
+// large scripted 7: winner "nation-2" -> "nation-1", submitted 534 -> 540, townDelivered 18 -> 21, computerTownDelivered 18 -> 20
+// large scripted 10: submitted 555 -> 568
+// large scripted 11: submitted 591 -> 587
+// large scripted 12: submitted 555 -> 556
+// large diplomat 1: submitted 450 -> 453
+// large diplomat 2: submitted 458 -> 463
+// large diplomat 5: submitted 590 -> 597
+// large diplomat 7: submitted 593 -> 588
+// large diplomat 8: submitted 577 -> 584
+// large diplomat 10: submitted 555 -> 568
+// large diplomat 11: submitted 591 -> 586
+// large diplomat 12: submitted 528 -> 529
+
 const sizes = ['standard', 'large'] as const;
 const policies = ['idle', 'scripted', 'diplomat'] as const;
 type Size = typeof sizes[number];
@@ -271,9 +307,11 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   console.log('FR-628 towns ' + JSON.stringify(towns));
   // FR-627 / FR-628: towns before automatic freight delivers 0 -> 344 units, including 0 -> 190 to the computer.
   // Task 60 per-offer cars (large diplomat 8): 344 -> 350.
-  expect(towns).toEqual({ offered: 778, delivered: 350, gamesWithDelivery: 28, computerDelivered: 190 });
+  // FR-688 / FR-689: large idle 1 and 3 deliver 3 fewer computer town units, large scripted 7 two more: 190 -> 189.
+  expect(towns).toEqual({ offered: 778, delivered: 350, gamesWithDelivery: 28, computerDelivered: 189 });
   // The freight changes alter subsequent plans and available payroll. Each seed above checks zero refused Orders.
   // FR-627 / FR-628: 37,557 -> 37,522 accepted computer Orders; Task 60 per-offer cars (large diplomat 8): 37,522 -> 37,526.
-  expect(sum(g => g.submitted)).toBe(37_526);
+  // FR-688 / FR-689: conquered land feeds the computer's freight and later Orders: 37,526 -> 37,717.
+  expect(sum(g => g.submitted)).toBe(37_717);
   expect(sum(g => g.noPay)).toBe(51); // FR-627 / FR-628: 50 -> 51 unpaid disbands.
 });
