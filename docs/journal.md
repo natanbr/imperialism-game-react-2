@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Voyages through the sea regions** on `claude/project-thread-7r0b66` (2026-12-02, FR-780 to FR-785): a squadron crosses the named sea regions at its slowest ship's speed (sea zones per turn), so a far coast can take more than one turn; at sea it holds no coast, fights nobody and is not repaired; the Fleet panel says how long a voyage takes and the map draws it at sea in a dashed frame. Coasts stay the destinations (Q144). No protected result moved; four naval tests that assumed one-turn crossings were updated.
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
 - **Ships and sea regions on the map** on `claude/project-thread-9amnrr` (2026-12-02, FR-696 to FR-699): nine named compass seas with faint lines, every squadron drawn on the water (ship picture, count, owner colour, blockade or landing mark); ours opens the Capital's Shipyard; the Task Force Report and Tile Info name the sea. A view only: squadrons still sail to coasts, no rule moved.
 - **Play-test round 2** (2026-12-02, FR-774 to FR-776): short arrows by the source city, way cursors in "Choose on map", larger civilians on towns.
@@ -37,6 +38,19 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 Voyages through the sea regions
+
+Size M. Roadmap item "zone-by-zone ship movement" (coordinator, finishing the roadmap). Plan-lite: (1) the change: `engine/navy/voyages.ts` gives a voyage a route of sea regions (FR-696) and a length of `ceil(boundaries / slowest speed)` turns; `interceptionsSystem` moves a squadron along it, a squadron at sea carries `voyage` and no approach; (2) consumers: fleet orders, the computer's blockade and coastal defence, the shipyard berth, the map marks, the Fleet panel and Task Force Report; (3) tests: FR-780 to FR-783 in `tests/engine/seaVoyages.test.ts` (11), FR-784, FR-785 in `tests/ui/seaVoyage.test.tsx` (4); (4) verify: `npm test`; (5) Objection: owner card Q144 chose one-turn crossings to coasts on 2026-11-22; this keeps coasts as destinations and adds travel time only, reversible by setting every voyage to one turn.
+
+Tests were written after the engine change (not red first); recorded here. Moved tests (the rule change, not a regression): `navalFleet.test.ts` FR-549 now sails until arrival and checks the turns equal `voyageTurns`, FR-552's third squadron is made fast to arrive in the same turn; `sim/navalOutcomes.test.ts` FR-559 sails the Ship-of-the-Line until it arrives, and makes the relief fast for the simultaneous-sortie case; `sim/navalCampaign.test.ts` FR-559's scripted landing makes the human's Ship-of-the-Line fast so its pinned timeline (sail 2, station 3, land 4) holds. No computer-only game changed: the 48 FR-559 campaign games (24 seeds, idle and diplomat) and every protected floor passed unchanged.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| unit suite | `npm test` | "Test Files  246 passed (246)", "Tests  5064 passed (5064)" |
+| types | `npx tsc --noEmit` | no output |
+| lint | `npm run lint` | no warnings |
+| build | `npm run build` | "○  (Static)  prerendered as static content" |
 
 ## 2026-12-02 City view — the capital's buildings open its screens
 

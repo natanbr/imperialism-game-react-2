@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+// FR-784: a squadron at sea between coasts is drawn in the sea region its voyage has reached, with a dashed frame, and
+// names where it is bound and when it arrives. FR-785: the Task Force Report says where it is at sea and its arrival, and
+// before an order the Fleet panel says how many turns the voyage to the chosen coast takes.
+import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { newHomeSquadron, WARSHIPS } from '@/definisions/ships';
+import { capitalProvinceOf } from '@/engine/army/armies';
+import { seaRegionsOf } from '@/engine/map/seaRegions';
+import { homeApproach } from '@/engine/navy/fleets';
+import { voyageRoute } from '@/engine/navy/voyages';
+import { resolveTurn } from '@/engine/turn/resolveTurn';
+import { newGame } from '@/engine/newGame';
+import { CapitalModal } from '@/components/CapitalModal';
+import { MapView } from '@/components/MapView';
+import { squadronMarks, squadronSea } from '@/components/navy/squadronView';
+import { useGameStore } from '@/store/rootStore';
+import type { GameState } from '@/types/GameState';
+import type { Ship } from '@/types/Navy';
+import { failOnActWarnings } from './actWarnings';
+
+failOnActWarnings();
+
+const N1 = 'nation-1';
+const N2 = 'nation-2';
+const ship = (type: 'frigate' | 'shipOfTheLine', n: number): Ship => {
+  const { type: shipType, firepower, range, armour, hull, battleMove, speed } = WARSHIPS[type];
+  return { id: `${N1}-${type}-${n}`, type: shipType, firepower, range, armour, hull, battleMove, speed, experience: 0 };
+};
+
+/** Our Ship-of-the-Line in port on the continent. */
+function inPort(): GameState {
+  const game = newGame({ seed: 1, world: 'continent', landEdition: 2 });
+  const us = game.nations.find(n => n.id === N1)!;
+  const fleet = newHomeSquadron(us, [ship('shipOfTheLine', 1)]);
+  return { ...game, fleets: [fleet], nations: game.nations.map(n => n.id === N1 ? { ...n, fleets: [fleet.id] } : n) };
+}
+
+/** The same squadron one End Turn into its two-turn voyage to the rival capital. */
+function atSea(): GameState {
+  const game = inPort();
+  const fleetId = game.fleets[0].id;
+  return resolveTurn(game, { [N1]: [{ kind: 'setFleetMission', nationId: N1, fleetId, mission: 'move', provinceId: capitalProvinceOf(game, N2)!.id }] }).state;
+}
+
+describe('FR-784 a squadron at sea on the map', () => {
+  it('is drawn on water of the region its voyage reached, named "at sea, bound for …, arrives in 1 turn"', () => {
+    const game = atSea();
+    const fleet = game.fleets[0];
+    expect(fleet.voyage).toBeDefined();
+    const [mark] = squadronMarks(game, N1);
+    expect(mark.place).toBe('underway');
+    const region = seaRegionsOf(game.map).regions.find(r => r.id === fleet.voyage!.route[fleet.voyage!.reached])!;
+    expect(region.tileIds).toContain(mark.tileId);
+    expect(mark.tileId).not.toBe(region.labelTileId);
+    const target = capitalProvinceOf(game, N2)!.name;
+    expect(mark.label).toBe(`Testland squadron, 1 Ship-of-the-Line: at sea, bound for ${target}, in the ${region.name}, arrives in 1 turn`);
+    expect(squadronSea(game, fleet)).toBe(region.name);
+  });
+
+  it('the map draws it with the underway place', () => {
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: atSea(), activeNationId: N1 });
+    render(<MapView />);
+    const mark = within(screen.getByTestId('squadrons')).getByTestId('squadron');
+    expect(mark.getAttribute('data-place')).toBe('underway');
+    expect(mark.getAttribute('aria-label')).toMatch(/: at sea, bound for .*, arrives in 1 turn\. Open the Task Force Report$/);
+  });
+});
+
+describe('FR-785 the Fleet panel and Task Force Report', () => {
+  it('before sailing: the voyage to the chosen coast takes 2 turns at 2 sea zones a turn', () => {
+    const game = inPort();
+    const target = capitalProvinceOf(game, N2)!;
+    const route = voyageRoute(game, game.fleets[0], { provinceId: target.id, seaId: homeApproach(game, N2)!.seaId })!;
+    expect(route).toHaveLength(4);
+    useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
+    render(<CapitalModal />);
+    act(() => useGameStore.getState().openShipyard());
+    const dialog = screen.getByRole('dialog', { name: /^Capital/ });
+    act(() => fireEvent.change(within(dialog).getByLabelText('Destination coast'), { target: { value: target.id } }));
+    expect(within(dialog).getByTestId('voyage-estimate').textContent).toBe(`The voyage to ${target.name} takes 2 turns at 2 sea zones a turn.`);
+    act(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Sail' })));
+    expect(within(dialog).getByText(`Sail to ${target.name} at End Turn. It arrives in 2 turns.`)).toBeTruthy();
+  });
+
+  it('at sea: where it is, where it is bound, the mission on arrival; Return is offered, Sail to the same coast is not', () => {
+    const game = atSea();
+    const target = capitalProvinceOf(game, N2)!;
+    const sea = squadronSea(game, game.fleets[0]);
+    useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
+    render(<CapitalModal />);
+    act(() => useGameStore.getState().openShipyard());
+    const dialog = screen.getByRole('dialog', { name: /^Capital/ });
+    const report = within(dialog).getByRole('region', { name: 'Task Force Report' });
+    expect(report.textContent).toContain(`Force currently at sea in the ${sea}, bound for ${target.name}; arrives in 1 turn.`);
+    expect(report.textContent).toContain(`Sailing to ${target.name}; Hold on arrival.`);
+    expect(within(dialog).getByText(new RegExp(`^At sea, bound for ${target.name}, arrives in 1 turn`))).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Return to berth' })).toBeTruthy();
+    act(() => fireEvent.change(within(dialog).getByLabelText('Destination coast'), { target: { value: target.id } }));
+    expect(within(dialog).getByRole('button', { name: 'Sail' }).hasAttribute('disabled')).toBe(true);
+    expect(within(dialog).getByText('The squadron is already bound for this coast.')).toBeTruthy();
+  });
+});
