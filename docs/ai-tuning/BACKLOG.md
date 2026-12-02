@@ -19,6 +19,16 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-013 The peaceful diplomat wins 14 of 24 Councils, no margin (2026-12-02, end game, FR-545)
+
+- Pull request 62 (M18m, merged 2026-11-29) lowered the FR-545 floor from 15 to 14 of 24 with the owner's approval; measured
+  14 (seed 24 lost), so the bar has no margin. The roadmap's last item asked to "finish the end game" after it; the
+  diplomat's win rate is computer balance (how hard the scripted Valdoria contests minors and votes), so it is not tuned here.
+- Where to look at the difficulty levels: the scripted grants before a Council (FR-490/FR-542), minor relation drift, and the
+  FR-546 earned-vote pin (13 of 24). Measure with `npx vitest run tests/engine/sim/m14Acceptance.test.ts` (diplomat row) and
+  `tests/engine/sim/m13Acceptance.test.ts`.
+- FR-760 (decline an early election, human only) does not move it: the sims never issue the order.
+
 ### T-012 The computer ignores Power Plant labour (2026-12-02, Power Plant, FR-685 to FR-687)
 
 The computer's economy plan (`engine/ai/economy.ts`) budgets labour from `labourTotal(industry)`, which leaves out

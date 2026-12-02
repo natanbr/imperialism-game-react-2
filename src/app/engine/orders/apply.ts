@@ -25,6 +25,7 @@ import { applyTechnologyOrder } from "./technologyOrders";
 import { applyShipyard } from "./shipyardOrders";
 import { applyFleetMission } from "./fleetOrders";
 import { applyDebugOption, developsFree } from "./debugOrders";
+import { applyDeclineCouncil } from "../council/decline";
 import { addIntent, removeIntent } from "../turn/intents";
 import { isBuyLandIntent, landPrice, minorLandOf } from "../overseas/holdings";
 import {
@@ -64,6 +65,8 @@ function applyValidOrder(state: GameState, order: Order): GameState {
       return applyFleetMission(state, order);
     case "setDebugOption":
       return applyDebugOption(state, order);
+    case "declineCouncil":
+      return applyDeclineCouncil(state, order);
     case "setUniversity":
     case "disbandCivilian":
     case "cancelDisbandCivilian":

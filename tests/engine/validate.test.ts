@@ -219,6 +219,8 @@ const cases: Case[] = [
   { name: 'FR-207 cancelDisband of a regiment ordered to disband is ok (review F4)', setup: () => applyOrder(armyContinent(), { kind: 'disbandRegiments', nationId: N1, provinceId: SW1, regimentIds: [ARMY.artillery1] }), order: { kind: 'cancelDisband', nationId: N1, regimentIds: [ARMY.artillery1] }, expected: 'ok' },
   { name: 'FR-681 switching on free development on the Demo level is ok', setup: s => ({ ...s, difficulty: 'demo' }), order: { kind: 'setDebugOption', nationId: N1, option: 'freeDevelopment', on: true }, expected: 'ok' },
   { name: 'FR-681 NR-037 the free-development switch is refused on Normal', order: { kind: 'setDebugOption', nationId: N1, option: 'freeDevelopment', on: true }, expected: 'invalid-target' },
+  { name: 'FR-760 declining the Council election that ended the game on turn 10 is ok', setup: s => ({ ...s, turn: 11, gameOver: { turn: 10, year: 1817, scores: [], reason: 'council', winnerId: N1 } }), order: { kind: 'declineCouncil', nationId: N1 }, expected: 'ok' },
+  { name: 'FR-760 declining is refused while the game goes on', order: { kind: 'declineCouncil', nationId: N1 }, expected: 'invalid-target' },
   { name: 'FR-161 answering a proposal made to the nation last turn is ok', setup: s => ({ ...s, turn: 2, proposals: [{ id: 'proposal-1-1', fromId: N2, toId: N1, kind: 'alliance', turn: 1 }] }), order: { kind: 'answerProposal', nationId: N1, proposalId: 'proposal-1-1', accept: true }, expected: 'ok' },
 ];
 

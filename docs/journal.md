@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Council end game** on `claude/project-thread-c658lp` (2026-12-02, FR-760 to FR-762): the human elected by the Council before the last meeting may decline and play on (rules 01 §4, v1.1 readme); a "Decline and play on" button on the game-over screen. Pull request 62 was already merged (2026-11-29); its FR-545 floor of 14 of 24 is computer balance, logged as BACKLOG T-013. The score sheet still does not decide the winner (card Q148).
 - **Power Plant** (2026-12-01, Task 86, FR-685 to FR-687): Fuel becomes labour the same turn, 1 for 1 (assumed, gaps.md A9); factory ladder from nothing after Oil Drilling; a card in the capital's Industry section. Kept out of `buildings` so the computer's plans and every start digest are unchanged.
 - **FR-585 land edition 2** on `claude/project-thread-hibqry` (2026-12-01, Task 83): new games draw rivers, mountains and a wool pasture on the hand-made worlds (FR-684 records the edition; old saves and engine baselines keep the original land). Oil land and Great Power terrain moved protected floors: BACKLOG T-011. Parallel threads own military, diplomacy and screens; this lane owns map and buildings, FR-684 to FR-699.
 - **Standing offers between the Great Powers** on `claude/project-thread-mwibe1` (2026-12-01): FR-746 to FR-749. An offer nobody bought stays buyable by the other Great Power's bid for one turn (rules revision `m18t`); the Board says how many are still for sale. Computer-to-computer trade still never settles (BACKLOG T-009). [Standing offers](journal/task-standing-offers.md)
@@ -31,6 +32,20 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 Task 87 — Council end game: decline an early election
+
+Size: S. Coordinator task (night shift): merge pull request 62 and finish the Council end game. Pull request 62 was already merged at `f3fa5f0` (2026-11-29); the roadmap still called it open. What the original has and the remake lacked: the v1.1 rule "a solo player elected before 1915 may refuse and keep playing" (rules 01 §4).
+
+Plan-lite: a `declineCouncil` Order, the one order accepted after game over, human winner of a non-last meeting only; consumed by the game-over screen's "Decline and play on". Tests: FR-760 engine (validate, apply, refusals, purity), FR-761 the screen, FR-762 replay of a declined session. Verify: the three test files, then the full gate. Objection: the original's refusal may have had a cost (relations, a war) that no source records; assumed none and written in the FR section.
+
+Red (before implementing): `npx vitest run tests/engine/declineCouncil.test.ts` "Tests 5 failed | 2 passed (7)" (expected `{ ok: true }`, got `game-over`).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-760 engine | `npx vitest run tests/engine/declineCouncil.test.ts tests/engine/validate.test.ts` | "Tests 218 passed (218)" |
+| FR-761, FR-762 screen and replay | `npx vitest run tests/ui/declineCouncil.test.tsx tests/ui/scoreAndGameOver.test.tsx tests/ui/councilDialog.test.tsx` | "Tests 75 passed (75)" |
+| lint, types | `npm run lint`, `npx tsc --noEmit` | "0 errors, 1 warning" (the warning is on main), tsc clean |
 
 ## 2026-12-01 Task 86 — the Power Plant
 
