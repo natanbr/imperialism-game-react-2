@@ -8,7 +8,8 @@ import type { Order } from '@/engine/orders/Order';
 import { createTurnContext, type GameEvent } from '@/engine/turn/context';
 import { combatSystem } from '@/engine/systems/combatSystem';
 import { transportConnectivitySystem } from '@/engine/systems/transportConnectivitySystem';
-import { collectingHub, rawFreightSupply } from '@/engine/systems/logisticsSystem';
+import { collectingHub, fishingGroundsOf, rawFreightSupply } from '@/engine/systems/logisticsSystem';
+import { transferProvince } from '@/engine/world/provinces';
 import { addDepot, addRailroad } from '@/engine/systems/railroadSystem';
 import { canBuildRailAt, getNeighborCoords } from '@/engine/map/mapHelpers';
 import { makeColony } from '@/engine/army/conquest';
@@ -89,6 +90,15 @@ describe('FR-688 the conquered capital collects for its conqueror', () => {
     const { state } = resolveTurn(start, {});
     expect(state.provinces.find(p => p.id === ARVELIA_P)!.ownerId).toBe(N1);
     expect(timber(state)).toBeGreaterThan(timber(unmoved.state));
+  });
+
+  it('FR-688 a coastal former capital collects land only, no fish: its port must be rebuilt (rules 08 §4)', () => {
+    const start = continent('partners');
+    const site = start.minorNations.map(m => tileAt(start, m.capitalTileId))
+      .find(t => getNeighborCoords(start.map, t.x, t.y).some(([x, y]) => ['water', 'coast'].includes(start.map.tiles[y][x].terrain)))!;
+    const s = transportConnectivitySystem(transferProvince(start, site.provinceId!, N1), createTurnContext({ turn: 1, seed: 1 }));
+    expect(s.transportNetwork.railroadNetworks![N1].formerCapitals).toEqual([{ x: site.x, y: site.y }]);
+    expect([...fishingGroundsOf(s.map, N1, s.transportNetwork.railroadNetworks![N1]).values()].filter(h => h.tileId === site.id)).toEqual([]);
   });
 
   it('FR-688 a Great Power holds no former capital of its own: Valdoria\'s network is unchanged', () => {

@@ -35,6 +35,8 @@ the commands, and every number that moved. Newest first.
 - **For the difficulty levels:** the computer's rail plan (`engine/ai/railPlan.ts`) still searches from its own capital
   only, so it never lays rail or depots from a conquered capital to reach the rest of the conquered land; only the ring
   next to the former capital is collected. It also never redevelops conquered land (Farmer, Forester, Miner on level 0).
+  The depot-site rule (`gathers` in `engine/orders/queries.ts`) and the plan's `isHub` still count only the own capital,
+  so the computer may plan a depot next to a former capital that already collects there.
 - Measure: `npx vitest run tests/engine/sim/randomMaps.test.ts tests/engine/continentScore.test.ts tests/engine/sim/m14Acceptance.test.ts`.
 
 ### T-013 The peaceful diplomat wins 14 of 24 Councils, no margin (2026-12-02, end game, FR-545)
