@@ -26,6 +26,12 @@ reason:
 | `status/warning`, `status/success` | the toasts have two tones only, error and note |
 | `navy/marks/sea-battle`, `damaged`, `sunk` | the news reports sea battles in words only |
 
+## Wanted 2026-12-01: a General
+
+The General's reward card (FR-716) and the Army screen's Generals (FR-715) have no picture of their own: the card shows
+the Cuirassiers' rider (`army/cuirassiers.png`). Wanted: `army/general.png`, a mounted officer in the pack's
+ink-and-wash style, the same size as the regiment figures (the original's General card shows a rider).
+
 Since the 2026-11-30 play-test (FR-675, FR-676) every town seat draws `terrain/town.png` and its mark above the tile is the pack's town mark of its state at 14 px, no longer a glyph.
 
 ## Shared rules (same as the approved pack)

@@ -54,6 +54,7 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   answerProposal: "Answer",
   setRecruitment: "Recruiting",
   setUpgrade: "Upgrade",
+  moveGeneral: "Move General",
   moveArmy: "March",
   cancelArmyMove: "Cancel march",
   disbandRegiments: "Disband",
@@ -536,6 +537,10 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
       return `${event.count} ${REGIMENTS[event.regiment].name} not raised: our capital province is lost. Their cost is refunded.`;
     case "regiments-upgraded":
       return `${event.count} ${REGIMENTS[event.from].name} upgraded to ${REGIMENTS[event.to].name}.`;
+    case "general-awarded":
+      return `The growth of our army has earned us a General. The ${event.name} waits in ${nameOf(event.provinceId)}.`;
+    case "general-withdrawn":
+      return event.provinceId ? `The ${event.name} withdrew to ${nameOf(event.provinceId)}.` : `The ${event.name} was lost with our last province.`;
     case "upgrade-refunded":
       return `An upgrade to ${REGIMENTS[event.regiment].name} was lost with its regiment. Its cost is refunded.`;
     case "army-upkeep":
@@ -772,9 +777,10 @@ export function newsItems(events: readonly GameEvent[], playerId: string, nameOf
   const ownRelations = new Set(events.flatMap((e) => (e.type === "relation-changed" && e.nationId === playerId ? [e.otherId] : [])));
   for (const event of events) {
     if (event.type === "town-receipt" && event.nationId !== playerId) continue;
-    // FR-629, FR-633, FR-636, FR-637, FR-640: another nation's Developer arrival, land purchases, profit and losses are private to it
+    // FR-629, FR-633, FR-636, FR-637, FR-640: another nation's Developer arrival, land purchases, profit and losses are private to it;
+    // FR-714, FR-722: so are its Generals
     if ((event.type === "developer-arrived" || event.type === "land-purchased" || event.type === "land-purchase-refused" || event.type === "overseas-profit"
-      || event.type === "overseas-land-lost")
+      || event.type === "overseas-land-lost" || event.type === "general-awarded" || event.type === "general-withdrawn")
       && event.nationId !== playerId) continue;
     if (event.type === "overture-done" && event.targetId === playerId && ownDone.has(`${event.overture}|${event.nationId}`)) continue;
     if (event.type === "relation-changed" && event.otherId === playerId && ownRelations.has(event.nationId)) continue;

@@ -2,11 +2,12 @@
 import React, { useId } from "react";
 import { countryName } from "@/engine";
 import { useGameStore } from "../store/rootStore";
-import { civilianArt } from "./art/inkArt";
+import { civilianArt, regimentArt } from "./art/inkArt";
 import { InkPicture } from "./art/ArtPicture";
 import { NationFlag } from "./NationFlag";
 import { Modal } from "./Modal";
 import { rewardCard } from "./news/rewardCards";
+import { rewardKey } from "../store/controls/rewardQueue";
 import marketStyles from "./market/Market.module.css";
 import styles from "./ImperialTimes.module.css";
 
@@ -25,11 +26,12 @@ export const RewardModal: React.FC = () => {
   const textId = useId();
   if (!reward || waiting) return null;
 
-  const card = rewardCard(reward, (id) => countryName(game, id) ?? id);
-  const picture = civilianArt(card.picture.civilian);
+  const card = rewardCard(reward, (id) => countryName(game, id) ?? game.provinces.find((p) => p.id === id)?.name ?? id);
+  // FR-716: the pack has no General; the rider of the original's General card is the Cuirassiers' horseman
+  const picture = card.picture.kind === "civilian" ? civilianArt(card.picture.civilian) : regimentArt("cuirassiers");
 
   return (
-    <Modal titleId={titleId} describedBy={textId} onClose={close} focusKey={`${reward.type}-${reward.workerId}`}
+    <Modal titleId={titleId} describedBy={textId} onClose={close} focusKey={rewardKey(reward)}
       overlayClassName={marketStyles.overlay} className={`${styles.paper} ${styles.reward}`}>
       <header className={styles.masthead}>
         <h2 id={titleId}>

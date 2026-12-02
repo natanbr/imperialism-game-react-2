@@ -4,6 +4,7 @@ import { IndustryState } from './Industry';
 import { WarehouseCommodities } from './Resource';
 import type { RegimentId } from "./Common";
 import type { RegimentType } from "./Unit";
+import type { General } from "./Army";
 import type { ShipCounts, WarshipCounts } from "@/definisions/ships";
 import type { UniversityCivilian } from "@/definisions/universityFees";
 
@@ -64,6 +65,10 @@ export interface Nation {
   recruiting?: Partial<Record<RegimentType, number>>;
   /** FR-710: this turn's paid upgrades, regiment id to the type it becomes after End Turn; absent when none. */
   upgrading?: Record<RegimentId, RegimentType>;
+  /** FR-714: its Generals, in award order; absent when none. */
+  generals?: General[];
+  /** FR-714: how many Generals it was ever awarded (one per `GENERALS.armsThresholds` entry reached); absent when none. */
+  generalsAwarded?: number;
   /** Civilians paid for this turn. An older save has no pending University orders. */
   university?: Partial<Record<UniversityCivilian, number>>;
 }
