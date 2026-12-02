@@ -143,6 +143,7 @@ export {
   upgradeOf,
   REGIMENT_TYPES,
   REGIMENTS,
+  regimentCountText,
   UPKEEP_PER_ARMS,
   type RegimentArm,
   type RegimentDefinition,

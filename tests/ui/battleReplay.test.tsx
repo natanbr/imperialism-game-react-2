@@ -323,7 +323,7 @@ describe('FR-231 the Battle screen: the controls', () => {
     expect(text(within(dialog()).getByTestId('battle-step'))).toBe('Deployment');
     expect(within(dialog()).queryByRole('list', { name: /^Defenders/ })).toBeTruthy();
     // FR-277: the forces say no one defends; the number of rounds waits for the result
-    expect(forces()).toEqual(['Testland attacks: 1 Regulars, 1 Artillery', 'Arvelia defends: no regiment']);
+    expect(forces()).toEqual(['Testland attacks: 1 Regular, 1 Artillery', 'Arvelia defends: no regiment']);
     fireEvent.click(button('Next round'));
     expect(text(within(dialog()).getByTestId('battle-result'))).toBe('Province Taken!');
     expect(text(within(dialog()).getByTestId('battle-step'))).toBe('Result: no round was fought');
@@ -391,7 +391,7 @@ describe('M9 QA fix round: the Battle screen (FR-276 to FR-278)', () => {
   it('FR-277 the deployment does not tell the outcome: "Deployment" and the two forces, no number of rounds, no result', () => {
     replay(TAKEN);
     expect(step()).toBe('Deployment');
-    expect(forces()).toEqual(['Testland attacks: 1 Regulars, 1 Artillery', 'Arvelia defends: 2 Minutemen']);
+    expect(forces()).toEqual(['Testland attacks: 1 Regular, 1 Artillery', 'Arvelia defends: 2 Minutemen']);
     expect(text(dialog())).not.toMatch(/rounds? (was|were) fought|of 4|Province Taken!|Destroyed/);
   });
 
@@ -419,9 +419,9 @@ describe('M9 QA fix round: the Battle screen (FR-276 to FR-278)', () => {
     expect(step(d)).toBe('Result: 1 round was fought');
   });
 
-  it('FR-277 the forces behind a fort ("Testland defends behind a level 2 fort: 1 Minutemen") and of two attacking countries, counted by type', () => {
+  it('FR-277 the forces behind a fort ("Testland defends behind a level 2 fort: 1 Minuteman") and of two attacking countries, counted by type', () => {
     replay(BEATEN_BACK);
-    expect(forces(dialog('Battle at Testland North-East'))).toEqual(['Valdoria attacks: 1 Regulars, 1 Hussars', 'Testland defends behind a level 2 fort: 1 Minutemen']);
+    expect(forces(dialog('Battle at Testland North-East'))).toEqual(['Valdoria attacks: 1 Regular, 1 Hussar', 'Testland defends behind a level 2 fort: 1 Minuteman']);
     const joined: BattleReport = {
       ...TAKEN,
       attackerIds: [N1, N2],

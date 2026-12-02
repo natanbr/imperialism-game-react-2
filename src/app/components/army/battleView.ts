@@ -7,6 +7,7 @@ import {
   countryName,
   provinceById,
   REGIMENTS,
+  regimentCountText,
   type BattleFate,
   type BattleFrame,
   type BattleReport,
@@ -71,11 +72,11 @@ export function shotText(shot: BattleShot, names: ReadonlyMap<string, string>): 
   return shot.hit ? `${shooter} hits ${names.get(shot.targetId) ?? shot.targetId}: ${shot.damage} damage` : `${shooter} misses`;
 }
 
-/** "1 Regulars, 1 Artillery": a side's regiments counted by type, in the report's order; "no regiment" for none. */
+/** "1 Regular, 1 Artillery" (FR-725): a side's regiments counted by type, in the report's order; "no regiment" for none. */
 function countByType(regiments: readonly { type: RegimentType }[]): string {
   const counts = new Map<RegimentType, number>();
   for (const r of regiments) counts.set(r.type, (counts.get(r.type) ?? 0) + 1);
-  return counts.size === 0 ? "no regiment" : [...counts].map(([type, n]) => `${n} ${REGIMENTS[type].name}`).join(", ");
+  return counts.size === 0 ? "no regiment" : [...counts].map(([type, n]) => regimentCountText(type, n)).join(", ");
 }
 
 /** Artillery and engineers stand behind the line; cavalry, infantry and militia in front. */

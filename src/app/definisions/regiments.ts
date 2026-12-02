@@ -72,6 +72,27 @@ export const REGIMENTS: Readonly<Record<RegimentType, RegimentDefinition>> = {
   combatEngineers: { name: "Combat Engineers", category: RegimentCategory.CombatEngineers, arm: "engineers", stats: stats(0, 0, [8], [4, 5], 4, 2), worker: "expert", horses: 0, cash: 7000, era: 2, unlockedBy: "bessemerConverter" },
 };
 
+/**
+ * FR-725 (roadmap IS-10, M18l open question 5): the name of one regiment where it differs from the plural name.
+ * Names that are already collective ("Artillery", "Militia", "Guards", "Rifle Infantry") stay as they are (inferred).
+ */
+const ONE_REGIMENT: Partial<Record<RegimentType, string>> = {
+  minutemen: "Minuteman",
+  skirmishers: "Skirmisher",
+  regulars: "Regular",
+  grenadiers: "Grenadier",
+  hussars: "Hussar",
+  cuirassiers: "Cuirassier",
+  sappers: "Sapper",
+  sharpshooters: "Sharpshooter",
+  scouts: "Scout",
+  combatEngineers: "Combat Engineer",
+};
+
+/** FR-725: "1 Regular", "2 Regulars", "1 Artillery": a count of one type, the noun agreeing with the count. */
+export const regimentCountText = (type: RegimentType, count: number): string =>
+  `${count} ${count === 1 ? (ONE_REGIMENT[type] ?? REGIMENTS[type].name) : REGIMENTS[type].name}`;
+
 /** The 9 types in the Imp1 table's order; recruits of one turn are raised in this order (FR-201). */
 export const REGIMENT_TYPES: readonly RegimentType[] = [
   "minutemen",

@@ -76,7 +76,7 @@ describe('FR-268 the HUD news list', () => {
       'Produced 1 Armaments.',
       'Valdoria: Army upkeep: $100.',
       'Valdoria: Produced 2 Armaments.',
-      'Valdoria: 1 Regulars recruited.',
+      'Valdoria: 1 Regular recruited.',
     ]);
   });
 

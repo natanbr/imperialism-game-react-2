@@ -548,7 +548,7 @@ describe('FR-496 the news names the other Great Power\'s moves', () => {
     }, s);
   const once = (lines: string[], line: string) => expect(lines.filter((l) => l === line), line).toEqual([line]);
 
-  it('FR-496 Valdoria declares war on Arvelia, pays a grant to Sundmark and recruits 1 Regulars: one line each under its name', () => {
+  it('FR-496 Valdoria declares war on Arvelia, pays a grant to Sundmark and recruits 1 Regular: one line each under its name', () => {
     let s = setWarehouse(continent(), N2, { armaments: 1 });
     // A grant needs an embassy (FR-170)
     s = setPair(s, N2, SUNDMARK, { consulates: [N2], embassies: [N2] });
@@ -562,7 +562,7 @@ describe('FR-496 the news names the other Great Power\'s moves', () => {
     const lines = newsLines(events, N1, nameOf(s));
     once(lines, 'Valdoria: War declared on Arvelia! The war starts next turn.');
     once(lines, 'Valdoria: Grant of $1,000 paid to Sundmark.');
-    once(lines, 'Valdoria: 1 Regulars recruited.');
+    once(lines, 'Valdoria: 1 Regular recruited.');
   });
 
   it('FR-496 Valdoria asks for peace: "Valdoria asks for an end to our war."; accepted, "Peace made with Valdoria." once, not again under its name', () => {

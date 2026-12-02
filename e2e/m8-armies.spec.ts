@@ -183,7 +183,7 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await page.keyboard.press('Escape');
   await expect(capital(page)).toHaveCount(0);
   await endTurn(page, 3);
-  await expect(page.getByTestId('news-panel')).toContainText('1 Regulars recruited.');
+  await expect(page.getByTestId('news-panel')).toContainText('1 Regular recruited.');
 
   // Turn 3: the capital marker at force size 5; the Army screen lists "3rd Regulars"
   const bigger = page.getByRole('button', { name: 'Testland army: force size 5, 4 regiments, 4 militia' });

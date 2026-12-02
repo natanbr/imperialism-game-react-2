@@ -232,7 +232,7 @@ describe('FR-197 FR-195 in the store: a consulate and a bid on turn 1, then End 
     expect(useGameStore.getState().eventLog.at(-1)!.treasuries![N1].start).toBe(9400);
   });
 
-  it('FR-262 review R5: 1 Regulars ordered in the Armoury on turn 1, then End Turn: the Treasury table names it, "1 Regulars recruited -$500", not "Other"', () => {
+  it('FR-262 review R5: 1 Regular ordered in the Armoury on turn 1, then End Turn: the Treasury table names it, "1 Regular recruited -$500", not "Other"', () => {
     const armed = start();
     const withArmaments: GameState = { ...armed, nations: armed.nations.map((n) => (n.id === N1 ? { ...n, warehouse: { ...n.warehouse, armaments: 1 } } : n)) };
     useGameStore.setState({ ...useGameStore.getInitialState(), game: withArmaments, activeNationId: N1 });
@@ -243,7 +243,7 @@ describe('FR-197 FR-195 in the store: a consulate and a bid on turn 1, then End 
     render(<DealBookModal />);
     // $10,000 - $500 (the recruit, paid when ordered) - $100 (the start army's upkeep)
     // M12 FR-396: no deals, so no Trade net; the upkeep is named
-    expect(treasuryLines()).toEqual(['Army upkeep -$100', '1 Regulars recruited -$500', 'Treasury change -$600']);
+    expect(treasuryLines()).toEqual(['Army upkeep -$100', '1 Regular recruited -$500', 'Treasury change -$600']);
     expect(text(within(dialog()).getByTestId('treasury'))).toMatch(/From \$10,000 to \$9,400$/);
   });
 

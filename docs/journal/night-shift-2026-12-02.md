@@ -24,3 +24,13 @@ Size S. `tests/engine/systems/logisticsSystem.test.ts`: the unused `capital` now
 | Lint clean | `npm run lint` | no problems (was `✖ 1 problem (0 errors, 1 warning)`) |
 | Test still green | `npx vitest run tests/engine/systems/logisticsSystem.test.ts` | `Tests  17 passed (17)` |
 | FR-661 holds | `npx vitest run tests/engine/oilRefinery.test.ts tests/engine/refinerySupply.test.ts` | `Tests  7 passed (7)` |
+
+## PR B — "1 Regular" (FR-725, IS-10)
+
+Size S. `regimentCountText` in `definisions/regiments.ts`: a singular name for a count of 1 where the plural differs; collective names (Artillery, Militia, Guards, Rifle Infantry, Carbine Cavalry) unchanged (inferred). Used by the battle forces, the Scouting Report, the Treasury line and the recruit, refund and upgrade news. The original reads "1 Demolitionist" (M18l open question 5).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-725 | `npx vitest run tests/ui/regimentCount.test.ts` | `Tests  3 passed (3)` |
+| Moved expectations (all "1 Regulars" style) | `npx vitest run` before updating them | `Tests  9 failed \| 4966 passed (4975)`, every one a count of 1 |
+| Gate | vitest; tsc; lint; build; Playwright (2 workers); perf alone | `Tests  4975 passed (4975)`; tsc exit 0; lint: only the untracked local Playwright config warned (fixed, not in git); build exit 0; `202 passed (6.3m)`; perf `Tests  3 passed (3)` |

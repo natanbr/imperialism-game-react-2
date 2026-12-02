@@ -146,8 +146,8 @@ describe('FR-256 the Treasury lines: the trade net, the diplomacy costs and the 
     expect(dealBookView(dealBook(TURN, N1), nameOf).cash).toBeUndefined();
   });
 
-  it('FR-262 review R5: the regiments raised that turn have their own Treasury line ("1 Regulars recruited -$500"), not "Other", and the lines still add up', () => {
-    // Recruited this turn: 1 Regulars ($500) and 2 Skirmishers ($400); the start army's $100 upkeep
+  it('FR-262 review R5: the regiments raised that turn have their own Treasury line ("1 Regular recruited -$500"), not "Other", and the lines still add up', () => {
+    // Recruited this turn: 1 Regular ($500) and 2 Skirmishers ($400); the start army's $100 upkeep
     const events: GameEvent[] = [
       ...TURN,
       { type: 'army-upkeep', nationId: N1, amount: 100 },
@@ -169,7 +169,7 @@ describe('FR-256 the Treasury lines: the trade net, the diplomacy costs and the 
       { label: 'Consulate in Arvelia', amount: -500, text: '-$500' },
       { label: 'Grant to Pellis', amount: -1000, text: '-$1,000' },
       { label: '2 Skirmishers recruited', amount: -400, text: '-$400' },
-      { label: '1 Regulars recruited', amount: -500, text: '-$500' },
+      { label: '1 Regular recruited', amount: -500, text: '-$500' },
       { label: 'Treasury change', amount: -2700, text: '-$2,700' },
     ]);
     expect(lines.some(l => l.label.startsWith('Other'))).toBe(false);
@@ -180,7 +180,7 @@ describe('FR-256 the Treasury lines: the trade net, the diplomacy costs and the 
 describe('FR-396 the Deal Book names the army upkeep', () => {
   const rows = (lines: { label: string; text: string }[] | undefined) => (lines ?? []).map((l) => `${l.label} ${l.text}`);
 
-  it('FR-396 no deals, upkeep $100, one Hussars recruited: "Army upkeep -$100", "1 Hussars recruited -$100", "Treasury change -$200", no Trade net', () => {
+  it('FR-396 no deals, upkeep $100, one Hussars recruited: "Army upkeep -$100", "1 Hussar recruited -$100", "Treasury change -$200", no Trade net', () => {
     // The audit's turn (ARMY-WAR-06): the screen says "No deals last turn." and the Treasury table names both charges
     const events: GameEvent[] = [
       { type: 'army-upkeep', nationId: N1, amount: 100 },
@@ -189,7 +189,7 @@ describe('FR-396 the Deal Book names the army upkeep', () => {
     ];
     const view = dealBookView(dealBook(events, N1, { start: 9900, end: 9700 }), nameOf);
     expect(view.empty).toBe(true);
-    expect(rows(view.treasury)).toEqual(['Army upkeep -$100', '1 Hussars recruited -$100', 'Treasury change -$200']);
+    expect(rows(view.treasury)).toEqual(['Army upkeep -$100', '1 Hussar recruited -$100', 'Treasury change -$200']);
     expect(view.cash).toBe('From $9,900 to $9,700');
   });
 

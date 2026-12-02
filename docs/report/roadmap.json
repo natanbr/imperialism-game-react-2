@@ -6819,7 +6819,7 @@
     "area": "Army and battle screens",
     "kind": "Wording",
     "source": "M18l open question 5",
-    "status": "Waiting for you"
+    "status": "Fixed 2026-12-02 (FR-725): \"1 Regular\", \"1 Minuteman\"; collective names such as Artillery unchanged"
    },
    {
     "id": "IS-11",
