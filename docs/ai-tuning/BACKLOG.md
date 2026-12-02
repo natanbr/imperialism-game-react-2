@@ -19,7 +19,7 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
-### T-014 Conquered land now feeds the computer's freight (2026-12-02, FR-688, FR-689)
+### T-015 Conquered land now feeds the computer's freight (2026-12-02, FR-688, FR-689)
 
 - **What changed (rules, not tuning):** a held capital collects the land around it and starts the rail search (FR-688); a
   Minor Nation's land taken by force goes back to level 0 (FR-689). Both under the new rules revision "conquest"; old saves

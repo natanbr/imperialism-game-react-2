@@ -94,7 +94,7 @@ import baseline from './randomMapsBaseline.json';
 
 // FR-688 / FR-689 (rules revision "conquest", 2026-12-02): a held capital collects the land around it and a Minor
 // Nation's land taken by force goes back to level 0. Computer conquests of minors now feed freight; 32 of 72 rows moved,
-// no rejection, violation, unpaid idle disband or starvation appeared (BACKLOG T-014). Scores at turns 15, 25 and 40.
+// no rejection, violation, unpaid idle disband or starvation appeared (BACKLOG T-015). Scores at turns 15, 25 and 40.
 // standard idle 3: scores [444,693,1059] -> [444,693,1063], submitted 502 -> 507
 // standard idle 5: scores [484,562,820] -> [484,562,844], submitted 546 -> 545
 // standard idle 6: scores [471,723,1122] -> [471,723,1140], submitted 514 -> 515

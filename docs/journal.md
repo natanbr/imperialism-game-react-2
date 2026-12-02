@@ -2,7 +2,7 @@
 
 ## Resuming here
 
-- **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-014.
+- **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-015.
 - **Voyages through the sea regions** on `claude/project-thread-7r0b66` (2026-12-02, FR-780 to FR-785): a squadron crosses the named sea regions at its slowest ship's speed (sea zones per turn), so a far coast can take more than one turn; at sea it holds no coast, fights nobody and is not repaired; the Fleet panel says how long a voyage takes and the map draws it at sea in a dashed frame. Coasts stay the destinations (Q144). No protected result moved; four naval tests that assumed one-turn crossings were updated.
 - **New-player tutorial** on `claude/project-thread-uzmgns` (2026-12-02, FR-790 to FR-796): "Start the tutorial" in How to play and "Tutorial" in About show a card of ten steps over the page (goal, civilians, City, a mill, production, Diplomacy, Board of Trade, army, End Turn, finish) with a ring around each step's control; a step the store shows done moves on by itself. A view only: no Order, no engine change. Battles are one line (the redesign is parked).
 - **City view** on `claude/project-thread-rjpl2p` (2026-12-02, screens lane, FR-726 to FR-728): a "City" button over the map (bottom left) and the key "c" show the capital as its buildings in place of the map; each building opens its screen (Capital on its section, Warehouse, Market, Diplomacy, Armoury), unbuilt ones are faint lots that say why. The top bar is unchanged. Missing art (two office buildings, an empty capital ground) in `docs/art/missing-art.md` section 6.
@@ -53,13 +53,13 @@ Plan-lite: FR-688 `transportConnectivitySystem` records `formerCapitals` from th
 not its own), adds them to the graph and the search starts, `hubsOf` collects there (kind `former-capital`); FR-689
 `passProvince` puts a minor's tiles at level 0 except holdings. Both behind rules revision "conquest" (FR-641 replays).
 Objection: the former capital needs no sea link and ignores blockade (assumed, no source); the computer's rail plan still
-starts only at its own capital (T-014).
+starts only at its own capital (T-015).
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | Red before the fix | `npx vitest run tests/engine/conqueredLand.test.ts` (src stashed) | "Tests  6 failed \| 2 passed (8)" |
 | Green after | same | "Tests  9 passed (9)" |
-| Moved pins re-recorded, nothing else | 14 affected files | "Tests  289 passed (289)" (see T-014 for every number) |
+| Moved pins re-recorded, nothing else | 14 affected files | "Tests  289 passed (289)" (see T-015 for every number) |
 | Review finding fixed (former capital fished through blockades) | `npx vitest run tests/engine/conqueredLand.test.ts` | red "1 failed \| 9 passed (10)" without, "Tests  10 passed (10)" with |
 | Gate | `npm test`, lint, `tsc --noEmit`, build | "Tests  5021 passed (5021)", lint/tsc/build exit 0 |
 | e2e (2 specs updated: FR-505 line gone, "conquest" marker) | local Playwright recipe | "200 passed", then the 2 updated specs "5 passed" |
