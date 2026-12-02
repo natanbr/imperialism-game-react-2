@@ -21,6 +21,12 @@ export interface Regiment {
   defeats?: number;
   /** FR-713: medals 1 to 4 (one per 3 victories or 5 defeats); absent with none. Kept through an upgrade. */
   medals?: number;
+  /**
+   * FR-717 (owner 2026-12-02): "defend" keeps it on guard in its province: it cannot be selected, marched or disbanded
+   * until it is made active again (`setStance`), and the Defense Minister's deployment leaves it. Absent: active, so a
+   * new regiment, every computer player's and every older save's are active.
+   */
+  stance?: "defend";
 }
 
 /**

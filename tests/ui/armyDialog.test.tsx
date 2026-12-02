@@ -26,8 +26,12 @@ const N1 = 'nation-1';
 const TITLE = 'Army in Testland South-West';
 let submitted: Order[] = [];
 
-/** Opens the Army screen of the province on `state` for the player and records every order it submits. */
-function openArmy(state: GameState, provinceId = SW1) {
+/**
+ * Opens the Army screen of the province on `state` for the player and records every order it submits. FR-718: the
+ * screen ticks the free active regiments as it opens; these older tests start from no ticks, as before FR-718, unless
+ * `autoTicks` keeps them.
+ */
+function openArmy(state: GameState, provinceId = SW1, { autoTicks = false } = {}) {
   submitted = [];
   useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, armyProvinceId: provinceId });
   const submitOrder = useGameStore.getState().submitOrder;
@@ -37,8 +41,13 @@ function openArmy(state: GameState, provinceId = SW1) {
       return submitOrder(order);
     },
   });
-  return render(<ArmyModal />);
+  const view = render(<ArmyModal />);
+  if (!autoTicks) act(() => useGameStore.getState().selectRegiments(provinceId, []));
+  return view;
 }
+
+/** FR-718: the Army screen's Defend tab (militia and the regiments set to defend). */
+const defendTab = () => fireEvent.click(within(dialog()).getByRole('tab', { name: /^Defend/ }));
 
 const dialog = () => screen.getByRole('dialog', { name: TITLE });
 const rowOf = (name: string) => within(dialog()).getByTestId(`regiment-${name}`);
@@ -158,8 +167,11 @@ describe('FR-211 the Army screen: what it shows', () => {
 
   it('FR-211 one row per regiment: the regiments that may march first, then the militia, each by id', () => {
     openArmy(continent());
-    const rows = within(dialog()).getAllByTestId(/^regiment-/);
-    expect(rows.map((r) => r.dataset.testid?.replace('regiment-', ''))).toEqual(SW_REGIMENTS);
+    const names = () => within(dialog()).getAllByTestId(/^regiment-/).map((r) => r.dataset.testid?.replace('regiment-', ''));
+    // FR-718: the Active tab first, then the militia in the Defend tab
+    const active = names();
+    defendTab();
+    expect([...active, ...names()]).toEqual(SW_REGIMENTS);
   });
 
   it('FR-211 each row: name, category, ARMS, health with its number, status', () => {
@@ -171,9 +183,10 @@ describe('FR-211 the Army screen: what it shows', () => {
       'Available',
     ]);
     expect([cellOf('1st Artillery', 'category'), cellOf('1st Artillery', 'arms'), statusOf('1st Artillery')]).toEqual(['Heavy Artillery', '2', 'Available']);
-    expect([cellOf('9th Minutemen', 'category'), cellOf('9th Minutemen', 'arms'), statusOf('9th Minutemen')]).toEqual(['Militia', '0', 'Defending']);
     // The column heads name what the cells hold
     expect(within(dialog()).getAllByRole('columnheader').map((th) => text(th))).toEqual(['Regiment', 'Category', 'Arms', 'Health', 'Status']);
+    defendTab();
+    expect([cellOf('9th Minutemen', 'category'), cellOf('9th Minutemen', 'arms'), statusOf('9th Minutemen')]).toEqual(['Militia', '0', 'Defending']);
   });
 
   it("FR-272 each row shows the regiment's picture from the art pack beside its name, decorative (alt \"\")", () => {
@@ -184,9 +197,10 @@ describe('FR-211 the Army screen: what it shows', () => {
     };
     expect(picture('1st Regulars')).toEqual(['/assets/ink-and-wash/army/regulars.png', '']);
     expect(picture('1st Artillery')).toEqual(['/assets/ink-and-wash/army/heavy-artillery.png', '']);
-    expect(picture('9th Minutemen')).toEqual(['/assets/ink-and-wash/army/militia.png', '']);
     // The checkbox keeps the regiment's name as its own
     expect(within(rowOf('1st Regulars')).getByRole('checkbox', { name: '1st Regulars' })).toBeTruthy();
+    defendTab();
+    expect(picture('9th Minutemen')).toEqual(['/assets/ink-and-wash/army/militia.png', '']);
   });
 
   it('FR-211 the health bar: as wide as the health, with its number ("80%")', () => {
@@ -201,10 +215,12 @@ describe('FR-211 the Army screen: what it shows', () => {
   it('FR-211 a checkbox per Available regiment, named by the regiment; none for the militia', () => {
     openArmy(continent());
     expect(within(dialog()).getAllByRole('checkbox').map((c) => c.getAttribute('aria-label') ?? text(c.closest('label')!))).toEqual([
+      'Tick all: Active regiments',
       '1st Regulars',
       '2nd Regulars',
       '1st Artillery',
     ]);
+    defendTab();
     expect(within(rowOf('9th Minutemen')).queryByRole('checkbox')).toBeNull();
   });
 

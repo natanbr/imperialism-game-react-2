@@ -131,13 +131,15 @@ export const pendingArmyIntent = (state: GameState, regimentId: RegimentId): Arm
 /** What a regiment does this turn, for the Army screen (FR-211; M9: "attacking", FR-216). */
 export type RegimentStatus =
   | { kind: "defending" }
+  /** FR-717: a regiment set to defend (`stance`), on guard in its province. */
+  | { kind: "guarding" }
   | { kind: "available" }
   | { kind: "marching"; toProvinceId: ProvinceId }
   | { kind: "attacking"; toProvinceId: ProvinceId; targetId: CountryId }
   | { kind: "disband-ordered" };
 
 /**
- * The regiment's status: "defending" (militia), "available", "marching" (with where to), "attacking" (where and whom)
+ * The regiment's status: "defending" (militia), "guarding" (set to defend, FR-717), "available", "marching" (with where to), "attacking" (where and whom)
  * or "disband-ordered"; undefined for an unknown id.
  */
 export function regimentStatus(state: GameState, regimentId: RegimentId): RegimentStatus | undefined {
@@ -145,6 +147,8 @@ export function regimentStatus(state: GameState, regimentId: RegimentId): Regime
   if (!found) return undefined;
   if (isMilitia(found.regiment.type)) return { kind: "defending" };
   const intent = pendingArmyIntent(state, regimentId);
+  // FR-717: a guard has no army intent (set to defend only while free, and refused any march or disband)
+  if (!intent && found.regiment.stance === "defend") return { kind: "guarding" };
   if (intent?.kind === "army-move") return { kind: "marching", toProvinceId: intent.toProvinceId };
   if (intent?.kind === "attack") return { kind: "attacking", toProvinceId: intent.toProvinceId, targetId: intent.targetId };
   if (intent?.kind === "disband") return { kind: "disband-ordered" };

@@ -202,12 +202,15 @@ describe('FR-230 the Attack screen: Attack and Cancel', () => {
 describe('FR-230 from the Army screen: "Attack Arvelia" in "March to"', () => {
   function openArmy(state: GameState, provinceId = NE1) {
     show(state, { armyProvinceId: provinceId });
-    return render(
+    const view = render(
       <>
         <ArmyModal />
         <AttackModal />
       </>
     );
+    // FR-718: the screen opens with the group ticked; these tests start from none
+    act(() => useGameStore.getState().selectRegiments(provinceId, []));
+    return view;
   }
   const select = () => within(armyDialog()).getByRole('combobox', { name: 'March to' }) as HTMLSelectElement;
 
@@ -291,7 +294,8 @@ describe('FR-230 from the map: a click on a bordering enemy province with our re
   it('FR-230 the ticks of the Army screen stay as the selection when it closes; the marker names it ("3 selected")', () => {
     const { container } = mapWith(onTheBorder());
     act(() => useGameStore.getState().openArmy(NE1));
-    for (const name of ['1st Regulars', '2nd Regulars', '1st Artillery']) fireEvent.click(within(armyDialog()).getByRole('checkbox', { name }));
+    // FR-718: the three free regiments come ticked as a group
+    for (const name of ['1st Regulars', '2nd Regulars', '1st Artillery']) expect((within(armyDialog()).getByRole('checkbox', { name }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(armyDialog()).getByRole('button', { name: 'Close army' }));
 
     expect(useGameStore.getState().armySelection).toEqual({ provinceId: NE1, regimentIds: FIELD });
@@ -431,7 +435,8 @@ describe('FR-279 the Attack screen replaces the Army screen', () => {
         <AttackModal />
       </>
     );
-    for (const name of ['1st Regulars', '1st Artillery']) fireEvent.click(within(armyDialog()).getByRole('checkbox', { name }));
+    // FR-718: the screen opens with the group ticked; untick 2nd Regulars
+    fireEvent.click(within(armyDialog()).getByRole('checkbox', { name: '2nd Regulars' }));
     fireEvent.change(armySelect(), { target: { value: ARVELIA_P } });
     fireEvent.click(within(armyDialog()).getByRole('button', { name: 'Attack…' }));
     return view;

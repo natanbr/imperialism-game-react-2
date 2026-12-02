@@ -3,6 +3,7 @@
 ## Resuming here
 
 - **City painted capital** on `claude/project-thread-rjpl2p` (2026-12-02, FR-731): the owner chose mockup A; the City draws `city/city-ground.png` with the buildings in its lots (spots in `CITY_SPOTS`), cards below 900 px.
+- **Army groups** on `claude/project-thread-vpkhgw` (2026-12-02, military lane, FR-717 to FR-719): regiments are Active (they go as a group: the Army screen opens with them ticked, "Next army" over the map selects the next province's group) or set to defend (`setStance`, on guard: no march or disband, the Defense Minister leaves them). The Army screen has Active and Defend tabs with "Tick all", "Set to defend" and "Make active". Escape drops an army selection. No battle rule moved.
 - **City popups and HUD** on `claude/project-thread-rjpl2p` (2026-12-02, FR-729, FR-730): a City building opens its own popup (its card or panel with the labour bar), the Capitol the whole Capital; a HUD panel at the City's right (labour, food, stock, Capital/Transport/Trade/Diplomacy). Three art options mocked in the project files (`screens/city-options/`), waiting on the owner's pick.
 - **Conquered land** on `claude/project-thread-vhr36y` (2026-12-02, FR-688, FR-689, rules revision "conquest"): a held capital collects the land around it and is a rail start; a Minor Nation's land taken by force goes back to level 0 (holdings keep theirs; joining the empire keeps all). The computer's conquests now feed its freight: sim pins re-recorded, BACKLOG T-015.
 - **Voyages through the sea regions** on `claude/project-thread-7r0b66` (2026-12-02, FR-780 to FR-785): a squadron crosses the named sea regions at its slowest ship's speed (sea zones per turn), so a far coast can take more than one turn; at sea it holds no coast, fights nobody and is not repaired; the Fleet panel says how long a voyage takes and the map draws it at sea in a dashed frame. Coasts stay the destinations (Q144). No protected result moved; four naval tests that assumed one-turn crossings were updated.
@@ -42,6 +43,23 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-02 Army groups: Active and Defend
+
+Size: M. Owner play-test 2026-12-02 (army part of his message): armies travel as a group instead of being hand-picked; Defending guards cannot be selected; active troops are auto-selected and "Next" selects the next one as a group; two tabs, Active and Defend, with bulk moves between them. FR-717 (the `setStance` order and the guard rules), FR-718 (the tabs, the group ticked on open, bulk moves), FR-719 (Next army, Escape).
+
+Plan-lite: engine `Regiment.stance?: "defend"`, order `setStance`, status `guarding`; `checkOwnRegiments` refuses guards a march or a disband; `defenceDeployment` skips them. UI `ArmyModal` tabs, `stanceControl`, `activeGroupIds`, `nextArmyGroup`, `NextArmyButton`. Tests `tests/engine/armyStance.test.ts`, `tests/ui/armyGroups.test.tsx`; older Army screen tests start from no ticks (the helper clears the group) and open the Defend tab for militia. Objection: auto-ticking on open means closing the screen leaves the group selected, so the next click on one of our provinces marches it. That is the owner's "auto selected" and the map line and ringed marker show it; Escape now drops it. His third state ("inactive (stay)") is folded into Defend, as his two-tab suggestion says. Tests were written with the code, not red first.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-717 | `npx vitest run tests/engine/armyStance.test.ts` | "Tests 6 passed (6)" |
+| FR-718, FR-719 | `npx vitest run tests/ui/armyGroups.test.tsx` | "Tests 11 passed (11)" |
+| older Army screen tests | `npx vitest run tests/ui/armyDialog.test.tsx` | "Tests 38 passed (38)" |
+| lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | clean, clean, "Compiled successfully" |
+
+| after merging main (voyages, tutorial) | `npm test`; `npm run build`; `npx playwright test` (2 workers); `npm run test:perf` | "Tests 5119 passed (5119)"; "Compiled successfully"; "206 passed (6.3m)"; "Tests 3 passed (3)" |
+
+Review (Sonnet 5.5): no blocker. Fixed: an empty province no longer wipes a group selected elsewhere (F3), an empty Defend tab says so (F5), the Escape doc line (F7), and the test gaps (F1, F2: FR-279 return, kept ticks, Active Tick all, an attack, rail and sea for a guard, a guard through an upgrade). Logged: the computer's `fieldRegiments` does not filter guards, BACKLOG T-016 (F8; T-014 is held by the Great Powers thread). Left: F4 (unticking all and closing re-ticks the group on reopen: a null selection means none chosen) and F6 (the arrow keys assume two tabs).
 
 
 

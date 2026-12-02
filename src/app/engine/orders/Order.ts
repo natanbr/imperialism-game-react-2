@@ -289,6 +289,18 @@ export interface MoveGeneralOrder extends OrderBase {
 }
 
 /**
+ * FR-717: sets regiments of the nation's army in the province to defend (on guard there: no march, no disband, not in
+ * the Defense Minister's deployment) or back to active, at once. Not militia; a regiment set to defend has no march,
+ * attack or disband ordered this turn.
+ */
+export interface SetStanceOrder extends OrderBase {
+  kind: "setStance";
+  provinceId: ProvinceId;
+  regimentIds: RegimentId[];
+  stance: "active" | "defend";
+}
+
+/**
  * Marches regiments of the nation's army in `fromProvinceId` into a bordering province (FR-205): stores a move intent
  * that the combat phase resolves (FR-206). A later order for a regiment replaces its earlier one.
  */
@@ -398,6 +410,7 @@ export type Order =
   | SetRecruitmentOrder
   | SetUpgradeOrder
   | MoveGeneralOrder
+  | SetStanceOrder
   | MoveArmyOrder
   | CancelArmyMoveOrder
   | DisbandRegimentsOrder
@@ -411,7 +424,7 @@ export type OrderKind = Order["kind"];
 export type DiplomacyOrder = ProposeOvertureOrder | GiveGrantOrder | SetTradePolicyOrder | WithdrawOvertureOrder | AnswerProposalOrder;
 
 /** The army orders (FR-200, FR-205, FR-207). */
-export type ArmyOrder = SetRecruitmentOrder | SetUpgradeOrder | MoveGeneralOrder | MoveArmyOrder | CancelArmyMoveOrder | DisbandRegimentsOrder | CancelDisbandOrder;
+export type ArmyOrder = SetRecruitmentOrder | SetUpgradeOrder | MoveGeneralOrder | SetStanceOrder | MoveArmyOrder | CancelArmyMoveOrder | DisbandRegimentsOrder | CancelDisbandOrder;
 
 export const ORDER_KINDS = [
   "openCredit",
@@ -441,6 +454,7 @@ export const ORDER_KINDS = [
   "setRecruitment",
   "setUpgrade",
   "moveGeneral",
+  "setStance",
   "moveArmy",
   "cancelArmyMove",
   "disbandRegiments",
