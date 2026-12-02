@@ -4,6 +4,7 @@ import { WARSHIPS, WARSHIP_TYPES, type WarshipType } from "@/definisions/ships";
 import { approachTiles, homeApproach } from "@/engine/navy/approaches";
 import { standingMission } from "@/engine/navy/fleets";
 import { seaRegionAt, seaRegionsOf } from "@/engine/map/seaRegions";
+import { turnsToArrival } from "@/engine/navy/voyages";
 import { provinceById } from "@/engine/world/provinces";
 import type { GameMap } from "@/types/Map";
 import type { GameState } from "@/types/GameState";
@@ -59,7 +60,7 @@ export function seaRegionBorderPath(map: GameMap, tilePx = TILE_PX): string {
   return d;
 }
 
-export type SquadronPlace = "berth" | "patrol" | "blockade" | "landing" | "move";
+export type SquadronPlace = "berth" | "patrol" | "blockade" | "landing" | "move" | "underway";
 
 export interface SquadronMarkView {
   fleetId: string;
@@ -97,7 +98,25 @@ const PLACE_TEXT: Record<SquadronPlace, string> = {
   blockade: "blockade of",
   landing: "landing site off",
   move: "holding off",
+  underway: "at sea, bound for",
 };
+
+/** FR-784: "1 turn", "2 turns". */
+export const turnsText = (n: number) => `${n} ${n === 1 ? "turn" : "turns"}`;
+
+/**
+ * FR-784: the water a squadron under way is drawn on: the tiles of the region it is in, nearest the region's label tile
+ * first (the label tile itself last, so the mark does not cover the name).
+ */
+function regionTiles(map: GameMap, regionId: string): Tile[] {
+  const region = seaRegionsOf(map).regions.find((r) => r.id === regionId);
+  if (!region) return [];
+  const byId = new Map(map.tiles.flat().map((t) => [t.id, t]));
+  const label = byId.get(region.labelTileId)!;
+  const centre = (t: Tile) => ({ x: t.x + (t.y % 2 === 1 ? 0.5 : 0), y: t.y });
+  const d = (t: Tile) => (t.id === label.id ? Infinity : Math.hypot(centre(t).x - centre(label).x, centre(t).y - centre(label).y));
+  return region.tileIds.map((id) => byId.get(id)!).sort((a, b) => d(a) - d(b) || a.y - b.y || a.x - b.x);
+}
 
 /** Where marks on one tile lie from its centre: side by side, 32 px apart. */
 const STACK_STEP = 32;
@@ -110,8 +129,22 @@ const STACK_STEP = 32;
  */
 export function squadronMarks(state: GameState, viewerId: string, tilePx = TILE_PX): SquadronMarkView[] {
   const taken = new Set<string>();
-  const placed = state.fleets.flatMap((fleet) => {
+  const placed = state.fleets.flatMap((fleet): { fleet: Fleet; tile: Tile; place: SquadronPlace; label: string }[] => {
     if (fleet.ships.length === 0) return [];
+    const owner = state.nations.find((n) => n.id === fleet.ownerNationId);
+    const name = fleet.name || `${owner?.name ?? fleet.ownerNationId} squadron`;
+    if (fleet.voyage) {
+      // FR-784: at sea between coasts, in the region its voyage has reached
+      const water = regionTiles(state.map, fleet.voyage.route[fleet.voyage.reached]);
+      const tile = water.find((t) => !taken.has(t.id)) ?? water[0];
+      if (!tile) return [];
+      taken.add(tile.id);
+      const bound = fleet.voyage.to ? provinceById(state, fleet.voyage.to.provinceId)?.name ?? fleet.voyage.to.provinceId : "the home berth";
+      const sea = seaRegionAt(state.map, tile.id)?.name;
+      const place: SquadronPlace = "underway";
+      return [{ fleet, tile, place,
+        label: `${name}, ${composition(fleet)}: ${PLACE_TEXT.underway} ${bound}${sea ? `, in the ${sea}` : ""}, arrives in ${turnsText(turnsToArrival(fleet))}` }];
+    }
     const approach = fleet.approach ?? homeApproach(state, fleet.ownerNationId);
     const water = approach ? approachTiles(state, approach) : [];
     // The nearest water no other squadron took; when all is taken, the nearest (they then sit side by side)
@@ -121,8 +154,6 @@ export function squadronMarks(state: GameState, viewerId: string, tilePx = TILE_
     const place: SquadronPlace = standingMission(fleet) ?? "berth";
     const coast = provinceById(state, approach.provinceId)?.name ?? approach.provinceId;
     const sea = seaRegionAt(state.map, tile.id)?.name;
-    const owner = state.nations.find((n) => n.id === fleet.ownerNationId);
-    const name = fleet.name || `${owner?.name ?? fleet.ownerNationId} squadron`;
     return [{ fleet, tile, place, label: `${name}, ${composition(fleet)}: ${PLACE_TEXT[place]} ${coast}${sea ? `, ${sea}` : ""}` }];
   });
   const onTile = new Map<string, number>();
