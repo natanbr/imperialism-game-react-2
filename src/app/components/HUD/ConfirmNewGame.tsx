@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { parseMapSeed } from "@/engine";
+import { powerFoundings, START_NATION_ID } from "@/engine/world/startWorld";
 import { startGameOnCapital } from "@/hooks/mapActions";
 import { APP_WORLD } from "@/store/gameSlice";
 import { GREAT_POWER_COUNTS, type GreatPowerCount, type RandomMapSize, type WorldId } from "@/types/World";
@@ -25,12 +26,16 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
   const [size, setSize] = useState<RandomMapSize>("standard");
   const [greatPowers, setGreatPowers] = useState<GreatPowerCount>(2);
   const [difficulty, setDifficulty] = useState<"normal" | "demo">("normal");
+  const [playAs, setPlayAs] = useState<string>(START_NATION_ID);
   const [fixedSeedOpen, setFixedSeedOpen] = useState(false);
   const [seedText, setSeedText] = useState("");
   const randomMap = world === "random";
   const showSeed = randomMap || fixedSeedOpen;
   const seed = parseMapSeed(showSeed ? seedText : "");
   const invalid = seed.kind === "invalid";
+  // FR-813: the Great Powers of the map as staged; a choice the map no longer has falls back to Testland
+  const powers = powerFoundings(randomMap ? greatPowers : 2);
+  const player = powers.some(p => p.id === playAs) ? playAs : START_NATION_ID;
 
   function start(level: "normal" | "demo") {
     if (seed.kind === "invalid") return;
@@ -40,6 +45,8 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
       // FR-806: only the Random map holds more than two (FR-801); the stock count is not passed, as before
       ...(randomMap && greatPowers !== 2 && { greatPowers }),
       ...(seed.kind === "seed" && { seed: seed.seed }),
+      // FR-813: only another Great Power than Testland is passed, so the stock start is the call it was
+      ...(player !== START_NATION_ID && { playAs: player }),
     });
     onDone();
   }
@@ -119,6 +126,12 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
           <span className="confirm-hint" id={`${id}-seed-hint`}>Enter a number or key word, or leave blank for a new seed.</span>
           <span className="confirm-error" id={`${id}-seed-error`} aria-live="polite">{invalid &&
             "Use a whole number from 0 to 4294967295, or 1–64 letters (A–Z), digits, spaces or hyphens with at least one letter."}</span>
+        </div>
+        <div className="confirm-field">
+          <label htmlFor={`${id}-play-as`}>You play</label>
+          <select id={`${id}-play-as`} name="playAs" value={player} onChange={e => setPlayAs(e.target.value)}>
+            {powers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
         </div>
         <div className="confirm-field">
           <label htmlFor={`${id}-difficulty`}>Difficulty</label>

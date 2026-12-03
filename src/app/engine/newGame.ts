@@ -1,4 +1,6 @@
 import type { Difficulty, GameState } from "@/types/GameState";
+import type { NationId } from "@/types/Common";
+import type { Nation } from "@/types/Nation";
 import { normalizeGreatPowers, type GreatPowerCount, type LandEdition, type RandomMapSize, type WorldId } from "@/types/World";
 import type { MarketMode } from "@/types/Market";
 import { TIME_CONFIG } from "@/constants/gameConstants";
@@ -24,6 +26,18 @@ export interface NewGameOptions {
   landEdition?: LandEdition;
   /** FR-800: how many Great Powers; 2 when omitted (every engine baseline). 3 or 4 only on the Random map (FR-801). */
   greatPowers?: GreatPowerCount;
+  /**
+   * FR-811: the Great Power the human plays; Testland (`START_NATION_ID`) when omitted or not a Great Power of this
+   * world, so every engine baseline is unchanged. The others, Testland among them, are scripted.
+   */
+  playAs?: NationId;
+}
+
+/** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
+function seatHuman(nations: Nation[], playAs: NationId | undefined): Nation[] {
+  if (!playAs || !nations.some((n) => n.id === playAs) || nations.find((n) => n.id === playAs)!.controller === "human") return nations;
+  return nations.map((n) => n.id === playAs ? { ...n, controller: "human" }
+    : n.controller === "human" ? { ...n, controller: "scripted" } : n);
 }
 
 /** A whole number of turns from 1 to MAX_TURN_LIMIT; anything that is not a finite number is the default (FR-105). */
@@ -41,10 +55,12 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, playAs }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const drawn = landEdition === 2;
-  const { map, nations, minorNations, provinces } = buildWorld(world, seed, randomMapSize, drawn ? 2 : 1, normalizeGreatPowers(greatPowers));
+  const built = buildWorld(world, seed, randomMapSize, drawn ? 2 : 1, normalizeGreatPowers(greatPowers));
+  const { map, minorNations, provinces } = built;
+  const nations = seatHuman(built.nations, playAs);
   const start = withStartForces({
     turn: TIME_CONFIG.STARTING_TURN,
     rulesRevision: "m16.1",

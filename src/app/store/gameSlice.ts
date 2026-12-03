@@ -116,6 +116,10 @@ export interface GameSliceOptions extends Pick<NewGameOptions, "world" | "market
   activeNationId?: NationId;
 }
 
+/** FR-812: the nation a new game's player gives orders for, the human one (FR-811); the first nation if none is. */
+export const humanNationId = (game: GameState): NationId =>
+  game.nations.find((n) => n.controller === "human")?.id ?? game.nations[0]?.id ?? "nation-1";
+
 /** The app plays the v2 world (FR-144); the engine's own default stays "two-islands". */
 export const APP_WORLD: WorldId = "continent";
 
@@ -129,7 +133,7 @@ export const createGameSlice =
       market: options.market, randomMapSize: options.randomMapSize, landEdition: CURRENT_LAND_EDITION });
     return {
       game,
-      activeNationId: options.activeNationId ?? game.nations[0]?.id ?? "nation-1",
+      activeNationId: options.activeNationId ?? humanNationId(game),
       lastRejection: null,
       eventLog: [],
       rankHistory: undefined,
@@ -217,7 +221,8 @@ export const createGameSlice =
           ...NO_SELECTION_NO_DIALOG,
           game: next,
           replayBoundary: undefined,
-          activeNationId: next.nations[0]?.id ?? "nation-1",
+          // FR-812: the nation the player chose (FR-811), Testland by default
+          activeNationId: humanNationId(next),
           eventLog: [],
           rankHistory: undefined,
           orderLog: [],
