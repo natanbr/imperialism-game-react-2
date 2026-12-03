@@ -378,17 +378,18 @@
     "Diplomacy",
     "Land"
    ],
-   "title": "Undo a land purchase in the right order",
+   "title": "Undo keeps the civilians tray order",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The undo list for land purchases was written before the Developer (M18j) and may undo the wrong order when you buy land and then do something else.",
    "expected": "Undo always takes back your last order, land purchases included.",
    "changes": [
-    "Put land purchases on the same undo list as every other order",
-    "Test: buy land, recruit, undo twice"
+    "The tray lists civilians by type, then id (FR-777)",
+    "The engine keeps its order so old saves replay (FR-632)",
+    "Test: move, undo, tray unchanged"
    ],
-   "notes": "AI-found bug B-A01.",
+   "notes": "Done 2026-12-03 (FR-777). The real effect of the old item: an undone move put the civilian last in its tile tray.",
    "hours": 2,
    "bugs": [
     "B-A01"
@@ -1504,14 +1505,14 @@
   {
    "id": "B-A01",
    "source": "ai",
-   "title": "Land purchase undo may take back the wrong order",
+   "title": "Undone move put the civilian last in the tray",
    "screen": "diplomacy",
-   "status": "open",
+   "status": "fixed",
    "hours": 2,
-   "fixWhen": "Now (A1)",
+   "fixWhen": "Fixed 2026-12-03",
    "found": "M18j review",
    "task": "A1",
-   "note": "FR-632"
+   "note": "FR-777"
   },
   {
    "id": "B-A02",
