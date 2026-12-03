@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Night shift 2026-12-03** on `claude/project-thread-emw264`: play-test fixes FR-809 (place names for the Random map's provinces, land edition 2) and FR-810 (City button picture); then "You play" any Great Power (FR-811 to FR-813). [Night shift](journal/night-shift-2026-12-03.md)
 - **City painted capital** on `claude/project-thread-rjpl2p` (2026-12-02, FR-731): the owner chose mockup A; the City draws `city/city-ground.png` with the buildings in its lots (spots in `CITY_SPOTS`), cards below 900 px.
 - **Three or four Great Powers** on `claude/project-thread-coyi8y` (2026-12-02, FR-800 to FR-808): New game, Map Random, "Great Powers" 2, 3 or 4 adds Corvenia and Estmoor (computer players, violet and navy) on a taller three-band Random map. Continent and Two islands keep 2; the default is 2, so no protected result moved. Allied defence and separate peace now happen in play (the computer still proposes no alliance: BACKLOG T-014).
 - **Army groups** on `claude/project-thread-vpkhgw` (2026-12-02, military lane, FR-717 to FR-719): regiments are Active (they go as a group: the Army screen opens with them ticked, "Next army" over the map selects the next province's group) or set to defend (`setStance`, on guard: no march or disband, the Defense Minister leaves them). The Army screen has Active and Defend tabs with "Tick all", "Set to defend" and "Make active". Escape drops an army selection. No battle rule moved.
