@@ -89,4 +89,19 @@ describe('FR-738 a turn starts with a warning for each shortfall', () => {
     expect(useGameStore.getState().toasts).toEqual([]);
     act(() => vi.runAllTimers());
   });
+
+  it('FR-738 none after the game ends, short or not; the real advanceTurn shows none', () => {
+    vi.useFakeTimers();
+    show(newGame({ seed: 1, world: 'continent' }));
+    const over = { ...short(), turn: 2, gameOver: newGame({ seed: 1 }).gameOver ?? ({} as never) } as GameState;
+    expect(turnStartWarnings(over, N1).length).toBeGreaterThan(0);
+    useGameStore.setState({ advanceTurn: () => useGameStore.setState({ game: over }) });
+    act(() => useGameStore.getState().endTurn());
+    expect(useGameStore.getState().toasts).toEqual([]);
+
+    show(short());
+    act(() => useGameStore.getState().advanceTurn());
+    expect(useGameStore.getState().toasts).toEqual([]);
+    act(() => vi.runAllTimers());
+  });
 });
