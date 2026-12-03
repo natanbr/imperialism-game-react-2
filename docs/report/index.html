@@ -176,7 +176,7 @@ function renderMain() {
   const s = stats();
   const openBugs = D.bugs.filter((b) => b.status === "open");
   const ub = openBugs.filter((b) => b.source === "user").length, ab = openBugs.length - ub;
-  const waiting = D.decisions.length;
+  const waiting = D.decisions.filter((q) => !q.answer).length;
   const pct = (x) => Math.round(x * 100) + "%";
   let h = `<section><p class="lead">${esc(D.headline)}</p><p class="note">${esc(D.method)}</p></section>
   <section class="stats" aria-label="Progress">
@@ -246,10 +246,11 @@ function renderDetails() {
 function renderDecisions() {
   let h = `<section><p class="lead">Each question with the screen, what happens now, what is expected, the options and my suggestion. Tasks marked "Waiting on you" start as soon as you answer; tell me in the chat (for example "Q-01: fold-away panel").</p>
     <div class="legend" style="margin-top:10px"><span>${ICONS.screen}screen</span><span>${ICONS.now}now</span><span>${ICONS.exp}expected</span><span>${ICONS.opts}options</span><span>${ICONS.sug}suggestion</span><span>${ICONS.obj}objection</span></div></section>`;
-  for (const d of D.decisions) {
+  for (const d of [...D.decisions].sort((a, b) => !!a.answer - !!b.answer)) {
     const t = D.tasks.find((x) => x.id === d.task);
     h += `<section class="dec" id="decisions-${d.id}"><h3><span class="id">${d.id}</span>${esc(d.title)}<span class="note" style="margin:0">${t ? `blocks <a href="#details-${t.screen}-${t.id}">${t.id} ${esc(t.title)}</a>` : ""}</span></h3>
       <dl class="kv">
+        ${d.answer ? `<dt>${ICONS.sug}Answered</dt><dd><b>${esc(d.answer)}</b></dd>` : ""}
         <dt>${ICONS.screen}Screen</dt><dd>${esc(d.screen)}${d.card ? ` <span class="note">(${esc(d.card)})</span>` : ""}</dd>
         <dt>${ICONS.now}Now</dt><dd>${esc(d.now)}</dd>
         <dt>${ICONS.exp}Expected</dt><dd>${esc(d.expected)}</dd>
@@ -289,7 +290,7 @@ function show() {
 fetch("roadmap.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
   D = d;
   document.getElementById("sub").textContent = `Updated ${d.updated} · ${d.basis}`;
-  document.getElementById("c-dec").textContent = d.decisions.length;
+  document.getElementById("c-dec").textContent = d.decisions.filter((q) => !q.answer).length;
   document.getElementById("c-bug").textContent = d.bugs.filter((b) => b.status === "open").length;
   window.addEventListener("hashchange", show);
   show();
