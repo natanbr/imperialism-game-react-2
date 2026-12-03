@@ -8,13 +8,13 @@ const names = (powers: 2 | 3 | 4, landEdition?: 2) =>
 describe('FR-809 named provinces on the Random map', () => {
   it.each([2, 3, 4] as const)('with %i Great Powers every power province has its own place name, minors keep theirs', powers => {
     const provinces = names(powers, 2);
-    const power = provinces.filter(p => p.startOwnerId.startsWith('nation-'));
+    const power = provinces.filter(p => p.ownerId.startsWith('nation-'));
     expect(power).toHaveLength(powers * 4);
     for (const p of power) expect(p.name).not.toMatch(/Province \d/);
     expect(new Set(power.map(p => p.name.split(' ').slice(1).join(' '))).size).toBe(power.length);
     expect(provinces.find(p => p.id === 'province-nation-1-1')!.name).toBe('Testland Crownmere');
     expect(provinces.find(p => p.id === 'province-nation-2-4')!.name).toBe('Valdoria Saltreach');
-    for (const p of provinces.filter(q => !q.startOwnerId.startsWith('nation-'))) expect(p.name).not.toMatch(/Province/);
+    for (const p of provinces.filter(q => !q.ownerId.startsWith('nation-'))) expect(p.name).not.toMatch(/Province/);
   });
 
   it('edition 1 (engine baselines, saves made before FR-809) keeps "Province n"', () => {

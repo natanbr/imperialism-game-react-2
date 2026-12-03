@@ -108,9 +108,7 @@ describe('FR-684 a game records the land it was drawn on', () => {
     const named = newGame({ seed: 3, world: 'random', landEdition: 2 });
     expect(named.landEdition).toBe(2);
     expect(named.provinces.map(p => ({ ...p, name: '' }))).toEqual(plain.provinces.map(p => ({ ...p, name: '' })));
-    const { landEdition: _edition, provinces: _named, ...rest } = named;
-    const { provinces: _plain, ...plainRest } = plain;
-    expect(rest).toEqual(plainRest);
+    expect({ ...named, landEdition: undefined, provinces: [] }).toEqual({ ...plain, provinces: [] });
   });
 
   it('FR-684 the app starts new games on edition 2', () => {
