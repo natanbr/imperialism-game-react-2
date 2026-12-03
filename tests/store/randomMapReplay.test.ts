@@ -15,7 +15,8 @@ const read = (value: unknown) => readSave({ getItem: () => JSON.stringify(value)
 it('FR-588 NR-038 passes Random size and seed through store creation and session replacement', () => {
   const options = { seed: 0, world: 'random', randomMapSize: 'large' } as const;
   const store = createGameStore(options);
-  const expected = newGame(options);
+  // FR-809: the app starts Random maps on land edition 2 too, with named provinces.
+  const expected = newGame({ ...options, landEdition: 2 });
   expect(store.getState().game).toEqual(expected);
   store.getState().startNewGame({ seed: 42 });
   store.getState().startNewGame(options);

@@ -5,7 +5,8 @@ export type RandomMapSize = "standard" | "large";
 
 /**
  * FR-684: which drawing of the hand-made worlds a game starts on. 1 is the original land (every engine baseline and
- * every save made before FR-585); 2 adds the M18d rivers and land (FR-585). Random maps ignore it.
+ * every save made before FR-585); 2 adds the M18d rivers and land (FR-585). On a Random map 2 names the Great Powers'
+ * provinces (FR-809).
  */
 export type LandEdition = 1 | 2;
 

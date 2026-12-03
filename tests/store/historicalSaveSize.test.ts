@@ -90,7 +90,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-627 / FR-628: from T29 the Orders omit Lumber and Steel that have no car. T40 248908 -> 248614.
   // FR-713: the "medals" marker (+2) and the battles the regiments count (+56). T40 248614 -> 248672.
   // FR-688 / FR-689: the "conquest" marker (+2) and the conquered land's freight in the computer's later Orders. 248672 -> 250279, replay overhead 13187 -> 14080.
-  expect(raw.length).toBe(250279);
+  // FR-809: the Random map's Great Power provinces named on land edition 2, and the recorded edition (+4).
+  expect(raw.length).toBe(250283);
   expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14080);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
@@ -107,7 +108,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // 253596 -> 253216 characters; replay overhead 13224 -> 13201.
   // FR-713: the "medals" marker and the battle counts, 253216 -> 253274.
   // FR-688 / FR-689: the "conquest" marker and the conquered land's freight, 253274 -> 255634, replay overhead 13201 -> 14117.
-  expect(finalRaw.length).toBe(255634);
+  // FR-809: named provinces and the recorded edition, 255634 -> 255638.
+  expect(finalRaw.length).toBe(255638);
   expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14117);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);

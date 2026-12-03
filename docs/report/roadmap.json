@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 3,
- "updated": "2026-12-02",
+ "updated": "2026-12-03",
  "audit": {
   "date": "2026-11-14",
   "reviewers": 8,
@@ -6285,14 +6285,14 @@
   }
  ],
  "overview": {
-  "asOf": "2026-12-02",
-  "basis": "main after three or four Great Powers on the Random map (FR-800 to FR-808, PR 105), army groups (PR 103), the City popups and HUD, conquered land, voyages and the tutorial, 2026-12-02",
-  "headline": "About 83% of the original game's screens and features are in the remake. Every screen you need for a full game exists; what is left is depth: missing original screens, alliances, the computer buying technology.",
-  "percent": 83,
+  "asOf": "2026-12-03",
+  "basis": "main after \"You play\" any Great Power (FR-811 to FR-813) and the night play-test fixes (FR-809, FR-810), 2026-12-03",
+  "headline": "About 85% of the original game's screens and features are in the remake. Every screen you need for a full game exists, and you can play any Great Power; what is left is depth: more minor nations, living minor markets, the computer buying technology, hands-on battles (parked).",
+  "percent": 85,
   "method": "Each of the 55 items below counts 1 when done, 0.5 when partial and 0 when missing. Items follow the original game's screens (rules 11) and the 2026-11-14 audit, checked against the code on main. It is a guide to what is left, not a time estimate.",
   "counts": {
-   "done": 41,
-   "partial": 11,
+   "done": 43,
+   "partial": 9,
    "missing": 4
   },
   "total": 56,
@@ -6335,8 +6335,8 @@
      },
      {
       "name": "Forts drawn on the map",
-      "status": "partial",
-      "note": "Capital and built forts show a mark and Tile Info line; the full drawing rule of FR-388 is not finished."
+      "status": "done",
+      "note": "FR-388 finished 2026-12-01 (Task 85): every fort of level 1 or more shows its mark on the map and a Tile Info line."
      },
      {
       "name": "Towns that grow and ship goods",
@@ -6349,7 +6349,7 @@
       "note": "Relationships, Political status, Trade policies and Information (M18g, FR-579, FR-651)."
      }
     ],
-    "percent": 75
+    "percent": 83
    },
    {
     "name": "Side panel and top bar",
@@ -6628,8 +6628,8 @@
      },
      {
       "name": "Number of Great Powers and which one you play",
-      "status": "partial",
-      "note": "FR-800 to FR-807 (2026-12-02): a Random map may start with 2, 3 or 4 Great Powers (New game, Map Random, Great Powers). Continent and Two islands keep 2; you always play Testland, and there are 4 minors (the original has 7 and 16)."
+      "status": "done",
+      "note": "FR-800 to FR-807 (2026-12-02): a Random map may start with 2, 3 or 4 Great Powers. FR-811 to FR-813 (2026-12-03): New game, \"You play\" picks any Great Power of the map; Testland is then a computer player. The original has 7 Great Powers and 16 minors; the remake has up to 4 and 4."
      },
      {
       "name": "Phone-sized layout",
@@ -6637,7 +6637,7 @@
       "note": "Main dialogs fit at 390x844; phone support as a whole is undecided (card Q96)."
      }
     ],
-    "percent": 75
+    "percent": 88
    },
    {
     "name": "Computer nations",
@@ -6731,7 +6731,7 @@
     "area": "Technology"
    }
   ],
-  "main": "52ffeb8"
+  "main": "1589391 (PR 110, waiting to merge)"
  },
  "issues": {
   "note": "No issues are filed on GitHub. This list gathers the open items from the journal, the requirement rows that are not fully tested, the owner questions in the specs and the parked branches. P1 changes how the game plays or blocks a merge; P2 is a wrong or unclear detail; P3 is a known gap or later decision.",
@@ -6932,7 +6932,7 @@
     "area": "Army and battle screens",
     "kind": "Gap",
     "source": "Audit RULES-GAP-22, rules 11",
-    "status": "Not planned yet"
+    "status": "Done 2026-12-01: the Task Force Report and the Garrison Threatened prompt (FR-700 to FR-707)"
    },
    {
     "id": "IS-23",
@@ -6941,7 +6941,7 @@
     "area": "Army and battle screens",
     "kind": "Gap",
     "source": "Audit RULES-GAP-20",
-    "status": "Not planned yet"
+    "status": "Done 2026-12-01: era-2 regiments and upgrades (FR-708 to FR-712), Generals and medals (FR-713 to FR-716)"
    },
    {
     "id": "IS-24",

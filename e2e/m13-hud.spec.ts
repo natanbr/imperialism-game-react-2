@@ -453,6 +453,9 @@ test('FR-480 FR-111 the question sits in the Tab order right after New game (Shi
   await expect(panel.getByLabel('Map', { exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(panel.getByText('Set replay seed', { exact: true })).toBeFocused();
+  // FR-813: "You play" before Difficulty
+  await page.keyboard.press('Tab');
+  await expect(panel.getByLabel('You play', { exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(panel.getByLabel('Difficulty', { exact: true })).toBeFocused();
   await page.keyboard.press('Tab');

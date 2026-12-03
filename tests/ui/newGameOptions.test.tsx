@@ -170,3 +170,31 @@ it('FR-806 a count staged on Random is not carried to another map, and 2 is not 
   expect(start.mock.calls[0][0]).not.toHaveProperty('greatPowers');
   expect(useGameStore.getState().game.nations).toHaveLength(2);
 });
+
+it('FR-813 "You play" offers the map\'s Great Powers (Testland chosen) and starts as the one picked', () => {
+  const { start, form, choose } = openOptions();
+  const you = form.getByRole('combobox', { name: 'You play' });
+  expect(within(you).getAllByRole('option').map(el => el.textContent)).toEqual(['Testland', 'Valdoria']);
+  expect(within(you).getByRole('option', { selected: true }).textContent).toBe('Testland');
+  choose(/^Map$/, 'Random');
+  choose(/^Great Powers$/, '4 (you and 3 rivals)');
+  expect(within(form.getByRole('combobox', { name: 'You play' })).getAllByRole('option').map(el => el.textContent))
+    .toEqual(['Testland', 'Valdoria', 'Corvenia', 'Estmoor']);
+  choose(/^You play$/, 'Estmoor');
+  fireEvent.click(form.getByRole('button', { name: 'Start new game' }));
+  expect(start.mock.calls[0][0]).toMatchObject({ world: 'random', greatPowers: 4, playAs: 'nation-4' });
+  expect(useGameStore.getState().activeNationId).toBe('nation-4');
+  expect(useGameStore.getState().game.nations.find(n => n.id === 'nation-4')!.controller).toBe('human');
+});
+
+it('FR-813 a power the map no longer has falls back to Testland, and Testland is not sent', () => {
+  const { start, form, choose } = openOptions();
+  choose(/^Map$/, 'Random');
+  choose(/^Great Powers$/, '3 (you and 2 rivals)');
+  choose(/^You play$/, 'Corvenia');
+  choose(/^Map$/, 'Continent');
+  expect(within(form.getByRole('combobox', { name: 'You play' })).getByRole('option', { selected: true }).textContent).toBe('Testland');
+  fireEvent.click(form.getByRole('button', { name: 'Start new game' }));
+  expect(start.mock.calls[0][0]).not.toHaveProperty('playAs');
+  expect(useGameStore.getState().activeNationId).toBe('nation-1');
+});

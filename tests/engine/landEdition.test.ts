@@ -103,9 +103,12 @@ describe('FR-684 a game records the land it was drawn on', () => {
     expect(rivers(continent1.map)).toEqual([]);
   });
 
-  it('FR-684 a random map ignores the edition', () => {
+  it('FR-684 FR-809 on a random map edition 2 changes only the Great Powers\' province names', () => {
     const plain = newGame({ seed: 3, world: 'random' });
-    expect(newGame({ seed: 3, world: 'random', landEdition: 2 })).toEqual(plain);
+    const named = newGame({ seed: 3, world: 'random', landEdition: 2 });
+    expect(named.landEdition).toBe(2);
+    expect(named.provinces.map(p => ({ ...p, name: '' }))).toEqual(plain.provinces.map(p => ({ ...p, name: '' })));
+    expect({ ...named, landEdition: undefined, provinces: [] }).toEqual({ ...plain, provinces: [] });
   });
 
   it('FR-684 the app starts new games on edition 2', () => {

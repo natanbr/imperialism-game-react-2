@@ -147,6 +147,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       // FR-806: the Great Powers choice follows the size on the Random map
       const greatPowers = panel.getByLabel('Great Powers', { exact: true });
       const seed = panel.getByLabel('Seed', { exact: true });
+      // FR-813: "You play" after the seed
+      const playAs = panel.getByLabel('You play', { exact: true });
       const difficulty = panel.getByLabel('Difficulty', { exact: true });
       const start = panel.getByRole('button', { name: 'Start new game', exact: true });
       const keep = panel.getByRole('button', { name: 'Keep playing' });
@@ -158,7 +160,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(map).toBeFocused();
       await page.keyboard.press('End');
       await expect(map.locator('option:checked')).toHaveText('Random');
-      for (const control of [randomSize, greatPowers, seed, difficulty, start, keep, demo]) {
+      for (const control of [randomSize, greatPowers, seed, playAs, difficulty, start, keep, demo]) {
         await page.keyboard.press('Tab');
         await expect(control).toBeFocused();
       }
