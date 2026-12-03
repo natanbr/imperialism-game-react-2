@@ -6731,7 +6731,7 @@
     "area": "Technology"
    }
   ],
-  "main": "1589391 (PR 110, waiting to merge)"
+  "main": "78f7767 (PR 110 merged 2026-12-03)"
  },
  "issues": {
   "note": "No issues are filed on GitHub. This list gathers the open items from the journal, the requirement rows that are not fully tested, the owner questions in the specs and the parked branches. P1 changes how the game plays or blocks a merge; P2 is a wrong or unclear detail; P3 is a known gap or later decision.",
