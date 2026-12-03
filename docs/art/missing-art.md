@@ -13,7 +13,7 @@ optional flags. Section 5 lists pack files that already exist and only need wiri
 
 ## Status 2026-11-30: all 93 delivered, 80 in use
 
-All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). The game uses 80 of them: the top bar and
+All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). The game uses 83 of them: the top bar and
 dialog titles (FR-664), the map's small marks (FR-665), the screens' pictures (FR-666, with the Shipyard's five
 ships from the first pack) and, since the 2026-11-30 play-test, the army chip's camps and militia (FR-677). The other 13 wait for a feature, not for art. `INK_ART_UNUSED` in `inkArt.ts` gives each
 reason:
@@ -24,7 +24,6 @@ reason:
 | `terrain/town-hamlet`, `town-village` | the game has no town sizes; every town draws `terrain/town.png` |
 | `market/price-up`, `price-down` | the Board of Trade shows no price change yet |
 | `status/warning`, `status/success` | the toasts have two tones only, error and note |
-| `navy/marks/sea-battle`, `damaged`, `sunk` | the news reports sea battles in words only |
 
 ## Wanted 2026-12-01: a General
 

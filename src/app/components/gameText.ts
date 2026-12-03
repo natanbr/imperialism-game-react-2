@@ -472,6 +472,28 @@ function waitingTroopText(event: Extract<GameEvent, { type: "attack-cancelled" |
   return ` Waiting troops in ${from}: ${outcomes.join(", ")}.`;
 }
 
+export type NavalEngagementEvent = Extract<GameEvent, { type: "naval-engagement" }>;
+
+/**
+ * Who holds the approach after a sea battle, the loser's survivors and the landing (FR-552, FR-556), from a report that
+ * names its rounds; shared by the News line and the Sea Battle report (FR-736).
+ */
+export function navalOutcomeText(event: NavalEngagementEvent, nameOf: (id: string) => string): string {
+  const loser = event.winnerId ? event.sides.find(side => side.nationId !== event.winnerId) : undefined;
+  const landing = event.landing === "blocked" ? " Landing blocked." : event.landing === "held" ? " Landing site held." : "";
+  let holder = event.laterHolderId
+    ? `The battle was drawn. ${nameOf(event.laterHolderId)} holds the approach after a later engagement.`
+    : "The approach is contested.";
+  if (event.winnerId) {
+    const victor = nameOf(event.winnerId);
+    if (event.winnerDisplaced) holder = `${victor} won this battle but later lost the approach.`;
+    else if (event.winnerContested) holder = `${victor} won this battle. The approach remains contested.`;
+    else holder = `${victor} holds the approach.`;
+  }
+  const retreat = loser?.ships?.some(ship => ship.hullAfter > 0) ? ` ${nameOf(loser.nationId)}'s survivors returned to berth.` : "";
+  return `${holder}${retreat}${landing}`;
+}
+
 /**
  * One line of news for the event, or null when it is not news (the end of the turn). `nameOf` names the
  * countries a diplomacy line mentions (FR-176) and the provinces of a march (FR-209); without it their ids
@@ -590,17 +612,7 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
         });
         return `${nameOf(side.nationId)}: ${ships.join(", ")}.`;
       });
-      let holder = event.laterHolderId
-        ? `The battle was drawn. ${nameOf(event.laterHolderId)} holds the approach after a later engagement.`
-        : "The approach is contested.";
-      if (event.winnerId) {
-        const victor = nameOf(event.winnerId);
-        if (event.winnerDisplaced) holder = `${victor} won this battle but later lost the approach.`;
-        else if (event.winnerContested) holder = `${victor} won this battle. The approach remains contested.`;
-        else holder = `${victor} holds the approach.`;
-      }
-      const retreat = loser?.ships?.some(ship => ship.hullAfter > 0) ? ` ${nameOf(loser.nationId)}'s survivors returned to berth.` : "";
-      return `Naval engagement off ${nameOf(event.provinceId)} after ${event.rounds} round${event.rounds === 1 ? "" : "s"} (${forces} firepower afloat). ${holder}${retreat}${landing} ${damage.join(" ")}`;
+      return `Naval engagement off ${nameOf(event.provinceId)} after ${event.rounds} round${event.rounds === 1 ? "" : "s"} (${forces} firepower afloat). ${navalOutcomeText(event, nameOf)} ${damage.join(" ")}`;
     }
     case "regiments-disbanded":
       return event.reason === "no-pay" ? `${regiments(event.count)} disbanded: no money for their upkeep.` : `${regiments(event.count)} disbanded.`;
@@ -759,6 +771,8 @@ export interface NewsItem {
   nationId?: string;
   /** FR-670: an interception's line opens the Enemy Merchants Intercepted screen. */
   interception?: true;
+  /** FR-736: a sea battle's line opens its Sea Battle report. */
+  seaBattle?: NavalEngagementEvent;
 }
 
 /**
@@ -815,7 +829,7 @@ export function newsItems(events: readonly GameEvent[], playerId: string, nameOf
     const line = theirs ? otherNationEventText(event, nameOf, placeOf) : eventText(event, nameOf, placeOf);
     if (line === null) continue;
     if (event.type === "council-met") council.push({ text: line, ...opens });
-    else if (event.type === "naval-engagement" && event.sides.some(side => side.nationId === playerId)) own.push({ text: line });
+    else if (event.type === "naval-engagement") (event.sides.some(side => side.nationId === playerId) ? own : general).push({ text: line, seaBattle: event });
     else if (nationId === undefined) general.push({ text: line, ...opens });
     else if (nationId === playerId) own.push({ text: line, ...opens });
     else others.push({ text: `${nameOf(nationId)}: ${line}`, nationId, ...opens });

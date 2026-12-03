@@ -262,6 +262,7 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   isDealBookOpen: false,
   isImperialTimesOpen: false,
   isInterceptionsOpen: false,
+  seaBattleShown: null,
   isDiplomacyOpen: false,
   dismissedProposalIds: [],
   defenderPromptTurn: null,

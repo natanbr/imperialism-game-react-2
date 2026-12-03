@@ -517,11 +517,14 @@ export const SHIP_ART: Record<MerchantShipType | WarshipType, string> = {
 };
 export const shipArt = (type: MerchantShipType | WarshipType): string => SHIP_ART[type];
 
-/** The Fleet screen's marks (FR-666): a squadron, a landing site and a blockade. */
+/** The Fleet screen's marks (FR-666): a squadron, a landing site and a blockade; FR-737: the Sea Battle report's three. */
 export const NAVAL_MARK_ART = {
   fleet: icon("naval-marks", "navy/marks/fleet.png"),
   landing: icon("naval-marks", "navy/marks/landing.png"),
   blockade: icon("naval-marks", "navy/marks/blockade.png"),
+  seaBattle: icon("naval-marks", "navy/marks/sea-battle.png"),
+  damaged: icon("naval-marks", "navy/marks/damaged.png"),
+  sunk: icon("naval-marks", "navy/marks/sunk.png"),
 } as const;
 
 /** Every pack file the table names, once each, with its family, size and anchor (FR-318, FR-319). */
@@ -556,9 +559,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ),
   ...["warning", "success"].map(
     (name) => ({ file: `status/${name}.png`, reason: "a notice tone the game does not have: its toasts are errors and notes only" })
-  ),
-  ...["sea-battle", "damaged", "sunk"].map(
-    (name) => ({ file: `navy/marks/${name}.png`, reason: "a sea-battle mark: the news reports sea battles in words only" })
   ),
 ];
 

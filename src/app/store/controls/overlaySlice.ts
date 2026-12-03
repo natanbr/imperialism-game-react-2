@@ -1,7 +1,7 @@
 import { StateCreator } from 'zustand';
 import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
-import type { CouncilMetEvent } from '@/engine';
+import type { CouncilMetEvent, GameEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
 import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityView';
 
@@ -65,6 +65,11 @@ export interface OverlaySlice {
   isInterceptionsOpen: boolean;
   openInterceptions: () => void;
   closeInterceptions: () => void;
+
+  // FR-736: the Sea Battle report of one naval engagement, opened from its News line; read-only, or null
+  seaBattleShown: Extract<GameEvent, { type: 'naval-engagement' }> | null;
+  showSeaBattle: (event: Extract<GameEvent, { type: 'naval-engagement' }>) => void;
+  closeSeaBattle: () => void;
 
   // Diplomacy dialog controls (FR-177)
   isDiplomacyOpen: boolean;
@@ -158,6 +163,7 @@ export const isDialogOpen = (s: GameStore): boolean =>
   s.isDealBookOpen ||
   s.isImperialTimesOpen ||
   s.isInterceptionsOpen ||
+  s.seaBattleShown !== null ||
   s.isDiplomacyOpen ||
   s.armyProvinceId !== null ||
   s.attackPlan !== null ||
@@ -210,6 +216,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   isInterceptionsOpen: false,
   openInterceptions: () => set({ isInterceptionsOpen: true }),
   closeInterceptions: () => set({ isInterceptionsOpen: false }),
+  seaBattleShown: null,
+  showSeaBattle: (event) => set({ seaBattleShown: event }),
+  closeSeaBattle: () => set({ seaBattleShown: null }),
 
   // Diplomacy dialog: same stale-refusal rule as the capital (FR-178, FR-055)
   isDiplomacyOpen: false,
