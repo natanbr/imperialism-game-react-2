@@ -447,7 +447,7 @@
    ],
    "title": "Price rise and fall marks",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "The Board of Trade shows today's price only.",
    "expected": "An up or down mark beside each price that moved since last turn, as in the original.",
@@ -455,7 +455,7 @@
     "Keep last turn's price in the view",
     "Draw market/price-up and price-down from the pack"
    ],
-   "notes": "",
+   "notes": "Done 2026-12-03 in PR 115 (FR-735).",
    "hours": 3
   },
   {
