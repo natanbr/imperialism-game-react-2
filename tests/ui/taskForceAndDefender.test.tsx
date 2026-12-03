@@ -97,6 +97,9 @@ describe('FR-707 defender prompt', () => {
     const intents = useGameStore.getState().game.intents.filter(i => i.kind === 'army-move');
     expect(intents).toHaveLength(1);
     expect(useGameStore.getState().defenderPromptTurn).toBe(useGameStore.getState().game.turn);
+    // FR-738: the troops sent is a success toast
+    expect(useGameStore.getState().toasts.map(t => [t.tone, t.text])).toEqual([
+      ['success', 'The Defense Minister sends 2 regiments by rail to Testland North-East at End Turn.']]);
   });
 
   it('I will deploy opens the Army screen at the province and submits nothing', () => {

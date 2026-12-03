@@ -51,6 +51,19 @@
   border-left-width: 4px;
 }
 
+/* FR-738: a warning (amber edge on pale amber) and a success (green edge on pale green); the text stays ink */
+.warning {
+  background: var(--color-bg-warn);
+  border-color: var(--color-warn);
+  border-left-width: 4px;
+}
+
+.success {
+  background: var(--color-bg-good);
+  border-color: var(--color-good);
+  border-left-width: 4px;
+}
+
 .text {
   flex: 1;
   min-width: 0;
