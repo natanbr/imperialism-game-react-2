@@ -217,9 +217,9 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
    from the repository root to update `manifest.json` and the checksums.
 2. Name each file in `src/app/components/art/inkArt.ts` (or list it in `INK_ART_UNUSED` with a reason), since
    `tests/ui/inkArt.test.ts` fails on any file that is in neither.
-3. Map pictures count against the FR-339 first-paint budget: 20 requests and 2,050,000 bytes at 1280×720 (the opening
-   continent used 20 and 1,990,043). Small map marks should share a WebP atlas, as Coal and Fish do
-   (`scripts/build-capital-farmland-atlas.mjs`), or the budget must be raised by the owner.
+3. Map pictures count against the FR-339 first-paint budget: 20 requests and 2,050,000 bytes at 1280×720 (since FR-739
+   the opening continent uses 7 and 1,456,455). A new map tile picture goes on the map-tiles sheet
+   (`MAP_TILE_FRAMES`, `scripts/build-map-tiles-atlas.mjs`); a small mark on the map-marks sheet (`scripts/build-ui-atlas.mjs`).
 
 ## 6. City view (2026-12-02, FR-726 to FR-728)
 

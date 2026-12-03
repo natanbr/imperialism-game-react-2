@@ -1,5 +1,6 @@
 import React from 'react';
-import { FortPicture } from '../art/ArtPicture';
+import { UiIcon } from '../art/ArtPicture';
+import { fortArt } from '../art/inkArt';
 import styles from './Tile.module.css';
 
 export interface TileFortProps {
@@ -23,7 +24,8 @@ const TileFortInner: React.FC<TileFortProps> = ({ level, rightTaken }) => (
     data-fort-level={level}
     title={`Fort level ${level}`}
   >
-    <FortPicture level={level} size={16} className={styles.fortPicture} />
+    {/* FR-739: a frame of the map-marks sheet */}
+    <UiIcon src={fortArt(level)} size={16} className={styles.fortPicture} />
   </span>
 );
 

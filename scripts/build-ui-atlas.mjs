@@ -47,6 +47,9 @@ const SHEETS = {
     "status/worker-available.png",
     "status/worker-moved.png",
     "status/worker-working.png",
+    "infrastructure/fort-1.png",
+    "infrastructure/fort-2.png",
+    "infrastructure/fort-3.png",
   ],
 };
 

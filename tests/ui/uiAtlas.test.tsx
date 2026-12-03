@@ -76,22 +76,22 @@ describe('FR-664 the interface sheet', () => {
 });
 
 describe('FR-665 the map-marks sheet', () => {
-  it('FR-665 the sheet holds the group, the three job marks, the empty survey, the four camps and the militia (FR-677), the five town marks and the three civilian states, in the table\'s order', () => {
+  it('FR-665 the sheet holds the group, the three job marks, the empty survey, the four camps and the militia (FR-677), the five town marks, the three civilian states and the three forts (FR-739), in the table\'s order', () => {
     const marks = sidecarOf('map-marks');
     expect(MARKS_ATLAS).toBe('/assets/map-atlases/map-marks.webp');
     expect(MARKS_ATLAS_FRAMES.map(artFileOf)).toEqual(marks.frames);
-    expect(marks.frames).toHaveLength(18);
+    expect(marks.frames).toHaveLength(21);
     expect(SHEETS.map((sheet) => sheet.url)).toEqual([UI_ATLAS, MARKS_ATLAS]);
     // No picture is on two sheets
     const all = SHEETS.flatMap((sheet) => sheet.frames);
     expect(all.filter((f, i) => all.indexOf(f) !== i)).toEqual([]);
-    expect(sheetFrameOf(TOWN_STATUS_ART.Producing)).toEqual({ sheet: MARKS_ATLAS, index: 12, count: 18 });
+    expect(sheetFrameOf(TOWN_STATUS_ART.Producing)).toEqual({ sheet: MARKS_ATLAS, index: 12, count: 21 });
     expect(Object.keys(WORKER_STATUS_ART).sort()).toEqual(['available', 'moved', 'working']);
   });
 
-  it('FR-665 FR-677 the WebP is the 18 frames side by side at 48 px', async () => {
+  it('FR-665 FR-677 FR-739 the WebP is the 21 frames side by side at 48 px', async () => {
     const meta = await sharp(join(ROOT, 'public', MARKS_ATLAS)).metadata();
-    expect([meta.width, meta.height]).toEqual([48 * 18, 48]);
+    expect([meta.width, meta.height]).toEqual([48 * 21, 48]);
   });
 
   it('FR-665 the empty-survey mark: a searched site with no deposit; none unsearched, none with a resource, found or hidden', () => {
