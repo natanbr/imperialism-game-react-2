@@ -43,7 +43,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
 export function newGame(options: number | NewGameOptions): GameState {
   const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
-  const drawn = landEdition === 2 && world !== "random";
+  const drawn = landEdition === 2;
   const { map, nations, minorNations, provinces } = buildWorld(world, seed, randomMapSize, drawn ? 2 : 1, normalizeGreatPowers(greatPowers));
   const start = withStartForces({
     turn: TIME_CONFIG.STARTING_TURN,

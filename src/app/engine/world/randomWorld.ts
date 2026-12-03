@@ -147,11 +147,23 @@ function seatsOf({ capital, ring, land }: Footprint, minor: boolean, rng: Rng): 
   return seats;
 }
 
-function partition(map: GameMap, country: { id: CountryId; name: string }, area: Footprint, minor: boolean, rng: Rng): Province[] {
+/**
+ * FR-809: a Great Power's four provinces on the Random map have place names (the capital's region first), read as town
+ * names on the map, on land edition 2 (FR-684; older saves and engine baselines keep "Province n"); a country without a
+ * list keeps "Province n" too. Fixed by country, so no RNG draw moves.
+ */
+const PROVINCE_NAMES: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  "nation-1": ["Crownmere", "Ashford", "Holloway", "Brackenfield"],
+  "nation-2": ["Valcourt", "Dunmarsh", "Orvenne", "Saltreach"],
+  "nation-3": ["Corvane", "Highmoor", "Ravensholt", "Merrowdale"],
+  "nation-4": ["Eastwold", "Fenwick", "Greyhaven", "Thornby"],
+};
+
+function partition(map: GameMap, country: { id: CountryId; name: string }, area: Footprint, minor: boolean, rng: Rng, named: boolean): Province[] {
   const seats = seatsOf(area, minor, rng);
   const provinces = seats.map((seat, i): Province => ({
     id: minor ? `province-${country.id}` : `province-${country.id}-${i + 1}`,
-    name: minor ? country.name : `${country.name} Province ${i + 1}`,
+    name: minor ? country.name : `${country.name} ${(named && PROVINCE_NAMES[country.id]?.[i]) || `Province ${i + 1}`}`,
     ownerId: country.id, startOwnerId: country.id, seatTileId: seat.id, tileIds: [],
   }));
   // Each tile enters the queue once, via a neighbour already in its province.
@@ -174,7 +186,7 @@ function partition(map: GameMap, country: { id: CountryId; name: string }, area:
 }
 
 /** FR-588–592. This is the map immediately before the selected coastal Farms become capitals. FR-802: 3 or 4 Great Powers. */
-export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2) {
+export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, named = false) {
   const rng = createMulberry32(seed);
   const count = normalizeGreatPowers(greatPowers);
   const mapSize = normalizeRandomMapSize(size);
@@ -195,14 +207,14 @@ export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", 
     const area = footprint(map, origins.get(country.id)!, width, depth, rng);
     placeResources(area, minor, rng);
     capitals[country.id] = area.capital.id;
-    return partition(map, country, area, minor, rng);
+    return partition(map, country, area, minor, rng, named);
   });
   return { map, capitals, provinces };
 }
 
-export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2): World {
+export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, named = false): World {
   const count = normalizeGreatPowers(greatPowers);
-  const { map, capitals, provinces } = randomWorldPlan(seed, size, count);
+  const { map, capitals, provinces } = randomWorldPlan(seed, size, count, named);
   const nations = (count === 2 ? START_FOUNDINGS : powerFoundings(count)).map(startNation);
   const minorNations = MINOR_FOUNDINGS.map(({ id, name }) => ({ id, name, capitalTileId: capitals[id] }));
   for (const [countryId, site] of Object.entries(capitals)) {

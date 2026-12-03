@@ -604,3 +604,10 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
+
+/* FR-810: the capitol from the interface sheet keeps its square box; without a height the flex item took the sheet's
+   width-to-height ratio and drew a 28 x 2 px strip */
+.cityButton img {
+  flex: none;
+  height: 28px;
+}

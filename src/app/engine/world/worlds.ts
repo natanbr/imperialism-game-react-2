@@ -22,11 +22,11 @@ export interface World {
 /** The engine's world when `newGame` is given none. */
 export const DEFAULT_WORLD: WorldId = "two-islands";
 
-/** Fixed builders ignore the seed and size, the random one the land edition (FR-684). All return fresh game data. */
+/** Fixed builders ignore the seed and size; the random one reads edition 2 as named provinces (FR-809). All return fresh game data. */
 export const WORLDS: Readonly<Record<WorldId, (seed?: number, size?: RandomMapSize, edition?: LandEdition, greatPowers?: GreatPowerCount) => World>> = {
   "two-islands": (_seed, _size, edition) => ({ ...startWorld(edition), minorNations: [], provinces: [] }),
   continent: (_seed, _size, edition) => continentWorld(edition),
-  random: (seed, size, _edition, greatPowers) => randomWorld(seed, size, greatPowers),
+  random: (seed, size, edition, greatPowers) => randomWorld(seed, size, greatPowers, edition === 2),
 };
 
 /** The market mode of a new game on each world (FR-242): the v1 world market on two-islands, partners on the continent. */
