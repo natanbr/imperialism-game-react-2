@@ -357,7 +357,8 @@ describe('FR-480 New game in the bar', () => {
     // FR-595 old -> new: warning/actions/Demo note -> warning, staged fields, Start/Keep/Demo and the same note.
     expect(text(panel).startsWith('Start a new game? This game will be lost. ')).toBe(true);
     expect(within(panel).getAllByRole('combobox')).toEqual([
-      within(panel).getByLabelText('Map'), within(panel).getByLabelText('Difficulty'),
+      // FR-813: "You play" before Difficulty
+      within(panel).getByLabelText('Map'), within(panel).getByLabelText('You play'), within(panel).getByLabelText('Difficulty'),
     ]);
     expect(within(panel).getAllByRole('button').map(text)).toEqual(['Set replay seed', 'Start new game', 'Keep playing', 'Start Demo game']);
     expect(text(panel).endsWith(DEMO_NOTE)).toBe(true);
