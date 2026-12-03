@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Board price marks** on `claude/project-thread-hylwxs` (2026-12-03, roadmap A3, FR-735): the Board of Trade draws the pack's price-up or price-down mark beside each price that moved since last turn, with "Up $5 from $100 last turn" as its name. Last turn's prices are store session data (saved with the game); the engine is untouched. Five save pins changed only by the new field (two digests now leave it out, three sizes +~245 characters).
 - **Roadmap rebuilt** on `claude/project-thread-rjpl2p` (2026-12-03, owner request): the progress page is now schema 4 (`docs/report/README.md`): tasks A to F in execution order with parallel worktrees (A1, A2…), feature labels and hour estimates, progress by work time (79%, 72% with the parked battles), per-screen bars, 12 owner decisions with full context, bugs split into owner-reported and AI-found with a fix slot. Next build: group A (no decision needed). The old page and its data are in `docs/report/archive/`.
 - **Night shift 2026-12-03** on `claude/project-thread-emw264`: play-test fixes FR-809 (place names for the Random map's provinces, land edition 2) and FR-810 (City button picture); then "You play" any Great Power (FR-811 to FR-813): New game lists the map's Great Powers, Testland becomes a computer player. [Night shift](journal/night-shift-2026-12-03.md)
 - **City painted capital** on `claude/project-thread-rjpl2p` (2026-12-02, FR-731): the owner chose mockup A; the City draws `city/city-ground.png` with the buildings in its lots (spots in `CITY_SPOTS`), cards below 900 px.

@@ -58,7 +58,8 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // FR-713: the "medals" marker is 2 characters longer than "m18r", and regiments count their battles (T40 +56 more).
     // FR-688 / FR-689: the "conquest" marker is 2 characters longer than "medals" (T11 111448 -> 111450); at T40 the
     // computer's conquered land ships through its former capital and changes its later Orders, 204409 -> 204313, replay overhead 10872 -> 10830.
-    expect(raw.length).toBe(turn === 40 ? 204313 : 111450);
+    // FR-735: last turn's prices for the Board's rise and fall marks (T11 111450 -> 111693, +243; T40 204313 -> 204558, +245).
+    expect(raw.length).toBe(turn === 40 ? 204558 : 111693);
     expect(raw.length - ordinarySize).toBe(turn === 40 ? 10830 : 2370);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
@@ -91,7 +92,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-713: the "medals" marker (+2) and the battles the regiments count (+56). T40 248614 -> 248672.
   // FR-688 / FR-689: the "conquest" marker (+2) and the conquered land's freight in the computer's later Orders. 248672 -> 250279, replay overhead 13187 -> 14080.
   // FR-809: the Random map's Great Power provinces named on land edition 2, and the recorded edition (+4).
-  expect(raw.length).toBe(250283);
+  // FR-735: last turn's prices for the Board's rise and fall marks (+242). 250283 -> 250525.
+  expect(raw.length).toBe(250525);
   expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14080);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
@@ -109,7 +111,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-713: the "medals" marker and the battle counts, 253216 -> 253274.
   // FR-688 / FR-689: the "conquest" marker and the conquered land's freight, 253274 -> 255634, replay overhead 13201 -> 14117.
   // FR-809: named provinces and the recorded edition, 255634 -> 255638.
-  expect(finalRaw.length).toBe(255638);
+  // FR-735: last turn's prices for the Board's rise and fall marks, 255638 -> 255880.
+  expect(finalRaw.length).toBe(255880);
   expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14117);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);

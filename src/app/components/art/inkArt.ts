@@ -484,6 +484,9 @@ export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", s
 export const MARKET_ART = {
   buy: icon("market", "market/buy.png"),
   sell: icon("market", "market/sell.png"),
+  /** FR-735: the Board's rise and fall marks beside a price that moved. */
+  up: icon("market", "market/price-up.png"),
+  down: icon("market", "market/price-down.png"),
 } as const;
 
 /** The notices (FR-666): a toast by its tone, and the HUD's food and upkeep warnings. */
@@ -550,9 +553,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ),
   ...["town-hamlet", "town-village"].map(
     (name) => ({ file: `terrain/${name}.png`, reason: "a smaller town: the game has no town sizes yet, every town draws terrain/town.png" })
-  ),
-  ...["price-up", "price-down"].map(
-    (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
   ),
   ...["warning", "success"].map(
     (name) => ({ file: `status/${name}.png`, reason: "a notice tone the game does not have: its toasts are errors and notes only" })

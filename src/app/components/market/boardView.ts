@@ -421,3 +421,20 @@ export function boardView(state: GameState, nation: Nation): BoardView {
     ...(firstSaleText ? { firstSaleText } : {}),
   };
 }
+
+/** FR-735: a board price's move since the turn before, for the Board's rise and fall mark. */
+export interface PriceMove {
+  direction: "up" | "down";
+  /** "Up $5 from $100 last turn": the mark's tooltip and accessible name. */
+  text: string;
+}
+
+/**
+ * FR-735 (A3, Imp1's Board of Trade marks a price that moved): up or down against last turn's board price; undefined when
+ * the price held or there is no last turn to compare (a new game's first turn, a save from before the marks).
+ */
+export function priceMoveOf(price: number, previous: number | undefined): PriceMove | undefined {
+  if (previous === undefined || previous === price) return undefined;
+  const direction = price > previous ? "up" : "down";
+  return { direction, text: `${direction === "up" ? "Up" : "Down"} ${money(Math.abs(price - previous))} from ${money(previous)} last turn` };
+}

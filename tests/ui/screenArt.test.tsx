@@ -98,7 +98,7 @@ describe('FR-666 the screens', () => {
   });
 
   it('FR-666 the market and council tables name their pack files', () => {
-    expect(Object.values(MARKET_ART).map(artFileOf)).toEqual(['market/buy.png', 'market/sell.png']);
+    expect(Object.values(MARKET_ART).map(artFileOf)).toEqual(['market/buy.png', 'market/sell.png', 'market/price-up.png', 'market/price-down.png']); // FR-735: the price marks
     expect(Object.values(COUNCIL_ART).map(artFileOf)).toEqual(['council/ballot.png', 'council/vote-for.png', 'council/abstain.png']);
   });
 });
