@@ -60,7 +60,7 @@ const picturesLoaded = (page: Page) =>
 
 const sizeOnDisk = (path: string) => statSync(join(PUBLIC, ...path.split('/').filter(Boolean))).size;
 
-test('FR-339 FR-739 FR-321 the first paint requests at most 20 pack files, each once, within 2.05 MB; End Turn loads none again and keeps the ground', async ({ page }) => {
+test('FR-339 FR-739 FR-321 the first paint requests at most 12 pack files, each once, within 2.05 MB; End Turn loads none again and keeps the ground', async ({ page }) => {
   test.setTimeout(90000);
   const errors = collectErrors(page);
   const requests = collectPackRequests(page);
@@ -76,7 +76,8 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 20 pack files, each 
   expect(firstPaint.filter((r, i) => firstPaint.indexOf(r) !== i)).toEqual([]);
   const bytes = distinct.reduce((sum, f) => sum + sizeOnDisk(f), 0);
   console.log(`FR-339 first paint: ${distinct.length} pack files, ${bytes} bytes\n${distinct.join('\n')}`);
-  expect(distinct.length).toBeLessThanOrEqual(20);
+  // FR-739 lowers FR-339's 20 to 12: the sheets leave 5 files of room, and a regression shows sooner
+  expect(distinct.length).toBeLessThanOrEqual(12);
   expect(bytes).toBeLessThanOrEqual(2_050_000);
   // Among them the map's own files (FR-739: grass and open water, the map-tiles sheet, the coal and fish sheet, the
   // map-marks sheet and the iron ore mark on minor land) and the HUD's interface sheet
