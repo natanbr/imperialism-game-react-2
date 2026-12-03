@@ -4,7 +4,7 @@
  *   town's at 48 px, lifted, FR-346)
  *   top left: level badge, job markers below it   top right: depot, port (20 x 14 px), with their station marks; a depot
  *   and a port side by side along the top, the badge and the job markers then below them (FR-356)
- *   bottom left: a known mineral's mark, then the river marker   bottom right: the civilians, one 24 px button (in the
+ *   bottom left: a known mineral's mark   bottom right: the civilians, one 24 px button (in the
  *   corner on a tile with a depot or a port, FR-356)
  *   on a province's seat: the army markers, half over the tile's left edge (FR-210)
  * Stacking: the ground (MapGround.module.css) and the tile picture (0), MapView's border and rail overlay (1), the
@@ -187,19 +187,27 @@
   vertical-align: -2px;
 }
 
-.river {
+/* FR-732: a river's course, its pieces over the tile's picture (same layer 0, later in the tile) and under the borders
+   and rail (1), so a rail bridge lies across it. Each piece fills the 40 x 40 content box and is turned about its centre;
+   a stretched diagonal piece reaches a little past the box to its neighbour's edge. */
+.riverCourse {
   position: absolute;
-  left: 1px;
-  bottom: 1px;
-  font-size: 10px;
-  line-height: 0;
-  color: var(--color-ink-muted);
-  z-index: 2;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
-/* Beside the 16 px mineral mark at the bottom-left (FR-323) */
-.riverBesideMark {
-  left: 18px;
+.riverPiece {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  line-height: 0;
+}
+
+.tile .riverPicture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .fishing {

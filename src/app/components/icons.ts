@@ -7,14 +7,12 @@
 // Icons are named by their Game Icons export name, so the name survives minification and the DOM can carry it
 // (`data-icon`).
 import type { IconType } from "react-icons";
-import { GiCampingTent, GiPitchfork, GiRiver } from "react-icons/gi";
+import { GiCampingTent, GiPitchfork } from "react-icons/gi";
 
-/** Every Game Icon the UI uses, by its export name: the `UI_ICONS` values and the river marker. */
+/** Every Game Icon the UI uses, by its export name: the `UI_ICONS` values (FR-732 replaced the river marker with the pack's river pieces). */
 export const GI = {
   GiCampingTent,
   GiPitchfork,
-  /** The river marker on a tile (FR-323): the pack draws rivers as paths from data the game does not have */
-  GiRiver,
 } satisfies Record<string, IconType>;
 
 export type IconName = keyof typeof GI;

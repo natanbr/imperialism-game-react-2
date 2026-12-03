@@ -7,3 +7,4 @@ export { TileJobs } from './TileJobs';
 export { TileName } from './TileName';
 export { TileArmy } from './TileArmy';
 export { TileFort } from './TileFort';
+export { TileRiver } from './TileRiver';

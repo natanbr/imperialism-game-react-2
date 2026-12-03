@@ -7,7 +7,7 @@ import { TransportNetwork } from '@/types/Transport';
 import { useTileActions } from '@/hooks/useTileActions';
 import { useTileVisuals } from '@/hooks/useTileVisuals';
 import { useTileClickHandler } from '@/hooks/useTileClickHandler';
-import { civilianArt, resourceMarkArt, seatTileArt, surveyMarkArt } from './art/inkArt';
+import { civilianArt, seatTileArt, surveyMarkArt, type TownSize } from './art/inkArt';
 import { UiIcon } from './art/ArtPicture';
 import { prefetchPictures } from './art/prefetch';
 import { tileLabel } from './gameText';
@@ -23,6 +23,7 @@ import {
   TileName,
   TileArmy,
   TileFort,
+  TileRiver,
 } from './Tile/index';
 import type { TrayPlacement } from './Tile/TileWorkers';
 import type { MarkerView } from './army/armyView';
@@ -36,7 +37,7 @@ interface TileProps {
   transportNetwork: TransportNetwork;
   /** On a province's seat: its army markers (FR-210); absent elsewhere. */
   armyMarkers?: readonly MarkerView[];
-  townMarker?: { label: string; name: string; art: string };
+  townMarker?: { label: string; name: string; art: string; size: TownSize };
   /** The map's one Tab stop (FR-369). */
   tabbable?: boolean;
 }
@@ -164,8 +165,6 @@ const TileComponentInner: React.FC<TileProps> = ({
       description={townMarker?.label}
       fishing={fishing}
       terrain={tile.terrain}
-      hasRiver={tile.hasRiver ?? false}
-      besideResourceMark={resourceMarkArt(tile) !== undefined || surveyMarkArt(tile) !== undefined}
       border={tileVisuals.border}
       isSelected={isSelected}
       cursor={tileVisuals.cursor}
@@ -174,7 +173,9 @@ const TileComponentInner: React.FC<TileProps> = ({
       onPointerEnter={prefetchStack}
       tabbable={tabbable}
     >
-      <TileIcon src={seatTileArt(tile, townMarker !== undefined)} crowded={crowded} />
+      <TileIcon src={seatTileArt(tile, townMarker?.size ?? false)} crowded={crowded} />
+      {/* FR-732: the river's course over the tile's picture, under the rail's trestle */}
+      {tile.hasRiver && <TileRiver map={map} tile={tile} />}
       {townMarker && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}
         data-testid="town-marker"><UiIcon src={townMarker.art} size={14} className={styles.townMarkerArt} /></span>}
       {minorCapital && <TileName minorId={minorCapital.id} name={minorCapital.name} />}

@@ -13,6 +13,7 @@ import { render, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import tileStyles from '@/components/Tile/Tile.module.css';
 import { artFileOf, civilianArt, fortArt, goodsArt, seatTileArt } from '@/components/art/inkArt';
+import { townSize } from '@/components/towns/townView';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
 import type { GameState } from '@/types/GameState';
@@ -39,8 +40,8 @@ describe('FR-322 the tile picture', () => {
 
   it('FR-322 on a new continent game the 226 land tiles each show one pack picture of what they hold, the sea none', () => {
     show(game);
-    // FR-675: a province's seat that is not a capital draws the town
-    const seats = new Set(game.provinces.map((p) => p.seatTileId));
+    // FR-675: a province's seat that is not a capital draws the town; FR-733 at its size (a new game's are hamlets)
+    const seats = new Map(game.provinces.map((p) => [p.seatTileId, townSize(p, game.townProgress?.[p.id])] as const));
     const { container, unmount } = render(<MapView />);
     const tiles = [...container.querySelectorAll('[data-testid="tile"]')];
     expect(tiles).toHaveLength(24 * 16);
@@ -49,7 +50,7 @@ describe('FR-322 the tile picture', () => {
       const icons = [...el.querySelectorAll('[data-testid="tile-icon"]')];
       if (isSea(el.getAttribute('data-terrain'))) return icons.length !== 0;
       const id = el.getAttribute('data-tile-id')!;
-      const expected = artFileOf(seatTileArt(tileOf(game, id), seats.has(id))!);
+      const expected = artFileOf(seatTileArt(tileOf(game, id), seats.get(id) ?? false)!);
       return icons.length !== 1 || icons[0].tagName !== 'IMG' || icons[0].getAttribute('data-art') !== expected || icons[0].getAttribute('alt') !== '';
     });
     expect(wrong.map((el) => el.getAttribute('data-tile-id'))).toEqual([]);
@@ -209,7 +210,7 @@ describe('FR-323 which mineral, and the level', () => {
     unmount();
   });
 
-  it('FR-323 the river marker stays the Game Icon GiRiver, beside the mark when both show', () => {
+  it('FR-732 a river tile draws the pack river pieces in place of the GiRiver marker, beside a mineral mark too', () => {
     const land = game.map.tiles.flat().filter((t) => t.ownerNationId === N && t.workers.length === 0 && t.terrain !== TerrainType.Capital);
     show(
       withTiles(game, {
@@ -218,13 +219,15 @@ describe('FR-323 which mineral, and the level', () => {
       })
     );
     const { container, unmount } = render(<MapView />);
-    const river = (id: string) => within(container.querySelector(`[data-tile-id="${id}"]`) as HTMLElement).getByTitle('River');
-    expect(river(land[0].id).querySelector('svg')?.getAttribute('data-icon')).toBe('GiRiver');
-    expect(river(land[1].id).querySelector('svg')?.getAttribute('data-icon')).toBe('GiRiver');
-    expect(river(land[0].id).classList.contains(tileStyles.riverBesideMark)).toBe(false);
-    expect(river(land[1].id).classList.contains(tileStyles.riverBesideMark)).toBe(true);
-    // Beside the 16 px mark at left 1px: from 18 px on
-    expect(rule('riverBesideMark')).toMatch(/left:\s*18px/);
+    for (const id of [land[0].id, land[1].id]) {
+      const tile = container.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
+      expect(within(tile).queryByTitle('River')).toBeNull();
+      expect(tile.querySelector('svg[data-icon="GiRiver"]')).toBeNull();
+      const pictures = [...tile.querySelectorAll('[data-testid="river-course"] img')].map((img) => img.getAttribute('data-art'));
+      expect(pictures.length).toBeGreaterThan(0);
+      for (const art of pictures) expect(art).toMatch(/^terrain\/river-(straight|bend|source|mouth)\.png$/);
+    }
+    expect(container.querySelector('[data-testid="river-course"]')?.getAttribute('aria-hidden')).toBe('true');
     unmount();
   });
 });

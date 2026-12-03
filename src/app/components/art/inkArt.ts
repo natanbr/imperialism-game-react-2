@@ -402,9 +402,30 @@ export type MarkArtName = keyof typeof MARK_ART;
 export const campArt = (regiments: number): string =>
   regiments >= 4 ? MARK_ART.camp4 : regiments === 3 ? MARK_ART.camp3 : regiments === 2 ? MARK_ART.camp2 : MARK_ART.army;
 
-/** FR-675: a province's seat that is not a capital draws the town; any other tile its own picture (FR-322). */
-export const seatTileArt = (tile: Pick<Tile, "terrain" | "resource">, seat: boolean): string | undefined =>
-  seat && tile.terrain !== TerrainType.Capital ? terrainArt(TerrainType.Town) : tileArt(tile);
+/** FR-733: a town's size (`townSize`): a hamlet, a village once connected, a town once its industry has started. */
+export type TownSize = "hamlet" | "village" | "town";
+/** FR-733: the picture of each town size (terrain/town.png stays the full town). */
+export const TOWN_SIZE_ART: Readonly<Record<TownSize, string>> = {
+  // The manifest anchors these two at the bottom centre (an 18 px transparent bottom margin), unlike terrain/town.png
+  hamlet: packArt("terrain/town-hamlet.png", "terrain", 256, 256, "bottom-center"),
+  village: packArt("terrain/town-village.png", "terrain", 256, 256, "bottom-center"),
+  town: TERRAIN_ART[TerrainType.Town]!,
+};
+
+/**
+ * FR-675, FR-733: a province's seat that is not a capital draws its town at its size (`true`: the full town); any other
+ * tile its own picture (FR-322).
+ */
+export const seatTileArt = (tile: Pick<Tile, "terrain" | "resource">, seat: boolean | TownSize): string | undefined =>
+  seat && tile.terrain !== TerrainType.Capital ? TOWN_SIZE_ART[seat === true ? "town" : seat] : tileArt(tile);
+
+/** FR-732: the four river pieces, laid on a river tile's links by `riverPieces` (components/map/riverCourse.ts). */
+export const RIVER_ART = {
+  straight: mapObject("terrain", "terrain/river-straight.png"),
+  bend: mapObject("terrain", "terrain/river-bend.png"),
+  source: mapObject("terrain", "terrain/river-source.png"),
+  mouth: mapObject("terrain", "terrain/river-mouth.png"),
+} as const;
 
 /** The empty-survey mark (FR-665): a site a prospector searched and found nothing on; none anywhere else. */
 export const surveyMarkArt = (tile: Pick<Tile, "prospected" | "resource">): string | undefined =>
@@ -545,12 +566,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/territory-line.svg", reason: "its halo colour only, the map-halo token: one fixed brown cannot show the owner (FR-327)" },
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
   // The 2026-11-28 additions (docs/art/missing-art.md): in the pack, each waits for the task that wires it
-  ...["river-straight", "river-bend", "river-source", "river-mouth"].map(
-    (name) => ({ file: `terrain/${name}.png`, reason: "a river piece: the game has no river courses yet, only a river flag per tile" })
-  ),
-  ...["town-hamlet", "town-village"].map(
-    (name) => ({ file: `terrain/${name}.png`, reason: "a smaller town: the game has no town sizes yet, every town draws terrain/town.png" })
-  ),
   ...["price-up", "price-down"].map(
     (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
   ),

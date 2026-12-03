@@ -1,5 +1,5 @@
 import { createSelector } from "reselect";
-import { TOWN_STATUS_ART } from "../art/inkArt";
+import { TOWN_STATUS_ART, type TownSize } from "../art/inkArt";
 import { capitalProvinceOf } from "@/engine/army/armies";
 import { buildingOf } from "@/engine/industry/industryState";
 import { hubOf } from "@/engine/map/collectingHubs";
@@ -12,9 +12,10 @@ import {
   townChains, townFactories, townOutput, townsOf, type TownFacts,
 } from "@/engine/world/towns";
 import type { GameStore } from "@/store/rootStore";
+import { parseTileId } from "@/utils/tileIdUtils";
 import type { CountryId, ProvinceId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
-import type { TownTiers } from "@/types/Province";
+import type { Province, TownProgress, TownTiers } from "@/types/Province";
 import { BUILDING_TEXT } from "../gameText";
 import { collectingHubText } from "../tileSiteText";
 
@@ -107,16 +108,47 @@ export function townShortName(provinceName: string, powerNames: readonly string[
   return power ? provinceName.slice(power.length + 1) : provinceName;
 }
 
+/**
+ * FR-733: how large the map draws a province's town (rules 02: every province has one town, a hamlet, a village or a
+ * town). The rules do not say what decides it, so the map follows the town's development as the game models it (FR-619):
+ * - our own town, from its progress under us: a hamlet until it has been connected to the rail net, a village once it
+ *   has, a full town once its industry has started (a chain matured);
+ * - another country's town, from what the map already shows (its progress is private, FR-625): a village when its seat
+ *   has a depot or a port, else a hamlet.
+ * A view only: no rule reads it.
+ */
+export function townSize(province: Pick<Province, "ownerId">, progress: TownProgress | undefined): TownSize {
+  if (progress?.ownerId !== province.ownerId) return "hamlet";
+  if (Object.values(progress.matured).some(tier => tier > 0)) return "town";
+  return progress.connectedSettlements > 0 ? "village" : "hamlet";
+}
+
+/** FR-733, FR-625: a rival's town size from its seat's public marks alone. */
+export const publicTownSize = (seat: { depot?: boolean; port?: boolean } | undefined): TownSize =>
+  seat?.depot || seat?.port ? "village" : "hamlet";
+
 export const selectTownMarkers = createSelector(
-  [(s: GameStore) => s.game.provinces, (s: GameStore) => s.game.nations, selectOwnTownViews],
-  (provinces, nations, ownTowns) => {
+  [
+    (s: GameStore) => s.game.provinces, (s: GameStore) => s.game.nations, selectOwnTownViews, (s: GameStore) => s.game.townProgress,
+    (s: GameStore) => s.game.map, (s: GameStore) => s.activeNationId,
+  ],
+  (provinces, nations, ownTowns, progress, map, viewer) => {
+    const seatOf = (id: string) => {
+      const at = parseTileId(id);
+      return at ? map.tiles[at.y]?.[at.x] : undefined;
+    };
     const statuses = new Map(ownTowns.map(town => [town.province.id, town.status]));
     const powerNames = nations.map(n => n.name);
     return new Map(provinces.map(province => {
       const status = statuses.get(province.id);
       const label = `${province.name} town${status ? `, ${status}` : ""}`;
       // FR-676: the pack's town mark of its state; a seat with no state of ours its plain mark
-      return [province.seatTileId, { label, name: townShortName(province.name, powerNames), art: status ? TOWN_STATUS_ART[status] : TOWN_STATUS_ART.seat }];
+      return [province.seatTileId, {
+        label,
+        name: townShortName(province.name, powerNames),
+        art: status ? TOWN_STATUS_ART[status] : TOWN_STATUS_ART.seat,
+        size: province.ownerId === viewer ? townSize(province, progress?.[province.id]) : publicTownSize(seatOf(province.seatTileId)),
+      }];
     }));
   }
 );
