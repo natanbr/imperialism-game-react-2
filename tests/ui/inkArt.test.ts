@@ -476,11 +476,12 @@ describe("FR-319 the table's guards", () => {
     expect(expected).toHaveLength(13 - 5 + 16 - 7 + 9);
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,
     // FR-677 the army chip's three larger camps and the militia, FR-735 the Board's two price marks
-    expect(batch2).toHaveLength(93 - 13 - 14 - 49 - 4 - 2);
+    // FR-738 the warning and success toasts
+    expect(batch2).toHaveLength(93 - 13 - 14 - 49 - 4 - 2 - 2);
     expect(batch2.sort()).toEqual(
       [
         'terrain/river-straight.png', 'terrain/river-bend.png', 'terrain/river-source.png', 'terrain/river-mouth.png',
-        'terrain/town-hamlet.png', 'terrain/town-village.png', 'status/warning.png', 'status/success.png',
+        'terrain/town-hamlet.png', 'terrain/town-village.png',
         'navy/marks/sea-battle.png', 'navy/marks/damaged.png', 'navy/marks/sunk.png',
       ].sort()
     );

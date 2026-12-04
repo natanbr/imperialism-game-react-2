@@ -22,6 +22,7 @@ import { projectRankings, type RankRecord } from "./rankHistory";
 import { isPlayersWorker } from "./controls/playersWorker";
 import { isRewardFor } from "./controls/rewardQueue";
 import { rejectedOrder, type OrderRejection } from "@/engine/orders/Order";
+import { turnStartWarnings } from "./controls/turnStartWarnings";
 export type { OrderRejection } from "@/engine/orders/Order";
 
 /** How many resolved turns the event log keeps. */
@@ -219,6 +220,9 @@ export const createGameSlice =
         if (get().endTurnLocked) return;
         set({ endTurnLocked: true });
         get().advanceTurn();
+        // FR-738: the new turn opens with a warning toast for each shortfall End Turn would bring (the HUD keeps the line)
+        const { game: next, activeNationId: playerId } = get();
+        if (!isGameOver(next)) for (const text of turnStartWarnings(next, playerId)) get().showToast(text, "warning");
         setTimeout(() => set({ endTurnLocked: false }), END_TURN_LOCK_MS);
       },
 
