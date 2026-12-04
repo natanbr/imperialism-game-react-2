@@ -3,7 +3,7 @@ import { parseMapSeed } from "@/engine";
 import { powerFoundings, START_NATION_ID } from "@/engine/world/startWorld";
 import { startGameOnCapital } from "@/hooks/mapActions";
 import { APP_WORLD } from "@/store/gameSlice";
-import { GREAT_POWER_COUNTS, type GreatPowerCount, type RandomMapSize, type WorldId } from "@/types/World";
+import { GREAT_POWER_COUNTS_BY_SIZE, MINOR_NATION_COUNTS, type GreatPowerCount, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
 import { DIFFICULTY_LABEL, GREAT_POWERS_LABEL, leftInWindow, SIZE_LABEL, WORLD_LABEL } from "./hudView";
 
 export const CONFIRM_NEW_GAME_ID = "confirm-new-game";
@@ -24,7 +24,8 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
   const id = useId();
   const [world, setWorld] = useState<WorldId>(APP_WORLD);
   const [size, setSize] = useState<RandomMapSize>("standard");
-  const [greatPowers, setGreatPowers] = useState<GreatPowerCount>(2);
+  const [stagedPowers, setGreatPowers] = useState<GreatPowerCount>(2);
+  const [stagedMinors, setMinorNations] = useState<MinorNationCount>(4);
   const [difficulty, setDifficulty] = useState<"normal" | "demo">("normal");
   const [playAs, setPlayAs] = useState<string>(START_NATION_ID);
   const [fixedSeedOpen, setFixedSeedOpen] = useState(false);
@@ -33,6 +34,10 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
   const showSeed = randomMap || fixedSeedOpen;
   const seed = parseMapSeed(showSeed ? seedText : "");
   const invalid = seed.kind === "invalid";
+  // FR-846: the counts the staged size holds; a staged count it does not hold is 2 (or 4 minors) until Large comes back
+  const powerCounts = GREAT_POWER_COUNTS_BY_SIZE[size];
+  const greatPowers = powerCounts.includes(stagedPowers) ? stagedPowers : 2;
+  const minorNations = size === "large" ? stagedMinors : 4;
   // FR-813: the Great Powers of the map as staged; a choice the map no longer has falls back to Testland
   const powers = powerFoundings(randomMap ? greatPowers : 2);
   const player = powers.some(p => p.id === playAs) ? playAs : START_NATION_ID;
@@ -44,6 +49,8 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
       ...(randomMap && { randomMapSize: size }),
       // FR-806: only the Random map holds more than two (FR-801); the stock count is not passed, as before
       ...(randomMap && greatPowers !== 2 && { greatPowers }),
+      // FR-846: more minors only on Large, and the stock 4 is not passed
+      ...(randomMap && minorNations !== 4 && { minorNations }),
       ...(seed.kind === "seed" && { seed: seed.seed }),
       // FR-813: only another Great Power than Testland is passed, so the stock start is the call it was
       ...(player !== START_NATION_ID && { playAs: player }),
@@ -108,9 +115,18 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
               <label htmlFor={`${id}-powers`}>Great Powers</label>
               <select id={`${id}-powers`} name="greatPowers" value={greatPowers}
                 onChange={e => setGreatPowers(Number(e.target.value) as GreatPowerCount)}>
-                {GREAT_POWER_COUNTS.map(value => <option key={value} value={value}>{GREAT_POWERS_LABEL[value]}</option>)}
+                {powerCounts.map(value => <option key={value} value={value}>{GREAT_POWERS_LABEL[value]}</option>)}
               </select>
             </div>
+            {size === "large" && (
+              <div className="confirm-field">
+                <label htmlFor={`${id}-minors`}>Minor nations</label>
+                <select id={`${id}-minors`} name="minorNations" value={minorNations}
+                  onChange={e => setMinorNations(Number(e.target.value) as MinorNationCount)}>
+                  {MINOR_NATION_COUNTS.map(value => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </div>
+            )}
           </>
         ) : (
           <button type="button" className="btn btn-plain btn-sm confirm-disclosure" aria-expanded={fixedSeedOpen}

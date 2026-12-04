@@ -14,13 +14,17 @@ export interface NationMark {
   pattern: FlagPattern;
 }
 
-/** Each colour's first pattern: the Great Powers' by colour slot, the minors' by founding order. */
-const GREAT_POWER_PATTERNS: readonly FlagPattern[] = ["solid", "cross", "stripes", "triangle"];
-const MINOR_PATTERNS: readonly FlagPattern[] = ["canton", "stripes", "diagonal", "triangle"];
+/**
+ * Each colour's first pattern: the Great Powers' by colour slot, the minors' by founding order. FR-842, FR-844: from the
+ * fifth power and minor on, chosen so two colours closer than ΔE76 20 under colour blindness never share a pattern.
+ */
+const GREAT_POWER_PATTERNS: readonly FlagPattern[] = ["solid", "cross", "stripes", "triangle", "solid", "cross", "canton"];
+const MINOR_PATTERNS: readonly FlagPattern[] = ["canton", "stripes", "diagonal", "triangle",
+  "diagonal", "solid", "cross", "canton", "stripes", "triangle", "diagonal", "solid", "cross", "canton", "canton", "stripes"];
 
 /**
  * The mark at place `index` of a list: its colour, and the colour's first pattern moved on by one for each time the list
- * has gone round its colours, so a third Great Power or a fifth minor still gets a mark of its own (colours x 6 marks).
+ * has gone round its colours, so an eighth Great Power or a seventeenth minor still gets a mark of its own.
  */
 function markAt(index: number, colours: readonly string[], firstPatterns: readonly FlagPattern[]): NationMark {
   const slot = index % colours.length;

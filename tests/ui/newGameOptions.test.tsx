@@ -198,3 +198,50 @@ it('FR-813 a power the map no longer has falls back to Testland, and Testland is
   expect(start.mock.calls[0][0]).not.toHaveProperty('playAs');
   expect(useGameStore.getState().activeNationId).toBe('nation-1');
 });
+
+it('FR-846 Large offers 2 to 7 Great Powers and a "Minor nations" choice (4 chosen); 7 and 16 start such a game, You play lists all seven', () => {
+  const { start, form, choose } = openOptions();
+  choose(/^Map$/, 'Random');
+  expect(form.queryByRole('combobox', { name: 'Minor nations' })).toBeNull();
+  choose(/^Random size$/, 'Large');
+  const powers = form.getByRole('combobox', { name: 'Great Powers' });
+  expect(within(powers).getAllByRole('option').map(el => el.textContent)).toEqual(['2 (you and 1 rival)', '3 (you and 2 rivals)',
+    '4 (you and 3 rivals)', '5 (you and 4 rivals)', '6 (you and 5 rivals)', '7 (you and 6 rivals)']);
+  const minors = form.getByRole('combobox', { name: 'Minor nations' });
+  expect(within(minors).getAllByRole('option').map(el => el.textContent)).toEqual(['4', '8', '12', '16']);
+  expect(within(minors).getByRole('option', { selected: true }).textContent).toBe('4');
+  choose(/^Great Powers$/, '7 (you and 6 rivals)');
+  choose(/^Minor nations$/, '16');
+  expect(within(form.getByRole('combobox', { name: 'You play' })).getAllByRole('option').map(el => el.textContent))
+    .toEqual(['Testland', 'Valdoria', 'Corvenia', 'Estmoor', 'Rosvenia', 'Aldmere', 'Kalderon']);
+  choose(/^You play$/, 'Kalderon');
+  fireEvent.change(form.getByRole('textbox', { name: /seed/i }), { target: { value: 'Brete' } });
+  fireEvent.click(form.getByRole('button', { name: 'Start new game' }));
+  expect(start.mock.calls[0][0]).toMatchObject({ world: 'random', randomMapSize: 'large', greatPowers: 7, minorNations: 16, playAs: 'nation-7' });
+  const { game, activeNationId } = useGameStore.getState();
+  expect([game.nations.length, game.minorNations.length, activeNationId]).toEqual([7, 16, 'nation-7']);
+});
+
+it('FR-846 a Large count is not sent on Standard (Great Powers back to 2, minors to 4) and reappears on Large; 4 minors is not sent', () => {
+  const { start, form, choose } = openOptions();
+  choose(/^Map$/, 'Random');
+  choose(/^Random size$/, 'Large');
+  choose(/^Great Powers$/, '6 (you and 5 rivals)');
+  choose(/^Minor nations$/, '12');
+  choose(/^You play$/, 'Aldmere');
+  choose(/^Random size$/, 'Standard');
+  expect(form.queryByRole('combobox', { name: 'Minor nations' })).toBeNull();
+  const powers = form.getByRole('combobox', { name: 'Great Powers' });
+  expect(within(powers).getAllByRole('option')).toHaveLength(3);
+  expect(within(powers).getByRole('option', { selected: true }).textContent).toBe('2 (you and 1 rival)');
+  expect(within(form.getByRole('combobox', { name: 'You play' })).getByRole('option', { selected: true }).textContent).toBe('Testland');
+  choose(/^Random size$/, 'Large');
+  expect(within(form.getByRole('combobox', { name: 'Great Powers' })).getByRole('option', { selected: true }).textContent).toBe('6 (you and 5 rivals)');
+  expect(within(form.getByRole('combobox', { name: 'Minor nations' })).getByRole('option', { selected: true }).textContent).toBe('12');
+  choose(/^Minor nations$/, '4');
+  choose(/^Random size$/, 'Standard');
+  fireEvent.click(form.getByRole('button', { name: 'Start new game' }));
+  expect(start.mock.calls[0][0]).not.toHaveProperty('greatPowers');
+  expect(start.mock.calls[0][0]).not.toHaveProperty('minorNations');
+  expect(start.mock.calls[0][0]).not.toHaveProperty('playAs');
+});

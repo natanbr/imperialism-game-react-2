@@ -157,7 +157,7 @@ describe('FR-153 MapView on a new continent game', () => {
     const minors = paths('minor-border');
     expect(minors.map((p) => p.getAttribute('data-minor-id'))).toEqual(['minor-1', 'minor-2', 'minor-3', 'minor-4']);
     // FR-564: each minor's border in its own colour
-    expect(minors.map((p) => p.getAttribute('stroke'))).toEqual(MINOR_COLORS);
+    expect(minors.map((p) => p.getAttribute('stroke'))).toEqual(MINOR_COLORS.slice(0, 4)); // FR-844: 16 colours, the continent's four use the first four
     expect([...provinces, ...minors, ...gp].every((p) => p.tagName.toLowerCase() === 'path' && (p.getAttribute('d') ?? '').length > 0)).toBe(true);
     unmount();
   });

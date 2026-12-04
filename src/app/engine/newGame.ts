@@ -1,7 +1,7 @@
 import type { Difficulty, GameState } from "@/types/GameState";
 import type { NationId } from "@/types/Common";
 import type { Nation } from "@/types/Nation";
-import { normalizeGreatPowers, type GreatPowerCount, type LandEdition, type RandomMapSize, type WorldId } from "@/types/World";
+import { normalizeGreatPowers, normalizeMinorNations, type GreatPowerCount, type LandEdition, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
 import type { MarketMode } from "@/types/Market";
 import { TIME_CONFIG } from "@/constants/gameConstants";
 import { initializeRailroadNetworks } from "./systems/railroadSystem";
@@ -24,8 +24,10 @@ export interface NewGameOptions {
   difficulty?: Difficulty;
   /** FR-684: the drawing of a hand-made world; 1 (the original land) when omitted, so every engine baseline is unchanged. */
   landEdition?: LandEdition;
-  /** FR-800: how many Great Powers; 2 when omitted (every engine baseline). 3 or 4 only on the Random map (FR-801). */
+  /** FR-800: how many Great Powers; 2 when omitted (every engine baseline). 3 or 4 only on the Random map (FR-801), 5 to 7 only on Large (FR-840). */
   greatPowers?: GreatPowerCount;
+  /** FR-843: how many minor nations; 4 when omitted. 8, 12 or 16 only on the Large Random map. */
+  minorNations?: MinorNationCount;
   /**
    * FR-811: the Great Power the human plays; Testland (`START_NATION_ID`) when omitted or not a Great Power of this
    * world, so every engine baseline is unchanged. The others, Testland among them, are scripted.
@@ -48,17 +50,17 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
 
 /**
  * The start of a game (FR-027, FR-080, FR-098, FR-144): Spring 1815 on the chosen world, one Great
- * Power on each island (the human's on island 1, a scripted one on island 2; on the Random map 2 to 4 powers, FR-800), each with its workforce,
+ * Power on each island (the human's on island 1, a scripted one on island 2; on the Random map 2 to 4 powers, FR-800, and on Large up to 7 and 16 minors, FR-840, FR-843), each with its workforce,
  * buildings and warehouse, its civilians on the capital and its rail network built; on the continent
  * also the minor nations, the provinces (FR-145 to FR-147) and the start forces (FR-203: armies, capital
  * forts, 4 more horses each; none on two-islands). The caller chooses the seed (the store
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, playAs }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const drawn = landEdition === 2;
-  const built = buildWorld(world, seed, randomMapSize, drawn ? 2 : 1, normalizeGreatPowers(greatPowers));
+  const built = buildWorld(world, seed, randomMapSize, drawn ? 2 : 1, normalizeGreatPowers(greatPowers), normalizeMinorNations(minorCount));
   const { map, minorNations, provinces } = built;
   const nations = seatHuman(built.nations, playAs);
   const start = withStartForces({

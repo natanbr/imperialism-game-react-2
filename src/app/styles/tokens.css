@@ -38,6 +38,13 @@
      tests/ui/palette.test.ts). */
   --color-nation-3: #6c24d8;
   --color-nation-4: #0c0078;
+  /* FR-842: the fifth to seventh Great Powers (Large Random map, FR-840): magenta, rust and azure. No more dark colours stay
+     20 apart under colour blindness, so these keep ΔE76 20 or more from every nation and minor colour in normal vision, 25
+     from bad, good and the accent, 3:1 on every cream surface, the halo and the grass; under deuteranopia and protanopia a
+     colour closer than 20 to another has a different flag pattern (tests/ui/nationFlag.test.tsx). */
+  --color-nation-5: #a404a0;
+  --color-nation-6: #803c00;
+  --color-nation-7: #0050c4;
   --color-good: #3b7530;
   --color-bad: #b23b2e;
   --color-warn: #9a6412;
@@ -66,6 +73,19 @@
   --color-minor-2: #665a0c;
   --color-minor-3: #5a0c54;
   --color-minor-4: #123024;
+  /* FR-844: minors 5 to 16 (Large Random map, FR-843), under FR-842's rule */
+  --color-minor-5: #441000;
+  --color-minor-6: #000428;
+  --color-minor-7: #6c5060;
+  --color-minor-8: #0c2068;
+  --color-minor-9: #7840a4;
+  --color-minor-10: #14405c;
+  --color-minor-11: #8c4440;
+  --color-minor-12: #180400;
+  --color-minor-13: #58442c;
+  --color-minor-14: #3c0020;
+  --color-minor-15: #704c84;
+  --color-minor-16: #0000fc;
   /* The light pattern on a flag mark (FR-564): stripes, cross, canton on the nation's colour */
   --color-flag-pattern: var(--color-surface-raised);
   --color-province-border: #5f5548;

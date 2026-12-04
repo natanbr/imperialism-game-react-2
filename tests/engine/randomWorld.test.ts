@@ -17,7 +17,7 @@ import type { GameMap } from '@/types/Map';
 import type { Province } from '@/types/Province';
 import { ResourceType as R } from '@/types/Resource';
 import { TerrainType as T, type Tile } from '@/types/Tile';
-import type { GreatPowerCount, RandomMapSize } from '@/types/World';
+import type { GreatPowerCount, MinorNationCount, RandomMapSize } from '@/types/World';
 
 const sizes = ['standard', 'large'] as const;
 const seeds = [0, ...Array.from({ length: 64 }, (_, i) => i + 1), 4294967295, 2813929771];
@@ -27,8 +27,8 @@ const terrainFor = new Map<R, T>([
   [R.Grain, T.Farm], [R.Fruit, T.Orchard], [R.Livestock, T.OpenRange], [R.Cotton, T.Plantation],
   [R.Timber, T.HardwoodForest], [R.IronOre, T.BarrenHills], [R.Coal, T.BarrenHills],
 ]);
-const random = (seed: number, randomMapSize: RandomMapSize, greatPowers?: GreatPowerCount) =>
-  newGame({ world: 'random', seed, randomMapSize, ...(greatPowers && { greatPowers }) });
+const random = (seed: number, randomMapSize: RandomMapSize, greatPowers?: GreatPowerCount, minorNations?: MinorNationCount) =>
+  newGame({ world: 'random', seed, randomMapSize, ...(greatPowers && { greatPowers }), ...(minorNations && { minorNations }) });
 const neighbours = (map: GameMap, tile: Tile) => getAdjacentTiles(map, tile.x, tile.y);
 const context = (g: GameState) => `seed ${g.seed}, ${g.randomMapSize ?? 'standard'}`;
 const worldOf = (g: GameState) => ({ map: g.map, provinces: g.provinces, nations: g.nations, minorNations: g.minorNations });
@@ -92,13 +92,27 @@ function foodParity(g: GameState): void {
   }
 }
 
-const POWER_NAMES = [['nation-1', 'Testland', 'human'], ['nation-2', 'Valdoria', 'scripted'], ['nation-3', 'Corvenia', 'scripted'], ['nation-4', 'Estmoor', 'scripted']];
+const POWER_NAMES = [['nation-1', 'Testland', 'human'], ['nation-2', 'Valdoria', 'scripted'], ['nation-3', 'Corvenia', 'scripted'], ['nation-4', 'Estmoor', 'scripted'],
+  // FR-840
+  ['nation-5', 'Rosvenia', 'scripted'], ['nation-6', 'Aldmere', 'scripted'], ['nation-7', 'Kalderon', 'scripted']];
+const MINOR_NAMES = ['Arvelia', 'Sundmark', 'Lorran', 'Pellis',
+  // FR-843
+  'Halvane', 'Kestria', 'Mirovel', 'Tarrenmark', 'Velsland', 'Dorvania', 'Carethia', 'Norrholm', 'Selvaine', 'Brastovia', 'Ystrel', 'Gallmora'];
 
-/** FR-589 to FR-592 at founding; FR-802 the same for 3 or 4 Great Powers, on a taller map. */
-function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCount = 2) {
-  const label = `${context(g)}, ${powerCount} powers`;
+/** FR-845: the groups of a bigger Large map (two powers and a minor per mainland, the other minors in threes), 32 x 10 cells, two across from 4. */
+function bigDimensions(powers: number, minors: number): [number, number] {
+  const mainlands = Math.ceil(powers / 2);
+  const groups = mainlands + Math.ceil((minors - mainlands) / 3);
+  const across = groups >= 4 ? 2 : 1;
+  return [32 * across, 10 * Math.ceil(groups / across)];
+}
+
+/** FR-589 to FR-592 at founding; FR-802 the same for 3 or 4 Great Powers, on a taller map; FR-845 up to 7 and 16 on Large. */
+function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCount = 2, minorCount: MinorNationCount = 4) {
+  const label = `${context(g)}, ${powerCount} powers, ${minorCount} minors`;
   const { map, provinces } = g;
-  const [cols, rows] = powerCount === 2 ? (size === 'large' ? [32, 20] : [24, 16]) : (size === 'large' ? [32, 30] : [24, 24]);
+  const [cols, rows] = powerCount > 4 || minorCount > 4 ? bigDimensions(powerCount, minorCount)
+    : powerCount === 2 ? (size === 'large' ? [32, 20] : [24, 16]) : (size === 'large' ? [32, 30] : [24, 24]);
   expect(map.config, label).toMatchObject({ cols, rows });
   expect(map.tiles.map(row => row.length), label).toEqual(Array(rows).fill(cols));
   expect(neighbours(map, map.tiles[0][0]).map(t => [t.x, t.y]), label).toEqual([[1, 0], [0, 1]]);
@@ -107,11 +121,9 @@ function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCou
   expect(byId.size, label).toBe(cols * rows);
   expect(g.market?.mode, label).toBe('partners');
   expect(g.nations.map(n => [n.id, n.name, n.controller]), label).toEqual(POWER_NAMES.slice(0, powerCount));
-  expect(g.minorNations.map(n => [n.id, n.name]), label).toEqual([
-    ['minor-1', 'Arvelia'], ['minor-2', 'Sundmark'], ['minor-3', 'Lorran'], ['minor-4', 'Pellis'],
-  ]);
-  expect(provinces.length, label).toBe(4 * powerCount + 4);
-  expect(new Set(provinces.map(p => p.id)).size, label).toBe(4 * powerCount + 4);
+  expect(g.minorNations.map(n => [n.id, n.name]), label).toEqual(MINOR_NAMES.slice(0, minorCount).map((name, i) => [`minor-${i + 1}`, name]));
+  expect(provinces.length, label).toBe(4 * powerCount + minorCount);
+  expect(new Set(provinces.map(p => p.id)).size, label).toBe(4 * powerCount + minorCount);
   const owner = new Map(provinces.map(p => [p.id, p.ownerId]));
   const members = new Set<string>();
   for (const province of provinces) {
@@ -139,9 +151,9 @@ function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCou
     ...g.nations.map(n => [n.id, map.tiles.flat().find(t => t.cityId === n.cities[0])!] as const),
     ...g.minorNations.map(n => [n.id, byId.get(n.capitalTileId)!] as const),
   ];
-  expect(new Set(capitals.map(([, t]) => t.id)).size, label).toBe(powerCount + 4);
-  expect(map.tiles.flat().filter(t => t.terrain === T.Capital).length, label).toBe(powerCount + 4);
-  const plan = randomWorldPlan(g.seed, size, powerCount);
+  expect(new Set(capitals.map(([, t]) => t.id)).size, label).toBe(powerCount + minorCount);
+  expect(map.tiles.flat().filter(t => t.terrain === T.Capital).length, label).toBe(powerCount + minorCount);
+  const plan = randomWorldPlan(g.seed, size, powerCount, false, minorCount);
   const seats = new Set(provinces.map(p => p.seatTileId));
   for (const [country, capital] of capitals) {
     const own = provinces.filter(p => p.ownerId === country);
@@ -236,6 +248,31 @@ describe('FR-802 three or four Great Powers on the Random map', () => {
     ]);
     expect(worldOf(random(2813929771, 'standard', 4))).toEqual(worldOf(g));
     expect(worldOf(random(2813929771, 'standard', 3)).map).not.toEqual(g.map);
+  });
+});
+
+/** FR-845: sha256 of `randomWorldPlan(42, 'large', n, true)` for 2, 3 and 4 powers, recorded on main before FR-845. */
+const LARGE_PINS = [
+  '26e2a630185e0ee9e625e6a5e2e5aec52a49cc16f2aab3e7d567264db864aab2',
+  '8ce888e49e25462e2d913b7cca27c17085040d68d5bc2763f93c99991b500a56',
+  'ef5bd42500ec3bb2b47786f1c942aaaea1dd3d059c3e52b06698a1486f50c241',
+];
+const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+describe('FR-845 up to 7 Great Powers and 16 minors on the Large Random map', () => {
+  const combos = [[5, 4], [6, 8], [7, 16], [7, 4], [2, 16], [4, 12], [3, 8]] as const;
+  it.each(seeds.slice(0, 12))('FR-845 seed %i has a playable, contiguous and resource-fair Large world for every count', seed => {
+    for (const [powers, minors] of combos) checkWorld(random(seed, 'large', powers, minors), 'large', powers, minors);
+  });
+  it('FR-845 7 powers and 16 minors lie on a 64 x 40 map; at most 4 and 4 draw exactly as before', () => {
+    expect(random(2813929771, 'large', 7, 16).map.config).toMatchObject({ cols: 64, rows: 40 });
+    // pinned before FR-845: the Large plans with 2 to 4 powers and the stock 4 minors
+    expect([2, 3, 4].map(n => digest(randomWorldPlan(42, 'large', n as GreatPowerCount, true, 4)))).toEqual(LARGE_PINS);
+    expect(worldOf(random(2813929771, 'large', 4, 4))).toEqual(worldOf(random(2813929771, 'large', 4)));
+  });
+  it('FR-845 the same seed gives the same bigger world; another seed another one', () => {
+    expect(worldOf(random(9, 'large', 7, 16))).toEqual(worldOf(random(9, 'large', 7, 16)));
+    expect(random(9, 'large', 7, 16).map).not.toEqual(random(10, 'large', 7, 16).map);
   });
 });
 

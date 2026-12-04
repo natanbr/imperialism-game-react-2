@@ -59,8 +59,8 @@ export const THEME = {
   flagPattern: v("color-flag-pattern"),
 } as const;
 
-/** One strong colour per palette slot (`Nation.colorSlot`, 1 first): the territory borders (FR-097) and flags (FR-564); slots 3 and 4 are FR-807. */
-export const NATION_COLORS: readonly string[] = [1, 2, 3, 4].map((n) => v(`color-nation-${n}`));
+/** One strong colour per palette slot (`Nation.colorSlot`, 1 first): the territory borders (FR-097) and flags (FR-564); slots 3 and 4 are FR-807, 5 to 7 FR-842. */
+export const NATION_COLORS: readonly string[] = [1, 2, 3, 4, 5, 6, 7].map((n) => v(`color-nation-${n}`));
 
 /** The colour of a palette slot; a slot past the last colour wraps round, a missing or bad one is slot 1. */
 export const nationColor = (slot: number | undefined): string => {
@@ -68,8 +68,8 @@ export const nationColor = (slot: number | undefined): string => {
   return NATION_COLORS[index % NATION_COLORS.length];
 };
 
-/** One colour per minor nation, by its place in `state.minorNations` (founding order, FR-564); past the last it wraps round. */
-export const MINOR_COLORS: readonly string[] = [1, 2, 3, 4].map((n) => v(`color-minor-${n}`));
+/** One colour per minor nation, by its place in `state.minorNations` (founding order, FR-564; 5 to 16 are FR-844); past the last it wraps round. */
+export const MINOR_COLORS: readonly string[] = Array.from({ length: 16 }, (_, i) => v(`color-minor-${i + 1}`));
 
 /** The nine relation swatches, level 0 (dark brown) to 8 (dark green): --color-relation-<level> (FR-179). */
 export const RELATION_COLORS: readonly string[] = Array.from({ length: 9 }, (_, level) => v(`color-relation-${level}`));

@@ -37,8 +37,8 @@ describe('FR-800 the number of Great Powers is a new-game option', () => {
     }
   });
 
-  it('FR-800 anything but 3 or 4 is the stock 2 (old saves, stray values)', () => {
-    expect([2, 3, 4, 5, 1, '3', undefined, null].map(normalizeGreatPowers)).toEqual([2, 3, 4, 2, 2, 2, 2, 2]);
+  it('FR-800 FR-840 anything but 2 to 7 is the stock 2 (old saves, stray values)', () => {
+    expect([2, 3, 4, 8, 1, '3', undefined, null].map(normalizeGreatPowers)).toEqual([2, 3, 4, 2, 2, 2, 2, 2]);
     expect(newGame({ seed: 9, world: 'random', greatPowers: 2 })).toEqual(newGame({ seed: 9, world: 'random' }));
   });
 

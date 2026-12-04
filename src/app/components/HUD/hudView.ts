@@ -21,7 +21,9 @@ import { commodityName, creditUpkeepText, dateText, money, placeText, TERRAIN_TE
 export const WORLD_LABEL: Record<WorldId, string> = { continent: "Continent", "two-islands": "Two islands", random: "Random" };
 export const SIZE_LABEL: Record<RandomMapSize, string> = { standard: "Standard", large: "Large" };
 /** FR-806: the New game choice; the player is one of them. */
-export const GREAT_POWERS_LABEL: Record<GreatPowerCount, string> = { 2: "2 (you and 1 rival)", 3: "3 (you and 2 rivals)", 4: "4 (you and 3 rivals)" };
+export const GREAT_POWERS_LABEL: Record<GreatPowerCount, string> = { 2: "2 (you and 1 rival)", 3: "3 (you and 2 rivals)", 4: "4 (you and 3 rivals)",
+  // FR-846: 5 to 7 on the Large Random map
+  5: "5 (you and 4 rivals)", 6: "6 (you and 5 rivals)", 7: "7 (you and 6 rivals)" };
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   introductory: "Introductory", easy: "Easy", normal: "Normal", hard: "Hard", nighOnImpossible: "Nigh on Impossible", demo: "Demo",
 };

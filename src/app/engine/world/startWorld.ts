@@ -67,15 +67,19 @@ export const START_FOUNDINGS: readonly NationFounding[] = [
 export type PowerFounding = Omit<NationFounding, "site">;
 
 /**
- * FR-800: the third and fourth Great Powers of a game set up with 3 or 4 (the Random map only, FR-801). Computer players,
- * founded after the stock two so those keep their ids, names and colours. The remake's own names, none from the original.
+ * FR-800: the third and fourth Great Powers of a game set up with 3 or 4 (the Random map only, FR-801); FR-840: the fifth
+ * to seventh with 5 to 7 (the Large Random map only). Computer players, founded after the stock two so those keep their
+ * ids, names and colours. The remake's own names, none from the original.
  */
 export const EXTRA_FOUNDINGS: readonly PowerFounding[] = [
   { id: "nation-3", name: "Corvenia", capitalId: "capital-3", colorSlot: 3, controller: "scripted" },
   { id: "nation-4", name: "Estmoor", capitalId: "capital-4", colorSlot: 4, controller: "scripted" },
+  { id: "nation-5", name: "Rosvenia", capitalId: "capital-5", colorSlot: 5, controller: "scripted" },
+  { id: "nation-6", name: "Aldmere", capitalId: "capital-6", colorSlot: 6, controller: "scripted" },
+  { id: "nation-7", name: "Kalderon", capitalId: "capital-7", colorSlot: 7, controller: "scripted" },
 ];
 
-/** FR-800: the Great Powers of a game with `count` of them, in founding order. */
+/** FR-800, FR-840: the Great Powers of a game with `count` of them, in founding order. */
 export const powerFoundings = (count: GreatPowerCount): readonly PowerFounding[] =>
   [...START_FOUNDINGS, ...EXTRA_FOUNDINGS].slice(0, count);
 

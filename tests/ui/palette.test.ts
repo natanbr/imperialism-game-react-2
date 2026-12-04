@@ -396,9 +396,10 @@ describe("FR-329 the tokens of the pack's look (M11, NR-032)", () => {
     expect(readFileSync(join(PACK, 'infrastructure/rail-straight.svg'), 'utf8')).toContain(`stroke="${token('--color-rail')}"`);
   });
 
-  it('FR-329 FR-807 the four nation colours, the minor and the province border reach 3:1 against the map halo they lie on (WCAG 2.2, 1.4.11)', () => {
-    const lines = ['--color-nation-1', '--color-nation-2', '--color-nation-3', '--color-nation-4', '--color-minor', '--color-province-border'];
-    expect(NATION_COLORS).toEqual(['var(--color-nation-1)', 'var(--color-nation-2)', 'var(--color-nation-3)', 'var(--color-nation-4)']);
+  it('FR-329 FR-807 FR-842 the seven nation colours, the minor and the province border reach 3:1 against the map halo they lie on (WCAG 2.2, 1.4.11)', () => {
+    const nations = [1, 2, 3, 4, 5, 6, 7].map((n) => `--color-nation-${n}`);
+    const lines = [...nations, '--color-minor', '--color-province-border'];
+    expect(NATION_COLORS).toEqual(nations.map((n) => `var(${n})`));
     const low = lines
       .map((line) => ({ line, ratio: Math.round(contrast(token(line), token('--color-map-halo')) * 100) / 100 }))
       .filter(({ ratio }) => ratio < 3);

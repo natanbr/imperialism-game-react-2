@@ -29,6 +29,8 @@ const Overview = () => {
         <dt>Map</dt><dd>{WORLD_LABEL[game.worldId ?? DEFAULT_WORLD]}</dd>
         {game.worldId === "random" && <><dt>Random size</dt><dd>{SIZE_LABEL[game.randomMapSize ?? "standard"]}</dd></>}
         <dt>Great Powers</dt><dd>{game.nations.length}</dd>
+        {/* FR-846 */}
+        <dt>Minor nations</dt><dd>{game.minorNations.length}</dd>
         <dt>Seed</dt><dd>{game.seed}</dd>
         <dt>Turn limit</dt><dd>{turnLimitOf(game)}</dd>
         <dt>Council</dt><dd>{lastCouncilTurn(game) === undefined ? "No meetings" : `Every ${COUNCIL.interval} turns`}</dd>
