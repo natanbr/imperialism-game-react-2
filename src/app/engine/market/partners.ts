@@ -112,14 +112,16 @@ export interface AutoSubsidy {
  * FR-883: the smallest subsidy step (SUBSIDY_PERCENTS above 0) that would make `nationId` the minor's favourite partner
  * by the remake's own ranking (FR-187 with FR-401's ties; the Imp1 formula is only partly known, rules gaps A3), or
  * 100% with `favourite: false` when no step does. The candidate step replaces the nation's standing subsidy; the other
- * Great Powers' subsidies on `state` count. A pure read of `state`; the screen passes the state the trade phase will
- * find (`diplomacyAfterThisTurn`).
+ * Great Powers' subsidies on `state` count. A rival that may not trade with the minor on `state` (FR-185) does not
+ * count, as the trade phase skips it (`settlePartnerTrade`); our own barrier is the trade policy's refusal (FR-237), not
+ * the ranking's. A pure read of `state`; the screen passes the state the trade phase will find (`diplomacyAfterThisTurn`).
  */
 export function autoSubsidy(state: GameState, nationId: NationId, minorId: MinorNationId): AutoSubsidy {
+  const counts = (id: NationId) => id === nationId || settledTradeBarrier(state, id, minorId) === undefined;
   for (const percent of SUBSIDY_PERCENTS) {
     if (percent === 0) continue;
     const ranking = rankPartners(state, minorId, (id, subsidies) => (id === nationId ? percent : (subsidies[id] ?? 0)));
-    if (ranking[0] === nationId) return { percent, favourite: true };
+    if (ranking.find(counts) === nationId) return { percent, favourite: true };
   }
   return { percent: 100, favourite: false };
 }
