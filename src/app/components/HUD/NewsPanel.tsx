@@ -13,8 +13,8 @@ import { ministerAdvice } from "../news/ministerAdvice";
  * then each other nation's lines under its name (FR-107). The lines are their own scroll region (FR-268): it fills the
  * HUD's space left above the fade (FR-235) in whole lines, so no line is cut behind the fade, and Tab reaches it.
  * A battle's line is a button that opens its Battle screen (FR-232), a Council meeting's line one that opens its Council
- * screen (FR-297), a line about a tile (FR-375) one that selects the tile and scrolls it into view (FR-376) and moves the
- * focus to Tile Info (`showTile`, shared with the Work in progress rows).
+ * screen (FR-297), a sea battle's line one that opens its Sea Battle report (FR-736), a line about a tile (FR-375) one
+ * that selects the tile and scrolls it into view (FR-376) and moves the focus to Tile Info (`showTile`, shared with the Work in progress rows).
  * FR-657: a turn with world headlines (FR-656) starts the list with "The Imperial Times: N headlines", which opens the paper;
  * NR-043: so does a turn with advice from the ministers (FR-658 to FR-660), and the line says so.
  */
@@ -32,6 +32,7 @@ export const NewsPanel: React.FC = () => {
   const showCouncil = useGameStore((s) => s.showCouncil);
   const openImperialTimes = useGameStore((s) => s.openImperialTimes);
   const openInterceptions = useGameStore((s) => s.openInterceptions);
+  const showSeaBattle = useGameStore((s) => s.showSeaBattle);
   const headingId = useId();
 
   // Great Powers and minor nations: diplomacy lines name both (FR-176); a march names its provinces (FR-209).
@@ -71,7 +72,7 @@ export const NewsPanel: React.FC = () => {
               {/* A scroll region the keyboard can reach (Tab, then the arrow keys, Page Down, End) */}
               <ul className="news-list" tabIndex={0} aria-labelledby={headingId} data-testid="news-list">
                 {news.map((item, i) => {
-                  const { battle, council, interception, tileId, nationId } = item;
+                  const { battle, council, interception, seaBattle, tileId, nationId } = item;
                   // FR-657: the paper's line comes right after the Council's (FR-306 keeps that one first)
                   const paperHere = i === councilLines;
                   return (
@@ -90,6 +91,11 @@ export const NewsPanel: React.FC = () => {
                         ) : interception ? (
                           // FR-670: an interception's line opens Enemy Merchants Intercepted
                           <button type="button" className="news-battle" onClick={openInterceptions}>
+                            {item.text}
+                          </button>
+                        ) : seaBattle ? (
+                          // FR-736: a sea battle's line opens its Sea Battle report
+                          <button type="button" className="news-battle" onClick={() => showSeaBattle(seaBattle)}>
                             {item.text}
                           </button>
                         ) : tileId ? (
