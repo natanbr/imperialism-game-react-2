@@ -104,13 +104,13 @@ function applyValidOrder(state: GameState, order: Order): GameState {
     case "cancelWorkerAction":
       return cancel(state, order);
     case "setTransportAllocations":
-      return withMealFloor({
+      return withFeedWorkersFirst(withMealFloor({
         ...state,
         transportAllocationsByNation: {
           ...(state.transportAllocationsByNation ?? {}),
           [order.nationId]: { ...order.allocations },
         },
-      }, order);
+      }, order), order);
     case "changeTransportCapacity":
       return applyCapacityChange(state, order);
     case "setProduction":
@@ -150,8 +150,8 @@ function applyValidOrder(state: GameState, order: Order): GameState {
 // --- state updates (each returns a new state and never touches its input) -------------------
 
 /**
- * FR-652: the Order's meal floor replaces the nation's, and an Order without one (an unticked human Order, FR-882) clears
- * it. A state that holds no floor for the nation is returned as it is, so an Order from before FR-652 replays to the same
+ * FR-652: the Order's meal floor replaces the nation's, and an Order without one (a human Order, FR-882) clears it. A
+ * state that holds no floor for the nation is returned as it is, so an Order from before FR-652 replays to the same
  * state.
  */
 function withMealFloor(state: GameState, { nationId, mealFloor }: SetTransportAllocationsOrder): GameState {
@@ -160,6 +160,19 @@ function withMealFloor(state: GameState, { nationId, mealFloor }: SetTransportAl
   const others = { ...floors };
   delete others[nationId];
   return { ...state, transportMealFloorByNation: mealFloor ? { ...others, [nationId]: mealFloor } : others };
+}
+
+/**
+ * FR-882: the Order's "Feed workers first" flag replaces the nation's, and an Order without it (unticked, or the
+ * computer's) clears it. A state that holds no flag for the nation is returned as it is, so an Order from before the
+ * tick box replays to the same state.
+ */
+function withFeedWorkersFirst(state: GameState, { nationId, feedWorkersFirst }: SetTransportAllocationsOrder): GameState {
+  const flags = state.transportFeedWorkersFirstByNation;
+  if (!feedWorkersFirst && !(flags && Object.hasOwn(flags, nationId))) return state;
+  const others = { ...flags };
+  delete others[nationId];
+  return { ...state, transportFeedWorkersFirstByNation: feedWorkersFirst ? { ...others, [nationId]: true } : others };
 }
 
 function mapTiles(state: GameState, fn: (tile: Tile) => Tile): GameState {

@@ -100,7 +100,9 @@ src/app/
                            queries.ts (read-only lookups and construction-site rules)
     industry/              labour.ts (labourOf: total, committed, free), industryState.ts
                            (createIndustry, buildingOf, migrantCap), foodForecast.ts (the meal
-                           this turn would serve)
+                           this turn would serve), mealSlots.ts (uncoveredMeal and workersFirstFloor,
+                           FR-652, FR-882: the meal floor the computer's reservation and the logistics
+                           phase share; no system imports engine/ai)
     world/                 twoIslands.ts (the 24x16 two-island map as a text template,
                            CAPITAL_SITES), startWorld.ts (START_FOUNDINGS, foundNation, settleIsland, civilians,
                            START_TECHNOLOGIES), worlds.ts (WORLDS: "two-islands", "continent"),
@@ -550,9 +552,13 @@ private fleet order opening or closing a port, FR-497). A plan alone cannot do t
 once in plan order (FR-389), so the Order carries a meal floor (`mealFloor`, kept per nation in
 `transportMealFloorByNation` until its next freight Order): `transportShipments` tops the raw food up to it from any
 raw food left before the first set amount that is not raw food, and fills a car still free at the end with raw food
-left. The floor is what the plan's food ships on the forecast, so there it ships nothing more. Human and recorded
-Orders carry no floor and ship as FR-389 says; the forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply the
-floor only to the plan in force (`mealFloorOf`). In the plan, the reserved foods with collection left come first at
+left. The floor is what the plan's food ships on the forecast, so there it ships nothing more. A human Order carries
+no number: ticked, "Feed workers first" sends the flag `feedWorkersFirst: true` (FR-882, kept per nation in
+`transportFeedWorkersFirstByNation` until its next freight Order), and the logistics phase and the forecasts compute
+that nation's floor every turn from that turn's state with the computer's function (`workersFirstFloor`,
+`industry/mealSlots.ts`), so it follows the workforce and the stock. Unticked and recorded Orders carry neither and
+ship as FR-389 says. The forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply a floor only to the plan in force
+(`mealFloorOf`). In the plan, the reserved foods with collection left come first at
 their shipment, then the ones the forecast ships whole, each allowed one more unit per meal slot of its own left unfed
 (or up to its want when the forecast already leaves a worker starving). Last come the limits of every commodity that
 `priorityPlan`'s Order sets and the reserving one would not (Codex task 70: a town good whose last car the reserved food

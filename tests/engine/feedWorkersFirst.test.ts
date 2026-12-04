@@ -104,6 +104,18 @@ describe('FR-882 the flag of the human\'s freight Order', () => {
     expect(flagOf(apply(other, plan({ cotton: 1 })))).toBeUndefined();
   });
 
+  // Added by the build stage: the Order's validation of the new field (the flag is `true` or absent, never with a number).
+  it.each([
+    ['false', { feedWorkersFirst: false }],
+    ['a number', { feedWorkersFirst: 1 }],
+    ['the flag and a numeric floor together', { feedWorkersFirst: true, mealFloor: 2 }],
+  ])('FR-882 an Order whose flag is %s is rejected and changes nothing', (_name, extra) => {
+    const state = deepFreeze(game());
+    const { state: next, result } = tryApplyOrder(state, { ...plan({ cotton: 1 }), ...extra } as unknown as Order);
+    expect(result).toEqual({ ok: false, reason: 'invalid-amount' });
+    expect(next).toBe(state);
+  });
+
   it('FR-882 an Order without the flag leaves no trace, so a recorded Order from before the tick box replays to the same state', () => {
     const state = apply(game(), plan({ grain: 2, cotton: 1 }));
     expect(state).not.toHaveProperty('transportFeedWorkersFirstByNation');
