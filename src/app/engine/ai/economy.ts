@@ -31,7 +31,7 @@ import { partnerDemand, partnerSupply, planConsulate } from "./scriptedPartners"
 import { councilTradeInputs, embassySaving, planInfluence } from "./scriptedInfluence";
 import { greatPowerTradeCaps } from "./scriptedGreatPowerTrade";
 import { mealNeeds, RAW_FOOD } from "../systems/foodSystem";
-import { coveredBy, fillableOf, mouthsOf, uncoveredMeal, workersFirstFloor } from "../industry/mealSlots";
+import { coveredBy, fillableOf, mouthsOf, uncoveredMeal } from "../industry/mealSlots";
 import { productionSystem } from "../systems/productionSystem";
 import { forecastFreight, projectedFreightPlan, rawFreightSupply, transportShipments, updateNationStateWithTransportedResources } from "../systems/logisticsSystem";
 import { freightAtLogistics, ownWork } from "../systems/freightForecast";
@@ -229,9 +229,6 @@ function schedule(
 }
 
 const carsOf = (state: GameState, nationId: string): number => Math.max(0, nationOf(state, nationId).transportCapacity ?? 0);
-
-/** FR-882: the floor of the human's "Feed workers first" (`industry/mealSlots.ts`), still exported here for its importers. */
-export { workersFirstFloor };
 
 type FreightPlan = { allocations: Stock; mealFloor?: number };
 

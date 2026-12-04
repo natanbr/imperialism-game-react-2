@@ -4,6 +4,7 @@
 import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
 import { MaterialType, ResourceType } from "@/types/Resource";
+import { nationById } from "../orders/queries";
 import { mealNeeds, RAW_FOOD } from "../systems/foodSystem";
 import { buildingOf } from "./industryState";
 import { planProduction, refinesOil } from "./productionPlan";
@@ -29,7 +30,7 @@ export const mouthsOf = (nation: Nation): number => {
  * warehouse already holds the run's cans and lacks its inputs.
  */
 export function uncoveredMeal(view: GameState, nationId: string) {
-  const nation = view.nations.find((n) => n.id === nationId)!;
+  const nation = nationById(view, nationId)!;
   const run = buildingOf(nation, "foodProcessing").orders[MaterialType.CannedFood] ? planProduction(nation, { refinesOil: refinesOil(view) }) : undefined;
   const stock = run?.stock ?? (nation.warehouse as Stock);
   const mouths = mouthsOf(nation);

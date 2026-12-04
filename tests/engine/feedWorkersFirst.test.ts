@@ -12,11 +12,12 @@
 // - The logistics phase and the forecasts (`knownFreightPlan`, `projectedFreightPlan`) of a nation with the flag ship
 //   under `workersFirstFloor(state, nationId, collected, capacity)` of that turn: the raw food the meal still needs that
 //   the collection and the cars can fill. No flag: FR-389, or the numeric floor of the plan in force (FR-652).
-// - `workersFirstFloor(state, nationId, collected, capacity)` stays exported from `@/engine/ai/economy` (FR-882, unchanged).
+// - `workersFirstFloor(state, nationId, collected, capacity)` is exported from `@/engine/industry/mealSlots`, the module the
+//   computer's reservation and the logistics phase share (review of C7: no longer re-exported from `@/engine/ai/economy`).
 // `knownFreightPlan`'s optional fifth argument (the numeric floor of an unsent draft, commit 48973c4) is not part of this
 // contract: the popup sends the Order at once and reads the forecast from the state. Whether it stays is the build's call.
 import { describe, expect, it } from 'vitest';
-import { workersFirstFloor } from '@/engine/ai/economy';
+import { workersFirstFloor } from '@/engine/industry/mealSlots';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
 import { knownFreightPlan } from '@/engine/systems/freightForecast';
