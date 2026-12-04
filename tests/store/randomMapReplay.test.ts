@@ -206,3 +206,17 @@ it.each([3, 4] as const)('FR-808 a Random save with %i Great Powers replays to t
   expect(slot.save.replayBoundary).toBeUndefined();
   expect(slot.save.game.nations).toHaveLength(greatPowers);
 });
+
+it('FR-847 a Large Random save with 7 Great Powers and 16 minors replays to the same game and reads without a replay boundary', () => {
+  const options = { seed: 42, world: 'random', randomMapSize: 'large', greatPowers: 7, minorNations: 16, landEdition: 2 } as const;
+  const store = createGameStore({ game: newGame(options) });
+  const control = createGameStore({ game: newGame(options) });
+  store.getState().advanceTurn();
+  control.getState().advanceTurn();
+  const session = saved(store);
+  expect(replaySession(session)).toEqual(control.getState().game);
+  const slot = read(session);
+  if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
+  expect(slot.save.replayBoundary).toBeUndefined();
+  expect([slot.save.game.nations.length, slot.save.game.minorNations.length]).toEqual([7, 16]);
+}, 60_000);
