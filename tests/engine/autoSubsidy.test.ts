@@ -3,12 +3,13 @@
 // points plus half the subsidy percent, ties in FR-401's order), or 100 when no step does. Pure: it changes no state.
 // Testland is nation-1, Valdoria nation-2, Arvelia minor-1. The steps are the engine's SUBSIDY_PERCENTS (5, 10, 25, 50,
 // 75, 100: the six Imp1 steps, rules 06 section 7.3; FR-883's row lists five and leaves 75 out), so a rival at 30 points
-// needs 75%.
+// needs 75%. A rival counts only when it may trade with the minor (FR-185: a consulate, no war, no boycott), as the trade
+// phase skips a barred Great Power (`settlePartnerTrade`), so every rival here holds a consulate unless a test says not.
 import { describe, expect, it } from 'vitest';
 import * as engine from '@/engine';
 import { newGame } from '@/engine/newGame';
 import { SUBSIDY_PERCENTS } from '@/definisions/diplomacyRules';
-import { autoSubsidy, favouritePartner } from '@/engine/market/partners';
+import { autoSubsidy, favouritePartner, partnerRanking, settledTradeBarrier } from '@/engine/market/partners';
 import type { SubsidyPercent } from '@/types/Diplomacy';
 import type { GameState } from '@/types/GameState';
 import { deepFreeze, N1, N2, setPair } from './fixtures';
@@ -30,11 +31,15 @@ interface Setup {
   ourSubsidy?: SubsidyPercent;
 }
 
-/** Testland has a consulate in the minor; both Great Powers' points and subsidies as given. */
+/** Testland and the rival each have a consulate in the minor; both Great Powers' points and subsidies as given. */
 function arrange(state: GameState, { ours, rival, rivalSubsidy, ourSubsidy }: Setup, minorId = ARVELIA): GameState {
   const withOurs = setPair(state, N1, minorId, { points: ours, consulates: [N1], subsidies: ourSubsidy ? { [N1]: ourSubsidy } : {} });
-  return setPair(withOurs, N2, minorId, { points: rival, subsidies: rivalSubsidy ? { [N2]: rivalSubsidy } : {} });
+  return setPair(withOurs, N2, minorId, { points: rival, consulates: [N2], subsidies: rivalSubsidy ? { [N2]: rivalSubsidy } : {} });
 }
+
+/** The Great Power the trade phase deals with first: the first in the minor's ranking that may trade with it (FR-185). */
+const dealsFirst = (state: GameState, minorId = ARVELIA) =>
+  partnerRanking(state, minorId).find(id => settledTradeBarrier(state, id, minorId) === undefined);
 
 /** The state with our subsidy toward the minor set to `percent`, as the trade phase would then rank it. */
 const withOurSubsidy = (state: GameState, percent: SubsidyPercent, minorId = ARVELIA): GameState =>
@@ -122,10 +127,47 @@ describe('FR-883 the smallest subsidy that makes us the favourite', () => {
     let state = newGame({ seed: 2813929771, world: 'random', greatPowers: 3 });
     const minorId = state.minorNations[0].id;
     state = setPair(state, N1, minorId, { points: 0, consulates: [N1], subsidies: {} });
-    state = setPair(state, N2, minorId, { points: 10, subsidies: {} });
-    state = setPair(state, N3, minorId, { points: 24, subsidies: {} });
+    state = setPair(state, N2, minorId, { points: 10, consulates: [N2], subsidies: {} });
+    state = setPair(state, N3, minorId, { points: 24, consulates: [N3], subsidies: {} });
     expect(autoSubsidy(state, N1, minorId)).toEqual({ percent: 50, favourite: true });
     expect(favouritePartner(withOurSubsidy(state, 50, minorId), minorId)).toBe(N1);
+  });
+
+  it('FR-883 FR-185 a rival that may not trade with the minor does not count: Valdoria at 45 points with no consulate, at war or boycotted leaves us first at 5%, not 100%', () => {
+    // Review of C8: the ranking alone put Valdoria first, so the answer was 100%, a sale at $0 and a purchase at double
+    // the price, though the trade phase already deals with Testland first at no subsidy
+    const open = arrange(continent(), { ours: 0, rival: 45 });
+    const barred = [
+      ['no-consulate', setPair(open, N2, ARVELIA, { consulates: [] })],
+      ['at-war', setPair(open, N2, ARVELIA, { war: { aggressors: [N2], since: 1 } })],
+      ['boycott', setPair(open, N2, ARVELIA, { boycotts: [N2] })],
+    ] as const;
+    for (const [barrier, state] of barred) {
+      expect({ barrier, actual: settledTradeBarrier(state, N2, ARVELIA), favourite: favouritePartner(state, ARVELIA), dealsFirst: dealsFirst(state) })
+        .toEqual({ barrier, actual: barrier, favourite: N2, dealsFirst: N1 });
+      expect({ barrier, ...autoSubsidy(state, N1, ARVELIA) }).toEqual({ barrier, percent: 5, favourite: true });
+    }
+  });
+
+  it('FR-883 FR-185 a barred rival is passed over but an open one still counts: Valdoria at 45 with no consulate, Corvenia at 24 with one, needs 50%', () => {
+    let state = newGame({ seed: 2813929771, world: 'random', greatPowers: 3 });
+    const minorId = state.minorNations[0].id;
+    state = setPair(state, N1, minorId, { points: 0, consulates: [N1], subsidies: {} });
+    state = setPair(state, N2, minorId, { points: 45, consulates: [], subsidies: {} });
+    state = setPair(state, N3, minorId, { points: 24, consulates: [N3], subsidies: {} });
+    expect(autoSubsidy(state, N1, minorId)).toEqual({ percent: 50, favourite: true });
+    expect(dealsFirst(withOurSubsidy(state, 25, minorId), minorId)).toBe(N3);
+    expect(dealsFirst(withOurSubsidy(state, 50, minorId), minorId)).toBe(N1);
+  });
+
+  it('FR-883 FR-185 on every seed and minor a rival with no consulate (the start state) leaves the answer at 5%, at which the trade phase deals with us first', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      for (const minorId of continent(seed).minorNations.map(m => m.id)) {
+        const state = setPair(arrange(continent(seed), { ours: 0, rival: 60 }, minorId), N2, minorId, { consulates: [] });
+        expect({ seed, minorId, ...autoSubsidy(state, N1, minorId) }).toEqual({ seed, minorId, percent: 5, favourite: true });
+        expect({ seed, minorId, first: dealsFirst(withOurSubsidy(state, 5, minorId), minorId) }).toEqual({ seed, minorId, first: N1 });
+      }
+    }
   });
 
   it('FR-883 it is a pure read: a frozen state is not changed and the same question gets the same answer', () => {

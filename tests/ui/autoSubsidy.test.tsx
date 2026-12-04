@@ -27,18 +27,23 @@ interface Setup {
   consulate?: boolean;
   ourSubsidy?: SubsidyPercent;
   boycott?: boolean;
+  /** Valdoria's consulate in Arvelia, so it may trade there (FR-185); held unless said. */
+  rivalConsulate?: boolean;
 }
 
-/** Arvelia with Testland at `ours` points and Valdoria at `rival` (no subsidy of Valdoria's); a consulate unless said. */
+/**
+ * Arvelia with Testland at `ours` points and Valdoria at `rival` (no subsidy of Valdoria's); a consulate of each unless
+ * said (Valdoria starts with none, and a rival that may not trade with Arvelia does not count).
+ */
 function arvelian(setup: Setup): GameState {
-  const { ours, rival, consulate = true, ourSubsidy, boycott } = setup;
+  const { ours, rival, consulate = true, ourSubsidy, boycott, rivalConsulate = true } = setup;
   const withOurs = setPair(start(), N1, arvelia, {
     points: ours,
     consulates: consulate ? [N1] : [],
     subsidies: ourSubsidy ? { [N1]: ourSubsidy } : {},
     boycotts: boycott ? [N1] : [],
   });
-  return setPair(withOurs, N2, arvelia, { points: rival, subsidies: {} });
+  return setPair(withOurs, N2, arvelia, { points: rival, consulates: rivalConsulate ? [N2] : [], subsidies: {} });
 }
 
 const renderPolicies = (game: GameState) => {
@@ -86,6 +91,13 @@ describe('FR-883 Ctrl-click on a Minor Nation sets the smallest subsidy that mak
     const { submit } = renderPolicies(arvelian({ ours: 0, rival: 12, boycott: true }));
     ctrlClick(countryOnMap(/^Arvelia,/));
     expect(submit).toHaveBeenCalledWith(policyOrder(arvelia, 25, true));
+  });
+
+  it('FR-883 FR-185 Valdoria at 45 points with no consulate in Arvelia (as it starts) does not count: Ctrl-click sends 5%, not 100%, and the button says 5%', () => {
+    const { submit } = renderPolicies(arvelian({ ours: 0, rival: 45, rivalConsulate: false }));
+    ctrlClick(countryOnMap(/^Arvelia,/));
+    expect(submit).toHaveBeenCalledWith(policyOrder(arvelia, 5));
+    expect(autoButton(screen.getByTestId(`policy-row-${arvelia}`)).getAttribute('title') ?? '').toMatch(/: 5%\./);
   });
 
   it('FR-883 a plain click only selects the country and sends no Order', () => {
@@ -142,7 +154,7 @@ describe('FR-883 the Auto subsidy button, for touch and keyboard', () => {
   it('FR-883 in the List every Minor Nation has its own button, each answering for its own ranking', () => {
     // Sundmark: Testland at 0 against Valdoria at 24 needs 50%; Arvelia: 20 against 10 needs 5%
     const game = setPair(setPair(arvelian({ ours: 20, rival: 10 }), N1, sundmark, { points: 0, consulates: [N1], subsidies: {} }),
-      N2, sundmark, { points: 24, subsidies: {} });
+      N2, sundmark, { points: 24, consulates: [N2], subsidies: {} });
     const { submit } = renderPolicies(game);
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     fireEvent.click(autoButton(screen.getByTestId(`policy-row-${sundmark}`)));
