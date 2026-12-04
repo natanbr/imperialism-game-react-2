@@ -70,8 +70,26 @@ export const CAPITAL_SITES: readonly { x: number; y: number }[] = (() => {
  */
 export const ISLAND_RIVER: readonly (readonly [number, number])[] = [[9, 8], [10, 8]];
 
+/**
+ * FR-690 (land edition 3): hills and mountains apart, as in the original's hill country. On each island (island column,
+ * row) a short range of three mountains in the middle of the hills, two keeping the tile's own hidden mineral and one bare
+ * where a forest stood, and two bare barren hills beside them where open range stood. "Bare" holds no known deposit: a
+ * prospector's survey there may find a mineral or nothing (developmentSystem `surveyDeposit`; rules 02: hills and
+ * mountains "may yield nothing"). Island-relative, so the twins stay symmetric.
+ */
+export const EDITION_3_ISLAND_LAND: Readonly<Record<string, { terrain: TerrainType; keepsResource: boolean }>> = {
+  "6,2": { terrain: TerrainType.Mountains, keepsResource: true }, // the iron
+  "6,3": { terrain: TerrainType.Mountains, keepsResource: true }, // the coal
+  "7,2": { terrain: TerrainType.Mountains, keepsResource: false }, // was hardwood forest
+  "4,4": { terrain: TerrainType.BarrenHills, keepsResource: false }, // was open range
+  "7,4": { terrain: TerrainType.BarrenHills, keepsResource: false }, // was open range
+};
+
 function tileAt(x: number, y: number, edition: LandEdition): Tile {
-  const { terrain, resource } = LEGEND[charAt(x, y)];
+  const drawn = LEGEND[charAt(x, y)];
+  const hill = edition >= 3 ? EDITION_3_ISLAND_LAND[`${x % HALF_WIDTH},${y}`] : undefined;
+  const terrain = hill?.terrain ?? drawn.terrain;
+  const resource = hill && !hill.keepsResource ? undefined : drawn.resource;
   const river = edition >= 2 && ISLAND_RIVER.some(([rx, ry]) => rx === x % HALF_WIDTH && ry === y);
   return {
     id: createTileId(x, y),
@@ -86,7 +104,7 @@ function tileAt(x: number, y: number, edition: LandEdition): Tile {
   };
 }
 
-/** The 24x16 two-island map with nobody on it: no owner, city or worker anywhere. Edition 2 adds the river (FR-585). */
+/** The 24x16 two-island map with nobody on it: no owner, city or worker anywhere. Edition 2 adds the river (FR-585), 3 the hills and mountains (FR-690). */
 export function twoIslandsMap(edition: LandEdition = 1): GameMap {
   return {
     config: { cols: COLS, rows: ROWS, style: MapStyle.SquareGrid },

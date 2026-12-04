@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Hills and mountains apart** on `claude/project-thread-dh6hfx` (2026-12-04, owner play-test, FR-690 to FR-692): land edition 3 (the app's start) draws a three-mountain range and two bare hills on each Great Power island and mountains for every second mineral hill of a Random province; the human starts without Compound Steam Engine and Dynamite (hill rail and depots, mountain rail), the computer keeps them (BACKLOG T-019); a mine draws its hills or mountains behind it. Drawn mines per land asked for in missing-art section 8. [Entry](#2026-12-04-hills-and-mountains-apart)
 - **City picture and thin rivers** on `claude/project-thread-uye3fy` (2026-12-04, owner play-test, FR-870 to FR-873): the City's painted capital loads in the playable preview (its custom-property URLs resolved against the page); rivers are one thin curving line each over the tile pictures, widening to the shore and fading into the sea, bending round hills and stopping at the first mountain's foot. The four river pieces left the map-tiles sheet (43 frames). [Entry](#2026-12-04-city-picture-and-thin-rivers)
 - **Era-3 regiments** on `night-b3` (2026-12-04, roadmap B3, FR-860 to FR-865): the nine era-3 types (Conscripts, Rangers, Infantry, Machine Gunners, Mech. Infantry, Armor, Mech. Artillery, Railroad Guns, Saboteurs) unlocked by Machine Guns, Internal Combustion, Large Artillery and Dynamite, in the Armoury and the upgrades; 4 Fuel each as the third input (inferred); Armor never entrenches; the pack's era-3 figures. The computer stays on its era-1 lists (T-007), no pin moved. [Entry](journal/task-B3.md)
 - **Bigger world** on `night-b2` (2026-12-04, roadmap B2, FR-840 to FR-849): on a Large Random map New game offers up to 7 Great Powers (Rosvenia, Aldmere, Kalderon) and a "Minor nations" choice of 4 to 16 (twelve new minors), each with its colour and flag; a 64 x 40 map for 7 and 16; End Turn p95 342 ms. Defaults and Large maps with up to 4 and 4 unchanged. Computer play untuned: BACKLOG T-017. [Entry](journal/task-B2.md)
@@ -57,6 +58,36 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-04 Hills and mountains apart
+
+Size: M. Owner play-test 2026-12-04: "original game has hills and mountains, our game only mountains (the main difference
+is the train tech - it requires different updates to be able to build rails on hills or mountains)". FR-690 to FR-692
+(map lane block). Rivers are another thread's (FR-870 to FR-874): it draws only, reading the terrain, and changes no
+`hasRiver` placement, so no shared edition data.
+
+Findings: the engine already had barren and fertile hills and mountains, with rail gated per terrain (`railTerrainAllowed`),
+but (1) every power started with Compound Steam Engine and Dynamite (Q131, NR-015), so the gates never bit; (2) the only
+hills were mineral hills, and once mined they drew the same rocky mine as a mountain; (3) Great Power islands had no
+mountains.
+
+Plan-lite: land edition 3 (`LandEdition`, `CURRENT_LAND_EDITION`, saves keep 2 and 3) with `EDITION_3_ISLAND_LAND` in
+`twoIslands.ts` and `raiseMountains` in `randomWorld.ts`; `newGame` drops `HILL_RAIL_TECHNOLOGIES` from the human on
+edition 3; `tileGroundArt` + `TileIcon ground` for mines. Consumers: store new games, replay, the map. Tests: FR-690/691
+`tests/engine/hillsAndMountains.test.ts`, FR-692 `tests/ui/hillMines.test.tsx`, FR-684 rows moved to edition 3.
+Objection: the computer keeps the two gifts (it buys no technology), so the gate is the human's alone until the tuning
+phase (T-019). Tests were written after the code; the red run below stashes the source.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-690, FR-691 | `npx vitest run tests/engine/hillsAndMountains.test.ts tests/engine/landEdition.test.ts` | "Tests 20 passed (20)"; the Random edition-2 digest equals main 930d320's (f64459fb…) |
+| FR-692 | `npx vitest run tests/ui/hillMines.test.tsx` | "Tests 3 passed (3)" (incl. a town seat on a mine) |
+| store pins moved to the app edition | `npx vitest run tests/store` | "Tests 168 passed (168)"; app start digest 8d465be2… -> 77600402…, edition 2 kept as `appEdition2` |
+| red without the source | same two new files with `src` stashed | "Tests 9 failed | 1 passed (10)" |
+| unit suite | `npm test` | "Tests 5353 passed (5353)" |
+| types, lint | `npx tsc --noEmit`, `npm run lint` | no output |
+| e2e, perf | Playwright (2 workers); `npm run test:perf` | "214 passed (8.5m)"; "Tests 4 passed (4)" |
+| review (Sonnet 5.5, one reviewer on the diff) | | no blocker; fixed: FR-691 names its side effects (mountain mine level 3, Saboteurs), FR-690 says minors too, tests for a town seat on a mine and a Random edition-2 pin |
 
 ## 2026-12-04 City picture and thin rivers
 

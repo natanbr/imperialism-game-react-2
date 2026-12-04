@@ -104,6 +104,15 @@
   max-width: none;
 }
 
+/* FR-692: a mine at the foot of its hills or mountains, which fill the box behind it: bottom right, over the land. */
+.iconOnGround {
+  left: 14px;
+  top: 14px;
+  width: 26px;
+  height: 26px;
+  z-index: 0;
+}
+
 /* Keep the town gable at the top of the raised picture, clear of its centre and the seat's controls. */
 .iconCrowded + .townMarker {
   top: -18px;

@@ -7,6 +7,8 @@ import styles from './Tile.module.css';
 const PICTURE_PX = 40;
 /** A crowded capital's or town's picture: larger and lifted, so the civilians' button and the army chip leave it readable (FR-346). */
 const CROWDED_PX = 48;
+/** FR-692: a mine standing at the foot of its hills or mountains (`ground`). */
+const MINE_PX = 26;
 
 export interface TileIconProps {
   /** `tileArt(tile)`; none on water, river and coast (the ground draws them). */
@@ -17,6 +19,11 @@ export interface TileIconProps {
    * (FR-346).
    */
   crowded?: boolean;
+  /**
+   * FR-692: the land under a mine (`tileGroundArt`), hills or mountains. With it the land fills the box and the mine
+   * stands smaller at its foot, so a mine in the hills and one in the mountains differ.
+   */
+  ground?: string;
 }
 
 /**
@@ -24,20 +31,29 @@ export interface TileIconProps {
  * the tile below the border and rail overlay and never shrinks or moves for the marks on it, except on a crowded capital
  * or town, the tiles a player looks for (FR-346).
  */
-const TileIconInner: React.FC<TileIconProps> = ({ src, crowded = false }) => {
+const TileIconInner: React.FC<TileIconProps> = ({ src, crowded = false, ground }) => {
   if (!src) return null;
   // FR-739: one frame of the map-tiles sheet; a picture the sheet lacks falls back to its own file
   const frame = mapTileFrame(src);
-  return (
+  const picture = (
     <InkPicture
       src={src}
       sheet={frame && MAP_TILES_ATLAS}
       frame={frame}
       alt=""
-      size={crowded ? CROWDED_PX : PICTURE_PX}
-      className={crowded ? `${styles.icon} ${styles.iconCrowded}` : styles.icon}
+      size={crowded ? CROWDED_PX : ground ? MINE_PX : PICTURE_PX}
+      className={crowded ? `${styles.icon} ${styles.iconCrowded}` : ground ? `${styles.icon} ${styles.iconOnGround}` : styles.icon}
       testId="tile-icon"
     />
+  );
+  if (!ground || crowded) return picture;
+  const groundFrame = mapTileFrame(ground);
+  return (
+    <>
+      <InkPicture src={ground} sheet={groundFrame && MAP_TILES_ATLAS} frame={groundFrame} alt="" size={PICTURE_PX}
+        className={styles.icon} testId="tile-ground" />
+      {picture}
+    </>
   );
 };
 

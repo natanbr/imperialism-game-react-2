@@ -94,8 +94,8 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
     if (parsed.game.worldId === "random" && parsed.game.randomMapSize !== undefined) {
       parsed.game.randomMapSize = normalizeRandomMapSize(parsed.game.randomMapSize);
     }
-    // FR-684: only edition 2 is recorded; anything else replays on the original land.
-    if (parsed.game.landEdition !== undefined && parsed.game.landEdition !== 2) delete parsed.game.landEdition;
+    // FR-684, FR-690: only editions 2 and 3 are recorded; anything else replays on the original land.
+    if (parsed.game.landEdition !== undefined && parsed.game.landEdition !== 2 && parsed.game.landEdition !== 3) delete parsed.game.landEdition;
     const shared = parsed.game.technologyState;
     if (shared || !parsed.game.rulesRevision) {
       parsed.replayBoundary ??= { turn: parsed.game.turn, appliedOrders: parsed.ordersThisTurn.length,

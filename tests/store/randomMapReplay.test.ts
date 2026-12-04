@@ -7,6 +7,7 @@ import { newGame } from '@/engine/newGame';
 import { readSave, saveOf, type SavedGame } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const saved = (store: ReturnType<typeof createGameStore>) => saveOf(store.getState(), new Date(0));
@@ -15,8 +16,8 @@ const read = (value: unknown) => readSave({ getItem: () => JSON.stringify(value)
 it('FR-588 NR-038 passes Random size and seed through store creation and session replacement', () => {
   const options = { seed: 0, world: 'random', randomMapSize: 'large' } as const;
   const store = createGameStore(options);
-  // FR-809: the app starts Random maps on land edition 2 too, with named provinces.
-  const expected = newGame({ ...options, landEdition: 2 });
+  // FR-809: the app starts Random maps on its land edition too (2: named provinces; 3, FR-690: and mountains).
+  const expected = newGame({ ...options, landEdition: CURRENT_LAND_EDITION });
   expect(store.getState().game).toEqual(expected);
   store.getState().startNewGame({ seed: 42 });
   store.getState().startNewGame(options);
@@ -29,12 +30,16 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     app: createGameStore({ seed: 7 }).getState().game,
     // FR-684: the app's start before FR-585, the original land, is still the same bytes.
     appOriginalLand: newGame({ seed: 7, world: 'continent' }),
+    // FR-690: the app's start on land edition 2, before the hills and mountains, is still the same bytes.
+    appEdition2: newGame({ seed: 7, world: 'continent', landEdition: 2 }),
     demoIslands: newGame({ seed: 7, world: 'two-islands', difficulty: 'demo' }),
     demoContinent: newGame({ seed: 7, world: 'continent', difficulty: 'demo' }),
   };
   expect(Object.fromEntries(Object.entries(starts).map(([id, game]) => [id, digest(game)]))).toEqual({
     // FR-585 FR-684 re-recorded: the app now starts on land edition 2 (rivers and new land), de74b00e… -> 8d465be2….
-    app: '8d465be253b6abebc15e61f3eebeb0fc54eef462f2aaad054ad9bae26d8df767',
+    // FR-690 re-recorded: the app now starts on land edition 3 (hills and mountains, the human without hill rail), 8d465be2… -> 77600402….
+    app: '7760040299952a342611592f6d5731e299813367a823ee693d50fb1530b97953',
+    appEdition2: '8d465be253b6abebc15e61f3eebeb0fc54eef462f2aaad054ad9bae26d8df767',
     appOriginalLand: 'de74b00e5429cb7c21d65956af274bb6433c412c54a120fbbcd6dec774f7672b',
     demoContinent: '3143f1f4e9bcdb11b98055fce48922ee230dcd213eeefa547751c2ddf1a4abff',
     demoIslands: '49a12b09dcc542a2e75e13b8fb16332d36c77b2c659cf17aa06a126134bfce20',

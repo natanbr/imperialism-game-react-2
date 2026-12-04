@@ -19,6 +19,22 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-019 Hills and mountains apart: the computer keeps the hill and mountain rail gifts (2026-12-04, FR-690 to FR-692)
+- **Built (land edition 3, the app's start):** a three-mountain range and two bare hills on each Great Power island
+  (FR-690), mountains for every second mineral hill of a Random province, and the human starts without Compound Steam
+  Engine and Dynamite (FR-691). **The computer keeps both** (Q131's NR-015 gifts): it buys no technology (rules 09; the
+  M16b buyer branch is parked), so without them it could never rail to its coal and iron. This is an asymmetry in the
+  computer's favour; the original makes every power research them. For the human the two also gate a mountain mine's
+  level 3 and the Saboteurs (Dynamite), as before purchases existed in the original.
+- **Protected results:** none moved; they run on editions 1 and 2. The FR-357 Large seed-1 save-size pin now builds an
+  edition-2 game explicitly, because on edition 3 the idle human loses that game to a Council at turn 30 (was 40).
+- **Probe, idle human 40 turns, edition 2 -> 3** (`createGameStore({ game: newGame({ seed, world, landEdition }) })`):
+  continent seeds 1 to 6, the computer's rail tiles 12/12/14/12/11/14 -> 10/12/11/10/10/10, its resource levels
+  56/56/55/53/52/54 -> 56/55/46/50/53/55, its treasury 3639/1984/2181/1910/212/4513 -> 5190/4169/288/284/4768/3932; no game
+  ended early. Random seeds 1 to 6: the same rail and levels, treasury moved on seeds 2 and 3 only.
+- **For the tuning phase:** a technology buyer for the computer, then drop its two gifts so hills and mountains gate
+  everyone; or keep the gifts as an easy-level aid.
+
 ### T-018 A computer blockade wears down to 1 hull and stays (2026-12-04, roadmap B1, FR-828, FR-673)
 
 Blockade wear (FR-828, inferred: 2 hull a turn per ship, never below 1, rules revision "ports") is not read by the

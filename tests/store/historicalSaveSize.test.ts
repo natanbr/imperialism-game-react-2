@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { readSave, SAVE_KEY, saveOf, writeSave, type SavedGame } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
+import { newGame } from '@/engine/newGame';
 import { replaySession } from '@/store/sessionReplay';
 import { checkpointDifference, restoreCheckpoint } from '@/store/checkpointStorage';
 
@@ -74,7 +75,9 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
 });
 
 it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,000,000-character app budget', () => {
-  const store = createGameStore({ seed: 1, world: 'random', randomMapSize: 'large' });
+  // FR-690: pinned on land edition 2. On edition 3 the idle human loses this game to a Council at turn 30 (BACKLOG T-019),
+  // so the save would never reach turn 40.
+  const store = createGameStore({ game: newGame({ seed: 1, world: 'random', randomMapSize: 'large', landEdition: 2 }) });
   store.getState().advanceTurn();
   const early = saveOf(store.getState());
   const historical = read(JSON.stringify({ ...early, game: { ...early.game, rulesRevision: 'm16.1' } }));

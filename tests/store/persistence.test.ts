@@ -21,6 +21,7 @@ import { isDialogOpen } from '@/store/controls/overlaySlice';
 import Home from '@/page';
 import { text } from '../ui/domText';
 import { failOnActWarnings } from '../ui/actWarnings';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 
 // The map is not part of these tests and is the slowest part of the page to render
 vi.mock('@/components/MapView', () => ({ MapView: () => null }));
@@ -108,7 +109,7 @@ describe('FR-357 autosave at End Turn', () => {
 
     const store = createGameStore({ seed: 2 });
 
-    expect(store.getState().game).toEqual(newGame({ seed: 2, landEdition: 2, world: 'continent' }));
+    expect(store.getState().game).toEqual(newGame({ seed: 2, landEdition: CURRENT_LAND_EDITION, world: 'continent' }));
     expect(getItem).not.toHaveBeenCalled();
     getItem.mockRestore();
   });
@@ -161,7 +162,7 @@ describe('FR-358 autosave after orders', () => {
     store.getState().startNewGame({ seed: 7 });
 
     expect(setItem).toHaveBeenCalledTimes(1);
-    expect(slotOf(storage).game).toEqual(json(newGame({ seed: 7, landEdition: 2, world: 'continent' })));
+    expect(slotOf(storage).game).toEqual(json(newGame({ seed: 7, landEdition: CURRENT_LAND_EDITION, world: 'continent' })));
     autosave.stop();
   });
 });
