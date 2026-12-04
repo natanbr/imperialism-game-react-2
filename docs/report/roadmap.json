@@ -598,9 +598,9 @@
    ],
    "title": "Bigger world: 7 Great Powers, 16 minors",
    "screen": "setup",
-   "status": "doing",
+   "status": "done",
    "priority": "P2",
-   "currently": "A Random map has up to 4 Great Powers and 4 minor nations; the original has 7 and 16.",
+   "currently": "Built 2026-12-04 (FR-840 to FR-849): up to 7 Great Powers and 16 minors on a Large Random map; default unchanged.",
    "expected": "On a Large Random map, New game offers up to 7 Great Powers and up to 16 minors, each with names, colours and flags, and turns stay fast.",
    "changes": [
     "Three more Great Powers: names, colours, flags, starting kits",
@@ -614,19 +614,19 @@
      "id": "B2.1",
      "title": "Three more Great Powers",
      "hours": 5,
-     "status": "todo"
+     "status": "done"
     },
     {
      "id": "B2.2",
      "title": "Twelve more minor nations",
      "hours": 5,
-     "status": "todo"
+     "status": "done"
     },
     {
      "id": "B2.3",
      "title": "Large map room and turn speed",
      "hours": 6,
-     "status": "todo"
+     "status": "done"
     }
    ]
   },
@@ -1159,7 +1159,9 @@
     }
    ],
    "suggestion": "Up to 7 and 16 on Large (B2). I start it after A unless you object.",
-   "objection": "The computer's play with 7 powers is untested; its tuning waits for D."
+   "objection": "The computer's play with 7 powers is untested; its tuning waits for D.",
+   "status": "answered",
+   "answer": "Up to 7 and 16 on Large (Nathan asked for phase B, 2026-12-04; built with the suggested option)."
   },
   {
    "id": "Q-04",
