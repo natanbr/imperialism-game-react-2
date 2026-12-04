@@ -230,6 +230,20 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   await expect(news).toContainText(/Frigate sundmark-frigate-ship \(\d+ damage, \d+ hull left\)/);
   await news.getByText(/^Naval engagement off Sundmark/).scrollIntoViewIfNeeded();
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/q145-battle-report.png` });
+  // FR-736, FR-737: the line opens the Sea Battle report, ours first; our Frigate came through unharmed (no mark), the
+  // Valdorian Ship-of-the-Line took 1 damage (the damaged mark)
+  await news.getByRole('button', { name: /^Naval engagement off Sundmark/ }).first().click();
+  const seaBattle = page.getByRole('dialog', { name: 'Sea Battle off Sundmark' });
+  await expect(seaBattle.getByTestId('sea-battle-result')).toHaveText('Defeat at Sea!');
+  await expect(seaBattle.getByTestId('sea-battle-side').first()).toContainText('Testland');
+  const frigate = seaBattle.getByTestId('sea-battle-ship').filter({ hasText: 'Frigate sundmark-frigate-ship' });
+  await expect(frigate).toHaveAttribute('data-fate', 'unharmed');
+  const line = seaBattle.getByTestId('sea-battle-ship').filter({ hasText: 'Ship-of-the-Line valdorian-squadron-ship' });
+  await expect(line).toHaveAttribute('data-fate', 'damaged');
+  await expect(line.getByRole('img', { name: 'Damaged' })).toBeVisible();
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/a4-sea-battle-report.png` });
+  await seaBattle.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(seaBattle).toBeHidden();
   await expect(news).toContainText('Troops stayed at their origin.');
   await origin.click();
   await expect(regulars.getByTestId('health')).toHaveText('100%');

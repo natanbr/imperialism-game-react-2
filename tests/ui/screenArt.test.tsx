@@ -45,7 +45,9 @@ describe('FR-666 the tables', () => {
     const ships = [...SHIP_TYPES, ...WARSHIP_TYPES];
     expect(Object.keys(SHIP_ART).sort()).toEqual([...ships].sort());
     expect(artFileOf(shipArt('shipOfTheLine'))).toBe('navy/ship-of-the-line.png');
-    expect(Object.values(NAVAL_MARK_ART).map(artFileOf)).toEqual(['navy/marks/fleet.png', 'navy/marks/landing.png', 'navy/marks/blockade.png']);
+    // FR-737: and the Sea Battle report's three
+    expect(Object.values(NAVAL_MARK_ART).map(artFileOf)).toEqual(['navy/marks/fleet.png', 'navy/marks/landing.png', 'navy/marks/blockade.png',
+      'navy/marks/sea-battle.png', 'navy/marks/damaged.png', 'navy/marks/sunk.png']);
   });
 });
 
