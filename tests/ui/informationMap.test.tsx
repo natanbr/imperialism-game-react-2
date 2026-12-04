@@ -391,6 +391,22 @@ describe('FR-881 One military strength on the Information map', () => {
     expect(words(wounded).Valdoria).toBe('Poor');
   });
 
+  it('FR-651 FR-881 wounded regiments exactly at a step read the higher word: their 2 Regulars at 14 health against our 1 Artillery at 14 is 1.25, Excellent', () => {
+    // Review of C6 (the rounding Codex tasks 66 and 68 fixed came back): the Stats strengths are FPN x health / 100 as
+    // floats, 2.8 against 2.24, and 2.8 x 4 < 2.24 x 5 in floats, so the word read Good. Each pair is exactly 5/4.
+    const cases: [theirs: [count: number, health: number], ours: number][] = [[[2, 14], 14], [[1, 14], 7], [[3, 22], 33]];
+    for (const [[count, health], ourHealth] of cases) {
+      const bare = { ...start(), armies: start().armies.filter(a => a.ownerId !== N1 && a.ownerId !== N2) };
+      const game = addRegiments(addRegiments(bare, N1, SW1, ['artillery'], ourHealth), N2, SW2, regulars(count), health);
+      const label = `${count} Regulars at ${health} against 1 Artillery at ${ourHealth}`;
+      expect(10 * count * health * 4, label).toBe(16 * ourHealth * 5);
+      expect(words(game).Valdoria, label).toBe('Excellent');
+      const view = renderInformation(game);
+      expect(land(map().getByRole('button', { name: /^Valdoria, Military Excellent, 4 provinces/ })), label).toBe(fillOf('Excellent'));
+      view.unmount();
+    }
+  });
+
   it('FR-881 the five words and their steps stay: 0.5, 0.8, 1.25 and 2 of our Stats strength, by whole Regulars', () => {
     // Ours 20 Regulars (200); theirs 9, 10, 15, 16, 24, 25, 39, 40 and 41 Regulars: 0.45, 0.5, 0.75, 0.8, 1.2, 1.25, 1.95, 2, 2.05
     const cases: [number, string][] = [[9, 'Poor'], [10, 'Fair'], [15, 'Fair'], [16, 'Good'], [24, 'Good'], [25, 'Excellent'],
