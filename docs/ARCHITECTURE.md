@@ -65,7 +65,7 @@ src/app/
                            START_TECHNOLOGIES, rail networks built, start diplomacy, no intents; on a
                            world with provinces the FR-203 start forces (army/startForces.ts)
     army/armies.ts         M8 (FR-204): reads of state.armies (armiesOf, armyAt, findRegiment, forceSize,
-                           strength, strengthIn, upkeepOf, capitalProvinceOf), the screens' helpers
+                           strength, strengthHundredths (FR-881), strengthIn, upkeepOf, capitalProvinceOf), the screens' helpers
                            (armyMarkers, regimentStatus, marchTargets, recruitingOf, freeWorkersOf;
                            pendingArmyOrders and beforeRecruiting, FR-263, FR-264), and
                            the edits orders and phases share (raiseRegiments, placeRegiments,
@@ -76,6 +76,10 @@ src/app/
                            and `regimentsLost` (the newest first, FR-393); `extraSpend` for money not yet
                            ordered (FR-422); upkeepIn, one province's share (FR-266)
     army/startForces.ts    FR-203: field army, militia, capital forts, extra horses
+    army/scouting.ts       FR-650, FR-880: what a nation's scouts see of another country's province, pure reads:
+                           scoutingObserver, scoutingReport (the exact forces), scoutingEstimate (named types with
+                           counts that may be off, plus "N units of unknown type"; exact on Demo; seeded from the game
+                           seed, turn, province and nation, no game stream moves) and SCOUTING_ESTIMATE, the inferred numbers
     calendar.ts            seasons; the year advances after winter; yearOfTurn (the year of any turn)
     council/council.ts     M10 (FR-290 to FR-294): the Council of Governors as pure queries: isCouncilTurn,
                            nextCouncilTurn, councilStanding, councilNominees, councilVote (ballots, rows, the
@@ -133,7 +137,8 @@ src/app/
     ai/scriptedGreatPowerTrade.ts M13 (FR-493): greatPowerTradeCaps, the bids and offers toward the other
                            Great Power from last turn's public orders (FR-491)
     market/                market.ts (the world market, nextPrices), partners.ts (M7 reads: marketModeOf,
-                           minorOffers, minorDemand, partnerTieOrder (M12), partnerRanking, favouritePartner, tradeBarrier,
+                           minorOffers, minorDemand, partnerTieOrder (M12), partnerRanking, favouritePartner, autoSubsidy (FR-883: the
+                           smallest subsidy step that makes a nation the minor's favourite, rivals that may not trade skipped), tradeBarrier,
                            settledTradeBarrier, diplomacyAfterThisTurn, boardOfTrade; M13: lastTradeOrdersOf,
                            bidSellersOf), settlePartners.ts (the "partners" deals; `dealPrice`, FR-189), dealBook.ts
                            (FR-244 data)

@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-04",
- "basis": "main bbdc7d5 (after PR 125), 2026-12-04: your phase C answers recorded",
+ "basis": "branch claude/phase-c-answers, 2026-12-04: phase C built (C2, C6, C7, C8), C9 designed",
  "headline": "Every screen of a full game exists and you can play any Great Power. Left: finishing touches (A), ports and a bigger world (B), your screen decisions (C), difficulty levels with all computer tuning (D), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -661,15 +661,16 @@
    ],
    "title": "Scouting Report estimates",
    "screen": "army",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
-   "currently": "The Scouting Report shows exact enemy counts.",
+   "currently": "Built 2026-12-04 (FR-880): the Scouting Report shows an estimate, named types with counts that may be off and then 'N units of unknown type'; exact on the Demo level.",
    "expected": "As in the original: an estimate with unknown units, better with a consulate or a squadron off the coast.",
    "changes": [
-    "Estimate rule with the seeded RNG",
-    "Report shows ranges and 'unknown'"
+    "Estimate rule from the seeded RNG: better with a consulate or embassy, a squadron off the coast and a General among the scouting regiments (inferred numbers, SCOUTING_ESTIMATE)",
+    "The report names types with counts that may be off and counts the rest as 'N units of unknown type'; the same save reads the same report",
+    "Exact on the Demo level; tests for determinism, every help adding, Demo exact (28 engine and 7 UI tests)"
    ],
-   "notes": "Answered 2026-12-04: FR-880.",
+   "notes": "Built and reviewed 2026-12-04 (FR-880); the review's General fix is in. Open: the estimate covers the Scouting Report only, so the Attack screen and the army marker label still show the exact count (Q-15).",
    "hours": 4,
    "decision": "Q-04"
   },
@@ -746,15 +747,16 @@
    ],
    "title": "Military words on the Information map",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
-   "currently": "The Information map's five Military words (Poor, Fair, Good, Excellent, Awesome) use guessed steps (0.5 / 0.8 / 1.25 / 2 of our strength) and a different strength than the Stats screen.",
+   "currently": "Built 2026-12-04 (FR-881): the Information map's Military word uses the Stats strength; the five words and steps are unchanged.",
    "expected": "The same strength as Stats, with thresholds you agree to.",
    "changes": [
-    "Share one strength",
-    "Set the thresholds"
+    "One strength: the Stats strength (militia and fort protection count for nothing), compared in whole-number hundredths so a step met exactly reads the higher word",
+    "The words and steps stay (0.5 / 0.8 / 1.25 / 2 of our strength)",
+    "Known effect: a Minor Nation with only militia reads Poor (every minor of the start game does)"
    ],
-   "notes": "Answered 2026-12-04: FR-881.",
+   "notes": "Built and reviewed 2026-12-04 (FR-881). The adversarial review found a wounded-regiment rounding case (2.8 against 2.24 read Good, not Excellent); fixed and tested.",
    "hours": 1.5,
    "decision": "Q-05"
   },
@@ -767,17 +769,17 @@
    ],
    "title": "'Feed workers first' in the Transport dialog",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
-   "currently": "Only the computer's freight Order carries a meal floor (FR-652); your set amounts are a cap (FR-389), so a set raw food never ships above its set amount.",
+   "currently": "Built 2026-12-04 (FR-882): a 'Feed workers first' tick box in the Transport dialog.",
    "expected": "If you choose it: a 'Feed workers first' tick box in the Transport dialog sends the same floor with your Order and shows in the forecast.",
    "changes": [
-    "Tick box in the Transport dialog",
-    "Send the meal floor with your transport Order (the Order field exists)",
-    "Apply the floor to the dialog's unsent draft (the forecast already applies a stored floor to the plan in force)",
-    "Tests: fed and starved workers with and without the tick"
+    "Tick box in the Transport dialog; your Order carries a flag and never a number",
+    "Each turn the logistics phase and the dialog's forecast compute the meal floor from that turn's workers and stock",
+    "The top-up ships each meal slot's own food first, so a food the meal does not need cannot take the car of the one it does",
+    "Tests: fed and starved workers with and without the tick, old saves replay unchanged"
    ],
-   "notes": "Waits on Q-13; dropped if you choose 'Computer only'. The hours are my estimate and may be high, because the forecast part already exists for a stored floor. Answered 2026-12-04: FR-882.",
+   "notes": "Built and reviewed 2026-12-04 (FR-882). The adversarial review found that a Fruit could ship in place of the Grain the meal needed; fixed with a regression test. The computer's meal reservation (FR-652) is unchanged.",
    "hours": 3,
    "decision": "Q-13"
   },
@@ -790,16 +792,16 @@
    ],
    "title": "Foreign Minister auto-subsidy",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
-   "currently": "You set each subsidy step by hand in Trade policies. The original's Foreign Minister auto-subsidy (Ctrl-click) and its Offer Sheet are not built.",
+   "currently": "Built 2026-12-04 (FR-883): Ctrl-click or Cmd-click on a Minor Nation on the Trade policies map, or the 'Auto subsidy' button in its row, sets the smallest subsidy step that makes you its favoured trading partner.",
    "expected": "If you choose it: pick a step, Ctrl-click a Minor Nation, and you get the smallest subsidy that makes you its favoured trading partner, or 100% if none does.",
    "changes": [
-    "Find the smallest step from the partner ranking",
-    "Send the existing trade-policy Order (no new rule)",
-    "Ctrl-click and a button in Trade policies"
+    "The smallest step (5, 10, 25, 50, 75 or 100%) from the partner ranking (FR-187, ties by FR-401), or 100% if none does; a rival that may not trade with the minor is skipped, as the trade phase skips it",
+    "Sends the existing trade-policy Order (no new rule); the boycott in force is kept",
+    "Ctrl-click or Cmd-click on the map and a button in the row; the button shows pressed when its answer is the step in force"
    ],
-   "notes": "Waits on Q-14. Rules 06 section 5 and rules 11 section 3.4. The Offer Sheet (rules 11 section 1.1) was left out on purpose (docs/specs/m18g-screens.md, archived Q118) and is not in these hours. The hours are my estimate for the auto-subsidy only. Answered 2026-12-04: FR-883.",
+   "notes": "Built and reviewed 2026-12-04 (FR-883). The adversarial review found that a rival with no consulate, at war or boycotted forced 100%; fixed and tested. Open: already the favourite with no subsidy, it sets 5% (Q-16). The Offer Sheet is C9.",
    "hours": 3,
    "decision": "Q-14"
   },
@@ -822,7 +824,7 @@
     "The computer's answers to its own offers",
     "Measure and re-record the protected results with your OK"
    ],
-   "notes": "You chose Both on 2026-12-04 against my suggestion: it changes the turn loop and moves protected results. Hours are my estimate before the design (12 to 20).",
+   "notes": "Design A2 ready in docs/specs/c9-offer-sheet.md (about 10 h, 8 to 12); awaiting owner approval",
    "hours": 16,
    "decision": "Q-14"
   },
@@ -1531,6 +1533,56 @@
    "suggestion": "Auto-subsidy only (C8).",
    "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience.",
    "answer": "Both: follow the original game for now (Nathan, 2026-12-04); the Offer Sheet is task C9, designed first"
+  },
+  {
+   "id": "Q-15",
+   "title": "Scouting estimate scope: should the Attack screen and the army markers be fogged too?",
+   "screen": "Army: Scouting Report, Attack screen, map markers",
+   "task": "C2",
+   "card": "FR-880, FR-230, FR-210, FR-497, card Q32; phase C review 2026-12-04",
+   "now": "The Scouting Report shows an estimate (FR-880), but the Attack screen of the same province still lists every defender by type and health, and the army marker on the map gives the exact regiment total. So the exact count is one click away: for example the report reads '6 units of unknown type' while the Attack screen lists Regulars x4 and Artillery x2, and the marker's total minus the report's unknown count gives the exact count of the named types.",
+   "expected": "You decide where the original's uncertainty applies: the report only, or every place that shows enemy forces.",
+   "options": [
+    {
+     "label": "Report only",
+     "text": "The estimate covers the Scouting Report only (the default built). The Attack screen and the marker label stay exact (card Q32).",
+     "pros": "No further work; the computer's information rule 'defenders fully visible' (FR-497) stays as it is",
+     "cons": "The estimate protects little: the exact count can still be read on the Attack screen"
+    },
+    {
+     "label": "Fog the Attack screen and markers too",
+     "text": "The Attack screen and the marker label also show an estimate outside the Demo level.",
+     "pros": "The uncertainty is real everywhere; an attack is a risk, as in the original",
+     "cons": "Changes FR-230, FR-210 and FR-497's 'defenders fully visible' clause; it needs a fog rule for the Attack preview and the computer too (m18l spec, question 1), which may move protected computer results; not estimated"
+    }
+   ],
+   "suggestion": "Report only (the default built). Widening the fog is a larger change to the Attack screen and the computer's information rule; make it its own task if you want it.",
+   "objection": "Report only: the estimate then protects little, since the exact count stays one click away. Fog the Attack screen and markers too: the computer would read more than the human sees unless it is fogged as well, and that may move protected results."
+  },
+  {
+   "id": "Q-16",
+   "title": "Auto subsidy when we are already the favourite: 5% or nothing?",
+   "screen": "Board of Trade: Trade policies",
+   "task": "C8",
+   "card": "FR-883, rules 06 section 5; phase C review 2026-12-04",
+   "now": "When we are already a Minor Nation's favourite with no subsidy, the Auto subsidy button (and Ctrl-click) sets 5%, the smallest step in the row. That costs money on every deal with that minor and changes nothing for the ranking. An engine test pins the 5% answer.",
+   "expected": "The original's helper sets 'the smallest subsidy that makes you favourite' (rules 06 section 5); when none is needed, that reads as no subsidy.",
+   "options": [
+    {
+     "label": "Keep 5%",
+     "text": "The answer stays the smallest step of the row, 5%, as built and as FR-883 words the steps.",
+     "pros": "Follows the row as written; a small margin may hold the spot while the favourite formula is only partly known (rules gaps A3)",
+     "cons": "A subsidy nobody needs is paid on every deal until you lower it"
+    },
+    {
+     "label": "0%, send nothing",
+     "text": "When no subsidy is needed the answer is 0% and nothing is sent (the button reads pressed when none is set).",
+     "pros": "Spends nothing; closest to the original's wording",
+     "cons": "Changes the engine answer and its pinned test; with no margin a rival's next move may take the spot"
+    }
+   ],
+   "suggestion": "Keep 5%: it is the smallest step of the row and the help line says what it sets.",
+   "objection": "0%, send nothing: it spends nothing and reads closer to the original, but it changes the engine answer and its pinned test, and it leaves no margin."
   }
  ],
  "bugs": [
@@ -1761,6 +1813,17 @@
    "found": "Gate 72",
    "task": "",
    "note": ""
+  },
+  {
+   "id": "B-A11",
+   "source": "ai",
+   "title": "The Board's favourite partner ignores trade barriers (a rival with no consulate, at war or boycotted can show as favourite)",
+   "screen": "trade",
+   "status": "open",
+   "hours": 0.5,
+   "fixWhen": "With the next Board of Trade change",
+   "found": "Phase C adversarial review, 2026-12-04",
+   "note": "favouriteId in boardOfTrade (partners.ts) reads partnerRanking, which ignores settledTradeBarrier; the trade phase and the computer's rule skip barred nations, and the auto-subsidy (FR-883) does too. Older than phase C."
   }
  ]
 }

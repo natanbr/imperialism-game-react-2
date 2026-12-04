@@ -19,6 +19,24 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-020 The computer's answers to the Offer Sheet (C9) (2026-12-04, task C9, FR-884)
+- **Not built yet.** C9 is designed only (`docs/specs/c9-offer-sheet.md`, Design A2; the build awaits the owner's approval).
+  In that design a computer nation is never asked: its answer is its bid, the smallest of the units that reached it, its
+  bid left, its free holds and its money (section 4.5). That is today's rule, so nothing moves and nothing is tuned.
+- **Why it is logged:** a smarter computer answer (for example, buy more than its bid when its mills need it) would move
+  its strength. Per the owner's rule (2026-11-30) it waits for the difficulty-levels phase.
+- **Measurements to take once C9 is built** (no numbers exist yet):
+  - the no-answer path against the base `d7f22e8`: every pinned suite of the design's section 8 (FR-125, FR-545 at 14 of
+    24, FR-546, FR-488, FR-489, the FR-464 goldens, the FR-597 records, the FR-260 digests, the FR-247 baseline, the FR-497
+    p95 and probe) equal, timings masked;
+  - the FR-497 probe with the new case: the computer's planner never reads `market.offerAnswers`;
+  - per game, how many offers reach a computer bidder and how many units it takes against the units offered (the offers it
+    leaves unbought are the room a smarter answer would use), on the continent and on a Large Random map;
+  - the cost of running the turn again per answer, against the design's section 4.6 (about 3 ms on the continent, about
+    100 ms at the median on the largest map).
+- **For the tuning phase:** decide whether the computer should answer by more than its bid, and re-record the protected
+  results old -> new with the owner's OK, as FR-652 did.
+
 ### T-019 Hills and mountains apart: the computer keeps the hill and mountain rail gifts (2026-12-04, FR-690 to FR-692)
 - **Built (land edition 3, the app's start):** a three-mountain range and two bare hills on each Great Power island
   (FR-690), mountains for every second mineral hill of a Random province, and the human starts without Compound Steam
