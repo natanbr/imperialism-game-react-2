@@ -559,7 +559,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ...["price-up", "price-down"].map(
     (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
   ),
-  ),
 ];
 
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */
