@@ -225,3 +225,16 @@ still help: the two offices draw interface icons, and an empty ground would drop
 | `city/capital-ground.png` | 1536×1024 PNG, opaque | The same ground as `city/city-ground.png` (grass, cobbled square, streets, river and bridge) with every building plot empty: no capitol, no mine, no houses. 18 rectangular lots in a 6 by 4 layout, the Capitol's lot two wide in the top row, the bottom row a railway on the left and a quay on water on the right. **Lower priority since FR-731 (2026-12-02):** the City now uses `city-ground.png` itself, with the mine covered by a patch; a clean version would only drop the patch. |
 
 Use the sprite style preamble above for the two buildings; the ground follows the city-ground study's style.
+
+## 7. Port lighthouse (2026-12-04, FR-821)
+
+The map marks each port and coastal capital as open or blockaded with a small lighthouse drawn inline in
+`components/Tile/TileLighthouse.tsx` (8×12 px: a red or green tower, a lit or dark lamp), because the pack has no
+lighthouse or port-state mark. A pack picture would replace it:
+
+| Picture | Canvas | Prompt subject |
+|---|---|---|
+| `map-ui/port-open.png` | 64×96 PNG, transparent, bottom centre | A small ink-and-wash lighthouse on a rock, its lamp lit with a warm yellow glow and a green-washed tower band: an open port. Must read at 8×12 px. |
+| `map-ui/port-blockaded.png` | 64×96 PNG, transparent, bottom centre | The same lighthouse, lamp dark, the tower band washed red, a small chain or boom across its foot: a blockaded port. Must read at 8×12 px. |
+
+Both would go on the map-marks sheet (`scripts/build-ui-atlas.mjs`), not as separate first-paint files (FR-339).

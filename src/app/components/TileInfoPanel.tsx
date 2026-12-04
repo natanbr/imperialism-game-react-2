@@ -19,6 +19,7 @@ import { Modal } from "./Modal";
 import { TownInspection } from "./towns/TownInspection";
 import { ScoutingReport } from "./army/ScoutingReport";
 import { seaRegionAt } from "@/engine/map/seaRegions";
+import { seaRouteText } from "./map/portView";
 
 const NO_EVENTS: readonly GameEvent[] = [];
 
@@ -321,6 +322,10 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
         <p key={line.label} data-testid="tile-station">
           <strong>{line.label}</strong> {line.state}
         </p>
+      ))}
+      {/* FR-822: a port's or coastal capital's sea route, open or blockaded, for any Great Power (fleet positions are public) */}
+      {seaRouteText(game, activeNationId, selectedTile).map((line) => (
+        <p key={line} data-testid="tile-sea-route">{line}</p>
       ))}
       {/* FR-650: another country's province can be scouted; after the civilians too, so the first civilian row stays put */}
       {province && <ScoutingReport key={province.id} game={game} viewerId={activeNationId} provinceId={province.id} />}

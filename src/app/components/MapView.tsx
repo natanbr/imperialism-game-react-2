@@ -2,6 +2,7 @@ import { fishingGroundsOf } from "@/engine/systems/logisticsSystem";
 import { railLinksOf } from "@/engine";
 import { useEdgeScroll } from "@/hooks/useEdgeScroll";
 import { useGameStore } from "@/store/rootStore";
+import { selectPortMarks } from "./map/portView";
 import { selectArmyMarkersBySeat, selectAttackArrows, selectMarchArrows } from "@/store/selectors";
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -83,6 +84,8 @@ export const MapView: React.FC = () => {
   // Each seat tile's army markers (FR-210); every other tile gets none, so its props stay the same
   const armyMarkers = useGameStore(selectArmyMarkersBySeat);
   const townMarkers = useGameStore(selectTownMarkers);
+  // FR-821: each port's lighthouse, open or blockaded
+  const portMarks = useGameStore(selectPortMarks);
   // The player's march and attack orders of this turn, drawn as arrows until End Turn (FR-263, FR-273)
   const marchArrows = useGameStore(selectMarchArrows);
   const attackArrows = useGameStore(selectAttackArrows);
@@ -260,6 +263,8 @@ export const MapView: React.FC = () => {
                   transportNetwork={transportNetwork}
                   armyMarkers={armyMarkers.get(tile.id)}
                   townMarker={townMarkers.get(tile.id)}
+                  portState={portMarks.get(tile.id)?.state}
+                  portLabel={portMarks.get(tile.id)?.label}
                   tabbable={tile.id === tabStopId}
                 />
               ))}
