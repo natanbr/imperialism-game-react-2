@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-04",
- "basis": "main after PR 124, 2026-12-04: the PR 62 handoff items (Q-13, C7, Q-14, C8) and T-019 added",
+ "basis": "main bbdc7d5 (after PR 125), 2026-12-04: your phase C answers recorded",
  "headline": "Every screen of a full game exists and you can play any Great Power. Left: finishing touches (A), ports and a bigger world (B), your screen decisions (C), difficulty levels with all computer tuning (D), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -661,7 +661,7 @@
    ],
    "title": "Scouting Report estimates",
    "screen": "army",
-   "status": "blocked",
+   "status": "todo",
    "priority": "P3",
    "currently": "The Scouting Report shows exact enemy counts.",
    "expected": "As in the original: an estimate with unknown units, better with a consulate or a squadron off the coast.",
@@ -669,7 +669,7 @@
     "Estimate rule with the seeded RNG",
     "Report shows ranges and 'unknown'"
    ],
-   "notes": "",
+   "notes": "Answered 2026-12-04: FR-880.",
    "hours": 4,
    "decision": "Q-04"
   },
@@ -682,7 +682,7 @@
    ],
    "title": "Board wording and Details place",
    "screen": "trade",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "The Board's line about the rival's last turn uses placeholder wording; Details sits in its own tab.",
    "expected": "Your wording, and Details where you want it.",
@@ -690,8 +690,8 @@
     "Change the line",
     "Move Details if you say so"
    ],
-   "notes": "",
-   "hours": 1.5,
+   "notes": "Answered 2026-12-04: no change needed, so no hours.",
+   "hours": 0,
    "decision": "Q-07"
   },
   {
@@ -703,15 +703,15 @@
    ],
    "title": "The word 'Allocated' in the Transport header",
    "screen": "city",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "Since M18k (FR-646) 'Allocated' in the Transport header counts every car that ships this turn, set by hand or automatic, not only the rows you set. You have not confirmed the word yet (play-test F5).",
    "expected": "A header word you agree with.",
    "changes": [
     "Rename 'Allocated' only if you choose to"
    ],
-   "notes": "Sortie forecast: you kept the cautious forecast on 2026-11-28 (FR-646, commit 3d12599), so it is not asked again; bug B-A02 stays as a known limit. Option C, show the enemy ship types and then settle the battle in the forecast, stays a possible later rule, not planned.",
-   "hours": 1,
+   "notes": "Sortie forecast: you kept the cautious forecast on 2026-11-28 (FR-646, commit 3d12599), so it is not asked again; bug B-A02 stays as a known limit. Option C, show the enemy ship types and then settle the battle in the forecast, stays a possible later rule, not planned. Answered 2026-12-04: no change needed, so no hours.",
+   "hours": 0,
    "decision": "Q-06",
    "bugs": [
     "B-A02"
@@ -726,15 +726,15 @@
    ],
    "title": "Score sheet decides the winner",
    "screen": "council",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "The original-style score sheet is shown, but the winner is still decided by the Council and the ranking ignores the sheet.",
    "expected": "Your call: the sheet ranks the nations, or stays a display.",
    "changes": [
     "Rank by the sheet's Total if you say so"
    ],
-   "notes": "",
-   "hours": 2,
+   "notes": "Answered 2026-12-04: no change needed, so no hours.",
+   "hours": 0,
    "decision": "Q-09"
   },
   {
@@ -746,7 +746,7 @@
    ],
    "title": "Military words on the Information map",
    "screen": "diplomacy",
-   "status": "blocked",
+   "status": "todo",
    "priority": "P3",
    "currently": "The Information map's five Military words (Poor, Fair, Good, Excellent, Awesome) use guessed steps (0.5 / 0.8 / 1.25 / 2 of our strength) and a different strength than the Stats screen.",
    "expected": "The same strength as Stats, with thresholds you agree to.",
@@ -754,7 +754,7 @@
     "Share one strength",
     "Set the thresholds"
    ],
-   "notes": "",
+   "notes": "Answered 2026-12-04: FR-881.",
    "hours": 1.5,
    "decision": "Q-05"
   },
@@ -767,7 +767,7 @@
    ],
    "title": "'Feed workers first' in the Transport dialog",
    "screen": "city",
-   "status": "blocked",
+   "status": "todo",
    "priority": "P3",
    "currently": "Only the computer's freight Order carries a meal floor (FR-652); your set amounts are a cap (FR-389), so a set raw food never ships above its set amount.",
    "expected": "If you choose it: a 'Feed workers first' tick box in the Transport dialog sends the same floor with your Order and shows in the forecast.",
@@ -777,7 +777,7 @@
     "Apply the floor to the dialog's unsent draft (the forecast already applies a stored floor to the plan in force)",
     "Tests: fed and starved workers with and without the tick"
    ],
-   "notes": "Waits on Q-13; dropped if you choose 'Computer only'. The hours are my estimate and may be high, because the forecast part already exists for a stored floor.",
+   "notes": "Waits on Q-13; dropped if you choose 'Computer only'. The hours are my estimate and may be high, because the forecast part already exists for a stored floor. Answered 2026-12-04: FR-882.",
    "hours": 3,
    "decision": "Q-13"
   },
@@ -790,7 +790,7 @@
    ],
    "title": "Foreign Minister auto-subsidy",
    "screen": "trade",
-   "status": "blocked",
+   "status": "todo",
    "priority": "P3",
    "currently": "You set each subsidy step by hand in Trade policies. The original's Foreign Minister auto-subsidy (Ctrl-click) and its Offer Sheet are not built.",
    "expected": "If you choose it: pick a step, Ctrl-click a Minor Nation, and you get the smallest subsidy that makes you its favoured trading partner, or 100% if none does.",
@@ -799,8 +799,31 @@
     "Send the existing trade-policy Order (no new rule)",
     "Ctrl-click and a button in Trade policies"
    ],
-   "notes": "Waits on Q-14. Rules 06 section 5 and rules 11 section 3.4. The Offer Sheet (rules 11 section 1.1) was left out on purpose (docs/specs/m18g-screens.md, archived Q118) and is not in these hours. The hours are my estimate for the auto-subsidy only.",
+   "notes": "Waits on Q-14. Rules 06 section 5 and rules 11 section 3.4. The Offer Sheet (rules 11 section 1.1) was left out on purpose (docs/specs/m18g-screens.md, archived Q118) and is not in these hours. The hours are my estimate for the auto-subsidy only. Answered 2026-12-04: FR-883.",
    "hours": 3,
+   "decision": "Q-14"
+  },
+  {
+   "id": "C9",
+   "group": "C",
+   "labels": [
+    "Trade",
+    "Offer Sheet"
+   ],
+   "title": "Offer Sheet, as in the original",
+   "screen": "trade",
+   "status": "todo",
+   "priority": "P3",
+   "currently": "All trade settles at End Turn; no offer stops the turn (archived Q118).",
+   "expected": "As in the original: a seller's offer to you opens an Offer Sheet (accept, reject or buy part, 'No more offers of Y') with the Foreign Minister's advice (FR-884).",
+   "changes": [
+    "Design first: how the trade phase waits for your answer while the engine stays headless and every action is an Order",
+    "The Offer Sheet screen and its Order",
+    "The computer's answers to its own offers",
+    "Measure and re-record the protected results with your OK"
+   ],
+   "notes": "You chose Both on 2026-12-04 against my suggestion: it changes the turn loop and moves protected results. Hours are my estimate before the design (12 to 20).",
+   "hours": 16,
    "decision": "Q-14"
   },
   {
@@ -1238,7 +1261,8 @@
     }
    ],
    "suggestion": "Fog it like the original, and keep 'a squadron must lie off the province' for ships.",
-   "objection": ""
+   "objection": "",
+   "answer": "Estimates in a real game; exact on the Demo level for debugging (Nathan, 2026-12-04)"
   },
   {
    "id": "Q-05",
@@ -1263,7 +1287,8 @@
     }
    ],
    "suggestion": "Use the Stats strength.",
-   "objection": "Keep as built: Stats and the map can disagree about the same country."
+   "objection": "Keep as built: Stats and the map can disagree about the same country.",
+   "answer": "Use the Stats strength (Nathan, 2026-12-04)"
   },
   {
    "id": "Q-06",
@@ -1288,7 +1313,8 @@
     }
    ],
    "suggestion": "Keep 'Allocated'.",
-   "objection": "Rename to 'Shipping': no strong objection; it is a 1-hour wording change."
+   "objection": "Rename to 'Shipping': no strong objection; it is a 1-hour wording change.",
+   "answer": "Keep 'Allocated' (Nathan, 2026-12-04)"
   },
   {
    "id": "Q-07",
@@ -1313,7 +1339,8 @@
     }
    ],
    "suggestion": "Let me choose; you can change it after.",
-   "objection": ""
+   "objection": "",
+   "answer": "Keep the short line as built; Details stays the Board's second tab (Nathan, 2026-12-04)"
   },
   {
    "id": "Q-08",
@@ -1363,7 +1390,8 @@
     }
    ],
    "suggestion": "Sheet is a display, as in the original.",
-   "objection": ""
+   "objection": "",
+   "answer": "Sheet is a display (Nathan, 2026-12-04)"
   },
   {
    "id": "Q-10",
@@ -1469,7 +1497,8 @@
     }
    ],
    "suggestion": "Add 'Feed workers first' (C7).",
-   "objection": "Computer only: one turn can starve your worker but not the computer's in the same case."
+   "objection": "Computer only: one turn can starve your worker but not the computer's in the same case.",
+   "answer": "Add 'Feed workers first' (Nathan, 2026-12-04)"
   },
   {
    "id": "Q-14",
@@ -1500,7 +1529,8 @@
     }
    ],
    "suggestion": "Auto-subsidy only (C8).",
-   "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience."
+   "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience.",
+   "answer": "Both: follow the original game for now (Nathan, 2026-12-04); the Offer Sheet is task C9, designed first"
   }
  ],
  "bugs": [
