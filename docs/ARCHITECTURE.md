@@ -100,7 +100,7 @@ src/app/
                            queries.ts (read-only lookups and construction-site rules)
     industry/              labour.ts (labourOf: total, committed, free), industryState.ts
                            (createIndustry, buildingOf, migrantCap), foodForecast.ts (the meal
-                           this turn would serve), mealSlots.ts (uncoveredMeal and workersFirstFloor,
+                           this turn would serve), mealSlots.ts (uncoveredMeal and workersFirstMeal,
                            FR-652, FR-882: the meal floor the computer's reservation and the logistics
                            phase share; no system imports engine/ai)
     world/                 twoIslands.ts (the 24x16 two-island map as a text template,
@@ -555,8 +555,10 @@ raw food left before the first set amount that is not raw food, and fills a car 
 left. The floor is what the plan's food ships on the forecast, so there it ships nothing more. A human Order carries
 no number: ticked, "Feed workers first" sends the flag `feedWorkersFirst: true` (FR-882, kept per nation in
 `transportFeedWorkersFirstByNation` until its next freight Order), and the logistics phase and the forecasts compute
-that nation's floor every turn from that turn's state with the computer's function (`workersFirstFloor`,
-`industry/mealSlots.ts`), so it follows the workforce and the stock. Unticked and recorded Orders carry neither and
+that nation's floor every turn from that turn's state with the computer's function (`workersFirstMeal`,
+`industry/mealSlots.ts`), so it follows the workforce and the stock. That floor counts meal slots, so its top-up
+fills the slots the shipped food covers, each food only up to its own slots (a Fruit the meal has no use for neither
+meets it nor takes the Grain's car). Unticked and recorded Orders carry neither and
 ship as FR-389 says. The forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply a floor only to the plan in force
 (`mealFloorOf`). In the plan, the reserved foods with collection left come first at
 their shipment, then the ones the forecast ships whole, each allowed one more unit per meal slot of its own left unfed

@@ -284,8 +284,9 @@ Rows from the protected table in `docs/ai-tuning/BACKLOG.md`, plus the pins the 
 6. **What a sheet tells.** The units left after a more favoured Great Power bought reveal that power's purchase this
    turn, before the Deal Book does. The original does the same. At that point the player can give no other Order, so
    it gives no advantage.
-7. **E2E churn.** Seven specs bid: `m7-trade`, `m12-money`, `m12-qa`, `m13-trade`, `m15-people-ships`,
-   `m18-readability`, `m18g-books`. With the preference off in them, only a new spec tests the sheet.
+7. **E2E churn.** Seven specs bid: `m7-trade`, `m12-money`, `m13-trade`, `m15-people-ships`, `m18-readability`,
+   `m18f-credit`, `m18g-books` (`m12-qa` only reads the Board's "Bids" header; review of C9). With the preference off
+   in them, only a new spec tests the sheet.
 8. **Spending above the bid.** It uses the treasury and open credit, as FR-189 already allows. The sheet shows the cash
    after each answer, and `most` never exceeds the buying power.
 
