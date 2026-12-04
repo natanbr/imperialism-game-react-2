@@ -47,6 +47,7 @@ export {
   intentCost,
   isOverture,
   militaryStrength,
+  militaryStrengthHundredths,
   OVERTURES,
   pendingProposalsFor,
   proposalAnswer,

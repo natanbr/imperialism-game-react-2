@@ -1,4 +1,4 @@
-import { countryName, militaryStrength, ordinal, relationLevel, relationOf } from "@/engine";
+import { countryName, militaryStrengthHundredths, ordinal, relationLevel, relationOf } from "@/engine";
 import type { RankRecord } from "@/store/rankHistory";
 import { MILITARY_COLORS, relationColor } from "@/styles/theme";
 import type { GameState } from "@/types/GameState";
@@ -72,10 +72,11 @@ export const provincesText = (count: number): string => `${count} province${coun
 
 /**
  * Only public, settled facts (FR-651): ownership, settled armies and settled FR-610 placings. Military compares the Stats
- * strength (FR-881, FR-204: militia and fort protection left out), so a minor with only militia reads Poor.
+ * strength (FR-881, FR-204: militia and fort protection left out), so a minor with only militia reads Poor. It compares
+ * the strengths in hundredths, whole numbers for whole-number health: the /100 floats put 2.8 against 2.24 under 5/4.
  */
 function informationCountries(game: GameState, viewer: string, history: readonly RankRecord[] | undefined): DiplomaticCountry[] {
-  const ours = militaryStrength(game, viewer);
+  const ours = militaryStrengthHundredths(game, viewer);
   const others = [...game.nations.filter(nation => nation.id !== viewer), ...game.minorNations];
   return others.map(({ id, name }) => {
     const provinces = provinceCount(game, id);
@@ -83,7 +84,7 @@ function informationCountries(game: GameState, viewer: string, history: readonly
     if (ruler !== undefined) {
       return { id, name, fill: UNKNOWN_FILL, status: `Colony, counted under ${countryName(game, ruler) ?? ruler}`, offices: [], provinces };
     }
-    const word = militaryWord(militaryStrength(game, id), ours);
+    const word = militaryWord(militaryStrengthHundredths(game, id), ours);
     const country: DiplomaticCountry = { id, name, fill: militaryFill(word), status: word, military: word, offices: [], provinces };
     if (game.nations.some(nation => nation.id === id)) country.industry = industryPlacing(game, history, id);
     return country;
