@@ -31,7 +31,17 @@ export type RegimentType =
   | "carbineers"
   | "fieldArtillery"
   | "siegeArtillery"
-  | "combatEngineers";
+  | "combatEngineers"
+  // FR-860: era 3
+  | "conscripts"
+  | "rangers"
+  | "infantry"
+  | "machineGunners"
+  | "mechInfantry"
+  | "armor"
+  | "mechArtillery"
+  | "railroadGuns"
+  | "saboteurs";
 
 export interface UnitStats {
   fpNormal: number;     // firepower normal (FPN)

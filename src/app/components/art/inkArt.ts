@@ -92,6 +92,16 @@ const REGIMENT_ART: Record<RegimentType, string> = {
   fieldArtillery: figure("army", "army/field-artillery.png"),
   siegeArtillery: figure("army", "army/siege-artillery.png"),
   combatEngineers: figure("army", "army/sappers.png"),
+  // FR-865: era 3. Conscripts reuse the one militia figure; the Saboteurs are the pack's demolitionists.
+  conscripts: figure("army", "army/militia.png"),
+  rangers: figure("army", "army/rangers.png"),
+  infantry: figure("army", "army/modern-infantry.png"),
+  machineGunners: figure("army", "army/machine-gunners.png"),
+  mechInfantry: figure("army", "army/mechanised-cavalry.png"),
+  armor: figure("army", "army/armour.png"),
+  mechArtillery: figure("army", "army/mobile-artillery.png"),
+  railroadGuns: figure("army", "army/railroad-gun.png"),
+  saboteurs: figure("army", "army/demolitionists.png"),
 };
 
 /** The regiment type's picture. */
@@ -578,9 +588,7 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ...["paddlewheeler", "freighter", "raider", "armoured-cruiser", "battlecruiser", "ironclad", "advanced-ironclad", "dreadnought"].map(
     (ship) => ({ file: `navy/${ship}.png`, reason: "a later ship: the Shipyard builds the Trader, Indiaman, Clipper, Frigate and Ship-of-the-Line only" })
   ),
-  ...["modern-infantry", "rangers", "machine-gunners", "armour", "mechanised-cavalry", "mobile-artillery", "railroad-gun", "demolitionists", "fort-guns"].map(
-    (unit) => ({ file: `army/${unit}.png`, reason: "an era-3 unit or fort gun: the game has era-1 and era-2 regiments only (FR-708)" })
-  ),
+  { file: "army/fort-guns.png", reason: "a fort gun: forts are drawn as buildings, they field no regiment (FR-865)" },
   { file: "improvements/horse-ranch-1.png", reason: "a fenced variant of the horse ranch, not a level: horses have no tiers" },
   { file: "infrastructure/rail-curve.svg", reason: "a two-link curve sample; the map draws its own curves tile by tile (FR-570)" },
   { file: "infrastructure/rail-bridge.svg", reason: "a bridge: the map draws its own trestle on a river tile (FR-570)" },

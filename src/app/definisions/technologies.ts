@@ -34,13 +34,13 @@ export const TECHNOLOGIES: readonly TechnologyDefinition[] = [
   technology("oilDrilling", "Oil Drilling", 25000, 1856, [], "Unlocks Driller training and the Oil Refinery. Oil sites and the Power Plant are planned."),
   technology("barbedWire", "Barbed Wire", 20000, 1861, ["feedGrasses"], "Ranchers can raise livestock to level 2."),
   technology("steelArmourPlate", "Steel Armour Plate", 40000, 1866, ["advancedIronWorking"], "Historical unlock: Advanced Ironclad (future warship)."),
-  technology("largeArtillery", "Large Artillery", 40000, 1871, ["rifledArtillery"], "Historical unlocks: Railroad Gun, Mobile Artillery and level 3 forts (future)."),
-  technology("dynamite", "Dynamite", 40000, 1871, ["compoundSteamEngine", "squareSetTimbering"], "Allows mountain rail and level 3 timber and mines. Saboteurs are planned."),
+  technology("largeArtillery", "Large Artillery", 40000, 1871, ["rifledArtillery"], "Unlocks Mech. Artillery and Railroad Guns (FR-860). Level 3 forts are planned."),
+  technology("dynamite", "Dynamite", 40000, 1871, ["compoundSteamEngine", "squareSetTimbering"], "Allows mountain rail and level 3 timber and mines. Unlocks the Saboteurs (FR-860; engineers are not recruited yet)."),
   technology("marineEngineering", "Marine Engineering", 40000, 1871, ["steelArmourPlate"], "Historical unlocks: Armoured Cruiser and Freighter (future ships)."),
-  technology("machineGuns", "Machine Guns", 100000, 1876, ["breechLoadingRifles"], "Historical unlocks: Modern Infantry, Machine-gunners and Rangers (future regiments)."),
+  technology("machineGuns", "Machine Guns", 100000, 1876, ["breechLoadingRifles"], "Unlocks Rangers, Infantry and Machine Gunners, and free Conscripts (FR-860)."),
   technology("chemistry", "Chemistry", 120000, 1876, ["oilDrilling", "barbedWire"], "Ranchers can raise livestock to level 3. Oil level 2 needs an oil site."),
   technology("improvedRangeFinding", "Improved Range-Finding", 150000, 1881, ["marineEngineering"], "Historical unlocks: Dreadnought and Battle Cruiser (future warships)."),
-  technology("internalCombustion", "Internal Combustion", 150000, 1881, ["chemistry"], "Historical unlocks: Armour, Mechanised regiments and oil level 3 (future units and sites)."),
+  technology("internalCombustion", "Internal Combustion", 150000, 1881, ["chemistry"], "Unlocks Mech. Infantry and Armor (FR-860). Oil level 3 needs an oil site."),
 ];
 
 const byId = new Map(TECHNOLOGIES.map(t => [t.id, t]));

@@ -105,7 +105,7 @@ describe('FR-272 one table maps the game to the art pack', () => {
     expect(INK_ART_BASE).toBe('/assets/ink-and-wash/');
   });
 
-  it('FR-272 FR-708 every regiment type maps to an army picture the manifest lists and that exists', () => {
+  it('FR-272 FR-708 FR-865 every regiment type maps to an army picture the manifest lists and that exists', () => {
     const files = REGIMENT_TYPES.map((type) => packFile(regimentArt(type)));
     for (const file of files) {
       expect(byFile.get(file)?.family, file).toBe('army');
@@ -131,6 +131,16 @@ describe('FR-272 one table maps the game to the art pack', () => {
       fieldArtillery: 'army/field-artillery.png',
       siegeArtillery: 'army/siege-artillery.png',
       combatEngineers: 'army/sappers.png',
+      // FR-865: era 3
+      conscripts: 'army/militia.png',
+      rangers: 'army/rangers.png',
+      infantry: 'army/modern-infantry.png',
+      machineGunners: 'army/machine-gunners.png',
+      mechInfantry: 'army/mechanised-cavalry.png',
+      armor: 'army/armour.png',
+      mechArtillery: 'army/mobile-artillery.png',
+      railroadGuns: 'army/railroad-gun.png',
+      saboteurs: 'army/demolitionists.png',
     });
   });
 
@@ -476,9 +486,10 @@ describe("FR-319 the table's guards", () => {
       'map-ui/nation-flag.svg',
     ];
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
-    // FR-708: 7 of the 16 army pictures are now era-2 regiments
+    // FR-708: 7 of the 16 army pictures are now era-2 regiments; FR-865: 8 more are era-3 regiments, the fort guns stay
     // FR-731: the painted capital is used
-    expect(expected).toHaveLength(13 - 5 + 16 - 7 + 9);
+    expect(expected).toHaveLength(13 - 5 + 16 - 7 - 8 + 9);
+    expect(firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file)).toEqual(['army/fort-guns.png']);
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,
     // FR-677 the army chip's three larger camps and the militia, FR-735 the Board's two price marks
     // FR-738 the warning and success toasts, FR-737 the Sea Battle report's three marks, FR-732 the four river pieces,

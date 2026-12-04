@@ -10,7 +10,7 @@ import type { ArmyIntent, ArmyMoveIntent, AttackIntent, Intent } from "@/types/I
 import type { Nation } from "@/types/Nation";
 import type { Province } from "@/types/Province";
 import type { RegimentType } from "@/types/Unit";
-import { GoodsType, ResourceType } from "@/types/Resource";
+import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import { FULL_HEALTH, isMilitia, REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
 import { LABOUR_PER_WORKER } from "@/definisions/ResourceConversions";
 import { healthyWorkers } from "../industry/labour";
@@ -216,6 +216,8 @@ export function withRecruiting(nation: Nation, type: RegimentType, count: number
     ...stock,
     [GoodsType.Armaments]: (stock[GoodsType.Armaments] ?? 0) - more * def.stats.armamentsCost,
     [ResourceType.Horses]: (stock[ResourceType.Horses] ?? 0) - more * def.horses,
+    // FR-861: only a type that takes Fuel touches the Fuel entry, so earlier recruits change no saved state
+    ...(def.fuel ? { [MaterialType.Fuel]: (stock[MaterialType.Fuel] ?? 0) - more * def.fuel } : {}),
   } as Nation["warehouse"];
   const grade = def.worker!;
   const workers = { ...nation.industry.workers, [grade]: nation.industry.workers[grade] - more };
@@ -225,7 +227,7 @@ export function withRecruiting(nation: Nation, type: RegimentType, count: number
 }
 
 /**
- * FR-710: the nation with the regiment's upgrade ordered (`to` its new type: the new type's cash and armaments paid) or
+ * FR-710: the nation with the regiment's upgrade ordered (`to` its new type: the new type's cash, armaments and Fuel paid) or
  * withdrawn (`to` undefined: what the ordered type took given back).
  */
 export function withUpgrade(nation: Nation, regimentId: RegimentId, to: RegimentType | undefined): Nation {
@@ -235,13 +237,19 @@ export function withUpgrade(nation: Nation, regimentId: RegimentId, to: Regiment
   const stock = nation.warehouse as Record<string, number>;
   const arms = (now?.stats.armamentsCost ?? 0) - (back?.stats.armamentsCost ?? 0);
   const cash = (now?.cash ?? 0) - (back?.cash ?? 0);
+  // FR-861: an era-3 type's Fuel too ("the price of a new unit minus the person and horse"); none touches the entry before
+  const fuel = (now?.fuel ?? 0) - (back?.fuel ?? 0);
   const upgrading = { ...(nation.upgrading ?? {}) };
   if (to) upgrading[regimentId] = to;
   else delete upgrading[regimentId];
   const next: Nation = {
     ...nation,
     treasury: nation.treasury - cash,
-    warehouse: { ...stock, [GoodsType.Armaments]: (stock[GoodsType.Armaments] ?? 0) - arms } as Nation["warehouse"],
+    warehouse: {
+      ...stock,
+      [GoodsType.Armaments]: (stock[GoodsType.Armaments] ?? 0) - arms,
+      ...(fuel !== 0 ? { [MaterialType.Fuel]: (stock[MaterialType.Fuel] ?? 0) - fuel } : {}),
+    } as Nation["warehouse"],
     upgrading,
   };
   if (Object.keys(upgrading).length === 0) delete next.upgrading;

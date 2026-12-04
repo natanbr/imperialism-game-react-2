@@ -500,7 +500,9 @@ export function armyRoster(state: GameState, nationId: string, provinceId: strin
       ...control(state, { kind: "setUpgrade", nationId, regimentId: r.id, upgrade: !ordered }),
       label: ordered
         ? `Cancel upgrade to ${REGIMENTS[target].name}`
-        : `Upgrade to ${REGIMENTS[target].name} (${money(REGIMENTS[target].cash)}, ${REGIMENTS[target].stats.armamentsCost} armaments)`,
+        : `Upgrade to ${REGIMENTS[target].name} (${money(REGIMENTS[target].cash)}, ${REGIMENTS[target].stats.armamentsCost} armaments${
+            REGIMENTS[target].fuel ? `, ${REGIMENTS[target].fuel} fuel` : "" // FR-864
+          })`,
     };
     const base = { id: r.id, name: r.name, type: r.type, category: CATEGORY_TEXT[def.category], arms: def.stats.armamentsCost, health: r.health,
       ...(upgrade && { upgrade }), ...(r.medals && { medals: r.medals }) };

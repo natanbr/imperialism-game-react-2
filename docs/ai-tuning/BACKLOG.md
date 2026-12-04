@@ -157,6 +157,15 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
   nation owning Breech-Loading Rifles (or Bessemer, Rifled Artillery) has those types refused (`invalid-target`, FR-709),
   so the scripted garrison would stop recruiting them. Harmless on main: the computer buys no technology (M16b parked).
 - When the computer buys technology: map each entry through `bestTypeOf`, and decide whether it orders upgrades (FR-710).
+- 2026-12-04, era 3 (FR-860 to FR-865, roadmap B3; recruiting era 3 is roadmap D4): the computer's recruit code does
+  not pick "best type per category"; it walks the two fixed era-1 lists above, so it never chooses an era-3 type by
+  itself and was left on them. The start technologies include Dynamite (NR-015), which unlocks only the Saboteurs, a
+  type nobody recruits, so `recruitableFor(START_TECHNOLOGIES)` is still the seven era-1 types (asserted in
+  `tests/engine/era3Regiments.test.ts`). Measured: `npm test` 5,287 passed with every pin (FR-125, FR-545, FR-260
+  digests, FR-597 records) unchanged. For D4: era-3 types also take 4 Fuel each (FR-861, inferred), so `hasRecruitFor`
+  and the run's armaments step would need a Fuel check and a Fuel supply plan (the computer does not drill oil for
+  regiments today); Armor costs $9,000 and 10 arms (upkeep $250 a turn), which the garrison's `treasuryFloor` of $2,500
+  does not account for.
 
 ### T-006 First colony gives two free Clippers (2026-12-01, reward pop-ups, FR-720)
 - **Rule:** rules 06 §2 and 07 §4 ([M p80], wiki Reward): a Great Power's first colony gives it two free Clippers.

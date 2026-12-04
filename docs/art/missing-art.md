@@ -17,6 +17,18 @@ All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). Th
 dialog titles (FR-664), the map's small marks (FR-665), the screens' pictures (FR-666, with the Shipyard's five
 ships from the first pack) and, since the 2026-11-30 play-test, the army chip's camps and militia (FR-677), the toasts' warning and success (FR-738), the Sea Battle report's three marks (FR-737), the Board's price marks (FR-735), the four river pieces (FR-732) and the hamlet and village (FR-733).
 
+## Wanted 2026-12-04: era-2 and era-3 militia, era-2 and era-3 engineers (optional)
+
+Since FR-865 (roadmap B3) every era-3 regiment draws its own pack figure: Rangers `army/rangers.png`, Infantry
+`army/modern-infantry.png`, Machine Gunners `army/machine-gunners.png`, Mech. Infantry `army/mechanised-cavalry.png`,
+Armor `army/armour.png`, Mech. Artillery `army/mobile-artillery.png`, Railroad Guns `army/railroad-gun.png` and
+Saboteurs `army/demolitionists.png`. Two stand-ins remain, both low priority:
+
+| Picture | Canvas | Prompt subject | Today |
+|---|---|---|---|
+| `army/conscripts.png` | 256×256 PNG, transparent, bottom centre | A late-century conscript in a plain field uniform and peaked cap, a bolt-action rifle at the shoulder; the militia line's third era | Conscripts and Militia reuse `army/militia.png` (the minuteman) |
+| `army/combat-engineers.png` | 256×256 PNG, transparent, bottom centre | A mid-century engineer with a pick and a fascine, kepi and short coat | Combat Engineers reuse `army/sappers.png`; neither is recruitable yet (Q31) |
+
 ## Wanted 2026-12-01: a General
 
 The General's reward card (FR-716) and the Army screen's Generals (FR-715) have no picture of their own: the card shows
@@ -200,7 +212,7 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
 | Merchant ships and warships | `navy/trader.png`, `indiaman.png`, `clipper.png`, `frigate.png`, `ship-of-the-line.png` (and later ships) | The Shipyard and Fleet panels show text only, and `INK_ART_UNUSED` still says "the game has no navy yet". Add them to `inkArt.ts`. |
 | Forts 1 to 3 | `infrastructure/fort-1.png` to `fort-3.png` | Already drawn on the map (`fortArt`). The old request for map versions is covered. |
 | Rail, bridges, stations | drawn in code (FR-570) | Done. |
-| Era 2 and era 3 regiments | `army/rifle-infantry.png` and 15 more | Wait for those regiments to exist. |
+| Era 2 and era 3 regiments | `army/rifle-infantry.png` and 15 more | Done: era 2 since FR-708, era 3 since FR-865; only `army/fort-guns.png` is unused. |
 
 ## Adding new files
 
