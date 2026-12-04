@@ -7,7 +7,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityButton, CityView, pageUrl } from '@/components/city/CityView';
-import { CITY_SPOTS, cityPlots, type CityPlot } from '@/components/city/cityView';
+import { CITY_SPOTS, cityPlots, type CityPlot } from '@/components/city/cityLayout';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
 import { HUD_FOOD, HUD_STOCK } from '@/components/city/CityHud';
 import { BUILDINGS } from '@/definisions/industryBuildings';

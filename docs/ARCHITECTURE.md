@@ -333,7 +333,7 @@ only (FR-018).
   opens the Attack screen (`attackPlanAt`, `hooks/useTileClickHandler.ts`). One dialog at a time (FR-279): the Attack
   screen closes the Army screen, and a plan with `fromArmyScreen` reopens it on close. End Turn queues the battles the player
   fought (`battleQueue`, `battlesFoughtBy`); a battle's news line (`newsItems` in `gameText.ts`) opens its replay.
-- **City view** (UI, FR-726 to FR-730): `components/city/cityView.ts` lists the capital's plots from the game (the same
+- **City view** (UI, FR-726 to FR-730): `components/city/cityLayout.ts` lists the capital's plots from the game (the same
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
   while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog: the whole Capital for the Capitol,
   or `CityBuildingModal.tsx` on the store's `cityBuilding`, which reuses the Capital's card and panel components for that
