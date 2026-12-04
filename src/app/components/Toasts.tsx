@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useGameStore } from "@/store/rootStore";
-import type { Toast } from "@/store/controls/toastSlice";
+import type { Toast, ToastTone } from "@/store/controls/toastSlice";
 import { refusalText } from "./gameText";
 import styles from "./Toasts.module.css";
 import { InkPicture } from "./art/ArtPicture";
@@ -9,6 +9,10 @@ import { NOTICE_ART } from "./art/inkArt";
 
 /** FR-569: how long a message that is not an error stays unless closed. */
 export const TOAST_MS = 6000;
+
+/** FR-738: each tone's picture and class: the picture says the tone as well as the colour, never colour alone. */
+const TONE_ART: Record<ToastTone, string> = { error: NOTICE_ART.error, warning: NOTICE_ART.warning, success: NOTICE_ART.success, info: NOTICE_ART.info };
+const TONE_CLASS: Record<ToastTone, string | undefined> = { error: styles.error, warning: styles.warning, success: styles.success, info: undefined };
 
 const ToastItem: React.FC<{ toast: Toast }> = ({ toast }) => {
   const dismiss = useGameStore((s) => s.dismissToast);
@@ -19,8 +23,8 @@ const ToastItem: React.FC<{ toast: Toast }> = ({ toast }) => {
     return () => clearTimeout(timer);
   }, [dismiss, toast.id, toast.tone]);
   return (
-    <div className={`${styles.toast} ${toast.tone === "error" ? styles.error : ""}`} data-testid="toast">
-      <InkPicture src={toast.tone === "error" ? NOTICE_ART.error : NOTICE_ART.info} alt="" size={20} className={styles.mark} />
+    <div className={`${styles.toast} ${TONE_CLASS[toast.tone] ?? ""}`} data-testid="toast" data-tone={toast.tone}>
+      <InkPicture src={TONE_ART[toast.tone]} alt="" size={20} className={styles.mark} />
       <span className={styles.text} data-testid="toast-text">
         {toast.text}
       </span>
