@@ -169,4 +169,52 @@ describe('FR-883 the Auto subsidy button, for touch and keyboard', () => {
     expect(button.getAttribute('title') ?? '').toMatch(/smallest subsidy/i);
     expect(button.getAttribute('title') ?? '').toMatch(/favou?rite/i);
   });
+
+  it('FR-883 the answer is the step in force (5% standing, 5% answered): the button reads pressed, as that step does, and neither it nor a Ctrl-click sends an Order', () => {
+    // Review of C8: the button stayed unpressed and a click silently did nothing
+    const { submit } = renderPolicies(arvelian({ ours: 20, rival: 10, ourSubsidy: 5 }));
+    ctrlClick(countryOnMap(/^Arvelia,/));
+    const row = screen.getByTestId(`policy-row-${arvelia}`);
+    const button = autoButton(row);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(within(row).getByRole('button', { name: '5%' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('FR-883 an answer other than the step in force reads unpressed (25% answered, none standing)', () => {
+    renderPolicies(arvelian({ ours: 0, rival: 12 }));
+    fireEvent.click(countryOnMap(/^Arvelia,/));
+    expect(autoButton(screen.getByTestId(`policy-row-${arvelia}`)).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('FR-883 the help names the map\'s Ctrl-click only where there is a map: on the map it does, in the List it does not', () => {
+    renderPolicies(arvelian({ ours: 0, rival: 12 }));
+    fireEvent.click(countryOnMap(/^Arvelia,/));
+    expect(autoButton(screen.getByTestId(`policy-row-${arvelia}`)).getAttribute('title')).toBe(
+      "Set the smallest subsidy that makes us Arvelia's favourite trading partner by our ranking: 25%. Ctrl-click on the map does the same.");
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(autoButton(screen.getByTestId(`policy-row-${arvelia}`)).getAttribute('title')).toBe(
+      "Set the smallest subsidy that makes us Arvelia's favourite trading partner by our ranking: 25%.");
+  });
+});
+
+describe('FR-883 the other ways to Ctrl-click on the map', () => {
+  it('FR-883 Cmd-click (a Mac) on Arvelia sends the same Order as Ctrl-click', () => {
+    const { submit } = renderPolicies(arvelian({ ours: 0, rival: 12 }));
+    fireEvent.click(countryOnMap(/^Arvelia,/), { metaKey: true });
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit).toHaveBeenCalledWith(policyOrder(arvelia, 25));
+  });
+
+  it('FR-883 Ctrl-click on Arvelia\'s name and marker (the label over the land) sends the Order too; a plain click there only selects', () => {
+    const { submit } = renderPolicies(arvelian({ ours: 0, rival: 12 }));
+    const label = screen.getByRole('group', { name: 'Trade policy map' }).querySelector(`[data-annotation-for="${arvelia}"]`)!;
+    fireEvent.click(label);
+    expect(countryOnMap(/^Arvelia,/).getAttribute('aria-pressed')).toBe('true');
+    expect(submit).not.toHaveBeenCalled();
+    ctrlClick(label);
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit).toHaveBeenCalledWith(policyOrder(arvelia, 25));
+  });
 });
