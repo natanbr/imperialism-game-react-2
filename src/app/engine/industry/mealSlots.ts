@@ -47,8 +47,11 @@ export function uncoveredMeal(view: GameState, nationId: string) {
 
 export type Meal = ReturnType<typeof uncoveredMeal>;
 
+/** The uncovered slots of each food: Grain, Fruit, and the meat slot that Livestock or Fish fills. */
+export type MealSlots = Pick<Meal, "grain" | "fruit" | "meat">;
+
 /** The meal slots that `freight` fills: Grain and Fruit their own, Livestock or Fish the meat slot. */
-export const coveredBy = ({ grain, fruit, meat }: Meal, freight: Stock) => Math.min(grain, freight[ResourceType.Grain] ?? 0)
+export const coveredBy = ({ grain, fruit, meat }: MealSlots, freight: Stock) => Math.min(grain, freight[ResourceType.Grain] ?? 0)
   + Math.min(fruit, freight[ResourceType.Fruit] ?? 0) + Math.min(meat, (freight[ResourceType.Livestock] ?? 0) + (freight[ResourceType.Fish] ?? 0));
 
 /** The meal slots the stock and cans leave uncovered that the collection and the cars can fill (FR-652). */
@@ -56,10 +59,25 @@ export const fillableOf = (meal: Meal, collected: Stock, capacity: number) =>
   Math.min(Math.max(0, meal.grain + meal.fruit + meal.meat - meal.cans), capacity, coveredBy(meal, collected));
 
 /**
- * FR-882: the meal floor of the human's "Feed workers first", the computer's reservation (`planFreight`) on the same
- * facts: the raw food the meal still needs that `collected` and `capacity` cars can fill. The logistics phase and the
- * forecasts compute it every turn from that turn's state (`mealFloorOf`), so it follows the workforce and the stock.
+ * FR-882: the floor of "Feed workers first" with the slots it counts, so that the logistics phase fills it with each
+ * slot's own food (`transportShipments`): a food beyond its slots feeds no one the floor counted.
  */
-export function workersFirstFloor(state: GameState, nationId: string, collected: Stock, capacity: number): number {
-  return fillableOf(uncoveredMeal(state, nationId), collected, Math.max(0, capacity));
+export interface WorkersFirstFloor {
+  floor: number;
+  slots: MealSlots;
 }
+
+/**
+ * FR-882: the meal floor of the human's "Feed workers first", the computer's reservation (`planFreight`) on the same
+ * facts: the raw food the meal still needs that `collected` and `capacity` cars can fill, and the slots it fills. The
+ * logistics phase and the forecasts compute it every turn from that turn's state (`mealFloorOf`), so it follows the
+ * workforce and the stock.
+ */
+export function workersFirstMeal(state: GameState, nationId: string, collected: Stock, capacity: number): WorkersFirstFloor {
+  const meal = uncoveredMeal(state, nationId);
+  return { floor: fillableOf(meal, collected, Math.max(0, capacity)), slots: { grain: meal.grain, fruit: meal.fruit, meat: meal.meat } };
+}
+
+/** FR-882: the number of `workersFirstMeal`, the meal slots the floor fills. */
+export const workersFirstFloor = (state: GameState, nationId: string, collected: Stock, capacity: number): number =>
+  workersFirstMeal(state, nationId, collected, capacity).floor;
