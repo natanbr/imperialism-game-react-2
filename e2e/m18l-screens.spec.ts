@@ -133,10 +133,11 @@ for (const viewport of viewports) {
 
       await scout.click();
       const dialog = page.getByRole('dialog', { name: 'Report on the army forces of Arvelia in the province of Arvelia' });
-      // FR-880: a Normal game reads an estimate of Arvelia's 3 Minutemen (a count that may be off, or units of unknown type)
+      // FR-880: a Normal game reads an estimate of Arvelia's 3 Minutemen (a count that may be off, or units of unknown type);
+      // FR-725: the noun agrees with the count ("1 Minuteman", "2 Minutemen", "1 unit of unknown type"), whatever the draw
       const lines = await dialog.getByRole('list', { name: 'Army forces seen' }).getByRole('listitem').allInnerTexts();
       expect(lines.length).toBeGreaterThan(0);
-      for (const line of lines) expect(line).toMatch(/^(\d+ Minutemen?|\d+ units? of unknown type)$/);
+      for (const line of lines) expect(line).toMatch(/^(1 (Minuteman|unit of unknown type)|([2-9]|[1-9]\d+) (Minutemen|units of unknown type))$/);
       await expect(dialog).toContainText('Estimated by our garrison in Testland North-East');
       const ok = dialog.getByRole('button', { name: 'OK' });
       await expect(ok).toBeFocused();
