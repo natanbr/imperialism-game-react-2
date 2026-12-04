@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Warning and success toasts** on `claude/project-thread-58o2qr` (2026-12-03, roadmap A5, FR-738): toasts gain the warning (amber, brass bell) and success (green, check mark) tones from the pack; End Turn opens a short turn with a warning toast for the meal and the upkeep, the defender prompt's deploy confirms with a success toast. [Entry](#2026-12-03-warning-and-success-toasts-fr-738)
 - **A1 land purchase undo** on `claude/project-thread-rjpl2p` (2026-12-03, FR-777): the open M18j item (an undone move puts the civilian last on its tile) is fixed in the view: the tray lists civilians by type then id, so an undo leaves it as it was; the engine order stays for old saves' replay. Phone layout parked by the owner (roadmap F2).
 - **Roadmap rebuilt** on `claude/project-thread-rjpl2p` (2026-12-03, owner request): the progress page is now schema 4 (`docs/report/README.md`): tasks A to F in execution order with parallel worktrees (A1, A2…), feature labels and hour estimates, progress by work time (79%, 72% with the parked battles), per-screen bars, 12 owner decisions with full context, bugs split into owner-reported and AI-found with a fix slot. Next build: group A (no decision needed). The old page and its data are in `docs/report/archive/`.
 - **Night shift 2026-12-03** on `claude/project-thread-emw264`: play-test fixes FR-809 (place names for the Random map's provinces, land edition 2) and FR-810 (City button picture); then "You play" any Great Power (FR-811 to FR-813): New game lists the map's Great Powers, Testland becomes a computer player. [Night shift](journal/night-shift-2026-12-03.md)
@@ -47,6 +48,14 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-03 Warning and success toasts (FR-738)
+
+Size S/M (roadmap A5). Plan-lite: two more `ToastTone`s with `NOTICE_ART.warning`/`success` and CSS edges; consumers are
+`endTurn` (new `store/controls/turnStartWarnings.ts`, the HUD's food and upkeep texts) and `DefenderPrompt`; tests in
+`tests/ui/toastTones.test.tsx` plus the FR-707 deploy test; verify `npx vitest run tests/ui/toastTones.test.tsx`.
+Objection: the turn-start warning repeats the HUD alert line; kept because the toast is what catches the eye after End
+Turn, and it goes after 6 s. Only `endTurn` (the UI path) shows it, so headless runs and perf are untouched.
 
 ## 2026-12-02 Army groups: Active and Defend
 

@@ -486,10 +486,12 @@ export const MARKET_ART = {
   sell: icon("market", "market/sell.png"),
 } as const;
 
-/** The notices (FR-666): a toast by its tone, and the HUD's food and upkeep warnings. */
+/** The notices (FR-666, FR-738): a toast by its tone, and the HUD's food and upkeep warnings. */
 export const NOTICE_ART = {
   info: icon("status", "status/info.png"),
   error: icon("status", "status/error.png"),
+  warning: icon("status", "status/warning.png"),
+  success: icon("status", "status/success.png"),
   foodShort: icon("status", "status/food-short.png"),
   upkeep: icon("status", "status/upkeep.png"),
 } as const;
@@ -553,9 +555,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   ),
   ...["price-up", "price-down"].map(
     (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
-  ),
-  ...["warning", "success"].map(
-    (name) => ({ file: `status/${name}.png`, reason: "a notice tone the game does not have: its toasts are errors and notes only" })
   ),
   ...["sea-battle", "damaged", "sunk"].map(
     (name) => ({ file: `navy/marks/${name}.png`, reason: "a sea-battle mark: the news reports sea battles in words only" })
