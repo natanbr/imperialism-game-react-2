@@ -19,6 +19,32 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-017 The computer with 7 Great Powers and 16 minors: few minors taken, no alliances, the human never wins (2026-12-04, roadmap B2, FR-840 to FR-849)
+
+- What changed: a Large Random map may now hold up to 7 Great Powers (Rosvenia, Aldmere, Kalderon scripted like the
+  others) and 16 minors on a 64 x 40 map. The default stays 2 and 4, so no protected row moved. Not tuned.
+- Measured (`runGame({ world: 'random', randomMapSize: 'large', greatPowers: 7, minorNations: 16, human, seed })`, 40
+  turns, seeds 1 to 3; about 10 to 12 s a game): no error, every game reached turn 40 and ended in a Council election.
+
+  | human, seed | winner | wars (GP vs GP) | provinces taken | minors colonised | alliances | battles |
+  |---|---|---|---|---|---|---|
+  | idle 1 | Valdoria | 7 (1) | 5 | 4 | 0 | 5 |
+  | idle 2 | Estmoor | 5 (1) | 4 | 4 | 0 | 6 |
+  | idle 3 | Aldmere | 4 (1) | 4 | 3 | 0 | 4 |
+  | scripted 1 | Kalderon | 6 (1, on the human) | 5 | 3 | 0 | 6 |
+  | scripted 2 | Aldmere | 3 (0) | 1 | 1 | 0 | 1 |
+  | scripted 3 | Estmoor | 2 (1, on turn 40) | 1 | 1 | 0 | 1 |
+
+- Odd behaviour to look at: (1) the computer leaves most of the 16 minors alone: at most 4 colonised and first wars on
+  minors only from turn 21 to 33, so 12 or more minors are still independent at turn 40; (2) no Great Power ever proposes
+  an alliance (as T-014), so allied defence needs a human; (3) the scripted human, a fair copy of the computer, wins none of
+  3 (the other powers' provinces vote for the stronger nominee, FR-292; 30 of 44 votes needed); the
+  Council winner was not the top scorer in any of the 6 games (e.g. scripted 3: Estmoor won with 950, the lowest computer
+  score); (4) a treasury can run near 0 (Testland scripted seed 1 minimum $1, Estmoor idle seed 1 $21).
+- End Turn time (FR-849, seed 7, one worker): mean 243 ms, p95 342 ms, max 366 ms over 30 turns.
+- Where to look at the difficulty levels: minor colonisation pace with many minors, alliances, the Council share with 7
+  powers (two-thirds of 44), whether 7-power games need a longer turn limit.
+
 ### T-016 The computer never uses army stances (2026-12-02, army groups, FR-717)
 
 The computer never sets a regiment to defend, so its play and every protected result are unchanged by FR-717. Latent hazard for the difficulty levels: `fieldRegiments` in `src/app/engine/ai/scriptedWar.ts` does not filter `stance`; if a computer ever drives a nation with guards (a hand-over or a future "computer takes my nation"), one guard in its `moveArmy` list makes the whole order fail validation. Measured: no stance in any computer state today (the only writer is the human's `setStance`). Tuning: filter guards there, and decide whether the computer keeps a home guard.
