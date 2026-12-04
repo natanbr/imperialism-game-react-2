@@ -167,7 +167,8 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
           ...document.querySelectorAll(
             '[data-testid="worker-stack"], [data-testid="worker-stack"] > span, [data-testid="worker-button"], [data-testid="worker-marker"], ' +
               '[data-testid="army-marker"], [data-testid="army-disband"], [data-testid="minor-name"], [data-testid="level-badge"], ' +
-              '[data-testid="resource-mark"], [data-testid="town-marker"], [role="img"][aria-label^="Depot: "], [role="img"][aria-label^="Port: "]'
+              '[data-testid="resource-mark"], [data-testid="town-marker"], [role="img"][aria-label^="Depot: "], [role="img"][aria-label^="Port: "], ' +
+              '[data-testid="port-lighthouse"]' /* FR-821: the capital's lighthouse counts too */
           ),
         ]
           .map((el) => el.getBoundingClientRect())

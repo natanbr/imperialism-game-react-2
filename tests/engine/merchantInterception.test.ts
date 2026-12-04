@@ -32,7 +32,7 @@ const escorted = (): GameState => {
 };
 const buyCotton: Order = { kind: 'buyCommodity', nationId: N1, commodity: ResourceType.Cotton, amount: 2 };
 const caught = (events: GameEvent[]) => events.filter((e): e is Extract<GameEvent, { type: 'merchants-intercepted' }> => e.type === 'merchants-intercepted');
-const run = (state: GameState, seed: number, orders: Order[] = [buyCotton], rulesRevision?: 'm18q') =>
+const run = (state: GameState, seed: number, orders: Order[] = [buyCotton], rulesRevision?: 'm18q' | 'conquest') =>
   resolveTurn(state, { [N1]: orders }, seed, rulesRevision ? { rulesRevision } : {});
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const firstSeed = (state: GameState, wanted: boolean, orders?: Order[]) => SEEDS.find(seed => (caught(run(state, seed, orders).events).length > 0) === wanted)!;
@@ -83,7 +83,8 @@ describe('FR-669 an interception cancels the deal', () => {
   it('a caught sale: the clothing goes back to the warehouse and the offer names the cause', () => {
     const state = setWarehouse(blockaded(), N1, { clothing: 2 });
     const sell: Order[] = [{ kind: 'sellCommodity', nationId: N1, commodity: GoodsType.Clothing, amount: 2 }];
-    const { state: next, events } = run(state, firstSeed(state, true, sell), sell);
+    // FR-825: under "ports" a Blockade loots half a caught sale; FR-669's own rule is the "conquest" settlement's
+    const { state: next, events } = run(state, firstSeed(state, true, sell), sell, 'conquest');
     expect(caught(events)).toEqual([expect.objectContaining({ nationId: N1, side: 'sold', commodity: 'clothing', amount: 2 })]);
     expect(events.filter(e => e.type === 'goods-sold' && e.nationId === N1)).toEqual([]);
     expect(events).toContainEqual({ type: 'offer-unsold', nationId: N1, commodity: 'clothing', amount: 2, cause: { kind: 'intercepted', blockaderId: N2 } });
@@ -94,9 +95,9 @@ describe('FR-669 an interception cancels the deal', () => {
 describe('FR-671 the rules a turn settled under', () => {
   it('a province map settles as "m18r"; a turn replayed under "m18q" intercepts nothing', () => {
     const state = blockaded();
-    expect(settlementRevision(state)).toBe('conquest'); // FR-748, FR-713
+    expect(settlementRevision(state)).toBe('ports'); // FR-748, FR-713, FR-830
     const seed = firstSeed(state, true);
-    expect(run(state, seed).state.rulesRevision).toBe('conquest'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect
+    expect(run(state, seed).state.rulesRevision).toBe('ports'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear
     const old = run(state, seed, [buyCotton], 'm18q');
     expect(caught(old.events)).toEqual([]);
     expect(old.events).toContainEqual(expect.objectContaining({ type: 'goods-bought', nationId: N1, commodity: 'cotton', amount: 2 }));

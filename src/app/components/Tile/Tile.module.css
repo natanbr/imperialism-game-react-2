@@ -654,3 +654,33 @@ button.armyMarkerSelected {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
+
+/* FR-821: a port's lighthouse (8 x 12, drawn inline), on the port picture's bottom-left; on a coastal capital, which has
+   no station, alone in the top-right corner. Its title names the state on hover; a click reaches the tile. */
+.lighthouse {
+  display: block;
+  width: 8px;
+  height: 12px;
+}
+
+.lighthouse svg {
+  display: block;
+}
+
+.station > .lighthouse {
+  position: absolute;
+  left: -5px;
+  top: 3px;
+}
+
+/* FR-821: a coastal capital's lighthouse, 6 x 9 in the tile's top-right corner, so it stays off the capital's drawing
+   (FR-346: the drawing starts 3 px in from the right and 8 px down). */
+.stations > .lighthouse {
+  width: 6px;
+  height: 9px;
+}
+
+.stations > .lighthouse svg {
+  width: 6px;
+  height: 9px;
+}

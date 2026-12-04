@@ -13,7 +13,7 @@ import type { TradeAmounts, TradeCommodity } from "@/types/Market";
 import type { Nation } from "@/types/Nation";
 import { BOARD_ORDER, TRADE_RELATION_POINTS } from "@/definisions/partnersMarket";
 import { START_PRICES } from "@/definisions/marketPrices";
-import { cargoHolds } from "@/definisions/ships";
+import { cargoHolds, fleetHolds, shipsOf, type MerchantShipType } from "@/definisions/ships";
 import { levelOfPoints, MAX_RELATION_POINTS, pairKey, relationOf } from "../diplomacy/relations";
 import type { GameEvent, OfferMissedReason, TradeMissCause } from "../turn/context";
 import { intentOrder } from "../turn/intents";
@@ -27,7 +27,16 @@ import { planProduction, refinesOil } from "../industry/productionPlan";
  * FR-667 to FR-669: decides whether the deal a carrier's own holds take to or from a counterparty is intercepted; at
  * most one decision per carrier, counterparty and commodity a turn. Undefined: the deal goes ahead.
  */
-export type Interceptor = (carrierId: NationId, counterpartyId: CountryId, commodity: TradeCommodity) => Exposure | undefined;
+export type Interceptor = (carrierId: NationId, counterpartyId: CountryId, commodity: TradeCommodity) => Interception | undefined;
+
+/**
+ * FR-825, FR-826 (rules "ports"): a Blockade's catch: `lootShare` of a caught sale's units goes to the blockader, and
+ * `capture` takes one of the carrier's merchant ships (at most one a carrier per phase). Absent: the deal is only cancelled.
+ */
+export type Interception = Exposure & { lootShare?: number; capture?: boolean };
+
+/** FR-826: the ship a blockader captures: the carrier's largest-hold type it has, Indiaman, then Clipper, then Trader. */
+const CAPTURE_ORDER: readonly MerchantShipType[] = ["indiaman", "clipper", "trader"];
 
 export interface PartnerSettlement {
   /** The state after the deals: treasuries, warehouses (unsold offers back), relations, deliveries; orders cleared. */
@@ -112,6 +121,16 @@ export function settlePartnerTrade(
     return Math.max(0, Math.min(held, afterProduction.get(sellerId)![commodity] ?? 0));
   };
 
+  /** FR-826: per carrier, the ship a blockader took this phase and who took it (at most one a carrier). */
+  const captures = new Map<NationId, { type: MerchantShipType; byId: NationId }>();
+  const captureShip = (carrierId: NationId, blockaderId: NationId): MerchantShipType | undefined => {
+    if (captures.has(carrierId)) return undefined;
+    const ships = shipsOf(accounts.get(carrierId)!.nation.merchantMarine);
+    const type = CAPTURE_ORDER.find((t) => (ships[t] ?? 0) > 0);
+    if (type) captures.set(carrierId, { type, byId: blockaderId });
+    return type;
+  };
+
   for (const commodity of BOARD_ORDER) {
     const price = priceOf(market, commodity);
     // A bid reserved amount x P when ordered (FR-062); each deal is paid from it first (FR-189).
@@ -119,14 +138,25 @@ export function settlePartnerTrade(
     const deals = new Map<string, Extract<GameEvent, { type: "goods-sold" | "goods-bought" }>>();
     const missed = new Map<string, Extract<GameEvent, { type: "offer-missed" }>>();
     const intercepted: Extract<GameEvent, { type: "merchants-intercepted" }>[] = [];
-    /** FR-669: whether the carrier's deal of `units` with the counterparty was intercepted (reported once). */
+    /**
+     * FR-669: whether the carrier's deal of `units` with the counterparty was intercepted (reported once). FR-825: a
+     * caught sale's prize leaves the carrier's offer for the blockader's deliveries; FR-826: a captured ship is recorded.
+     */
     const caught = (carrierId: NationId, counterpartyId: CountryId, side: "bought" | "sold", units: number): boolean => {
       if (!intercept || units <= 0) return false;
       const exposure = intercept(carrierId, counterpartyId, commodity);
       if (!exposure) return false;
-      const { approach, blockaderId, ships, mission } = exposure;
+      const { approach, blockaderId, ships, mission, lootShare, capture } = exposure;
+      const looted = side === "sold" && lootShare ? Math.floor(units * lootShare) : 0;
+      if (looted > 0) {
+        const carrier = accounts.get(carrierId)!;
+        carrier.offer[commodity] = (carrier.offer[commodity] ?? 0) - looted;
+        deliveries[blockaderId] = { ...(deliveries[blockaderId] ?? {}) };
+        add(deliveries[blockaderId], commodity, looted);
+      }
+      const captured = capture ? captureShip(carrierId, blockaderId) : undefined;
       intercepted.push({ type: "merchants-intercepted", nationId: carrierId, blockaderId, ships, ...approach, side, commodity, amount: units, counterpartyId,
-        ...(mission && { mission }) });
+        ...(mission && { mission }), ...(looted > 0 && { looted }), ...(captured && { captured }) });
       return true;
     };
 
@@ -342,11 +372,31 @@ export function settlePartnerTrade(
   });
 
   return {
-    state: { ...state, nations, diplomacy, market: { ...market, orders: {}, deliveries } },
+    state: { ...state, nations: withCaptures(nations, captures), diplomacy, market: { ...market, orders: {}, deliveries } },
     sold,
     bought,
     unsold: Object.fromEntries([...returned].filter(([, amounts]) => Object.keys(amounts).length > 0)),
   };
+}
+
+/** FR-826: each captured ship leaves its carrier's merchant marine and joins its captor's (holds count from next turn). */
+function withCaptures(nations: Nation[], captures: ReadonlyMap<NationId, { type: MerchantShipType; byId: NationId }>): Nation[] {
+  if (captures.size === 0) return nations;
+  const change = new Map<NationId, Partial<Record<MerchantShipType, number>>>();
+  for (const [carrierId, { type, byId }] of captures) {
+    for (const [id, n] of [[carrierId, -1], [byId, 1]] as const) {
+      const delta = change.get(id) ?? {};
+      delta[type] = (delta[type] ?? 0) + n;
+      change.set(id, delta);
+    }
+  }
+  return nations.map((nation) => {
+    const delta = change.get(nation.id);
+    if (!delta) return nation;
+    const ships = { ...shipsOf(nation.merchantMarine) };
+    for (const [type, n] of Object.entries(delta) as [MerchantShipType, number][]) ships[type] = Math.max(0, (ships[type] ?? 0) + n);
+    return { ...nation, merchantMarine: { ...nation.merchantMarine, ships, holds: fleetHolds(ships) } };
+  });
 }
 
 /**

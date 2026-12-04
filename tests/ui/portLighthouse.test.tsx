@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+// FR-821 (the lighthouse on the map), FR-822 (Tile Info's sea route), FR-827 (the News says what the blockade took),
+// FR-829 (the Fleet panel's relief sortie). Roadmap B1, 2026-12-04. The continent, seed 1: our port on 10-7 (Testland
+// South-East) blockaded by a Valdorian Frigate (`blockadedPort`).
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MapView } from '@/components/MapView';
+import { TileInfoPanel } from '@/components/TileInfoPanel';
+import { FleetPanel } from '@/components/capital/FleetPanel';
+import { newsLines, otherNationEventText } from '@/components/gameText';
+import { homeApproach, withFleets } from '@/engine/navy/fleets';
+import type { GameEvent, Order } from '@/engine';
+import { useGameStore } from '@/store/rootStore';
+import type { GameState } from '@/types/GameState';
+import type { Fleet } from '@/types/Navy';
+import { GoodsType, ResourceType } from '@/types/Resource';
+import { blockadedPort, frigate } from '../engine/blockadeFixture';
+import { N1, N2, tileAt } from '../engine/fixtures';
+import { failOnActWarnings } from './actWarnings';
+import { text } from './domText';
+
+failOnActWarnings();
+afterEach(cleanup);
+
+const show = (game: GameState) => useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
+const tileEl = (container: HTMLElement, id: string) => container.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
+const capitalBlockaded = (): GameState => { const s = blockadedPort(); return withFleets(s, [frigate(N2, homeApproach(s, N1)!)]); };
+
+describe('FR-821 the lighthouse on the map', () => {
+  it('a blockaded port is red and says by whom; our coastal capital and Valdoria\'s are open', () => {
+    show(blockadedPort());
+    const { container, unmount } = render(<MapView />);
+    const port = within(tileEl(container, '10-7')).getByTestId('port-lighthouse');
+    expect(port.getAttribute('data-port-state')).toBe('blockaded');
+    expect(port.getAttribute('aria-label')).toBe('Sea route blockaded by Valdoria');
+    expect(port.getAttribute('title')).toBe('Sea route blockaded by Valdoria');
+    for (const capital of ['2-9', '14-9']) {
+      const light = within(tileEl(container, capital)).getByTestId('port-lighthouse');
+      expect([light.getAttribute('data-port-state'), light.getAttribute('aria-label')]).toEqual(['open', 'Sea route open']);
+    }
+    expect(within(tileEl(container, '3-9')).queryByTestId('port-lighthouse')).toBeNull();
+    unmount();
+  });
+});
+
+describe('FR-822 Tile Info names the sea route', () => {
+  it('a blockaded port names the squadron and its coast; an open one says open', () => {
+    const game = blockadedPort();
+    show(game);
+    const { rerender } = render(<TileInfoPanel selectedTile={tileAt(game, '10-7')} />);
+    expect(screen.getAllByTestId('tile-sea-route').map(text)).toEqual(["Sea route: blockaded by Valdoria's squadron of 1 vessel off Testland South-East."]);
+    rerender(<TileInfoPanel selectedTile={tileAt(game, '14-9')} />);
+    expect(screen.getAllByTestId('tile-sea-route').map(text)).toEqual(['Sea route: open.']);
+  });
+
+  it('our blockaded capital says the merchants must run the blockade when no open port is joined by rail', () => {
+    const game = capitalBlockaded();
+    show(game);
+    render(<TileInfoPanel selectedTile={tileAt(game, '2-9')} />);
+    expect(screen.getAllByTestId('tile-sea-route').map(text)).toEqual([
+      expect.stringMatching(/^Sea route: blockaded by Valdoria's squadron of 1 vessel off /),
+      'No open port: our merchants must run the blockade.',
+    ]);
+  });
+});
+
+describe('FR-827 the News says what the blockade took', () => {
+  const NAMES: Record<string, string> = { [N1]: 'Testland', [N2]: 'Valdoria', 'minor-4': 'Pellis', 'p-nw': 'Testland North-West' };
+  const nameOf = (id: string) => NAMES[id] ?? id;
+  const sold = { type: 'merchants-intercepted', nationId: N1, blockaderId: N2, ships: 1, provinceId: 'p-nw', seaId: 'sea-1', side: 'sold',
+    commodity: GoodsType.Clothing, amount: 2, counterpartyId: 'minor-4', looted: 1, captured: 'indiaman' } as GameEvent;
+  const bought = { ...sold, side: 'bought', commodity: ResourceType.Cotton, looted: undefined, captured: 'trader' } as GameEvent;
+
+  it('the prize and the captured ship, for the carrier, the blockader and anyone else', () => {
+    expect(newsLines([sold, bought], N1, nameOf)).toEqual([
+      'Our merchants were intercepted off Testland North-West: selling 2 Clothing to Pellis; 1 Clothing taken as prize; an Indiaman captured.',
+      'Our merchants were intercepted off Testland North-West: buying 2 Cotton from Pellis; a Trader captured.',
+    ]);
+    expect(newsLines([sold], N2, nameOf)).toEqual(["Our squadron intercepted Testland's merchants off Testland North-West: selling 2 Clothing to Pellis; 1 Clothing taken as prize; an Indiaman captured."]);
+    expect(otherNationEventText(sold, nameOf)).toBe('Its merchants were intercepted by Valdoria off Testland North-West: selling 2 Clothing to Pellis; 1 Clothing taken as prize; an Indiaman captured.');
+  });
+});
+
+describe('FR-829 the relief sortie in the Fleet panel', () => {
+  it('with our squadron at the berth, "Relief sortie to Testland South-East" submits the sortie; the pending line says so', () => {
+    const base = blockadedPort();
+    const berth: Fleet = { ...frigate(N1, homeApproach(base, N1)!), id: 'fleet-home', location: 'berth' };
+    delete berth.approach;
+    const game = withFleets(base, [...base.fleets, berth]);
+    const orders: Order[] = [];
+    const { unmount } = render(<FleetPanel game={game} nation={game.nations[0]} submitOrder={o => orders.push(o)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Relief sortie to Testland South-East' }));
+    expect(orders).toEqual([{ kind: 'setFleetMission', nationId: N1, fleetId: 'fleet-home', mission: 'sortie', provinceId: 'province-nation-1-se' }]);
+    unmount();
+    const pending = { ...game, intents: [...game.intents, { id: 'i-1', kind: 'fleet-mission' as const, nationId: N1, turn: game.turn, fleetId: 'fleet-home',
+      mission: 'sortie' as const, provinceId: 'province-nation-1-se' }] };
+    render(<FleetPanel game={pending} nation={pending.nations[0]} submitOrder={() => {}} />);
+    expect(screen.getByText('Relief sortie against the blockade off Testland South-East at End Turn.')).toBeTruthy();
+  });
+
+  it('no sortie is offered while no port of ours is blockaded', () => {
+    const base = withFleets(blockadedPort(), []);
+    const berth: Fleet = { ...frigate(N1, homeApproach(base, N1)!), id: 'fleet-home', location: 'berth' };
+    delete berth.approach;
+    const game = withFleets(base, [berth]);
+    render(<FleetPanel game={game} nation={game.nations[0]} submitOrder={() => {}} />);
+    expect(screen.queryByRole('button', { name: /Relief sortie/ })).toBeNull();
+  });
+});
