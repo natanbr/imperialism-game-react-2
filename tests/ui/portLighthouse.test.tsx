@@ -32,11 +32,11 @@ describe('FR-821 the lighthouse on the map', () => {
     const { container, unmount } = render(<MapView />);
     const port = within(tileEl(container, '10-7')).getByTestId('port-lighthouse');
     expect(port.getAttribute('data-port-state')).toBe('blockaded');
-    expect(port.getAttribute('aria-label')).toBe('Port: blockaded by Valdoria');
-    expect(port.getAttribute('title')).toBe('Port: blockaded by Valdoria');
+    expect(port.getAttribute('aria-label')).toBe('Sea route blockaded by Valdoria');
+    expect(port.getAttribute('title')).toBe('Sea route blockaded by Valdoria');
     for (const capital of ['2-9', '14-9']) {
       const light = within(tileEl(container, capital)).getByTestId('port-lighthouse');
-      expect([light.getAttribute('data-port-state'), light.getAttribute('aria-label')]).toEqual(['open', 'Port: open']);
+      expect([light.getAttribute('data-port-state'), light.getAttribute('aria-label')]).toEqual(['open', 'Sea route open']);
     }
     expect(within(tileEl(container, '3-9')).queryByTestId('port-lighthouse')).toBeNull();
     unmount();

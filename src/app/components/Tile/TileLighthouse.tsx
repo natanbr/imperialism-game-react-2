@@ -6,7 +6,7 @@ export type LighthouseState = 'open' | 'blockaded';
 /**
  * FR-821: a port's lighthouse, drawn inline (the art pack has none: `docs/art/missing-art.md` section 7). Green with a lit
  * lamp while open, red with a dark lamp while blockaded, so the state shows by the lamp as well as the colour (FR-093);
- * the label says it in words ("Port: blockaded by Valdoria").
+ * the label says it in words ("Sea route blockaded by Valdoria").
  */
 const TileLighthouseInner: React.FC<{ state: LighthouseState; label: string }> = ({ state, label }) => (
   <span className={styles.lighthouse} role="img" aria-label={label} title={label} data-port-state={state} data-testid="port-lighthouse">

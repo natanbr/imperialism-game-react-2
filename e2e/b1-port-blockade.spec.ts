@@ -25,7 +25,7 @@ test('FR-821 FR-822 a blockaded capital shows a red lighthouse and Tile Info nam
   await expect(capital).toBeInViewport({ timeout: 15000 });
   const light = capital.getByTestId('port-lighthouse');
   await expect(light).toHaveAttribute('data-port-state', 'blockaded');
-  await expect(light).toHaveAttribute('aria-label', 'Port: blockaded by Valdoria');
+  await expect(light).toHaveAttribute('aria-label', 'Sea route blockaded by Valdoria');
   await expect(page.locator('[data-testid="port-lighthouse"][data-port-state="open"]').first()).toBeAttached();
 
   await capital.click({ position: { x: 21, y: 30 } });

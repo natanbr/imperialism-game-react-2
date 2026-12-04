@@ -13,9 +13,9 @@ export interface PortMark {
   label: string;
 }
 
-/** FR-821: "Port: open" or "Port: blockaded by Valdoria". */
+/** FR-821: "Sea route open" or "Sea route blockaded by Valdoria". */
 export const portMarkLabel = (game: GameState, port: PortState): string =>
-  port.status === "open" ? "Port: open" : `Port: blockaded${port.blockaderId ? ` by ${countryName(game, port.blockaderId)}` : ""}`;
+  port.status === "open" ? "Sea route open" : `Sea route blockaded${port.blockaderId ? ` by ${countryName(game, port.blockaderId)}` : ""}`;
 
 /** FR-821: every port's and coastal capital's lighthouse, by tile id (each tile takes two strings, so tiles stay memoised). */
 export const selectPortMarks = createSelector(

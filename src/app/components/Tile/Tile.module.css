@@ -672,3 +672,15 @@ button.armyMarkerSelected {
   left: -5px;
   top: 3px;
 }
+
+/* FR-821: a coastal capital's lighthouse, 6 x 9 in the tile's top-right corner, so it stays off the capital's drawing
+   (FR-346: the drawing starts 3 px in from the right and 8 px down). */
+.stations > .lighthouse {
+  width: 6px;
+  height: 9px;
+}
+
+.stations > .lighthouse svg {
+  width: 6px;
+  height: 9px;
+}

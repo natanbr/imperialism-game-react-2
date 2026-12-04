@@ -37,4 +37,12 @@ The UI tests were written with the UI (not red first); each asserts text or attr
 | FR-820, 823 to 826, 828 to 830 | `npx vitest run tests/engine/portBlockade.test.ts` | `Tests 16 passed (16)` |
 | FR-821, 822, 827, 829 (UI) | `npx vitest run tests/ui/portLighthouse.test.tsx` | `Tests 6 passed (6)` |
 | FR-821, 822 e2e; FR-670 e2e unchanged | `PORT=3201 npx playwright test -c pw.local.config.ts e2e/b1-port-blockade.spec.ts e2e/m18r-interception.spec.ts` | `2 passed (28.1s)` |
-| Gate | see the report at the end of this file | |
+| Gate: unit | `npm test` | `Test Files 260 passed (260)`, `Tests 5290 passed (5290)` (baseline 5268) |
+| Gate: lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | all exit 0 |
+| Gate: e2e | `PORT=3201 npx playwright test -c pw.local.config.ts --workers=2` | `212 passed (7.9m)` |
+| Gate: perf | `npm run test:perf` | `Tests 3 passed (3)` |
+| No protected result moved | sim pins (harness, continentScore, v2Trade40, navalCampaign, m13/m14 acceptance) unchanged; save sizes move by exactly -3 characters ("conquest" -> "ports"); replay digests re-pinned with the "conquest" step kept | `historicalSaveSize` T11 111693 -> 111690, T40 204558 -> 204555, Large 250525 -> 250522 |
+
+First full e2e run failed 3: `look.spec` FR-346 counted the capital's lighthouse (0.326 > 0.3) and its station selector
+matched the lighthouse's "Port: …" name; `m12-save` pinned "conquest". Fix: the lighthouse is named "Sea route open /
+blockaded by X", the capital's is 6 × 9 off the drawing (2-9 now 30%), FR-346 counts it, the marker pin is "ports".
