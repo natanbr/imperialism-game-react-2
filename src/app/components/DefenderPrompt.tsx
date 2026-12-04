@@ -45,7 +45,7 @@ export const DefenderPrompt: React.FC = () => {
     answer(game.turn);
     showToast(sent > 0
       ? `The Defense Minister sends ${sent} ${sent === 1 ? "regiment" : "regiments"} by rail to ${province} at End Turn.`
-      : `No free regiment can reach ${province} by rail this turn.`, "info");
+      : `No free regiment can reach ${province} by rail this turn.`, sent > 0 ? "success" : "warning");
   };
   const deployMyself = () => {
     answer(game.turn);

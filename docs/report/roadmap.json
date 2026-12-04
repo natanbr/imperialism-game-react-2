@@ -488,7 +488,7 @@
    ],
    "title": "Warning and success toasts",
    "screen": "panel",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Toasts have two tones, error and note.",
    "expected": "Four tones with the pack's warning and success icons.",
@@ -496,7 +496,7 @@
     "Add the two tones and their icons",
     "Use them where the game warns (a short meal, a threatened garrison) or confirms"
    ],
-   "notes": "",
+   "notes": "Done in PR 117 (FR-738).",
    "hours": 1.5
   },
   {
