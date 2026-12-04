@@ -2,7 +2,9 @@
 // Owner 2026-12-04: "original game has hills and mountains, our game only mountains (the main difference is the train
 // tech - it requires different updates to be able to build rails on hills or mountains)". Expected placements are
 // written out here, not read from the engine.
+import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
+import { requiredDevelopmentTechnology } from '@/definisions/developmentTechnology';
 import { newGame } from '@/engine/newGame';
 import { isDepotSite, railTerrainAllowed } from '@/engine/orders/queries';
 import { createGameStore } from '@/store/rootStore';
@@ -13,6 +15,8 @@ import { ResourceType } from '@/types/Resource';
 import { TerrainType, type Tile } from '@/types/Tile';
 
 const HALF_WIDTH = 12;
+/** Recorded on main before FR-690 (930d320). */
+const RANDOM_EDITION_2_SEED_3 = 'f64459fb0e6d9391ed0b5cff418484e5f1e0a831b879dc49c400221d8b9b808e';
 const at = (map: GameMap, id: string): Tile => map.tiles.flat().find(t => t.id === id)!;
 const land = (t: Tile) => ({ terrain: t.terrain, resource: t.resource });
 const changed = (a: GameMap, b: GameMap) => a.tiles.flat().filter((t, i) => JSON.stringify(t) !== JSON.stringify(b.tiles.flat()[i])).map(t => t.id).sort();
@@ -77,6 +81,11 @@ describe('FR-690 hills and mountains apart (land edition 3)', () => {
     }
   });
 
+  it('FR-690 the Random map on edition 2 is the same bytes as before edition 3 existed', () => {
+    const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
+    expect(digest(newGame({ seed: 3, world: 'random', landEdition: 2 }))).toBe(RANDOM_EDITION_2_SEED_3);
+  });
+
   it('FR-690 a replay rebuilds edition 3 land, also after a turn', () => {
     const store = createGameStore({ seed: 4 });
     expect(store.getState().game.landEdition).toBe(3);
@@ -122,6 +131,9 @@ describe('FR-691 the human researches hill and mountain rail on edition 3', () =
     expect(isDepotSite(steam, hill)).toBe(true);
     expect(railTerrainAllowed(steam, mountain)).toBe(false);
     expect(railTerrainAllowed(withTechs(steam, human, ['dynamite']), mountain)).toBe(true);
+    // Dynamite also gates a mountain mine's level 3 (rules 02 section 3), so the human's starts there too
+    expect(requiredDevelopmentTechnology({ ...mountain, resource: { type: ResourceType.Coal, level: 2 } }, 3)).toBe('dynamite');
+    expect(humanOf(g).technologies).not.toContain('dynamite');
     // the computer's twin hills take rail from the start
     const twin = at(g.map, '19-4');
     expect(railTerrainAllowed(g, twin)).toBe(true);

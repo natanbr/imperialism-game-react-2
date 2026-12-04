@@ -24,7 +24,8 @@ the commands, and every number that moved. Newest first.
   (FR-690), mountains for every second mineral hill of a Random province, and the human starts without Compound Steam
   Engine and Dynamite (FR-691). **The computer keeps both** (Q131's NR-015 gifts): it buys no technology (rules 09; the
   M16b buyer branch is parked), so without them it could never rail to its coal and iron. This is an asymmetry in the
-  computer's favour; the original makes every power research them.
+  computer's favour; the original makes every power research them. For the human the two also gate a mountain mine's
+  level 3 and the Saboteurs (Dynamite), as before purchases existed in the original.
 - **Protected results:** none moved; they run on editions 1 and 2. The FR-357 Large seed-1 save-size pin now builds an
   edition-2 game explicitly, because on edition 3 the idle human loses that game to a Council at turn 30 (was 40).
 - **Probe, idle human 40 turns, edition 2 -> 3** (`createGameStore({ game: newGame({ seed, world, landEdition }) })`):

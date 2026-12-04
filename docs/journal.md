@@ -79,12 +79,13 @@ phase (T-019). Tests were written after the code; the red run below stashes the 
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
-| FR-690, FR-691 | `npx vitest run tests/engine/hillsAndMountains.test.ts tests/engine/landEdition.test.ts` | "Tests 19 passed (19)" |
-| FR-692 | `npx vitest run tests/ui/hillMines.test.tsx` | "Tests 2 passed (2)" |
+| FR-690, FR-691 | `npx vitest run tests/engine/hillsAndMountains.test.ts tests/engine/landEdition.test.ts` | "Tests 20 passed (20)"; the Random edition-2 digest equals main 930d320's (f64459fb…) |
+| FR-692 | `npx vitest run tests/ui/hillMines.test.tsx` | "Tests 3 passed (3)" (incl. a town seat on a mine) |
 | store pins moved to the app edition | `npx vitest run tests/store` | "Tests 168 passed (168)"; app start digest 8d465be2… -> 77600402…, edition 2 kept as `appEdition2` |
 | red without the source | same two new files with `src` stashed | "Tests 9 failed | 1 passed (10)" |
 | unit suite | `npm test` | "Tests 5353 passed (5353)" |
 | types, lint | `npx tsc --noEmit`, `npm run lint` | no output |
+| review (Sonnet 5.5, one reviewer on the diff) | | no blocker; fixed: FR-691 names its side effects (mountain mine level 3, Saboteurs), FR-690 says minors too, tests for a town seat on a mine and a Random edition-2 pin |
 
 ## 2026-12-03 Rivers and town sizes (A2)
 

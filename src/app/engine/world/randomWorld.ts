@@ -276,9 +276,9 @@ export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", 
 }
 
 /**
- * FR-690 (land edition 3): mountains among the mineral hills. In each province, its coal and iron tiles in map order, every
- * second one stands in mountains and keeps its mineral; the rest stay barren hills. No RNG draw, so the rest of the map is
- * the same as edition 2's.
+ * FR-690 (land edition 3): mountains among the mineral hills. In each province (minor nations' too), its barren hills (the
+ * coal and iron) in map order, every second one stands in mountains and keeps its mineral; the rest stay barren hills. No
+ * RNG draw, so the rest of the map is the same as edition 2's.
  */
 export function raiseMountains(map: GameMap, provinces: readonly Province[]): void {
   for (const province of provinces) {

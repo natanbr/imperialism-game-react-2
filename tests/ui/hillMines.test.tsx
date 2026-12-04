@@ -54,4 +54,15 @@ describe('FR-692 a mine stands on its hills or mountains', () => {
       .map((el) => el.closest('[data-tile-id]')!.getAttribute('data-tile-id')).sort()).toEqual(mines);
     unmount();
   });
+
+  it('FR-692 a town seat on a mine tile draws its town alone, no land behind it (FR-675)', () => {
+    const base = newGame({ seed: 1, world: 'continent', landEdition: 3 });
+    const seat = base.provinces.find((p) => p.id === 'province-nation-1-ne')!.seatTileId;
+    const game = withTiles(base, { [seat]: { terrain: TerrainType.BarrenHills, resource: { type: ResourceType.Coal, level: 2, discovered: true } } });
+    useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: 'nation-1' });
+    const { container, unmount } = render(<MapView />);
+    expect(container.querySelector(`[data-tile-id="${seat}"] [data-testid="tile-ground"]`)).toBeNull();
+    expect(container.querySelector(`[data-tile-id="${seat}"] [data-testid="tile-icon"]`)?.getAttribute('data-art')).toMatch(/^terrain\/town/);
+    unmount();
+  });
 });
