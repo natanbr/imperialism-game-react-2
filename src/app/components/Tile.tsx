@@ -7,7 +7,7 @@ import { TransportNetwork } from '@/types/Transport';
 import { useTileActions } from '@/hooks/useTileActions';
 import { useTileVisuals } from '@/hooks/useTileVisuals';
 import { useTileClickHandler } from '@/hooks/useTileClickHandler';
-import { civilianArt, seatTileArt, surveyMarkArt, type TownSize } from './art/inkArt';
+import { civilianArt, seatTileArt, surveyMarkArt, tileGroundArt, type TownSize } from './art/inkArt';
 import { UiIcon } from './art/ArtPicture';
 import { prefetchPictures } from './art/prefetch';
 import { tileLabel } from './gameText';
@@ -179,7 +179,7 @@ const TileComponentInner: React.FC<TileProps> = ({
       onPointerEnter={prefetchStack}
       tabbable={tabbable}
     >
-      <TileIcon src={seatTileArt(tile, townMarker?.size ?? false)} crowded={crowded} />
+      <TileIcon src={seatTileArt(tile, townMarker?.size ?? false)} ground={townMarker ? undefined : tileGroundArt(tile)} crowded={crowded} />
       {/* FR-732: the river's course over the tile's picture, under the rail's trestle */}
       {tile.hasRiver && <TileRiver map={map} tile={tile} />}
       {townMarker && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}

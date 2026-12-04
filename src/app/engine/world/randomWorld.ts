@@ -3,7 +3,7 @@ import { MapStyle, type GameMap } from "@/types/Map";
 import type { Province } from "@/types/Province";
 import { ResourceType } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
-import { normalizeGreatPowers, normalizeMinorNations, normalizeRandomMapSize, type GreatPowerCount, type MinorNationCount, type RandomMapSize } from "@/types/World";
+import { normalizeGreatPowers, normalizeMinorNations, normalizeRandomMapSize, type GreatPowerCount, type LandEdition, type MinorNationCount, type RandomMapSize } from "@/types/World";
 import { createTileId, parseTileIdToArray } from "@/utils/tileIdUtils";
 import { getAdjacentTiles } from "../map/mapHelpers";
 import { createMulberry32, type Rng } from "../rng";
@@ -275,11 +275,29 @@ export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", 
   return { map, capitals, provinces };
 }
 
-export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, named = false,
+/**
+ * FR-690 (land edition 3): mountains among the mineral hills. In each province, its coal and iron tiles in map order, every
+ * second one stands in mountains and keeps its mineral; the rest stay barren hills. No RNG draw, so the rest of the map is
+ * the same as edition 2's.
+ */
+export function raiseMountains(map: GameMap, provinces: readonly Province[]): void {
+  for (const province of provinces) {
+    const seams = province.tileIds
+      .map((id) => { const [x, y] = parseTileIdToArray(id); return map.tiles[y][x]; })
+      .filter((t) => t.terrain === TerrainType.BarrenHills)
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    seams.forEach((tile, i) => {
+      if (i % 2 === 1) map.tiles[tile.y][tile.x] = { ...tile, terrain: TerrainType.Mountains };
+    });
+  }
+}
+
+export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, edition: LandEdition = 1,
   minorNations: MinorNationCount = 4): World {
   const count = normalizeGreatPowers(greatPowers);
   const minorCount = normalizeMinorNations(minorNations);
-  const { map, capitals, provinces } = randomWorldPlan(seed, size, count, named, minorCount);
+  const { map, capitals, provinces } = randomWorldPlan(seed, size, count, edition >= 2, minorCount);
+  if (edition >= 3) raiseMountains(map, provinces);
   const nations = (count === 2 ? START_FOUNDINGS : powerFoundings(count)).map(startNation);
   const minors = minorFoundings(minorCount).map(({ id, name }) => ({ id, name, capitalTileId: capitals[id] }));
   for (const [countryId, site] of Object.entries(capitals)) {

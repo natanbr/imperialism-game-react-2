@@ -278,6 +278,18 @@ export const tileArt = (tile: Pick<Tile, "terrain" | "resource">): string | unde
   return improved ?? terrainArt(tile.terrain, tile.resource?.type);
 };
 
+/** The terrains a mine stands in: barren or fertile hills, and mountains (FR-692). */
+const MINE_LAND: readonly TerrainType[] = [TerrainType.BarrenHills, TerrainType.FertileHills, TerrainType.Mountains];
+
+/**
+ * FR-692 (owner 2026-12-04: "the original game has hills and mountains, our game only mountains"): a mine at level 1 to 3
+ * stands on its land's picture, hills or mountains, so a mine in the hills and one in the mountains differ on the map.
+ * The land picture; undefined for every other tile (one picture, FR-322).
+ */
+export const tileGroundArt = (tile: Pick<Tile, "terrain" | "resource">): string | undefined =>
+  tile.resource && IMPROVEMENT_STEM[tile.resource.type] === "mine" && improvementArt(tile.resource.type, tile.resource.level)
+    && MINE_LAND.includes(tile.terrain) ? TERRAIN_ART[tile.terrain] : undefined;
+
 /** Each warehouse commodity's picture (FR-318 (c)), by game id; the manifest's labels are not the game's names. */
 const GOODS_ART: Record<WarehouseCommodities, string> = {
   grain: icon("goods", "goods/grain.png"),

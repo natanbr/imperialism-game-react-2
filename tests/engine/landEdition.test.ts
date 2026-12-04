@@ -111,11 +111,11 @@ describe('FR-684 a game records the land it was drawn on', () => {
     expect({ ...named, landEdition: undefined, provinces: [] }).toEqual({ ...plain, provinces: [] });
   });
 
-  it('FR-684 the app starts new games on edition 2', () => {
+  it('FR-684 FR-690 the app starts new games on edition 3', () => {
     const store = createGameStore({ seed: 7 });
-    expect(store.getState().game.landEdition).toBe(2);
+    expect(store.getState().game.landEdition).toBe(3);
     store.getState().startNewGame({ seed: 8, world: 'two-islands' });
-    expect(store.getState().game.landEdition).toBe(2);
+    expect(store.getState().game.landEdition).toBe(3);
   });
 
   it('FR-684 FR-587 a replay rebuilds the land the save records: edition 2 with the river, an older save without it', () => {
@@ -130,12 +130,12 @@ describe('FR-684 a game records the land it was drawn on', () => {
     expect(replayed.landEdition).toBeUndefined();
   });
 
-  it('FR-684 FR-587 Demo and two-islands games on edition 2 replay to the same state, also after a turn with orders', () => {
+  it('FR-684 FR-587 FR-690 Demo and two-islands games on edition 3 replay to the same state, also after a turn with orders', () => {
     for (const world of ['continent', 'two-islands'] as const) {
       for (const difficulty of ['demo', 'normal'] as const) {
         const store = createGameStore({ seed: 9 });
         store.getState().startNewGame({ seed: 9, world, difficulty });
-        expect(store.getState().game.landEdition).toBe(2);
+        expect(store.getState().game.landEdition).toBe(3);
         expect(replaySession(store.getState())).toEqual(store.getState().game);
         store.getState().submitOrder({ kind: 'setProduction', nationId: 'nation-1', building: 'lumberMill', amount: 1 });
         store.getState().advanceTurn();
@@ -145,13 +145,15 @@ describe('FR-684 a game records the land it was drawn on', () => {
     }
   });
 
-  it('FR-684 reading a save keeps edition 2 and drops any other value', () => {
+  it('FR-684 FR-690 reading a save keeps editions 2 and 3 and drops any other value', () => {
     const store = createGameStore({ seed: 7 });
     const save = saveOf(store.getState());
     const read = (game: object) => readSave({ getItem: () => serializeSave({ ...save, game: game as typeof save.game }) });
     const kept = read(save.game);
-    expect(kept.kind === 'usable' && kept.save.game.landEdition).toBe(2);
-    const odd = read({ ...save.game, landEdition: 3 });
+    expect(kept.kind === 'usable' && kept.save.game.landEdition).toBe(3);
+    const two = read({ ...save.game, landEdition: 2 });
+    expect(two.kind === 'usable' && two.save.game.landEdition).toBe(2);
+    const odd = read({ ...save.game, landEdition: 4 });
     expect(odd.kind === 'usable' && odd.save.game.landEdition).toBeUndefined();
   });
 });

@@ -30,8 +30,8 @@ export interface GameState {
   worldId?: WorldId;
   /** Only Random stores its size. A missing size rebuilds the Standard map (NR-038). */
   randomMapSize?: RandomMapSize;
-  /** FR-684: 2 when the hand-made world was drawn with the FR-585 rivers and land; absent is the original land. */
-  landEdition?: 2;
+  /** FR-684: 2 when the hand-made world was drawn with the FR-585 rivers and land, 3 with the FR-690 hills and mountains too; absent is the original land. */
+  landEdition?: 2 | 3;
 
   /** The Great Powers. Every system and view that iterates nations sees these only (FR-146). */
   nations: Nation[];

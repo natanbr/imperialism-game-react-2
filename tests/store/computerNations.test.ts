@@ -8,6 +8,7 @@ import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
 import { CAPITAL_SITES } from '@/engine/world/startWorld';
 import { game as fixture } from '../engine/fixtures';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 
 const N1 = 'nation-1';
 const N2 = 'nation-2';
@@ -128,7 +129,7 @@ describe('FR-105 startNewGame', () => {
     store.getState().startNewGame({ seed: 12, world: 'two-islands' });
 
     const s = store.getState();
-    expect(s.game).toEqual(newGame({ seed: 12, landEdition: 2 }));
+    expect(s.game).toEqual(newGame({ seed: 12, landEdition: CURRENT_LAND_EDITION }));
     expect(s).toMatchObject({ isGameOverHidden: false, lastRejection: null, eventLog: [], orderLog: [], activeNationId: N1 });
 
     // The cleared turn orders are not carried into the new game's log.

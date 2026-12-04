@@ -250,3 +250,22 @@ lighthouse or port-state mark. A pack picture would replace it:
 | `map-ui/port-blockaded.png` | 64×96 PNG, transparent, bottom centre | The same lighthouse, lamp dark, the tower band washed red, a small chain or boom across its foot: a blockaded port. Must read at 8×12 px. |
 
 Both would go on the map-marks sheet (`scripts/build-ui-atlas.mjs`), not as separate first-paint files (FR-339).
+
+## 8. Mines in hills and in mountains (2026-12-04, FR-690 to FR-692)
+
+Owner 2026-12-04: "original game has hills and mountains, our game only mountains". The pack has one mine per level
+(`improvements/mine-1..3.png`, a rocky mound with an adit), so a mine in barren hills and one in mountains looked the same.
+Since FR-692 the map draws the land's own picture (`terrain/barren-hills.png` or `terrain/mountains.png`) with the mine at
+26 px at its foot (`tileGroundArt`, `Tile/TileIcon.tsx`). Two drawn sets would replace that stand-in:
+
+| Picture | Canvas | Prompt subject |
+|---|---|---|
+| `improvements/mine-hills-1.png` | 256×256 sprite, transparent, bottom centre | Low rounded ochre-brown hills (the shape of `terrain/barren-hills.png`) with a small timbered adit in the nearer slope and a spoil heap. |
+| `improvements/mine-hills-2.png` | same | The same hills, the adit with a short rail track and an ore cart, a small shed. |
+| `improvements/mine-hills-3.png` | same | The same hills with a wooden headframe and wheel, a brick engine house with a chimney and a thin plume. |
+| `improvements/mine-mountains-1.png` | same | Steep grey snow-tipped peaks (the shape of `terrain/mountains.png`) with a small timbered adit at their foot. |
+| `improvements/mine-mountains-2.png` | same | The same peaks, the adit with a rail track, an ore cart and a shed. |
+| `improvements/mine-mountains-3.png` | same | The same peaks with a headframe, an engine house with a chimney and an ore chute down the slope. |
+
+Wire them in `IMPROVEMENT_ART` by terrain (and drop `tileGroundArt`), appended to the end of the map-tiles sheet
+(`MAP_TILE_FRAMES`, `scripts/build-map-tiles-atlas.mjs`) so first paint stays one sheet (FR-339).

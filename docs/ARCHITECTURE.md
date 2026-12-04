@@ -590,7 +590,7 @@ training) and what the standing orders and this turn's cars commit.
 - `foodForecast(state, nationId)` (FR-049) runs the turn's phases on the current state with no
   further orders and reads the meal: `{ mouths, fed, sick, starved, short }`. The HUD's food
   warning reads it through `selectFoodForecast` (memoized on `game`).
-- Start technologies (FR-520, Q131): each Great Power owns the two historical technologies and the three NR-015 rail gifts listed in `definisions/technologies.ts`. Rail and depot sites check the tile owner's holdings.
+- Start technologies (FR-520, Q131): each Great Power owns the two historical technologies and the three NR-015 rail gifts listed in `definisions/technologies.ts`. Rail and depot sites check the tile owner's holdings. On land edition 3 (FR-691) `newGame` takes Compound Steam Engine and Dynamite (`HILL_RAIL_TECHNOLOGIES`) from the human power only.
 
 The last scheduled Council forces each free minor to choose between the nominees it is at peace with,
 by relation points, then standing. The vote threshold is a strict majority for a two-power world and
