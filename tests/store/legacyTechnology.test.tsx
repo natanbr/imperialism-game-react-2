@@ -46,6 +46,8 @@ it('FR-100 FR-520 FR-616 pins the original pre-M16 save and the same production,
   expect(built.rankHistory?.map(record => record.turn)).toEqual([1, 2]);
   const historical = { ...built };
   delete historical.rankHistory;
+  // FR-735: last turn's prices for the Board's marks are session data the original save predates
+  delete historical.lastTurnPrices;
   const encoded = JSON.stringify(historical, (key, value) => key === 'legacyOilSupply' ? undefined : value);
   const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   // FR-616: two turns of fishing change freight and stock in the otherwise identical v1 order sequence.

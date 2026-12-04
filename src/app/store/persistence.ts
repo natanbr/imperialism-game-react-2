@@ -50,10 +50,10 @@ export function browserStorage(): Storage | undefined {
 
 /** The save of a store's session (FR-357). */
 export function saveOf(session: GameSession, now: Date = new Date()): SavedGame {
-  const { game, activeNationId, eventLog, orderLog, ordersThisTurn, turnStartTreasuries, replayBoundary, rankHistory } = session;
+  const { game, activeNationId, eventLog, orderLog, ordersThisTurn, turnStartTreasuries, replayBoundary, rankHistory, lastTurnPrices } = session;
   return { version: SAVE_VERSION, savedAt: now.toISOString(), game, activeNationId, eventLog, orderLog, ordersThisTurn, turnStartTreasuries,
     ...(usedM17CombatRules(session) && { combatRevision: "q145" }), ...(replayBoundary && { replayBoundary }),
-    ...(rankHistory?.length && { rankHistory }) };
+    ...(rankHistory?.length && { rankHistory }), ...(lastTurnPrices && { lastTurnPrices }) };
 }
 
 /** This version's save with a game that has a turn, nations and a map, and the session's logs (FR-362's shape check). */
@@ -113,6 +113,8 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
       if (boundary) parsed.replayBoundary = boundary;
       if (!parsed.combatRevision && usedM17CombatRules(parsed)) parsed.combatRevision = "q145";
     }
+    // FR-735: only the marks read it, so a malformed one is dropped, never the save
+    if (parsed.lastTurnPrices !== undefined && !isRecord(parsed.lastTurnPrices)) delete parsed.lastTurnPrices;
     if (parsed.rankHistory !== undefined) parsed.rankHistory = readRankHistory(parsed.rankHistory, parsed.game);
     return { kind: "usable", save: parsed };
   } catch {

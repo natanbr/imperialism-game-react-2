@@ -522,6 +522,9 @@ export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", s
 export const MARKET_ART = {
   buy: icon("market", "market/buy.png"),
   sell: icon("market", "market/sell.png"),
+  /** FR-735: the Board's rise and fall marks beside a price that moved. */
+  up: icon("market", "market/price-up.png"),
+  down: icon("market", "market/price-down.png"),
 } as const;
 
 /** The notices (FR-666, FR-738): a toast by its tone, and the HUD's food and upkeep warnings. */
@@ -587,10 +590,7 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/army-movement-committed.svg", reason: "its colours only, copied into the army-move tokens (FR-273)" },
   { file: "map-ui/territory-line.svg", reason: "its halo colour only, the map-halo token: one fixed brown cannot show the owner (FR-327)" },
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
-  // The 2026-11-28 additions (docs/art/missing-art.md): in the pack, each waits for the task that wires it
-  ...["price-up", "price-down"].map(
-    (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
-  ),
+  // The 2026-11-28 additions (docs/art/missing-art.md) are all wired since FR-732 to FR-738
 ];
 
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */

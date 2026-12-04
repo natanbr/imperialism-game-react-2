@@ -5,7 +5,7 @@ import { selectActiveNation } from "../../store/selectors";
 import { tradeOrdersOf, type Order, type ValidationResult } from "@/engine";
 import type { TradeCommodity } from "@/types/Market";
 import { money } from "../gameText";
-import { boardView, lastTurnTrades, repeatTrades, startSide, type BoardRowView, type PartnerView, type TradeSide } from "./boardView";
+import { boardView, lastTurnTrades, priceMoveOf, repeatTrades, startSide, type BoardRowView, type PartnerView, type TradeSide } from "./boardView";
 import { Stepper } from "./Stepper";
 import { BoardDetails } from "./BoardDetails";
 import { TradePolicies, type MapMode } from "./TradePolicies";
@@ -114,6 +114,7 @@ export const BoardOfTrade: React.FC = () => {
 
   const orderLog = useGameStore((s) => s.orderLog);
   const rankHistory = useGameStore((s) => s.rankHistory);
+  const lastTurnPrices = useGameStore((s) => s.lastTurnPrices);
   const [repeated, setRepeated] = useState<{ turn: number; text: string } | null>(null);
   // Mounted only while the market is open (MarketModal), so each opening starts on the Board (FR-577)
   const [tab, setTab] = useState<TabId>("board");
@@ -271,6 +272,7 @@ export const BoardOfTrade: React.FC = () => {
               <tbody>
                 {view.rows.map((row) => {
                   const side = sideOf(row);
+                  const move = priceMoveOf(row.price, lastTurnPrices?.[row.commodity]);
                   return (
                     <tr key={row.commodity} data-testid={`trade-row-${row.commodity}`}>
                       <td className={styles.fixed} data-testid="name">
@@ -278,6 +280,15 @@ export const BoardOfTrade: React.FC = () => {
                       </td>
                       <td className={`${styles.number} ${styles.fixed}`} data-testid="price">
                         {money(row.price)}
+                        {/* FR-735: a rise or fall since last turn; a price that held keeps the mark's room, so the column holds still */}
+                        {move ? (
+                          <span role="img" aria-label={move.text} title={move.text} className={styles.priceMark} data-testid="price-move"
+                            data-direction={move.direction}>
+                            <InkPicture src={MARKET_ART[move.direction]} alt="" inline />
+                          </span>
+                        ) : (
+                          <span className={styles.priceMark} aria-hidden="true" />
+                        )}
                       </td>
                       <td className={`${styles.number} ${styles.fixed}`} data-testid="available">
                         {row.available}

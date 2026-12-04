@@ -966,3 +966,18 @@
     max-width: 200px;
   }
 }
+
+/* FR-735: the rise or fall mark after the board price, in a fixed box so a row without one lines up with the rest */
+.priceMark {
+  display: inline-block;
+  width: 1.1em;
+  margin-left: 0.25em;
+  vertical-align: -0.2em;
+}
+
+.priceMark img[data-art-inline] {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0;
+  vertical-align: top;
+}
