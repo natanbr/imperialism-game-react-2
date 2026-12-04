@@ -183,6 +183,43 @@ describe('FR-882 the floor is computed every turn from that turn\'s state', () =
   });
 });
 
+describe('FR-882 the floor ships the food of the slots it counts, not any raw food', () => {
+  // Review of C7: the floor counts the slots of each food (Grain its own, Fruit its own, Livestock or Fish the meat), but
+  // the top-up filled that total with any raw food in collection order. Three workers want Grain 2, Fruit 1; the stock
+  // holds Fruit 1, so only Grain is uncovered and the floor is the one Grain collected. With the Fruit tile collected
+  // first, a Fruit took the car, the meal had no use for it, and the Grain stayed behind.
+  /** As `farmOrchardAndCotton`, with the Grain and Fruit on each other's tiles when `fruitFirst`. */
+  function grainAndFruit(fruitFirst: boolean, stock: Record<string, number>): GameState {
+    let state = feeding(3, 2, stock);
+    for (const tile of state.map.tiles.flat()) state = setTile(state, tile.id, { resource: undefined });
+    const [grainTile, fruitTile] = fruitFirst ? [T.homeOrchard1, T.farm1] : [T.farm1, T.homeOrchard1];
+    state = setTile(state, grainTile, { resource: { type: ResourceType.Grain, level: 0 } });
+    state = setTile(state, fruitTile, { resource: { type: ResourceType.Fruit, level: 1 } });
+    return setTile(state, T.dryPlains1, { resource: { type: ResourceType.Cotton, level: 1 } });
+  }
+
+  it.each([['Grain', false], ['Fruit', true]])('FR-882 %s collected first: the Grain the meal needs ships, not the Fruit it has', (_first, fruitFirst) => {
+    const start = grainAndFruit(fruitFirst, { fruit: 1 });
+    const order = plan({ cotton: 2 }, true);
+    const ticked = apply(start, order);
+    expect(Object.keys(knownFreightPlan(ticked, N1, 2).collected).indexOf('fruit') === 0).toBe(fruitFirst);
+    expect(workersFirstFloor(ticked, N1, knownFreightPlan(ticked, N1, 2).collected, 2)).toBe(1);
+    expect(knownFreightPlan(ticked, N1, 2).shipments).toEqual({ grain: 1, cotton: 1 });
+    expect(projectedFreightPlan(ticked, N1, 2).shipments).toEqual({ grain: 1, cotton: 1 });
+    expect(deliveredAtLogistics(ticked)).toEqual({ grain: 1, cotton: 1 });
+    const { events } = resolveTurn(start, { [N1]: [order] }, start.seed);
+    expect(mealOf(events)).toEqual({ fed: 2, sick: 0, starved: 1 });
+  });
+
+  it('FR-882 a raw food the human sets beyond its slots fills none: the Fruit set ships, and the Grain the meal needs still comes before the Cotton', () => {
+    const ticked = apply(grainAndFruit(false, { fruit: 1 }), plan({ fruit: 1, cotton: 2 }, true));
+    expect(knownFreightPlan(ticked, N1, 2).shipments).toEqual({ fruit: 1, grain: 1 });
+    expect(deliveredAtLogistics(ticked)).toEqual({ fruit: 1, grain: 1 });
+    // unticked, the plan ships as FR-389 says
+    expect(deliveredAtLogistics(apply(ticked, plan({ fruit: 1, cotton: 2 })))).toEqual({ fruit: 1, cotton: 1 });
+  });
+});
+
 describe('FR-882 unticked: an Order without the flag ships as FR-389 says', () => {
   const set = { grain: 1, cotton: 2 };
 
