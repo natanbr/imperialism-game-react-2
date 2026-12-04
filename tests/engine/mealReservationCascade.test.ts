@@ -1,4 +1,4 @@
-// FR-652 known cost pending owner decision 2026-11-29: multi-turn divergence (cash and rail timing); if the owner chooses to fix, these pins become regressions.
+// FR-652 known costs accepted by the owner 2026-11-29 ("Accept and merge"): multi-turn divergence (cash and rail timing). A later food-rail cash fix (BACKLOG T-002) turns the Steel-bid pins into regressions.
 //
 // Codex task 73 (PR 62 at d236473 against base 0751455) found two constructed two-turn cases where the computer's meal
 // reservation (FR-652) leaves a worker unfed that the planner of base 0751455 feeds, because the reservation changes the
@@ -204,7 +204,7 @@ const meal = (fed: number, sick: number, starved: number): Meal => ({ fed, sick,
 
 // ---- the Steel bid ------------------------------------------------------------------------------------------------------
 
-describe('FR-652 known cost (pending owner decision 2026-11-29): a Steel bid spends the cash for a rail that would deliver food, turn 6 (Codex task 73, finding 1)', () => {
+describe('FR-652 known cost (accepted 2026-11-29): a Steel bid spends the cash for a rail that would deliver food, turn 6 (Codex task 73, finding 1)', () => {
   const run = once(() => {
     const start = steelStart(3);
     return {
@@ -251,7 +251,7 @@ describe('FR-652 known cost (pending owner decision 2026-11-29): a Steel bid spe
   });
 });
 
-describe('FR-652 known cost (pending owner decision 2026-11-29): the same bid with 7 Grain in stock starves nobody on turn 6 and FOUR workers on turn 7 (Codex task 73, finding 1, delayed variant)', () => {
+describe('FR-652 known cost (accepted 2026-11-29): the same bid with 7 Grain in stock starves nobody on turn 6 and FOUR workers on turn 7 (Codex task 73, finding 1, delayed variant)', () => {
   const run = once(() => {
     const start = steelStart(7);
     const base6 = playTurn(start, BASE_STEEL_7_T6);
@@ -310,7 +310,7 @@ describe('FR-652 known cost (pending owner decision 2026-11-29): the same bid wi
 
 // ---- the Gold -----------------------------------------------------------------------------------------------------------
 
-describe('FR-652 known cost (pending owner decision 2026-11-29): a reserved Fish displaces the Gold that would fund next turn\'s food rail (Codex task 73, finding 2)', () => {
+describe('FR-652 known cost (accepted 2026-11-29): a reserved Fish displaces the Gold that would fund next turn\'s food rail (Codex task 73, finding 2)', () => {
   const run = once(() => {
     const start = goldStart();
     const base6 = playTurn(start, BASE_GOLD_T6);

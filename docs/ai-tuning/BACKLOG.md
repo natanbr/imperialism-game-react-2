@@ -204,7 +204,8 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
     offered). Kept: changing it changes a computer order.
   - *A joined minor's war with the computer has no exit.* The computer never proposes peace to minors and we are not at
     war with it (`not-at-war` blocks our peace), so the war runs until it takes the capital or makes peace with us.
-  - *Rival holdings stay in a joined colony* (FR-637): nothing ends them until the colony boycott Order exists.
+  - *Rival holdings stay in a joined colony* (FR-637): nothing ends them until the colony boycott Order exists. Done
+    2026-12-02: the colony boycott Order (FR-750, commit 9a5a223) ends them.
 
 ### T-007 The computer recruits era-1 names only (2026-12-01, FR-708 to FR-712)
 - `SCRIPTED_WAR.threatRegiments` and `campaignRegiments` (`src/app/definisions/combatRules.ts`) list era-1 types. A
@@ -261,10 +262,21 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
 ### T-003 Interception odds are inferred (2026-11-29, M18r)
 - Merchants intercepted at sea: 1/2, or 1/4 when escorted (FR-667 to FR-671). No source; the owner may revise.
 
-### T-002 The computer's freight meal reservation, known costs (2026-11-28/29, M18m, PR 62)
+### T-002 The computer's freight meal reservation, known costs and a follow-up fix (2026-11-28/29, M18m, PR 62)
 - FR-652: the computer reserves freight cars for a worker meal. Accepted known costs (pinned): the Frigate food-mix death
   (1 starved, base 0), an edited save's due job naming a rival's farmer, two constructed two-turn cases (a Steel bid and a
   $200 Gold shortfall). Details in `docs/journal/task-m18m.md`. FR-545 floor lowered 15 to 14 by the owner.
+- Two more recorded effects (FR-652 row in `docs/requirements.md`): in 34 of 9,320 changed supplies fewer workers eat
+  their preferred food than under the base; they eat another raw food and are sick, none starves. And an Order with a
+  floor may ship a set raw food above its set amount (an exception to FR-389; human Orders carry no floor).
+- Follow-up fix, a change of its own after PR 62, done inside roadmap D2 (about 2 hours of D2's 12, an estimate): the
+  computer keeps money for an available food rail before an extra trade bid, keeping the upkeep reserve. It answers the
+  Codex task 73 Steel-bid case and its delayed variant only; their pins in `tests/engine/mealReservationCascade.test.ts`
+  then become regressions. It does not answer the Gold case: there is no trade bid, the reserved Fish takes a $200 Gold
+  car, and the next turn opens below the rail's reserve. That stays an accepted known cost, or needs a different fix
+  (for example counting the reserved food's lost sale against the next turn's rail). Measure in aggregate. It moves the
+  computer's cash, so re-measure FR-545 (no margin), FR-125 and the FR-260 digests. The pins are labelled accepted (2026-12-04).
+- Open owner question: a human "Feed workers first" option in the Transport dialog is roadmap Q-13 and task C7.
 
 ### T-001 Town seats keep a resource (2026-11-30, review round 2)
 - Owner: "a city tile shouldn't have any resource". Not computer tuning on its own, but it moves the computer's score.
