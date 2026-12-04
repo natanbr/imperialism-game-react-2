@@ -34,8 +34,8 @@ describe('FR-335 the Game Icons that stay (FR-084 narrowed)', () => {
     for (const name of Object.values(UI_ICONS)) expect(isGameIcon(name), name).toBe(true);
   });
 
-  it('FR-335 the UI names no other Game Icon: GI is the UI_ICONS values and the river marker GiRiver', () => {
-    expect(Object.keys(GI).sort()).toEqual([...new Set([...Object.values(UI_ICONS), 'GiRiver'])].sort());
+  it('FR-335 FR-732 the UI names no other Game Icon: GI is the UI_ICONS values (the river marker GiRiver is gone)', () => {
+    expect(Object.keys(GI).sort()).toEqual([...new Set(Object.values(UI_ICONS))].sort());
     for (const name of Object.keys(GI) as IconName[]) expect(isGameIcon(name), name).toBe(true);
   });
 

@@ -178,9 +178,12 @@ describe('FR-079 the rail line is drawn as one continuous line (NR-010)', () => 
     const z = (body: string) => Number(/z-index:\s*(-?\d+)/.exec(body)?.[1] ?? NaN);
     // Above the tile picture (FR-322), below every tile mark and the selection mark (FR-110 (b))
     expect(z(rule(mapCss, 'railOverlay'))).toBeGreaterThan(z(rule(tileCss, 'icon')));
-    for (const mark of ['selectionRing', 'resourceMark', 'levelBadge', 'stations', 'jobs', 'workers', 'river']) {
+    for (const mark of ['selectionRing', 'resourceMark', 'levelBadge', 'stations', 'jobs', 'workers']) {
       expect({ mark, above: z(rule(tileCss, mark)) > z(rule(mapCss, 'railOverlay')) }).toEqual({ mark, above: true });
     }
+    // FR-732: the river's course lies on the tile picture's layer (after it in the tile), under the rail's trestle
+    expect(z(rule(tileCss, 'riverCourse'))).toBe(z(rule(tileCss, 'icon')));
+    expect(z(rule(tileCss, 'riverCourse'))).toBeLessThan(z(rule(mapCss, 'railOverlay')));
   });
 
   it('FR-079 the engine accepts rail on every shore tile of the line and lights the depot at its end green', () => {

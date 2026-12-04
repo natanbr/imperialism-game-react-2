@@ -11,18 +11,11 @@ generic Game Icon from `react-icons/gi` (`src/app/components/icons.ts`), or a pl
 **Counts.** 21 map pictures (priority 1), 38 interface icons (priority 2) and 34 later icons (priority 3), plus
 optional flags. Section 5 lists pack files that already exist and only need wiring, so do not generate those.
 
-## Status 2026-11-30: all 93 delivered, 80 in use
+## Status 2026-12-04: all 93 delivered, all in use
 
-All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). The game uses 85 of them: the top bar and
+All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). The game uses all of them: the top bar and
 dialog titles (FR-664), the map's small marks (FR-665), the screens' pictures (FR-666, with the Shipyard's five
-ships from the first pack) and, since the 2026-11-30 play-test, the army chip's camps and militia (FR-677), the toasts' warning and success (FR-738) and the Sea Battle report's three marks (FR-737). The other 8 wait for a feature, not for art. `INK_ART_UNUSED` in `inkArt.ts` gives each
-reason:
-
-| Files | Why not yet |
-|---|---|
-| `terrain/river-straight`, `-bend`, `-source`, `-mouth` | the map has no river courses, only a river flag per tile |
-| `terrain/town-hamlet`, `town-village` | the game has no town sizes; every town draws `terrain/town.png` |
-| `market/price-up`, `price-down` | the Board of Trade shows no price change yet |
+ships from the first pack) and, since the 2026-11-30 play-test, the army chip's camps and militia (FR-677), the toasts' warning and success (FR-738), the Sea Battle report's three marks (FR-737), the Board's price marks (FR-735), the four river pieces (FR-732) and the hamlet and village (FR-733).
 
 ## Wanted 2026-12-01: a General
 

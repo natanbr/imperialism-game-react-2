@@ -50,11 +50,11 @@ describe('FR-675 FR-676 the town seat and its mark', () => {
     expect(artFileOf(seatTileArt({ terrain: TerrainType.Desert }, false)!)).toBe('terrain/desert.png');
   });
 
-  it('on the map: the town picture on our town seat, and each seat mark is a pack picture of its state', () => {
+  it('on the map: the town picture at its size on our town seat (FR-733: a hamlet until connected), and each seat mark is a pack picture of its state', () => {
     show(continent());
     const { container, unmount } = render(<MapView />);
     const icon = (id: string) => tileEl(container, id).querySelector('[data-testid="tile-icon"]')?.getAttribute('data-art');
-    expect(icon(NW_SEAT)).toBe('terrain/town.png');
+    expect(icon(NW_SEAT)).toBe('terrain/town-hamlet.png');
     expect(icon(CAPITAL)).toBe('terrain/capital.png');
     const marks = [...container.querySelectorAll('[data-testid="town-marker"]')];
     expect(marks).toHaveLength(12);

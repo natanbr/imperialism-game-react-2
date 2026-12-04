@@ -47,5 +47,7 @@ const IMPROVEMENTS = ["farm", "ranch", "orchard", "plantation", "wool", "forestr
 );
 
 await mkdir("public/assets/map-atlases", { recursive: true });
-await buildAtlas("map-tiles", [...TERRAIN, ...IMPROVEMENTS], 128, { sidecar: true });
+// FR-732, FR-733: the town sizes and the river pieces, after the rest so the frames before keep their places
+const ADDED = ["town-hamlet", "town-village", "river-straight", "river-bend", "river-source", "river-mouth"].map((stem) => `terrain/${stem}.png`);
+await buildAtlas("map-tiles", [...TERRAIN, ...IMPROVEMENTS, ...ADDED], 128, { sidecar: true });
 await buildAtlas("coal-fish", ["goods/coal.png", "goods/fish.png"], 128);

@@ -214,9 +214,28 @@ export const improvementArt = (type: ResourceType, level: number): string | unde
 /** The coal and fish marks share a lossless 128 px sheet (scripts/build-map-tiles-atlas.mjs, FR-339). */
 export const COAL_FISH_ATLAS = "/assets/map-atlases/coal-fish.webp";
 
+/** FR-733: a town's size (`townSize`): a hamlet, a village once connected, a town once its industry has started. */
+export type TownSize = "hamlet" | "village" | "town";
+/** FR-733: the picture of each town size (terrain/town.png stays the full town). */
+export const TOWN_SIZE_ART: Readonly<Record<TownSize, string>> = {
+  // The manifest anchors these two at the bottom centre (an 18 px transparent bottom margin), unlike terrain/town.png
+  hamlet: packArt("terrain/town-hamlet.png", "terrain", 256, 256, "bottom-center"),
+  village: packArt("terrain/town-village.png", "terrain", 256, 256, "bottom-center"),
+  town: TERRAIN_ART[TerrainType.Town]!,
+};
+
+/** FR-732: the four river pieces, laid on a river tile's links by `riverPieces` (components/map/riverCourse.ts). */
+export const RIVER_ART = {
+  straight: mapObject("terrain", "terrain/river-straight.png"),
+  bend: mapObject("terrain", "terrain/river-bend.png"),
+  source: mapObject("terrain", "terrain/river-source.png"),
+  mouth: mapObject("terrain", "terrain/river-mouth.png"),
+} as const;
+
 /**
  * FR-739 (replaces the capital-farmland and wool-town sheets): every picture a map tile can show (`tileArt`,
- * `seatTileArt`), each terrain's, the wool pasture and each improvement at levels 1 to 3, is a 128 px frame of one lossless
+ * `seatTileArt`), each terrain's, the wool pasture, each improvement at levels 1 to 3, the hamlet and village (FR-733)
+ * and the four river pieces (FR-732), is a 128 px frame of one lossless
  * sheet (scripts/build-map-tiles-atlas.mjs, public/assets/map-atlases/map-tiles.json), so the map costs one request of the
  * FR-339 first-paint budget and a tile that gains a level asks for no new file.
  */
@@ -226,6 +245,10 @@ export const MAP_TILE_FRAMES: readonly string[] = [
     ...Object.values(TERRAIN_ART).filter((src): src is string => src !== undefined),
     WOOL_PASTURE_ART,
     ...Object.values(IMPROVEMENT_ART).flatMap((levels) => levels ?? []),
+    // FR-732, FR-733: appended, so the frames before keep their places
+    TOWN_SIZE_ART.hamlet,
+    TOWN_SIZE_ART.village,
+    ...Object.values(RIVER_ART),
   ]),
 ];
 /** A map tile picture's frame on the map-tiles sheet and the sheet's frame count; undefined when it is not on it. */
@@ -412,9 +435,12 @@ export type MarkArtName = keyof typeof MARK_ART;
 export const campArt = (regiments: number): string =>
   regiments >= 4 ? MARK_ART.camp4 : regiments === 3 ? MARK_ART.camp3 : regiments === 2 ? MARK_ART.camp2 : MARK_ART.army;
 
-/** FR-675: a province's seat that is not a capital draws the town; any other tile its own picture (FR-322). */
-export const seatTileArt = (tile: Pick<Tile, "terrain" | "resource">, seat: boolean): string | undefined =>
-  seat && tile.terrain !== TerrainType.Capital ? terrainArt(TerrainType.Town) : tileArt(tile);
+/**
+ * FR-675, FR-733: a province's seat that is not a capital draws its town at its size (`true`: the full town); any other
+ * tile its own picture (FR-322).
+ */
+export const seatTileArt = (tile: Pick<Tile, "terrain" | "resource">, seat: boolean | TownSize): string | undefined =>
+  seat && tile.terrain !== TerrainType.Capital ? TOWN_SIZE_ART[seat === true ? "town" : seat] : tileArt(tile);
 
 /** The empty-survey mark (FR-665): a site a prospector searched and found nothing on; none anywhere else. */
 export const surveyMarkArt = (tile: Pick<Tile, "prospected" | "resource">): string | undefined =>
@@ -564,13 +590,7 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/army-movement-committed.svg", reason: "its colours only, copied into the army-move tokens (FR-273)" },
   { file: "map-ui/territory-line.svg", reason: "its halo colour only, the map-halo token: one fixed brown cannot show the owner (FR-327)" },
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
-  // The 2026-11-28 additions (docs/art/missing-art.md): in the pack, each waits for the task that wires it
-  ...["river-straight", "river-bend", "river-source", "river-mouth"].map(
-    (name) => ({ file: `terrain/${name}.png`, reason: "a river piece: the game has no river courses yet, only a river flag per tile" })
-  ),
-  ...["town-hamlet", "town-village"].map(
-    (name) => ({ file: `terrain/${name}.png`, reason: "a smaller town: the game has no town sizes yet, every town draws terrain/town.png" })
-  ),
+  // The 2026-11-28 additions (docs/art/missing-art.md) are all wired since FR-732 to FR-738
 ];
 
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */

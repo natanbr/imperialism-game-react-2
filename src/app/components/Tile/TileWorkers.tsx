@@ -1,4 +1,5 @@
-import React, { useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useGameStore } from '@/store/rootStore';
 import { Worker, WorkerType } from '@/types/Workers';
 import { InkPicture, UiIcon } from '../art/ArtPicture';
 import { MARK_ART, civilianArt } from '../art/inkArt';
@@ -163,6 +164,28 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
   useLayoutEffect(() => {
     if (trayShown && trayRef.current) keepTrayOnMap(trayRef.current);
   }, [trayShown, ownCount, trayPlacement.align, trayPlacement.above]);
+  // FR-734 (B-A05): a zoom or a scroll with the tray open moves the tray against the map's edges, so it is measured again
+  // once the map has laid out at the new zoom and scroll (the next frame: the map scrolls in its own layout effect)
+  useEffect(() => {
+    if (!trayShown) return;
+    let frame = 0;
+    const remeasure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (trayRef.current) keepTrayOnMap(trayRef.current);
+      });
+    };
+    const unsubscribe = useGameStore.subscribe((now, before) => {
+      if (now.zoom !== before.zoom) remeasure();
+    });
+    const scroller = trayRef.current?.closest<HTMLElement>('[data-testid="map-scroll"]');
+    scroller?.addEventListener('scroll', remeasure, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      unsubscribe();
+      scroller?.removeEventListener('scroll', remeasure);
+    };
+  }, [trayShown]);
   if (workers.length === 0) return null;
   const own = workers.filter((w) => w.nationId === playerId).sort(byTrayOrder);
   const theirs = workers.filter((w) => w.nationId !== playerId);

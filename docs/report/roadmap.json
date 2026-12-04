@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-03",
+ "updated": "2026-12-04",
  "basis": "main at 78f7767 (after PR 110, 'You play' any Great Power), 2026-12-03",
  "headline": "Every screen of a full game exists and you can play any Great Power. Left: finishing touches (A), ports and a bigger world (B), your screen decisions (C), difficulty levels with all computer tuning (D), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
@@ -404,7 +404,7 @@
    ],
    "title": "Rivers and town sizes on the map",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "A river is a flag on a tile with no drawn course; every town draws the same picture whatever its size.",
    "expected": "Rivers drawn as joined courses (source, bends, mouth) and towns drawn as hamlet, village or town by size, with the pictures already in the pack.",
@@ -413,7 +413,7 @@
     "Pick the town picture from the town's size",
     "Also fix: the civilians' tray re-measures after a zoom (B-A05)"
    ],
-   "notes": "The six pictures are already in the pack and unused (missing-art list).",
+   "notes": "The six pictures are already in the pack and unused (missing-art list). Done 2026-12-04 (PR 114, FR-732 to FR-734): towns start as hamlets, villages once connected, towns once industrial.",
    "bugs": [
     "B-A05"
    ],
@@ -422,19 +422,19 @@
      "id": "A2.1",
      "title": "Rivers drawn as courses",
      "hours": 5,
-     "status": "todo"
+     "status": "done"
     },
     {
      "id": "A2.2",
      "title": "Towns drawn by size",
      "hours": 2,
-     "status": "todo"
+     "status": "done"
     },
     {
      "id": "A2.3",
      "title": "Tray re-measures after a zoom",
      "hours": 1,
-     "status": "todo"
+     "status": "done"
     }
    ]
   },
@@ -1531,12 +1531,12 @@
    "source": "ai",
    "title": "Civilians tray does not re-measure after zooming with it open",
    "screen": "map",
-   "status": "open",
+   "status": "fixed",
    "hours": 1,
-   "fixWhen": "Now (with A2)",
+   "fixWhen": "Fixed 2026-12-04",
    "found": "Task 73 review",
    "task": "A2",
-   "note": ""
+   "note": "PR 114 (FR-734)"
   },
   {
    "id": "B-A06",

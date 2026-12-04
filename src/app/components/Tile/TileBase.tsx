@@ -3,7 +3,6 @@ import { ResourceType } from '@/types/Resource';
 import { TerrainType } from '@/types/Tile';
 import { InkPicture } from '../art/ArtPicture';
 import { COAL_FISH_ATLAS, SELECTION_ART, goodsArt } from '../art/inkArt';
-import { GameIcon } from '../GameIcon';
 import styles from './Tile.module.css';
 
 export interface TileBaseProps {
@@ -12,10 +11,7 @@ export interface TileBaseProps {
   label: string;
   description?: string;
   terrain: TerrainType;
-  hasRiver: boolean;
   fishing?: boolean;
-  /** The tile shows a resource mark at its bottom-left (FR-323): the river marker moves beside it. */
-  besideResourceMark: boolean;
   border: string;
   isSelected: boolean;
   cursor: string;
@@ -37,9 +33,7 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
   label,
   description,
   terrain,
-  hasRiver,
   fishing,
-  besideResourceMark,
   border,
   isSelected,
   cursor,
@@ -74,11 +68,6 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
       {fishing && (
         <InkPicture src={goodsArt(ResourceType.Fish)} sheet={COAL_FISH_ATLAS} alt="" title="Fishing ground"
           size={20} className={`${styles.fishing} ${styles.rightFrame}`} testId="fishing-ground" />
-      )}
-      {hasRiver && (
-        <span className={`${styles.river} ${besideResourceMark ? styles.riverBesideMark : ''}`} title="River">
-          <GameIcon name="GiRiver" />
-        </span>
       )}
       {children}
     </div>

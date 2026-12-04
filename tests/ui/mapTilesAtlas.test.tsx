@@ -52,14 +52,14 @@ describe('FR-739 the map-tiles sheet', () => {
     expect(everyTilePicture().filter((src) => mapTileFrame(src) === undefined)).toEqual([]);
     expect(MAP_TILE_FRAMES.filter((f, i) => MAP_TILE_FRAMES.indexOf(f) !== i)).toEqual([]);
     // 17 terrain pictures (the wool pasture among them) and 8 improvements at three levels
-    expect(MAP_TILE_FRAMES).toHaveLength(41);
+    expect(MAP_TILE_FRAMES).toHaveLength(47);
     expect(MAP_TILE_FRAMES.map(artFileOf)).toEqual(sidecar.frames);
     expect(sidecar.frame).toBe(128);
   });
 
-  it('FR-739 the WebP is the 41 frames side by side at 128 px, each the pack picture reduced', async () => {
+  it('FR-739 FR-732 FR-733 the WebP is the 47 frames side by side at 128 px (41, then the town sizes and river pieces), each the pack picture reduced', async () => {
     const meta = await sharp(ATLAS_FILE).metadata();
-    expect([meta.width, meta.height]).toEqual([128 * 41, 128]);
+    expect([meta.width, meta.height]).toEqual([128 * 47, 128]);
     for (const file of ['terrain/capital.png', 'terrain/town.png', 'improvements/wool-1.png', 'improvements/oil-well-3.png']) {
       const index = sidecar.frames.indexOf(file);
       const frame = await sharp(ATLAS_FILE).extract({ left: index * 128, top: 0, width: 128, height: 128 }).ensureAlpha().raw().toBuffer();
@@ -73,8 +73,8 @@ describe('FR-739 the map-tiles sheet', () => {
     }
   });
 
-  it('FR-739 a frame is the picture\'s place in the table, out of 41; a picture off the map is on no frame', () => {
-    expect(mapTileFrame(terrainArt(TerrainType.Capital)!)).toEqual({ index: sidecar.frames.indexOf('terrain/capital.png'), count: 41 });
+  it('FR-739 a frame is the picture\'s place in the table, out of 47; a picture off the map is on no frame', () => {
+    expect(mapTileFrame(terrainArt(TerrainType.Capital)!)).toEqual({ index: sidecar.frames.indexOf('terrain/capital.png'), count: 47 });
     expect(mapTileFrame(improvementArt(ResourceType.Coal, 2)!)).toEqual(mapTileFrame(improvementArt(ResourceType.Gold, 2)!));
     expect(mapTileFrame(fortArt(1)!)).toBeUndefined();
   });
@@ -98,7 +98,7 @@ describe('FR-739 TileIcon draws every tile picture from the sheet', () => {
         const index = sidecar.frames.indexOf(file);
         expect(new URL(el.src, 'http://x').pathname).toBe(MAP_TILES_ATLAS);
         expect(el.style.objectFit).toBe('cover');
-        expect(el.style.objectPosition).toBe(`${(index / 40) * 100}% 50%`);
+        expect(el.style.objectPosition).toBe(`${(index / 46) * 100}% 50%`);
         expect(el.dataset.art).toBe(file);
         expect(el.getAttribute('width')).toBe(crowded ? '48' : '40');
       }
@@ -107,7 +107,7 @@ describe('FR-739 TileIcon draws every tile picture from the sheet', () => {
 
   it('FR-739 the first and last frames sit at the sheet\'s two ends', () => {
     expect(img(MAP_TILE_FRAMES[0]).style.objectPosition).toBe('0% 50%');
-    expect(img(MAP_TILE_FRAMES[40]).style.objectPosition).toBe('100% 50%');
+    expect(img(MAP_TILE_FRAMES[46]).style.objectPosition).toBe('100% 50%');
   });
 });
 

@@ -41,6 +41,12 @@
     "improvements/mine-3.png",
     "improvements/oil-well-1.png",
     "improvements/oil-well-2.png",
-    "improvements/oil-well-3.png"
+    "improvements/oil-well-3.png",
+    "terrain/town-hamlet.png",
+    "terrain/town-village.png",
+    "terrain/river-straight.png",
+    "terrain/river-bend.png",
+    "terrain/river-source.png",
+    "terrain/river-mouth.png"
   ]
 }
