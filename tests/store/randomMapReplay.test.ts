@@ -54,7 +54,9 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
 it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign under current rules, including its meeting at turn 10', () => {
   const old = createGameStore({ game: newGame({ seed: 7, world: 'continent', turnLimit: 400 }) });
   for (let turn = 1; turn < 10; turn++) old.getState().advanceTurn();
-  const { rankHistory: newHistory, ...original } = saved(old);
+  // FR-735: last turn's prices (the Board's rise and fall marks) are session data the pinned save predates
+  const { rankHistory: newHistory, lastTurnPrices: _marks, ...original } = saved(old);
+  expect(_marks).toBeDefined();
   expect(newHistory?.map(record => record.turn)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   // FR-616: fishing changes freight, stock and later orders. The settled game also records the M18d rules revision.
   // Turn 10: 544df1968c34056c07e33246c47f5a50d2ed8206ba51d2cfa7b5215831c0aa3a -> e842158982c0889a30494b72cdd0bffcc6f85c2836f2bbb9619a0339fc282b05.
@@ -90,7 +92,8 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
   restored.getState().restoreGame(slot.save);
   expect(replaySession(slot.save)).toEqual(slot.save.game);
   restored.getState().advanceTurn();
-  const { rankHistory: continuedHistory, ...after } = saved(restored);
+  const { rankHistory: continuedHistory, lastTurnPrices: _afterMarks, ...after } = saved(restored);
+  expect(_afterMarks).toBeDefined(); // FR-735: the marks' prices, as above
   expect(continuedHistory?.map(record => record.turn)).toEqual([10]);
   expect(after.eventLog.at(-1)?.events.some(e => e.type === 'council-met')).toBe(true);
   expect(replaySession(after)).toEqual(after.game);

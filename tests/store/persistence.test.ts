@@ -72,7 +72,7 @@ describe('FR-357 autosave at End Turn', () => {
     expect(SAVE_KEY).toBe('imperialism-remake.save');
     expect(SAVE_VERSION).toBe(1);
     const saved = slotOf(storage);
-    expect(Object.keys(saved).sort()).toEqual(['activeNationId', 'eventLog', 'game', 'orderLog', 'ordersThisTurn', 'rankHistory', 'savedAt', 'turnStartTreasuries', 'version']);
+    expect(Object.keys(saved).sort()).toEqual(['activeNationId', 'eventLog', 'game', 'lastTurnPrices', 'orderLog', 'ordersThisTurn', 'rankHistory', 'savedAt', 'turnStartTreasuries', 'version']);
     const s = store.getState();
     expect(saved).toEqual({
       version: 1,
@@ -84,6 +84,7 @@ describe('FR-357 autosave at End Turn', () => {
       rankHistory: json(s.rankHistory),
       ordersThisTurn: [],
       turnStartTreasuries: null,
+      lastTurnPrices: json(s.lastTurnPrices), // FR-735: the Board's rise and fall marks
     });
     expect(saved.game.turn).toBe(2);
     expect(Number.isNaN(Date.parse(saved.savedAt))).toBe(false);

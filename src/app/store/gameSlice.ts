@@ -14,6 +14,7 @@ import {
 } from "@/engine";
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
+import type { TradeCommodity } from "@/types/Market";
 import { CURRENT_LAND_EDITION, type WorldId } from "@/types/World";
 import type { GameStore } from "./rootStore";
 import type { ReplayBoundary } from "./sessionReplay";
@@ -66,6 +67,11 @@ export interface GameSession {
   ordersThisTurn: Order[];
   /** The treasuries just before the first of `ordersThisTurn` was applied; null while there is none (FR-256). */
   turnStartTreasuries: Record<NationId, number> | null;
+  /**
+   * FR-735: the Board of Trade's prices of the turn before this one (the world prices before the last trade phase moved
+   * them), for the Board's rise and fall marks. Absent on a new game's first turn and in a save from before it.
+   */
+  lastTurnPrices?: Partial<Record<TradeCommodity, number>>;
 }
 
 /** FR-423: how long Advance Turn (the button and the key "n") stays locked after it ended a turn. */
@@ -192,6 +198,8 @@ export const createGameSlice =
           orderLog: [...orderLog, ...logged],
           ordersThisTurn: [],
           turnStartTreasuries: null,
+          // FR-735: this turn's board prices, which the trade phase has just moved
+          lastTurnPrices: current.market ? { ...current.market.prices } : undefined,
           lastRejection: null,
           // FR-232: the player's next turn starts with the Battle screen of each battle it fought, one after another;
           // FR-230: this turn's selection and attack plan are spent
@@ -232,6 +240,7 @@ export const createGameSlice =
           orderLog: [],
           ordersThisTurn: [],
           turnStartTreasuries: null,
+          lastTurnPrices: undefined,
         });
       },
 
@@ -239,8 +248,9 @@ export const createGameSlice =
       setSaveFailed: (failed) => set({ saveFailed: failed }),
 
       // FR-359: the saved session, and of the UI only what a new game starts with; a finished game shows its final scores
-      restoreGame: ({ game: saved, replayBoundary, activeNationId, eventLog, rankHistory, orderLog, ordersThisTurn, turnStartTreasuries }) =>
-        set({ ...NO_SELECTION_NO_DIALOG, game: saved, replayBoundary, activeNationId, eventLog, rankHistory, orderLog, ordersThisTurn, turnStartTreasuries }),
+      restoreGame: ({ game: saved, replayBoundary, activeNationId, eventLog, rankHistory, orderLog, ordersThisTurn, turnStartTreasuries, lastTurnPrices }) =>
+        set({ ...NO_SELECTION_NO_DIALOG, game: saved, replayBoundary, activeNationId, eventLog, rankHistory, orderLog, ordersThisTurn, turnStartTreasuries,
+          lastTurnPrices }),
     };
   };
 
