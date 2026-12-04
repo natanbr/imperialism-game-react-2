@@ -528,7 +528,10 @@ export interface TradePolicyRowView {
   auto?: AutoSubsidyView;
 }
 
-/** FR-883: the auto-subsidy control: the step it sets now, whether that is the policy in force, and what it does. */
+/**
+ * FR-883: the auto-subsidy control: the step it sets now, whether that is the policy in force, and what it does (the
+ * screen adds the map's Ctrl-click where it shows the map).
+ */
 export interface AutoSubsidyView extends ControlView {
   percent: SubsidyPercent;
   pressed: boolean;
@@ -565,7 +568,7 @@ export function tradePolicyRows(state: GameState, nationId: NationId): TradePoli
 function autoSubsidyControl(state: GameState, nationId: NationId, minorId: CountryId, name: string, policy: PolicyView): AutoSubsidyView {
   const { percent, favourite } = autoSubsidy(diplomacyAfterThisTurn(state, nationId), nationId, minorId);
   const help = `Set the smallest subsidy that makes us ${name}'s favourite trading partner by our ranking: ${percent}%`
-    + `${favourite ? "" : " (no step is enough, so the largest)"}. Ctrl-click on the map does the same.`;
+    + `${favourite ? "" : " (no step is enough, so the largest)"}.`;
   return {
     ...policyControl(state, nationId, minorId, percent, policy.boycott),
     label: "Auto subsidy",

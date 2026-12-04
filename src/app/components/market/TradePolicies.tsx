@@ -30,9 +30,10 @@ const sendAutoSubsidy = (row: TradePolicyRowView | undefined, submitOrder: Submi
  * disabled, and its refusal stands under the steps as in Diplomacy (FR-237: "5%, 10%: we need a consulate there first"),
  * the disabled control's description. What the pressed step does is a line under the steps, as Diplomacy's subsidy-help
  * line (FR-395); the other steps say it in their tooltip. A Minor Nation's row also has the Foreign Minister's "Auto
- * subsidy" button (FR-883).
+ * subsidy" button (FR-883), pressed as the step it answers when that step is in force; its tooltip names the map's
+ * Ctrl-click only `onMap`.
  */
-const PolicyRow: React.FC<{ row: TradePolicyRowView; submitOrder: Submit }> = ({ row, submitOrder }) => {
+const PolicyRow: React.FC<{ row: TradePolicyRowView; submitOrder: Submit; onMap: boolean }> = ({ row, submitOrder, onMap }) => {
   const base = useId();
   // FR-883: the auto control sends one step's very order, so its refusal is that step's and is described by that line
   const lines = reasonLines([...row.steps, row.boycott]);
@@ -72,8 +73,9 @@ const PolicyRow: React.FC<{ row: TradePolicyRowView; submitOrder: Submit }> = ({
           <button
             type="button"
             className={styles.sideButton}
+            aria-pressed={row.auto.pressed}
             disabled={row.auto.refusal !== undefined}
-            title={row.auto.help}
+            title={onMap ? `${row.auto.help} Ctrl-click on the map does the same.` : row.auto.help}
             aria-describedby={reasonId(row.auto)}
             onClick={() => sendAutoSubsidy(row, submitOrder)}
           >
@@ -187,7 +189,7 @@ export const TradePolicies: React.FC<Props> = ({ game, nationId, submitOrder, mo
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map((row) => <PolicyRow key={row.id} row={row} submitOrder={submitOrder} />)}
+            {visibleRows.map((row) => <PolicyRow key={row.id} row={row} submitOrder={submitOrder} onMap={isMap} />)}
           </tbody>
         </table>
       ) : (
