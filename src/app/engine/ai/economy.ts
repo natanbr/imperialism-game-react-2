@@ -260,6 +260,24 @@ function uncoveredMeal(view: GameState, nationId: string) {
   };
 }
 
+type Meal = ReturnType<typeof uncoveredMeal>;
+
+/** The meal slots that `freight` fills: Grain and Fruit their own, Livestock or Fish the meat slot. */
+const coveredBy = ({ grain, fruit, meat }: Meal, freight: Stock) => Math.min(grain, freight[ResourceType.Grain] ?? 0)
+  + Math.min(fruit, freight[ResourceType.Fruit] ?? 0) + Math.min(meat, (freight[ResourceType.Livestock] ?? 0) + (freight[ResourceType.Fish] ?? 0));
+
+/** The meal slots the stock and cans leave uncovered that the collection and the cars can fill (FR-652). */
+const fillableOf = (meal: Meal, collected: Stock, capacity: number) =>
+  Math.min(Math.max(0, meal.grain + meal.fruit + meal.meat - meal.cans), capacity, coveredBy(meal, collected));
+
+/**
+ * FR-882: the meal floor of the human's "Feed workers first", the computer's reservation (`planFreight`) on the same
+ * facts: the raw food the meal still needs that `collected` and `capacity` cars can fill.
+ */
+export function workersFirstFloor(state: GameState, nationId: string, collected: Stock, capacity: number): number {
+  return fillableOf(uncoveredMeal(state, nationId), collected, Math.max(0, capacity));
+}
+
 type FreightPlan = { allocations: Stock; mealFloor?: number };
 
 /**
@@ -276,10 +294,10 @@ function planFreight(
 ): FreightPlan & { base: Stock } {
   const capacity = carsOf(view, nationId);
   const normal = schedule(capacity, collected, rawWants, offers);
-  const { grain, fruit, meat, cans, hungry } = uncoveredMeal(view, nationId);
-  const covers = (freight: Stock) => Math.min(grain, freight[ResourceType.Grain] ?? 0) + Math.min(fruit, freight[ResourceType.Fruit] ?? 0)
-    + Math.min(meat, (freight[ResourceType.Livestock] ?? 0) + (freight[ResourceType.Fish] ?? 0));
-  const fillable = Math.min(Math.max(0, grain + fruit + meat - cans), capacity, covers(collected));
+  const slots = uncoveredMeal(view, nationId);
+  const { grain, fruit, meat, cans, hungry } = slots;
+  const covers = (freight: Stock) => coveredBy(slots, freight);
+  const fillable = fillableOf(slots, collected, capacity);
   if (covers(normal.shipped) >= fillable) return { allocations: normal.plan, base: normal.plan };
   const livestock = Math.min(meat, collected[ResourceType.Livestock] ?? 0);
   const meal = transportShipments(fillable, collected, {
@@ -310,7 +328,7 @@ const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res)
  * of two foods with collection left, the first must be held to its shipment, so it cannot take the car the second leaves.
  * - `mealFloor`, the raw food the plan's food entries ship on the forecast, is therefore part of the Order: when less
  *   arrives, the logistics phase tops the raw food up to it from any food left before a mill or a town takes a car, and
- *   a car still free at the end carries food left (`transportShipments`). Human and recorded Orders carry no floor.
+ *   a car still free at the end carries food left (`transportShipments`). Unticked human Orders carry no floor (FR-882).
  * - The reserved foods with collection left come first, each set to exactly its shipment. The ones the forecast ships all
  *   of follow, so more of one, if it arrives, takes a car from a want, a mill or a town, never from another reserved
  *   food. Each may take one more unit for each of its own meal slots still unfed (`unfed`, at most the slots the cans

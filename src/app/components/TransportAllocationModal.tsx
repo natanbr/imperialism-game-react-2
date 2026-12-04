@@ -27,8 +27,13 @@ const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) 
  * The header's Allocated counts every row that ships, and Remaining the capacity left over (FR-646).
  */
 const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ capacity, onClose }) => {
-  const { allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax } = useTransportAllocations(capacity);
+  const {
+    allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax, feedFirst, workersFloor, setFeedFirst,
+  } = useTransportAllocations(capacity);
   const titleId = useId();
+  const feedFirstId = useId();
+  // FR-882: with nothing to ship first (meal covered, none of its food collected, or no car) a tick would send no floor
+  const noFloor = !feedFirst && workersFloor === 0;
   const kinds = transportKinds((key) => sliderMax(key) > 0 || (allocations[key] ?? 0) > 0 || (GOODS_WITH_SOURCE_NOTES.includes(key) && isSet(key)));
   const closeButton = useRef<HTMLButtonElement>(null);
   const clearedSlider = useRef<string | null>(null);
@@ -58,6 +63,19 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
           <span>{spare}</span>
         </div>
         <p className="tile-note">Goods shipped this turn reach the warehouse after this turn&apos;s production.</p>
+        {/* FR-882: the workers' raw food ships before a mill's or a town's set amount (FR-652's floor) */}
+        <p className="tile-note">
+          <input
+            id={feedFirstId}
+            type="checkbox"
+            checked={feedFirst}
+            disabled={noFloor}
+            aria-describedby={noFloor ? `${feedFirstId}-reason` : undefined}
+            onChange={(e) => setFeedFirst(e.target.checked)}
+          />
+          <label htmlFor={feedFirstId}>Feed workers first</label>
+          {noFloor && <small id={`${feedFirstId}-reason`}> · No food for the workers&apos; meal to ship first this turn.</small>}
+        </p>
 
         {kinds.length === 0 && <p className="transport-empty">Nothing to ship this turn.</p>}
         {/* No more columns than groups shown, so two groups share the width instead of leaving a third empty */}
