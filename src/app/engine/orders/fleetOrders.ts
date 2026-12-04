@@ -1,6 +1,8 @@
+import { isWarship } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
 import { warActive } from "../diplomacy/queries";
 import { approachesOf, deployedFleet, fleetApproach, fleetUnderway, homeApproach, pendingFleetMission, standingMission } from "../navy/fleets";
+import { sortieOutlet } from "../navy/ports";
 import { addIntent, removeIntent } from "../turn/intents";
 import { provinceById } from "../world/provinces";
 import type { SetFleetMissionOrder, ValidationResult } from "./Order";
@@ -36,6 +38,13 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
         return { ok: false, reason: "already-in-place" };
       }
       return validateVoyage(state, fleet, provinceId);
+    }
+    case "sortie": {
+      // FR-829: from the home berth, against a blockaded port of ours (FR-820) on the home berth's own sea (review fix:
+      // like validateVoyage, never across to another sea); one squadron at sea
+      if (fleet.approach || fleet.voyage || !fleet.ships.some(ship => isWarship(ship.type))) return { ok: false, reason: "invalid-target" };
+      if (deployedFleet(state, nationId) || fleetUnderway(state, nationId)) return { ok: false, reason: "invalid-target" };
+      return provinceId && sortieOutlet(state, nationId, provinceId) ? { ok: true } : { ok: false, reason: "invalid-site" };
     }
     case "return":
       if (fleet.voyage) return fleet.voyage.to ? { ok: true } : { ok: false, reason: "already-in-place" };

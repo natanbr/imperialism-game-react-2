@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { capitalProvinceOf, provinceById, validateOrder, type Order } from "@/engine";
+import { sortieTargets } from "@/engine/navy/ports";
 import { approachesOf, deployedFleet, firstLandingTurn, fleetApproach, fleetArms, fleetFirepower, fleetUnderway, homeApproach, homeFleet, isPortClosed, pendingFleetMission, standingMission, threatenedPorts } from "@/engine/navy/fleets";
 import { squadronSpeed, turnsToArrival, voyageRoute, voyageTurns } from "@/engine/navy/voyages";
 import { WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
@@ -171,6 +172,8 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
   const coasts = game.provinces.filter(province => approachesOf(game, province.id).length > 0);
   const target = coasts.find(province => province.id === chosenCoast) ?? coasts.find(province => province.id === (coast ?? underway?.voyage?.to?.provinceId)) ?? coasts[0];
   const closed = threatenedPorts(game, nation.id).filter(port => isPortClosed(game, nation.id, port.provinceId, port.seaId));
+  // FR-829 (review fix): only coasts of our blockaded ports (FR-820) on the home berth's sea
+  const sortieCoasts = sortieTargets(game, nation.id).map(target => target.provinceId);
   const observers = game.nations.flatMap(rival => {
     if (rival.id === nation.id) return [];
     const fleet = deployedFleet(game, rival.id);
@@ -212,7 +215,9 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
               ? `Sail to ${nameOf(pending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, pending.provinceId))}`
               : pending.mission === "station"
                 ? `Landing site at ${nameOf(coast ?? "")} planned. Usable on turn ${firstLandingTurn(game.turn)}.`
-                : `${MISSION_TEXT[pending.mission].pending} ${nameOf(pending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, pending.provinceId))}`}
+                : pending.mission === "sortie"
+                  ? `Relief sortie against the blockade off ${nameOf(pending.provinceId ?? "")} at End Turn.`
+                  : `${MISSION_TEXT[pending.mission].pending} ${nameOf(pending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, pending.provinceId))}`}
           </p>}
           <div className={styles.fleetField}>
             <label htmlFor={coastId}>Destination coast</label>
@@ -230,6 +235,10 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
             {coast && <FleetButton game={game} order={order("station", coast)} submitOrder={submitOrder} label="Set landing site" />}
             {(deployed || underway?.voyage?.to) && <FleetButton game={game} order={order("return")} submitOrder={submitOrder} label="Return to berth" />}
             {pending && <FleetButton game={game} order={order("cancel")} submitOrder={submitOrder} label="Cancel fleet order" />}
+            {/* FR-829: from the home berth, a relief sortie against each blockade of our ports; it sails out the same turn */}
+            {squadron === home && !deployed && !underway && sortieCoasts.map(provinceId => (
+              <FleetButton key={provinceId} game={game} order={order("sortie", provinceId)} submitOrder={submitOrder} label={`Relief sortie to ${nameOf(provinceId)}`} />
+            ))}
           </div>
         </>
       ) : <p className={styles.note}>Commission a warship to sail.</p>}

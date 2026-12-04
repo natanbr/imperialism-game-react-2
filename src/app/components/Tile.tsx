@@ -26,6 +26,7 @@ import {
   TileRiver,
 } from './Tile/index';
 import type { TrayPlacement } from './Tile/TileWorkers';
+import type { LighthouseState } from './Tile/TileLighthouse';
 import type { MarkerView } from './army/armyView';
 import styles from './Tile/Tile.module.css';
 
@@ -40,6 +41,9 @@ interface TileProps {
   townMarker?: { label: string; name: string; art: string; size: TownSize };
   /** The map's one Tab stop (FR-369). */
   tabbable?: boolean;
+  /** FR-821: a port's or coastal capital's lighthouse state and its words; absent elsewhere. */
+  portState?: LighthouseState;
+  portLabel?: string;
 }
 
 /**
@@ -60,6 +64,8 @@ const TileComponentInner: React.FC<TileProps> = ({
   armyMarkers,
   townMarker,
   tabbable = false,
+  portState,
+  portLabel,
 }) => {
   // Store selectors (only for actions and map reference)
   const selectWorker = useGameStore((s) => s.selectWorker);
@@ -196,6 +202,8 @@ const TileComponentInner: React.FC<TileProps> = ({
         depotActive={depotActive}
         port={tile.port ?? false}
         portActive={portActive}
+        lighthouse={portState}
+        lighthouseLabel={portLabel}
       />
 
       {fortLevel > 0 && <TileFort level={fortLevel} rightTaken={fortRightTaken} />}

@@ -83,13 +83,14 @@ Source tags in this file: `[06:W31]` means tag `[W31]` in the Sources list at th
 
 | # | Gap | Source |
 |---|---|---|
-| D1 (narrowed) | Cash, worker grade, horse and fuel for 16 of 27 regiments (Hussars, both artillery of era 1, Sapper, all era-3 units) | Video of Armoury dialog; the wiki army table once finished |
+| D1 (narrowed) | Cash, worker grade, horse and fuel for 16 of 27 regiments (Hussars, both artillery of era 1, Sapper, all era-3 units). **Used** (FR-860, FR-861, 2026-12-04, inferred): era 3 takes the guide-derived cash of 08 section 7.1, a trained worker, no horse and 4 Fuel each; Saboteurs $9,000 and an expert worker with no source | Video of Armoury dialog; the wiki army table once finished |
 | D2 | Material cost of Ironclad, Advanced Ironclad, Armoured Cruiser, Battle Cruiser, Dreadnought, Paddlewheeler details | Video of Shipyard dialog |
 | D3 | Damage per shot, hit chance, morale thresholds, retreat rule, heal rate per turn | Play log; Forum (SSI guide) |
 | D4 | Naval combat resolution, blockade and patrol interception odds, admiral effect | Play log with save diffs |
 | D5 (narrowed) | General and Admiral reward thresholds (wiki 6 arms / 5 Ships of the Line contradict sightings) | Play log |
 | D6 (partly) | Whether ships sink when a capital falls; whether anarchy garrisons attack | Play log |
 | D7 (closed) | Cuirassier cash (500 vs 250 per gun) | Video of Armoury dialog |
+| D8 (inferred 2026-12-04, FR-823 to FR-829) | Blockade effects: the share of cargo a blockade takes (remake: 1/2 of a caught sale), the odds a caught merchant is captured (1/4, one ship a carrier a turn, the largest-hold type), hull wear on station (2 a turn, never below 1), whether a relief sortie from port reaches a far blockade at once (remake: yes), and whether merchants reroute through another open port joined by rail (remake: yes). Rules 08 section 6 says only "sunk, captured with cargo, or just forced back" | Play log with save diffs |
 
 ## E. Council of Governors and AI (later)
 

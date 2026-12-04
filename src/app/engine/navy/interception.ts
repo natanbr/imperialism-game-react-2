@@ -7,6 +7,7 @@ import type { GameState } from "@/types/GameState";
 import type { Approach } from "@/types/Navy";
 import { warActive } from "../diplomacy/queries";
 import { closesPorts, homeApproach, homeFleet, isPortClosed } from "./fleets";
+import { tradePort } from "./ports";
 
 /** FR-668: the chance an exposed deal is caught, and with an escort at the home berth. */
 export const INTERCEPTION_CHANCE = 1 / 2;
@@ -31,11 +32,15 @@ export interface Exposure {
 /**
  * FR-667: whether the deals the nation's own holds carry are exposed: its home approach is closed by a squadron of a
  * country at war with it (FR-554). The blockader is the strongest such squadron there (most ships, then fleet id).
- * Public: fleet positions as settled.
+ * Public: fleet positions as settled. `reroute` (FR-823, rules "ports"): the deals sail from the trade port instead.
  */
-export function exposureOf(state: GameState, nationId: NationId): Exposure | undefined {
+export function exposureOf(state: GameState, nationId: NationId, rules: { reroute?: boolean } = {}): Exposure | undefined {
   const approach = homeApproach(state, nationId);
   if (!approach) return undefined;
+  // FR-823 (rules "ports"): merchants sail from an open port joined to the capital by rail; only a Patrol on its sea
+  // catches them there. With none, they run the capital's blockade as before.
+  const rerouted = rules.reroute ? tradePort(state, nationId) : undefined;
+  if (rerouted) return patrolExposure(state, nationId, rerouted.approach);
   if (!isPortClosed(state, nationId, approach.provinceId, approach.seaId)) return patrolExposure(state, nationId, approach);
   const squadron = state.fleets
     .filter(f => f.approach?.provinceId === approach.provinceId && f.approach.seaId === approach.seaId && !f.contested &&

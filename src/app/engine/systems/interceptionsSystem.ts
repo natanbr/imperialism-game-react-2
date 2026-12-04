@@ -5,6 +5,8 @@ import { repairAtBerth, seaBattle } from "../navy/battle";
 import { fleetApproach, fleetFirepower, homeApproach, pendingFleetMission, withFleets } from "../navy/fleets";
 import { squadronSpeed, voyageRoute } from "../navy/voyages";
 import { validateFleetMission } from "../orders/fleetOrders";
+import { sortieOutlet, wornOnBlockade } from "../navy/ports";
+import { settlesUnder } from "@/types/GameState";
 import type { RejectReason, SetFleetMissionOrder } from "../orders/Order";
 import type { TurnContext, TurnSystem } from "../turn/context";
 
@@ -58,6 +60,8 @@ export function sailedPosition(state: GameState, fleet: Fleet): { fleet: Fleet; 
   const result = validateFleetMission(state, order);
   if (!result.ok) return { fleet: onward, rejected: { order, reason: result.reason } };
   if (intent.mission === "return") return { fleet: setOut(state, fleet, undefined) };
+  // FR-829: a relief sortie reaches the blockaded outlet the same turn, on Patrol
+  if (intent.mission === "sortie") return { fleet: arrive(fleet, sortieOutlet(state, fleet.ownerNationId, intent.provinceId!), "patrol") };
   if (intent.mission === "station") {
     const landing = { ...fleet, siteSinceTurn: state.turn };
     delete landing.mission;
@@ -144,14 +148,16 @@ export const interceptionsSystem: TurnSystem = (state, ctx) => {
       ...(winner && { winnerId: winner.ownerNationId }), ...(winnerContested && { winnerContested: true }),
       ...(winnerDisplaced && { winnerDisplaced: true }), ...(laterHolder && { laterHolderId: laterHolder.ownerNationId }), landing });
   }
+  // FR-828 (rules "ports"): a squadron holding a Blockade wears down
+  const wear = settlesUnder(ctx.rulesRevision, "ports");
   const fleets = Array.from(current.values(), f => {
     const opponents = ties.get(f.id);
     if (opponents) return { ...f, contested: true, contestedWith: opponents };
-    if (!f.contested && !f.contestedWith) return f;
+    if (!f.contested && !f.contestedWith) return wear ? wornOnBlockade(state, f) : f;
     const clear = { ...f };
     delete clear.contested;
     delete clear.contestedWith;
-    return clear;
+    return wear ? wornOnBlockade(state, clear) : clear;
   });
   if (fleets.length === state.fleets.length && fleets.every((f,i) => f === state.fleets[i])) return state;
   return withFleets(state, consolidateBerths(fleets));

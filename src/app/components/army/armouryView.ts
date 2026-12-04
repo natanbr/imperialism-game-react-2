@@ -15,15 +15,15 @@ import {
 import type { GameState } from "@/types/GameState";
 import type { WorkerGrade } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
-import { GoodsType, ResourceType } from "@/types/Resource";
+import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import { fundsNeededText, money, REFUSAL_TEXT, upkeepDueText, upkeepWarningText } from "../gameText";
 import { knownFreightPlan } from "@/engine/systems/freightForecast";
 import { refinesOil } from "@/engine/industry/productionPlan";
 import { CATEGORY_TEXT } from "./armyView";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
 
-/** One thing a regiment costs, or the nation has at hand: a worker of its grade, armaments, horses, cash. */
-export type ArmouryItemKey = "worker" | "armaments" | "horses" | "cash";
+/** One thing a regiment costs, or the nation has at hand: a worker of its grade, armaments, horses, Fuel (FR-864), cash. */
+export type ArmouryItemKey = "worker" | "armaments" | "horses" | "fuel" | "cash";
 
 export interface ArmouryItem {
   key: ArmouryItemKey;
@@ -86,13 +86,14 @@ interface Reserved {
   worker: number;
   armaments: number;
   horses: number;
+  fuel: number;
   cash: number;
 }
 
 const reservedBy = (nation: Nation, type: RegimentType): Reserved => {
   const def = REGIMENTS[type];
   const n = recruitingOf(nation, type);
-  return { worker: n, armaments: n * def.stats.armamentsCost, horses: n * def.horses, cash: n * def.cash };
+  return { worker: n, armaments: n * def.stats.armamentsCost, horses: n * def.horses, fuel: n * (def.fuel ?? 0), cash: n * def.cash };
 };
 
 /** ", 1 reserved by this order", ", 1 reserved by other recruits": only the ones that hold any. */
@@ -114,7 +115,9 @@ function moreRefusalText(result: Extract<ValidationResult, { ok: false }>, natio
     case "insufficient-funds":
       return "cost" in result ? fundsNeededText(result.cost, result.buyingPower) : "Not enough money";
     case "insufficient-resources":
-      return (nation.warehouse[GoodsType.Armaments] ?? 0) < def.stats.armamentsCost ? "Not enough armaments" : "Not enough horses";
+      if ((nation.warehouse[GoodsType.Armaments] ?? 0) < def.stats.armamentsCost) return "Not enough armaments";
+      // FR-864
+      return (nation.warehouse[MaterialType.Fuel] ?? 0) < (def.fuel ?? 0) ? "Not enough fuel" : "Not enough horses";
     case "insufficient-labour":
       return `No free ${def.worker ?? "untrained"} worker`;
     default: {
@@ -128,11 +131,11 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
   // FR-646: the plan the logistics phase ships, with our own jobs that finish before it (a depot that reaches a ranch)
   const { shipments } = knownFreightPlan(state, nation.id, nation.transportCapacity ?? 0);
   const horseSupply = shipments[ResourceType.Horses] ?? 0;
-  const stock = (key: GoodsType | ResourceType) => nation.warehouse[key] ?? 0;
+  const stock = (key: GoodsType | ResourceType | MaterialType) => nation.warehouse[key] ?? 0;
   // FR-264: "in warehouse" is before this turn's recruit orders; each card names what its own order and the others hold
   const before = beforeRecruiting(nation);
   const oil = refinesOil(state);
-  const stockBefore = (key: GoodsType | ResourceType) => before.warehouse[key] ?? 0;
+  const stockBefore = (key: GoodsType | ResourceType | MaterialType) => before.warehouse[key] ?? 0;
   // FR-709: each category's best type the nation's technologies unlock
   const types = recruitableFor(nation.technologies);
   const reserved = new Map(types.map((type) => [type, reservedBy(nation, type)]));
@@ -142,10 +145,12 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
     const free = freeWorkersOf(nation, grade, oil);
     const arms = def.stats.armamentsCost;
     const count = recruitingOf(nation, type);
+    const fuel = def.fuel ?? 0;
     const cost: ArmouryItem[] = [
       { key: "worker", grade, text: workers(1, grade) },
       { key: "armaments", text: armaments(arms) },
       ...(def.horses > 0 ? [{ key: "horses" as const, text: horses(def.horses) }] : []),
+      ...(fuel > 0 ? [{ key: "fuel" as const, text: `${fuel} fuel` }] : []),
       { key: "cash", text: money(def.cash) },
     ];
     const own = reserved.get(type)!;
@@ -153,9 +158,15 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
       (sum, t): Reserved => {
         const r = reserved.get(t)!;
         const sameGrade = (REGIMENTS[t].worker ?? "untrained") === grade;
-        return { worker: sum.worker + (sameGrade ? r.worker : 0), armaments: sum.armaments + r.armaments, horses: sum.horses + r.horses, cash: sum.cash + r.cash };
+        return {
+          worker: sum.worker + (sameGrade ? r.worker : 0),
+          armaments: sum.armaments + r.armaments,
+          horses: sum.horses + r.horses,
+          fuel: sum.fuel + r.fuel,
+          cash: sum.cash + r.cash,
+        };
       },
-      { worker: 0, armaments: 0, horses: 0, cash: 0 }
+      { worker: 0, armaments: 0, horses: 0, fuel: 0, cash: 0 }
     );
     const none = count === 0;
     const plain = (n: number) => `${n}`;
@@ -164,6 +175,10 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
       atHandItem("armaments", "Armaments", `${stockBefore(GoodsType.Armaments)} in warehouse`, own.armaments, others.armaments, plain, none && stock(GoodsType.Armaments) < arms),
       ...(def.horses > 0
         ? [atHandItem("horses", "Horses", `${stockBefore(ResourceType.Horses)} in warehouse, +${horseSupply} a turn`, own.horses, others.horses, plain, none && stock(ResourceType.Horses) < def.horses)]
+        : []),
+      // FR-864: the era-3 third input
+      ...(fuel > 0
+        ? [atHandItem("fuel", "Fuel", `${stockBefore(MaterialType.Fuel)} in warehouse`, own.fuel, others.fuel, plain, none && stock(MaterialType.Fuel) < fuel)]
         : []),
       atHandItem("cash", hasOpenCredit(nation) ? "Buying power" : "Cash", money(buyingPower(before)), own.cash, others.cash, money, none && buyingPower(nation) < def.cash),
     ];

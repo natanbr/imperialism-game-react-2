@@ -108,7 +108,7 @@ describe('FR-564 one colour and one flag pattern per nation', () => {
     expect(ids).toEqual(world === 'continent' ? [N1, N2, ...MINORS] : [N1, N2]);
     const marks = ids.map((id) => nationMark(g, id));
     for (const { colour, pattern } of marks) {
-      expect(colour).toMatch(/^var\(--color-(nation|minor)-\d\)$/);
+      expect(colour).toMatch(/^var\(--color-(nation|minor)-\d+\)$/);
       expect(hex(colour)).toMatch(/^#[0-9a-f]{6}$/i);
       expect(FLAG_PATTERNS).toContain(pattern);
     }
@@ -127,10 +127,10 @@ describe('FR-564 one colour and one flag pattern per nation', () => {
     expect(nationMark(reordered, N2)).toEqual(nationMark(g, N2));
   });
 
-  it('FR-564 the minors take --color-minor-1 to --color-minor-4 in founding order; an unknown id gets the one minor colour', () => {
+  it('FR-564 FR-844 the minors take --color-minor-1 to --color-minor-4 in founding order (5 to 16 after them); an unknown id gets the one minor colour', () => {
     const g = game();
-    expect(MINORS.map((id) => nationMark(g, id).colour)).toEqual(MINOR_COLORS);
-    expect(MINOR_COLORS).toEqual(['var(--color-minor-1)', 'var(--color-minor-2)', 'var(--color-minor-3)', 'var(--color-minor-4)']);
+    expect(MINORS.map((id) => nationMark(g, id).colour)).toEqual(MINOR_COLORS.slice(0, 4));
+    expect(MINOR_COLORS).toEqual(Array.from({ length: 16 }, (_, i) => `var(--color-minor-${i + 1})`));
     expect(nationMark(g, 'nobody').colour).toBe(THEME.minor);
   });
 
@@ -140,8 +140,8 @@ describe('FR-564 one colour and one flag pattern per nation', () => {
     expect(file).toContain(`d="${FLAG_CLOTH_PATH}"`);
   });
 
-  it('FR-564 FR-807 the eight colours are told apart: ΔE76 20 or more between any two, in normal vision and under deuteranopia and protanopia', () => {
-    const colours = [...NATION_COLORS, ...MINOR_COLORS].map(hex);
+  it('FR-564 FR-807 the stock eight colours are told apart: ΔE76 20 or more between any two, in normal vision and under deuteranopia and protanopia', () => {
+    const colours = [...NATION_COLORS.slice(0, 4), ...MINOR_COLORS.slice(0, 4)].map(hex);
     const pairs = colours.flatMap((a, i) => colours.slice(i + 1).map((b) => [a, b] as const));
     const close = Object.keys(VIEWS)
       .flatMap((view) => pairs.map(([a, b]) => ({ pair: `${view}: ${a} vs ${b}`, dE: deltaE(a, b, view) })))
@@ -150,22 +150,54 @@ describe('FR-564 one colour and one flag pattern per nation', () => {
     expect(deltaE('#a8322d', '#c9483a')).toBeCloseTo(11.0, 0);
   });
 
-  it('FR-564 FR-807 every Great Power up to a sixth and a fifth minor gets a mark of its own: past the last colour the pattern moves on', () => {
+  it('FR-842 FR-844 the 23 colours are 20 apart in normal vision; under colour blindness two closer than 20 have different flag patterns', () => {
+    expect([NATION_COLORS.length, MINOR_COLORS.length]).toEqual([7, 16]);
+    const g = newGame({ seed: 1, world: 'random', randomMapSize: 'large', greatPowers: 7, minorNations: 16 });
+    const marks = idsOf(g).map((id) => ({ id, ...nationMark(g, id), hex: hex(nationMark(g, id).colour) }));
+    expect(new Set(marks.map((m) => m.colour)).size).toBe(23);
+    const pairs = marks.flatMap((a, i) => marks.slice(i + 1).map((b) => [a, b] as const));
+    expect(pairs.filter(([a, b]) => deltaE(a.hex, b.hex) < 20).map(([a, b]) => `${a.id} vs ${b.id}`)).toEqual([]);
+    const sameFlag = pairs.filter(([a, b]) => a.pattern === b.pattern &&
+      Math.min(deltaE(a.hex, b.hex, 'deuteranopia'), deltaE(a.hex, b.hex, 'protanopia')) < 20);
+    expect(sameFlag.map(([a, b]) => `${a.id} vs ${b.id}`)).toEqual([]);
+    // each new colour 25 from bad, good and the accent
+    const signals = [THEME.bad, THEME.good, THEME.accent].map(hex);
+    const fresh = [...NATION_COLORS.slice(4), ...MINOR_COLORS.slice(4)].map(hex);
+    expect(fresh.flatMap((c) => signals.filter((o) => deltaE(c, o) < 25).map((o) => `${c} vs ${o}`))).toEqual([]);
+  });
+
+  it('FR-842 FR-844 the new colours are the ones the requirements state', () => {
+    const rows = readFileSync(join(ROOT, 'docs/requirements.md'), 'utf8').split('\n');
+    const row = (id: string) => rows.find((l) => l.startsWith(`| ${id} |`)) ?? '';
+    const nations = [...row('FR-842').matchAll(/`--color-nation-(\d)`\s+(#[0-9a-f]{6})/gi)].map((m) => [Number(m[1]), m[2]]);
+    expect(nations).toEqual([5, 6, 7].map((n) => [n, hex(NATION_COLORS[n - 1])]));
+    const minors = /`--color-minor-16` SHALL be ([^,]+(?:, #[0-9a-f]{6})*)/i.exec(row('FR-844'))?.[1].match(/#[0-9a-f]{6}/gi);
+    expect(minors).toEqual(MINOR_COLORS.slice(4).map(hex));
+  });
+
+  it('FR-564 FR-842 FR-844 every Great Power up to a seventh and minor up to a sixteenth has a colour of its own; past the last the pattern moves on', () => {
     const g = game();
     const more: GameState = {
       ...g,
-      nations: [...g.nations, ...[3, 4, 5, 6].map((n) => ({ ...g.nations[1], id: `nation-${n}`, colorSlot: n }))],
-      minorNations: [...g.minorNations, ...[5, 6, 7, 8, 9].map((n) => ({ ...g.minorNations[0], id: `minor-${n}` }))],
+      nations: [...g.nations, ...[3, 4, 5, 6, 7, 8].map((n) => ({ ...g.nations[1], id: `nation-${n}`, colorSlot: n }))],
+      minorNations: [...g.minorNations, ...Array.from({ length: 13 }, (_, i) => ({ ...g.minorNations[0], id: `minor-${i + 5}` }))],
     };
     const marks = idsOf(more).map((id) => nationMark(more, id));
     expect(new Set(marks.map((m) => `${m.colour} ${m.pattern}`)).size).toBe(marks.length);
     // The stock nations keep their marks
     for (const id of idsOf(g)) expect(nationMark(more, id)).toEqual(nationMark(g, id));
-    // FR-807: the third and fourth have colours of their own; a fifth goes round to the first colour
     expect(nationMark(more, 'nation-3')).toEqual({ colour: 'var(--color-nation-3)', pattern: 'stripes' });
     expect(nationMark(more, 'nation-4')).toEqual({ colour: 'var(--color-nation-4)', pattern: 'triangle' });
-    expect(nationMark(more, 'nation-5')).toEqual({ colour: NATION_COLORS[0], pattern: 'cross' });
-    expect(nationMark(more, 'minor-5')).toEqual({ colour: MINOR_COLORS[0], pattern: 'stripes' });
+    // FR-842: the fifth to seventh have colours of their own; an eighth goes round to the first colour, next pattern
+    expect([5, 6, 7].map((n) => nationMark(more, `nation-${n}`))).toEqual([
+      { colour: 'var(--color-nation-5)', pattern: 'solid' }, { colour: 'var(--color-nation-6)', pattern: 'cross' }, { colour: 'var(--color-nation-7)', pattern: 'canton' },
+    ]);
+    expect(nationMark(more, 'nation-8')).toEqual({ colour: NATION_COLORS[0], pattern: 'cross' });
+    // FR-844
+    expect(Array.from({ length: 12 }, (_, i) => nationMark(more, `minor-${i + 5}`).pattern)).toEqual(
+      ['diagonal', 'solid', 'cross', 'canton', 'stripes', 'triangle', 'diagonal', 'solid', 'cross', 'canton', 'canton', 'stripes']);
+    expect(nationMark(more, 'minor-16').colour).toBe('var(--color-minor-16)');
+    expect(nationMark(more, 'minor-17')).toEqual({ colour: MINOR_COLORS[0], pattern: 'stripes' });
   });
 
   it('FR-564 the mark reaches 3:1 on every surface a name lies on; the pattern 3:1 on every colour; a minor 3:1 on the map halo and grass', () => {

@@ -1,4 +1,4 @@
-import { normalizeGreatPowers } from "@/types/World";
+import { normalizeGreatPowers, normalizeMinorNations } from "@/types/World";
 import { newGame, resolveTurn, tryApplyOrder, type Order } from "@/engine";
 import { applyCivilianOrder, validateCivilianOrder } from "@/engine/orders/civilianOrders";
 import { START_NATION_ID } from "@/engine/world/startWorld";
@@ -65,8 +65,9 @@ export function replaySession(session: GameSession): GameState {
   const checkpoint = replayBoundary?.checkpoint;
   let state = checkpoint ?? newGame({ seed: game.seed, world: game.worldId, market: game.market?.mode ?? "world", turnLimit: game.turnLimit,
     difficulty: game.difficulty, randomMapSize: game.randomMapSize, landEdition: game.landEdition ?? 1,
-    // FR-808: a Random game with 3 or 4 Great Powers rebuilds with as many
+    // FR-808, FR-847: a Random game with 3 to 7 Great Powers or more than 4 minors rebuilds with as many
     ...(game.worldId === "random" && game.nations.length > 2 && { greatPowers: normalizeGreatPowers(game.nations.length) }),
+    ...(game.worldId === "random" && game.minorNations.length > 4 && { minorNations: normalizeMinorNations(game.minorNations.length) }),
     // FR-812: a game played as another Great Power (FR-811) rebuilds with that nation the human's
     ...(activeNationId !== START_NATION_ID && { playAs: activeNationId }) });
   if (replayBoundary && !checkpoint) {

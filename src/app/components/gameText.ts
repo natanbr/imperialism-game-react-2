@@ -20,7 +20,7 @@ import {
   type WithdrawableOverture,
 } from "@/engine";
 import type { GameState } from "@/types/GameState";
-import { isWarship, WARSHIPS } from "@/definisions/ships";
+import { isWarship, SHIPS, WARSHIPS } from "@/definisions/ships";
 import { technologyById } from "@/definisions/technologies";
 import { TerrainType, type Tile } from "@/types/Tile";
 import { REGIMENTS, regimentCountText, UPKEEP_PER_ARMS } from "@/definisions/regiments";
@@ -723,8 +723,14 @@ const GRANT_STOP_THEIR_TEXT: Record<GrantStopReason, string> = {
 /** FR-670: the deal an interception cancelled, "buying 2 Cotton from Pellis" or "selling 2 Clothing to Lorran". */
 export function interceptedDealText(event: Extract<GameEvent, { type: "merchants-intercepted" }>, nameOf: (countryId: string) => string): string {
   const goods = `${event.amount} ${commodityName(event.commodity)}`;
-  return event.side === "bought" ? `buying ${goods} from ${nameOf(event.counterpartyId)}` : `selling ${goods} to ${nameOf(event.counterpartyId)}`;
+  const deal = event.side === "bought" ? `buying ${goods} from ${nameOf(event.counterpartyId)}` : `selling ${goods} to ${nameOf(event.counterpartyId)}`;
+  // FR-827: what the blockade took with it (FR-825's prize, FR-826's ship)
+  const prize = event.looted ? `; ${event.looted} ${commodityName(event.commodity)} taken as prize` : "";
+  const ship = event.captured ? `; ${articleOf(SHIPS[event.captured].name)} ${SHIPS[event.captured].name} captured` : "";
+  return deal + prize + ship;
 }
+
+const articleOf = (word: string) => (/^[AEIOU]/.test(word) ? "an" : "a");
 
 export function otherNationEventText(event: GameEvent, nameOf: (countryId: string) => string = (id) => id, placeOf?: PlaceOf): string | null {
   switch (event.type) {

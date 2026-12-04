@@ -10,9 +10,9 @@ import styles from "./army/Army.module.css";
 import { Modal } from "./Modal";
 import { InkPicture, RegimentPicture } from "./art/ArtPicture";
 import { buildingArt, goodsArt, gradeArt } from "./art/inkArt";
-import { GoodsType, ResourceType } from "@/types/Resource";
+import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 
-/** The picture before an item (FR-331, FR-332): the worker's grade, the armaments, the horses; the cash has none. */
+/** The picture before an item (FR-331, FR-332): the worker's grade, the armaments, the horses, the Fuel (FR-864); the cash has none. */
 const itemArt = (item: ArmouryItem): string | undefined => {
   switch (item.key) {
     case "worker":
@@ -21,6 +21,8 @@ const itemArt = (item: ArmouryItem): string | undefined => {
       return goodsArt(GoodsType.Armaments);
     case "horses":
       return goodsArt(ResourceType.Horses);
+    case "fuel":
+      return goodsArt(MaterialType.Fuel);
     case "cash":
       return undefined;
   }

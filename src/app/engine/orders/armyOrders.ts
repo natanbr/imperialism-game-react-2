@@ -8,7 +8,7 @@ import { canAfford } from "../credit/account";
 import type { Nation } from "@/types/Nation";
 import type { NationId, ProvinceId, RegimentId } from "@/types/Common";
 import type { ArmyIntent } from "@/types/Intent";
-import { GoodsType, ResourceType } from "@/types/Resource";
+import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import { isMilitia, isRegimentType, recruitableFor, REGIMENTS, upgradeOf } from "@/definisions/regiments";
 import { capitalProvinceOf, findRegiment, freeWorkersOf, isArmyIntent, recruitingOf, withRecruiting, withUpgrade } from "../army/armies";
 import { warActive } from "../diplomacy/queries";
@@ -72,7 +72,11 @@ function validateRecruitment(state: GameState, nation: Nation, order: SetRecruit
   const funds = canAfford(nation, more * def.cash);
   if (!funds.ok) return funds;
   const stock = nation.warehouse as Stock;
-  if ((stock[GoodsType.Armaments] ?? 0) < more * def.stats.armamentsCost || (stock[ResourceType.Horses] ?? 0) < more * def.horses) {
+  if (
+    (stock[GoodsType.Armaments] ?? 0) < more * def.stats.armamentsCost ||
+    (stock[ResourceType.Horses] ?? 0) < more * def.horses ||
+    (stock[MaterialType.Fuel] ?? 0) < more * (def.fuel ?? 0) // FR-861
+  ) {
     return reject("insufficient-resources");
   }
   return def.worker && freeWorkersOf(nation, def.worker, refinesOil(state)) >= more ? OK : reject("insufficient-labour");
@@ -105,7 +109,11 @@ function validateUpgrade(state: GameState, nation: Nation, order: SetUpgradeOrde
   const def = REGIMENTS[target];
   const funds = canAfford(nation, def.cash);
   if (!funds.ok) return funds;
-  return ((nation.warehouse as Stock)[GoodsType.Armaments] ?? 0) >= def.stats.armamentsCost ? OK : reject("insufficient-resources");
+  const stock = nation.warehouse as Stock;
+  // FR-861: an era-3 type's Fuel too
+  return (stock[GoodsType.Armaments] ?? 0) >= def.stats.armamentsCost && (stock[MaterialType.Fuel] ?? 0) >= (def.fuel ?? 0)
+    ? OK
+    : reject("insufficient-resources");
 }
 
 /** FR-715: one of our Generals, to another province we hold. */

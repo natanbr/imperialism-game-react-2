@@ -10,8 +10,9 @@ import type { TradeAmounts, TradeOrders } from "@/types/Market";
 import { TRADE_COMMODITIES } from "@/definisions/marketPrices";
 import { marketOf, nextPrices, priceOf, recordHolds, unitsOf } from "../market/market";
 import { marketModeOf } from "../market/partners";
-import { settlePartnerTrade, type Interceptor } from "../market/settlePartners";
+import { settlePartnerTrade, type Interception, type Interceptor } from "../market/settlePartners";
 import { exposureOf } from "../navy/interception";
+import { CAPTURE_CHANCE, LOOT_SHARE } from "../navy/ports";
 import { settlementRevision, settlesUnder } from "@/types/GameState";
 import { hasOpenCredit } from "../credit/account";
 import { nextCreditAccount } from "../credit/settlement";
@@ -80,15 +81,24 @@ function partnersTrade(state: GameState, ctx: TurnContext): GameState {
  */
 function interceptor(state: GameState, ctx: TurnContext): Interceptor | undefined {
   if (settlementRevision(state) === "m18d" || !settlesUnder(ctx.rulesRevision, "m18r") || !state.fleets.some((f) => f.approach)) return undefined;
-  const exposures = new Map(state.nations.map((n) => [n.id, exposureOf(state, n.id)]));
+  // FR-823, FR-825, FR-826 (rules "ports"): trade reroutes to an open port; a Blockade loots and captures
+  const ports = settlesUnder(ctx.rulesRevision, "ports");
+  const exposures = new Map(state.nations.map((n) => [n.id, exposureOf(state, n.id, { reroute: ports })]));
   if (![...exposures.values()].some(Boolean)) return undefined;
-  const decided = new Map<string, boolean>();
+  const decided = new Map<string, Interception | undefined>();
   return (carrierId, counterpartyId, commodity) => {
     const exposure = exposures.get(carrierId);
     if (!exposure) return undefined;
     const key = `${carrierId}|${counterpartyId}|${commodity}`;
-    if (!decided.has(key)) decided.set(key, ctx.rngFor("interception").next() < exposure.chance);
-    return decided.get(key) ? exposure : undefined;
+    if (!decided.has(key)) {
+      const hit = ctx.rngFor("interception").next() < exposure.chance;
+      // FR-826: the capture is drawn from its own stream, after the catch, so no interception draw moves
+      const prize = hit && ports && !exposure.mission
+        ? { lootShare: LOOT_SHARE, capture: ctx.rngFor("prize").next() < CAPTURE_CHANCE }
+        : {};
+      decided.set(key, hit ? { ...exposure, ...prize } : undefined);
+    }
+    return decided.get(key);
   };
 }
 

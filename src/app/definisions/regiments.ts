@@ -17,9 +17,11 @@ export interface RegimentDefinition {
   worker?: WorkerGrade;
   horses: number;
   cash: number;
-  /** FR-708: 1 (from the start) or 2; the technology that unlocks an era-2 type (rules 08 section 1, manual p37). */
-  era: 1 | 2;
+  /** FR-708, FR-860: 1 (from the start), 2 or 3; the technology that unlocks a later type (rules 08 section 1, manual p37). */
+  era: 1 | 2 | 3;
   unlockedBy?: string;
+  /** FR-861 (inferred, rules 08 section 7.1): the Fuel a recruit of this type, or an upgrade to it, takes; none before era 3. */
+  fuel?: number;
 }
 
 const stats = (
@@ -39,6 +41,9 @@ const stats = (
   move,
   armamentsCost,
 });
+
+/** FR-861 (inferred): both era-3 Armoury screens show 4 Fuel; the rules assume 4 for every era-3 unit (rules 08 section 7.1). */
+export const ERA3_FUEL = 4;
 
 /** FPN / FPM / RNG / DEF (entrenched) / MVR, ARMS, worker grade, horses and cash (FR-199). */
 export const REGIMENTS: Readonly<Record<RegimentType, RegimentDefinition>> = {
@@ -70,6 +75,20 @@ export const REGIMENTS: Readonly<Record<RegimentType, RegimentDefinition>> = {
   siegeArtillery: { name: "Siege Artillery", category: RegimentCategory.HeavyArtillery, arm: "artillery", stats: stats(30, 8, [14, 15], [3, 4], 3, 4), worker: "trained", horses: 0, cash: 5000, era: 2, unlockedBy: "rifledArtillery" },
   // not recruitable, like the Sappers (Q31)
   combatEngineers: { name: "Combat Engineers", category: RegimentCategory.CombatEngineers, arm: "engineers", stats: stats(0, 0, [8], [4, 5], 4, 2), worker: "expert", horses: 0, cash: 7000, era: 2, unlockedBy: "bessemerConverter" },
+  // FR-860, era 3: manual p91 stats; in-game display names [08:W27]. Fuel 4 each is the rules' hypothesis (FR-861, inferred).
+  conscripts: { name: "Conscripts", category: RegimentCategory.Militia, arm: "infantry", stats: stats(10, 10, [10], [10, 12], 5, 0), horses: 0, cash: 0, era: 3, unlockedBy: "machineGuns" },
+  // derived from the 1998 guide, low [?] (rules 08 section 7.1)
+  rangers: { name: "Rangers", category: RegimentCategory.LightInfantry, arm: "infantry", stats: stats(15, 15, [10], [20, 25], 7, 4), worker: "trained", horses: 0, cash: 3000, era: 3, unlockedBy: "machineGuns", fuel: ERA3_FUEL },
+  infantry: { name: "Infantry", category: RegimentCategory.RegularInfantry, arm: "infantry", stats: stats(22, 22, [10], [20, 25], 5, 4), worker: "trained", horses: 0, cash: 3000, era: 3, unlockedBy: "machineGuns", fuel: ERA3_FUEL },
+  machineGunners: { name: "Machine Gunners", category: RegimentCategory.HeavyInfantry, arm: "infantry", stats: stats(25, 25, [10], [20, 25], 4, 4), worker: "trained", horses: 0, cash: 5000, era: 3, unlockedBy: "machineGuns", fuel: ERA3_FUEL },
+  mechInfantry: { name: "Mech. Infantry", category: RegimentCategory.LightCavalry, arm: "cavalry", stats: stats(22, 28, [10], [10, 12], 11, 4), worker: "trained", horses: 0, cash: 5000, era: 3, unlockedBy: "internalCombustion", fuel: ERA3_FUEL },
+  // Imp1 Armoury screens: Armor (Fall 1885), Mech. Artillery (the retail card's Mobile Artillery, Winter 1879)
+  armor: { name: "Armor", category: RegimentCategory.HeavyCavalry, arm: "cavalry", stats: stats(45, 60, [12], [20, 25], 9, 10), worker: "trained", horses: 0, cash: 9000, era: 3, unlockedBy: "internalCombustion", fuel: ERA3_FUEL },
+  mechArtillery: { name: "Mech. Artillery", category: RegimentCategory.LightArtillery, arm: "artillery", stats: stats(25, 8, [15, 16], [20, 25], 8, 6), worker: "trained", horses: 0, cash: 5000, era: 3, unlockedBy: "largeArtillery", fuel: ERA3_FUEL },
+  // derived from the guide, low [?]
+  railroadGuns: { name: "Railroad Guns", category: RegimentCategory.HeavyArtillery, arm: "artillery", stats: stats(50, 12, [17, 18], [20, 25], 3, 8), worker: "trained", horses: 0, cash: 7000, era: 3, unlockedBy: "largeArtillery", fuel: ERA3_FUEL },
+  // inferred, no source: cash and worker follow the engineers' line ($5,000, $7,000); not recruitable (Q31)
+  saboteurs: { name: "Saboteurs", category: RegimentCategory.CombatEngineers, arm: "engineers", stats: stats(0, 0, [10], [10, 12], 5, 3), worker: "expert", horses: 0, cash: 9000, era: 3, unlockedBy: "dynamite", fuel: ERA3_FUEL },
 };
 
 /**
@@ -87,13 +106,18 @@ const ONE_REGIMENT: Partial<Record<RegimentType, string>> = {
   sharpshooters: "Sharpshooter",
   scouts: "Scout",
   combatEngineers: "Combat Engineer",
+  conscripts: "Conscript",
+  rangers: "Ranger",
+  machineGunners: "Machine Gunner",
+  railroadGuns: "Railroad Gun",
+  saboteurs: "Saboteur",
 };
 
 /** FR-725: "1 Regular", "2 Regulars", "1 Artillery": a count of one type, the noun agreeing with the count. */
 export const regimentCountText = (type: RegimentType, count: number): string =>
   `${count} ${count === 1 ? (ONE_REGIMENT[type] ?? REGIMENTS[type].name) : REGIMENTS[type].name}`;
 
-/** The 9 types in the Imp1 table's order; recruits of one turn are raised in this order (FR-201). */
+/** The 27 types in the Imp1 table's order (era 1, then 2, then 3); recruits of one turn are raised in this order (FR-201). */
 export const REGIMENT_TYPES: readonly RegimentType[] = [
   "minutemen",
   "skirmishers",
@@ -114,13 +138,23 @@ export const REGIMENT_TYPES: readonly RegimentType[] = [
   "fieldArtillery",
   "siegeArtillery",
   "combatEngineers",
+  // FR-860: era 3, after era 2, in the same table order
+  "conscripts",
+  "rangers",
+  "infantry",
+  "machineGunners",
+  "mechInfantry",
+  "armor",
+  "mechArtillery",
+  "railroadGuns",
+  "saboteurs",
 ];
 
 export const isRegimentType = (type: unknown): type is RegimentType => typeof type === "string" && Object.hasOwn(REGIMENTS, type);
 
 export const isMilitia = (type: RegimentType): boolean => REGIMENTS[type].category === RegimentCategory.Militia;
 
-const NOT_RECRUITABLE: ReadonlySet<RegimentType> = new Set(["sappers", "combatEngineers"]);
+const NOT_RECRUITABLE: ReadonlySet<RegimentType> = new Set(["sappers", "combatEngineers", "saboteurs"]);
 
 /** The era-1 Armoury types (FR-200, FR-212): neither militia nor Sappers. A nation's own list is `recruitableFor` (FR-709). */
 export const RECRUITABLE_REGIMENTS: readonly RegimentType[] = REGIMENT_TYPES.filter((t) => !isMilitia(t) && !NOT_RECRUITABLE.has(t) && REGIMENTS[t].era === 1);
@@ -149,11 +183,13 @@ export function upgradeOf(type: RegimentType, technologies: readonly string[] = 
 }
 
 /**
- * A type entrenches (takes 20% less damage when defending, M9) only if it has an entrenched DEF and is not artillery
- * (Imp1 manual p37-38, v1.0 readme): Minutemen, Skirmishers, Regulars, Grenadiers, Sappers (FR-199).
+ * A type entrenches (takes 20% less damage when defending, M9) only if it has an entrenched DEF and is neither artillery
+ * (Imp1 manual p37-38, v1.0 readme) nor heavy cavalry (FR-863: "heavy cavalry cannot entrench", the Armor card reads
+ * "Entrench no"): Minutemen, Skirmishers, Regulars, Grenadiers, Sappers (FR-199) and their later types.
  */
 export const entrenches = (type: RegimentType): boolean =>
-  REGIMENTS[type].stats.defenseEntrenched !== undefined && REGIMENTS[type].arm !== "artillery";
+  REGIMENTS[type].stats.defenseEntrenched !== undefined && REGIMENTS[type].arm !== "artillery" &&
+  REGIMENTS[type].category !== RegimentCategory.HeavyCavalry;
 
 /** Upkeep: $25 a turn per arms point of each non-militia regiment (Imp1 ledgers 1815 to 1836, FR-202). */
 export const UPKEEP_PER_ARMS = 25;
