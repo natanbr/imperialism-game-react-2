@@ -8,6 +8,7 @@ import type { CountryId, NationId, ProvinceId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { RegimentType } from "@/types/Unit";
 import { pairKey } from "../diplomacy/relations";
+import { nationById } from "../orders/queries";
 import { createTurnRng, fnv1a32 } from "../rng";
 import { adjacentProvinces, provinceById } from "../world/provinces";
 import { armyAt } from "./armies";
@@ -84,7 +85,8 @@ export interface ScoutingEstimate {
 /**
  * FR-880 estimate rule. Every number is inferred [?]: the rules give none, rules 08 only says a General nearby helps.
  * Quality q: +1 for a consulate we hold in the owner's country, or +2 for an embassy (not both); +1 for our squadron (a
- * ship in it) lying off the province; +1 for a General of ours in the observer's province. q is 0 to 4. Each type present
+ * ship in it) lying off the province; +1 for a General of ours among the scouting regiments, in any bordering province
+ * where we hold regiments (none for a fleet alone, which has none). q is 0 to 4. Each type present
  * is named with probability min(1, 0.4 + 0.15 q) [?]; a named type reads its count moved by a whole number in [-e, +e],
  * never below 1, e by q [?]. At q 4 the report is exact.
  */
@@ -99,12 +101,14 @@ export const SCOUTING_ESTIMATE = {
   countErrorByQuality: [2, 2, 1, 0, 0],
 } as const;
 
-function estimateQuality(state: GameState, viewerId: NationId, ownerId: CountryId, provinceId: ProvinceId, observer: ScoutingObserver): number {
+function estimateQuality(state: GameState, viewerId: NationId, ownerId: CountryId, provinceId: ProvinceId): number {
   const rules = SCOUTING_ESTIMATE;
   const pair = state.diplomacy[pairKey(viewerId, ownerId)];
   let q = pair?.embassies.includes(viewerId) ? rules.embassy : pair?.consulates.includes(viewerId) ? rules.consulate : 0;
   if (state.fleets.some((f) => f.ownerNationId === viewerId && f.ships.length > 0 && f.approach?.provinceId === provinceId)) q += rules.squadron;
-  if (state.nations.find((n) => n.id === viewerId)?.generals?.some((g) => g.provinceId === observer.provinceId)) q += rules.general;
+  // The scouting regiments are ours in the bordering provinces, whichever of them `scoutingObserver` names
+  const scouting = new Set(adjacentProvinces(state, provinceId).filter((p) => holdsRegiments(state, viewerId, p.id)).map((p) => p.id));
+  if (nationById(state, viewerId)?.generals?.some((g) => scouting.has(g.provinceId))) q += rules.general;
   return q;
 }
 
@@ -120,7 +124,7 @@ export function scoutingEstimate(state: GameState, viewerId: NationId, provinceI
   if (!observer) return { provinceId, ownerId, named: [], unknown: 0 };
   if (state.difficulty === "demo") return { provinceId, ownerId, observer, named: forces, unknown: 0 };
   const rules = SCOUTING_ESTIMATE;
-  const q = Math.min(estimateQuality(state, viewerId, ownerId, provinceId, observer), rules.countErrorByQuality.length - 1);
+  const q = Math.min(estimateQuality(state, viewerId, ownerId, provinceId), rules.countErrorByQuality.length - 1);
   const nameChance = Math.min(1, rules.nameChanceBase + rules.nameChancePerQuality * q);
   const error = rules.countErrorByQuality[q];
   const rng = createTurnRng(((state.seed ?? 0) ^ fnv1a32(`scouting|${provinceId}|${viewerId}`)) >>> 0, state.turn);
