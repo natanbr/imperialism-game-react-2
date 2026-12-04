@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-04",
- "basis": "main at 78f7767 (after PR 110, 'You play' any Great Power), 2026-12-03",
+ "basis": "branch claude/project-thread-3xifsu (PR 120, phase B), 2026-12-04",
  "headline": "Every screen of a full game exists and you can play any Great Power. Left: finishing touches (A), ports and a bigger world (B), your screen decisions (C), difficulty levels with all computer tuning (D), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -551,9 +551,9 @@
    ],
    "title": "Port activity and blockade effects",
    "screen": "navy",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
-   "currently": "A blockade only intercepts merchant deals at the home approach. Ports have no state on the map; a blockaded port still ships overseas and receives goods.",
+   "currently": "Built 2026-12-04 (FR-820 to FR-830, rules revision \"ports\"): lighthouse port state, trade rerouted to an open port, loot 1/2 and capture 1/4, wear 2 hull a turn, relief sortie (numbers inferred).",
    "expected": "Each port shows open (green lighthouse) or blockaded (red). A blockaded port stops overseas trade and goods through it; rail reroutes to an open port. Blockaders loot cargo and can capture merchant ships; blockades wear ships down and can be broken by a relief sortie.",
    "changes": [
     "Port state in the engine and a lighthouse mark on the map and in Tile Info",
@@ -567,25 +567,25 @@
      "id": "B1.1",
      "title": "Port state on the map (lighthouse)",
      "hours": 3,
-     "status": "todo"
+     "status": "done"
     },
     {
      "id": "B1.2",
      "title": "Blockaded port stops overseas trade, rail reroutes",
      "hours": 5,
-     "status": "todo"
+     "status": "done"
     },
     {
      "id": "B1.3",
      "title": "Blockaders loot cargo and capture merchants",
      "hours": 4,
-     "status": "todo"
+     "status": "done"
     },
     {
      "id": "B1.4",
      "title": "Blockade wear and relief sortie",
      "hours": 3,
-     "status": "todo"
+     "status": "done"
     }
    ]
   },
