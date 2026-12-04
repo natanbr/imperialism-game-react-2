@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-04",
- "basis": "main 930d320 (after PR 120), 2026-12-04, open items from the PR 62 handoff added (Q-13, C7, Q-14, C8)",
+ "basis": "main after PR 124, 2026-12-04: the PR 62 handoff items (Q-13, C7, Q-14, C8) and T-019 added",
  "headline": "Every screen of a full game exists and you can play any Great Power. Left: finishing touches (A), ports and a bigger world (B), your screen decisions (C), difficulty levels with all computer tuning (D), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -355,7 +355,7 @@
    "id": "D",
    "name": "Difficulty levels and computer tuning",
    "when": "After A to C",
-   "note": "D1 first (the levels themselves), then D2 to D7 in parallel. All of the logged tuning backlog (T-001 to T-018) lands here, as you asked on 2026-11-30."
+   "note": "D1 first (the levels themselves), then D2 to D7 in parallel. All of the logged tuning backlog (T-001 to T-019) lands here, as you asked on 2026-11-30."
   },
   {
    "id": "E",
@@ -897,12 +897,12 @@
    "screen": "tech",
    "status": "todo",
    "priority": "P1",
-   "currently": "Technology gates only mines from level 2, wool and oil (FR-523 parked); the computer buys no technology because buying made it weaker (Q143).",
+   "currently": "Technology gates only mines from level 2, wool and oil (FR-523 parked); the computer buys no technology because buying made it weaker (Q143), so it keeps Compound Steam Engine and Dynamite as gifts while the human researches them on land edition 3 (T-019).",
    "expected": "Every development level needs its invention, and the computer buys technology at a sensible pace.",
    "changes": [
     "Measure technology timing in the original",
     "Gates on every level (T-005, the patch is ready)",
-    "A computer buyer that does not weaken it (FR-547)"
+    "A computer buyer that does not weaken it (FR-547), then end the hill and mountain rail gifts (T-019)"
    ],
    "notes": "",
    "decision": "Q-08",
