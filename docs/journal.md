@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **City picture and thin rivers** on `claude/project-thread-uye3fy` (2026-12-04, owner play-test, FR-870 to FR-873): the City's painted capital loads in the playable preview (its custom-property URLs resolved against the page); rivers are one thin curving line each over the tile pictures, widening to the shore and fading into the sea, bending round hills and stopping at the first mountain's foot. The four river pieces left the map-tiles sheet (43 frames). [Entry](#2026-12-04-city-picture-and-thin-rivers)
 - **Era-3 regiments** on `night-b3` (2026-12-04, roadmap B3, FR-860 to FR-865): the nine era-3 types (Conscripts, Rangers, Infantry, Machine Gunners, Mech. Infantry, Armor, Mech. Artillery, Railroad Guns, Saboteurs) unlocked by Machine Guns, Internal Combustion, Large Artillery and Dynamite, in the Armoury and the upgrades; 4 Fuel each as the third input (inferred); Armor never entrenches; the pack's era-3 figures. The computer stays on its era-1 lists (T-007), no pin moved. [Entry](journal/task-B3.md)
 - **Bigger world** on `night-b2` (2026-12-04, roadmap B2, FR-840 to FR-849): on a Large Random map New game offers up to 7 Great Powers (Rosvenia, Aldmere, Kalderon) and a "Minor nations" choice of 4 to 16 (twelve new minors), each with its colour and flag; a 64 x 40 map for 7 and 16; End Turn p95 342 ms. Defaults and Large maps with up to 4 and 4 unchanged. Computer play untuned: BACKLOG T-017. [Entry](journal/task-B2.md)
 - **Port blockades** on `night-b1` (2026-12-04, roadmap B1, FR-820 to FR-830): each port and coastal capital has a lighthouse (green open, red blockaded) and a Tile Info sea route; under rules revision "ports" overseas trade sails from an open port joined by rail, a Blockade loots half a caught sale, captures a merchant ship 1 in 4 and wears its ships 2 hull a turn (all inferred); "Relief sortie to X" sails the home squadron against a blockade of our port the same turn. [Entry](journal/task-B1.md)
@@ -56,6 +57,15 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-04 City picture and thin rivers
+
+Size M. Owner play-test with the original's map as reference. Plan-lite: (1) the City view's three custom-property
+pictures resolved against the page, consumed by City.module.css; (2) `riverDrawing` replaces `riverPieces`, consumed by a
+new `RiverLayer` group in MapView's overlay SVG; tests FR-870 cityView, FR-871 to FR-873 riversAndTowns; verify the gate.
+Objection: drawing over the tile pictures could read as "overlapping" again; answered by the 1 to 3 px line (screenshots
+checked at 3x on the continent's two rivers and a test river through hills to a mountain). Hills as their own terrain is
+the other thread's (FR-690 to FR-695); this thread changes no `hasRiver` placement.
 
 ## 2026-12-03 Rivers and town sizes (A2)
 

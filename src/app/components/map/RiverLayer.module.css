@@ -1,0 +1,29 @@
+/* FR-871, FR-872: the rivers (geometry in components/map/riverCourse.ts), drawn in the map's overlay SVG after the border
+   lines and before the rail (MapView.tsx): a thin channel in a deeper shallows blue, an ink edge, and a mouth that fades
+   into the shallows. */
+.water {
+  fill: var(--color-river);
+}
+
+.bank {
+  fill: none;
+  stroke: var(--color-river-bank);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.mouth {
+  stroke: none;
+}
+
+.mouthStart {
+  stop-color: var(--color-river);
+  stop-opacity: 1;
+}
+
+.mouthEnd {
+  stop-color: var(--color-ground-shallows);
+  stop-opacity: 0;
+}

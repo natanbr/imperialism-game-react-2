@@ -9,6 +9,13 @@ import { CITY_SPOTS, cityPlots, type CityPlot } from "./cityView";
 import { CityHud } from "./CityHud";
 import styles from "./City.module.css";
 
+/**
+ * FR-870: a picture's address as a CSS `url()` for a custom property. A relative `url()` in a custom property resolves
+ * against the style sheet that reads it (the CSS chunk), not the page, so the painted capital failed to load wherever the
+ * game is served with relative asset paths (the playable preview). Resolved against the page here, it loads everywhere.
+ */
+export const pageUrl = (src: string): string =>
+  `url(${typeof document === "undefined" ? src : new URL(src, document.baseURI).href})`;
 
 const Plot: React.FC<{ plot: CityPlot; onOpen: (plot: CityPlot) => void }> = ({ plot, onOpen }) => {
   const empty = plot.emptyReason !== null;
@@ -104,9 +111,9 @@ const CityScene: React.FC = () => {
   }, [closeCity]);
 
   const ground = {
-    "--city-grass": `url(${GROUND_ART.grass})`,
-    "--city-water": `url(${GROUND_ART.water})`,
-    "--city-scene": `url(${CITY_GROUND_ART})`,
+    "--city-grass": pageUrl(GROUND_ART.grass),
+    "--city-water": pageUrl(GROUND_ART.water),
+    "--city-scene": pageUrl(CITY_GROUND_ART),
   } as React.CSSProperties;
 
   return (

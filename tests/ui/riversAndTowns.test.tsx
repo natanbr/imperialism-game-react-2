@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
-// A2 (roadmap, 2026-12-03): FR-732 rivers drawn as joined courses from the pack's river pieces, FR-733 towns drawn as
+// A2 (roadmap, 2026-12-03): FR-732 rivers (now FR-871 to FR-873, thin lines, owner 2026-12-04), FR-733 towns drawn as
 // hamlet, village or town, FR-734 (bug B-A05) the civilians' tray measured again after a zoom.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { TileWorkers } from '@/components/Tile/TileWorkers';
 import { TOWN_SIZE_ART, artFileOf, seatTileArt } from '@/components/art/inkArt';
-import { riverPieces, riverTransform, type RiverPieceDrawing } from '@/components/map/riverCourse';
+import { RIVER_PEN, riverDrawing } from '@/components/map/riverCourse';
+import { TILE_PX } from '@/styles/theme';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { publicTownSize, selectTownMarkers, townSize } from '@/components/towns/townView';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
-import { getNeighborCoords } from '@/engine/map/mapHelpers';
 import { MapStyle, type GameMap } from '@/types/Map';
 import { TerrainType, type Tile } from '@/types/Tile';
 import { WorkerStatus, WorkerType, type Worker } from '@/types/Workers';
@@ -33,95 +35,122 @@ function grid(cols: number, rows: number, river: string[], water: string[] = [])
   }
   return { config: { cols, rows, style: MapStyle.HexGrid }, tiles };
 }
-const tileAt = (map: GameMap, id: string) => map.tiles.flat().find((t) => t.id === id)!;
-const piecesOf = (map: GameMap, id: string) => riverPieces(map, tileAt(map, id));
-const kinds = (pieces: RiverPieceDrawing[]) => pieces.map((p) => p.piece);
 
-/** Where the linear map sends a picture arm (in half-tile units) */
-const apply = ({ matrix: [a, b, c, d] }: RiverPieceDrawing, [x, y]: [number, number]) => [a * x + c * y, b * x + d * y];
-const close = (got: number[], want: number[]) => got.forEach((v, i) => expect(v).toBeCloseTo(want[i], 2));
+describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2026-12-04)', () => {
+  // Nathan 2026-12-04, with the original's map beside ours: the pack pieces overlapped the map very aggressively and
+  // joined the ocean roughly; rivers should be thinner, curvier, blend into the map, go round hills and stop at the first
+  // mountain.
+  const T = TILE_PX;
+  const centre = (id: string) => {
+    const [x, y] = id.split('-').map(Number);
+    return { x: x * T + (y % 2 === 1 ? T / 2 : 0) + T / 2, y: y * T + T / 2 };
+  };
+  const pointsOf = (d: string) => [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+  const near = (p: { x: number; y: number }, id: string, r: number) => Math.hypot(p.x - centre(id).x, p.y - centre(id).y) < r;
+  const inside = (p: { x: number; y: number }, id: string) => {
+    const c = centre(id);
+    return Math.abs(p.x - c.x) <= T / 2 && Math.abs(p.y - c.y) <= T / 2;
+  };
+  const withTerrain = (map: GameMap, terrain: Record<string, TerrainType>): GameMap => ({
+    ...map,
+    tiles: map.tiles.map((row) => row.map((t) => (terrain[t.id] ? { ...t, terrain: terrain[t.id] } : t))),
+  });
 
-describe('FR-732 a river tile lays the pack pieces on its links', () => {
-  it('a two-tile river on even and odd rows: a source leaving to its neighbour, a mouth with its delta on the water', () => {
-    // The continent's minor river: 12-4 (even row) and 12-5 (odd row, its south-east neighbour), the sea south-east of it
+  it('FR-871 one thin, curving line per river: at most 3 px wide on land, never a straight stroke, the same on every call', () => {
+    expect(RIVER_PEN.shoreWidth).toBeLessThanOrEqual(3);
+    expect(RIVER_PEN.springWidth).toBeLessThan(RIVER_PEN.shoreWidth);
+    // A straight run west to east along row 2, its mouth on the sea at 6-2
+    const map = grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']);
+    const rivers = riverDrawing(map);
+    expect(rivers).toHaveLength(1);
+    const [r] = rivers;
+    expect(r.id).toBe('5-2');
+    expect([...r.tileIds].sort()).toEqual(['1-2', '2-2', '3-2', '4-2', '5-2']);
+    // The banks stay within a few px of each other: the body's points all lie close to the row's centre line, and the
+    // line wanders off it (curvy, not a ruler line)
+    const ys = pointsOf(r.body).map((p) => p.y - centre('3-2').y);
+    expect(Math.max(...ys.map(Math.abs))).toBeLessThan(T * 0.25);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(RIVER_PEN.shoreWidth + 1);
+    expect(riverDrawing(map)).toEqual(rivers);
+    // No river, nothing drawn; a river of one tile beside no water is a short spring line
+    expect(riverDrawing(grid(4, 4, []))).toEqual([]);
+    const [lone] = riverDrawing(grid(4, 4, ['1-1']));
+    expect(lone.mouth).toBeUndefined();
+  });
+
+  it('FR-872 the mouth leaves the shore on the edge to the water and widens and fades into it, straight on from the course', () => {
+    // The continent's minor river: 12-4 (even row) and 12-5 (odd row, its south-east neighbour), the sea south of it
     const map = grid(16, 8, ['12-4', '12-5'], ['13-6', '12-6']);
-    const [source] = piecesOf(map, '12-4');
-    expect(source.piece).toBe('source');
-    // The stream (the picture's +y arm) ends on the middle of the edge to the south-east neighbour: half a step (0.5, 1)
-    close(apply(source, [0, 1]), [0.5, 1]);
-    const [mouth] = piecesOf(map, '12-5');
-    expect(mouth.piece).toBe('mouth');
-    // Its narrow end (-y) meets the source's stream on the shared edge (north-west); the delta (+y) on the water
-    close(apply(mouth, [0, -1]), [-0.5, -1]);
-    close(apply(mouth, [0, 1]), [0.5, 1]);
+    const [r] = riverDrawing(map);
+    expect(r.id).toBe('12-5');
+    // Flowing south-east (12-4 to 12-5), the water most nearly straight on is 13-6, the south-east neighbour
+    const shore = { x: (centre('12-5').x + centre('13-6').x) / 2, y: (centre('12-5').y + centre('13-6').y) / 2 };
+    expect(r.mouth!.from.x).toBeCloseTo(shore.x, 1);
+    expect(r.mouth!.from.y).toBeCloseTo(shore.y, 1);
+    expect(inside(r.mouth!.to, '13-6')).toBe(true);
+    // The body reaches the shore, so the line runs on into the mouth without a gap
+    expect(pointsOf(r.body).some((p) => Math.hypot(p.x - shore.x, p.y - shore.y) < 2)).toBe(true);
+    expect(RIVER_PEN.mouthWidth).toBeGreaterThan(RIVER_PEN.shoreWidth);
+    // The fade: full river colour at the shore, the shallows' colour at no opacity at the far end
+    const css = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
+    expect(css).toMatch(/\.mouthEnd \{[^}]*stop-color: var\(--color-ground-shallows\);[^}]*stop-opacity: 0;/);
   });
 
-  it('straight through opposite links, a bend between two others, a picture per neighbouring pair at a fork', () => {
-    const map = grid(8, 8, ['1-2', '2-2', '3-2', '3-1', '4-4', '4-3', '5-4', '3-4']);
-    // 2-2: west and east links
-    const [straight] = piecesOf(map, '2-2');
-    expect(straight.piece).toBe('straight');
-    close(apply(straight, [0, 1]).map(Math.abs), [1, 0]);
-    // 3-2: west (2-2) and north-east (3-1 on an even row is its NE neighbour... 3-2 even: NE is 3-1)
-    const [bend] = piecesOf(map, '3-2');
-    expect(bend.piece).toBe('bend');
-    close(apply(bend, [1, 0]), [-1, 0]); // east arm to the west link
-    close(apply(bend, [0, -1]), [0.5, -1]); // north arm to the north-east link
-    // 4-4: links north-east (4-3), east (5-4) and west (3-4): three links, two pictures, every link reached
-    const fork = piecesOf(map, '4-4');
-    expect(fork).toHaveLength(2);
-    const arms = fork.flatMap((p) => (p.piece === 'straight' ? [apply(p, [0, 1]), apply(p, [0, -1])] : [apply(p, [1, 0]), apply(p, [0, -1])]));
-    for (const want of [[1, 0], [-1, 0], [0.5, -1]]) expect(arms.some((a) => Math.abs(a[0] - want[0]) < 0.01 && Math.abs(a[1] - want[1]) < 0.01), String(want)).toBe(true);
-  });
-
-  it('one link and water to one side: a bend into the water; no link: a mouth on the water, else a spring; no river: nothing', () => {
-    const map = grid(8, 8, ['2-2', '3-2', '5-5', '6-1'], ['3-1', '5-6']);
-    // 3-2: link west, water north-east (not across): bends into the water
-    const [into] = piecesOf(map, '3-2');
-    expect(into.piece).toBe('bend');
-    close(apply(into, [1, 0]), [-1, 0]);
-    close(apply(into, [0, -1]), [0.5, -1]);
-    expect(kinds(piecesOf(map, '5-5'))).toEqual(['mouth']);
-    expect(kinds(piecesOf(map, '6-1'))).toEqual(['source']);
-    expect(piecesOf(map, '0-0')).toEqual([]);
-  });
-
-  it('every mix of river neighbours, on an even and an odd row: one arm on each link, no flat picture', () => {
-    const centreOf = (x: number, y: number) => [x + (y % 2 === 1 ? 0.5 : 0), y];
-    const tips = (p: RiverPieceDrawing) =>
-      p.piece === 'bend' ? [apply(p, [1, 0]), apply(p, [0, -1])] : [apply(p, [0, 1]), apply(p, [0, -1])];
-    for (const [cx, cy] of [[3, 2], [3, 3]]) {
-      const around = getNeighborCoords(grid(7, 7, []), cx, cy);
-      for (let mask = 1; mask < 64; mask++) {
-        const linked = around.filter((_, i) => mask & (1 << i));
-        const map = grid(7, 7, [`${cx}-${cy}`, ...linked.map(([x, y]) => `${x}-${y}`)]);
-        const pieces = piecesOf(map, `${cx}-${cy}`);
-        for (const p of pieces) expect(Math.abs(p.matrix[0] * p.matrix[3] - p.matrix[1] * p.matrix[2])).toBeGreaterThan(0.5);
-        const arms = pieces.flatMap(tips);
-        for (const [x, y] of linked) {
-          const [ax, ay] = centreOf(cx, cy);
-          const [bx, by] = centreOf(x, y);
-          expect(arms.some(([u, v]) => Math.abs(u - (bx - ax)) < 0.01 && Math.abs(v - (by - ay)) < 0.01), `${cx}-${cy} mask ${mask}`).toBe(true);
-        }
-      }
+  it('FR-873 the course bends round a hill, off its centre, and is the same width there', () => {
+    const map = withTerrain(grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']), {
+      '3-2': TerrainType.BarrenHills,
+      '4-2': TerrainType.FertileHills,
+    });
+    const [r] = riverDrawing(map);
+    const body = pointsOf(r.body);
+    for (const hill of ['3-2', '4-2']) {
+      expect(body.some((p) => near(p, hill, T * 0.2)), hill).toBe(false);
     }
+    // An open range tile it runs straight through keeps the line near its middle
+    expect(body.some((p) => near(p, '2-2', T * 0.2))).toBe(true);
   });
 
-  it('the transform lengthens the arms from the 40 px box to the 42 px tile pitch', () => {
-    expect(riverTransform({ piece: 'straight', matrix: [0, 1, 1, 0] }, 40, 42)).toBe('matrix(0, 1.05, 1.05, 0, 0, 0)');
+  it('FR-873 the course stops at the first mountain, at its foot; the river tiles past it are not drawn', () => {
+    // Upstream from the sea at 6-2: 5-2, 4-2, the mountain 3-2, then 2-2 and 1-2
+    const map = withTerrain(grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']), { '3-2': TerrainType.Mountains });
+    const [r] = riverDrawing(map);
+    expect([...r.tileIds].sort()).toEqual(['4-2', '5-2']);
+    expect(r.stoppedAt).toEqual(['3-2']);
+    const body = pointsOf(r.body);
+    // Into the mountain tile only at its foot: nothing within 0.3 of a tile of its centre, nothing on the tiles past it
+    expect(body.some((p) => near(p, '3-2', T * 0.3))).toBe(false);
+    expect(body.some((p) => inside(p, '2-2') || inside(p, '1-2'))).toBe(false);
+    // A river all in mountains draws nothing; a spring beside a mountain rises at that mountain's foot
+    expect(riverDrawing(withTerrain(grid(6, 6, ['2-2']), { '2-2': TerrainType.Mountains }))).toEqual([]);
+    const spring = withTerrain(grid(8, 6, ['3-2', '4-2', '5-2'], ['6-2', '2-2']), {});
+    const springMap = withTerrain({ ...spring, tiles: spring.tiles.map((row) => row.map((t) => (t.id === '2-2' ? { ...t, terrain: TerrainType.Mountains } : t))) }, {});
+    const [fed] = riverDrawing(springMap);
+    const west = { x: (centre('3-2').x + centre('2-2').x) / 2, y: centre('3-2').y };
+    expect(pointsOf(fed.body).some((p) => Math.hypot(p.x - west.x, p.y - west.y) < T * 0.2)).toBe(true);
   });
 
-  it('on a new continent game the map draws both rivers with pack pictures and no GiRiver marker', () => {
+  it('a fork: the stem to the sea and a tributary that joins it, each tile drawn once', () => {
+    const map = grid(8, 8, ['1-2', '2-2', '3-2', '3-1', '4-2'], ['5-2']);
+    const [r] = riverDrawing(map);
+    expect([...r.tileIds].sort()).toEqual(['1-2', '2-2', '3-1', '3-2', '4-2']);
+    // Two channels: two outlines in the body
+    expect(r.body.match(/M/g)).toHaveLength(2);
+  });
+
+  it('on a new continent game the map draws both rivers in the overlay, before the rail, and no tile draws a river piece', () => {
     const game = newGame({ world: 'continent', seed: 1, landEdition: 2 });
     const riverTiles = game.map.tiles.flat().filter((t) => t.hasRiver).map((t) => t.id);
     expect(riverTiles.length).toBeGreaterThan(0);
     useGameStore.setState({ game, activeNationId: game.nations[0].id });
     const { container, unmount } = render(<MapView />);
-    for (const id of riverTiles) {
-      const pieces = [...container.querySelectorAll(`[data-tile-id="${id}"] [data-river-piece]`)];
-      expect(pieces.length, id).toBeGreaterThan(0);
-      expect((pieces[0] as HTMLElement).style.transform).toMatch(/^matrix\(/);
-    }
+    const layer = container.querySelector('[data-testid="river-layer"]')!;
+    expect(layer.getAttribute('aria-hidden')).toBe('true');
+    const drawn = [...layer.querySelectorAll('[data-testid="river"]')].flatMap((g) => g.getAttribute('data-river-tiles')!.split(' '));
+    expect(drawn.sort()).toEqual([...riverTiles].sort());
+    expect(layer.querySelectorAll('[data-testid="river-mouth"]').length).toBeGreaterThan(0);
+    // In the overlay SVG, after the borders and before the rail pieces
+    expect(layer.closest('svg')?.querySelector('[data-testid="territory-border"]')?.compareDocumentPosition(layer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(container.querySelector('[data-river-piece], [data-testid="river-course"]')).toBeNull();
     expect(container.querySelector('svg[data-icon="GiRiver"]')).toBeNull();
     unmount();
   });

@@ -187,29 +187,6 @@
   vertical-align: -2px;
 }
 
-/* FR-732: a river's course, its pieces over the tile's picture (same layer 0, later in the tile) and under the borders
-   and rail (1), so a rail bridge lies across it. Each piece fills the 40 x 40 content box and is turned about its centre;
-   a stretched diagonal piece reaches a little past the box to its neighbour's edge. */
-.riverCourse {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.riverPiece {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 50%;
-  line-height: 0;
-}
-
-.tile .riverPicture {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .fishing {
   position: absolute;
   right: 1px;
