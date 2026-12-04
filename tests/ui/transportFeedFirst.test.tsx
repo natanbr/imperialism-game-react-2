@@ -125,8 +125,9 @@ describe('FR-882 the tick box "Feed workers first"', () => {
     expect(old).not.toHaveProperty('transportMealFloorByNation');
     show(old);
     expect(box().checked).toBe(false);
-    fireEvent.change(screen.getByRole('slider', { name: 'Grain' }), { target: { value: '1' } });
-    expect(lastOrder()).toEqual(freight({ cotton: 2, grain: 1 }));
+    // the Grain slider already stands at its automatic 1 (React sends no change for the same value), so move it to 0
+    fireEvent.change(screen.getByRole('slider', { name: 'Grain' }), { target: { value: '0' } });
+    expect(lastOrder()).toEqual(freight({ cotton: 2, grain: 0 }));
     expect(lastOrder()).not.toHaveProperty('mealFloor');
   });
 
@@ -134,6 +135,20 @@ describe('FR-882 the tick box "Feed workers first"', () => {
     // the opening warehouse holds Grain 20, Fruit 10, Livestock 10 and Canned Food 10 for seven workers
     show(newGame({ seed: 1 }), 15);
     fireEvent.click(box());
-    expect(lastOrder()?.kind === 'setTransportAllocations' ? lastOrder()?.mealFloor ?? 0 : 0).toBe(0);
+    const sent = lastOrder();
+    expect(sent?.kind === 'setTransportAllocations' ? sent.mealFloor ?? 0 : 0).toBe(0);
+  });
+
+  // Added by the build stage: a tick that sends no floor could not stay ticked (the box reads the floor in force), so
+  // the box is disabled and names the reason while there is nothing to ship first.
+  it('FR-882 with nothing to ship first the box is disabled and says why; with a floor to send it is not', () => {
+    show(newGame({ seed: 1 }), 15);
+    expect(box().disabled).toBe(true);
+    const reason = document.getElementById(box().getAttribute('aria-describedby') ?? '');
+    expect(text(reason!)).toContain('No food for the workers\' meal to ship first this turn.');
+    cleanup();
+    show(hungry(3));
+    expect(box().disabled).toBe(false);
+    expect(box().getAttribute('aria-describedby')).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useGameStore } from "../store/rootStore";
+import { workersFirstFloor } from "@/engine/ai/economy";
 import { knownFreightPlan } from "@/engine/systems/freightForecast";
 
 const NO_PLAN: Record<string, number> = {};
@@ -11,6 +12,8 @@ const NO_PLAN: Record<string, number> = {};
  * one not in it is automatic and shares the capacity the set ones leave. Each change sends the whole plan as one
  * `setTransportAllocations` order. Rows, sliders and header read the plan as the logistics phase will ship it, with the
  * player's own jobs that finish before it (FR-646).
+ * FR-882 "Feed workers first" reads ticked while a meal floor is in force. Ticked, every Order the popup sends carries
+ * this turn's floor (`workersFirstFloor`, the computer's FR-652 reservation on the same facts); unticked, none (FR-389).
  */
 export const useTransportAllocations = (capacity: number) => {
   const game = useGameStore((s) => s.game);
@@ -18,10 +21,15 @@ export const useTransportAllocations = (capacity: number) => {
   const submitOrder = useGameStore((s) => s.submitOrder);
 
   const allocations = game.transportAllocationsByNation?.[activeNationId] ?? NO_PLAN;
+  const feedFirst = game.transportMealFloorByNation?.[activeNationId] !== undefined;
 
   const { collected, shipments } = useMemo(
     () => knownFreightPlan(game, activeNationId, capacity),
     [game, activeNationId, capacity]
+  );
+  const workersFloor = useMemo(
+    () => workersFirstFloor(game, activeNationId, collected, capacity),
+    [game, activeNationId, collected, capacity]
   );
 
   // A saved cap can exceed today's supply. Only its actual shipment uses capacity. The set rows only: sliders clamp
@@ -34,8 +42,10 @@ export const useTransportAllocations = (capacity: number) => {
   const isSet = (key: string) => Object.hasOwn(allocations, key);
   const scheduledAmount = (key: string) => shipments[key] ?? 0;
 
-  const submit = (next: Record<string, number>) =>
-    submitOrder({ kind: "setTransportAllocations", nationId: activeNationId, allocations: next });
+  const submit = (next: Record<string, number>, fedFirst = feedFirst) => submitOrder({
+    kind: "setTransportAllocations", nationId: activeNationId, allocations: next,
+    ...(fedFirst && workersFloor > 0 ? { mealFloor: workersFloor } : {}),
+  });
 
   /** Moving a slider sets its commodity, an automatic one too (FR-389). */
   const handleAllocChange = (key: string, nextValRaw: number) => {
@@ -57,6 +67,9 @@ export const useTransportAllocations = (capacity: number) => {
     return submit(next).ok;
   };
 
+  /** FR-882: the tick box sends the plan in force again, with this turn's floor or without one. */
+  const setFeedFirst = (on: boolean) => submit({ ...allocations }, on);
+
   const sliderMax = (key: string) => Math.max(0, Math.floor(collected[key] ?? 0));
 
   return {
@@ -69,5 +82,8 @@ export const useTransportAllocations = (capacity: number) => {
     spare,
     collected,
     sliderMax,
+    feedFirst,
+    workersFloor,
+    setFeedFirst,
   };
 };

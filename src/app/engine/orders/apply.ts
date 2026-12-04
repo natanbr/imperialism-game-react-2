@@ -150,8 +150,9 @@ function applyValidOrder(state: GameState, order: Order): GameState {
 // --- state updates (each returns a new state and never touches its input) -------------------
 
 /**
- * FR-652: the Order's meal floor replaces the nation's, and an Order without one (every human Order) clears it. A state
- * that holds no floor for the nation is returned as it is, so an Order from before FR-652 replays to the same state.
+ * FR-652: the Order's meal floor replaces the nation's, and an Order without one (an unticked human Order, FR-882) clears
+ * it. A state that holds no floor for the nation is returned as it is, so an Order from before FR-652 replays to the same
+ * state.
  */
 function withMealFloor(state: GameState, { nationId, mealFloor }: SetTransportAllocationsOrder): GameState {
   const floors = state.transportMealFloorByNation;
