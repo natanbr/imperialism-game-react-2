@@ -1,6 +1,6 @@
 import React from 'react';
 import { InkPicture } from '../art/ArtPicture';
-import { FARMLAND_ATLAS, WOOL_TOWN_ATLAS, farmlandFrame, woolTownFrame } from '../art/inkArt';
+import { MAP_TILES_ATLAS, mapTileFrame } from '../art/inkArt';
 import styles from './Tile.module.css';
 
 /** The tile's 40 x 40 content box: the picture fills it, as the art pack's demo draws its map objects. */
@@ -26,21 +26,16 @@ export interface TileIconProps {
  */
 const TileIconInner: React.FC<TileIconProps> = ({ src, crowded = false }) => {
   if (!src) return null;
-  const frame = farmlandFrame(src);
-  const pictureClass = crowded ? `${styles.icon} ${styles.iconCrowded}` : styles.icon;
-  const shared = woolTownFrame(src);
-  if (shared) {
-    return (
-      <InkPicture src={src} sheet={WOOL_TOWN_ATLAS} frame={shared} alt="" size={crowded ? CROWDED_PX : PICTURE_PX} className={pictureClass} testId="tile-icon" />
-    );
-  }
+  // FR-739: one frame of the map-tiles sheet; a picture the sheet lacks falls back to its own file
+  const frame = mapTileFrame(src);
   return (
     <InkPicture
       src={src}
-      sheet={frame && FARMLAND_ATLAS}
+      sheet={frame && MAP_TILES_ATLAS}
+      frame={frame}
       alt=""
       size={crowded ? CROWDED_PX : PICTURE_PX}
-      className={frame ? `${pictureClass} ${frame === 'left' ? styles.leftFrame : styles.rightFrame}` : pictureClass}
+      className={crowded ? `${styles.icon} ${styles.iconCrowded}` : styles.icon}
       testId="tile-icon"
     />
   );

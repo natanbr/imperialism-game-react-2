@@ -211,18 +211,28 @@ const IMPROVEMENT_ART = Object.fromEntries(
 export const improvementArt = (type: ResourceType, level: number): string | undefined =>
   Number.isInteger(level) && level >= 1 && level <= 3 ? IMPROVEMENT_ART[type]?.[level - 1] : undefined;
 
-/** The two M15 capital farm pictures share a lossless map sprite sheet (scripts/build-capital-farmland-atlas.mjs). */
-export const FARMLAND_ATLAS = "/assets/map-atlases/capital-farmland.webp";
+/** The coal and fish marks share a lossless 128 px sheet (scripts/build-map-tiles-atlas.mjs, FR-339). */
 export const COAL_FISH_ATLAS = "/assets/map-atlases/coal-fish.webp";
+
 /**
- * FR-585, FR-339: land edition 2 puts a level-1 wool farm on Pellis, a new first-paint picture; it shares one sheet with
- * the town (frames 0 and 1), so the first paint keeps its 20 requests.
+ * FR-739 (replaces the capital-farmland and wool-town sheets): every picture a map tile can show (`tileArt`,
+ * `seatTileArt`), each terrain's, the wool pasture and each improvement at levels 1 to 3, is a 128 px frame of one lossless
+ * sheet (scripts/build-map-tiles-atlas.mjs, public/assets/map-atlases/map-tiles.json), so the map costs one request of the
+ * FR-339 first-paint budget and a tile that gains a level asks for no new file.
  */
-export const WOOL_TOWN_ATLAS = "/assets/map-atlases/wool-town.webp";
-export const woolTownFrame = (src: string): { index: number; count: number } | undefined =>
-  src === IMPROVEMENT_ART[ResourceType.Wool]?.[0] ? { index: 0, count: 2 } : src === TERRAIN_ART[TerrainType.Town] ? { index: 1, count: 2 } : undefined;
-export const farmlandFrame = (src: string) =>
-  src === TERRAIN_ART[TerrainType.HorseRanch] ? "left" : src === IMPROVEMENT_ART[ResourceType.Fruit]?.[1] ? "right" : undefined;
+export const MAP_TILES_ATLAS = "/assets/map-atlases/map-tiles.webp";
+export const MAP_TILE_FRAMES: readonly string[] = [
+  ...new Set([
+    ...Object.values(TERRAIN_ART).filter((src): src is string => src !== undefined),
+    WOOL_PASTURE_ART,
+    ...Object.values(IMPROVEMENT_ART).flatMap((levels) => levels ?? []),
+  ]),
+];
+/** A map tile picture's frame on the map-tiles sheet and the sheet's frame count; undefined when it is not on it. */
+export const mapTileFrame = (src: string): { index: number; count: number } | undefined => {
+  const index = MAP_TILE_FRAMES.indexOf(src);
+  return index >= 0 ? { index, count: MAP_TILE_FRAMES.length } : undefined;
+};
 
 /**
  * The one picture a map tile shows (FR-322): a capital or town its terrain's; else a resource at level 1 to 3 with an
@@ -442,6 +452,8 @@ export const MARKS_ATLAS_FRAMES: readonly string[] = [
   ...Object.values(MARK_ART),
   ...Object.values(TOWN_STATUS_ART),
   ...Object.values(WORKER_STATUS_ART),
+  // FR-739: the map's 16 px fort mark at levels 1 to 3, so a fort on the first map costs no request of its own
+  ...FORT_ART,
 ];
 
 /** Each sheet with its frames, in the order scripts/build-ui-atlas.mjs lays them. */
