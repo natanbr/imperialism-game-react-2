@@ -38,7 +38,8 @@ export interface FleetMissionIntent extends Intent {
   kind: "fleet-mission";
   fleetId: string;
   /** FR-700: "patrol", "blockade" and "move" are the Task Force Report's standing missions, at `provinceId`'s coast. */
-  mission: "sail" | "station" | "return" | "patrol" | "blockade" | "move";
+  /** FR-829: "sortie", a relief sortie against the blockade of our port at `provinceId`. */
+  mission: "sail" | "station" | "return" | "patrol" | "blockade" | "move" | "sortie";
   provinceId?: ProvinceId;
 }
 

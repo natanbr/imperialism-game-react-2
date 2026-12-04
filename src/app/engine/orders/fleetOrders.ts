@@ -1,6 +1,9 @@
+import { isWarship } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
+import type { Approach } from "@/types/Navy";
 import { warActive } from "../diplomacy/queries";
-import { approachesOf, deployedFleet, fleetApproach, fleetUnderway, homeApproach, pendingFleetMission, standingMission } from "../navy/fleets";
+import { approachesOf, deployedFleet, fleetApproach, fleetUnderway, homeApproach, pendingFleetMission, portApproaches, standingMission } from "../navy/fleets";
+import { blockaderOf } from "../navy/ports";
 import { addIntent, removeIntent } from "../turn/intents";
 import { provinceById } from "../world/provinces";
 import type { SetFleetMissionOrder, ValidationResult } from "./Order";
@@ -37,6 +40,12 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
       }
       return validateVoyage(state, fleet, provinceId);
     }
+    case "sortie": {
+      // FR-829: from the home berth, against a blockaded port of ours in the province; one squadron at sea
+      if (fleet.approach || fleet.voyage || !fleet.ships.some(ship => isWarship(ship.type))) return { ok: false, reason: "invalid-target" };
+      if (deployedFleet(state, nationId) || fleetUnderway(state, nationId)) return { ok: false, reason: "invalid-target" };
+      return provinceId && sortieOutlet(state, nationId, provinceId) ? { ok: true } : { ok: false, reason: "invalid-site" };
+    }
     case "return":
       if (fleet.voyage) return fleet.voyage.to ? { ok: true } : { ok: false, reason: "already-in-place" };
       return fleet.approach ? { ok: true } : { ok: false, reason: "invalid-target" };
@@ -50,6 +59,11 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
     default:
       return { ok: false, reason: "invalid-target" };
   }
+}
+
+/** FR-829: the first blockaded outlet of our ports in the province, where a relief sortie goes. */
+export function sortieOutlet(state: GameState, nationId: string, provinceId: string): Approach | undefined {
+  return portApproaches(state, nationId, provinceId).find(outlet => blockaderOf(state, nationId, outlet));
 }
 
 /** A voyage to another coast: one squadron at sea per nation, on the same connected sea. */
