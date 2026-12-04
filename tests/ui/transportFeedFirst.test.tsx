@@ -8,8 +8,10 @@
 // Scene: nation 1 (a human) has four untrained workers, an empty warehouse and the opening collection Grain 4, Fruit 4,
 // Cotton 2, Fish 1. The meal wants Grain 2, Fruit 1, Livestock or Fish 1, the collection covers all four slots, so this
 // turn's floor is min(4, cars): 3 with three cars, 4 with fifteen. A set Cotton of 2 (a mill's input) takes two of three
-// cars, and the one left carries a Grain; ticked, the three cars carry Grain 3 first (FR-652's top-up) and the Cotton
-// ships nothing.
+// cars, and the one left carries a Grain; ticked, the three cars carry the food of three slots first (FR-652's top-up,
+// each food up to its own slots: Grain 2, then Fruit 1) and the Cotton ships nothing.
+// Re-recorded (review of C7): the three ticked rows read Grain 3 (any raw food up to the floor, the third Grain feeding
+// no slot); they now read Grain 2 and Fruit 1.
 import { describe, it, expect } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import TransportAllocationModal from '@/components/TransportAllocationModal';
@@ -80,25 +82,25 @@ describe('FR-882 the tick box "Feed workers first"', () => {
     expect(box().checked).toBe(true);
   });
 
-  it('FR-882 the rows and the header show what ships under this turn\'s floor: Grain 3 where the set Cotton left it 1, the Cotton none', () => {
+  it('FR-882 the rows and the header show what ships under this turn\'s floor: Grain 2 and Fruit 1 where the set Cotton left Grain 1, the Cotton none', () => {
     show(queued(hungry(3), freight({ cotton: 2 })));
-    expect(row('grain')).toBe('Grain Auto: 1');
+    expect([row('grain'), row('fruit')]).toEqual(['Grain Auto: 1', 'Fruit Auto: 0']);
     expect(header()).toBe('Capacity: 3 Allocated: 3 Remaining: 0');
     fireEvent.click(box());
-    expect(row('grain')).toBe('Grain Auto: 3');
+    expect([row('grain'), row('fruit')]).toEqual(['Grain Auto: 2', 'Fruit Auto: 1']);
     expect(header()).toBe('Capacity: 3 Allocated: 3 Remaining: 0');
   });
 
   it('FR-882 a game that holds the flag opens ticked and its rows show the floor, though the Order that set it carried no number', () => {
     show(queued(hungry(3), freight({ cotton: 2 }, true)));
     expect(box().checked).toBe(true);
-    expect(row('grain')).toBe('Grain Auto: 3');
+    expect([row('grain'), row('fruit')]).toEqual(['Grain Auto: 2', 'Fruit Auto: 1']);
   });
 
   it('FR-882 unticking sends the plan with no flag and no mealFloor key at all, and the rows are FR-389\'s again', () => {
     show(queued(hungry(3), freight({ cotton: 2 }, true)));
     expect(box().checked).toBe(true);
-    expect(row('grain')).toBe('Grain Auto: 3');
+    expect([row('grain'), row('fruit')]).toEqual(['Grain Auto: 2', 'Fruit Auto: 1']);
     fireEvent.click(box());
     expect(lastOrder()).toEqual(freight({ cotton: 2 }));
     expect(lastOrder()).not.toHaveProperty('feedWorkersFirst');
