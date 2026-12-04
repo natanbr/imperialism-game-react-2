@@ -17,16 +17,41 @@ All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). Th
 dialog titles (FR-664), the map's small marks (FR-665), the screens' pictures (FR-666, with the Shipyard's five
 ships from the first pack) and, since the 2026-11-30 play-test, the army chip's camps and militia (FR-677), the toasts' warning and success (FR-738), the Sea Battle report's three marks (FR-737), the Board's price marks (FR-735), the four river pieces (FR-732) and the hamlet and village (FR-733).
 
-## Wanted 2026-12-04: era-2 and era-3 militia, era-2 and era-3 engineers (optional)
+## Batch 4 (roadmap A7, 2026-12-04): everything still missing, in one request
+
+Re-audited on `main` (`930d320`, after phase B: ports and lighthouses, blockades, era-3 regiments, up to 7 Great
+Powers). Every file the game names exists; what follows is drawn today with a stand-in. The ready-to-paste prompt is
+the project file `art/codex-art-prompt.md` (atlas A: six 256 sprites, atlas B: six 128 icons, optional C).
+
+| # | File | Canvas | Where it shows | Today |
+|---|---|---|---|---|
+| A1 | `army/general.png` | 256, bottom centre | Army screen's Generals, General reward card (FR-715, FR-716) | the Cuirassiers' rider |
+| A2 | `army/national-guard.png` | 256, bottom centre | era-2 Militia | `army/militia.png` (the minuteman) |
+| A3 | `army/conscripts.png` | 256, bottom centre | era-3 Conscripts | `army/militia.png` |
+| A4 | `army/combat-engineers.png` | 256, bottom centre | Combat Engineers | `army/sappers.png` |
+| A5 | `buildings/board-of-trade.png` | 256, bottom centre | City view, trade office lot | `ui/market.png` on a round plate |
+| A6 | `buildings/foreign-office.png` | 256, bottom centre | City view, diplomacy office lot | `ui/diplomacy.png` on a round plate |
+| B1 | `diplomacy/empire.png` | 128, centre | Diplomacy, the Empire overture (FR-740) | `diplomacy/pact.png` |
+| B2 | `map-ui/port-open.png` | 128, centre | Map lighthouse, open port (FR-821) | inline 8×12 px drawing |
+| B3 | `map-ui/port-blockaded.png` | 128, centre | Map lighthouse, blockaded port (FR-821) | inline 8×12 px drawing |
+| B4 | `ui/foreign-minister.png` | 128, centre | Imperial Times advice cards (FR-658 to FR-660) | no portrait |
+| B5 | `ui/defense-minister.png` | 128, centre | Imperial Times advice cards | no portrait |
+| B6 | `ui/trade-minister.png` | 128, centre | none yet (no Trade advice); listed unused until it has one | none |
+| C (optional) | `city/capital-ground.png` | 1536×1024, opaque | City view background | `city/city-ground.png` with a patch over its mine |
+
+The sections below keep the detail for each item.
+
+## Wanted 2026-12-04: militia, conscripts and engineers (in batch 4)
 
 Since FR-865 (roadmap B3) every era-3 regiment draws its own pack figure: Rangers `army/rangers.png`, Infantry
 `army/modern-infantry.png`, Machine Gunners `army/machine-gunners.png`, Mech. Infantry `army/mechanised-cavalry.png`,
 Armor `army/armour.png`, Mech. Artillery `army/mobile-artillery.png`, Railroad Guns `army/railroad-gun.png` and
-Saboteurs `army/demolitionists.png`. Two stand-ins remain, both low priority:
+Saboteurs `army/demolitionists.png`. Three stand-ins remain, all low priority:
 
 | Picture | Canvas | Prompt subject | Today |
 |---|---|---|---|
-| `army/conscripts.png` | 256×256 PNG, transparent, bottom centre | A late-century conscript in a plain field uniform and peaked cap, a bolt-action rifle at the shoulder; the militia line's third era | Conscripts and Militia reuse `army/militia.png` (the minuteman) |
+| `army/national-guard.png` | 256×256 PNG, transparent, bottom centre | A mid-century national guard militiaman, kepi, grey-blue coat, percussion musket; the militia line's second era | Militia reuses `army/militia.png` (the minuteman) |
+| `army/conscripts.png` | 256×256 PNG, transparent, bottom centre | A late-century conscript in a plain field uniform and peaked cap, a bolt-action rifle at the shoulder; the militia line's third era | Conscripts reuse `army/militia.png` (the minuteman) |
 | `army/combat-engineers.png` | 256×256 PNG, transparent, bottom centre | A mid-century engineer with a pick and a fascine, kepi and short coat | Combat Engineers reuse `army/sappers.png`; neither is recruitable yet (Q31) |
 
 ## Wanted 2026-12-01: a General
@@ -246,7 +271,7 @@ lighthouse or port-state mark. A pack picture would replace it:
 
 | Picture | Canvas | Prompt subject |
 |---|---|---|
-| `map-ui/port-open.png` | 64×96 PNG, transparent, bottom centre | A small ink-and-wash lighthouse on a rock, its lamp lit with a warm yellow glow and a green-washed tower band: an open port. Must read at 8×12 px. |
-| `map-ui/port-blockaded.png` | 64×96 PNG, transparent, bottom centre | The same lighthouse, lamp dark, the tower band washed red, a small chain or boom across its foot: a blockaded port. Must read at 8×12 px. |
+| `map-ui/port-open.png` | 128×128 PNG, transparent, centre | A small ink-and-wash lighthouse on a rock, its lamp lit with a warm yellow glow and a green-washed tower band: an open port. Must read at 8×12 px. |
+| `map-ui/port-blockaded.png` | 128×128 PNG, transparent, centre | The same lighthouse, lamp dark, the tower band washed red, a small chain or boom across its foot: a blockaded port. Must read at 8×12 px. |
 
 Both would go on the map-marks sheet (`scripts/build-ui-atlas.mjs`), not as separate first-paint files (FR-339).
