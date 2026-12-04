@@ -3,6 +3,7 @@ import { Worker, WorkerType } from '@/types/Workers';
 import { InkPicture, UiIcon } from '../art/ArtPicture';
 import { MARK_ART, civilianArt } from '../art/inkArt';
 import { prefetchPictures } from '../art/prefetch';
+import { START_CIVILIANS } from '@/engine/world/startWorld';
 import styles from './Tile.module.css';
 
 /**
@@ -115,6 +116,15 @@ const TrayItem: React.FC<{ worker: Worker; selected: boolean; onSelect: (id: str
 };
 
 /**
+ * FR-777: the player's civilians show in a fixed order, by type (the start order, `START_CIVILIANS`, the Developer last) and then by id, so the tray
+ * reads the same whatever order the tile holds them in. Undoing a move puts the civilian back last in its tile's list
+ * (the engine keeps that order for old saves' replay, FR-632); the tray still shows it in its usual place.
+ */
+const TYPE_ORDER: readonly WorkerType[] = [...START_CIVILIANS, ...Object.values(WorkerType).filter((t) => !START_CIVILIANS.includes(t))];
+const byTrayOrder = (a: Worker, b: Worker): number =>
+  TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || a.id.localeCompare(b.id, 'en', { numeric: true });
+
+/**
  * The civilians on a tile (FR-085, FR-108, FR-110). The player's are 24 px buttons: one civilian is
  * its own button; several are one stack button with their count, and while the tile is selected (and
  * no worker is) a tray beside the tile holds a button for each, its type written under it (FR-433). Another nation's civilians are a
@@ -154,7 +164,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
     if (trayShown && trayRef.current) keepTrayOnMap(trayRef.current);
   }, [trayShown, ownCount, trayPlacement.align, trayPlacement.above]);
   if (workers.length === 0) return null;
-  const own = workers.filter((w) => w.nationId === playerId);
+  const own = workers.filter((w) => w.nationId === playerId).sort(byTrayOrder);
   const theirs = workers.filter((w) => w.nationId !== playerId);
   const selectedHere = own.find((w) => w.id === selectedWorkerId);
   const theirName = otherNationName ?? theirs[0]?.nationId;
