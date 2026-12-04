@@ -23,6 +23,8 @@ failOnActWarnings();
 const ARVELIA_FOREST = '10-3';
 const VALDORIA_CAPITAL = '14-9';
 const SUNDMARK_CAPITAL = '12-9';
+/** FR-880: only the Demo level reads exact counts; the other levels estimate (tests/ui/scoutingEstimate.test.tsx). */
+const demo = (s: GameState): GameState => ({ ...s, difficulty: 'demo' });
 const REFUSAL = 'We cannot scout this province without a nearby ship or neighboring armies.';
 let submitted: Order[] = [];
 
@@ -57,8 +59,8 @@ const squadronOff = (s: GameState, provinceId: string): GameState => {
 };
 
 describe('FR-650 the Scouting report in Tile Info', () => {
-  it('FR-650 a bordering minor with three Minutemen: our garrison reports them; OK closes, sends nothing, changes nothing', () => {
-    const game = continent();
+  it('FR-650 FR-880 a bordering minor with three Minutemen (Demo, exact): our garrison reports them; OK closes, sends nothing, changes nothing', () => {
+    const game = demo(continent());
     show(game, ARVELIA_FOREST);
     const button = scoutButton()!;
     expect(button).toBeTruthy();
@@ -131,8 +133,8 @@ describe('FR-650 the Scouting report in Tile Info', () => {
     expect(submitted).toEqual([]);
   });
 
-  it('FR-650 a Great Power province with mixed regiments, seen by our army: the counts equal the Attack preview\'s defenders', () => {
-    const game = addRegiments(continent(), N1, NW2, ['regulars']);
+  it('FR-650 FR-880 a Great Power province with mixed regiments, seen by our army (Demo, exact): the counts equal the Attack preview\'s defenders', () => {
+    const game = demo(addRegiments(continent(), N1, NW2, ['regulars']));
     show(game, VALDORIA_CAPITAL);
     fireEvent.click(scoutButton()!);
     const dialog = report('Report on the army forces of Valdoria in the province of Valdoria South-West');
@@ -144,8 +146,8 @@ describe('FR-650 the Scouting report in Tile Info', () => {
     expect([...forcesOf(dialog)].sort()).toEqual([...counts].map(([name, n]) => `${n} ${name}`).sort());
   });
 
-  it('FR-650 scouting by ship: a squadron of ours off the island Sundmark', () => {
-    show(squadronOff(continent(), 'province-minor-2'), SUNDMARK_CAPITAL);
+  it('FR-650 FR-880 scouting by ship (Demo, exact): a squadron of ours off the island Sundmark', () => {
+    show(demo(squadronOff(continent(), 'province-minor-2')), SUNDMARK_CAPITAL);
     fireEvent.click(scoutButton()!);
     const dialog = report('Report on the army forces of Sundmark in the province of Sundmark');
     expect(forcesOf(dialog)).toEqual(['3 Minutemen']);
@@ -161,7 +163,7 @@ describe('FR-650 the Scouting report in Tile Info', () => {
 
   it('NR-041 FR-497 a rival\'s accepted march, recruit and grant leave the open report as it was, in Normal and Demo; the march shows at settlement (Codex task 66)', () => {
     // Our Regulars in Valdoria North-West see Valdoria South-West and North-East; Valdoria gets the armaments a recruit takes
-    const game = setWarehouse(addRegiments(continent(), N1, NW2, ['regulars']), N2, { armaments: 4 });
+    const game = demo(setWarehouse(addRegiments(continent(), N1, NW2, ['regulars']), N2, { armaments: 4 }));
     let pending = accepted(game, { kind: 'moveArmy', nationId: N2, fromProvinceId: SW2, regimentIds: [idOf(game, N2, '1st Regulars')], toProvinceId: NE2 });
     pending = accepted(pending, { kind: 'setRecruitment', nationId: N2, regiment: 'regulars', count: 1 });
     pending = accepted(pending, { kind: 'giveGrant', nationId: N2, targetId: N1, amount: 1000, locked: false });
@@ -181,10 +183,15 @@ describe('FR-650 the Scouting report in Tile Info', () => {
       const before = seen();
       expect(forcesOf(report(title))).toEqual(forces);
       expect(before.description).toBe('Estimated by our army in Valdoria North-West');
+      // FR-880: Normal estimates and Demo is exact, so each level is compared with its own report without the queued Orders
       for (const difficulty of ['normal', 'demo'] as const) {
+        act(() => useGameStore.setState({ game: { ...game, difficulty } }));
+        const without = seen();
         act(() => useGameStore.setState({ game: { ...pending, difficulty } }));
-        expect(seen()).toEqual(before);
+        expect(seen()).toEqual(without);
       }
+      act(() => useGameStore.setState({ game }));
+      expect(seen()).toEqual(before);
       unmount();
     }
     // At settlement the 1st Regulars have arrived in the North-East; the open report there lists them
