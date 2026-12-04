@@ -15,7 +15,8 @@ import type { GameState } from '@/types/GameState';
 import type { Fleet } from '@/types/Navy';
 import { GoodsType, ResourceType } from '@/types/Resource';
 import { blockadedPort, frigate } from '../engine/blockadeFixture';
-import { N1, N2, tileAt } from '../engine/fixtures';
+import { N1, N2, setTile, tileAt } from '../engine/fixtures';
+import { addPort } from '@/engine/systems/railroadSystem';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
 
@@ -96,6 +97,22 @@ describe('FR-829 the relief sortie in the Fleet panel', () => {
       mission: 'sortie' as const, provinceId: 'province-nation-1-se' }] };
     render(<FleetPanel game={pending} nation={pending.nations[0]} submitOrder={() => {}} />);
     expect(screen.getByText('Relief sortie against the blockade off Testland South-East at End Turn.')).toBeTruthy();
+  });
+
+  it('a port with a green lighthouse offers no sortie, though one of its outlets is closed (review fix)', () => {
+    // 8-7 reaches the sea by the river at 9-6 and 9-7; only the South-East outlet is blockaded (FR-820: the port is open)
+    let base = setTile(blockadedPort(), '10-7', { port: false });
+    for (const id of ['8-7', '9-6', '9-7']) base = setTile(base, id, { hasRiver: true });
+    base = addPort(setTile(base, '8-7', { port: true }), N1, tileAt(base, '8-7'));
+    const berth: Fleet = { ...frigate(N1, homeApproach(base, N1)!), id: 'fleet-home', location: 'berth' };
+    delete berth.approach;
+    const game = withFleets(base, [...base.fleets, berth]);
+    show(game);
+    const { container, unmount } = render(<MapView />);
+    expect(within(tileEl(container, '8-7')).getByTestId('port-lighthouse').getAttribute('data-port-state')).toBe('open');
+    unmount();
+    render(<FleetPanel game={game} nation={game.nations[0]} submitOrder={() => {}} />);
+    expect(screen.queryByRole('button', { name: /Relief sortie/ })).toBeNull();
   });
 
   it('no sortie is offered while no port of ours is blockaded', () => {

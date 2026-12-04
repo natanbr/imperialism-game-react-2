@@ -19,6 +19,18 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-018 A computer blockade wears down to 1 hull and stays (2026-12-04, roadmap B1, FR-828, FR-673)
+
+Blockade wear (FR-828, inferred: 2 hull a turn per ship, never below 1, rules revision "ports") is not read by the
+computer: `blockadeOrder` (`src/app/engine/ai/navalDefence.ts`, FR-673) holds a squadron on the enemy approach for as long
+as the war lasts, whatever its hull. FR-672 only checks hulls before sailing. So a long war leaves a 1-hull squadron
+blockading, and any relief sortie sinks it at the first hit. Not tuned in B1.
+- Measured (headless, continent seed 1, Valdoria scripted at war with an idle Testland, one Frigate at its berth, rng seed 1):
+  hull after each End Turn: T2 33 (on Testland's approach), T3 31, … T17 3, T18 1, then 1 from T19 to T26 (still blockading).
+- Options for the tuning phase: come home below a hull share (for example a half) to repair (25% a turn, FR-552), or
+  relieve it in turns; either moves the FR-674 behaviour. No protected sim floor moved with wear on (computer blockades
+  happen only after a human squadron, T-004).
+
 ### T-017 The computer with 7 Great Powers and 16 minors: few minors taken, no alliances, the human never wins (2026-12-04, roadmap B2, FR-840 to FR-849)
 
 - What changed: a Large Random map may now hold up to 7 Great Powers (Rosvenia, Aldmere, Kalderon scripted like the

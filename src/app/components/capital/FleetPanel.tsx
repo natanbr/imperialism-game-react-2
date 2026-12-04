@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { capitalProvinceOf, provinceById, validateOrder, type Order } from "@/engine";
+import { sortieTargets } from "@/engine/navy/ports";
 import { approachesOf, deployedFleet, firstLandingTurn, fleetApproach, fleetArms, fleetFirepower, fleetUnderway, homeApproach, homeFleet, isPortClosed, pendingFleetMission, standingMission, threatenedPorts } from "@/engine/navy/fleets";
 import { squadronSpeed, turnsToArrival, voyageRoute, voyageTurns } from "@/engine/navy/voyages";
 import { WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
@@ -171,7 +172,8 @@ export function FleetPanel({ game, nation, submitOrder }: Props) {
   const coasts = game.provinces.filter(province => approachesOf(game, province.id).length > 0);
   const target = coasts.find(province => province.id === chosenCoast) ?? coasts.find(province => province.id === (coast ?? underway?.voyage?.to?.provinceId)) ?? coasts[0];
   const closed = threatenedPorts(game, nation.id).filter(port => isPortClosed(game, nation.id, port.provinceId, port.seaId));
-  const sortieCoasts = [...new Set(closed.map(port => port.provinceId))];
+  // FR-829 (review fix): only coasts of our blockaded ports (FR-820) on the home berth's sea
+  const sortieCoasts = sortieTargets(game, nation.id).map(target => target.provinceId);
   const observers = game.nations.flatMap(rival => {
     if (rival.id === nation.id) return [];
     const fleet = deployedFleet(game, rival.id);

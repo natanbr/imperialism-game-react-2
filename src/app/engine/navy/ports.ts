@@ -86,6 +86,29 @@ export function portStates(state: GameState): PortState[] {
   return states;
 }
 
+/**
+ * FR-829 (review fix): where a relief sortie from the home berth may go: an outlet of a blockaded port of ours (FR-820,
+ * so a port with one open outlet of two offers none) on the home berth's own sea (a squadron cannot cross to another
+ * sea). By coast province, first such port in map order. Empty while nothing of ours is blockaded.
+ */
+export function sortieTargets(state: GameState, nationId: NationId): Approach[] {
+  const home = homeApproach(state, nationId);
+  if (!home) return [];
+  const targets: Approach[] = [];
+  for (const tile of state.map.tiles.flat()) {
+    if (tile.ownerNationId !== nationId || (!tile.port && tile.cityId === undefined)) continue;
+    if (portStateAt(state, tile)?.status !== "blockaded") continue;
+    for (const outlet of outletsOf(state, tile, nationId)) {
+      if (outlet.seaId === home.seaId && !targets.some(t => t.provinceId === outlet.provinceId)) targets.push(outlet);
+    }
+  }
+  return targets;
+}
+
+/** FR-829: the outlet a relief sortie to the coast province goes to, if that coast has one (`sortieTargets`). */
+export const sortieOutlet = (state: GameState, nationId: NationId, provinceId: string): Approach | undefined =>
+  sortieTargets(state, nationId).find(t => t.provinceId === provinceId);
+
 /** The tiles joined to the capital by rail (its node and every node the rail graph reaches from it). */
 function railFromCapital(state: GameState, nationId: NationId): Set<string> {
   const network = state.transportNetwork.railroadNetworks?.[nationId];

@@ -6,7 +6,8 @@ import { WARSHIPS } from '@/definisions/ships';
 import { getAdjacentTiles, isRailLand } from '@/engine/map/mapHelpers';
 import { homeApproach, portApproach, withFleets } from '@/engine/navy/fleets';
 import { exposureOf } from '@/engine/navy/interception';
-import { BLOCKADE_WEAR, CAPTURE_CHANCE, LOOT_SHARE, portStateAt, tradePort } from '@/engine/navy/ports';
+import { BLOCKADE_WEAR, CAPTURE_CHANCE, LOOT_SHARE, portStateAt, sortieTargets, tradePort } from '@/engine/navy/ports';
+import { addPort } from '@/engine/systems/railroadSystem';
 import { validateOrder } from '@/engine/orders/validate';
 import type { Order, SetFleetMissionOrder } from '@/engine/orders/Order';
 import { addRailroad } from '@/engine/systems/railroadSystem';
@@ -16,8 +17,9 @@ import { settlementRevision, type GameState } from '@/types/GameState';
 import type { Fleet } from '@/types/Navy';
 import { GoodsType, ResourceType } from '@/types/Resource';
 import type { Tile } from '@/types/Tile';
-import { blockadedPort, deliveredAtLogistics, fleetOf, frigate, SOUTH_EAST } from './blockadeFixture';
-import { N1, N2, nationOf, setPair, setWarehouse, stockOf, tileAt } from './fixtures';
+import { blockadedPort, blockadeOfTheLine, deliveredAtLogistics, fleetOf, frigate, SOUTH_EAST } from './blockadeFixture';
+import { N1, N2, nationOf, setPair, setTile, setWarehouse, stockOf, tileAt } from './fixtures';
+import { TerrainType } from '@/types/Tile';
 
 const PELLIS = 'minor-4';
 const PORT = '10-7';
@@ -197,6 +199,52 @@ describe('FR-829 a relief sortie', () => {
     expect(events).toContainEqual(expect.objectContaining({ type: 'naval-engagement', winnerId: N1 }));
     expect(next.fleets.find(f => f.ownerNationId === N2)?.approach).toBeUndefined();
     expect(portStateAt(next, tileAt(next, PORT))?.status).toBe('open');
+  });
+
+  // Review fix round (2026-12-04): the refusals FR-829 lists, a sortie never crosses to another sea, and a port with one
+  // outlet still open (green lighthouse, FR-820) offers none.
+  it('refused while another squadron of ours is off a coast or under way, from off a coast, or with no warship', () => {
+    const s = homeSquadron(blockadedPort());
+    const off: Fleet = { ...frigate(N1, homeApproach(s, N1)!), id: 'fleet-off' };
+    const deployed = withFleets(s, [...s.fleets, off]);
+    expect(validateOrder(deployed, sortie(deployed))).toEqual({ ok: false, reason: 'invalid-target' });
+    expect(validateOrder(deployed, sortie(deployed, 'fleet-off'))).toEqual({ ok: false, reason: 'invalid-target' });
+    const underway = withFleets(s, [...s.fleets, { ...off, approach: undefined, voyage: { to: homeApproach(s, N1)!, route: ['a', 'b', 'c'], reached: 0 } }]);
+    expect(validateOrder(underway, sortie(underway))).toEqual({ ok: false, reason: 'invalid-target' });
+    const unarmed = withFleets(s, s.fleets.map(f => f.id === 'fleet-home' ? { ...f, ships: f.ships.map(ship => ({ ...ship, type: 'trader' as never })) } : f));
+    expect(validateOrder(unarmed, sortie(unarmed))).toEqual({ ok: false, reason: 'invalid-target' });
+  });
+
+  it('refused for a blockaded port on another sea than the home berth\'s (a lake port on 5-2)', () => {
+    let s = homeSquadron(withFleets(blockadedPort(), []));
+    s = setTile(setTile(s, '4-2', { terrain: TerrainType.Water, resource: undefined }), '5-2', { port: true });
+    s = addPort(s, N1, tileAt(s, '5-2'));
+    const lake = portApproach(s, tileAt(s, '5-2'))!;
+    expect(lake.seaId).not.toBe(homeApproach(s, N1)!.seaId);
+    s = withFleets(s, [...s.fleets, frigate(N2, lake)]);
+    expect(portStateAt(s, tileAt(s, '5-2'))?.status).toBe('blockaded');
+    expect(sortieTargets(s, N1)).toEqual([]);
+    expect(validateOrder(s, { ...sortie(s), provinceId: lake.provinceId })).toEqual({ ok: false, reason: 'invalid-site' });
+  });
+
+  it('a river port with one of its two outlets still open is open and offers no sortie', () => {
+    // 8-7 reaches the sea by the river at 9-6 (Testland North-East) and 9-7 (South-East); only South-East is blockaded
+    let s = homeSquadron(setTile(blockadedPort(), '10-7', { port: false }));
+    for (const id of ['8-7', '9-6', '9-7']) s = setTile(s, id, { hasRiver: true });
+    s = addPort(setTile(s, '8-7', { port: true }), N1, tileAt(s, '8-7'));
+    expect(portStateAt(s, tileAt(s, '8-7'))?.status).toBe('open');
+    expect(sortieTargets(s, N1)).toEqual([]);
+    expect(validateOrder(s, sortie(s))).toEqual({ ok: false, reason: 'invalid-site' });
+  });
+
+  it('a weaker sortie is beaten back to the berth and the blockade holds', () => {
+    const s = blockadeOfTheLine();
+    const order: SetFleetMissionOrder = { kind: 'setFleetMission', nationId: N1, fleetId: fleetOf(N1), mission: 'sortie', provinceId: SOUTH_EAST };
+    expect(validateOrder(s, order)).toEqual({ ok: true });
+    const { state: next, events } = resolveTurn(s, { [N1]: [order] });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'naval-engagement', winnerId: N2 }));
+    expect(next.fleets.find(f => f.ownerNationId === N1)?.approach).toBeUndefined();
+    expect(portStateAt(next, tileAt(next, PORT))?.status).toBe('blockaded');
   });
 
   it('an equal sortie contests the approach and the port opens', () => {

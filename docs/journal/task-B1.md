@@ -46,3 +46,11 @@ The UI tests were written with the UI (not red first); each asserts text or attr
 First full e2e run failed 3: `look.spec` FR-346 counted the capital's lighthouse (0.326 > 0.3) and its station selector
 matched the lighthouse's "Port: …" name; `m12-save` pinned "conquest". Fix: the lighthouse is named "Sea route open /
 blockaded by X", the capital's is 6 × 9 off the drawing (2-9 now 30%), FR-346 counts it, the marker pin is "ports".
+
+## Review fix round (2026-12-04)
+
+1. A sortie now uses `sortieTargets` (`engine/navy/ports.ts`): outlets of our ports that are blockaded per FR-820, on the home berth's sea only; validation, the naval phase and the Fleet panel share it.
+2. New tests: refused while another squadron is deployed or under way, from off a coast, with no warship; a lake port on another sea (5-2 next to a 4-2 lake) refused `invalid-site`; a river port (8-7, outlets 9-6 and 9-7) with one outlet open is green and offers no sortie (engine and Fleet panel); a weaker sortie (one Frigate on a Ship-of-the-Line) is beaten back and the blockade holds.
+3. Red on the old code: the lake, river-port and Fleet-panel tests failed (`Tests 3 failed | 24 passed (27)`); fixed: `Tests 27 passed (27)`.
+4. BACKLOG T-018: a computer blockade wears to 1 hull by T18 and stays on station (measured, seed 1).
+5. FR-825 says that each caught sale, also a re-offer to the next Minor Nation, is looted.
