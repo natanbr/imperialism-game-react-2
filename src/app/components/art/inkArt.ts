@@ -234,18 +234,10 @@ export const TOWN_SIZE_ART: Readonly<Record<TownSize, string>> = {
   town: TERRAIN_ART[TerrainType.Town]!,
 };
 
-/** FR-732: the four river pieces, laid on a river tile's links by `riverPieces` (components/map/riverCourse.ts). */
-export const RIVER_ART = {
-  straight: mapObject("terrain", "terrain/river-straight.png"),
-  bend: mapObject("terrain", "terrain/river-bend.png"),
-  source: mapObject("terrain", "terrain/river-source.png"),
-  mouth: mapObject("terrain", "terrain/river-mouth.png"),
-} as const;
-
 /**
  * FR-739 (replaces the capital-farmland and wool-town sheets): every picture a map tile can show (`tileArt`,
- * `seatTileArt`), each terrain's, the wool pasture, each improvement at levels 1 to 3, the hamlet and village (FR-733)
- * and the four river pieces (FR-732), is a 128 px frame of one lossless
+ * `seatTileArt`), each terrain's, the wool pasture, each improvement at levels 1 to 3, and the hamlet and village (FR-733),
+ * is a 128 px frame of one lossless
  * sheet (scripts/build-map-tiles-atlas.mjs, public/assets/map-atlases/map-tiles.json), so the map costs one request of the
  * FR-339 first-paint budget and a tile that gains a level asks for no new file.
  */
@@ -255,10 +247,9 @@ export const MAP_TILE_FRAMES: readonly string[] = [
     ...Object.values(TERRAIN_ART).filter((src): src is string => src !== undefined),
     WOOL_PASTURE_ART,
     ...Object.values(IMPROVEMENT_ART).flatMap((levels) => levels ?? []),
-    // FR-732, FR-733: appended, so the frames before keep their places
+    // FR-733: appended, so the frames before keep their places
     TOWN_SIZE_ART.hamlet,
     TOWN_SIZE_ART.village,
-    ...Object.values(RIVER_ART),
   ]),
 ];
 /** A map tile picture's frame on the map-tiles sheet and the sheet's frame count; undefined when it is not on it. */
@@ -601,6 +592,10 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
     (ship) => ({ file: `navy/${ship}.png`, reason: "a later ship: the Shipyard builds the Trader, Indiaman, Clipper, Frigate and Ship-of-the-Line only" })
   ),
   { file: "army/fort-guns.png", reason: "a fort gun: forts are drawn as buildings, they field no regiment (FR-865)" },
+  ...["straight", "bend", "source", "mouth"].map((piece) => ({
+    file: `terrain/river-${piece}.png`,
+    reason: "a river piece: wide pictures laid tile by tile overlapped the map; rivers are drawn as thin lines (FR-871)",
+  })),
   { file: "improvements/horse-ranch-1.png", reason: "a fenced variant of the horse ranch, not a level: horses have no tiers" },
   { file: "infrastructure/rail-curve.svg", reason: "a two-link curve sample; the map draws its own curves tile by tile (FR-570)" },
   { file: "infrastructure/rail-bridge.svg", reason: "a bridge: the map draws its own trestle on a river tile (FR-570)" },

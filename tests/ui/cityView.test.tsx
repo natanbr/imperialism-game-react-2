@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { CityButton, CityView } from '@/components/city/CityView';
+import { CityButton, CityView, pageUrl } from '@/components/city/CityView';
 import { CITY_SPOTS, cityPlots, type CityPlot } from '@/components/city/cityView';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
 import { HUD_FOOD, HUD_STOCK } from '@/components/city/CityHud';
@@ -279,7 +279,7 @@ describe('FR-731 the City is the painted capital', () => {
   it('FR-731 the scene draws city/city-ground.png from the art table; every plot stands on its own spot inside the picture', () => {
     openCity();
     const view = screen.getByTestId('city-view');
-    expect(view.style.getPropertyValue('--city-scene')).toBe(`url(${CITY_GROUND_ART})`);
+    expect(view.style.getPropertyValue('--city-scene')).toBe(`url(${new URL(CITY_GROUND_ART, document.baseURI).href})`);
     expect(CITY_GROUND_ART.endsWith('city/city-ground.png')).toBe(true);
     const ids = cityPlots(game(), nationOf(game(), N1)).map((p) => p.id);
     expect(Object.keys(CITY_SPOTS).sort()).toEqual([...ids].sort());
@@ -371,5 +371,20 @@ describe('FR-728 an unbuilt building is an empty lot that says why', () => {
     const steel = nationOf(state, N1).industry.buildings.steelMill!;
     expect(plots.find((p) => p.id === 'steelMill')!.note).toBe(`Capacity ${steel.capacity + (steel.pendingCapacity ?? 0)}`);
     expect(plots.find((p) => p.id === 'foodProcessing')!.note).toBe('No limit');
+  });
+});
+
+describe('FR-870 the painted capital loads wherever the game is served', () => {
+  // Nathan 2026-12-04: "city image is not loading" in the playable preview, which serves the pack from relative paths. A
+  // relative url() in a custom property resolved against the CSS chunk's folder there, so the picture was never found.
+  it('FR-870 every City picture in a custom property is an absolute address on the page, also from a relative path', () => {
+    openCity();
+    const view = screen.getByTestId('city-view');
+    for (const name of ['--city-grass', '--city-water', '--city-scene']) {
+      expect(view.style.getPropertyValue(name), name).toMatch(/^url\(https?:\/\//);
+    }
+    const base = document.baseURI;
+    expect(pageUrl('assets/ink-and-wash/city/city-ground.png')).toBe(`url(${new URL('assets/ink-and-wash/city/city-ground.png', base).href})`);
+    expect(pageUrl('assets/ink-and-wash/city/city-ground.png')).not.toContain('nxt/static');
   });
 });

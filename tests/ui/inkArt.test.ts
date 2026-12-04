@@ -18,7 +18,6 @@ import { join, relative } from 'path';
 import { REGIMENT_TYPES, newGame } from '@/engine';
 import { TECHNOLOGIES } from '@/definisions/technologies';
 import {
-  RIVER_ART,
   TOWN_SIZE_ART,
   ATTACK_ARROW_ART,
   COUNCIL_ART,
@@ -274,8 +273,7 @@ function everyUrl(): string[] {
     ...TECHNOLOGIES.map((t) => technologyArt(t.id)),
     ...Object.values(SHIP_ART),
     ...Object.values(NAVAL_MARK_ART),
-    // FR-732, FR-733
-    ...Object.values(RIVER_ART),
+    // FR-733
     ...Object.values(TOWN_SIZE_ART),
   ].filter((url): url is string => url !== undefined);
 }
@@ -492,12 +490,11 @@ describe("FR-319 the table's guards", () => {
     expect(firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file)).toEqual(['army/fort-guns.png']);
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,
     // FR-677 the army chip's three larger camps and the militia, FR-735 the Board's two price marks
-    // FR-738 the warning and success toasts, FR-737 the Sea Battle report's three marks, FR-732 the four river pieces,
-    // FR-733 the hamlet and village: the whole batch is used
-    expect(batch2).toHaveLength(93 - 13 - 14 - 49 - 4 - 2 - 2 - 3 - 4 - 2);
+    // FR-738 the warning and success toasts, FR-737 the Sea Battle report's three marks, FR-733 the hamlet and village;
+    // FR-732 wired the four river pieces, FR-871 (owner 2026-12-04) set them aside again for the thin drawn line
+    expect(batch2).toHaveLength(93 - 13 - 14 - 49 - 4 - 2 - 2 - 3 - 2);
     expect(batch2.sort()).toEqual(
-      [
-      ].sort()
+      ['terrain/river-straight.png', 'terrain/river-bend.png', 'terrain/river-source.png', 'terrain/river-mouth.png'].sort()
     );
     expect([...unused].sort()).toEqual([...expected, ...batch2].sort());
   });

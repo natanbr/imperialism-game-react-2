@@ -3,6 +3,7 @@
 ## Resuming here
 
 - **Hills and mountains apart** on `claude/project-thread-dh6hfx` (2026-12-04, owner play-test, FR-690 to FR-692): land edition 3 (the app's start) draws a three-mountain range and two bare hills on each Great Power island and mountains for every second mineral hill of a Random province; the human starts without Compound Steam Engine and Dynamite (hill rail and depots, mountain rail), the computer keeps them (BACKLOG T-019); a mine draws its hills or mountains behind it. Drawn mines per land asked for in missing-art section 8. [Entry](#2026-12-04-hills-and-mountains-apart)
+- **City picture and thin rivers** on `claude/project-thread-uye3fy` (2026-12-04, owner play-test, FR-870 to FR-873): the City's painted capital loads in the playable preview (its custom-property URLs resolved against the page); rivers are one thin curving line each over the tile pictures, widening to the shore and fading into the sea, bending round hills and stopping at the first mountain's foot. The four river pieces left the map-tiles sheet (43 frames). [Entry](#2026-12-04-city-picture-and-thin-rivers)
 - **Era-3 regiments** on `night-b3` (2026-12-04, roadmap B3, FR-860 to FR-865): the nine era-3 types (Conscripts, Rangers, Infantry, Machine Gunners, Mech. Infantry, Armor, Mech. Artillery, Railroad Guns, Saboteurs) unlocked by Machine Guns, Internal Combustion, Large Artillery and Dynamite, in the Armoury and the upgrades; 4 Fuel each as the third input (inferred); Armor never entrenches; the pack's era-3 figures. The computer stays on its era-1 lists (T-007), no pin moved. [Entry](journal/task-B3.md)
 - **Bigger world** on `night-b2` (2026-12-04, roadmap B2, FR-840 to FR-849): on a Large Random map New game offers up to 7 Great Powers (Rosvenia, Aldmere, Kalderon) and a "Minor nations" choice of 4 to 16 (twelve new minors), each with its colour and flag; a 64 x 40 map for 7 and 16; End Turn p95 342 ms. Defaults and Large maps with up to 4 and 4 unchanged. Computer play untuned: BACKLOG T-017. [Entry](journal/task-B2.md)
 - **Port blockades** on `night-b1` (2026-12-04, roadmap B1, FR-820 to FR-830): each port and coastal capital has a lighthouse (green open, red blockaded) and a Tile Info sea route; under rules revision "ports" overseas trade sails from an open port joined by rail, a Blockade loots half a caught sale, captures a merchant ship 1 in 4 and wears its ships 2 hull a turn (all inferred); "Relief sortie to X" sails the home squadron against a blockade of our port the same turn. [Entry](journal/task-B1.md)
@@ -87,6 +88,25 @@ phase (T-019). Tests were written after the code; the red run below stashes the 
 | types, lint | `npx tsc --noEmit`, `npm run lint` | no output |
 | e2e, perf | Playwright (2 workers); `npm run test:perf` | "214 passed (8.5m)"; "Tests 4 passed (4)" |
 | review (Sonnet 5.5, one reviewer on the diff) | | no blocker; fixed: FR-691 names its side effects (mountain mine level 3, Saboteurs), FR-690 says minors too, tests for a town seat on a mine and a Random edition-2 pin |
+
+## 2026-12-04 City picture and thin rivers
+
+Size M. Owner play-test with the original's map as reference. Plan-lite: (1) the City view's three custom-property
+pictures resolved against the page, consumed by City.module.css; (2) `riverDrawing` replaces `riverPieces`, consumed by a
+new `RiverLayer` group in MapView's overlay SVG; tests FR-870 cityView, FR-871 to FR-873 riversAndTowns; verify the gate.
+Objection: drawing over the tile pictures could read as "overlapping" again; answered by the 1 to 3 px line (screenshots
+checked at 3x on the continent's two rivers and a test river through hills to a mountain). Hills as their own terrain is
+the other thread's (FR-690 to FR-695); this thread changes no `hasRiver` placement.
+Review (one agent): fixed the mouth chosen along a coast (an end beside the water first), the mouth's water from the main
+stem, a guide point past the shore (no kink), hills passed on one hand per river, neighbours' terrain in the memo signature.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Unit suite | `npm test` | "Test Files 263 passed (263) / Tests 5344 passed (5344)"; after the review fixes `npx vitest run tests/ui/` "1673 passed" |
+| Types, lint | `npx tsc --noEmit`, `npm run lint` | no output, no problems |
+| Build | `npm run build` | ok |
+| Playwright | full suite, 2 workers | 213 passed, 1 failed (FR-339 frame count 47 to 43, updated); re-run "12 passed", "FR-339 first paint: 7 pack files, 1479449 bytes" |
+| Perf | `npm run test:perf` | "Tests 4 passed (4)" |
 
 ## 2026-12-03 Rivers and town sizes (A2)
 

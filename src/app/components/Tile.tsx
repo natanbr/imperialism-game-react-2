@@ -23,7 +23,6 @@ import {
   TileName,
   TileArmy,
   TileFort,
-  TileRiver,
 } from './Tile/index';
 import type { TrayPlacement } from './Tile/TileWorkers';
 import type { LighthouseState } from './Tile/TileLighthouse';
@@ -180,8 +179,6 @@ const TileComponentInner: React.FC<TileProps> = ({
       tabbable={tabbable}
     >
       <TileIcon src={seatTileArt(tile, townMarker?.size ?? false)} ground={townMarker ? undefined : tileGroundArt(tile)} crowded={crowded} />
-      {/* FR-732: the river's course over the tile's picture, under the rail's trestle */}
-      {tile.hasRiver && <TileRiver map={map} tile={tile} />}
       {townMarker && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}
         data-testid="town-marker"><UiIcon src={townMarker.art} size={14} className={styles.townMarkerArt} /></span>}
       {minorCapital && <TileName minorId={minorCapital.id} name={minorCapital.name} />}
