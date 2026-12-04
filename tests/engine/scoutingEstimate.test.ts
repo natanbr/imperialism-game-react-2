@@ -7,8 +7,10 @@
 //   - Who may scout is FR-650's `scoutingObserver`, unchanged. Unavailable: nothing named, nothing unknown, no observer.
 //   - Quality q = 0, +1 for a consulate we hold in the province's country, +2 for an embassy we hold there (an embassy
 //     replaces the consulate: 2, not 3), +1 for our squadron (a ship in it) lying off the province, whichever
-//     observer was named, +1 for a General of ours standing in the observer's province. q is 0 to 4. A consulate or
-//     embassy held by another country, a squadron elsewhere or without ships, a General elsewhere or a rival's add nothing.
+//     observer was named, +1 for a General of ours among the scouting regiments: in a province bordering the scouted one
+//     where we hold regiments, the observer's or another (review of C2: was the observer's province only, also for a
+//     fleet, whose province is the scouted one). q is 0 to 4. A consulate or embassy held by another country, a squadron
+//     elsewhere or without ships, a General elsewhere or a rival's add nothing.
 //   - The estimate is made TYPE by TYPE: each regiment type present in the province is named with probability
 //     min(1, 0.4 + 0.15 q) [?]; the regiments of a type not named are counted "units of unknown type" (exactly).
 //     A named type reads its true count moved by a whole number in [-e, +e] (never below 1), e = 2 for q 0 and 1, 1 for
@@ -25,6 +27,7 @@ import type { Difficulty, GameState } from '@/types/GameState';
 import { ShipType, type Fleet } from '@/types/Navy';
 import { deepFreeze, N1, N2, setPair } from './fixtures';
 import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, continent, NE1, NW2, SE2, SW1 } from './armyFixtures';
+// NW2 (Valdoria North-West) and NE1 (Testland North-East) are the two provinces that border Arvelia.
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -217,6 +220,25 @@ describe('FR-880 what makes the estimate better', () => {
     const q = quality(withGeneral(arvelia(), N1, NE1));
     expect(q.unknown).toBeLessThan(baseline().unknown - 0.3);
     expect(q.distance).toBeLessThan(baseline().distance - 0.3);
+  });
+
+  it('FR-880 a General with our regiments in another bordering province counts as one in the observer\'s: our army in Valdoria North-West, the garrison in Testland North-East observing', () => {
+    // Review of C2: only the observer's province counted, though the row says "a General among the scouting regiments"
+    const armyToo = addRegiments(arvelia(), N1, NW2, ['regulars']);
+    expect(estimate(armyToo).observer).toEqual({ kind: 'garrison', provinceId: NE1 });
+    const atObserver = withGeneral(armyToo, N1, NE1);
+    const withArmy = withGeneral(armyToo, N1, NW2);
+    SEEDS.slice(0, 40).forEach(seed => expect(estimate({ ...withArmy, seed }), `seed ${seed}`).toEqual(estimate({ ...atObserver, seed })));
+    const q = quality(withArmy);
+    expect(q.unknown).toBeLessThan(quality(armyToo).unknown - 0.3);
+  });
+
+  it('FR-880 a fleet scouting alone has no scouting regiments: a General of ours in the scouted province itself adds nothing', () => {
+    // Review of C2: the fleet's observer province is the scouted one, so a General standing there counted
+    const fleetOnly = withFleet(clearArmy(arvelia(), N1, NE1), squadron(N1, ARVELIA_P));
+    expect(estimate(fleetOnly).observer).toMatchObject({ kind: 'fleet', provinceId: ARVELIA_P });
+    const general = withGeneral(fleetOnly, N1, ARVELIA_P);
+    SEEDS.slice(0, 40).forEach(seed => expect(estimate({ ...general, seed }), `seed ${seed}`).toEqual(estimate({ ...fleetOnly, seed })));
   });
 
   it('FR-880 every help adds: consulate, then squadron, then General, each reads better than the one before', () => {
