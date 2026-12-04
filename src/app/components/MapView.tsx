@@ -14,6 +14,7 @@ import { nextZoom, useMapKeyboard, zoomBy, zoomMapTo } from "@/hooks/useMapKeybo
 import { useMapZoomGestures } from "@/hooks/useMapZoomGestures";
 import { openMap } from "@/hooks/mapActions";
 import { MapGround } from "./map/MapGround";
+import { RiverLayer, riverSignature } from "./map/RiverLayer";
 import { SeaNames, SquadronMarks } from "./map/SeaLayer";
 import { MapStatus } from "./MapStatus";
 import { ConfirmSpend } from "./ConfirmSpend";
@@ -206,6 +207,8 @@ export const MapView: React.FC = () => {
 
   // The ground is drawn from the land and water pattern only: a string, so MapGround's memo holds across turns (FR-321)
   const ground = useMemo(() => groundSignature(map.tiles), [map]);
+  // FR-871: the rivers on the ground, drawn again only when a river tile or its terrain changes
+  const rivers = useMemo(() => riverSignature(map), [map]);
   // The rail graph the depot lights use, drawn as it is (FR-079): one line per link that paints nothing (FR-348), and
   // over the links each railed tile's piece and each section under construction in the ink and wash style (FR-570)
   const railLinks = useMemo(() => railLinksOf({ transportNetwork }), [transportNetwork]);
@@ -275,7 +278,8 @@ export const MapView: React.FC = () => {
           <SeaNames map={map} width={overlayWidth} height={overlayHeight} />
 
           {/* Above the tile pictures, below every tile mark (FR-328). The pale halos first, each under its line (FR-327); then
-              province lines, territory borders, minor borders on top where they meet one, then the railroad (FR-079, FR-153) */}
+              province lines, territory borders, minor borders on top where they meet one, the rivers across them into the sea
+              (FR-871), then the railroad (FR-079, FR-153) */}
           <svg
             width={overlayWidth}
             height={overlayHeight}
@@ -293,6 +297,7 @@ export const MapView: React.FC = () => {
             {minorBorders.map((b) => (
               <path key={b.minorId} d={b.d} stroke={nationMark({ nations, minorNations }, b.minorId).colour} className={styles.minorBorder} data-testid="minor-border" data-minor-id={b.minorId} />
             ))}
+            <RiverLayer map={map} signature={rivers} />
             {railSegments.map((s, i) => (
               <line
                 key={i}

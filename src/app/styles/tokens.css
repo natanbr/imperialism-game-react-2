@@ -99,6 +99,9 @@
   --color-ground-desert: #dcb976;
   --color-ground-tundra: #afb69e;
   --color-map-halo: #c8b18a;
+  /* FR-871: a river's channel and its ink edge, the shallows' blue a shade deeper so a thin line reads on the grass */
+  --color-river: #6a98a3;
+  --color-river-bank: #3d5f6b;
   /* FR-696: a sea region's name, pale italic on the water over a halo of deep water, and the faint line where two meet */
   --color-sea-name: #f4efe0;
   --color-sea-name-halo: #2f5866;

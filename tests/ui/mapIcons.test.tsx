@@ -210,7 +210,7 @@ describe('FR-323 which mineral, and the level', () => {
     unmount();
   });
 
-  it('FR-732 a river tile draws the pack river pieces in place of the GiRiver marker, beside a mineral mark too', () => {
+  it('FR-871 a river tile draws no GiRiver marker and no picture of its own: the map draws the river as a line, beside a mineral mark too', () => {
     const land = game.map.tiles.flat().filter((t) => t.ownerNationId === N && t.workers.length === 0 && t.terrain !== TerrainType.Capital);
     show(
       withTiles(game, {
@@ -223,11 +223,12 @@ describe('FR-323 which mineral, and the level', () => {
       const tile = container.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
       expect(within(tile).queryByTitle('River')).toBeNull();
       expect(tile.querySelector('svg[data-icon="GiRiver"]')).toBeNull();
-      const pictures = [...tile.querySelectorAll('[data-testid="river-course"] img')].map((img) => img.getAttribute('data-art'));
-      expect(pictures.length).toBeGreaterThan(0);
-      for (const art of pictures) expect(art).toMatch(/^terrain\/river-(straight|bend|source|mouth)\.png$/);
+      expect([...tile.querySelectorAll('img')].map((img) => img.getAttribute('data-art')).filter((a) => a?.startsWith('terrain/river-'))).toEqual([]);
     }
-    expect(container.querySelector('[data-testid="river-course"]')?.getAttribute('aria-hidden')).toBe('true');
+    // The mineral's mark is still on the hill
+    expect(container.querySelector(`[data-tile-id="${land[1].id}"] [data-testid="resource-mark"]`)).not.toBeNull();
+    const drawn = [...container.querySelectorAll('[data-testid="river"]')].flatMap((g) => g.getAttribute('data-river-tiles')!.split(' '));
+    expect(drawn).toEqual(expect.arrayContaining([land[0].id, land[1].id]));
     unmount();
   });
 });
