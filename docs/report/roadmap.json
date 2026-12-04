@@ -349,7 +349,7 @@
    "id": "C",
    "name": "Your screen decisions",
    "when": "As soon as you answer",
-   "note": "Each task waits on one card in Decisions; once answered they are small and run in parallel."
+   "note": "Each task waits on one card in Needs decision; once answered they are small and run in parallel."
   },
   {
    "id": "D",
@@ -367,7 +367,7 @@
    "id": "F",
    "name": "Later, by your call",
    "when": "Only if you want it",
-   "note": "Deferred by you."
+   "note": "Deferred or parked by you."
   }
  ],
  "tasks": [
@@ -378,17 +378,18 @@
     "Diplomacy",
     "Land"
    ],
-   "title": "Undo a land purchase in the right order",
+   "title": "Undo keeps the civilians tray order",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The undo list for land purchases was written before the Developer (M18j) and may undo the wrong order when you buy land and then do something else.",
    "expected": "Undo always takes back your last order, land purchases included.",
    "changes": [
-    "Put land purchases on the same undo list as every other order",
-    "Test: buy land, recruit, undo twice"
+    "The tray lists civilians by type, then id (FR-777)",
+    "The engine keeps its order so old saves replay (FR-632)",
+    "Test: move, undo, tray unchanged"
    ],
-   "notes": "AI-found bug B-A01.",
+   "notes": "Done 2026-12-03 (FR-777). The real effect of the old item: an undone move put the civilian last in its tile tray.",
    "hours": 2,
    "bugs": [
     "B-A01"
@@ -446,7 +447,7 @@
    ],
    "title": "Price rise and fall marks",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "The Board of Trade shows today's price only.",
    "expected": "An up or down mark beside each price that moved since last turn, as in the original.",
@@ -454,7 +455,7 @@
     "Keep last turn's price in the view",
     "Draw market/price-up and price-down from the pack"
    ],
-   "notes": "",
+   "notes": "Done 2026-12-03 in PR 115 (FR-735).",
    "hours": 3
   },
   {
@@ -487,7 +488,7 @@
    ],
    "title": "Warning and success toasts",
    "screen": "panel",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Toasts have two tones, error and note.",
    "expected": "Four tones with the pack's warning and success icons.",
@@ -495,7 +496,7 @@
     "Add the two tones and their icons",
     "Use them where the game warns (a short meal, a threatened garrison) or confirms"
    ],
-   "notes": "",
+   "notes": "Done in PR 117 (FR-738).",
    "hours": 1.5
   },
   {
@@ -507,7 +508,7 @@
    ],
    "title": "First-paint picture sheet",
    "screen": "art",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The first screen loads exactly 20 picture files, the FR-339 limit; any new first-paint picture fails the check.",
    "expected": "The map's small marks load as one sheet, leaving room for B2's new flags and nations.",
@@ -528,17 +529,17 @@
     "Art",
     "Pictures"
    ],
-   "title": "General and City office pictures",
+   "title": "General, Board of Trade, Foreign Office pictures",
    "screen": "art",
    "status": "blocked",
    "priority": "P3",
-   "currently": "The General's card shows a cavalry rider; the City's Trade School and Power Plant borrow other pictures.",
-   "expected": "Their own ink-and-wash pictures.",
+   "currently": "The General's card shows a cavalry rider; the City's Board of Trade and Foreign Office lots show round icons.",
+   "expected": "Their own ink-and-wash pictures (and optionally a clean capital ground).",
    "changes": [
-    "You generate 3 pictures with the Codex art prompt",
+    "You generate them from the prompt in project files art/art-request-2026-12-03.md",
     "I wire them in (1 hour)"
    ],
-   "notes": "Needs you: the pictures come from your art tool (prompt in docs/art/missing-art.md).",
+   "notes": "Waiting on you: the prompt is in the project files (art/art-request-2026-12-03.md).",
    "hours": 1
   },
   {
@@ -649,32 +650,6 @@
    ],
    "notes": "The computer recruiting them is tuning (T-007), done in D4.",
    "hours": 8
-  },
-  {
-   "id": "C1",
-   "group": "C",
-   "labels": [
-    "UI",
-    "Phone"
-   ],
-   "title": "Phone layout: side panel folds away",
-   "screen": "phone",
-   "status": "blocked",
-   "priority": "P2",
-   "currently": "Dialogs fit at 390 x 844, but beside the map the right panel takes half the width; the panel was never made narrower (FR-567).",
-   "expected": "On a phone the side panel folds into a drawer and the map gets the whole width; on a desktop the panel is narrower.",
-   "changes": [
-    "Narrower panel on desktop",
-    "Drawer panel under 700 px with a button",
-    "Tests at 390 x 844 and 1366 x 768",
-    "You try a real phone"
-   ],
-   "notes": "",
-   "hours": 8,
-   "decision": "Q-01",
-   "bugs": [
-    "B-U09"
-   ]
   },
   {
    "id": "C2",
@@ -1062,6 +1037,32 @@
    "notes": "Deferred by you (FR-593, FR-594).",
    "hours": 8,
    "decision": "Q-12"
+  },
+  {
+   "id": "F2",
+   "group": "F",
+   "labels": [
+    "UI",
+    "Phone"
+   ],
+   "title": "Phone layout: side panel folds away",
+   "screen": "phone",
+   "status": "parked",
+   "priority": "P2",
+   "currently": "Dialogs fit at 390 x 844, but beside the map the right panel takes half the width; the panel was never made narrower (FR-567).",
+   "expected": "On a phone the side panel folds into a drawer and the map gets the whole width; on a desktop the panel is narrower.",
+   "changes": [
+    "Narrower panel on desktop",
+    "Drawer panel under 700 px with a button",
+    "Tests at 390 x 844 and 1366 x 768",
+    "You try a real phone"
+   ],
+   "notes": "Parked by you (2026-12-03): the game is designed for larger monitors first.",
+   "hours": 8,
+   "decision": "Q-01",
+   "bugs": [
+    "B-U09"
+   ]
   }
  ],
  "decisions": [
@@ -1069,7 +1070,7 @@
    "id": "Q-01",
    "title": "How should the game work on a phone?",
    "screen": "Side panel / map",
-   "task": "C1",
+   "task": "F2",
    "card": "Q96, IS-15",
    "now": "At 390 x 844 every dialog fits and a finger drag pans the map, but the right panel takes half the width beside the map. On a desktop the panel is 250 px; your M18 play-test asked for it narrower (FR-567) and it was never changed.",
    "expected": "A map you can play on a phone, or a clear 'desktop only' line.",
@@ -1094,7 +1095,9 @@
     }
    ],
    "suggestion": "Fold-away panel (C1). It also settles the narrower desktop panel.",
-   "objection": "The original was a desktop game; if you never play on a phone, 'Narrower panel only' is enough."
+   "objection": "The original was a desktop game; if you never play on a phone, 'Narrower panel only' is enough.",
+   "status": "answered",
+   "answer": "Park it: designed for larger monitors first (Nathan, 2026-12-03)."
   },
   {
    "id": "Q-02",
@@ -1398,9 +1401,9 @@
    "screen": "phone",
    "status": "open",
    "hours": 2,
-   "fixWhen": "With C1",
+   "fixWhen": "Parked with the phone layout (F2)",
    "found": "Your M18 play-test",
-   "task": "C1",
+   "task": "F2",
    "note": ""
   },
   {
@@ -1410,9 +1413,9 @@
    "screen": "phone",
    "status": "open",
    "hours": 0.5,
-   "fixWhen": "With C1 (you try it)",
+   "fixWhen": "Parked with the phone layout (F2)",
    "found": "Your M18 play-test",
-   "task": "C1",
+   "task": "F2",
    "note": "Needs you on a phone"
   },
   {
@@ -1502,14 +1505,14 @@
   {
    "id": "B-A01",
    "source": "ai",
-   "title": "Land purchase undo may take back the wrong order",
+   "title": "Undone move put the civilian last in the tray",
    "screen": "diplomacy",
-   "status": "open",
+   "status": "fixed",
    "hours": 2,
-   "fixWhen": "Now (A1)",
+   "fixWhen": "Fixed 2026-12-03",
    "found": "M18j review",
    "task": "A1",
-   "note": "FR-632"
+   "note": "FR-777"
   },
   {
    "id": "B-A02",
@@ -1540,7 +1543,7 @@
    "source": "ai",
    "title": "First screen at the 20-picture-file limit; the next picture fails",
    "screen": "art",
-   "status": "open",
+   "status": "fixed",
    "hours": 3,
    "fixWhen": "Now (A6), before B2",
    "found": "Task 80",

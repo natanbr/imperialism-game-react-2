@@ -1,8 +1,12 @@
 import { StateCreator } from 'zustand';
 import { GameStore } from '../rootStore';
 
-/** "error": a refused order or a failure (the assertive live region); "info": anything else (the polite one). */
-export type ToastTone = 'error' | 'info';
+/**
+ * "error": a refused order or a failure (the assertive live region, no timer); "warning": something going wrong that the
+ * player can still fix (a short meal, a threatened garrison left undefended); "success": an action done as asked;
+ * "info": anything else. The last three share the polite region and the 6 s timer (FR-738).
+ */
+export type ToastTone = 'error' | 'warning' | 'success' | 'info';
 
 export interface Toast {
   id: number;

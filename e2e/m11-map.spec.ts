@@ -60,7 +60,7 @@ const picturesLoaded = (page: Page) =>
 
 const sizeOnDisk = (path: string) => statSync(join(PUBLIC, ...path.split('/').filter(Boolean))).size;
 
-test('FR-339 FR-321 the first paint requests at most 20 pack files, each once, within 2.05 MB; End Turn loads none again and keeps the ground', async ({ page }) => {
+test('FR-339 FR-739 FR-321 the first paint requests at most 12 pack files, each once, within 2.05 MB; End Turn loads none again and keeps the ground', async ({ page }) => {
   test.setTimeout(90000);
   const errors = collectErrors(page);
   const requests = collectPackRequests(page);
@@ -75,26 +75,32 @@ test('FR-339 FR-321 the first paint requests at most 20 pack files, each once, w
   const distinct = [...new Set(firstPaint)].sort();
   expect(firstPaint.filter((r, i) => firstPaint.indexOf(r) !== i)).toEqual([]);
   const bytes = distinct.reduce((sum, f) => sum + sizeOnDisk(f), 0);
-  console.log(`FR-339 first paint: ${distinct.length} pack files, ${bytes} bytes`);
-  expect(distinct.length).toBeLessThanOrEqual(20);
+  console.log(`FR-339 first paint: ${distinct.length} pack files, ${bytes} bytes\n${distinct.join('\n')}`);
+  // FR-739 lowers FR-339's 20 to 12: the sheets leave 5 files of room, and a regression shows sooner
+  expect(distinct.length).toBeLessThanOrEqual(12);
   expect(bytes).toBeLessThanOrEqual(2_050_000);
-  // Among them the map's own files (16 on the continent: grass and open water, 7 terrain pictures, the level-1 farm,
-  // orchard, plantation, forestry and mine, the coal and iron ore marks on minor land) and the HUD's three buildings
+  // Among them the map's own files (FR-739: grass and open water, the map-tiles sheet, the coal and fish sheet, the
+  // map-marks sheet and the iron ore mark on minor land) and the HUD's interface sheet
   const files = await mapFiles(page);
-  expect(files.length).toBeGreaterThan(10);
+  expect(files.length).toBeGreaterThanOrEqual(4);
   expect(files.filter((f) => !distinct.includes(f))).toEqual([]);
-  // The M15 map packs the two capital farm pictures into one measured request. Both have the original square crop.
-  const atlas = '/assets/map-atlases/capital-farmland.webp';
+  // FR-739: every tile picture is a frame of the one map-tiles sheet (128 px frames); no terrain or improvement file is asked
+  // for, and the two capital farms show their own square frame of it
+  const atlas = '/assets/map-atlases/map-tiles.webp';
   expect(distinct).toContain(atlas);
+  expect(distinct.filter((f) => /\/(terrain|improvements)\//.test(f) && !/-base\.png$|open-water\.png$/.test(f))).toEqual([]);
+  // FR-739: the fort marks are frames of the map-marks sheet
+  expect(distinct.filter((f) => f.includes('/infrastructure/fort-'))).toEqual([]);
   const frames = await page.locator('[data-tile-id="2-10"] [data-testid="tile-icon"], [data-tile-id="3-8"] [data-testid="tile-icon"]').evaluateAll(images =>
     images.map(el => {
       const img = el as HTMLImageElement;
       return [img.dataset.art, new URL(img.currentSrc).pathname, img.naturalWidth, img.naturalHeight, getComputedStyle(img).objectFit, getComputedStyle(img).objectPosition];
     })
   );
+  // orchard-2 is frame 24 and horse-ranch frame 2 of 47 (map-tiles.json): object-position i / 46 of the overflow
   expect(frames).toEqual([
-    ['improvements/orchard-2.png', atlas, 512, 256, 'cover', '100% 50%'],
-    ['terrain/horse-ranch.png', atlas, 512, 256, 'cover', '0% 50%'],
+    ['improvements/orchard-2.png', atlas, 128 * 47, 128, 'cover', '52.1739% 50%'],
+    ['terrain/horse-ranch.png', atlas, 128 * 47, 128, 'cover', '4.34783% 50%'],
   ]);
   // FR-664: the HUD's pictures (its three buildings and the interface icons) are one request, the interface sheet
   expect(distinct).toContain('/assets/map-atlases/ui-icons.webp');

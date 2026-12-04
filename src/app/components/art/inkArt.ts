@@ -211,18 +211,51 @@ const IMPROVEMENT_ART = Object.fromEntries(
 export const improvementArt = (type: ResourceType, level: number): string | undefined =>
   Number.isInteger(level) && level >= 1 && level <= 3 ? IMPROVEMENT_ART[type]?.[level - 1] : undefined;
 
-/** The two M15 capital farm pictures share a lossless map sprite sheet (scripts/build-capital-farmland-atlas.mjs). */
-export const FARMLAND_ATLAS = "/assets/map-atlases/capital-farmland.webp";
+/** The coal and fish marks share a lossless 128 px sheet (scripts/build-map-tiles-atlas.mjs, FR-339). */
 export const COAL_FISH_ATLAS = "/assets/map-atlases/coal-fish.webp";
+
+/** FR-733: a town's size (`townSize`): a hamlet, a village once connected, a town once its industry has started. */
+export type TownSize = "hamlet" | "village" | "town";
+/** FR-733: the picture of each town size (terrain/town.png stays the full town). */
+export const TOWN_SIZE_ART: Readonly<Record<TownSize, string>> = {
+  // The manifest anchors these two at the bottom centre (an 18 px transparent bottom margin), unlike terrain/town.png
+  hamlet: packArt("terrain/town-hamlet.png", "terrain", 256, 256, "bottom-center"),
+  village: packArt("terrain/town-village.png", "terrain", 256, 256, "bottom-center"),
+  town: TERRAIN_ART[TerrainType.Town]!,
+};
+
+/** FR-732: the four river pieces, laid on a river tile's links by `riverPieces` (components/map/riverCourse.ts). */
+export const RIVER_ART = {
+  straight: mapObject("terrain", "terrain/river-straight.png"),
+  bend: mapObject("terrain", "terrain/river-bend.png"),
+  source: mapObject("terrain", "terrain/river-source.png"),
+  mouth: mapObject("terrain", "terrain/river-mouth.png"),
+} as const;
+
 /**
- * FR-585, FR-339: land edition 2 puts a level-1 wool farm on Pellis, a new first-paint picture; it shares one sheet with
- * the town (frames 0 and 1), so the first paint keeps its 20 requests.
+ * FR-739 (replaces the capital-farmland and wool-town sheets): every picture a map tile can show (`tileArt`,
+ * `seatTileArt`), each terrain's, the wool pasture, each improvement at levels 1 to 3, the hamlet and village (FR-733)
+ * and the four river pieces (FR-732), is a 128 px frame of one lossless
+ * sheet (scripts/build-map-tiles-atlas.mjs, public/assets/map-atlases/map-tiles.json), so the map costs one request of the
+ * FR-339 first-paint budget and a tile that gains a level asks for no new file.
  */
-export const WOOL_TOWN_ATLAS = "/assets/map-atlases/wool-town.webp";
-export const woolTownFrame = (src: string): { index: number; count: number } | undefined =>
-  src === IMPROVEMENT_ART[ResourceType.Wool]?.[0] ? { index: 0, count: 2 } : src === TERRAIN_ART[TerrainType.Town] ? { index: 1, count: 2 } : undefined;
-export const farmlandFrame = (src: string) =>
-  src === TERRAIN_ART[TerrainType.HorseRanch] ? "left" : src === IMPROVEMENT_ART[ResourceType.Fruit]?.[1] ? "right" : undefined;
+export const MAP_TILES_ATLAS = "/assets/map-atlases/map-tiles.webp";
+export const MAP_TILE_FRAMES: readonly string[] = [
+  ...new Set([
+    ...Object.values(TERRAIN_ART).filter((src): src is string => src !== undefined),
+    WOOL_PASTURE_ART,
+    ...Object.values(IMPROVEMENT_ART).flatMap((levels) => levels ?? []),
+    // FR-732, FR-733: appended, so the frames before keep their places
+    TOWN_SIZE_ART.hamlet,
+    TOWN_SIZE_ART.village,
+    ...Object.values(RIVER_ART),
+  ]),
+];
+/** A map tile picture's frame on the map-tiles sheet and the sheet's frame count; undefined when it is not on it. */
+export const mapTileFrame = (src: string): { index: number; count: number } | undefined => {
+  const index = MAP_TILE_FRAMES.indexOf(src);
+  return index >= 0 ? { index, count: MAP_TILE_FRAMES.length } : undefined;
+};
 
 /**
  * The one picture a map tile shows (FR-322): a capital or town its terrain's; else a resource at level 1 to 3 with an
@@ -402,30 +435,12 @@ export type MarkArtName = keyof typeof MARK_ART;
 export const campArt = (regiments: number): string =>
   regiments >= 4 ? MARK_ART.camp4 : regiments === 3 ? MARK_ART.camp3 : regiments === 2 ? MARK_ART.camp2 : MARK_ART.army;
 
-/** FR-733: a town's size (`townSize`): a hamlet, a village once connected, a town once its industry has started. */
-export type TownSize = "hamlet" | "village" | "town";
-/** FR-733: the picture of each town size (terrain/town.png stays the full town). */
-export const TOWN_SIZE_ART: Readonly<Record<TownSize, string>> = {
-  // The manifest anchors these two at the bottom centre (an 18 px transparent bottom margin), unlike terrain/town.png
-  hamlet: packArt("terrain/town-hamlet.png", "terrain", 256, 256, "bottom-center"),
-  village: packArt("terrain/town-village.png", "terrain", 256, 256, "bottom-center"),
-  town: TERRAIN_ART[TerrainType.Town]!,
-};
-
 /**
  * FR-675, FR-733: a province's seat that is not a capital draws its town at its size (`true`: the full town); any other
  * tile its own picture (FR-322).
  */
 export const seatTileArt = (tile: Pick<Tile, "terrain" | "resource">, seat: boolean | TownSize): string | undefined =>
   seat && tile.terrain !== TerrainType.Capital ? TOWN_SIZE_ART[seat === true ? "town" : seat] : tileArt(tile);
-
-/** FR-732: the four river pieces, laid on a river tile's links by `riverPieces` (components/map/riverCourse.ts). */
-export const RIVER_ART = {
-  straight: mapObject("terrain", "terrain/river-straight.png"),
-  bend: mapObject("terrain", "terrain/river-bend.png"),
-  source: mapObject("terrain", "terrain/river-source.png"),
-  mouth: mapObject("terrain", "terrain/river-mouth.png"),
-} as const;
 
 /** The empty-survey mark (FR-665): a site a prospector searched and found nothing on; none anywhere else. */
 export const surveyMarkArt = (tile: Pick<Tile, "prospected" | "resource">): string | undefined =>
@@ -463,6 +478,8 @@ export const MARKS_ATLAS_FRAMES: readonly string[] = [
   ...Object.values(MARK_ART),
   ...Object.values(TOWN_STATUS_ART),
   ...Object.values(WORKER_STATUS_ART),
+  // FR-739: the map's 16 px fort mark at levels 1 to 3, so a fort on the first map costs no request of its own
+  ...FORT_ART,
 ];
 
 /** Each sheet with its frames, in the order scripts/build-ui-atlas.mjs lays them. */
@@ -507,10 +524,12 @@ export const MARKET_ART = {
   sell: icon("market", "market/sell.png"),
 } as const;
 
-/** The notices (FR-666): a toast by its tone, and the HUD's food and upkeep warnings. */
+/** The notices (FR-666, FR-738): a toast by its tone, and the HUD's food and upkeep warnings. */
 export const NOTICE_ART = {
   info: icon("status", "status/info.png"),
   error: icon("status", "status/error.png"),
+  warning: icon("status", "status/warning.png"),
+  success: icon("status", "status/success.png"),
   foodShort: icon("status", "status/food-short.png"),
   upkeep: icon("status", "status/upkeep.png"),
 } as const;
@@ -568,9 +587,6 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   // The 2026-11-28 additions (docs/art/missing-art.md): in the pack, each waits for the task that wires it
   ...["price-up", "price-down"].map(
     (name) => ({ file: `market/${name}.png`, reason: "a price change: the Board shows no price change yet" })
-  ),
-  ...["warning", "success"].map(
-    (name) => ({ file: `status/${name}.png`, reason: "a notice tone the game does not have: its toasts are errors and notes only" })
   ),
   ...["sea-battle", "damaged", "sunk"].map(
     (name) => ({ file: `navy/marks/${name}.png`, reason: "a sea-battle mark: the news reports sea battles in words only" })

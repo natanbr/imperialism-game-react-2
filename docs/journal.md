@@ -3,6 +3,10 @@
 ## Resuming here
 
 - **Rivers and town sizes** on `claude/project-thread-ixr6tz` (2026-12-03, roadmap A2, FR-732 to FR-734): river tiles draw the pack's four river pieces joined across tiles (no more GiRiver marker); town seats draw hamlet, village or town by development (rivals' by their public depot or port only, FR-625); the civilians' tray is measured again after a zoom or scroll (B-A05).
+- **One map-tiles sheet** on `claude/project-thread-k7svef` (2026-12-03, roadmap A6, FR-739): every tile picture (41: terrains, town, wool pasture, improvements 1 to 3) is a 128 px frame of `map-atlases/map-tiles.webp`, the forts are on map-marks; first paint 20 files to 7 (1.46 MB), and the FR-339 file limit is now 12. A new tile picture goes on the sheet: add it to `MAP_TILE_FRAMES` and `scripts/build-map-tiles-atlas.mjs`, then rebuild.
+  Gate 2026-12-03: `npm test` 5,239 passed; lint and `tsc` clean; build ok; Playwright 211 passed; `test:perf` 3 passed; FR-339 e2e logged "7 pack files, 1456455 bytes".
+- **Warning and success toasts** on `claude/project-thread-58o2qr` (2026-12-03, roadmap A5, FR-738): toasts gain the warning (amber, brass bell) and success (green, check mark) tones from the pack; End Turn opens a short turn with a warning toast for the meal and the upkeep, the defender prompt's deploy confirms with a success toast. [Entry](#2026-12-03-warning-and-success-toasts-fr-738)
+- **A1 land purchase undo** on `claude/project-thread-rjpl2p` (2026-12-03, FR-777): the open M18j item (an undone move puts the civilian last on its tile) is fixed in the view: the tray lists civilians by type then id, so an undo leaves it as it was; the engine order stays for old saves' replay. Phone layout parked by the owner (roadmap F2).
 - **Roadmap rebuilt** on `claude/project-thread-rjpl2p` (2026-12-03, owner request): the progress page is now schema 4 (`docs/report/README.md`): tasks A to F in execution order with parallel worktrees (A1, A2…), feature labels and hour estimates, progress by work time (79%, 72% with the parked battles), per-screen bars, 12 owner decisions with full context, bugs split into owner-reported and AI-found with a fix slot. Next build: group A (no decision needed). The old page and its data are in `docs/report/archive/`.
 - **Night shift 2026-12-03** on `claude/project-thread-emw264`: play-test fixes FR-809 (place names for the Random map's provinces, land edition 2) and FR-810 (City button picture); then "You play" any Great Power (FR-811 to FR-813): New game lists the map's Great Powers, Testland becomes a computer player. [Night shift](journal/night-shift-2026-12-03.md)
 - **City painted capital** on `claude/project-thread-rjpl2p` (2026-12-02, FR-731): the owner chose mockup A; the City draws `city/city-ground.png` with the buildings in its lots (spots in `CITY_SPOTS`), cards below 900 px.
@@ -52,13 +56,21 @@
 
 Size: M. Roadmap A2 and bug B-A05. FR-732 (river courses), FR-733 (town sizes), FR-734 (tray after zoom).
 
-Plan-lite: `components/map/riverCourse.ts` works out each river tile's pieces from its six brick neighbours (river links and water) as linear maps of the pack pictures; `Tile/TileRiver.tsx` draws them after the tile picture. `townSize`/`publicTownSize` in `towns/townView.ts` feed `selectTownMarkers`' new `size`, which `seatTileArt` turns into the picture. `TileWorkers` re-measures the open tray on a zoom change or a map scroll (next frame). Consumers: Tile, MapView. Verify: the tests below and the gate. Objection: the rules do not say what makes a town a hamlet, village or town; the size follows our town's development, and a rival's shows only its public depot or port so FR-625 holds. Hamlets are what every new game's towns show now (none is connected on turn 1). The pictures are separate files: the first-paint sheet work (A6, PR 113) has room for them.
+Plan-lite: `components/map/riverCourse.ts` works out each river tile's pieces from its six brick neighbours (river links and water) as linear maps of the pack pictures; `Tile/TileRiver.tsx` draws them after the tile picture. `townSize`/`publicTownSize` in `towns/townView.ts` feed `selectTownMarkers`' new `size`, which `seatTileArt` turns into the picture. `TileWorkers` re-measures the open tray on a zoom change or a map scroll (next frame). Consumers: Tile, MapView. Verify: the tests below and the gate. Objection: the rules do not say what makes a town a hamlet, village or town; the size follows our town's development, and a rival's shows only its public depot or port so FR-625 holds. Hamlets are what every new game's towns show now (none is connected on turn 1). The six pictures are appended to A6's map-tiles sheet (frames 42 to 47), so the first paint stays one sheet request.
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | FR-732 to FR-734 | `npx vitest run tests/ui/riversAndTowns.test.tsx` | "Tests 10 passed (10)" |
 | FR-734 red before the fix | same, with `TileWorkers.tsx` stashed | "Tests 1 failed" (the zoom case) |
 | older map tests updated | `npx vitest run tests/ui/railLine.test.tsx tests/ui/townInspection.test.tsx tests/ui/mapIcons.test.tsx tests/ui/cityCampArt.test.tsx tests/ui/inkArt.test.ts tests/ui/icons.test.tsx` | all pass |
+
+## 2026-12-03 Warning and success toasts (FR-738)
+
+Size S/M (roadmap A5). Plan-lite: two more `ToastTone`s with `NOTICE_ART.warning`/`success` and CSS edges; consumers are
+`endTurn` (new `store/controls/turnStartWarnings.ts`, the HUD's food and upkeep texts) and `DefenderPrompt`; tests in
+`tests/ui/toastTones.test.tsx` plus the FR-707 deploy test; verify `npx vitest run tests/ui/toastTones.test.tsx`.
+Objection: the turn-start warning repeats the HUD alert line; kept because the toast is what catches the eye after End
+Turn, and it goes after 6 s. Only `endTurn` (the UI path) shows it, so headless runs and perf are untouched.
 
 ## 2026-12-02 Army groups: Active and Defend
 

@@ -137,6 +137,7 @@
   --color-bg-accent-hover: var(--color-accent-strong);
   --color-bg-danger: #f6e1dc;
   --color-bg-warn: #f7ead0;
+  --color-bg-good: #e3eedb;
   --color-bg-you: #dcebec;
   --color-text-primary: var(--color-ink);
   --color-text-muted: var(--color-ink-muted);
