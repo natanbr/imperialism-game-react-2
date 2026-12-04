@@ -97,10 +97,11 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 12 pack files, each 
       return [img.dataset.art, new URL(img.currentSrc).pathname, img.naturalWidth, img.naturalHeight, getComputedStyle(img).objectFit, getComputedStyle(img).objectPosition];
     })
   );
-  // orchard-2 is frame 24 and horse-ranch frame 2 of 47 (map-tiles.json): object-position i / 46 of the overflow
+  // orchard-2 is frame 24 and horse-ranch frame 2 of 43 (map-tiles.json; FR-871 took the river pieces off): object-position
+  // i / 42 of the overflow
   expect(frames).toEqual([
-    ['improvements/orchard-2.png', atlas, 128 * 47, 128, 'cover', '52.1739% 50%'],
-    ['terrain/horse-ranch.png', atlas, 128 * 47, 128, 'cover', '4.34783% 50%'],
+    ['improvements/orchard-2.png', atlas, 128 * 43, 128, 'cover', '57.1429% 50%'],
+    ['terrain/horse-ranch.png', atlas, 128 * 43, 128, 'cover', '4.7619% 50%'],
   ]);
   // FR-664: the HUD's pictures (its three buildings and the interface icons) are one request, the interface sheet
   expect(distinct).toContain('/assets/map-atlases/ui-icons.webp');

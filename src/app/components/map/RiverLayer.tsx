@@ -3,10 +3,21 @@ import type { GameMap } from "@/types/Map";
 import { riverDrawing } from "./riverCourse";
 import styles from "./RiverLayer.module.css";
 
-/** The river layer's only input: the river tiles and the terrain around them, so a turn that moves no river reuses it. */
+/**
+ * What the river drawing reads: each river tile, its terrain and its six neighbours' terrain (the water it runs into, the
+ * mountain a spring rises at), so a turn that changes none of them reuses the drawing.
+ */
 export const riverSignature = (map: GameMap): string => {
   const parts: string[] = [];
-  for (const row of map.tiles) for (const t of row) if (t.hasRiver) parts.push(`${t.id}:${t.terrain}`);
+  const at = (x: number, y: number) => map.tiles[y]?.[x]?.terrain ?? "";
+  for (const row of map.tiles) {
+    for (const t of row) {
+      if (!t.hasRiver) continue;
+      const o = t.y % 2;
+      const around = [[1, 0], [o, 1], [o - 1, 1], [-1, 0], [o - 1, -1], [o, -1]].map(([dx, dy]) => at(t.x + dx, t.y + dy));
+      parts.push(`${t.id}:${t.terrain}:${around.join("/")}`);
+    }
+  }
   return parts.length === 0 ? "" : `${map.config.cols}x${map.config.rows}|${parts.join(",")}`;
 };
 
@@ -27,7 +38,7 @@ const RiverLayerInner: React.FC<RiverLayerProps> = ({ map }) => {
   const rivers = useMemo(() => riverDrawing(map), [map]);
   if (rivers.length === 0) return null;
   return (
-    <g className={styles.rivers} aria-hidden="true" data-testid="river-layer">
+    <g aria-hidden="true" data-testid="river-layer">
       <defs>
         {rivers.map((r) =>
           r.mouth ? (

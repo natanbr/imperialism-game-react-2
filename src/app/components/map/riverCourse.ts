@@ -222,9 +222,11 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
       const n = near(t, d);
       return !!n && isRiverLand(n);
     });
-    // The mouth: a tile beside the water, not a mountain, else an end of the river, else any; the first by id
+    // The mouth: an end of the river beside the water, else any tile beside the water (a river along the coast), not a
+    // mountain; else an end of the river, else any; the first by id
     const byId = [...group].sort((a, b) => (a.y - b.y) || (a.x - b.x));
     const root =
+      byId.find((t) => outletsOf(t).length > 0 && linksOf(t).length <= 1 && !isMountain(t)) ??
       byId.find((t) => outletsOf(t).length > 0 && !isMountain(t)) ??
       byId.find((t) => linksOf(t).length <= 1 && !isMountain(t)) ??
       byId.find((t) => !isMountain(t));
@@ -255,6 +257,15 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
     leaves.sort((a, b) => depth.get(b.id)! - depth.get(a.id)! || (a.y - b.y) || (a.x - b.x));
 
     const pen = penOf(`river:${root.id}`);
+    // The mouth's water: the one most nearly straight on from the main stem's last link (FR-872)
+    let stemChild: Tile | undefined;
+    for (let t: Tile | undefined = leaves[0]; t && t !== root; t = parent.get(t.id)?.from) stemChild = t;
+    const outs = outletsOf(root);
+    const flowOut = stemChild ? opposite(parent.get(stemChild.id)!.dir) : outs[0];
+    const turn = (d: number) => Math.min((d - flowOut + 6) % 6, (flowOut - d + 6) % 6);
+    const into = outs.length > 0 ? outs.reduce((a, b) => (turn(b) < turn(a) ? b : a)) : undefined;
+    // Every hill of one river is passed on the same hand, so two hills in a row make no zigzag
+    const hillSide = penOf(`river-side:${root.id}`)() >= 0 ? 1 : -1;
     const inner = new Map<string, P>();
     /** The point near a tile's centre the course runs through, turned off a hill's centre. */
     const innerOf = (t: Tile): P => {
@@ -266,11 +277,10 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
       if (isHill(t)) {
         // Across the way the water flows here, to the side the tile's pen picks
         const up = parent.get(t.id);
-        const downDir = up ? opposite(up.dir) : outletsOf(t)[0];
+        const downDir = up ? opposite(up.dir) : into;
         const ups = children(t).map((c2) => parent.get(c2.id)!.dir);
         const flow = unit(add(downDir === undefined ? { x: 0, y: 0 } : stepOf(downDir, 1), ups.reduce((acc, d) => sub(acc, stepOf(d, 1)), { x: 0, y: 0 })));
-        const side = tp() >= 0 ? 1 : -1;
-        const off = len(flow) === 0 ? { x: side, y: 0 } : mul(perp(flow), side);
+        const off = len(flow) === 0 ? { x: hillSide, y: 0 } : mul(perp(flow), hillSide);
         p = add(c, mul(off, RIVER_PEN.hillOffset * tile));
       }
       inner.set(t.id, p);
@@ -326,23 +336,26 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
         points.push(innerOf(t));
       });
       if (main) {
-        // From the mouth tile on to the shore, in the water most nearly straight on from the course
-        const outs = outletsOf(root);
-        if (outs.length > 0) {
-          const ups = children(root).map((c) => parent.get(c.id)!.dir);
-          const flow = ups.length > 0 ? opposite(ups[0]) : outs[0];
-          const turn = (d: number) => Math.min((d - flow + 6) % 6, (flow - d + 6) % 6);
-          const into = outs.reduce((a, b) => (turn(b) < turn(a) ? b : a));
+        // From the mouth tile on to the shore, in the water chosen above
+        if (into !== undefined) {
           const shore = add(centreOf(root, tile), stepOf(into, tile * 0.5));
-          points.push(shore);
           const end = add(centreOf(root, tile), stepOf(into, tile * (0.5 + RIVER_PEN.mouthReach)));
           const dir = unit(stepOf(into, 1));
+          points.push(shore);
+          // A guide point past the shore, so the course reaches it heading the mouth's way (no kink); cut off below
+          points.push(add(shore, mul(dir, tile * 0.25)));
           const tail = smooth([sub(shore, mul(dir, 3)), shore, add(shore, mul(dir, (len(sub(end, shore))) / 2)), end]).slice(1);
           const { left, right } = banksOf(tail, RIVER_PEN.shoreWidth, RIVER_PEN.mouthWidth);
           mouth = { d: polygon(left, right), from: shore, to: end };
         }
       }
-      const line = meander(smooth(points), pen);
+      let course = smooth(points);
+      if (main && into !== undefined) {
+        const shore = points[points.length - 2];
+        const cut = course.reduce((best, p, i) => (len(sub(p, shore)) < len(sub(course[best], shore)) ? i : best), 0);
+        course = course.slice(0, cut + 1);
+      }
+      const line = meander(course, pen);
       const w1 = main ? RIVER_PEN.shoreWidth : RIVER_PEN.branchWidth;
       channels.push({ line, w0: RIVER_PEN.springWidth, w1 });
       for (const t of path) if (!stopped.has(t.id)) drawn.add(t.id);

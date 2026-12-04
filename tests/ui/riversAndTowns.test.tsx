@@ -72,7 +72,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(Math.max(...ys.map(Math.abs))).toBeLessThan(T * 0.25);
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(RIVER_PEN.shoreWidth + 1);
     expect(riverDrawing(map)).toEqual(rivers);
-    // No river, nothing drawn; a river of one tile beside no water is a short spring line
+    // No river, nothing drawn; a river of one tile beside no water has no mouth
     expect(riverDrawing(grid(4, 4, []))).toEqual([]);
     const [lone] = riverDrawing(grid(4, 4, ['1-1']));
     expect(lone.mouth).toBeUndefined();
@@ -94,9 +94,15 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     // The fade: full river colour at the shore, the shallows' colour at no opacity at the far end
     const css = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
     expect(css).toMatch(/\.mouthEnd \{[^}]*stop-color: var\(--color-ground-shallows\);[^}]*stop-opacity: 0;/);
+    // FR-871: the channel and its ink edge in the river colours
+    expect(css).toMatch(/\.water \{[^}]*fill: var\(--color-river\);/);
+    expect(css).toMatch(/\.bank \{[^}]*stroke: var\(--color-river-bank\);/);
+    // Along a coast: the mouth is an end of the river beside the water, not the first coastal tile by id
+    const coast = grid(8, 6, ['1-2', '2-2', '3-2', '4-2'], ['3-1', '4-1', '5-1', '5-2']);
+    expect(riverDrawing(coast)[0].id).toBe('4-2');
   });
 
-  it('FR-873 the course bends round a hill, off its centre, and is the same width there', () => {
+  it('FR-873 the course bends round a hill, off its centre, on the same hand at two hills in a row', () => {
     const map = withTerrain(grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']), {
       '3-2': TerrainType.BarrenHills,
       '4-2': TerrainType.FertileHills,
@@ -106,6 +112,12 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     for (const hill of ['3-2', '4-2']) {
       expect(body.some((p) => near(p, hill, T * 0.2)), hill).toBe(false);
     }
+    // Both hills on the same side of the row (no zigzag)
+    const offsets = ['3-2', '4-2'].map((hill) => {
+      const ys = body.filter((p) => Math.abs(p.x - centre(hill).x) < 2).map((p) => p.y);
+      return Math.sign(ys[0] - centre(hill).y);
+    });
+    expect(offsets[0]).toBe(offsets[1]);
     // An open range tile it runs straight through keeps the line near its middle
     expect(body.some((p) => near(p, '2-2', T * 0.2))).toBe(true);
   });
@@ -129,7 +141,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(pointsOf(fed.body).some((p) => Math.hypot(p.x - west.x, p.y - west.y) < T * 0.2)).toBe(true);
   });
 
-  it('a fork: the stem to the sea and a tributary that joins it, each tile drawn once', () => {
+  it('FR-871 a fork: the stem to the sea and a tributary that joins it, each tile drawn once', () => {
     const map = grid(8, 8, ['1-2', '2-2', '3-2', '3-1', '4-2'], ['5-2']);
     const [r] = riverDrawing(map);
     expect([...r.tileIds].sort()).toEqual(['1-2', '2-2', '3-1', '3-2', '4-2']);
@@ -137,7 +149,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(r.body.match(/M/g)).toHaveLength(2);
   });
 
-  it('on a new continent game the map draws both rivers in the overlay, before the rail, and no tile draws a river piece', () => {
+  it('FR-871 FR-872 on a new continent game the map draws both rivers in the overlay, before the rail, and no tile draws a river piece', () => {
     const game = newGame({ world: 'continent', seed: 1, landEdition: 2 });
     const riverTiles = game.map.tiles.flat().filter((t) => t.hasRiver).map((t) => t.id);
     expect(riverTiles.length).toBeGreaterThan(0);

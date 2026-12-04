@@ -66,6 +66,16 @@ new `RiverLayer` group in MapView's overlay SVG; tests FR-870 cityView, FR-871 t
 Objection: drawing over the tile pictures could read as "overlapping" again; answered by the 1 to 3 px line (screenshots
 checked at 3x on the continent's two rivers and a test river through hills to a mountain). Hills as their own terrain is
 the other thread's (FR-690 to FR-695); this thread changes no `hasRiver` placement.
+Review (one agent): fixed the mouth chosen along a coast (an end beside the water first), the mouth's water from the main
+stem, a guide point past the shore (no kink), hills passed on one hand per river, neighbours' terrain in the memo signature.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Unit suite | `npm test` | "Test Files 263 passed (263) / Tests 5344 passed (5344)"; after the review fixes `npx vitest run tests/ui/` "1673 passed" |
+| Types, lint | `npx tsc --noEmit`, `npm run lint` | no output, no problems |
+| Build | `npm run build` | ok |
+| Playwright | full suite, 2 workers | 213 passed, 1 failed (FR-339 frame count 47 to 43, updated); re-run "12 passed", "FR-339 first paint: 7 pack files, 1479449 bytes" |
+| Perf | `npm run test:perf` | "Tests 4 passed (4)" |
 
 ## 2026-12-03 Rivers and town sizes (A2)
 
