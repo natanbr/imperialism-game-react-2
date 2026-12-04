@@ -60,9 +60,11 @@ Plan-lite: `components/map/riverCourse.ts` works out each river tile's pieces fr
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
-| FR-732 to FR-734 | `npx vitest run tests/ui/riversAndTowns.test.tsx` | "Tests 10 passed (10)" |
+| FR-732 to FR-734 | `npx vitest run tests/ui/riversAndTowns.test.tsx` | "Tests 11 passed (11)" (incl. all 63 link mixes on an even and an odd row) |
 | FR-734 red before the fix | same, with `TileWorkers.tsx` stashed | "Tests 1 failed" (the zoom case) |
 | older map tests updated | `npx vitest run tests/ui/railLine.test.tsx tests/ui/townInspection.test.tsx tests/ui/mapIcons.test.tsx tests/ui/cityCampArt.test.tsx tests/ui/inkArt.test.ts tests/ui/icons.test.tsx` | all pass |
+| gate after merging main (A6 sheet) at `58892d5` | `npm test`; `npm run build`; Playwright (2 workers); `npm run test:perf` | "Tests 5258 passed (5258)"; build ok; "211 passed", "FR-339 first paint: 7 pack files, 1503877 bytes"; "Tests 3 passed (3)" |
+| review (Sonnet 5.5 xhigh) | one reviewer on the diff | no blocker; fixed: the false "tile name says River" claim, stale GiRiver and art-count docs, a test over every link mix; nits kept (memo keyed on the map, selector on the whole map) |
 
 ## 2026-12-03 Warning and success toasts (FR-738)
 

@@ -79,7 +79,7 @@ const join = (a: number, b: number): RiverPieceDrawing => (b === opposite(a) ? s
 /**
  * FR-732: the pictures a river tile draws, from its river neighbours (links) and the water beside it:
  * - two links: the straight piece when they are opposite, else the bend, stretched onto the two directions;
- * - three or more: a picture for each pair of links next to each other around the tile, so every link has an arm;
+ * - three or more: the links in clockwise order, each joined to the next, so every link has an arm;
  * - one link with water straight across from it: the mouth, its delta on the water; with water elsewhere, a bend into
  *   that water; with no water, the source, its stream leaving through the link;
  * - no link: the mouth into the water beside it, else a lone spring.
@@ -100,8 +100,8 @@ export function riverPieces(map: GameMap, tile: Tile): RiverPieceDrawing[] {
     else if (next.hasRiver) links.push(d);
   }
   if (links.length >= 2) {
-    const pairs = links.slice(0, -1).map((a, i) => join(a, links[i + 1]));
-    return links.length === 2 ? [join(links[0], links[1])] : pairs;
+    // Links in clockwise order, each joined to the next: n links, n - 1 pictures, every link an arm
+    return links.slice(0, -1).map((a, i) => join(a, links[i + 1]));
   }
   if (links.length === 1) {
     const [link] = links;

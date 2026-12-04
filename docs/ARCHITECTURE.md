@@ -769,7 +769,7 @@ restyled in M11): the pictures are the art pack's (the paragraph after this one)
 the HUD's About panel) from `react-icons/gi` remain only where the pack has no picture (FR-335, Q60): the 17
 `UI_ICONS` in `components/icons.ts` (market, Deal Book, Diplomacy, Center, Advance Turn, final scores, About, New
 game, the civilians' stack, the three job markers, the army chip's tent and militia, attack, battle, Council) and the
-river marker `GiRiver`; `GI` holds exactly those, and `GameIcon.tsx` draws one with `data-icon`. Colours are CSS variables defined only in
+river marker `GiRiver` (removed by FR-732: rivers are the pack's river pieces, `TileRiver`); `GI` holds exactly those, and `GameIcon.tsx` draws one with `data-icon`. Colours are CSS variables defined only in
 `styles/tokens.css`; `styles/theme.ts` names them for TypeScript and holds `TILE_PX` (42) and
 `HUD_PX` (a test checks both files agree, and that no colour literal sits in components, hooks or
 `globals.css`). Under the tile rows `components/map/MapGround.tsx` draws the map's ground as one SVG

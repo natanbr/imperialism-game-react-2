@@ -10,6 +10,7 @@ import { riverPieces, riverTransform, type RiverPieceDrawing } from '@/component
 import { publicTownSize, selectTownMarkers, townSize } from '@/components/towns/townView';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
+import { getNeighborCoords } from '@/engine/map/mapHelpers';
 import { MapStyle, type GameMap } from '@/types/Map';
 import { TerrainType, type Tile } from '@/types/Tile';
 import { WorkerStatus, WorkerType, type Worker } from '@/types/Workers';
@@ -83,6 +84,27 @@ describe('FR-732 a river tile lays the pack pieces on its links', () => {
     expect(kinds(piecesOf(map, '5-5'))).toEqual(['mouth']);
     expect(kinds(piecesOf(map, '6-1'))).toEqual(['source']);
     expect(piecesOf(map, '0-0')).toEqual([]);
+  });
+
+  it('every mix of river neighbours, on an even and an odd row: one arm on each link, no flat picture', () => {
+    const centreOf = (x: number, y: number) => [x + (y % 2 === 1 ? 0.5 : 0), y];
+    const tips = (p: RiverPieceDrawing) =>
+      p.piece === 'bend' ? [apply(p, [1, 0]), apply(p, [0, -1])] : [apply(p, [0, 1]), apply(p, [0, -1])];
+    for (const [cx, cy] of [[3, 2], [3, 3]]) {
+      const around = getNeighborCoords(grid(7, 7, []), cx, cy);
+      for (let mask = 1; mask < 64; mask++) {
+        const linked = around.filter((_, i) => mask & (1 << i));
+        const map = grid(7, 7, [`${cx}-${cy}`, ...linked.map(([x, y]) => `${x}-${y}`)]);
+        const pieces = piecesOf(map, `${cx}-${cy}`);
+        for (const p of pieces) expect(Math.abs(p.matrix[0] * p.matrix[3] - p.matrix[1] * p.matrix[2])).toBeGreaterThan(0.5);
+        const arms = pieces.flatMap(tips);
+        for (const [x, y] of linked) {
+          const [ax, ay] = centreOf(cx, cy);
+          const [bx, by] = centreOf(x, y);
+          expect(arms.some(([u, v]) => Math.abs(u - (bx - ax)) < 0.01 && Math.abs(v - (by - ay)) < 0.01), `${cx}-${cy} mask ${mask}`).toBe(true);
+        }
+      }
+    }
   });
 
   it('the transform lengthens the arms from the 40 px box to the 42 px tile pitch', () => {
