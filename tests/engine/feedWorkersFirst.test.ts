@@ -1,23 +1,31 @@
-// FR-882 (owner 2026-12-04, roadmap Q-13 "Feed workers first"): the human's freight Order may carry the meal floor of
-// FR-652, so that the raw food the meal needs ships before a mill's set amount. The mechanism (Order.mealFloor,
-// transportShipments, mealFloorOf) exists since FR-652; this file pins what FR-882 adds.
+// FR-882 (owner 2026-12-04, roadmap Q-13 "Feed workers first"; contract changed by the orchestrator the same day): the
+// human's freight Order carries a FLAG, not a number. The logistics phase computes the meal floor of FR-652 every turn
+// from that turn's state, with the function the computer's reservation uses (`workersFirstFloor`), so the floor never
+// goes stale. The computer keeps its numeric `mealFloor` (FR-652 is unchanged; its tests are not touched).
 //
 // The contract these tests ask of the build (names chosen by the test stage; keep them or tell the reviewer why not):
-// - `workersFirstFloor(state, nationId, collected, capacity)`, exported from `@/engine/ai/economy`, where the computer's
-//   `planFreight` already holds the computation: the raw food the meal still needs that the collection and the cars can
-//   fill, that is min(meal slots the stock and cans leave uncovered, capacity, what `collected` covers of those slots).
-//   The computer's `uncoveredMeal` and `fillable` are reused by it; nothing is computed twice.
-// - `knownFreightPlan(state, viewerId, capacity, plan, mealFloor)` takes the floor of an unsent draft as a fifth argument:
-//   given (even 0), it replaces the floor in force; left out, the floor of the plan in force applies as before (FR-652).
+// - `SetTransportAllocationsOrder.feedWorkersFirst?: true`. The flag is the nation's until its next freight Order, which
+//   replaces it: an Order without the flag clears it (unticked, FR-389), an Order with it sets it. It is stored per nation
+//   in `GameState.transportFeedWorkersFirstByNation?: Record<string, true>`, like `transportMealFloorByNation`, and a state
+//   that holds no flag for the nation is returned as it is (old saves and recorded Orders replay unchanged).
+// - The flag sets no numeric floor: `transportMealFloorByNation` is not written for it.
+// - The logistics phase and the forecasts (`knownFreightPlan`, `projectedFreightPlan`) of a nation with the flag ship
+//   under `workersFirstFloor(state, nationId, collected, capacity)` of that turn: the raw food the meal still needs that
+//   the collection and the cars can fill. No flag: FR-389, or the numeric floor of the plan in force (FR-652).
+// - `workersFirstFloor(state, nationId, collected, capacity)` stays exported from `@/engine/ai/economy` (FR-882, unchanged).
+// `knownFreightPlan`'s optional fifth argument (the numeric floor of an unsent draft, commit 48973c4) is not part of this
+// contract: the popup sends the Order at once and reads the forecast from the state. Whether it stays is the build's call.
 import { describe, expect, it } from 'vitest';
 import { workersFirstFloor } from '@/engine/ai/economy';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
 import { knownFreightPlan } from '@/engine/systems/freightForecast';
+import { projectedFreightPlan } from '@/engine/systems/logisticsSystem';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
-import { deepFreeze, emptyWarehouse, game, N1, setIndustry, setTile, T } from './fixtures';
+import { deepFreeze, emptyWarehouse, game, N1, N2, setIndustry, setTile, T } from './fixtures';
+import { deliveredAtLogistics } from './blockadeFixture';
 import { mealOf } from './mealSettle';
 
 /** Testland (a human) with `cars` freight cars, `workers` untrained workers and an empty warehouse (plus `stock`). */
@@ -38,8 +46,12 @@ const apply = (state: GameState, order: Order) => {
   expect(result).toEqual({ ok: true });
   return next;
 };
-const plan = (allocations: Record<string, number>, mealFloor?: number): Order =>
-  ({ kind: 'setTransportAllocations', nationId: N1, allocations, ...(mealFloor !== undefined && { mealFloor }) });
+/** The human's freight Order: ticked it carries the flag (FR-882), unticked it carries nothing else (FR-389). */
+const plan = (allocations: Record<string, number>, feedWorkersFirst = false): Order =>
+  ({ kind: 'setTransportAllocations', nationId: N1, allocations, ...(feedWorkersFirst && { feedWorkersFirst: true as const }) });
+const withWorkers = (state: GameState, untrained: number): GameState =>
+  setIndustry(state, N1, { workers: { untrained, trained: 0, expert: 0 } });
+const flagOf = (state: GameState) => state.transportFeedWorkersFirstByNation?.[N1];
 
 describe('FR-882 workersFirstFloor: the raw food the meal needs that the collection and the cars can fill', () => {
   // Three untrained workers eat Grain, Fruit, Grain (rules 03): the meal wants Grain 2, Fruit 1.
@@ -75,44 +87,111 @@ describe('FR-882 workersFirstFloor: the raw food the meal needs that the collect
   });
 });
 
-describe('FR-882 the forecast under the floor of an unsent draft', () => {
-  const draft = { grain: 2, fruit: 0, cotton: 1 };
-  // Two cars; Grain 1 and Fruit 2 collected. Grain is one short of its set amount: the floor gives that car to a Fruit.
-  const state = () => farmOrchardAndCotton(3, 2);
 
-  it('FR-882 a draft with a floor ships the floor\'s food first, a draft without one ships as FR-389 says', () => {
-    expect(knownFreightPlan(state(), N1, 2, draft, 2).shipments).toEqual({ grain: 1, fruit: 1 });
-    expect(knownFreightPlan(state(), N1, 2, draft).shipments).toEqual({ grain: 1, cotton: 1 });
-    expect(knownFreightPlan(state(), N1, 2, draft, 0).shipments).toEqual({ grain: 1, cotton: 1 });
+describe('FR-882 the flag of the human\'s freight Order', () => {
+  it('FR-882 an Order with the flag stores it for the nation, and sets no numeric floor', () => {
+    const state = apply(game(), plan({ cotton: 1 }, true));
+    expect(state.transportFeedWorkersFirstByNation).toEqual({ [N1]: true });
+    expect(state.transportAllocationsByNation?.[N1]).toEqual({ cotton: 1 });
+    expect(state.transportMealFloorByNation?.[N1]).toBeUndefined();
   });
 
-  it('FR-882 a floor given with the draft replaces the one of the plan in force, 0 clears it', () => {
-    const inForce = apply(state(), plan(draft, 2));
-    expect(knownFreightPlan(inForce, N1, 2).shipments).toEqual({ grain: 1, fruit: 1 });
-    expect(knownFreightPlan(inForce, N1, 2, { ...draft }).shipments).toEqual({ grain: 1, cotton: 1 });
-    expect(knownFreightPlan(inForce, N1, 2, { ...draft }, 0).shipments).toEqual({ grain: 1, cotton: 1 });
-    expect(knownFreightPlan(inForce, N1, 2, { ...draft }, 2).shipments).toEqual({ grain: 1, fruit: 1 });
+  it('FR-882 the flag is the nation\'s until its next freight Order: another nation\'s Order leaves it, an Order without it clears it', () => {
+    const flagged = apply(game(), plan({ cotton: 1 }, true));
+    const other = apply(flagged, { kind: 'setTransportAllocations', nationId: N2, allocations: {} });
+    expect(other.transportFeedWorkersFirstByNation).toEqual({ [N1]: true });
+    expect(flagOf(apply(other, plan({ cotton: 1 }, true)))).toBe(true);
+    expect(flagOf(apply(other, plan({ cotton: 1 })))).toBeUndefined();
+  });
+
+  it('FR-882 an Order without the flag leaves no trace, so a recorded Order from before the tick box replays to the same state', () => {
+    const state = apply(game(), plan({ grain: 2, cotton: 1 }));
+    expect(state).not.toHaveProperty('transportFeedWorkersFirstByNation');
+    expect(state).not.toHaveProperty('transportMealFloorByNation');
+    // a human Order recorded under 48973c4 with a numeric floor still replays as FR-652 says: it sets the floor, no flag
+    const numeric = apply(game(), { kind: 'setTransportAllocations', nationId: N1, allocations: { cotton: 1 }, mealFloor: 2 });
+    expect(numeric.transportMealFloorByNation).toEqual({ [N1]: 2 });
+    expect(numeric).not.toHaveProperty('transportFeedWorkersFirstByNation');
   });
 });
 
-describe('FR-882 the human\'s Order with the floor feeds a worker that a mill would otherwise take', () => {
-  // Three untrained workers (Grain 2, Fruit 1), two cars, nothing in stock. The mill's Cotton is set to 2, so it takes
-  // both cars and the meal's Grain and Fruit stay behind. With the floor the two cars carry Grain 1 and Fruit 1.
-  const settle = (order: Order) => {
-    const start = farmOrchardAndCotton(3, 2);
-    const { events } = resolveTurn(start, { [N1]: [order] }, start.seed);
-    expect(events.filter(e => e.type === 'order-rejected')).toEqual([]);
-    return mealOf(events);
-  };
+describe('FR-882 the floor is computed every turn from that turn\'s state', () => {
+  // The capital collects Grain 1, Fruit 2 and Cotton 2; two cars; the plan sets Grain 1 and the mill's Cotton 2.
+  // One worker eats Grain 1: the floor is 1 and the Grain meets it. Three workers eat Grain 2, Fruit 1: the floor is 2,
+  // and the Grain meets only 1 of it, so a Fruit takes the car that the Cotton would take.
+  const set = { grain: 1, cotton: 2 };
 
-  it('FR-882 unticked (no floor) the set Cotton takes both cars and nobody is fed, as FR-389 says', () => {
-    expect(settle(plan({ cotton: 2 }))).toEqual({ fed: 0, sick: 0, starved: 3 });
+  it('FR-882 the workforce grows after the tick: the next turn\'s forecast follows the floor of three workers, not of one', () => {
+    const ticked = apply(farmOrchardAndCotton(1, 2), plan(set, true));
+    expect(workersFirstFloor(ticked, N1, knownFreightPlan(ticked, N1, 2).collected, 2)).toBe(1);
+    expect(knownFreightPlan(ticked, N1, 2).shipments).toEqual({ grain: 1, cotton: 1 });
+    const grown = withWorkers(ticked, 3);
+    expect(flagOf(grown)).toBe(true);
+    expect(workersFirstFloor(grown, N1, knownFreightPlan(grown, N1, 2).collected, 2)).toBe(2);
+    expect(knownFreightPlan(grown, N1, 2).shipments).toEqual({ grain: 1, fruit: 1 });
+    expect(projectedFreightPlan(grown, N1, 2).shipments).toEqual({ grain: 1, fruit: 1 });
   });
 
-  it('FR-882 ticked, the floor workersFirstFloor gives sends Grain and Fruit before the Cotton: two workers eat', () => {
+  it('FR-882 the workforce grows after the tick: the logistics phase delivers the Fruit and two workers eat, with no new Order', () => {
+    const grown = withWorkers(apply(farmOrchardAndCotton(1, 2), plan(set, true)), 3);
+    expect(deliveredAtLogistics(grown)).toEqual({ grain: 1, fruit: 1 });
+    const { events } = resolveTurn(grown, {}, grown.seed);
+    expect(events.filter(e => e.type === 'order-rejected')).toEqual([]);
+    expect(mealOf(events)).toMatchObject({ fed: 2 });
+  });
+
+  it('FR-882 the flag Order and the turn\'s own floor agree on the turn it is sent: the floor is the one the computer would reserve', () => {
     const start = farmOrchardAndCotton(3, 2);
-    const floor = workersFirstFloor(deepFreeze(start), N1, knownFreightPlan(start, N1, 2).collected, 2);
-    expect(floor).toBe(2);
-    expect(settle(plan({ cotton: 2 }, floor))).toMatchObject({ fed: 2 });
+    const ticked = apply(start, plan({ cotton: 2 }, true));
+    expect(deliveredAtLogistics(ticked)).toEqual({ grain: 1, fruit: 1 });
+    const { events } = resolveTurn(start, { [N1]: [plan({ cotton: 2 }, true)] }, start.seed);
+    expect(mealOf(events)).toMatchObject({ fed: 2 });
+  });
+
+  it('FR-882 the stock covers the meal this turn: no raw food ships ahead of the mill, and the same flag feeds again once it does not', () => {
+    const empty = apply(farmOrchardAndCotton(3, 2), plan({ cotton: 2 }, true));
+    // the flag works while the stock is empty: the cars carry the meal's food and the Cotton waits
+    expect(knownFreightPlan(empty, N1, 2).shipments.cotton).toBeUndefined();
+    expect(Object.values(knownFreightPlan(empty, N1, 2).shipments).reduce((sum, n) => sum + n, 0)).toBe(2);
+    // the warehouse now covers Grain 2 and Fruit 1 for the three workers: the same flag asks for no floor
+    const covered = apply(farmOrchardAndCotton(3, 2, { grain: 2, fruit: 1 }), plan({ cotton: 2 }, true));
+    expect(workersFirstFloor(covered, N1, knownFreightPlan(covered, N1, 2).collected, 2)).toBe(0);
+    expect(knownFreightPlan(covered, N1, 2).shipments).toEqual({ cotton: 2 });
+    expect(projectedFreightPlan(covered, N1, 2).shipments).toEqual({ cotton: 2 });
+    expect(deliveredAtLogistics(covered)).toEqual({ cotton: 2 });
+  });
+
+  it('FR-882 the stock covers the meal after the tick (a floor of 2 when ticked, 0 now): the Cotton ships, as without the flag', () => {
+    const ticked = apply(farmOrchardAndCotton(3, 2), plan({ cotton: 2 }, true));
+    expect(knownFreightPlan(ticked, N1, 2).shipments.cotton).toBeUndefined();
+    const stocked = { ...ticked, nations: ticked.nations.map(n => (n.id === N1 ? { ...n, warehouse: { ...n.warehouse, grain: 2, fruit: 1 } } : n)) };
+    expect(flagOf(stocked)).toBe(true);
+    expect(deliveredAtLogistics(stocked)).toEqual({ cotton: 2 });
+    expect(knownFreightPlan(stocked, N1, 2).shipments).toEqual({ cotton: 2 });
+  });
+});
+
+describe('FR-882 unticked: an Order without the flag ships as FR-389 says', () => {
+  const set = { grain: 1, cotton: 2 };
+
+  it('FR-882 untick after the tick: the next Order clears the flag and the Cotton takes the car again, in the forecast and in the logistics phase', () => {
+    const ticked = withWorkers(apply(farmOrchardAndCotton(1, 2), plan(set, true)), 3);
+    expect(knownFreightPlan(ticked, N1, 2).shipments).toEqual({ grain: 1, fruit: 1 });
+    const unticked = apply(ticked, plan(set));
+    expect(flagOf(unticked)).toBeUndefined();
+    expect(knownFreightPlan(unticked, N1, 2).shipments).toEqual({ grain: 1, cotton: 1 });
+    expect(projectedFreightPlan(unticked, N1, 2).shipments).toEqual({ grain: 1, cotton: 1 });
+    expect(deliveredAtLogistics(unticked)).toEqual({ grain: 1, cotton: 1 });
+  });
+
+  it('FR-882 unticked (no flag) the set Cotton takes both cars and nobody is fed, as FR-389 says; ticked, two workers eat', () => {
+    const start = farmOrchardAndCotton(3, 2);
+    const settle = (order: Order) => {
+      const { events } = resolveTurn(start, { [N1]: [order] }, start.seed);
+      expect(events.filter(e => e.type === 'order-rejected')).toEqual([]);
+      return mealOf(events);
+    };
+    expect(settle(plan({ cotton: 2 }))).toEqual({ fed: 0, sick: 0, starved: 3 });
+    expect(settle(plan({ cotton: 2 }, true))).toMatchObject({ fed: 2 });
   });
 });
