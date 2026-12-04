@@ -16,14 +16,25 @@ type Submit = (order: Order) => ValidationResult;
 export type MapMode = "Trade policies" | InformationMode;
 
 /**
+ * FR-883: send the Foreign Minister's step toward a Minor Nation; nothing for a Great Power, a refused step (FR-237) or the
+ * step already in force (as a pressed step button sends nothing).
+ */
+const sendAutoSubsidy = (row: TradePolicyRowView | undefined, submitOrder: Submit) => {
+  const auto = row?.auto;
+  if (auto && auto.refusal === undefined && !auto.pressed) submitOrder(auto.order);
+};
+
+/**
  * One country (FR-576): its flag and name, the subsidy steps as toggle buttons (the policy in force pressed) and the
  * boycott switch, each sending Diplomacy's `setTradePolicy` order (FR-171). A step validateOrder would refuse is
  * disabled, and its refusal stands under the steps as in Diplomacy (FR-237: "5%, 10%: we need a consulate there first"),
  * the disabled control's description. What the pressed step does is a line under the steps, as Diplomacy's subsidy-help
- * line (FR-395); the other steps say it in their tooltip.
+ * line (FR-395); the other steps say it in their tooltip. A Minor Nation's row also has the Foreign Minister's "Auto
+ * subsidy" button (FR-883).
  */
 const PolicyRow: React.FC<{ row: TradePolicyRowView; submitOrder: Submit }> = ({ row, submitOrder }) => {
   const base = useId();
+  // FR-883: the auto control sends one step's very order, so its refusal is that step's and is described by that line
   const lines = reasonLines([...row.steps, row.boycott]);
   const reasonId = (control: ControlView) => {
     const i = control.refusal === undefined ? -1 : lines.findIndex((l) => l.reason === control.refusal);
@@ -57,6 +68,18 @@ const PolicyRow: React.FC<{ row: TradePolicyRowView; submitOrder: Submit }> = ({
             </button>
           ))}
         </div>
+        {row.auto && (
+          <button
+            type="button"
+            className={styles.sideButton}
+            disabled={row.auto.refusal !== undefined}
+            title={row.auto.help}
+            aria-describedby={reasonId(row.auto)}
+            onClick={() => sendAutoSubsidy(row, submitOrder)}
+          >
+            {row.auto.label}
+          </button>
+        )}
         {pressed && (
           <p id={helpId} className={styles.policyHelp} data-testid="subsidy-help">
             {pressed.help}
@@ -144,7 +167,8 @@ export const TradePolicies: React.FC<Props> = ({ game, nationId, submitOrder, mo
         </>}
       </div>
       {isMap && <TradePolicyMap game={game} geometry={geometry} rows={rows} information={information} homeInformation={home}
-        mode={mode} viewerId={nationId} selectedId={selectedId} select={setChosenId} />}
+        mode={mode} viewerId={nationId} selectedId={selectedId} select={setChosenId}
+        autoSubsidy={mode === "Trade policies" ? (id) => sendAutoSubsidy(rows.find((row) => row.id === id), submitOrder) : undefined} />}
       {mode !== "Trade policies" ? <>
         {!isMap && (home
           ? <InformationList viewer={viewer} home={home} selected={selectedInfo} countries={information} select={setChosenId} />
