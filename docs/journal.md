@@ -3,6 +3,7 @@
 ## Resuming here
 
 - **Rivers and town sizes** on `claude/project-thread-ixr6tz` (2026-12-03, roadmap A2, FR-732 to FR-734): river tiles draw the pack's four river pieces joined across tiles (no more GiRiver marker); town seats draw hamlet, village or town by development (rivals' by their public depot or port only, FR-625); the civilians' tray is measured again after a zoom or scroll (B-A05).
+- **Sea Battle report** on `claude/project-thread-e0euwn` (2026-12-03, roadmap A4, FR-736, FR-737): a naval engagement's News line opens a read-only "Sea Battle off …" dialog: result from our side, both squadrons (ours first), each ship with its picture, hull bar and the pack's damaged or sunk mark. A view only, no battle rule moved. [Entry](#2026-12-03-sea-battle-report)
 - **One map-tiles sheet** on `claude/project-thread-k7svef` (2026-12-03, roadmap A6, FR-739): every tile picture (41: terrains, town, wool pasture, improvements 1 to 3) is a 128 px frame of `map-atlases/map-tiles.webp`, the forts are on map-marks; first paint 20 files to 7 (1.46 MB), and the FR-339 file limit is now 12. A new tile picture goes on the sheet: add it to `MAP_TILE_FRAMES` and `scripts/build-map-tiles-atlas.mjs`, then rebuild.
   Gate 2026-12-03: `npm test` 5,239 passed; lint and `tsc` clean; build ok; Playwright 211 passed; `test:perf` 3 passed; FR-339 e2e logged "7 pack files, 1456455 bytes".
 - **Warning and success toasts** on `claude/project-thread-58o2qr` (2026-12-03, roadmap A5, FR-738): toasts gain the warning (amber, brass bell) and success (green, check mark) tones from the pack; End Turn opens a short turn with a warning toast for the meal and the upkeep, the defender prompt's deploy confirms with a success toast. [Entry](#2026-12-03-warning-and-success-toasts-fr-738)
@@ -65,6 +66,24 @@ Plan-lite: `components/map/riverCourse.ts` works out each river tile's pieces fr
 | older map tests updated | `npx vitest run tests/ui/railLine.test.tsx tests/ui/townInspection.test.tsx tests/ui/mapIcons.test.tsx tests/ui/cityCampArt.test.tsx tests/ui/inkArt.test.ts tests/ui/icons.test.tsx` | all pass |
 | gate after merging main (A6 sheet) at `58892d5` | `npm test`; `npm run build`; Playwright (2 workers); `npm run test:perf` | "Tests 5258 passed (5258)"; build ok; "211 passed", "FR-339 first paint: 7 pack files, 1503877 bytes"; "Tests 3 passed (3)" |
 | review (Sonnet 5.5 xhigh) | one reviewer on the diff | no blocker; fixed: the false "tile name says River" claim, stale GiRiver and art-count docs, a test over every link mix; nits kept (memo keyed on the map, selector on the whole map) |
+
+## 2026-12-03 Sea battle report
+
+Size: S (roadmap A4, owner "Finish and fix"; FR-736, FR-737 from the screens block, allotted by the coordinator).
+Plan-lite: a naval engagement's News line carries its event (`NewsItem.seaBattle`) and opens `SeaBattleModal`
+(store `seaBattleShown`, one dialog at a time); `seaBattleView` turns the event into the result, the outcome words
+(`navalOutcomeText`, now shared with the News line) and per-ship hull and fate; the three marks join `NAVAL_MARK_ART`.
+Tests: win, loss, sinking, drawn battle seen from outside, old report (unit); the Sundmark sea-war e2e opens the report.
+Objection: written alongside the code rather than red first; the e2e confirms it on a real engine battle.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-736, FR-737 | `npx vitest run tests/ui/seaBattleReport.test.tsx` | `Tests 5 passed (5)` |
+| unit suite | `npm test` | `Tests 5243 passed` after the screenArt list took the three marks |
+| types, lint | `npx tsc --noEmit`, `npm run lint` | no output |
+| build | `npm run build` | `Compiled successfully` |
+| e2e | `npx playwright test` (2 workers) | `211 passed (7.2m)` |
+| perf | `npm run test:perf` | `Tests 3 passed (3)` |
 
 ## 2026-12-03 Warning and success toasts (FR-738)
 

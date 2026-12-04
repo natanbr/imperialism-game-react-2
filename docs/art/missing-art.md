@@ -11,17 +11,16 @@ generic Game Icon from `react-icons/gi` (`src/app/components/icons.ts`), or a pl
 **Counts.** 21 map pictures (priority 1), 38 interface icons (priority 2) and 34 later icons (priority 3), plus
 optional flags. Section 5 lists pack files that already exist and only need wiring, so do not generate those.
 
-## Status 2026-12-04: all 93 delivered, 88 in use
+## Status 2026-12-04: all 93 delivered, 91 in use
 
-All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). The game uses 88 of them: the top bar and
+All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). The game uses 91 of them: the top bar and
 dialog titles (FR-664), the map's small marks (FR-665), the screens' pictures (FR-666, with the Shipyard's five
-ships from the first pack), since the 2026-11-30 play-test the army chip's camps and militia (FR-677), since 2026-12-03 the warning and success toasts (FR-738), the four river pieces (FR-732) and the hamlet and village (FR-733). The other 5 wait for a feature, not for art. `INK_ART_UNUSED` in `inkArt.ts` gives each
+ships from the first pack) and, since the 2026-11-30 play-test, the army chip's camps and militia (FR-677), the toasts' warning and success (FR-738), the Sea Battle report's three marks (FR-737), the four river pieces (FR-732) and the hamlet and village (FR-733). The other 2 wait for a feature, not for art. `INK_ART_UNUSED` in `inkArt.ts` gives each
 reason:
 
 | Files | Why not yet |
 |---|---|
 | `market/price-up`, `price-down` | the Board of Trade shows no price change yet |
-| `navy/marks/sea-battle`, `damaged`, `sunk` | the news reports sea battles in words only |
 
 ## Wanted 2026-12-01: a General
 

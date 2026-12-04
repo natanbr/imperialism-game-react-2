@@ -1,0 +1,139 @@
+/* FR-736: the Sea Battle report, on the paper of the Imperial Times dialogs: the battle's mark and title, the result,
+   then the two squadrons side by side, each ship with its picture, hull bar and its damaged or sunk mark (FR-737). */
+.report {
+  width: 720px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.result {
+  margin: 0 0 4px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.won {
+  color: var(--color-text-good);
+}
+
+.lost {
+  color: var(--color-text-danger);
+}
+
+.outcome {
+  margin: 0 0 var(--spacing-md);
+  line-height: 1.4;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md);
+}
+
+.side {
+  min-width: 0;
+  border-top: 1px solid var(--color-border-strong);
+  padding-top: var(--spacing-sm);
+}
+
+.side h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.sideFacts {
+  margin: 2px 0 var(--spacing-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.ships {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ship {
+  display: grid;
+  grid-template-columns: 56px 1fr 28px;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border-subtle, var(--color-border-strong));
+}
+
+.ship:last-child {
+  border-bottom: none;
+}
+
+.sunkShip .shipPicture {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.shipBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shipName {
+  font-weight: 700;
+}
+
+.track {
+  display: block;
+  width: 100%;
+  max-width: 160px;
+  height: 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 2px;
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--color-good);
+}
+
+.bar.hurt {
+  background: var(--color-warn);
+}
+
+.bar.broken {
+  background: var(--color-bad);
+}
+
+.shipText {
+  font-size: var(--font-size-sm);
+}
+
+.sunkText {
+  color: var(--color-text-danger);
+  font-weight: 700;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--spacing-md);
+}
+
+/* Below 640 px the squadrons stack */
+@media (max-width: 640px) {
+  .sides {
+    grid-template-columns: 1fr;
+  }
+}

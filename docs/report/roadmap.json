@@ -467,7 +467,7 @@
    ],
    "title": "Sea battle report with pictures",
    "screen": "navy",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Sea battles are reported in words in the News only.",
    "expected": "A sea battle report like the land one: both squadrons, ships damaged and sunk, with the sea-battle, damaged and sunk marks already in the pack.",
@@ -476,7 +476,7 @@
     "Damaged and sunk marks on the ships",
     "Tests for a win, a loss and a sinking"
    ],
-   "notes": "",
+   "notes": "PR: Sea Battle report from the News (FR-736, FR-737).",
    "hours": 5
   },
   {
