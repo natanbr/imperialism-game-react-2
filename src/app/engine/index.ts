@@ -73,8 +73,10 @@ export type { RandomMapSize, WorldId } from "@/types/World";
 export type { TradeCommodity, TradeOrders, WorldMarket } from "@/types/Market";
 // M7 (FR-183 to FR-191, FR-242 to FR-256): nation-to-nation trade, the Board of Trade rows and the Deal Book data.
 export {
+  autoSubsidy,
   boardOfTrade,
   buyersOf,
+  diplomacyAfterThisTurn,
   favouritePartner,
   marketModeOf,
   minorDemand,
@@ -83,6 +85,7 @@ export {
   partnerRefusal,
   sellersOf,
   tradeBarrier,
+  type AutoSubsidy,
   type BoardBuyer,
   type BoardRow,
   type BoardSeller,
