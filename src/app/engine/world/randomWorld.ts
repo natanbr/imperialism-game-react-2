@@ -3,7 +3,7 @@ import { MapStyle, type GameMap } from "@/types/Map";
 import type { Province } from "@/types/Province";
 import { ResourceType } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
-import { normalizeGreatPowers, normalizeRandomMapSize, type GreatPowerCount, type RandomMapSize } from "@/types/World";
+import { normalizeGreatPowers, normalizeMinorNations, normalizeRandomMapSize, type GreatPowerCount, type MinorNationCount, type RandomMapSize } from "@/types/World";
 import { createTileId, parseTileIdToArray } from "@/utils/tileIdUtils";
 import { getAdjacentTiles } from "../map/mapHelpers";
 import { createMulberry32, type Rng } from "../rng";
@@ -79,6 +79,53 @@ function manyPowerOrigins(powerList: readonly PowerFounding[], cols: number, row
     countries.forEach((country, i) => origins.set(country.id, { x: left + i * (width + gap), y: 1 + band * Math.floor(rows / 3) }));
   });
   return origins;
+}
+
+/**
+ * FR-843: the fifth to sixteenth minor nations of a Large Random game with 8, 12 or 16, after the stock four, in this
+ * order. One-province countries placed by the plan like the stock minors. The remake's own names, none from the original.
+ */
+export const EXTRA_MINOR_FOUNDINGS: readonly { id: string; name: string }[] = [
+  "Halvane", "Kestria", "Mirovel", "Tarrenmark", "Velsland", "Dorvania",
+  "Carethia", "Norrholm", "Selvaine", "Brastovia", "Ystrel", "Gallmora",
+].map((name, i) => ({ id: `minor-${i + 5}`, name }));
+
+type MinorPlace = { id: string; name: string };
+
+/** FR-843: the minors of a game with `count` of them, the stock four first. */
+const minorFoundings = (count: MinorNationCount): readonly MinorPlace[] =>
+  count === 4 ? MINOR_FOUNDINGS : [...MINOR_FOUNDINGS, ...EXTRA_MINOR_FOUNDINGS].slice(0, count);
+
+/** FR-845: the cells of a bigger Large map: 32 columns (the Large width) by 10 rows (a band of the taller map, FR-802). */
+const CELL = { cols: 32, rows: 10 } as const;
+
+/**
+ * FR-845: more than 4 Great Powers or 4 minors on Large. Groups of land: each two powers with a minor between them on one
+ * mainland (an odd last power with its minor), the other minors as islands in threes one column apart. The groups go in a
+ * shuffled order into cells of 32 x 10, two across from 4 groups on, so every power borders a minor by land and the
+ * islands are reached by sea.
+ */
+function biggerWorldLayout(powerList: readonly PowerFounding[], minorList: readonly MinorPlace[], width: number, rng: Rng) {
+  const powers = shuffled(powerList, rng);
+  const minors = shuffled(minorList, rng);
+  const groups: { countries: { id: CountryId }[]; gap: number }[] = [];
+  let minor = 0;
+  for (let i = 0; i < powers.length; i += 2) {
+    groups.push({ countries: [powers[i], minors[minor++], ...powers.slice(i + 1, i + 2)], gap: 0 });
+  }
+  for (; minor < minors.length; minor += 3) groups.push({ countries: minors.slice(minor, minor + 3), gap: 1 });
+  const across = groups.length >= 4 ? 2 : 1;
+  const cols = CELL.cols * across;
+  const rows = CELL.rows * Math.ceil(groups.length / across);
+  const origins = new Map<CountryId, { x: number; y: number }>();
+  shuffled(groups, rng).forEach(({ countries, gap }, cell) => {
+    const cellX = (cell % across) * CELL.cols;
+    const cellY = Math.floor(cell / across) * CELL.rows;
+    const span = countries.length * width + (countries.length - 1) * gap;
+    const left = cellX + 1 + draw(rng, CELL.cols - span - 1);
+    countries.forEach((country, i) => origins.set(country.id, { x: left + i * (width + gap), y: cellY + 1 }));
+  });
+  return { cols, rows, origins };
 }
 
 interface Footprint {
@@ -157,6 +204,10 @@ const PROVINCE_NAMES: Readonly<Record<string, readonly [string, string, string, 
   "nation-2": ["Valcourt", "Dunmarsh", "Orvenne", "Saltreach"],
   "nation-3": ["Corvane", "Highmoor", "Ravensholt", "Merrowdale"],
   "nation-4": ["Eastwold", "Fenwick", "Greyhaven", "Thornby"],
+  // FR-841
+  "nation-5": ["Rosvane", "Larkmoor", "Easthollow", "Brightwater"],
+  "nation-6": ["Aldwick", "Stonereach", "Marrowfield", "Kingsfell"],
+  "nation-7": ["Kaldermark", "Ironvale", "Duskmoor", "Westerholm"],
 };
 
 function partition(map: GameMap, country: { id: CountryId; name: string }, area: Footprint, minor: boolean, rng: Rng, named: boolean): Province[] {
@@ -185,25 +236,37 @@ function partition(map: GameMap, country: { id: CountryId; name: string }, area:
   return provinces;
 }
 
-/** FR-588–592. This is the map immediately before the selected coastal Farms become capitals. FR-802: 3 or 4 Great Powers. */
-export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, named = false) {
+/**
+ * FR-588–592. This is the map immediately before the selected coastal Farms become capitals. FR-802: 3 or 4 Great Powers.
+ * FR-845: on Large, up to 7 Great Powers and 16 minors.
+ */
+export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, named = false,
+  minorNations: MinorNationCount = 4) {
   const rng = createMulberry32(seed);
   const count = normalizeGreatPowers(greatPowers);
+  const minorCount = normalizeMinorNations(minorNations);
   const mapSize = normalizeRandomMapSize(size);
-  const { cols, width, depth } = dimensions[mapSize];
-  const rows = count === 2 ? dimensions[mapSize].rows : tallRows[mapSize];
+  const { width, depth } = dimensions[mapSize];
+  const powers = count === 2 ? START_FOUNDINGS : powerFoundings(count);
+  const minors = minorFoundings(minorCount);
+  // The stock game keeps its own draw order, so every 2-power world is the same as before FR-802, and every world of at
+  // most 4 powers and 4 minors the same as before FR-845.
+  const bigger = count > 4 || minorCount > 4;
+  const layout = bigger ? biggerWorldLayout(powers, minors, width, rng) : undefined;
+  const cols = layout?.cols ?? dimensions[mapSize].cols;
+  const rows = layout?.rows ?? (count === 2 ? dimensions[mapSize].rows : tallRows[mapSize]);
   const map: GameMap = {
     config: { cols, rows, style: MapStyle.HexGrid },
     tiles: Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => ({
       id: createTileId(x, y), x, y, terrain: TerrainType.Water, workers: [], explored: true, visible: true,
     }))),
   };
-  const powers = count === 2 ? START_FOUNDINGS : powerFoundings(count);
-  // The stock game keeps its own draw order, so every 2-power world is the same as before FR-802.
-  const origins = count === 2 ? countryOrigins(cols, rows, width, rng) : manyPowerOrigins(powers, cols, rows, width, rng);
+  const origins = layout?.origins ??
+    (count === 2 ? countryOrigins(cols, rows, width, rng) : manyPowerOrigins(powers, cols, rows, width, rng));
   const capitals: Record<CountryId, TileId> = {};
-  const provinces = [...powers, ...MINOR_FOUNDINGS].flatMap(country => {
-    const minor = "capitalTileId" in country;
+  const powerIds = new Set(powers.map(p => p.id));
+  const provinces = [...powers, ...minors].flatMap(country => {
+    const minor = !powerIds.has(country.id);
     const area = footprint(map, origins.get(country.id)!, width, depth, rng);
     placeResources(area, minor, rng);
     capitals[country.id] = area.capital.id;
@@ -212,11 +275,13 @@ export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", 
   return { map, capitals, provinces };
 }
 
-export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, named = false): World {
+export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, named = false,
+  minorNations: MinorNationCount = 4): World {
   const count = normalizeGreatPowers(greatPowers);
-  const { map, capitals, provinces } = randomWorldPlan(seed, size, count, named);
+  const minorCount = normalizeMinorNations(minorNations);
+  const { map, capitals, provinces } = randomWorldPlan(seed, size, count, named, minorCount);
   const nations = (count === 2 ? START_FOUNDINGS : powerFoundings(count)).map(startNation);
-  const minorNations = MINOR_FOUNDINGS.map(({ id, name }) => ({ id, name, capitalTileId: capitals[id] }));
+  const minors = minorFoundings(minorCount).map(({ id, name }) => ({ id, name, capitalTileId: capitals[id] }));
   for (const [countryId, site] of Object.entries(capitals)) {
     const [x, y] = parseTileIdToArray(site);
     const tile = map.tiles[y][x];
@@ -225,5 +290,5 @@ export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPow
     const power = nations.find(n => n.id === countryId);
     if (power) tile.cityId = power.cities[0];
   }
-  return { map: placeStartCivilians(map, nations), nations, minorNations, provinces };
+  return { map: placeStartCivilians(map, nations), nations, minorNations: minors, provinces };
 }

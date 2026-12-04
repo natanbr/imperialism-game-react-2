@@ -17,11 +17,29 @@ export function normalizeRandomMapSize(size: unknown): RandomMapSize {
   return size === "large" ? "large" : "standard";
 }
 
-/** FR-800: how many Great Powers a game has. 2 is every hand-made world and the default; 3 and 4 need the Random map (FR-801). */
-export type GreatPowerCount = 2 | 3 | 4;
-export const GREAT_POWER_COUNTS: readonly GreatPowerCount[] = [2, 3, 4];
+/**
+ * FR-800, FR-840: how many Great Powers a game has. 2 is every hand-made world and the default; 3 and 4 need the Random
+ * map (FR-801); 5 to 7 the Large Random map.
+ */
+export type GreatPowerCount = 2 | 3 | 4 | 5 | 6 | 7;
+export const GREAT_POWER_COUNTS: readonly GreatPowerCount[] = [2, 3, 4, 5, 6, 7];
 
-/** FR-800: anything that is not 3 or 4 is 2, so an old save or a stray value starts the stock game. */
+/** FR-840: the counts each Random size holds. */
+export const GREAT_POWER_COUNTS_BY_SIZE: Readonly<Record<RandomMapSize, readonly GreatPowerCount[]>> = {
+  standard: [2, 3, 4],
+  large: GREAT_POWER_COUNTS,
+};
+
+/** FR-800, FR-840: anything that is not a whole 2 to 7 is 2, so an old save or a stray value starts the stock game. */
 export function normalizeGreatPowers(count: unknown): GreatPowerCount {
-  return count === 3 || count === 4 ? count : 2;
+  return GREAT_POWER_COUNTS.includes(count as GreatPowerCount) ? count as GreatPowerCount : 2;
+}
+
+/** FR-843: how many minor nations a Random game has. 4 is every world's and the default; more need the Large Random map. */
+export type MinorNationCount = 4 | 8 | 12 | 16;
+export const MINOR_NATION_COUNTS: readonly MinorNationCount[] = [4, 8, 12, 16];
+
+/** FR-843: anything that is not 4, 8, 12 or 16 is 4. */
+export function normalizeMinorNations(count: unknown): MinorNationCount {
+  return MINOR_NATION_COUNTS.includes(count as MinorNationCount) ? count as MinorNationCount : 4;
 }
