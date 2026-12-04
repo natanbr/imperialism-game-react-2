@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-04",
- "basis": "branch claude/project-thread-3xifsu (PR 120, phase B), 2026-12-04",
+ "basis": "main 930d320 (after PR 120), 2026-12-04, open items from the PR 62 handoff added (Q-13, C7, Q-14, C8)",
  "headline": "Every screen of a full game exists and you can play any Great Power. Left: finishing touches (A), ports and a bigger world (B), your screen decisions (C), difficulty levels with all computer tuning (D), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -355,7 +355,7 @@
    "id": "D",
    "name": "Difficulty levels and computer tuning",
    "when": "After A to C",
-   "note": "D1 first (the levels themselves), then D2 to D7 in parallel. All of the logged tuning backlog (T-001 to T-016) lands here, as you asked on 2026-11-30."
+   "note": "D1 first (the levels themselves), then D2 to D7 in parallel. All of the logged tuning backlog (T-001 to T-018) lands here, as you asked on 2026-11-30."
   },
   {
    "id": "E",
@@ -537,10 +537,11 @@
    "expected": "Their own ink-and-wash pictures (and optionally a clean capital ground).",
    "changes": [
     "You generate them from the prompt in project files art/art-request-2026-12-03.md",
-    "I wire them in (1 hour)"
+    "One more missing picture, not in docs/art/missing-art.md: the small upgrade icon on an upgradable regiment (rules 11 section 5.2 shows it in the Garrison Book). Here it would replace the Army screen's 'Upgrade to ...' text button (FR-712); the Garrison Book stays read-only (docs/specs/m18g-screens.md), and putting the icon there would reverse that choice",
+    "I wire them in (1.5 hours with the upgrade icon, my estimate)"
    ],
-   "notes": "Waiting on you: the prompt is in the project files (art/art-request-2026-12-03.md).",
-   "hours": 1
+   "notes": "Waiting on you: the prompt is in the project files (art/art-request-2026-12-03.md). If it does not cover the upgrade icon, the icon needs its own prompt. Hours 1 to 1.5 on 2026-12-04 for the icon (my estimate). The list in docs/art/missing-art.md may change when PR 121 merges.",
+   "hours": 1.5
   },
   {
    "id": "B1",
@@ -700,18 +701,17 @@
     "City",
     "Transport"
    ],
-   "title": "Sortie forecast and 'Allocated'",
+   "title": "The word 'Allocated' in the Transport header",
    "screen": "city",
    "status": "blocked",
    "priority": "P3",
-   "currently": "The sortie forecast is cautious and under-counts a sortie that would win; 'Allocated' in the transport header means room reserved, not goods shipped.",
-   "expected": "A forecast and a header word you agree with.",
+   "currently": "Since M18k (FR-646) 'Allocated' in the Transport header counts every car that ships this turn, set by hand or automatic, not only the rows you set. You have not confirmed the word yet (play-test F5).",
+   "expected": "A header word you agree with.",
    "changes": [
-    "Change the forecast limit",
-    "Rename or redefine 'Allocated'"
+    "Rename 'Allocated' only if you choose to"
    ],
-   "notes": "",
-   "hours": 3,
+   "notes": "Sortie forecast: you kept the cautious forecast on 2026-11-28 (FR-646, commit 3d12599), so it is not asked again; bug B-A02 stays as a known limit. Option C, show the enemy ship types and then settle the battle in the forecast, stays a possible later rule, not planned.",
+   "hours": 1,
    "decision": "Q-06",
    "bugs": [
     "B-A02"
@@ -748,7 +748,7 @@
    "screen": "diplomacy",
    "status": "blocked",
    "priority": "P3",
-   "currently": "Words such as 'Strong' use guessed thresholds and a different strength than the Stats screen.",
+   "currently": "The Information map's five Military words (Poor, Fair, Good, Excellent, Awesome) use guessed steps (0.5 / 0.8 / 1.25 / 2 of our strength) and a different strength than the Stats screen.",
    "expected": "The same strength as Stats, with thresholds you agree to.",
    "changes": [
     "Share one strength",
@@ -757,6 +757,51 @@
    "notes": "",
    "hours": 1.5,
    "decision": "Q-05"
+  },
+  {
+   "id": "C7",
+   "group": "C",
+   "labels": [
+    "City",
+    "Transport"
+   ],
+   "title": "'Feed workers first' in the Transport dialog",
+   "screen": "city",
+   "status": "blocked",
+   "priority": "P3",
+   "currently": "Only the computer's freight Order carries a meal floor (FR-652); your set amounts are a cap (FR-389), so a set raw food never ships above its set amount.",
+   "expected": "If you choose it: a 'Feed workers first' tick box in the Transport dialog sends the same floor with your Order and shows in the forecast.",
+   "changes": [
+    "Tick box in the Transport dialog",
+    "Send the meal floor with your transport Order (the Order field exists)",
+    "Apply the floor to the dialog's unsent draft (the forecast already applies a stored floor to the plan in force)",
+    "Tests: fed and starved workers with and without the tick"
+   ],
+   "notes": "Waits on Q-13; dropped if you choose 'Computer only'. The hours are my estimate and may be high, because the forecast part already exists for a stored floor.",
+   "hours": 3,
+   "decision": "Q-13"
+  },
+  {
+   "id": "C8",
+   "group": "C",
+   "labels": [
+    "Trade",
+    "Subsidies"
+   ],
+   "title": "Foreign Minister auto-subsidy",
+   "screen": "trade",
+   "status": "blocked",
+   "priority": "P3",
+   "currently": "You set each subsidy step by hand in Trade policies. The original's Foreign Minister auto-subsidy (Ctrl-click) and its Offer Sheet are not built.",
+   "expected": "If you choose it: pick a step, Ctrl-click a Minor Nation, and you get the smallest subsidy that makes you its favoured trading partner, or 100% if none does.",
+   "changes": [
+    "Find the smallest step from the partner ranking",
+    "Send the existing trade-policy Order (no new rule)",
+    "Ctrl-click and a button in Trade policies"
+   ],
+   "notes": "Waits on Q-14. Rules 06 section 5 and rules 11 section 3.4. The Offer Sheet (rules 11 section 1.1) was left out on purpose (docs/specs/m18g-screens.md, archived Q118) and is not in these hours. The hours are my estimate for the auto-subsidy only.",
+   "hours": 3,
+   "decision": "Q-14"
   },
   {
    "id": "D1",
@@ -777,7 +822,10 @@
     "Protected results recorded per level"
    ],
    "notes": "Starts the tuning phase you set on 2026-11-30. D2 to D7 run in parallel after it.",
-   "hours": 6
+   "hours": 6,
+   "bugs": [
+    "B-A08"
+   ]
   },
   {
    "id": "D2",
@@ -790,14 +838,15 @@
    "screen": "ai",
    "status": "todo",
    "priority": "P2",
-   "currently": "Two computer powers never trade with each other (T-009); the computer ignores Power Plant labour (T-012); its freight meal reservation has known costs (T-002); conquered land feeds its freight (T-015).",
+   "currently": "Two computer powers never trade with each other (T-009); the computer ignores Power Plant labour (T-012); its freight meal reservation has known costs, and an extra trade bid can leave no money for the next turn's food rail (T-002); conquered land feeds its freight (T-015).",
    "expected": "Computer powers trade surplus with each other, use the Power Plant and plan freight well, tuned per level.",
    "changes": [
-    "T-002, T-009, T-012, T-015 from docs/ai-tuning/BACKLOG.md",
+    "T-002 (with the food-rail cash fix), T-009, T-012, T-015 from docs/ai-tuning/BACKLOG.md",
     "Measure against the protected results"
    ],
-   "notes": "",
-   "hours": 10
+   "notes": "Hours 10 to 12 on 2026-12-04 for the T-002 food-rail cash fix (about 2 hours, my estimate).",
+   "hours": 12,
+   "decision": "Q-10"
   },
   {
    "id": "D3",
@@ -810,14 +859,13 @@
    "screen": "ai",
    "status": "todo",
    "priority": "P2",
-   "currently": "The computer never offers alliances, never asks minors to join the Empire and rarely intervenes (T-008, T-014); the peaceful diplomat wins 14 of 24 Councils with no margin (T-013).",
+   "currently": "The computer never offers alliances, never asks minors to join the Empire, always declines an intervention and never asks an ally to join its war (T-008, T-014); with 7 powers it leaves most of the 16 minors alone (T-017); the peaceful diplomat wins 14 of 24 Councils with no margin (T-013).",
    "expected": "Computer powers use alliances, Join the Empire and intervention; the diplomat floor has a margin.",
    "changes": [
-    "T-008, T-013, T-014"
+    "T-008, T-013, T-014, T-017"
    ],
    "notes": "",
-   "hours": 10,
-   "decision": "Q-10"
+   "hours": 10
   },
   {
    "id": "D4",
@@ -830,10 +878,10 @@
    "screen": "ai",
    "status": "todo",
    "priority": "P2",
-   "currently": "The computer buys warships only for coastal defence (T-004), recruits era-1 names only (T-007), earns no Generals (T-010) and never uses army stances (T-016).",
+   "currently": "The computer buys warships only for coastal defence (T-004), recruits era-1 names only (T-007), earns no Generals (T-010), never uses army stances (T-016) and keeps a blockade going after it wears down to 1 hull (T-018).",
    "expected": "It builds a navy, recruits the best types, earns Generals and keeps garrisons.",
    "changes": [
-    "T-004, T-007, T-010, T-016"
+    "T-004, T-007, T-010, T-016, T-018"
    ],
    "notes": "",
    "hours": 10
@@ -897,7 +945,10 @@
     "Re-record the pins these move, with your OK per level"
    ],
    "notes": "",
-   "hours": 6
+   "hours": 6,
+   "bugs": [
+    "B-A07"
+   ]
   },
   {
    "id": "D7",
@@ -1061,7 +1112,8 @@
    "hours": 8,
    "decision": "Q-01",
    "bugs": [
-    "B-U09"
+    "B-U09",
+    "B-U10"
    ]
   }
  ],
@@ -1190,53 +1242,53 @@
   },
   {
    "id": "Q-05",
-   "title": "Which strength do the Information map's words use?",
+   "title": "Which strength and which steps do the Information map's words use?",
    "screen": "Diplomacy: Information map",
    "task": "C6",
-   "card": "M18l questions 3 and 4, IS-09",
-   "now": "Words like 'Strong' or 'Weak' use guessed thresholds and a strength measured differently from Stats.",
+   "card": "M18l questions 3 and 4, IS-09, docs/specs/m18l-screens.md",
+   "now": "The Information map rates each country's Military in five words: Poor, Fair, Good, Excellent, Awesome. The steps are guessed: below 0.5, 0.8, 1.25 and 2 times our strength (the original's scale is unknown). The strength is the Attack preview's defence (FR-226, militia and forts included), not the Stats strength (FR-204), so two powers tied in Stats can read differently on the map.",
    "expected": "One strength everywhere.",
    "options": [
     {
      "label": "Use the Stats strength",
-     "text": "Thresholds at a third and two thirds of the strongest power.",
+     "text": "FR-204 strength on the map too, with the same five words and steps unless you name others.",
      "pros": "Consistent",
-     "cons": ""
+     "cons": "Every minor with only militia reads Poor"
     },
     {
      "label": "Keep as built",
-     "text": "",
-     "pros": "No cost",
+     "text": "FR-226 defence, steps 0.5 / 0.8 / 1.25 / 2.",
+     "pros": "No cost; counts what a battle would face",
      "cons": "Two numbers disagree"
     }
    ],
    "suggestion": "Use the Stats strength.",
-   "objection": ""
+   "objection": "Keep as built: Stats and the map can disagree about the same country."
   },
   {
    "id": "Q-06",
-   "title": "Sortie forecast and the word 'Allocated'",
+   "title": "The word 'Allocated' in the Transport header",
    "screen": "Capital: Transport header",
    "task": "C4",
-   "card": "FR-646, play-test F5, IS-06, IS-07",
-   "now": "The forecast under-counts a sortie that would win (it is deliberately cautious). 'Allocated' means transport room reserved, which you read as goods shipped.",
-   "expected": "Numbers that match what happens at End Turn.",
+   "card": "FR-646, play-test F5, IS-07",
+   "now": "Since M18k (FR-646) 'Allocated' counts every car that ships this turn, set by hand or automatic, and 'Remaining' is the room left. A new game reads 'Capacity: 15 Allocated: 11 Remaining: 4'; it used to read 'Allocated: 0 Remaining: 15'. The original's bar shows used / total. You have not confirmed the new meaning yet. The sortie forecast is settled: you kept the cautious one on 2026-11-28.",
+   "expected": "A header word you agree with.",
    "options": [
     {
-     "label": "Exact forecast, rename to 'Reserved'",
-     "text": "",
-     "pros": "Clear",
-     "cons": "3 hours"
+     "label": "Keep 'Allocated'",
+     "text": "It counts every car that ships, as the original's bar does.",
+     "pros": "No work; the original's word",
+     "cons": "It can still read as 'set by hand'"
     },
     {
-     "label": "Keep cautious, rename only",
-     "text": "",
-     "pros": "1 hour",
-     "cons": "Still under-counts"
+     "label": "Rename to 'Shipping'",
+     "text": "One word in the header, FR-646 and its tests.",
+     "pros": "Says what it counts",
+     "cons": "1 hour; not the original's word"
     }
    ],
-   "suggestion": "Exact forecast and 'Reserved'.",
-   "objection": ""
+   "suggestion": "Keep 'Allocated'.",
+   "objection": "Rename to 'Shipping': no strong objection; it is a 1-hour wording change."
   },
   {
    "id": "Q-07",
@@ -1318,8 +1370,8 @@
    "title": "Confirm the inferred numbers",
    "screen": "Several",
    "task": "D2",
-   "card": "IS-13, M18f, M18j, A9, T-003, Q147",
-   "now": "Built with numbers the rules do not give: Developer prices, credit interest, debt in the score, Power Plant 1 Fuel = 1 labour, interception 1/2 (1/4 escorted), first colony two Clippers (parked).",
+   "card": "IS-13, M18f, FR-609, M18j, M18h, FR-631, A9, T-003, Q147",
+   "now": "Built with numbers the original does not give. Credit (M18f, FR-601 to FR-603): the limit is the greater of $200 and 10% of your last four turns' sales; interest is 3% a turn on the whole debt while it is at most half the limit, 6% when above; a forced sale gets 50% of the world price. Score (FR-609): with credit open, debt lowers your treasury points (signed cash / $100); only you can borrow. Developer (M18j, docs/specs/m18j-developer.md): it comes with an embassy and relation level 6 (the game shows 'level 7 of 9'); you get 75% at that level, rising to 100% with better relations, and 100% in a colony (a 1998 guide says 30% / 12%); Gold land costs $4,000. Towns (M18h, docs/specs/m18h-towns.md): capacity 16; growth starts after 6 connected turns, then a step every 2 turns; an oil town gives no Fuel. Prospector (FR-631): it cannot enter Minor Nation land with an embassy, although rules 03 allows it. Also: Power Plant 1 Fuel = 1 labour, interception 1/2 (1/4 escorted), first colony two Clippers (parked).",
    "expected": "Numbers you accept.",
    "options": [
     {
@@ -1335,7 +1387,7 @@
      "cons": ""
     }
    ],
-   "suggestion": "Keep them and tune in D.",
+   "suggestion": "Keep and tune in D.",
    "objection": ""
   },
   {
@@ -1393,6 +1445,62 @@
    ],
    "suggestion": "Build it last (F1).",
    "objection": ""
+  },
+  {
+   "id": "Q-13",
+   "title": "Should you also get a 'Feed workers first' option in the Transport dialog?",
+   "screen": "Capital: Transport",
+   "task": "C7",
+   "card": "FR-652, FR-389, PR 62 (M18m)",
+   "now": "The computer's freight Order can carry a meal floor (FR-652): the raw food its plan ships is topped up before a mill's or a town's set amount, so a worker is fed even when a rival's fleet changes which food arrives. Only the computer's Order sets it. Your Orders ship as FR-389 says (a set amount is a cap), so in the same case you can lose a food's car to a mill.",
+   "expected": "You and the computer get the same rule, or you decide on purpose that you do not.",
+   "options": [
+    {
+     "label": "Add 'Feed workers first'",
+     "text": "A tick box in the Transport dialog sends the same floor with your Order; the dialog's forecast applies it too.",
+     "pros": "Same protection for you and the computer; the Order field and its refusal of a bad floor already exist; old saves replay unchanged",
+     "cons": "A new control; when ticked, a set raw food may ship above its set amount (an exception to FR-389); about 3 hours (my estimate)"
+    },
+    {
+     "label": "Computer only",
+     "text": "The floor stays inside the computer's Order; you feed your workers with the sliders.",
+     "pros": "No new control, no new rule for you",
+     "cons": "You can lose a worker in a case the computer is protected against"
+    }
+   ],
+   "suggestion": "Add 'Feed workers first' (C7).",
+   "objection": "Computer only: one turn can starve your worker but not the computer's in the same case."
+  },
+  {
+   "id": "Q-14",
+   "title": "Do you want the original's auto-subsidy, and its Offer Sheet?",
+   "screen": "Board of Trade: Trade policies",
+   "task": "C8",
+   "card": "rules 06 section 5, rules 11 sections 1.1 and 3.4, archived Q118, docs/specs/m18g-screens.md",
+   "now": "You set each subsidy step by hand. In the original the Foreign Minister sets it: pick a step, hold Ctrl and click a Minor Nation, and you get the smallest subsidy that makes you its favoured trading partner, or 100% if none does. The original's Offer Sheet (accept or reject each offer during the turn) was left out: here all trade settles at End Turn (archived Q118, settled by default 2026-12-01).",
+   "expected": "The original's quick subsidy, and the Offer Sheet only if you want it.",
+   "options": [
+    {
+     "label": "Auto-subsidy only",
+     "text": "Ctrl-click (and a button) in Trade policies picks the smallest step that makes you the favoured trading partner.",
+     "pros": "Small; no new rule and no change to the turn",
+     "cons": "The favoured-partner formula is only partly known (rules gaps A3), so it can be one step off; about 3 hours (my estimate)"
+    },
+    {
+     "label": "Both",
+     "text": "Also an Offer Sheet that stops the turn for each offer.",
+     "pros": "Closest to the original",
+     "cons": "Reopens Q118; changes the turn loop and every protected result; not estimated"
+    },
+    {
+     "label": "Neither",
+     "text": "Keep setting subsidies by hand.",
+     "pros": "No cost",
+     "cons": "The original's quick subsidy stays missing"
+    }
+   ],
+   "suggestion": "Auto-subsidy only (C8).",
+   "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience."
   }
  ],
  "bugs": [
@@ -1522,11 +1630,11 @@
    "title": "Sortie forecast under-counts a sortie that would win",
    "screen": "city",
    "status": "open",
-   "hours": 3,
-   "fixWhen": "With C4, after your answer",
+   "hours": 0,
+   "fixWhen": "Not planned: kept by the owner 2026-11-28, by design",
    "found": "Codex task 69",
    "task": "C4",
-   "note": "FR-646"
+   "note": "FR-646, commit 3d12599. The forecast does not settle a sortie's battle (FR-497), so a winning sortie shows fewer cars than ship (11 shown, 15 shipped)."
   },
   {
    "id": "B-A05",
