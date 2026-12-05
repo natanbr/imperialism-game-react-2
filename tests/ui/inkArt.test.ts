@@ -18,6 +18,7 @@ import { join, relative } from 'path';
 import { REGIMENT_TYPES, newGame } from '@/engine';
 import { TECHNOLOGIES } from '@/definisions/technologies';
 import {
+  RIVER_SPRING_ART,
   TOWN_SIZE_ART,
   ATTACK_ARROW_ART,
   COUNCIL_ART,
@@ -245,6 +246,8 @@ function everyUrl(): string[] {
     ...FORT_LEVELS.map((l) => fortArt(l)!),
     CAPITOL_ART,
     CITY_GROUND_ART,
+    // FR-874: the spring picture where each river rises
+    RIVER_SPRING_ART,
     ATTACK_ARROW_ART.url,
     ...Object.values(TerrainType).flatMap((t) => [terrainArt(t), ...Object.values(ResourceType).map((r) => terrainArt(t, r))]),
     ...Object.values(ResourceType).flatMap((r) => levels.map((l) => improvementArt(r, l))),
@@ -491,10 +494,11 @@ describe("FR-319 the table's guards", () => {
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,
     // FR-677 the army chip's three larger camps and the militia, FR-735 the Board's two price marks
     // FR-738 the warning and success toasts, FR-737 the Sea Battle report's three marks, FR-733 the hamlet and village;
-    // FR-732 wired the four river pieces, FR-871 (owner 2026-12-04) set them aside again for the thin drawn line
-    expect(batch2).toHaveLength(93 - 13 - 14 - 49 - 4 - 2 - 2 - 3 - 2);
+    // FR-732 wired the four river pieces, FR-871 (owner 2026-12-04) set them aside again for the thin drawn line, FR-874
+    // (owner 2026-12-05, "artwork for rivers") draws the spring again and the rest in the pieces' style
+    expect(batch2).toHaveLength(93 - 13 - 14 - 49 - 4 - 2 - 2 - 3 - 2 - 1);
     expect(batch2.sort()).toEqual(
-      ['terrain/river-straight.png', 'terrain/river-bend.png', 'terrain/river-source.png', 'terrain/river-mouth.png'].sort()
+      ['terrain/river-straight.png', 'terrain/river-bend.png', 'terrain/river-mouth.png'].sort()
     );
     expect([...unused].sort()).toEqual([...expected, ...batch2].sort());
   });

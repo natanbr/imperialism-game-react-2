@@ -71,6 +71,17 @@ export const CAPITAL_SITES: readonly { x: number; y: number }[] = (() => {
 export const ISLAND_RIVER: readonly (readonly [number, number])[] = [[9, 8], [10, 8]];
 
 /**
+ * FR-875 (land edition 4; owner 2026-12-05: "not enough rivers and they are too short"): the east river rises at the foot
+ * of the hills, at (7,5), and runs (8,6), (8,7) into its old course to the sea; a second river rises below the bare hill at
+ * (4,4) and runs west by (4,6), (3,7) to the sea past (2,7). Both keep off the hills, the mountains, the capital and its
+ * ring. Island-relative, so the twins stay symmetric.
+ */
+export const EDITION_4_ISLAND_RIVERS: readonly (readonly [number, number])[] = [
+  [7, 5], [8, 6], [8, 7],
+  [4, 5], [4, 6], [3, 7], [2, 7],
+];
+
+/**
  * FR-690 (land edition 3): hills and mountains apart, as in the original's hill country. On each island (island column,
  * row) a short range of three mountains in the middle of the hills, two keeping the tile's own hidden mineral and one bare
  * where a forest stood, and two bare barren hills beside them where open range stood. "Bare" holds no known deposit: a
@@ -90,7 +101,8 @@ function tileAt(x: number, y: number, edition: LandEdition): Tile {
   const hill = edition >= 3 ? EDITION_3_ISLAND_LAND[`${x % HALF_WIDTH},${y}`] : undefined;
   const terrain = hill?.terrain ?? drawn.terrain;
   const resource = hill && !hill.keepsResource ? undefined : drawn.resource;
-  const river = edition >= 2 && ISLAND_RIVER.some(([rx, ry]) => rx === x % HALF_WIDTH && ry === y);
+  const here = ([rx, ry]: readonly [number, number]) => rx === x % HALF_WIDTH && ry === y;
+  const river = (edition >= 2 && ISLAND_RIVER.some(here)) || (edition >= 4 && EDITION_4_ISLAND_RIVERS.some(here));
   return {
     id: createTileId(x, y),
     x,

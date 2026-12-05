@@ -1,5 +1,6 @@
 import React, { useId, useMemo } from "react";
 import type { GameMap } from "@/types/Map";
+import { RIVER_SPRING_ART } from "../art/inkArt";
 import { riverDrawing } from "./riverCourse";
 import styles from "./RiverLayer.module.css";
 
@@ -27,7 +28,15 @@ export interface RiverLayerProps {
   signature: string;
 }
 
+/** FR-874: the spring picture's box in px, and the top band of it shown (the pond and a short stem), in the picture's 256 px. */
+const SPRING_PX = 30;
+const SPRING_CROP = 118;
+/** Where the pond's centre sits in the 256 px picture. */
+const POND = { x: 128, y: 74 };
+
 /**
+ * FR-874 (owner 2026-12-05: "I would prefer to use artwork for rivers"): drawn in the pack's river style, an ink edge and
+ * sand banks round slate-blue water with white current strokes, rising at the pack's spring picture.
  * FR-871, FR-872: the map's rivers as thin ink lines, a group of the map's overlay SVG over the tile pictures: after the
  * border lines, so a river runs on into the sea across a coastal border, and before the rail, so a bridge lies across
  * it. Each mouth widens into the water and fades out over the shallows. Decorative: Tile Info says River.
@@ -61,8 +70,21 @@ const RiverLayerInner: React.FC<RiverLayerProps> = ({ map }) => {
       {rivers.map((r) => (
         <g key={r.id} data-testid="river" data-river-id={r.id} data-river-tiles={r.tileIds.join(" ")} data-stopped-at={r.stoppedAt.join(" ") || undefined}>
           {r.mouth && <path d={r.mouth.d} fill={`url(#${prefix}-${r.id})`} className={styles.mouth} data-testid="river-mouth" />}
+          <path d={r.banks} className={styles.edge} />
+          <path d={r.banks} className={styles.sand} />
           <path d={r.body} className={styles.water} data-testid="river-body" />
           <path d={r.banks} className={styles.bank} data-testid="river-banks" />
+          <path d={r.currents} className={styles.current} data-testid="river-currents" />
+          {r.springs.map((s) => {
+            const k = SPRING_PX / 256;
+            return (
+              <g key={`${s.x},${s.y}`} transform={`rotate(${s.angle} ${s.x} ${s.y})`} data-testid="river-spring">
+                <svg x={s.x - POND.x * k} y={s.y - POND.y * k} width={SPRING_PX} height={SPRING_CROP * k} viewBox={`0 0 256 ${SPRING_CROP}`}>
+                  <image href={RIVER_SPRING_ART} width={256} height={256} />
+                </svg>
+              </g>
+            );
+          })}
         </g>
       ))}
     </g>

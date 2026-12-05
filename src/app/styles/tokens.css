@@ -100,8 +100,12 @@
   --color-ground-tundra: #afb69e;
   --color-map-halo: #c8b18a;
   /* FR-871: a river's channel and its ink edge, the shallows' blue a shade deeper so a thin line reads on the grass */
-  --color-river: #6a98a3;
+  --color-river: #6b95a8;
   --color-river-bank: #3d5f6b;
+  /* FR-874: the pack river's sand banks and ink edge (the straight river piece) */
+  --color-river-sand: #e3d6b6;
+  --color-river-ink: #55534a;
+  --color-river-current: #f4f1e6;
   /* FR-696: a sea region's name, pale italic on the water over a halo of deep water, and the faint line where two meet */
   --color-sea-name: #f4efe0;
   --color-sea-name-halo: #2f5866;

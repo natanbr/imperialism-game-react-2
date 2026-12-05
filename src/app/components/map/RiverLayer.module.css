@@ -1,6 +1,25 @@
 /* FR-871, FR-872: the rivers (geometry in components/map/riverCourse.ts), drawn in the map's overlay SVG after the border
    lines and before the rail (MapView.tsx): a thin channel in a deeper shallows blue, an ink edge, and a mouth that fades
    into the shallows. */
+/* FR-874: the pack's river (the straight river piece): a charcoal edge outside sand banks, slate-blue water, white
+   current strokes. The edge and the sand are wide strokes on each bank line; the water covers their inner halves. */
+.edge,
+.sand {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.edge {
+  stroke: var(--color-river-ink);
+  stroke-width: 3.6;
+}
+
+.sand {
+  stroke: var(--color-river-sand);
+  stroke-width: 2.6;
+}
+
 .water {
   fill: var(--color-river);
 }
@@ -8,9 +27,18 @@
 .bank {
   fill: none;
   stroke: var(--color-river-bank);
-  stroke-width: 0.6;
+  stroke-width: 0.4;
   stroke-linejoin: round;
   stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.current {
+  fill: none;
+  stroke: var(--color-river-current);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  stroke-dasharray: 4 7;
   opacity: 0.75;
 }
 

@@ -56,8 +56,13 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     tiles: map.tiles.map((row) => row.map((t) => (terrain[t.id] ? { ...t, terrain: terrain[t.id] } : t))),
   });
 
-  it('FR-871 one thin, curving line per river: at most 3 px wide on land, never a straight stroke, the same on every call', () => {
-    expect(RIVER_PEN.shoreWidth).toBeLessThanOrEqual(3);
+  it('FR-871 FR-874 one curving line per river, as narrow as the pack piece (at most 4.5 px of water on land, about 8 px with its banks), never a straight stroke, the same on every call', () => {
+    // FR-874 (owner 2026-12-05, "artwork for rivers") widens FR-871's 3 px to the pack's straight piece: its water and
+    // sand banks span about 0.18 of a tile (7.6 px of 42)
+    expect(RIVER_PEN.shoreWidth).toBeLessThanOrEqual(4.5);
+    const css0 = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
+    const edge = Number(/\.edge \{[^}]*stroke-width: ([\d.]+);/.exec(css0)?.[1]);
+    expect(RIVER_PEN.shoreWidth + edge).toBeLessThanOrEqual(8);
     expect(RIVER_PEN.springWidth).toBeLessThan(RIVER_PEN.shoreWidth);
     // A straight run west to east along row 2, its mouth on the sea at 6-2
     const map = grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']);
@@ -89,7 +94,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(r.mouth!.from.y).toBeCloseTo(shore.y, 1);
     expect(inside(r.mouth!.to, '13-6')).toBe(true);
     // The body reaches the shore, so the line runs on into the mouth without a gap
-    expect(pointsOf(r.body).some((p) => Math.hypot(p.x - shore.x, p.y - shore.y) < 2)).toBe(true);
+    expect(pointsOf(r.body).some((p) => Math.hypot(p.x - shore.x, p.y - shore.y) < RIVER_PEN.shoreWidth / 2 + 1)).toBe(true);
     expect(RIVER_PEN.mouthWidth).toBeGreaterThan(RIVER_PEN.shoreWidth);
     // The fade: full river colour at the shore, the shallows' colour at no opacity at the far end
     const css = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
