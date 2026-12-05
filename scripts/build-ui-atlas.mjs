@@ -50,6 +50,7 @@ const SHEETS = {
     "infrastructure/fort-1.png",
     "infrastructure/fort-2.png",
     "infrastructure/fort-3.png",
+    "terrain/river-source.png",
   ],
 };
 

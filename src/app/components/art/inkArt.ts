@@ -496,6 +496,8 @@ export const MARKS_ATLAS_FRAMES: readonly string[] = [
   ...Object.values(WORKER_STATUS_ART),
   // FR-739: the map's 16 px fort mark at levels 1 to 3, so a fort on the first map costs no request of its own
   ...FORT_ART,
+  // FR-874: the rivers' spring picture, so a river on the first map costs no request of its own (FR-339)
+  RIVER_SPRING_ART,
 ];
 
 /** Each sheet with its frames, in the order scripts/build-ui-atlas.mjs lays them. */

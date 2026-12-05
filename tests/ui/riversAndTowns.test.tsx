@@ -60,6 +60,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     // FR-874 (owner 2026-12-05, "artwork for rivers") widens FR-871's 3 px to the pack's straight piece: its water and
     // sand banks span about 0.18 of a tile (7.6 px of 42)
     expect(RIVER_PEN.shoreWidth).toBeLessThanOrEqual(4.5);
+    expect(RIVER_PEN.springWidth).toBe(2);
     const css0 = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
     const edge = Number(/\.edge \{[^}]*stroke-width: ([\d.]+);/.exec(css0)?.[1]);
     expect(RIVER_PEN.shoreWidth + edge).toBeLessThanOrEqual(8);

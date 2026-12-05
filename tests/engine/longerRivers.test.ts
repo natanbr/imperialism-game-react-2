@@ -3,7 +3,9 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { getNeighborCoords, isOcean } from '@/engine/map/mapHelpers';
-import { MIN_RIVER_TILES } from '@/engine/world/rivers';
+import { MIN_RIVER_TILES, traceRivers } from '@/engine/world/rivers';
+import { MapStyle } from '@/types/Map';
+import type { Province } from '@/types/Province';
 import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
 import type { GameMap } from '@/types/Map';
@@ -82,6 +84,38 @@ describe('FR-875 longer and more rivers (land edition 4)', () => {
       for (const n of four.nations) expect(all.filter(g => owners(g) === n.id).length).toBeLessThanOrEqual(2);
       for (const m of four.minorNations) expect(all.filter(g => owners(g) === m.id).length).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('FR-875 traceRivers on a hand-built map: the farthest mouth and spring, a hill-foot spring wins a tie, never beside another river', () => {
+    // A 9 x 5 island of open range in a sea: land x 1..7, y 1..3; a hill at 7-2 (east end), the capital at 1-2 (west end)
+    const build = (hill: string | undefined) => {
+      const map: GameMap = { config: { cols: 9, rows: 5, style: MapStyle.HexGrid }, tiles: Array.from({ length: 5 }, (_, y) =>
+        Array.from({ length: 9 }, (_, x) => {
+          const land = x >= 1 && x <= 7 && y >= 1 && y <= 3;
+          const id = `${x}-${y}`;
+          return { id, x, y, workers: [], explored: true, visible: true,
+            terrain: !land ? TerrainType.Water : id === hill ? TerrainType.BarrenHills : TerrainType.OpenRange } as Tile;
+        })) };
+      const land = map.tiles.flat().filter(t => t.terrain !== TerrainType.Water).map(t => t.id);
+      const province: Province = { id: 'p', name: 'P', ownerId: 'nation-1', startOwnerId: 'nation-1', seatTileId: '4-1', tileIds: land };
+      return { map, province };
+    };
+    const { map, province } = build('7-2');
+    traceRivers(map, [province], { 'nation-1': '1-2' }, new Set(['nation-1']));
+    const all = groups(map);
+    // Only row 2 is inland (rows 1 and 3 touch the sea): one river along it, from beside the hill to a mouth; the second
+    // finds no room (every open tile is beside the first)
+    expect(all).toHaveLength(1);
+    const river = all[0].map(t => t.id).sort();
+    expect(river.length).toBeGreaterThanOrEqual(MIN_RIVER_TILES);
+    expect(river).toContain('6-2'); // the spring at the hill's foot
+    expect(river).not.toContain('1-2'); // never the capital
+    expect(river).not.toContain('7-2'); // never the hill
+    expect(river).not.toContain('4-1'); // never the seat
+    // The same map twice gives the same rivers
+    const again = build('7-2');
+    traceRivers(again.map, [again.province], { 'nation-1': '1-2' }, new Set(['nation-1']));
+    expect(rivers(again.map)).toEqual(rivers(map));
   });
 
   it('FR-875 a replay rebuilds edition 4 land, also after a turn', () => {

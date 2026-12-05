@@ -1,6 +1,6 @@
 import React, { useId, useMemo } from "react";
 import type { GameMap } from "@/types/Map";
-import { RIVER_SPRING_ART } from "../art/inkArt";
+import { RIVER_SPRING_ART, sheetFrameOf } from "../art/inkArt";
 import { riverDrawing } from "./riverCourse";
 import styles from "./RiverLayer.module.css";
 
@@ -28,11 +28,19 @@ export interface RiverLayerProps {
   signature: string;
 }
 
-/** FR-874: the spring picture's box in px, and the top band of it shown (the pond and a short stem), in the picture's 256 px. */
-const SPRING_PX = 30;
-const SPRING_CROP = 118;
-/** Where the pond's centre sits in the 256 px picture. */
-const POND = { x: 128, y: 74 };
+/** FR-874: the spring picture's box in px. */
+const SPRING_PX = 32;
+/**
+ * The spring is a 48 px frame of the map-marks sheet (FR-339: no pack file of its own on the first paint), the 256 px
+ * picture scaled to the frame. The top band is shown: rows 0 to 176 of 256 (the grass, the pond at rows 78 to 150 and the
+ * top of its stem), with the pond's centre at the picture's (128, 128).
+ */
+const SPRING = (() => {
+  const at = sheetFrameOf(RIVER_SPRING_ART)!;
+  const frame = 48;
+  const s = frame / 256;
+  return { sheet: at.sheet, x: at.index * frame, sheetWidth: at.count * frame, frame, crop: 176 * s, pond: { x: 128 * s, y: 128 * s } };
+})();
 
 /**
  * FR-874 (owner 2026-12-05: "I would prefer to use artwork for rivers"): drawn in the pack's river style, an ink edge and
@@ -76,11 +84,11 @@ const RiverLayerInner: React.FC<RiverLayerProps> = ({ map }) => {
           <path d={r.banks} className={styles.bank} data-testid="river-banks" />
           <path d={r.currents} className={styles.current} data-testid="river-currents" />
           {r.springs.map((s) => {
-            const k = SPRING_PX / 256;
+            const k = SPRING_PX / SPRING.frame;
             return (
-              <g key={`${s.x},${s.y}`} transform={`rotate(${s.angle} ${s.x} ${s.y})`} data-testid="river-spring">
-                <svg x={s.x - POND.x * k} y={s.y - POND.y * k} width={SPRING_PX} height={SPRING_CROP * k} viewBox={`0 0 256 ${SPRING_CROP}`}>
-                  <image href={RIVER_SPRING_ART} width={256} height={256} />
+              <g key={`${s.x},${s.y}`} transform={`rotate(${s.angle} ${s.x} ${s.y})`} data-testid="river-spring" data-art={RIVER_SPRING_ART}>
+                <svg x={s.x - SPRING.pond.x * k} y={s.y - SPRING.pond.y * k} width={SPRING_PX} height={SPRING.crop * k} viewBox={`${SPRING.x} 0 ${SPRING.frame} ${SPRING.crop}`}>
+                  <image href={SPRING.sheet} width={SPRING.sheetWidth} height={SPRING.frame} />
                 </svg>
               </g>
             );
