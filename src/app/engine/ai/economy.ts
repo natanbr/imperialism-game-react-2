@@ -31,6 +31,7 @@ import { partnerDemand, partnerSupply, planConsulate } from "./scriptedPartners"
 import { councilTradeInputs, embassySaving, planInfluence } from "./scriptedInfluence";
 import { greatPowerTradeCaps } from "./scriptedGreatPowerTrade";
 import { mealNeeds, RAW_FOOD } from "../systems/foodSystem";
+import { coveredBy, fillableOf, mouthsOf, uncoveredMeal } from "../industry/mealSlots";
 import { productionSystem } from "../systems/productionSystem";
 import { forecastFreight, projectedFreightPlan, rawFreightSupply, transportShipments, updateNationStateWithTransportedResources } from "../systems/logisticsSystem";
 import { freightAtLogistics, ownWork } from "../systems/freightForecast";
@@ -108,10 +109,6 @@ export function saveShipMaterials(state: GameState, nationId: string): boolean {
   // World-market orders always settle, so the existing cargo history is enough there.
   return fullTradePhases(state, nationId) >= (marketModeOf(state) === "partners" ? 1 : 3);
 }
-const mouthsOf = (nation: Nation): number => {
-  const { untrained, trained, expert } = nation.industry.workers;
-  return untrained + trained + expert;
-};
 const capacityOf = (nation: Nation, building: BuildingType): number => {
   const { capacity, pendingCapacity } = buildingOf(nation, building);
   return capacity + pendingCapacity;
@@ -233,33 +230,6 @@ function schedule(
 
 const carsOf = (state: GameState, nationId: string): number => Math.max(0, nationOf(state, nationId).transportCapacity ?? 0);
 
-/**
- * FR-652 (FR-628 follow-up; owner decision 2026-11-27, FR-545 floor 14/24): the meal slots that the warehouse at meal
- * time leaves to this turn's freight. The stock is the one this turn's confirmed Canned Food run leaves (its inputs
- * taken) or, with no such run, the warehouse; any slot can take a can, the run's included. Only the nation's own
- * warehouse and orders are read (FR-497).
- * Only `planFinalTransport` sees a run: Food Processing forgets its orders every turn (`keepsOrders: false`) and
- * `planTransport` runs before `proposeRun`, so the first plan, which the trade's projection keeps, reads the warehouse.
- * The scripted run cans only while every slot stays covered (`planRun`), so for the computer the run decides nothing
- * today; the clause covers a run that takes the meal's own food (`tests/engine/townFreight.test.ts`).
- */
-function uncoveredMeal(view: GameState, nationId: string) {
-  const nation = nationOf(view, nationId);
-  const run = buildingOf(nation, "foodProcessing").orders[MaterialType.CannedFood] ? planProduction(nation, { refinesOil: refinesOil(view) }) : undefined;
-  const stock = run?.stock ?? (nation.warehouse as Stock);
-  const mouths = mouthsOf(nation);
-  const needs = mealNeeds(mouths);
-  const cans = (stock[MaterialType.CannedFood] ?? 0) + (run?.made[MaterialType.CannedFood] ?? 0);
-  return {
-    grain: Math.max(0, needs.grain - (stock[ResourceType.Grain] ?? 0)),
-    fruit: Math.max(0, needs.fruit - (stock[ResourceType.Fruit] ?? 0)),
-    meat: Math.max(0, needs.meat - (stock[ResourceType.Livestock] ?? 0) - (stock[ResourceType.Fish] ?? 0)),
-    cans,
-    /** The meals that neither the stock's raw food nor the cans give: any raw food keeps a worker alive (FR-040). */
-    hungry: Math.max(0, mouths - cans - RAW_FOOD.reduce((sum, res) => sum + (stock[res] ?? 0), 0)),
-  };
-}
-
 type FreightPlan = { allocations: Stock; mealFloor?: number };
 
 /**
@@ -276,10 +246,10 @@ function planFreight(
 ): FreightPlan & { base: Stock } {
   const capacity = carsOf(view, nationId);
   const normal = schedule(capacity, collected, rawWants, offers);
-  const { grain, fruit, meat, cans, hungry } = uncoveredMeal(view, nationId);
-  const covers = (freight: Stock) => Math.min(grain, freight[ResourceType.Grain] ?? 0) + Math.min(fruit, freight[ResourceType.Fruit] ?? 0)
-    + Math.min(meat, (freight[ResourceType.Livestock] ?? 0) + (freight[ResourceType.Fish] ?? 0));
-  const fillable = Math.min(Math.max(0, grain + fruit + meat - cans), capacity, covers(collected));
+  const slots = uncoveredMeal(view, nationId);
+  const { grain, fruit, meat, cans, hungry } = slots;
+  const covers = (freight: Stock) => coveredBy(slots, freight);
+  const fillable = fillableOf(slots, collected, capacity);
   if (covers(normal.shipped) >= fillable) return { allocations: normal.plan, base: normal.plan };
   const livestock = Math.min(meat, collected[ResourceType.Livestock] ?? 0);
   const meal = transportShipments(fillable, collected, {
@@ -310,7 +280,8 @@ const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res)
  * of two foods with collection left, the first must be held to its shipment, so it cannot take the car the second leaves.
  * - `mealFloor`, the raw food the plan's food entries ship on the forecast, is therefore part of the Order: when less
  *   arrives, the logistics phase tops the raw food up to it from any food left before a mill or a town takes a car, and
- *   a car still free at the end carries food left (`transportShipments`). Human and recorded Orders carry no floor.
+ *   a car still free at the end carries food left (`transportShipments`). A human Order carries no number: its "Feed
+ *   workers first" flag has the logistics phase compute the floor each turn (FR-882, `mealFloorOf`).
  * - The reserved foods with collection left come first, each set to exactly its shipment. The ones the forecast ships all
  *   of follow, so more of one, if it arrives, takes a car from a want, a mill or a town, never from another reserved
  *   food. Each may take one more unit for each of its own meal slots still unfed (`unfed`, at most the slots the cans

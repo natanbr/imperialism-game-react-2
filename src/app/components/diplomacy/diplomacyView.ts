@@ -2,8 +2,10 @@
 // React, no store: the dialogs render these rows and send the orders they hold; validateOrder stays the judge, and a
 // control it would refuse carries the refusal text so the dialog can disable it and say why.
 import {
+  autoSubsidy,
   COUNCIL,
   countryName,
+  diplomacyAfterThisTurn,
   diplomacyIntentsOf,
   GRANT_AMOUNTS,
   GRANT_POINTS,
@@ -522,6 +524,18 @@ export interface TradePolicyRowView {
   steps: PolicyStepView[];
   /** The policy with the boycott switched; `help` is FR-416's line (`boycottHelp`). */
   boycott: ControlView & { help: string };
+  /** FR-883, a Minor Nation only: the Foreign Minister's step (`autoSubsidy`). */
+  auto?: AutoSubsidyView;
+}
+
+/**
+ * FR-883: the auto-subsidy control: the step it sets now, whether that is the policy in force, and what it does (the
+ * screen adds the map's Ctrl-click where it shows the map).
+ */
+export interface AutoSubsidyView extends ControlView {
+  percent: SubsidyPercent;
+  pressed: boolean;
+  help: string;
 }
 
 /**
@@ -541,8 +555,28 @@ export function tradePolicyRows(state: GameState, nationId: NationId): TradePoli
         return { ...policyControl(state, nationId, id, value, policy.boycott), label, name: label, value, pressed: value === policy.subsidyPercent, help: subsidyHelp(state, id, value) };
       });
       const boycott = { ...policyControl(state, nationId, id, policy.subsidyPercent, !policy.boycott), label: "Boycott", name: "Boycott", help: boycottHelp(state, id) };
-      return { id, name: countryName(state, id) ?? id, kind, policy, steps, boycott };
+      const name = countryName(state, id) ?? id;
+      const auto = kind === "Minor nation" ? autoSubsidyControl(state, nationId, id, name, policy) : undefined;
+      return { id, name, kind, policy, steps, boycott, ...(auto ? { auto } : {}) };
     });
+}
+
+/**
+ * FR-883: the Foreign Minister's control toward a minor, ranked on the record as this End Turn's trade phase will find it
+ * (FR-246, as the Board's favourites), our subsidy replaced by each step in turn; the boycott in force is kept.
+ */
+function autoSubsidyControl(state: GameState, nationId: NationId, minorId: CountryId, name: string, policy: PolicyView): AutoSubsidyView {
+  const { percent, favourite } = autoSubsidy(diplomacyAfterThisTurn(state, nationId), nationId, minorId);
+  const help = `Set the smallest subsidy that makes us ${name}'s favourite trading partner by our ranking: ${percent}%`
+    + `${favourite ? "" : " (no step is enough, so the largest)"}.`;
+  return {
+    ...policyControl(state, nationId, minorId, percent, policy.boycott),
+    label: "Auto subsidy",
+    name: "Auto subsidy",
+    percent,
+    pressed: percent === policy.subsidyPercent,
+    help,
+  };
 }
 
 /**

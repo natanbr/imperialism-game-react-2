@@ -3,7 +3,9 @@
 import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { MarketMode, TradeAmounts, TradeCommodity, TradeOrders } from "@/types/Market";
+import type { PairDiplomacy, SubsidyPercent } from "@/types/Diplomacy";
 import { BOARD_ORDER, MINOR_DEMAND, MINOR_OFFER_CAP } from "@/definisions/partnersMarket";
+import { SUBSIDY_PERCENTS } from "@/definisions/diplomacyRules";
 import { relationOf } from "../diplomacy/relations";
 import { diplomacySystem } from "../systems/diplomacySystem";
 import { createTurnContext } from "../turn/context";
@@ -77,10 +79,19 @@ export function partnerTieOrder(state: GameState, minorId: MinorNationId): Natio
  * turn's `intentOrder`, so an untouched minor changed its favourite every turn).
  */
 export function partnerRanking(state: GameState, minorId: MinorNationId): NationId[] {
+  return rankPartners(state, minorId, (nationId, subsidies) => subsidies[nationId] ?? 0);
+}
+
+/** FR-187's ranking with each Great Power's subsidy toward the minor read through `subsidyOf`. */
+function rankPartners(
+  state: GameState,
+  minorId: MinorNationId,
+  subsidyOf: (nationId: NationId, subsidies: PairDiplomacy["subsidies"]) => number,
+): NationId[] {
   const order = partnerTieOrder(state, minorId);
   const weight = (nationId: NationId): number => {
     const entry = relationOf(state, nationId, minorId);
-    return entry ? entry.points + (entry.subsidies[nationId] ?? 0) / 2 : -Infinity;
+    return entry ? entry.points + subsidyOf(nationId, entry.subsidies) / 2 : -Infinity;
   };
   return order
     .map((nationId, index) => ({ nationId, index, weight: weight(nationId) }))
@@ -90,6 +101,30 @@ export function partnerRanking(state: GameState, minorId: MinorNationId): Nation
 
 /** The Great Power the minor offers to first and sells to first this turn (FR-187). */
 export const favouritePartner = (state: GameState, minorId: MinorNationId): NationId | undefined => partnerRanking(state, minorId)[0];
+
+/** The Foreign Minister's answer (FR-883): the subsidy step to set, and whether it makes the nation the favourite. */
+export interface AutoSubsidy {
+  percent: SubsidyPercent;
+  favourite: boolean;
+}
+
+/**
+ * FR-883: the smallest subsidy step (SUBSIDY_PERCENTS above 0) that would make `nationId` the minor's favourite partner
+ * by the remake's own ranking (FR-187 with FR-401's ties; the Imp1 formula is only partly known, rules gaps A3), or
+ * 100% with `favourite: false` when no step does. The candidate step replaces the nation's standing subsidy; the other
+ * Great Powers' subsidies on `state` count. A rival that may not trade with the minor on `state` (FR-185) does not
+ * count, as the trade phase skips it (`settlePartnerTrade`); our own barrier is the trade policy's refusal (FR-237), not
+ * the ranking's. A pure read of `state`; the screen passes the state the trade phase will find (`diplomacyAfterThisTurn`).
+ */
+export function autoSubsidy(state: GameState, nationId: NationId, minorId: MinorNationId): AutoSubsidy {
+  const counts = (id: NationId) => id === nationId || settledTradeBarrier(state, id, minorId) === undefined;
+  for (const percent of SUBSIDY_PERCENTS) {
+    if (percent === 0) continue;
+    const ranking = rankPartners(state, minorId, (id, subsidies) => (id === nationId ? percent : (subsidies[id] ?? 0)));
+    if (ranking.find(counts) === nationId) return { percent, favourite: true };
+  }
+  return { percent: 100, favourite: false };
+}
 
 /** Why two countries may not trade this turn (FR-185); undefined when they may. */
 export type TradeBarrier = "not-a-partner" | "at-war" | "boycott" | "no-consulate";

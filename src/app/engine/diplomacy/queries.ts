@@ -4,7 +4,7 @@ import type { CountryId, NationId } from "@/types/Common";
 import type { Overture, Proposal, War } from "@/types/Diplomacy";
 import type { GameState } from "@/types/GameState";
 import type { AnswerIntent, DiplomacyIntent, Intent } from "@/types/Intent";
-import { regimentsOf, strength } from "../army/armies";
+import { regimentsOf, strength, strengthHundredths } from "../army/armies";
 import { adjacentProvinces, provincesOf } from "../world/provinces";
 import { relationOf } from "./relations";
 
@@ -71,6 +71,10 @@ export const pendingProposalsFor = (state: GameState, nationId: NationId): Propo
  * 36 and each minor 0 (militia only, FR-203); two-islands 0.
  */
 export const militaryStrength = (state: GameState, countryId: CountryId): number => strength(regimentsOf(state, countryId));
+
+/** `militaryStrength` in hundredths (`strengthHundredths`), exact for whole-number health: for comparing two strengths. */
+export const militaryStrengthHundredths = (state: GameState, countryId: CountryId): number =>
+  strengthHundredths(regimentsOf(state, countryId));
 
 /**
  * FR-406 (card Q83): a chain of land-adjacent provinces, of any owners, joins one of the nation's provinces to one of the

@@ -97,7 +97,7 @@
   mask-image: radial-gradient(closest-side, var(--color-ink) 72%, transparent);
 }
 
-/* Each plot stands on its spot (CITY_SPOTS, cityView.ts): --x its centre, --y the line it stands on, --w its width and
+/* Each plot stands on its spot (CITY_SPOTS, cityLayout.ts): --x its centre, --y the line it stands on, --w its width and
    --ar its width over height, all in percent of the picture */
 .grid {
   position: absolute;

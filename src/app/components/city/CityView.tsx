@@ -5,7 +5,7 @@ import { selectActiveNation } from "@/store/selectors";
 import { InkPicture, UiIcon } from "../art/ArtPicture";
 import { CAPITOL_ART, CITY_GROUND_ART, GROUND_ART } from "../art/inkArt";
 import { isDialogOpen, isField } from "@/hooks/useMapKeyboard";
-import { CITY_SPOTS, cityPlots, type CityPlot } from "./cityView";
+import { CITY_SPOTS, cityPlots, type CityPlot } from "./cityLayout";
 import { CityHud } from "./CityHud";
 import styles from "./City.module.css";
 

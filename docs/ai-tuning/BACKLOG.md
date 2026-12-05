@@ -12,12 +12,30 @@ the commands, and every number that moved. Newest first.
 | Row | Bar | Test |
 |---|---|---|
 | FR-125 (NR-023) | Scripted nation scores at least 1.5x the frozen M4 player at turns 15, 25 and 40, seeds 1 to 4, two-islands | `tests/engine/scriptedScore.test.ts` |
-| FR-545 | at least 14 of 24 (`m14Acceptance`); **no margin** since M18m (measured 14) | requirements row FR-545 |
+| FR-545 | at least 14 of 24 (`m14Acceptance`); measured 14 at M18m, 17 since pull request 101 (FR-688/FR-689; the three gained wins are 6-6 ties) | requirements row FR-545 |
 | FR-546 | at least 13 of 24 (`m13Acceptance`) earned minor votes | requirements row FR-546 |
 | FR-488, FR-489 | 18 of 24 player-province captures and its pair | requirements rows |
 | FR-464 goldens, FR-597 random-map records, FR-215 seams, FR-260 Order digests | byte-exact pins | requirements rows |
 
 ## Open items
+
+### T-020 The computer's answers to the Offer Sheet (C9) (2026-12-04, task C9, FR-884)
+- **Not built yet.** C9 is designed only (`docs/specs/c9-offer-sheet.md`, Design A2; the build awaits the owner's approval).
+  In that design a computer nation is never asked: its answer is its bid, the smallest of the units that reached it, its
+  bid left, its free holds and its money (section 4.5). That is today's rule, so nothing moves and nothing is tuned.
+- **Why it is logged:** a smarter computer answer (for example, buy more than its bid when its mills need it) would move
+  its strength. Per the owner's rule (2026-11-30) it waits for the difficulty-levels phase.
+- **Measurements to take once C9 is built** (no numbers exist yet):
+  - the no-answer path against the base `d7f22e8`: every pinned suite of the design's section 8 (FR-125, FR-545 at 14 of
+    24, FR-546, FR-488, FR-489, the FR-464 goldens, the FR-597 records, the FR-260 digests, the FR-247 baseline, the FR-497
+    p95 and probe) equal, timings masked;
+  - the FR-497 probe with the new case: the computer's planner never reads `market.offerAnswers`;
+  - per game, how many offers reach a computer bidder and how many units it takes against the units offered (the offers it
+    leaves unbought are the room a smarter answer would use), on the continent and on a Large Random map;
+  - the cost of running the turn again per answer, against the design's section 4.6 (about 3 ms on the continent, about
+    100 ms at the median on the largest map).
+- **For the tuning phase:** decide whether the computer should answer by more than its bid, and re-record the protected
+  results old -> new with the owner's OK, as FR-652 did.
 
 ### T-019 Hills and mountains apart: the computer keeps the hill and mountain rail gifts (2026-12-04, FR-690 to FR-692)
 - **Built (land edition 3, the app's start):** a three-mountain range and two bare hills on each Great Power island
@@ -87,7 +105,7 @@ The computer never sets a regiment to defend, so its play and every protected re
   starvation); FR-260 Order digests of continent seeds 1, 3, 4 and turn-40 scores [1207,1225,1317,1330] ->
   [1264,1225,1333,1337]; FR-215 upkeep schedules of seeds 1, 3, 4 (noPay still 0); FR-247 trade baseline all 4 seeds;
   FR-481 idle seed 1 workers [0,2,5] -> [0,1,6], labour 24 -> 26, trader blocked bids 1 -> 3; FR-546 earned votes
-  16 -> 19 of 24 (floor 13); FR-542 seed 13 Sundmark points 45 -> 44. FR-545 (14 of 24, no margin) and FR-125 did not move.
+  16 -> 19 of 24 (floor 13); FR-542 seed 13 Sundmark points 45 -> 44. FR-125 did not move. FR-545 moved 14 -> 17 of 24 (seeds 4, 7, 24 now won on a 6-6 Council tie decided on standing; both rules together, each alone gives 19 or 15); corrected 2026-12-04, the first record read the pass mark (at least 14), not the number in the test title.
   Per-row changes are in the comments of `tests/engine/sim/randomMaps.test.ts`, `tests/engine/continentScore.test.ts`,
   `tests/engine/v2Trade40.test.ts`.
 - **For the difficulty levels:** the computer's rail plan (`engine/ai/railPlan.ts`) still searches from its own capital
@@ -127,6 +145,8 @@ The computer never sets a regiment to defend, so its play and every protected re
 - Pull request 62 (M18m, merged 2026-11-29) lowered the FR-545 floor from 15 to 14 of 24 with the owner's approval; measured
   14 (seed 24 lost), so the bar has no margin. The roadmap's last item asked to "finish the end game" after it; the
   diplomat's win rate is computer balance (how hard the scripted Valdoria contests minors and votes), so it is not tuned here.
+- 2026-12-04: measured 17 of 24 since pull request 101 (bisected: 14 at 8a231ac, 17 at 6d59323); phase C (C2, C6, C7, C8) moved none
+  of the 48 diplomat and idle games. The floor stays 14 until the difficulty levels.
 - Where to look at the difficulty levels: the scripted grants before a Council (FR-490/FR-542), minor relation drift, and the
   FR-546 earned-vote pin (13 of 24). Measure with `npx vitest run tests/engine/sim/m14Acceptance.test.ts` (diplomat row) and
   `tests/engine/sim/m13Acceptance.test.ts`.

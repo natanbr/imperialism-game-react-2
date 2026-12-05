@@ -131,10 +131,16 @@ export interface SetTransportAllocationsOrder extends OrderBase {
   allocations: Record<string, number>;
   /**
    * FR-652: the raw food the logistics phase tops up to, from any raw food left, before it serves the first set amount
-   * that is not raw food. Only the computer's meal reservation sets it; an Order without it (every human Order, every
-   * recorded one before FR-652) ships as FR-389 says.
+   * that is not raw food. The computer's meal reservation sets it (a human Order recorded under 48973c4 may carry one
+   * too); an Order without it or the flag below (every one recorded before FR-652) ships as FR-389 says.
    */
   mealFloor?: number;
+  /**
+   * FR-882: the human's "Feed workers first". Kept for the nation until its next freight Order, it has the logistics
+   * phase and the forecasts compute the floor every turn from that turn's state (`workersFirstFloor`), so it never goes
+   * stale. It carries no number, and an Order may not carry both it and `mealFloor`.
+   */
+  feedWorkersFirst?: true;
 }
 
 /**

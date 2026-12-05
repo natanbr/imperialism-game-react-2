@@ -133,7 +133,11 @@ for (const viewport of viewports) {
 
       await scout.click();
       const dialog = page.getByRole('dialog', { name: 'Report on the army forces of Arvelia in the province of Arvelia' });
-      await expect(dialog.getByRole('list', { name: 'Army forces seen' }).getByRole('listitem')).toHaveText(['3 Minutemen']);
+      // FR-880: a Normal game reads an estimate of Arvelia's 3 Minutemen (a count that may be off, or units of unknown type);
+      // FR-725: the noun agrees with the count ("1 Minuteman", "2 Minutemen", "1 unit of unknown type"), whatever the draw
+      const lines = await dialog.getByRole('list', { name: 'Army forces seen' }).getByRole('listitem').allInnerTexts();
+      expect(lines.length).toBeGreaterThan(0);
+      for (const line of lines) expect(line).toMatch(/^(1 (Minuteman|unit of unknown type)|([2-9]|[1-9]\d+) (Minutemen|units of unknown type))$/);
       await expect(dialog).toContainText('Estimated by our garrison in Testland North-East');
       const ok = dialog.getByRole('button', { name: 'OK' });
       await expect(ok).toBeFocused();
@@ -243,14 +247,19 @@ for (const viewport of viewports) {
         normalViews = views;
       });
 
-      test('NR-041 Demo reads the same Scouting report and Information as Normal; reading saves nothing', async ({ page }) => {
+      test('NR-041 FR-880 Demo reads the same Information as Normal and the exact Scouting report (3 Minutemen); reading saves nothing', async ({ page }) => {
         expect(normalViews, 'the Normal test before this one records the texts to compare with').toBeDefined();
         const normal = settledSave();
         const demo: SavedGame = { ...normal, game: { ...normal.game, difficulty: 'demo' } };
         await continueSavedGame(page, demo);
         const demoBefore = await rawSlot(page);
         expect(JSON.parse(demoBefore!).game.difficulty).toBe('demo');
-        expect(await readViews(page)).toEqual(normalViews);
+        const views = await readViews(page);
+        // FR-880: only the Scouting report differs (exact on Demo, estimated on Normal); the Information List is the same
+        expect(views[0]).toContain('3 Minutemen');
+        expect(views[0]).not.toContain('unknown');
+        expect(views[0]).toContain('Estimated by our garrison in Testland North-East');
+        expect(views[1]).toEqual(normalViews![1]);
         expect(await rawSlot(page)).toBe(demoBefore);
       });
     });

@@ -15,7 +15,7 @@ import { FreightCars } from "../capital/FreightCars";
 import { TownIncome } from "../capital/TownIncome";
 import { UniversityPanel } from "../capital/UniversityPanel";
 import { ShipyardPanel } from "../capital/ShipyardPanel";
-import type { CityBuildingId } from "./cityView";
+import type { CityBuildingId } from "./cityLayout";
 import capital from "../capital/Capital.module.css";
 import styles from "./City.module.css";
 

@@ -27,8 +27,11 @@ const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) 
  * The header's Allocated counts every row that ships, and Remaining the capacity left over (FR-646).
  */
 const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ capacity, onClose }) => {
-  const { allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax } = useTransportAllocations(capacity);
+  const {
+    allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax, feedFirst, setFeedFirst,
+  } = useTransportAllocations(capacity);
   const titleId = useId();
+  const feedFirstId = useId();
   const kinds = transportKinds((key) => sliderMax(key) > 0 || (allocations[key] ?? 0) > 0 || (GOODS_WITH_SOURCE_NOTES.includes(key) && isSet(key)));
   const closeButton = useRef<HTMLButtonElement>(null);
   const clearedSlider = useRef<string | null>(null);
@@ -58,6 +61,17 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
           <span>{spare}</span>
         </div>
         <p className="tile-note">Goods shipped this turn reach the warehouse after this turn&apos;s production.</p>
+        {/* FR-882: each turn, the workers' raw food the meal still needs ships before a mill's or a town's set amount
+            (FR-652's floor, computed by the turn); a turn whose stock covers the meal ships nothing first */}
+        <p className="tile-note">
+          <input
+            id={feedFirstId}
+            type="checkbox"
+            checked={feedFirst}
+            onChange={(e) => setFeedFirst(e.target.checked)}
+          />
+          <label htmlFor={feedFirstId}>Feed workers first</label>
+        </p>
 
         {kinds.length === 0 && <p className="transport-empty">Nothing to ship this turn.</p>}
         {/* No more columns than groups shown, so two groups share the width instead of leaving a third empty */}

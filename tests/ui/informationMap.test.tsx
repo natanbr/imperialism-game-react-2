@@ -1,22 +1,26 @@
 // @vitest-environment jsdom
 // FR-651 (M18l; Imp1 diplomatic map, rules 11 section 3.1: an Information mode that "rates Military and Industry in
 // words (Poor, Fair, Good, Excellent, Awesome)"): Market -> Trade policies offers Information beside the other modes, on
-// the same map and List. Each country shows the provinces it owns, Military as a word from its visible land strength
-// (the FR-226 defence of its provinces, Q32) against ours (below 0.5 Poor, 0.8 Fair, 1.25 Good, 2 Excellent, else
-// Awesome; inferred), and for a Great Power the settled FR-610 industry placing. NR-041: a read of settled facts only.
+// the same map and List. Each country shows the provinces it owns, Military as a word from its land strength against
+// ours (below 0.5 Poor, 0.8 Fair, 1.25 Good, 2 Excellent, else Awesome; inferred), and for a Great Power the settled
+// FR-610 industry placing. NR-041: a read of settled facts only.
+// FR-881 (owner 2026-12-04, roadmap Q-05 "Stats strength"; changes FR-651): that strength is the Stats strength (FR-204,
+// `militaryStrength`: FPN x health / 100 of the non-militia regiments), no longer the FR-226 defence of the provinces
+// (which counted militia and fort protection). The words and steps are unchanged. Tests re-recorded for FR-881 say so
+// in a "Re-recorded (FR-881)" comment: what each pinned before and pins now.
 import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { TradePolicies, type MapMode } from '@/components/market/TradePolicies';
 import { diplomaticCountries, MILITARY_WORDS, militaryWord } from '@/components/market/diplomaticMapView';
 import { MarketModal } from '@/components/MarketModal';
-import { defenceOf, newGame, resolveTurn, transferProvince, tryApplyOrder, type Order } from '@/engine';
+import { militaryStrength, newGame, resolveTurn, transferProvince, tryApplyOrder, type Order } from '@/engine';
 import { useGameStore } from '@/store/rootStore';
 import type { RankRecord } from '@/store/rankHistory';
 import { MILITARY_COLORS } from '@/styles/theme';
 import type { GameState } from '@/types/GameState';
 import { N1, N2, setPair, setWarehouse } from '../engine/fixtures';
-import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, NE1, NE2, relocate, SW1, SW2 } from '../engine/armyFixtures';
+import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, NE1, NE2, relocate, SUNDMARK, SW1, SW2 } from '../engine/armyFixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
 
@@ -67,8 +71,9 @@ describe('FR-651 Information on the diplomatic map', () => {
       ['Poor', 'Poor', 'Fair', 'Fair', 'Good', 'Good', 'Good', 'Excellent', 'Excellent', 'Awesome', 'Awesome']);
   });
 
-  it('FR-651 equal strength reads Good and a minor without regiments Poor; map, key, List and detail agree', () => {
-    // At the start each Great Power's provinces defend with 155 (FR-226); Arvelia here has no regiment
+  it('FR-651 FR-881 equal strength reads Good and a minor without regiments Poor; map, key, List and detail agree', () => {
+    // Re-recorded (FR-881): the comment said each Great Power defended with 155 (FR-226); the Stats strength (FR-204) of each
+    // start army is 36 (2 Regulars and 1 Artillery), so the word is still Good. Arvelia here has no regiment
     const game = { ...start(), armies: start().armies.filter(a => a.ownerId !== ARVELIA) };
     const { submit } = renderInformation(game);
     const valdoria = map().getByRole('button', { name: /^Valdoria, Military Good, 4 provinces, Industry / });
@@ -104,9 +109,12 @@ describe('FR-651 Information on the diplomatic map', () => {
     expect(submit).toHaveBeenCalledWith({ kind: 'setTradePolicy', nationId: N1, targetId: N2, subsidyPercent: 0, boycott: true });
   });
 
-  it('FR-651 a rival twice our strength reads Awesome; Minutemen above 1.25 times ours read Excellent', () => {
-    // One Regulars of ours (14.3 behind the capital fort) against two of Valdoria's; Arvelia's 3 Minutemen defend with 18.75
-    renderInformation(onlyPowerArmies(start(), [SW1, ['regulars']], [SW2, ['regulars', 'regulars']]));
+  it('FR-651 FR-881 a rival twice our strength reads Awesome; a minor of 1.25 times ours reads Excellent', () => {
+    // Re-recorded (FR-881): this pinned Arvelia's 3 Minutemen (FR-226 defence 18.75 against our 14.3) as Excellent. Militia
+    // has no Stats strength (FR-204), so that reads Poor now (the next tests); Excellent is pinned with Regulars instead.
+    // Ours: 4 Regulars (strength 40); Valdoria's 8 (80, twice ours: Awesome); Arvelia 5 (50, 1.25 times ours: Excellent).
+    const regulars = (n: number) => Array<'regulars'>(n).fill('regulars');
+    renderInformation(addRegiments(onlyPowerArmies(start(), [SW1, regulars(4)], [SW2, regulars(8)]), ARVELIA, ARVELIA_P, regulars(5)));
     const valdoria = map().getByRole('button', { name: /^Valdoria, Military Awesome, 4 provinces/ });
     expect(land(valdoria)).toBe(fillOf('Awesome'));
     const arvelia = map().getByRole('button', { name: 'Arvelia, Military Excellent, 1 province' });
@@ -116,18 +124,17 @@ describe('FR-651 Information on the diplomatic map', () => {
     expect(rows).toContain('Arvelia 1 Excellent —');
   });
 
-  it('FR-651 a strength exactly at a step reads the higher word, though the FR-226 sums round a hair under it (Codex task 66)', () => {
-    // Regulars behind the level-1 capital forts (14.3 each): eight of ours against four sum to 0.49999999999999994 of
-    // ours, twenty against sixteen to 0.7999999999999999, eight against ten to 1.2499999999999998, six against twelve to
-    // 1.9999999999999998. Each is exactly at its step, which once read the lower word on the map, the detail and the List.
+  it('FR-651 FR-881 a strength exactly at a step reads the higher word (Codex task 66)', () => {
+    // Re-recorded (FR-881): the FR-226 defence sums of Regulars behind the capital forts (14.3 each) rounded a hair under
+    // the step (eight of ours against four: 0.49999999999999994). The Stats strengths (FR-204) of Regulars are whole
+    // numbers (FPN 10 x health 100 / 100), so each ratio is exactly its step: the premise is now `toBe(limit)`, and each
+    // must read the higher word on the map, the detail and the List: 4 against 8, 16 against 20, 10 against 8, 12 against 6.
     const cases: [ours: number, theirs: number, limit: number, word: string][] =
       [[8, 4, 0.5, 'Fair'], [20, 16, 0.8, 'Good'], [8, 10, 1.25, 'Excellent'], [6, 12, 2, 'Awesome']];
     for (const [ours, theirs, limit, word] of cases) {
       const regulars = (n: number) => Array<'regulars'>(n).fill('regulars');
       const game = onlyPowerArmies(start(), [SW1, regulars(ours)], [SW2, regulars(theirs)]);
-      const strength = (id: string) => game.provinces.reduce((sum, p) => (p.ownerId === id ? sum + defenceOf(game, p.id) : sum), 0);
-      expect(strength(N2) / strength(N1)).toBeLessThan(limit);
-      expect(strength(N2) / strength(N1)).toBeCloseTo(limit, 12);
+      expect(militaryStrength(game, N2) / militaryStrength(game, N1)).toBe(limit);
       const view = renderInformation(game);
       const valdoria = map().getByRole('button', { name: new RegExp(`^Valdoria, Military ${word}, 4 provinces`) });
       expect(land(valdoria)).toBe(fillOf(word));
@@ -138,14 +145,12 @@ describe('FR-651 Information on the diplomatic map', () => {
     }
   });
 
-  it('FR-651 a large garrison exactly at a step reads the higher word: 170 Regulars against our 340 is Fair (Codex task 68)', () => {
-    // The FR-226 sums of 170 and 340 Regulars behind the level-1 capital forts round to a ratio of 0.4999999999999981,
-    // further under one half than a tolerance relative to the step allows. The exact ratio is one half.
+  it('FR-651 FR-881 a large garrison exactly at a step reads the higher word: 170 Regulars against our 340 is Fair (Codex task 68)', () => {
+    // Re-recorded (FR-881): the FR-226 sums of 170 and 340 Regulars behind the capital forts rounded to 0.4999999999999981.
+    // The Stats strengths are 1700 and 3400, exactly one half.
     const regulars = (n: number) => Array<'regulars'>(n).fill('regulars');
     const game = onlyPowerArmies(start(), [SW1, regulars(340)], [SW2, regulars(170)]);
-    const strength = (id: string) => game.provinces.reduce((sum, p) => (p.ownerId === id ? sum + defenceOf(game, p.id) : sum), 0);
-    expect(strength(N2) / strength(N1)).toBeLessThan(0.5);
-    expect(strength(N2) / strength(N1)).toBeCloseTo(0.5, 12);
+    expect(militaryStrength(game, N2) / militaryStrength(game, N1)).toBe(0.5);
     renderInformation(game);
     const valdoria = map().getByRole('button', { name: /^Valdoria, Military Fair, 4 provinces/ });
     expect(land(valdoria)).toBe(fillOf('Fair'));
@@ -154,13 +159,12 @@ describe('FR-651 Information on the diplomatic map', () => {
     expect(listRows().find(row => row.startsWith('Valdoria'))).toMatch(/^Valdoria 4 Fair /);
   });
 
-  it('FR-651 a strength a billionth under a step reads the lower word: their Regulars at 49.99999995 health against ours at 100 is Poor (Codex task 67)', () => {
+  it('FR-651 FR-881 a strength a billionth under a step reads the lower word: their Regulars at 49.99999995 health against ours at 100 is Poor (Codex task 67)', () => {
     // Fractional health comes only from an edited save. The strengths compare exactly, so 49.99999995 against 100 is
-    // below one half, while 50 against 100 (four Regulars against eight) is at it.
+    // below one half, while 50 against 100 is at it. Re-recorded (FR-881): the ratio is read from the Stats strengths.
     const bare = { ...start(), armies: start().armies.filter(a => a.ownerId !== N1 && a.ownerId !== N2) };
     const game = addRegiments(addRegiments(bare, N1, SW1, ['regulars']), N2, SW2, ['regulars'], 49.99999995);
-    const strength = (id: string) => game.provinces.reduce((sum, p) => (p.ownerId === id ? sum + defenceOf(game, p.id) : sum), 0);
-    expect(strength(N2) / strength(N1)).toBeCloseTo(0.4999999995, 15);
+    expect(militaryStrength(game, N2) / militaryStrength(game, N1)).toBeCloseTo(0.4999999995, 15);
     expect([militaryWord(49.99999995, 100), militaryWord(50, 100)]).toEqual(['Poor', 'Fair']);
     renderInformation(game);
     const valdoria = map().getByRole('button', { name: /^Valdoria, Military Poor, 4 provinces/ });
@@ -170,12 +174,13 @@ describe('FR-651 Information on the diplomatic map', () => {
     expect(listRows().find(row => row.startsWith('Valdoria'))).toMatch(/^Valdoria 4 Poor /);
   });
 
-  it('FR-651 a colony is counted under its ruler: its land and the ruler\'s regiments there; the colony itself has none', () => {
+  it('FR-651 FR-881 a colony is counted under its ruler: its land and the ruler\'s regiments there; the colony itself has none', () => {
     let game = transferProvince(start(), ARVELIA_P, N2);
     game = { ...game, minorNations: game.minorNations.map(m => (m.id === ARVELIA ? { ...m, colonyOf: N2 } : m)),
       armies: game.armies.filter(a => a.ownerId !== ARVELIA) };
-    // Four Regulars of Valdoria's in the colony (12.5 each, no fort): 205 against our 155 is 1.32, Excellent
-    game = addRegiments(game, N2, ARVELIA_P, ['regulars', 'regulars', 'regulars', 'regulars']);
+    // Re-recorded (FR-881): four Regulars of Valdoria's in the colony were 205 against our 155 (FR-226), 1.32, Excellent;
+    // four are 76 against our 36 by Stats strength, 2.1, Awesome. Two Regulars: 56 against 36 is 1.56, Excellent.
+    game = addRegiments(game, N2, ARVELIA_P, ['regulars', 'regulars']);
     renderInformation(game);
     expect(map().getByRole('button', { name: /^Valdoria, Military Excellent, 5 provinces/ })).toBeTruthy();
     expect(map().queryByRole('button', { name: /^Arvelia,/ })).toBeNull();
@@ -210,14 +215,16 @@ describe('FR-651 Information on the diplomatic map', () => {
     expect(detail()).toBe('Information: Arvelia Provinces 1 Colony, counted under Valdoria');
   });
 
-  it('FR-651 with no regiment of ours an unarmed country reads Poor and an armed one Awesome, not Good (review: 0 against 0)', () => {
+  it('FR-651 FR-881 with no regiment of ours an unarmed country reads Poor and one with a regiment Awesome, not Good (review: 0 against 0)', () => {
     // Testland and Arvelia without a regiment: both strengths are 0, which once fell back to a ratio of 1, Good
+    // Re-recorded (FR-881): Sundmark's militia read Awesome against our none (FR-226 defence); militia has no Stats
+    // strength, so Sundmark reads Poor until it holds a Regular.
     const game = { ...start(), armies: start().armies.filter(a => a.ownerId !== N1 && a.ownerId !== ARVELIA) };
     renderInformation(game);
     const arvelia = map().getByRole('button', { name: 'Arvelia, Military Poor, 1 province' });
     expect(land(arvelia)).toBe(fillOf('Poor'));
     expect(map().getByRole('button', { name: /^Valdoria, Military Awesome, 4 provinces/ })).toBeTruthy();
-    expect(map().getByRole('button', { name: 'Sundmark, Military Awesome, 1 province' })).toBeTruthy();
+    expect(map().getByRole('button', { name: 'Sundmark, Military Poor, 1 province' })).toBeTruthy();
     expect(listRows()).toContain('Arvelia 1 Poor —');
   });
 
@@ -234,11 +241,18 @@ describe('FR-651 Information on the diplomatic map', () => {
     expect(screen.queryByRole('combobox', { name: 'Map mode' })).toBeNull();
   });
 
-  it('FR-651 the note says what Military measures and how it differs from the army ranking in Stats', () => {
+  it('FR-651 FR-881 the note says Military is the strength Stats shows, not the Attack preview\'s defence', () => {
+    // Re-recorded (FR-881): the note said Military was the defence of the provinces, militia and forts included, as the Attack
+    // preview counts it, and that the army ranking in Stats left them out. Now the measure is Stats' own, so the note names
+    // Stats and no longer speaks of the Attack preview, militia or forts being included. The wording is the builder's.
     renderInformation(start());
     const note = text(screen.getByText(/^From Testland/));
-    expect(note).toBe('From Testland · Military compares the defence of each country\'s provinces with ours, militia and forts '
-      + 'included, as the Attack preview counts it (the army ranking in Stats leaves them out). Industry is the last settled placing.');
+    expect(note).toMatch(/^From Testland · Military /);
+    expect(note).toContain('Stats');
+    expect(note).toContain('Industry is the last settled placing.');
+    expect(note).not.toContain('Attack preview');
+    expect(note).not.toContain('forts included');
+    expect(note).not.toContain('militia and forts');
   });
 
   it('FR-651 Industry is the settled FR-610 placing, for Great Powers only; none before the first settlement or for a missing turn', () => {
@@ -261,8 +275,8 @@ describe('FR-651 Information on the diplomatic map', () => {
     expect(map().getByRole('button', { name: /^Valdoria, .*, Industry unavailable$/ })).toBeTruthy();
   });
 
-  it('NR-041 a rival\'s private march, recruit and grant change neither layout in Normal or Demo until settlement', () => {
-    // Equal strength (one Regulars each behind the capital fort, 14.3): Good
+  it('NR-041 FR-881 a rival\'s private march, recruit and grant change neither layout in Normal or Demo until settlement', () => {
+    // Equal strength (one Regulars each, 10): Good
     const game = setWarehouse(onlyPowerArmies(start(), [SW1, ['regulars']], [SW2, ['regulars']]), N2, { armaments: 4 });
     const marching = game.armies.find(a => a.ownerId === N2)!.regiments[0].id;
     let pending = queued(game, { kind: 'moveArmy', nationId: N2, fromProvinceId: SW2, regimentIds: [marching], toProvinceId: NE2 });
@@ -279,10 +293,11 @@ describe('FR-651 Information on the diplomatic map', () => {
         expect(container.innerHTML).toBe(before);
       }
     }
-    // At settlement the march (12.5 without a fort) and the recruit (14.3) stand: 1.88 times ours, Excellent
+    // At settlement the march and the recruit stand: two Regulars (20) against our one (10). Re-recorded (FR-881): by the
+    // FR-226 defence this was 26.8 against 14.3, 1.88 times ours, Excellent; by Stats strength it is exactly twice, Awesome
     fireEvent.click(screen.getByRole('button', { name: 'Map' }));
     update(resolveTurn(pending, {}).state);
-    expect(map().getByRole('button', { name: /^Valdoria, Military Excellent,/ })).toBeTruthy();
+    expect(map().getByRole('button', { name: /^Valdoria, Military Awesome,/ })).toBeTruthy();
   });
 
   it('FR-651 the Board of Trade passes the store\'s settled rankings to the Information mode', () => {
@@ -296,5 +311,108 @@ describe('FR-651 Information on the diplomatic map', () => {
     mode('Information');
     expect(map().getByRole('button', { name: /^Valdoria, .*, Industry 1st of 2$/ })).toBeTruthy();
     expect(map().getByRole('img', { name: /^Testland, Home, .*, Industry 1st of 2$/ })).toBeTruthy();
+  });
+});
+
+describe('FR-881 One military strength on the Information map', () => {
+  const regulars = (n: number) => Array<'regulars'>(n).fill('regulars');
+  const words = (game: GameState) => Object.fromEntries(diplomaticCountries(game, N1, 'Information').map(c => [c.name, c.military]));
+
+  it('FR-881 the Military word is the Stats strength (FR-204) of the country against ours, for every country', () => {
+    // Ours 5 Regulars (50); Valdoria 6 (60: 1.2, Good); Arvelia 2 (20: 0.4, Poor); Sundmark 8 (80: 1.6, Excellent)
+    let game = onlyPowerArmies(start(), [SW1, regulars(5)], [SW2, regulars(6)]);
+    game = addRegiments(clearArmy(clearArmy(game, ARVELIA, ARVELIA_P), SUNDMARK, 'province-minor-2'), ARVELIA, ARVELIA_P, regulars(2));
+    game = addRegiments(game, SUNDMARK, 'province-minor-2', regulars(8));
+    expect([N1, N2, ARVELIA, SUNDMARK].map(id => militaryStrength(game, id))).toEqual([50, 60, 20, 80]);
+    expect(words(game)).toEqual({ Valdoria: 'Good', Arvelia: 'Poor', Sundmark: 'Excellent', Lorran: 'Poor', Pellis: 'Poor' });
+    for (const country of diplomaticCountries(game, N1, 'Information')) {
+      expect(country.military).toBe(militaryWord(militaryStrength(game, country.id), militaryStrength(game, N1)));
+    }
+    renderInformation(game);
+    expect(map().getByRole('button', { name: /^Valdoria, Military Good, 4 provinces/ })).toBeTruthy();
+    expect(map().getByRole('button', { name: 'Arvelia, Military Poor, 1 province' })).toBeTruthy();
+    expect(map().getByRole('button', { name: 'Sundmark, Military Excellent, 1 province' })).toBeTruthy();
+    const rows = listRows();
+    expect(rows).toContain('Arvelia 1 Poor —');
+    expect(rows).toContain('Sundmark 1 Excellent —');
+  });
+
+  it('FR-881 a Minor Nation with only militia reads Poor, however much militia it holds (the known effect)', () => {
+    // Ours one Regulars (10). Arvelia holds thirty militia of three kinds: 30 x 5 + 30 x 7 + 30 x 10 of FPN, which the FR-226
+    // defence counted (so it read Awesome); the Stats strength of militia is 0, so it reads Poor, on the map, the key colour,
+    // the detail and the List.
+    const militia = [...Array<'minutemen'>(30).fill('minutemen'), ...Array<'militia'>(30).fill('militia'), ...Array<'conscripts'>(30).fill('conscripts')];
+    const game = addRegiments(onlyPowerArmies(start(), [SW1, ['regulars']], [SW2, ['regulars']]), ARVELIA, ARVELIA_P, militia);
+    expect(militaryStrength(game, ARVELIA)).toBe(0);
+    expect(words(game).Arvelia).toBe('Poor');
+    renderInformation(game);
+    const arvelia = map().getByRole('button', { name: 'Arvelia, Military Poor, 1 province' });
+    expect(land(arvelia)).toBe(fillOf('Poor'));
+    fireEvent.click(arvelia);
+    expect(detail()).toBe('Information: Arvelia Provinces 1 Military Poor');
+    expect(listRows()).toContain('Arvelia 1 Poor —');
+  });
+
+  it('FR-881 the start game: every minor, holding only militia, reads Poor against our start army', () => {
+    expect(words(start())).toEqual({ Valdoria: 'Good', Arvelia: 'Poor', Sundmark: 'Poor', Lorran: 'Poor', Pellis: 'Poor' });
+    expect(militaryStrength(start(), N1)).toBe(36);
+    renderInformation(start());
+    expect(map().getByRole('button', { name: 'Arvelia, Military Poor, 1 province' })).toBeTruthy();
+    expect(map().getByRole('button', { name: 'Sundmark, Military Poor, 1 province' })).toBeTruthy();
+  });
+
+  it('FR-881 one Regular in a minor against none of ours reads Awesome, militia beside it does not change that', () => {
+    const base = { ...start(), armies: start().armies.filter(a => a.ownerId !== N1 && a.ownerId !== ARVELIA && a.ownerId !== SUNDMARK) };
+    expect(words(base)).toEqual({ Valdoria: 'Awesome', Arvelia: 'Poor', Sundmark: 'Poor', Lorran: 'Poor', Pellis: 'Poor' });
+    const armed = addRegiments(addRegiments(base, SUNDMARK, 'province-minor-2', ['regulars', 'minutemen']), ARVELIA, ARVELIA_P, ['minutemen']);
+    expect(words(armed)).toEqual({ Valdoria: 'Awesome', Arvelia: 'Poor', Sundmark: 'Awesome', Lorran: 'Poor', Pellis: 'Poor' });
+  });
+
+  it('FR-881 fort protection no longer counts: the word follows the Stats ratio, not the FR-226 defence', () => {
+    // Ours 5 Regulars in Testland North-East (no fort); Valdoria's 6 behind the capital fort in Valdoria South-West. Stats
+    // strength 60 against 50 is 1.2, Good. The FR-226 defence gave their six the fort's protection (about 1.37 times
+    // ours), which read Excellent.
+    const game = onlyPowerArmies(start(), [NE1, regulars(5)], [SW2, regulars(6)]);
+    expect(militaryStrength(game, N2) / militaryStrength(game, N1)).toBeCloseTo(1.2, 12);
+    expect(words(game).Valdoria).toBe('Good');
+    renderInformation(game);
+    const valdoria = map().getByRole('button', { name: /^Valdoria, Military Good, 4 provinces/ });
+    expect(land(valdoria)).toBe(fillOf('Good'));
+    fireEvent.click(valdoria);
+    expect(detail()).toMatch(/^Information: Valdoria Provinces 4 Military Good Industry /);
+    expect(listRows().find(row => row.startsWith('Valdoria'))).toMatch(/^Valdoria 4 Good /);
+  });
+
+  it('FR-881 a wounded regiment counts by its health, as Stats does: 40 health against 100 is 0.4, Poor, with equal Regulars', () => {
+    const bare = onlyPowerArmies(start(), [SW1, ['regulars']], [SW2, ['regulars']]);
+    const wounded = addRegiments({ ...bare, armies: bare.armies.filter(a => a.ownerId !== N2) }, N2, SW2, ['regulars'], 40);
+    expect(militaryStrength(wounded, N2)).toBe(4);
+    expect(words(bare).Valdoria).toBe('Good');
+    expect(words(wounded).Valdoria).toBe('Poor');
+  });
+
+  it('FR-651 FR-881 wounded regiments exactly at a step read the higher word: their 2 Regulars at 14 health against our 1 Artillery at 14 is 1.25, Excellent', () => {
+    // Review of C6 (the rounding Codex tasks 66 and 68 fixed came back): the Stats strengths are FPN x health / 100 as
+    // floats, 2.8 against 2.24, and 2.8 x 4 < 2.24 x 5 in floats, so the word read Good. Each pair is exactly 5/4.
+    const cases: [theirs: [count: number, health: number], ours: number][] = [[[2, 14], 14], [[1, 14], 7], [[3, 22], 33]];
+    for (const [[count, health], ourHealth] of cases) {
+      const bare = { ...start(), armies: start().armies.filter(a => a.ownerId !== N1 && a.ownerId !== N2) };
+      const game = addRegiments(addRegiments(bare, N1, SW1, ['artillery'], ourHealth), N2, SW2, regulars(count), health);
+      const label = `${count} Regulars at ${health} against 1 Artillery at ${ourHealth}`;
+      expect(10 * count * health * 4, label).toBe(16 * ourHealth * 5);
+      expect(words(game).Valdoria, label).toBe('Excellent');
+      const view = renderInformation(game);
+      expect(land(map().getByRole('button', { name: /^Valdoria, Military Excellent, 4 provinces/ })), label).toBe(fillOf('Excellent'));
+      view.unmount();
+    }
+  });
+
+  it('FR-881 the five words and their steps stay: 0.5, 0.8, 1.25 and 2 of our Stats strength, by whole Regulars', () => {
+    // Ours 20 Regulars (200); theirs 9, 10, 15, 16, 24, 25, 39, 40 and 41 Regulars: 0.45, 0.5, 0.75, 0.8, 1.2, 1.25, 1.95, 2, 2.05
+    const cases: [number, string][] = [[9, 'Poor'], [10, 'Fair'], [15, 'Fair'], [16, 'Good'], [24, 'Good'], [25, 'Excellent'],
+      [39, 'Excellent'], [40, 'Awesome'], [41, 'Awesome']];
+    for (const [theirs, word] of cases) {
+      expect(words(onlyPowerArmies(start(), [SW1, regulars(20)], [SW2, regulars(theirs)])).Valdoria, `${theirs} Regulars`).toBe(word);
+    }
   });
 });

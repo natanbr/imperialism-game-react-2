@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Phase C answers** on `claude/phase-c-answers` (2026-12-04, roadmap C2, C6, C7, C8 built, C9 designed, FR-880 to FR-884; not pushed, not merged): the Scouting Report reads an estimate on every level but Demo (FR-880); the Information map's Military word uses the Stats strength (FR-881); the Transport dialog has "Feed workers first" (FR-882); the Board of Trade's Trade policies has the Foreign Minister's auto-subsidy by Ctrl-click or a button (FR-883). The Offer Sheet is only designed (`docs/specs/c9-offer-sheet.md`, Design A2, about 10 h, awaiting your approval; FR-884). Two owner decisions are open, both with a default built: Q-15 (the fog covers the Scouting Report only, not the Attack screen or the army markers) and Q-16 (Auto subsidy sets 5% when we are already the favourite). The full gate (`npm test`, build, full Playwright, `test:perf`, the FR-545 simulation) is being run on the branch head. [Entry](#2026-12-04-phase-c-answers-built-offer-sheet-designed)
 - **Hills and mountains apart** on `claude/project-thread-dh6hfx` (2026-12-04, owner play-test, FR-690 to FR-692): land edition 3 (the app's start) draws a three-mountain range and two bare hills on each Great Power island and mountains for every second mineral hill of a Random province; the human starts without Compound Steam Engine and Dynamite (hill rail and depots, mountain rail), the computer keeps them (BACKLOG T-019); a mine draws its hills or mountains behind it. Drawn mines per land asked for in missing-art section 8. [Entry](#2026-12-04-hills-and-mountains-apart)
 - **City picture and thin rivers** on `claude/project-thread-uye3fy` (2026-12-04, owner play-test, FR-870 to FR-873): the City's painted capital loads in the playable preview (its custom-property URLs resolved against the page); rivers are one thin curving line each over the tile pictures, widening to the shore and fading into the sea, bending round hills and stopping at the first mountain's foot. The four river pieces left the map-tiles sheet (43 frames). [Entry](#2026-12-04-city-picture-and-thin-rivers)
 - **Era-3 regiments** on `night-b3` (2026-12-04, roadmap B3, FR-860 to FR-865): the nine era-3 types (Conscripts, Rangers, Infantry, Machine Gunners, Mech. Infantry, Armor, Mech. Artillery, Railroad Guns, Saboteurs) unlocked by Machine Guns, Internal Combustion, Large Artillery and Dynamite, in the Armoury and the upgrades; 4 Fuel each as the third input (inferred); Armor never entrenches; the pack's era-3 figures. The computer stays on its era-1 lists (T-007), no pin moved. [Entry](journal/task-B3.md)
@@ -58,6 +59,44 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-04 Phase C answers built, Offer Sheet designed
+
+Size: L (four small features and one design; FR-880 to FR-884). Branch `claude/phase-c-answers` from `d7f22e8`, head `6c6ecff`;
+nothing pushed. Your phase C answers (roadmap Q-04, Q-05, Q-13, Q-14) became tasks C2, C6, C7, C8 and C9, each built
+in its own worktree and merged here. The rows and their test files are in [requirements](requirements.md) (FR-880 to FR-884).
+
+What was built:
+- **C2, FR-880:** the Scouting Report reads `scoutingEstimate` (`src/app/engine/army/scouting.ts`): named types with a count that may be off, then "N units of unknown type"; better with a consulate or embassy, a squadron off the coast and a General; seeded from the game seed, turn, province and nation; exact on Demo. The numbers are inferred (`SCOUTING_ESTIMATE`).
+- **C6, FR-881:** the Information map's Military word compares the Stats strength (no militia, no forts), in hundredths; a minor with only militia reads Poor; the words and steps are unchanged.
+- **C7, FR-882:** "Feed workers first" in the Transport dialog; the Order carries a flag, and the logistics phase and the forecast compute the meal floor each turn (`workersFirstMeal`, `src/app/engine/industry/mealSlots.ts`).
+- **C8, FR-883:** `autoSubsidy` (`src/app/engine/market/partners.ts`) and Ctrl-click, Cmd-click or an "Auto subsidy" button on the Trade policies screen.
+- **C9, FR-884:** design only, no code: three designs compared, Design A2 recommended (`docs/specs/c9-offer-sheet.md`).
+
+A review (one reviewer on the diff) and an adversarial review (one agent that tried to break each feature) found three
+blockers and further items. The fixes are test first: each new test failed on the code before its fix. Fixed:
+- Auto subsidy set 100% when a rival with no consulate, at war or boycotted was ahead on points; it now skips a rival that may not trade with the minor (5d230aa, 5262a89).
+- Feed workers first could ship a Fruit in place of the Grain the meal needed (fed 1, sick 1); the floor now carries its meal slots and the top-up ships each slot's own food (89948eb, 633ebad, cc76e1c).
+- The Military word read Good for 2 Regulars at 14 health against 1 Artillery at 14 (ratio 1.25; the floats 2.8 and 2.24); it now compares whole-number hundredths (2cd59bd, 2dc58a7).
+- A General counted only in the first bordering garrison's province; it now counts in any bordering province where we hold regiments, and a fleet alone gets none (65cd9e6, 4b4803c).
+- The Auto subsidy button had no `aria-pressed` and its Ctrl-click hint showed in the List; both fixed, with tests for Cmd-click, an answer equal to the step in force and Ctrl-click on the map label (714996e, 539fd54).
+- The scouting e2e pattern failed for "1 Minuteman" (6c6ecff); a test-only re-export was removed (a1892f2); the seven bidding e2e specs are named right in the C9 design (60a55d5).
+- Rejected: clearing a human numeric floor on load. Commit 48973c4 never left the local branches, so no real save holds one.
+
+Open owner decisions (a default is built for each; roadmap cards Q-15 and Q-16):
+- **Q-15, FR-880 scope:** the estimate covers the Scouting Report only. The Attack screen (FR-230, card Q32) and the army marker label (FR-210) stay exact, so the exact count can be read there; widening it also changes FR-497's "defenders fully visible" clause.
+- **Q-16, FR-883:** already the favourite with no subsidy, Auto subsidy sets 5%, the smallest step; the alternative is 0% and sending nothing.
+
+C9 awaits your approval of Design A2 (about 10 h, 8 to 12) and its seven open questions. Draft rows for the build are in section 13 of its spec; their ids are assigned at spec time.
+
+Follow-up, not fixed here (roadmap bug B-A11, older than this phase): the Board of Trade's `favouriteId` (`partners.ts`) ranks without trade barriers, so a rival with no consulate, at war or boycotted can show as the favourite, though the trade phase, the computer's rule and the auto-subsidy skip it. Computer-tuning items for the Offer Sheet are logged as T-020 in [BACKLOG](ai-tuning/BACKLOG.md).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| The ten phase C test files pass on `6c6ecff` (docs follow-up session) | `npx vitest run` on `tests/engine/scoutingEstimate.test.ts`, `scoutingReport.test.ts`, `autoSubsidy.test.ts`, `feedWorkersFirst.test.ts`, `tests/store/feedWorkersFirstReplay.test.ts`, `tests/ui/scoutingEstimate.test.tsx`, `scoutingReport.test.tsx`, `informationMap.test.tsx`, `autoSubsidy.test.tsx`, `transportFeedFirst.test.tsx` | "Test Files 10 passed (10)", "Tests 161 passed (161)" |
+| Fix round checks (the fix round's own report, not re-run in this session) | `npx tsc --noEmit`; `tsconfig.e2e.json`; `npm run lint`; `npx playwright test e2e/m18l-screens.spec.ts` | exit 0; exit 0; exit 0, no output; "10 passed" |
+| Review runs on `55c00b2`, before the fix round (the reviewers' reports) | the phase's test files; `tests/engine/continentScore.test.ts`; FR-545 `tests/engine/sim/m14Acceptance.test.ts` | "Test Files 9 passed (9)", "Tests 133 passed (133)"; "Tests 30 passed (30)"; "Tests 6 passed (6)" (217.8 s) |
+| Not run yet | `npm test`, `npm run build`, the full `npx playwright test`, `npm run test:perf` (alone, last), the FR-545 simulation after the fix round | the full gate is being run on the branch head; the computer's freight path is unchanged in code but was not measured after the fix |
 
 ## 2026-12-04 Hills and mountains apart
 

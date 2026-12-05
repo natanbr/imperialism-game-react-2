@@ -290,5 +290,7 @@ const isAmount = (n: unknown): n is number => typeof n === "number" && Number.is
 function validateAllocations(order: SetTransportAllocationsOrder): ValidationResult {
   if (!order.allocations || typeof order.allocations !== "object") return reject("invalid-amount");
   if (order.mealFloor !== undefined && !isAmount(order.mealFloor)) return reject("invalid-amount");
+  // FR-882: the flag is `true` or absent, and never comes with a number: the floor is the turn's own or the Order's
+  if (order.feedWorkersFirst !== undefined && (order.feedWorkersFirst !== true || order.mealFloor !== undefined)) return reject("invalid-amount");
   return Object.values(order.allocations).every(isAmount) ? OK : reject("invalid-amount");
 }

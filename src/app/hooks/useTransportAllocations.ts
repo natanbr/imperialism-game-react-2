@@ -11,6 +11,9 @@ const NO_PLAN: Record<string, number> = {};
  * one not in it is automatic and shares the capacity the set ones leave. Each change sends the whole plan as one
  * `setTransportAllocations` order. Rows, sliders and header read the plan as the logistics phase will ship it, with the
  * player's own jobs that finish before it (FR-646).
+ * FR-882 "Feed workers first" shows the nation's flag in the state, so it never unticks itself. Ticked, every Order the
+ * popup sends carries the flag and no number: the logistics phase and the forecast compute the floor every turn from
+ * that turn's state. Unticked, the Order carries neither (FR-389).
  */
 export const useTransportAllocations = (capacity: number) => {
   const game = useGameStore((s) => s.game);
@@ -18,6 +21,7 @@ export const useTransportAllocations = (capacity: number) => {
   const submitOrder = useGameStore((s) => s.submitOrder);
 
   const allocations = game.transportAllocationsByNation?.[activeNationId] ?? NO_PLAN;
+  const feedFirst = game.transportFeedWorkersFirstByNation?.[activeNationId] === true;
 
   const { collected, shipments } = useMemo(
     () => knownFreightPlan(game, activeNationId, capacity),
@@ -34,8 +38,10 @@ export const useTransportAllocations = (capacity: number) => {
   const isSet = (key: string) => Object.hasOwn(allocations, key);
   const scheduledAmount = (key: string) => shipments[key] ?? 0;
 
-  const submit = (next: Record<string, number>) =>
-    submitOrder({ kind: "setTransportAllocations", nationId: activeNationId, allocations: next });
+  const submit = (next: Record<string, number>, fedFirst = feedFirst) => submitOrder({
+    kind: "setTransportAllocations", nationId: activeNationId, allocations: next,
+    ...(fedFirst && { feedWorkersFirst: true as const }),
+  });
 
   /** Moving a slider sets its commodity, an automatic one too (FR-389). */
   const handleAllocChange = (key: string, nextValRaw: number) => {
@@ -57,6 +63,9 @@ export const useTransportAllocations = (capacity: number) => {
     return submit(next).ok;
   };
 
+  /** FR-882: the tick box sends the plan in force again, with the flag or without it. */
+  const setFeedFirst = (on: boolean) => submit({ ...allocations }, on);
+
   const sliderMax = (key: string) => Math.max(0, Math.floor(collected[key] ?? 0));
 
   return {
@@ -69,5 +78,7 @@ export const useTransportAllocations = (capacity: number) => {
     spare,
     collected,
     sliderMax,
+    feedFirst,
+    setFeedFirst,
   };
 };

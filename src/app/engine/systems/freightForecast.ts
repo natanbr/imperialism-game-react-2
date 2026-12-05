@@ -137,10 +137,11 @@ function knownRoutes(state: GameState, viewerId: string): GameState {
  * its plan and cars. The popup's rows and header and the Armoury's horse supply (FR-517) read it, so they equal what the
  * logistics phase ships unless another nation's orders or a battle change a route. The scripted player plans on
  * `freightAtLogistics` instead.
+ * FR-882: with "Feed workers first" ticked, the floor is this turn's, from `state` and that collection (`mealFloorOf`).
  */
 export function knownFreightPlan(
-  state: GameState, viewerId: string, capacity: number, plan = state.transportAllocationsByNation?.[viewerId]
+  state: GameState, viewerId: string, capacity: number, plan = state.transportAllocationsByNation?.[viewerId],
 ) {
   const { collected, collectionOrder } = freightAtLogistics(knownRoutes(ownWork(state, viewerId), viewerId), viewerId);
-  return { collected, shipments: transportShipments(capacity, collected, plan, collectionOrder, mealFloorOf(state, viewerId, plan)) };
+  return { collected, shipments: transportShipments(capacity, collected, plan, collectionOrder, mealFloorOf(state, viewerId, plan, collected, capacity)) };
 }

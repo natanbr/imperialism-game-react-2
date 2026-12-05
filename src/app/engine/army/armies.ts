@@ -63,11 +63,17 @@ export const forceSize = (army: Pick<Army, "regiments">): number =>
   army.regiments.reduce((sum, r) => (isMilitia(r.type) ? sum : sum + REGIMENTS[r.type].stats.armamentsCost), 0);
 
 /**
+ * FR-204's strength in hundredths: the sum of FPN x health over the non-militia regiments, a whole number for whole-number
+ * health. Compare these, not `strength`, against a ratio (FR-881): 2.8 x 4 < 2.24 x 5 in floats, though 280 x 4 = 224 x 5.
+ */
+export const strengthHundredths = (regiments: readonly Regiment[]): number =>
+  regiments.reduce((sum, r) => (isMilitia(r.type) ? sum : sum + REGIMENTS[r.type].stats.fpNormal * r.health), 0);
+
+/**
  * FR-204: the sum of FPN x health / 100 over the non-militia regiments; the start army 36. The whole numbers FPN x health
  * are summed first and divided once, so two equal strengths compare equal (review E2: 1.2 + 2.4 is not 3.6 in floats).
  */
-export const strength = (regiments: readonly Regiment[]): number =>
-  regiments.reduce((sum, r) => (isMilitia(r.type) ? sum : sum + REGIMENTS[r.type].stats.fpNormal * r.health), 0) / 100;
+export const strength = (regiments: readonly Regiment[]): number => strengthHundredths(regiments) / 100;
 
 /** The strength of the country's regiments in the province (FR-213); 0 without an army there. */
 export const strengthIn = (state: GameState, countryId: CountryId, provinceId: ProvinceId): number =>
