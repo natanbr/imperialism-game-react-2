@@ -77,12 +77,19 @@ on arrival rather than on the click; asking at the click keeps one order per tur
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
-| Unit suite green | `npm test` | "Test Files 266 passed (266) · Tests 5363 passed (5363)" |
+| Unit suite green | `npm test` | "Test Files 266 passed (266) · Tests 5365 passed (5365)" (after the review fixes) |
 | Types and lint clean | `npx tsc --noEmit`, `npm run lint` | no output |
 | Build | `npm run build` | "○ (Static) prerendered as static content" |
 | Arrow and ship e2e | `npx playwright test e2e/sea-map.spec.ts e2e/m8-armies.spec.ts e2e/m9-war.spec.ts` | "3 passed (23.0s)" |
 | Playwright suite | `npx playwright test --workers=2` | "214 passed (7.9m)" |
 | Wall-clock limits | `npm run test:perf` (alone) | "Tests 4 passed (4)" |
+| Review fixes re-checked | `npx playwright test e2e/sea-map.spec.ts e2e/m8-armies.spec.ts e2e/m9-war.spec.ts e2e/m8-qa.spec.ts` | "5 passed (22.9s)" |
+
+Review (code-review, medium, PR 128): 2 important, 4 nits. Fixed: our army chip swallowed a click meant for its coast
+(it now passes through while a squadron is selected, unit test added); Return to berth is the Fleet panel's
+`FleetButton` (disabled with the reason); Move at the coast held says "holds off"; the selected ring wins over hover;
+`fleetCursors` moved below `armyCursors`' comment. Kept: `openShipyard` (tests reach the Shipyard with it; the City's
+Capitol opens the Capital).
 
 ## 2026-12-04 Hills and mountains apart
 

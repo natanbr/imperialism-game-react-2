@@ -5,7 +5,7 @@ import { deployedFleet, fleetUnderway } from "@/engine/navy/fleets";
 import { squadronSpeed } from "@/engine/navy/voyages";
 import { useGameStore } from "@/store/rootStore";
 import { Modal } from "../Modal";
-import { TaskForceReport, voyageEstimate } from "../capital/FleetPanel";
+import { FleetButton, TaskForceReport, voyageEstimate } from "../capital/FleetPanel";
 import { fleetName, fleetOrderedText } from "./fleetOnMap";
 import { turnsText } from "./squadronView";
 
@@ -58,11 +58,8 @@ export const FleetOrdersDialog: React.FC = () => {
         submitOrder={submit}
       />
       <div className="question-answers fleet-orders-answers">
-        {away && (
-          <button type="button" className="btn btn-plain" onClick={() => submit(order("return"))}>
-            Return to berth
-          </button>
-        )}
+        {/* As the Fleet panel's: disabled with the reason when the engine would refuse it */}
+        {away && <FleetButton game={game} order={order("return")} submitOrder={submit} label="Return to berth" />}
         <button type="button" className="btn btn-plain" onClick={closeFleetOrders}>
           Cancel
         </button>

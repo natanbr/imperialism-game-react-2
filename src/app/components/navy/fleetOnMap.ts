@@ -54,10 +54,11 @@ export const NO_COAST_TEXT = "Ships sail to a coast: click a coastal province or
 /** FR-891: the status line once the Task Force orders are given. */
 export function fleetOrderedText(state: GameState, fleet: Fleet, mission: string, provinceId?: string): string {
   const coast = provinceId ? provinceById(state, provinceId)?.name ?? provinceId : undefined;
+  const there = !!provinceId && fleet.approach?.provinceId === provinceId && !fleet.voyage;
   const what: Record<string, string> = {
     patrol: `patrols off ${coast}`,
     blockade: `blockades ${coast}`,
-    move: `sails to ${coast} and holds there`,
+    move: there ? `holds off ${coast}` : `sails to ${coast} and holds there`,
     sail: `sails to ${coast}`,
     station: `sets a landing site off ${coast}`,
     return: "returns to the home berth",

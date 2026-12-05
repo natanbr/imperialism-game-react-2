@@ -104,6 +104,34 @@ describe('FR-891 a click on a coast asks the Task Force orders there, on the map
     expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron patrols off ${name} at End Turn.`);
   });
 
+  it('FR-891 a click on our own army chip on a coast is a click on its tile: the orders open, not the Army screen', () => {
+    const game = useGameStore.getState().game;
+    const capital = capitalTileOf(game, N1);
+    render(<MapView />);
+    act(() => fireEvent.click(ours()));
+    const chip = tile(capital.id).querySelector('[data-testid="army-marker"][data-owner-id="nation-1"]') as HTMLElement;
+    expect(chip).toBeTruthy();
+    act(() => fireEvent.click(chip));
+    expect(useGameStore.getState().armyProvinceId).toBeNull();
+    expect(screen.getByRole('dialog', { name: `Testland squadron to ${game.provinces.find(p => p.id === capital.provinceId)!.name}` })).toBeTruthy();
+  });
+
+  it('FR-891 Move at the coast it already holds says it holds there, not that it sails', () => {
+    const game = useGameStore.getState().game;
+    const target = capitalTileOf(game, N2);
+    useGameStore.getState().submitOrder({ kind: 'setFleetMission', nationId: N1, fleetId: game.fleets[0].id, mission: 'patrol', provinceId: target.provinceId! });
+    for (let i = 0; i < 6 && !useGameStore.getState().game.fleets.some(f => f.ownerNationId === N1 && f.approach && !f.voyage); i++) act(() => useGameStore.getState().advanceTurn());
+    const away = useGameStore.getState().game.fleets.find(f => f.ownerNationId === N1 && f.approach && !f.voyage)!;
+    render(<MapView />);
+    act(() => useGameStore.getState().selectFleet(away.id));
+    act(() => fireEvent.click(tile(target.id)));
+    const report = within(screen.getByRole('dialog')).getByRole('region', { name: 'Task Force Report' });
+    act(() => fireEvent.click(within(report).getByRole('radio', { name: 'Move' })));
+    act(() => fireEvent.click(within(report).getByRole('button', { name: 'OK' })));
+    const name = game.provinces.find(p => p.id === target.provinceId)!.name;
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron holds off ${name} at End Turn.`);
+  });
+
   it('FR-891 the water beside a coast goes to that coast; Cancel closes the orders and keeps the squadron selected', () => {
     const game = useGameStore.getState().game;
     const capital = capitalTileOf(game, N2);

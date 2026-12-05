@@ -28,7 +28,7 @@ function composition(fleet: Fleet) {
 
 type FleetOrder = Extract<Order, { kind: "setFleetMission" }>;
 
-function FleetButton({ game, order, submitOrder, label }: { game: GameState; order: FleetOrder; submitOrder: Props["submitOrder"]; label: string }) {
+export function FleetButton({ game, order, submitOrder, label }: { game: GameState; order: FleetOrder; submitOrder: Props["submitOrder"]; label: string }) {
   const reasonId = useId();
   const result = validateOrder(game, order);
   let refusal: string | undefined;

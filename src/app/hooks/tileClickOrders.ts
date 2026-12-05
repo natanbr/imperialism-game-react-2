@@ -286,13 +286,6 @@ export function submitOrAsk(order: Order, selectTileId?: string): void {
  * regiments are selected, every tile of a province they may go to shows the way a click sends them (moveKindTo: on foot,
  * by rail, by sea, or an attack). Their own province and anywhere they cannot go keep the plain cursor.
  */
-/** FR-892: with a squadron selected, every tile whose click sends it to a coast shows the sea way's mark (the ship). */
-export function fleetCursors(state: GameState): ReadonlyMap<string, CursorAction> {
-  const cursors = new Map<string, CursorAction>();
-  for (const id of fleetTargetTiles(state)) cursors.set(id, { type: "army", kind: "sea" });
-  return cursors;
-}
-
 export function armyCursors(state: GameState, nationId: string, fromProvinceId: string): ReadonlyMap<string, CursorAction> {
   const kinds = new Map<string, MoveKind | undefined>();
   const cursors = new Map<string, CursorAction>();
@@ -302,5 +295,12 @@ export function armyCursors(state: GameState, nationId: string, fromProvinceId: 
     const kind = kinds.get(tile.provinceId);
     if (kind) cursors.set(tile.id, { type: "army", kind });
   }
+  return cursors;
+}
+
+/** FR-892: with a squadron selected, every tile whose click sends it to a coast shows the sea way's mark (the ship). */
+export function fleetCursors(state: GameState): ReadonlyMap<string, CursorAction> {
+  const cursors = new Map<string, CursorAction>();
+  for (const id of fleetTargetTiles(state)) cursors.set(id, { type: "army", kind: "sea" });
   return cursors;
 }

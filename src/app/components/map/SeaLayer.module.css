@@ -64,13 +64,6 @@ button.squadron {
   cursor: pointer;
 }
 
-/* FR-890: our squadron selected on the map: a thick accent ring, raised, until it is sent or dropped */
-button.squadron[data-selected] {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
-  transform: scale(1.15);
-}
-
 /* FR-784: a squadron at sea between coasts */
 .squadron[data-place="underway"] {
   border-style: dashed;
@@ -80,6 +73,15 @@ button.squadron:hover,
 button.squadron:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
+}
+
+/* FR-890: our squadron selected on the map: a thick accent ring, raised over the other marks, until it is sent or
+   dropped (after the hover and focus rings, so it keeps its own) */
+button.squadron[data-selected] {
+  z-index: 1;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  transform: scale(1.15);
 }
 
 .ship {
