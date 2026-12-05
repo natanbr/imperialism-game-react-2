@@ -32,13 +32,17 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     appOriginalLand: newGame({ seed: 7, world: 'continent' }),
     // FR-690: the app's start on land edition 2, before the hills and mountains, is still the same bytes.
     appEdition2: newGame({ seed: 7, world: 'continent', landEdition: 2 }),
+    // FR-875: and on land edition 3, before the longer rivers
+    appEdition3: newGame({ seed: 7, world: 'continent', landEdition: 3 }),
     demoIslands: newGame({ seed: 7, world: 'two-islands', difficulty: 'demo' }),
     demoContinent: newGame({ seed: 7, world: 'continent', difficulty: 'demo' }),
   };
   expect(Object.fromEntries(Object.entries(starts).map(([id, game]) => [id, digest(game)]))).toEqual({
     // FR-585 FR-684 re-recorded: the app now starts on land edition 2 (rivers and new land), de74b00e… -> 8d465be2….
     // FR-690 re-recorded: the app now starts on land edition 3 (hills and mountains, the human without hill rail), 8d465be2… -> 77600402….
-    app: '7760040299952a342611592f6d5731e299813367a823ee693d50fb1530b97953',
+    // FR-875 re-recorded: the app now starts on land edition 4 (longer and more rivers), 77600402… -> a29645a4….
+    app: 'a29645a441e97e9ccf7a15e8eed3b6d489d32f6002414b10702c5f250f91ada4',
+    appEdition3: '7760040299952a342611592f6d5731e299813367a823ee693d50fb1530b97953',
     appEdition2: '8d465be253b6abebc15e61f3eebeb0fc54eef462f2aaad054ad9bae26d8df767',
     appOriginalLand: 'de74b00e5429cb7c21d65956af274bb6433c412c54a120fbbcd6dec774f7672b',
     demoContinent: '3143f1f4e9bcdb11b98055fce48922ee230dcd213eeefa547751c2ddf1a4abff',

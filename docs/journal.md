@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Longer rivers in the pack's style** on `claude/project-thread-dh6hfx` (2026-12-05, owner play-test, FR-874, FR-875): land edition 4 (the app's start) gives each Great Power island two rivers (5 and 4 tiles, was one of 2) and the Random map up to two per power and one per minor (`engine/world/rivers.ts`); rivers draw with the pack's ink edge, sand banks, currents and spring picture. [Entry](#2026-12-05-longer-rivers-in-the-packs-style)
 - **Hills and mountains apart** on `claude/project-thread-dh6hfx` (2026-12-04, owner play-test, FR-690 to FR-692): land edition 3 (the app's start) draws a three-mountain range and two bare hills on each Great Power island and mountains for every second mineral hill of a Random province; the human starts without Compound Steam Engine and Dynamite (hill rail and depots, mountain rail), the computer keeps them (BACKLOG T-019); a mine draws its hills or mountains behind it. Drawn mines per land asked for in missing-art section 8. [Entry](#2026-12-04-hills-and-mountains-apart)
 - **City picture and thin rivers** on `claude/project-thread-uye3fy` (2026-12-04, owner play-test, FR-870 to FR-873): the City's painted capital loads in the playable preview (its custom-property URLs resolved against the page); rivers are one thin curving line each over the tile pictures, widening to the shore and fading into the sea, bending round hills and stopping at the first mountain's foot. The four river pieces left the map-tiles sheet (43 frames). [Entry](#2026-12-04-city-picture-and-thin-rivers)
 - **Era-3 regiments** on `night-b3` (2026-12-04, roadmap B3, FR-860 to FR-865): the nine era-3 types (Conscripts, Rangers, Infantry, Machine Gunners, Mech. Infantry, Armor, Mech. Artillery, Railroad Guns, Saboteurs) unlocked by Machine Guns, Internal Combustion, Large Artillery and Dynamite, in the Armoury and the upgrades; 4 Fuel each as the third input (inferred); Armor never entrenches; the pack's era-3 figures. The computer stays on its era-1 lists (T-007), no pin moved. [Entry](journal/task-B3.md)
@@ -58,6 +59,28 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-05 Longer rivers in the pack's style
+
+Size: M. Owner 2026-12-05: "I would prefer to use artwork for rivers, also there are not enought revers and they are too
+short". FR-874 (the rivers lane's last reserved id, unused by PR 123), FR-875.
+
+Plan-lite: drawing, `riverCourse.ts` adds each channel's middle line (`currents`) and springs (`springs`, angle of the
+outflow); `RiverLayer.tsx` strokes the banks twice (ink, sand) under the water and draws the currents and the pack's
+spring picture (cropped to the pond, rotated); `RIVER_PEN` widened to the pack piece. Land, edition 4:
+`EDITION_4_ISLAND_RIVERS` in `twoIslands.ts`, `traceRivers` in `engine/world/rivers.ts` for Random. Tests:
+`tests/engine/longerRivers.test.ts`, `tests/ui/riverArtwork.test.tsx`; FR-871's 3 px bound moved to FR-874's.
+Objection: the pack has no thin river, so "artwork" is the pack's colours, edge and spring on a drawn curve rather than the
+four tile pieces (FR-732), which the owner found too heavy on 2026-12-04; a drawn thin set could replace it (missing-art).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-875 | `npx vitest run tests/engine/longerRivers.test.ts tests/engine/landEdition.test.ts tests/engine/hillsAndMountains.test.ts` | "Tests  26 passed (26)" |
+| FR-874 | `npx vitest run tests/ui/riverArtwork.test.tsx tests/ui/riversAndTowns.test.tsx tests/ui/inkArt.test.ts tests/ui/palette.test.ts tests/ui/uiAtlas.test.tsx` | "Tests  80 passed (80)" |
+| spring on the map-marks sheet (FR-339) | `npx playwright test e2e/m11-map.spec.ts` (local recipe) | "6 passed"; first run had caught the loose `terrain/river-source.png` |
+| full gate | `npm test`; `npx tsc --noEmit`; `npm run lint`; `npx playwright test` | "Tests  5364 passed (5364)"; tsc clean; lint clean; e2e 213 passed, 1 failed (the FR-339 one above, fixed), map specs re-run "29 passed" |
+| app start re-pinned | `npx vitest run tests/store/randomMapReplay.test.ts` | app 77600402… -> a29645a4…, edition 3 kept as `appEdition3` |
+| computer probe | idle human, 40 turns, editions 3 vs 4 | continent identical; Random small moves (BACKLOG T-019) |
 
 ## 2026-12-04 Hills and mountains apart
 

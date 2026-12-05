@@ -87,7 +87,7 @@ describe('FR-690 hills and mountains apart (land edition 3)', () => {
   });
 
   it('FR-690 a replay rebuilds edition 3 land, also after a turn', () => {
-    const store = createGameStore({ seed: 4 });
+    const store = createGameStore({ game: newGame({ seed: 4, world: 'continent', landEdition: 3 }) });
     expect(store.getState().game.landEdition).toBe(3);
     store.getState().advanceTurn();
     expect(replaySession(store.getState())).toEqual(store.getState().game);

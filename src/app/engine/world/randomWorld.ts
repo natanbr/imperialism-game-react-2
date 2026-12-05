@@ -9,6 +9,7 @@ import { getAdjacentTiles } from "../map/mapHelpers";
 import { createMulberry32, type Rng } from "../rng";
 import { MINOR_FOUNDINGS } from "./continent";
 import { withOwner } from "./provinces";
+import { traceRivers } from "./rivers";
 import { placeStartCivilians, powerFoundings, startNation, START_FOUNDINGS, type PowerFounding } from "./startWorld";
 import type { World } from "./worlds";
 
@@ -298,7 +299,9 @@ export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPow
   const minorCount = normalizeMinorNations(minorNations);
   const { map, capitals, provinces } = randomWorldPlan(seed, size, count, edition >= 2, minorCount);
   if (edition >= 3) raiseMountains(map, provinces);
-  const nations = (count === 2 ? START_FOUNDINGS : powerFoundings(count)).map(startNation);
+  const foundings = count === 2 ? START_FOUNDINGS : powerFoundings(count);
+  if (edition >= 4) traceRivers(map, provinces, capitals, new Set(foundings.map((f) => f.id)));
+  const nations = foundings.map(startNation);
   const minors = minorFoundings(minorCount).map(({ id, name }) => ({ id, name, capitalTileId: capitals[id] }));
   for (const [countryId, site] of Object.entries(capitals)) {
     const [x, y] = parseTileIdToArray(site);

@@ -26,17 +26,21 @@ export interface RiverDrawing {
   mouth?: { d: string; from: P; to: P };
   /** The tile ids, upstream end of each channel, that stop at a mountain's foot (FR-873). */
   stoppedAt: string[];
+  /** FR-874: each channel's middle line, spring to shore, for the pack's white current strokes. */
+  currents: string;
+  /** FR-874: each channel's spring, where the pack's spring picture stands, and the way the water leaves it (degrees, 0 = down). */
+  springs: { x: number; y: number; angle: number }[];
 }
 
 /** The pen's measures in px at 100% zoom (a tile is 42 px): a thin line, so the river reads as part of the ground. */
 export const RIVER_PEN = {
-  /** The channel's width at the spring and at the shore. */
-  springWidth: 1.1,
-  shoreWidth: 3,
+  /** The water's width at the spring and at the shore (FR-874: the pack's river, inside its sand banks and ink edge). */
+  springWidth: 2,
+  shoreWidth: 4.2,
   /** A tributary's width where it joins. */
-  branchWidth: 2,
+  branchWidth: 3,
   /** The mouth's width at its far end, and how far it reaches into the water, in tiles past the shore. */
-  mouthWidth: 9,
+  mouthWidth: 12,
   mouthReach: 0.6,
   /** The meander: its sideways swing and its wavelength along the course, in px. */
   meander: 1.5,
@@ -293,7 +297,7 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
     };
 
     const drawn = new Set<string>();
-    const channels: { line: P[]; w0: number; w1: number }[] = [];
+    const channels: { line: P[]; w0: number; w1: number; spring: boolean }[] = [];
     let mouth: RiverDrawing["mouth"];
 
     leaves.forEach((leaf, k) => {
@@ -357,16 +361,25 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
       }
       const line = meander(course, pen);
       const w1 = main ? RIVER_PEN.shoreWidth : RIVER_PEN.branchWidth;
-      channels.push({ line, w0: RIVER_PEN.springWidth, w1 });
+      // FR-874: a spring picture where the channel rises, not where it stops at a mountain's foot
+      channels.push({ line, w0: RIVER_PEN.springWidth, w1, spring: !stopped.has(leaf.id) });
       for (const t of path) if (!stopped.has(t.id)) drawn.add(t.id);
     });
 
     let body = "";
     let banks = "";
+    let currents = "";
+    const springs: RiverDrawing["springs"] = [];
     for (const c of channels) {
       const { left, right } = banksOf(c.line, c.w0, c.w1);
       banks += polyline(left) + polyline(right);
       body += polygon(left, right);
+      currents += polyline(c.line);
+      if (c.spring && c.line.length > 1) {
+        const away = sub(c.line[Math.min(3, c.line.length - 1)], c.line[0]);
+        // 0 degrees: the picture's stem points down (+y); positive turns it clockwise
+        springs.push({ x: round(c.line[0].x), y: round(c.line[0].y), angle: round((Math.atan2(-away.x, away.y) * 180) / Math.PI) });
+      }
     }
     drawings.push({
       id: root.id,
@@ -375,6 +388,8 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
       banks,
       ...(mouth && { mouth }),
       stoppedAt: [...stopped],
+      currents,
+      springs,
     });
   }
   return drawings;
