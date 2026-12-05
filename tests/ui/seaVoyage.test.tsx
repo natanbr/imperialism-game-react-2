@@ -64,7 +64,7 @@ describe('FR-784 a squadron at sea on the map', () => {
     render(<MapView />);
     const mark = within(screen.getByTestId('squadrons')).getByTestId('squadron');
     expect(mark.getAttribute('data-place')).toBe('underway');
-    expect(mark.getAttribute('aria-label')).toMatch(/: at sea, bound for .*, arrives in 1 turn\. Open the Task Force Report$/);
+    expect(mark.getAttribute('aria-label')).toMatch(/: at sea, bound for .*, arrives in 1 turn\. Select it to sail$/);
   });
 });
 

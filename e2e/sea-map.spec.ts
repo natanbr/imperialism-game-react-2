@@ -7,7 +7,7 @@ import { expect, startSeededGame, test } from './seededGame';
 test.use({ viewport: { width: 1280, height: 720 } });
 
 // FR-696 to FR-699 (owner play-test 2026-12-02: "I don't see any ships after building them", "I don't see sea regions").
-// Set SCREENSHOT_DIR to also save sea-map.png there.
+// Set SCREENSHOT_DIR to also save sea-map.png and sea-orders.png (FR-891) there.
 
 const ship = (owner: string, type: 'frigate' | 'shipOfTheLine', n: number): Ship => {
   const { type: shipType, firepower, range, armour, hull, battleMove, speed } = WARSHIPS[type];
@@ -25,7 +25,7 @@ function withSquadrons(game: GameState) {
   ];
 }
 
-test('FR-696 FR-697 FR-698 FR-699 the sea regions are named on the map and every squadron is drawn on the water', async ({ page }) => {
+test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map and every squadron is drawn on the water', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await startSeededGame(page, withSquadrons);
@@ -40,7 +40,7 @@ test('FR-696 FR-697 FR-698 FR-699 the sea regions are named on the map and every
   // FR-697: both squadrons on the water, with their ship counts and the blockade mark on the rival's
   const marks = page.getByTestId('squadron');
   await expect(marks).toHaveCount(2);
-  const ours = page.getByRole('button', { name: /Testland squadron, 2 Frigates: in port at .*Open the Task Force Report/ });
+  const ours = page.getByRole('button', { name: /Testland squadron, 2 Frigates: in port at .*Select it to sail/ });
   await expect(ours).toBeVisible();
   await expect(ours).toHaveText('2');
   const theirs = page.getByRole('img', { name: /squadron, 1 Ship-of-the-Line: blockade of / });
@@ -52,10 +52,19 @@ test('FR-696 FR-697 FR-698 FR-699 the sea regions are named on the map and every
   }
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/sea-map.png` });
 
-  // FR-698, FR-699: our squadron opens the Capital on its Shipyard, whose Task Force Report names the sea
+  // FR-890: our squadron is selected on the map (no Capital, no City); FR-891: a click on a capital's coast asks its
+  // Task Force orders there, whose report names the sea (FR-699)
   await ours.click();
-  const capital = page.getByRole('dialog', { name: /^Capital/ });
-  await expect(capital.getByRole('button', { name: 'Shipyard' })).toHaveAttribute('aria-expanded', 'true');
-  await expect(capital.getByRole('region', { name: 'Task Force Report' })).toContainText(/Force currently located at the home berth, in the [A-Z][a-z]+ (Sea|Ocean|Gulf)\./);
+  await expect(ours).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('map-status')).toContainText('Testland squadron selected.');
+  const capitalTile = page.locator('[data-testid="tile"][data-terrain="capital"]').first();
+  await capitalTile.dispatchEvent('click');
+  const orders = page.getByRole('dialog', { name: /^Testland squadron to / });
+  await expect(orders.getByRole('region', { name: 'Task Force Report' })).toContainText(/Force currently located at the home berth, in the [A-Z][a-z]+ (Sea|Ocean|Gulf)\./);
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/sea-orders.png` });
+  await orders.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(ours).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });

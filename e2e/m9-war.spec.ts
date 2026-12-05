@@ -94,11 +94,11 @@ async function expectAttackArrowOnMarkers(arrow: Locator, from: Locator, to: Loc
   const length = Math.hypot(at.to.x - at.from.x, at.to.y - at.from.y);
   const [ux, uy] = [(at.to.x - at.from.x) / length, (at.to.y - at.from.y) / length];
   const near = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y) <= 1.5;
-  // FR-774: the arrow is at most 56 px long, next to the city it leaves, pointing at the target
-  const reach = Math.min(56, length - 30);
-  const want = { tail: { x: at.from.x + 15 * ux, y: at.from.y + 15 * uy }, tip: { x: at.from.x + (15 + reach) * ux, y: at.from.y + (15 + reach) * uy } };
-  expect(near(at.tail, want.tail), `the tail lies at ${JSON.stringify(at.tail)}, 15 px on from the source marker is ${JSON.stringify(want.tail)}`).toBe(true);
-  expect(near(at.tip, want.tip), `the tip lies at ${JSON.stringify(at.tip)}, on towards the target marker is ${JSON.stringify(want.tip)}`).toBe(true);
+  // FR-778: the arrow is at most 84 px long, by the target: its tip 15 px short of the target marker, pointing at it
+  const reach = Math.min(84, length - 30);
+  const want = { tip: { x: at.to.x - 15 * ux, y: at.to.y - 15 * uy }, tail: { x: at.to.x - (15 + reach) * ux, y: at.to.y - (15 + reach) * uy } };
+  expect(near(at.tail, want.tail), `the tail lies at ${JSON.stringify(at.tail)}, back from the target marker is ${JSON.stringify(want.tail)}`).toBe(true);
+  expect(near(at.tip, want.tip), `the tip lies at ${JSON.stringify(at.tip)}, 15 px short of the target marker is ${JSON.stringify(want.tip)}`).toBe(true);
 }
 
 /**

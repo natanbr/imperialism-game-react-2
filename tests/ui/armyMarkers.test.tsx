@@ -202,12 +202,14 @@ describe('FR-263 pending army orders on the map', () => {
     const placed = (p: { x: number; y: number }) => [m[0] * p.x + m[2] * p.y + m[4], m[1] * p.x + m[3] * p.y + m[5]];
     const [x1, y1, x2, y2] = [...placed(ATTACK_ARROW_ART.tail), ...placed(ATTACK_ARROW_ART.tip)];
     const near = (x: number, y: number, cx: number, cy: number) => Math.hypot(x - cx, y - cy);
-    expect(near(x1, y1, 106, 406)).toBeGreaterThanOrEqual(12);
-    expect(near(x1, y1, 106, 406)).toBeLessThanOrEqual(18);
-    // FR-774: the arrow is short, ARROW_MAX_PX long, next to the city it leaves, pointing at the North-West marker
+    // FR-778: the arrow is ARROW_MAX_PX long (84 px, larger than FR-774's 56), its tip 15 px short of the North-West
+    // marker it goes to, so it sits by the destination city, far from the one it leaves
+    expect(ARROW_MAX_PX).toBe(84);
     expect(near(x2, y2, x1, y1)).toBeCloseTo(ARROW_MAX_PX, 1);
-    expect(near(x2, y2, 169, 189)).toBeGreaterThan(100);
-    const way = Math.atan2(189 - y1, 169 - x1);
+    expect(near(x2, y2, 169, 189)).toBeGreaterThanOrEqual(12);
+    expect(near(x2, y2, 169, 189)).toBeLessThanOrEqual(18);
+    expect(near(x1, y1, 106, 406)).toBeGreaterThan(100);
+    const way = Math.atan2(189 - 406, 169 - 106);
     expect(Math.atan2(y2 - y1, x2 - x1)).toBeCloseTo(way, 1);
     expect(y2).toBeLessThan(y1);
   });
@@ -349,7 +351,7 @@ describe('FR-273 attacks on the map', () => {
     expect(markersIn(container, '7-3')[0].getAttribute('aria-label')).toBe('Testland army: force size 4, 3 regiments, 4 militia, 3 attacking');
   });
 
-  it("FR-273 FR-774 the arrow's tail lies 15 px on from the source marker's centre, its tip ARROW_MAX_PX on towards the target", () => {
+  it("FR-273 FR-778 the arrow's tip lies 15 px short of the target marker's centre, its tail ARROW_MAX_PX back towards the source", () => {
     const { send } = warMap();
     send({ kind: 'moveArmy', nationId: N1, fromProvinceId: NE1, regimentIds: FIELD, toProvinceId: ARVELIA_P });
     const [view] = attackArrows(useGameStore.getState().game, N1);
@@ -363,11 +365,11 @@ describe('FR-273 attacks on the map', () => {
     const apply = (p: { x: number; y: number }) => ({ x: a * p.x + c * p.y + e, y: b * p.x + d * p.y + f });
     const tail = apply(ATTACK_ARROW_ART.tail);
     const tip = apply(ATTACK_ARROW_ART.tip);
-    expect(tail.x).toBeCloseTo(from.x + ux * 15, 1);
-    expect(tail.y).toBeCloseTo(from.y + uy * 15, 1);
+    expect(tip.x).toBeCloseTo(to.x - ux * 15, 1);
+    expect(tip.y).toBeCloseTo(to.y - uy * 15, 1);
     expect(length - 30).toBeGreaterThan(ARROW_MAX_PX);
-    expect(tip.x).toBeCloseTo(tail.x + ux * ARROW_MAX_PX, 1);
-    expect(tip.y).toBeCloseTo(tail.y + uy * ARROW_MAX_PX, 1);
+    expect(tail.x).toBeCloseTo(tip.x - ux * ARROW_MAX_PX, 1);
+    expect(tail.y).toBeCloseTo(tip.y - uy * ARROW_MAX_PX, 1);
     // Uniform scale: the arrow keeps the pack's proportions
     expect(Math.hypot(a, b)).toBeCloseTo(Math.hypot(c, d), 6);
   });
