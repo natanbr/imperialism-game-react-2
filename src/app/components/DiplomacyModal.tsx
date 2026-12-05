@@ -45,6 +45,10 @@ export const DiplomacyModal: React.FC = () => {
     () => (isOpen && nation ? diplomaticCountries(game, nation.id, mapMode, rankHistory) : []),
     [isOpen, game, nation, mapMode, rankHistory],
   );
+  const home = useMemo(
+    () => (isOpen && nation && mapMode === "Information" ? homeInformation(game, nation.id, rankHistory) : undefined),
+    [isOpen, game, nation, mapMode, rankHistory],
+  );
 
   if (!isOpen) return null;
   const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
@@ -86,8 +90,8 @@ export const DiplomacyModal: React.FC = () => {
               game={game}
               geometry={geometry}
               rows={[]}
-              information={information.filter((country) => rows.some((row) => row.id === country.id))}
-              homeInformation={mapMode === "Information" ? homeInformation(game, nation.id, rankHistory) : undefined}
+              information={information}
+              homeInformation={home}
               mode={mapMode}
               viewerId={nation.id}
               selectedId={selected?.id}

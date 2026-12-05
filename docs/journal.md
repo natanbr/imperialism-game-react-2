@@ -81,6 +81,7 @@ The dialog grows from 920 x 640 to 1240 x 960 (capped by the window).
 | e2e | `npx playwright test` (local config, 2 workers) | `212 passed`, 3 failed: the new spec (a name over the land took the click) and two FR-250 backdrop clicks at (20, 20), now inside the larger dialog |
 | e2e after the fix (32 px backdrop kept round the dialog, the spec clicks the name and the land) | `npx playwright test e2e/diplomacy-map.spec.ts e2e/m6-dialogs.spec.ts e2e/m6-diplomacy.spec.ts` | `7 passed (23.1s)` |
 | Perf | `npm run test:perf` | `Tests  4 passed (4)` |
+| Review (Sonnet, no blocker; fixed: tests for flags, embassy, colony, Home in Information; pane heights at 1280 x 720; a dropped no-op filter) | `npx vitest run tests/ui/diplomacyMap.test.tsx`; `npx playwright test e2e/diplomacy-map.spec.ts` | `Tests  8 passed (8)`; `1 passed` |
 
 ## 2026-12-04 Hills and mountains apart
 

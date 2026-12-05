@@ -23,15 +23,16 @@ test('FR-751 FR-752 the Diplomacy world map selects a country with a click', asy
   await expect(dialog.getByRole('tabpanel', { name: 'Lorran', exact: true })).toBeVisible();
   await expect(map.locator('[data-country="minor-3"]')).toHaveAttribute('aria-pressed', 'true');
   // A click on the land itself, away from the name, selects too
-  const valdoria = map.locator('[data-country="nation-2"]');
-  const land = await valdoria.boundingBox();
-  if (land) await page.mouse.click(land.x + land.width / 2, land.y + land.height * 0.8);
+  await map.locator('[data-country="nation-2"]').click({ position: { x: 40, y: 40 } });
   await expect(dialog.getByRole('tab', { selected: true })).toContainText('Valdoria');
 
   const box = await dialog.boundingBox();
   expect(box && box.y >= 0 && box.y + box.height <= 720).toBe(true);
   const mapBox = await map.boundingBox();
   expect(mapBox && mapBox.height >= 180).toBe(true);
+  // The list and the details keep room under the map
+  expect((await dialog.getByRole('tablist', { name: 'Countries' }).boundingBox())!.height).toBeGreaterThanOrEqual(200);
+  expect((await dialog.getByRole('tabpanel', { name: 'Valdoria', exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(200);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/diplomacy-map.png` });
   expect(errors).toEqual([]);
 });

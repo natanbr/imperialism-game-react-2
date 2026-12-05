@@ -47,6 +47,15 @@ describe('FR-751 the world map in Diplomacy', () => {
     expect(section.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('names each country with its flag, and shows an embassy and a colony in Political status', () => {
+    const s = setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] });
+    const game = { ...s, minorNations: s.minorNations.map((m) => (m.id === 'minor-2' ? { ...m, colonyOf: 'nation-2' } : m)) };
+    open(game);
+    expect(map().querySelectorAll('[data-testid="nation-flag"]').length).toBe(6);
+    expect(land(ARVELIA).getAttribute('aria-label')).toBe('Arvelia, Peace, our offices there: Consulate, Embassy');
+    expect(land('minor-2').getAttribute('aria-label')).toBe('Sundmark, Empire · Colony of Valdoria');
+  });
+
   it('switches to Relationships and Information, each with its own key', () => {
     open();
     fireEvent.change(modeSelect(), { target: { value: 'Relationships' } });
@@ -57,6 +66,7 @@ describe('FR-751 the world map in Diplomacy', () => {
     expect(map().getAttribute('aria-label')).toBe('Information map');
     expect(within(dialog()).getByRole('group', { name: 'Information key' })).toBeTruthy();
     expect(land(ARVELIA).getAttribute('aria-label')).toMatch(/^Arvelia, Military \w+, 1 province/);
+    expect(land(N1).getAttribute('aria-label')).toMatch(/^Testland, Home, Our forces, \d+ provinces, Industry /);
   });
 
   it('keeps the chosen mode after a close', () => {
