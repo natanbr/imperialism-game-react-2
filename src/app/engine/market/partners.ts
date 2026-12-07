@@ -4,7 +4,9 @@ import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { MarketMode, TradeAmounts, TradeCommodity, TradeOrders } from "@/types/Market";
 import { BOARD_ORDER, MINOR_DEMAND, MINOR_OFFER_CAP } from "@/definisions/partnersMarket";
-import { relationOf } from "../diplomacy/relations";
+import { pairKey, relationOf } from "../diplomacy/relations";
+import { SUBSIDY_PERCENTS } from "@/definisions/diplomacyRules";
+import type { SubsidyPercent } from "@/types/Diplomacy";
 import { diplomacySystem } from "../systems/diplomacySystem";
 import { createTurnContext } from "../turn/context";
 import { intentOrder } from "../turn/intents";
@@ -90,6 +92,33 @@ export function partnerRanking(state: GameState, minorId: MinorNationId): Nation
 
 /** The Great Power the minor offers to first and sells to first this turn (FR-187). */
 export const favouritePartner = (state: GameState, minorId: MinorNationId): NationId | undefined => partnerRanking(state, minorId)[0];
+
+/**
+ * FR-914 (roadmap C8, Q-14; rules 06 section 5, rules 11 section 3.4: the Foreign Minister's Ctrl-click): the smallest
+ * subsidy step (`SUBSIDY_PERCENTS`, None first) that puts `nationId` first in the minor's `partnerRanking` with its own
+ * subsidy set to that step and every other figure as recorded (points, the rivals' subsidies, the FR-401 tie order);
+ * 100 when no step does, and for a minor with no relation entry. A subsidy in force larger than needed gives the smaller
+ * step. The ranking formula is the remake's (gaps A3), so the step can differ from the original's.
+ */
+export function favouriteSubsidyStep(state: GameState, nationId: NationId, minorId: MinorNationId): 0 | SubsidyPercent {
+  const key = pairKey(nationId, minorId);
+  const entry = relationOf(state, nationId, minorId);
+  if (!entry) return 100;
+  const withStep = (percent: 0 | SubsidyPercent): GameState => {
+    const subsidies = { ...entry.subsidies };
+    if (percent === 0) delete subsidies[nationId];
+    else subsidies[nationId] = percent;
+    return { ...state, diplomacy: { ...state.diplomacy, [key]: { ...entry, subsidies } } };
+  };
+  return SUBSIDY_PERCENTS.find((percent) => favouritePartner(withStep(percent), minorId) === nationId) ?? 100;
+}
+
+/**
+ * FR-915: `favouriteSubsidyStep` on the record this End Turn's trade phase will find as `nationId` knows it
+ * (`diplomacyAfterThisTurn`, FR-246, FR-497): its own grants and policies of this turn count, no other nation's orders.
+ */
+export const autoSubsidyStep = (state: GameState, nationId: NationId, minorId: MinorNationId): 0 | SubsidyPercent =>
+  favouriteSubsidyStep(diplomacyAfterThisTurn(state, nationId), nationId, minorId);
 
 /** Why two countries may not trade this turn (FR-185); undefined when they may. */
 export type TradeBarrier = "not-a-partner" | "at-war" | "boycott" | "no-consulate";

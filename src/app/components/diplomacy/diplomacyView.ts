@@ -2,6 +2,7 @@
 // React, no store: the dialogs render these rows and send the orders they hold; validateOrder stays the judge, and a
 // control it would refuse carries the refusal text so the dialog can disable it and say why.
 import {
+  autoSubsidyStep,
   COUNCIL,
   countryName,
   diplomacyIntentsOf,
@@ -522,6 +523,12 @@ export interface TradePolicyRowView {
   steps: PolicyStepView[];
   /** The policy with the boycott switched; `help` is FR-416's line (`boycottHelp`). */
   boycott: ControlView & { help: string };
+  /**
+   * FR-916 (roadmap C8): a Minor Nation in the partners market only: the Foreign Minister's step (`autoSubsidyStep`,
+   * FR-914, FR-915) as one of `steps`, so its order, refusal and pressed state are that step's; `label` the button's
+   * text, `help` what it does.
+   */
+  minister?: { step: PolicyStepView; label: string; help: string };
 }
 
 /**
@@ -541,7 +548,13 @@ export function tradePolicyRows(state: GameState, nationId: NationId): TradePoli
         return { ...policyControl(state, nationId, id, value, policy.boycott), label, name: label, value, pressed: value === policy.subsidyPercent, help: subsidyHelp(state, id, value) };
       });
       const boycott = { ...policyControl(state, nationId, id, policy.subsidyPercent, !policy.boycott), label: "Boycott", name: "Boycott", help: boycottHelp(state, id) };
-      return { id, name: countryName(state, id) ?? id, kind, policy, steps, boycott };
+      const name = countryName(state, id) ?? id;
+      const row: TradePolicyRowView = { id, name, kind, policy, steps, boycott };
+      if (kind !== "Minor nation" || marketModeOf(state) !== "partners") return row;
+      const value = autoSubsidyStep(state, nationId, id);
+      const step = steps.find((s) => s.value === value)!;
+      const help = `The Foreign Minister sets the smallest subsidy that makes us ${name}'s favoured trading partner, or 100% if none does; Ctrl-click ${name} on the map does the same.`;
+      return { ...row, minister: { step, label: `Favoured partner: ${step.label}`, help } };
     });
 }
 
