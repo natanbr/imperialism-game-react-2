@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Longer rivers in the pack's style** on `claude/project-thread-dh6hfx` (2026-12-05, owner play-test, FR-874, FR-875): land edition 4 (the app's start) gives each Great Power island two rivers (5 and 4 tiles, was one of 2) and the Random map up to two per power and one per minor (`engine/world/rivers.ts`); rivers draw with the pack's ink edge, sand banks, currents and spring picture. [Entry](#2026-12-05-longer-rivers-in-the-packs-style)
 - **Phase C answers** on `claude/phase-c-answers` (2026-12-04, roadmap C2, C6, C7, C8 built, C9 designed, FR-880 to FR-884; pull request 126, not merged): the Scouting Report reads an estimate on every level but Demo (FR-880); the Information map's Military word uses the Stats strength (FR-881); the Transport dialog has "Feed workers first" (FR-882); the Board of Trade's Trade policies has the Foreign Minister's auto-subsidy by Ctrl-click or a button (FR-883). The Offer Sheet is only designed (`docs/specs/c9-offer-sheet.md`, Design A2, about 10 h, awaiting your approval; FR-884). Two owner decisions are open, both with a default built: Q-15 (the fog covers the Scouting Report only, not the Attack screen or the army markers) and Q-16 (Auto subsidy sets 5% when we are already the favourite). The full gate passed on `02eab67`: 5477 unit tests, 214 Playwright, test:perf 4, FR-545 17/24 (as on main since pull request 101). [Entry](#2026-12-04-phase-c-answers-built-offer-sheet-designed)
 - **Diplomacy world map** on `claude/project-thread-w7zc5y` (2026-12-05, owner request, roadmap A8, FR-751, FR-752): the Diplomacy screen shows the world map above its panes, as the original does, in Political status (default), Relationships or Information with the key; a click on a country selects it in the list, the list's choice is outlined on the map. It reuses the Board of Trade's diplomatic map; a view only. [Entry](#2026-12-05-diplomacy-world-map)
 - **Arrow by the destination, ships moved on the map** on `claude/project-thread-qt7qxc` (2026-12-05, owner play-test, FR-778, FR-890 to FR-892): move and attack arrows are 84 px (were 56) with the tip by the city they go to; our squadron on the map is selected with a click (no City or Capital opens), a click on a coast or the water beside it asks the Task Force orders there (the four missions, Return to berth, Cancel), Escape drops it, the ship cursor shows where it can go. [Entry](#2026-12-05-arrow-by-the-destination-ships-moved-on-the-map)
@@ -114,6 +115,28 @@ Review (code-review, medium, PR 128): 2 important, 4 nits. Fixed: our army chip 
 `FleetButton` (disabled with the reason); Move at the coast held says "holds off"; the selected ring wins over hover;
 `fleetCursors` moved below `armyCursors`' comment. Kept: `openShipyard` (tests reach the Shipyard with it; the City's
 Capitol opens the Capital).
+
+## 2026-12-05 Longer rivers in the pack's style
+
+Size: M. Owner 2026-12-05: "I would prefer to use artwork for rivers, also there are not enought revers and they are too
+short". FR-874 (the rivers lane's last reserved id, unused by PR 123), FR-875.
+
+Plan-lite: drawing, `riverCourse.ts` adds each channel's middle line (`currents`) and springs (`springs`, angle of the
+outflow); `RiverLayer.tsx` strokes the banks twice (ink, sand) under the water and draws the currents and the pack's
+spring picture (cropped to the pond, rotated); `RIVER_PEN` widened to the pack piece. Land, edition 4:
+`EDITION_4_ISLAND_RIVERS` in `twoIslands.ts`, `traceRivers` in `engine/world/rivers.ts` for Random. Tests:
+`tests/engine/longerRivers.test.ts`, `tests/ui/riverArtwork.test.tsx`; FR-871's 3 px bound moved to FR-874's.
+Objection: the pack has no thin river, so "artwork" is the pack's colours, edge and spring on a drawn curve rather than the
+four tile pieces (FR-732), which the owner found too heavy on 2026-12-04; a drawn thin set could replace it (missing-art).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-875 | `npx vitest run tests/engine/longerRivers.test.ts tests/engine/landEdition.test.ts tests/engine/hillsAndMountains.test.ts` | "Tests  26 passed (26)" |
+| FR-874 | `npx vitest run tests/ui/riverArtwork.test.tsx tests/ui/riversAndTowns.test.tsx tests/ui/inkArt.test.ts tests/ui/palette.test.ts tests/ui/uiAtlas.test.tsx` | "Tests  80 passed (80)" |
+| spring on the map-marks sheet (FR-339) | `npx playwright test e2e/m11-map.spec.ts` (local recipe) | "6 passed"; first run had caught the loose `terrain/river-source.png` |
+| full gate | `npm test`; `npx tsc --noEmit`; `npm run lint`; `npx playwright test` | "Tests  5364 passed (5364)"; tsc clean; lint clean; e2e 213 passed, 1 failed (the FR-339 one above, fixed); after merging main (PR 128): `npm test` "Tests  5373 passed", e2e "214 passed" |
+| app start re-pinned | `npx vitest run tests/store/randomMapReplay.test.ts` | app 77600402… -> a29645a4…, edition 3 kept as `appEdition3` |
+| computer probe | idle human, 40 turns, editions 3 vs 4 | continent identical; Random small moves (BACKLOG T-019) |
 
 ## 2026-12-04 Phase C answers built, Offer Sheet designed
 

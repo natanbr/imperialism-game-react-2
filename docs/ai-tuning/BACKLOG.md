@@ -50,6 +50,11 @@ the commands, and every number that moved. Newest first.
   continent seeds 1 to 6, the computer's rail tiles 12/12/14/12/11/14 -> 10/12/11/10/10/10, its resource levels
   56/56/55/53/52/54 -> 56/55/46/50/53/55, its treasury 3639/1984/2181/1910/212/4513 -> 5190/4169/288/284/4768/3932; no game
   ended early. Random seeds 1 to 6: the same rail and levels, treasury moved on seeds 2 and 3 only.
+- **Rivers (FR-875, land edition 4, 2026-12-05):** same probe, edition 3 -> 4: continent seeds 1 to 6 unchanged in
+  every number (the new river tiles hold no rule the computer's plans use there); Random seeds 1 to 6 levels
+  38/37/35/36/43/34 -> 38/37/35/38/39/35, rail unchanged, treasury moved on seeds 1, 3, 4, 5, 6 (2863 -> 1223,
+  7143 -> 6439, 4230 -> 4099, 5111 -> 4313, 2113 -> 3677). Rivers cost the Iron Railroad Bridge to cross and give river
+  ports; the computer keeps that gift too.
 - **For the tuning phase:** a technology buyer for the computer, then drop its two gifts so hills and mountains gate
   everyone; or keep the gifts as an easy-level aid.
 

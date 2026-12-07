@@ -114,14 +114,14 @@ describe('FR-739 TileIcon draws every tile picture from the sheet', () => {
 });
 
 describe('FR-739 the map\'s fort mark is on the map-marks sheet', () => {
-  it('FR-739 levels 1 to 3 are its last three frames; a fort above level 3 shows the third', () => {
-    expect(MARKS_ATLAS_FRAMES.slice(-3).map(artFileOf)).toEqual(['infrastructure/fort-1.png', 'infrastructure/fort-2.png', 'infrastructure/fort-3.png']);
+  it('FR-739 levels 1 to 3 are its frames 18 to 20, before the rivers\' spring (FR-874); a fort above level 3 shows the third', () => {
+    expect(MARKS_ATLAS_FRAMES.slice(18, 21).map(artFileOf)).toEqual(['infrastructure/fort-1.png', 'infrastructure/fort-2.png', 'infrastructure/fort-3.png']);
     for (const [level, file, index] of [[1, 'infrastructure/fort-1.png', 18], [3, 'infrastructure/fort-3.png', 20], [5, 'infrastructure/fort-3.png', 20]] as const) {
       const { container } = render(<TileFort level={level} rightTaken={false} />);
       const el = container.querySelector('img') as HTMLImageElement;
       expect(new URL(el.src, 'http://x').pathname).toBe(MARKS_ATLAS);
       expect(el.dataset.art).toBe(file);
-      expect(el.style.objectPosition).toBe(`${(index / 20) * 100}% 50%`);
+      expect(el.style.objectPosition).toBe(`${(index / (MARKS_ATLAS_FRAMES.length - 1)) * 100}% 50%`);
       expect(el.getAttribute('width')).toBe('16');
     }
   });

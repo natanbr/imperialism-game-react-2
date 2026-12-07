@@ -8,12 +8,13 @@ export type RandomMapSize = "standard" | "large";
  * every save made before FR-585); 2 adds the M18d rivers and land (FR-585). On a Random map 2 names the Great Powers'
  * provinces (FR-809). 3 adds hills and mountains apart (FR-690): bare hills and a short mountain range on each Great Power
  * island, mountains among the Random map's mineral hills, and the human starts without the hill and mountain rail
- * technologies (FR-691).
+ * technologies (FR-691). 4 adds longer and more rivers (FR-875): a second, longer river on each Great Power island and
+ * traced rivers on the Random map.
  */
-export type LandEdition = 1 | 2 | 3;
+export type LandEdition = 1 | 2 | 3 | 4;
 
 /** The drawing the app starts new games on (FR-684). */
-export const CURRENT_LAND_EDITION: LandEdition = 3;
+export const CURRENT_LAND_EDITION: LandEdition = 4;
 
 export function normalizeRandomMapSize(size: unknown): RandomMapSize {
   return size === "large" ? "large" : "standard";

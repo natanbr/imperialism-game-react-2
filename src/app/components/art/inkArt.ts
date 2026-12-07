@@ -221,6 +221,9 @@ const IMPROVEMENT_ART = Object.fromEntries(
 export const improvementArt = (type: ResourceType, level: number): string | undefined =>
   Number.isInteger(level) && level >= 1 && level <= 3 ? IMPROVEMENT_ART[type]?.[level - 1] : undefined;
 
+/** FR-874: the pack's spring (a pond in grass), where each river rises; the rest of the river is drawn in its style. */
+export const RIVER_SPRING_ART = mapObject("terrain", "terrain/river-source.png");
+
 /** The coal and fish marks share a lossless 128 px sheet (scripts/build-map-tiles-atlas.mjs, FR-339). */
 export const COAL_FISH_ATLAS = "/assets/map-atlases/coal-fish.webp";
 
@@ -493,6 +496,8 @@ export const MARKS_ATLAS_FRAMES: readonly string[] = [
   ...Object.values(WORKER_STATUS_ART),
   // FR-739: the map's 16 px fort mark at levels 1 to 3, so a fort on the first map costs no request of its own
   ...FORT_ART,
+  // FR-874: the rivers' spring picture, so a river on the first map costs no request of its own (FR-339)
+  RIVER_SPRING_ART,
 ];
 
 /** Each sheet with its frames, in the order scripts/build-ui-atlas.mjs lays them. */
@@ -592,7 +597,7 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
     (ship) => ({ file: `navy/${ship}.png`, reason: "a later ship: the Shipyard builds the Trader, Indiaman, Clipper, Frigate and Ship-of-the-Line only" })
   ),
   { file: "army/fort-guns.png", reason: "a fort gun: forts are drawn as buildings, they field no regiment (FR-865)" },
-  ...["straight", "bend", "source", "mouth"].map((piece) => ({
+  ...["straight", "bend", "mouth"].map((piece) => ({
     file: `terrain/river-${piece}.png`,
     reason: "a river piece: wide pictures laid tile by tile overlapped the map; rivers are drawn as thin lines (FR-871)",
   })),
