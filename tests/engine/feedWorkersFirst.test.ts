@@ -105,6 +105,15 @@ describe('FR-912 a human Order with the floor feeds the workers before a mill', 
     expect(without.meal).toEqual({ fed: 3, sick: 1, starved: 0 });
   });
 
+  it('FR-912 spare cars and a set raw food: with the tick the end fill carries the rest of that food above its set amount', () => {
+    const state = humanTown(12);
+    const without = settle(state, freight({ grain: 0, cotton: 3 }));
+    const withTick = settle(state, freight({ grain: 0, cotton: 3 }, workersMealFloor(state, N1)));
+    expect(without.shipped.grain ?? 0).toBe(0);
+    expect(withTick.shipped.grain).toBe(1);
+    expect(withTick.forecast).toEqual(withTick.shipped);
+  });
+
   it('the stock covers the meal: the tick sends a floor of 0 and ships as without it', () => {
     const fed = setWarehouse(humanTown(3), N1, { grain: 2, fruit: 1, fish: 1 });
     expect(workersMealFloor(fed, N1)).toBe(0);

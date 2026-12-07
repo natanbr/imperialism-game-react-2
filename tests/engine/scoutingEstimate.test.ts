@@ -219,3 +219,16 @@ describe('FR-904 a read only; the Attack preview stays exact', () => {
     expect(resolveTurn(s, {}).state).toEqual(plain);
   });
 });
+
+describe('FR-904 the computer reads no estimate', () => {
+  it('no computer-player file imports the scouting estimate', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
+      const p = join(dir, f);
+      return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') ? [p] : [];
+    });
+    const users = walk(join(process.cwd(), 'src/app/engine/ai')).filter((p) => readFileSync(p, 'utf8').includes('scoutingEstimate'));
+    expect(users).toEqual([]);
+  });
+});
