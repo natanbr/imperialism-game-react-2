@@ -550,8 +550,10 @@ private fleet order opening or closing a port, FR-497). A plan alone cannot do t
 once in plan order (FR-389), so the Order carries a meal floor (`mealFloor`, kept per nation in
 `transportMealFloorByNation` until its next freight Order): `transportShipments` tops the raw food up to it from any
 raw food left before the first set amount that is not raw food, and fills a car still free at the end with raw food
-left. The floor is what the plan's food ships on the forecast, so there it ships nothing more. Human and recorded
-Orders carry no floor and ship as FR-389 says; the forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply the
+left. The floor is what the plan's food ships on the forecast, so there it ships nothing more. Recorded Orders and
+unticked human Orders carry no floor and ship as FR-389 says. A human Order carries one while the Transport dialog's
+"Feed workers first" is ticked (C7, FR-910 to FR-913): the meal's need, `workersMealFloor` (the same `uncoveredMeal`),
+which may ship more food on the forecast too; a floor of 0 is kept so the tick stays on. The forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply the
 floor only to the plan in force (`mealFloorOf`). In the plan, the reserved foods with collection left come first at
 their shipment, then the ones the forecast ships whole, each allowed one more unit per meal slot of its own left unfed
 (or up to its want when the forecast already leaves a worker starving). Last come the limits of every commodity that

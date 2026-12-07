@@ -150,15 +150,17 @@ function applyValidOrder(state: GameState, order: Order): GameState {
 // --- state updates (each returns a new state and never touches its input) -------------------
 
 /**
- * FR-652: the Order's meal floor replaces the nation's, and an Order without one (every human Order) clears it. A state
- * that holds no floor for the nation is returned as it is, so an Order from before FR-652 replays to the same state.
+ * FR-652: the Order's meal floor replaces the nation's, and an Order without one clears it. A state that holds no floor
+ * for the nation is returned as it is, so an Order from before FR-652 replays to the same state.
+ * FR-911 (C7): a floor of 0, the human's 'Feed workers first' while the stock feeds every worker, is kept, so the tick
+ * stays on; it ships as no floor. The computer's Order never carries 0 (`freightOrder`), so no recorded Order changes.
  */
 function withMealFloor(state: GameState, { nationId, mealFloor }: SetTransportAllocationsOrder): GameState {
   const floors = state.transportMealFloorByNation;
-  if (!mealFloor && !(floors && Object.hasOwn(floors, nationId))) return state;
+  if (mealFloor === undefined && !(floors && Object.hasOwn(floors, nationId))) return state;
   const others = { ...floors };
   delete others[nationId];
-  return { ...state, transportMealFloorByNation: mealFloor ? { ...others, [nationId]: mealFloor } : others };
+  return { ...state, transportMealFloorByNation: mealFloor !== undefined ? { ...others, [nationId]: mealFloor } : others };
 }
 
 function mapTiles(state: GameState, fn: (tile: Tile) => Tile): GameState {
