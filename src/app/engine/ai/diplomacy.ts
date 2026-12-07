@@ -13,7 +13,7 @@ import { computerSettings } from "./computerSettings";
 export function scriptedDiplomacyOrders(state: GameState, nationId: NationId): Order[] {
   const orders: Order[] = [];
   // FR-920: the level's `diplomacy.offerAgainTurns` (Normal 6)
-  const { offerAgainTurns } = computerSettings(state).diplomacy;
+  const { offerAgainTurns } = computerSettings(state, nationId).diplomacy;
   for (const enemy of state.nations) {
     if (enemy.id === nationId) continue;
     const war = warBetween(state, nationId, enemy.id);

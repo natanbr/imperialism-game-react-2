@@ -6,7 +6,8 @@ import type { MarketMode } from "@/types/Market";
 import { TIME_CONFIG } from "@/constants/gameConstants";
 import { initializeRailroadNetworks } from "./systems/railroadSystem";
 import { startMarket } from "./market/market";
-import { startDiplomacy } from "./diplomacy/relations";
+import { MAX_RELATION_POINTS, pairKey, startDiplomacy } from "./diplomacy/relations";
+import { computerSettings } from "./ai/computerSettings";
 import { buildWorld, DEFAULT_WORLD, WORLD_MARKET } from "./world/worlds";
 import { withStartForces } from "./army/startForces";
 import { withDemoStart } from "./world/demoStart";
@@ -33,6 +34,11 @@ export interface NewGameOptions {
    * world, so every engine baseline is unchanged. The others, Testland among them, are scripted.
    */
   playAs?: NationId;
+  /**
+   * FR-944: the computer nations begin with their level's start advantages (`computerSettings` `start`) and the state is
+   * marked `levelStart`; off when omitted, so every engine baseline and every save from before tuning 1 rebuilds as it began.
+   */
+  levelStart?: boolean;
 }
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
@@ -69,7 +75,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const edition: LandEdition = RECORDED_LAND_EDITIONS.includes(landEdition) ? landEdition : 1;
   const built = buildWorld(world, seed, randomMapSize, edition, normalizeGreatPowers(greatPowers), normalizeMinorNations(minorCount));
@@ -101,5 +107,29 @@ export function newGame(options: number | NewGameOptions): GameState {
     market: startMarket(market ?? WORLD_MARKET[world]),
     difficulty,
   });
-  return difficulty === "demo" ? withDemoStart(start) : start;
+  const kitted = difficulty === "demo" ? withDemoStart(start) : start;
+  return levelStart ? withLevelStart(kitted) : kitted;
+}
+
+/**
+ * FR-944 (rules 01 section 3: the original's levels give the computer start advantages and leave its play alone): each
+ * computer nation's level `start` row, more relation points with every minor (to at most MAX_RELATION_POINTS) and more
+ * cash; the state marked `levelStart` when any was given, so a replay rebuilds the same start (and a game begun with none,
+ * before tuning 1 or on a level without any, rebuilds with none). No draw: the world is the same game for game.
+ */
+function withLevelStart(state: GameState): GameState {
+  const diplomacy = { ...state.diplomacy };
+  let given = false;
+  const nations = state.nations.map((nation) => {
+    if (nation.controller !== "scripted") return nation;
+    const { minorRelations, cash } = computerSettings(state, nation.id).start;
+    given ||= (minorRelations !== 0 && state.minorNations.length > 0) || cash !== 0;
+    for (const minor of state.minorNations) {
+      const key = pairKey(nation.id, minor.id);
+      const pair = diplomacy[key];
+      if (pair && minorRelations !== 0) diplomacy[key] = { ...pair, points: Math.min(MAX_RELATION_POINTS, pair.points + minorRelations) };
+    }
+    return cash === 0 ? nation : { ...nation, treasury: nation.treasury + cash };
+  });
+  return given ? { ...state, nations, diplomacy, levelStart: true } : state;
 }

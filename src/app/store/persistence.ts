@@ -96,6 +96,8 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
     }
     // FR-684, FR-690, FR-875, FR-930: only editions 2 to 5 are recorded; anything else replays on the original land.
     if (parsed.game.landEdition !== undefined && !RECORDED_LAND_EDITIONS.includes(parsed.game.landEdition)) delete parsed.game.landEdition;
+    // FR-944: only `true` marks a start with the level's advantages
+    if (parsed.game.levelStart !== undefined && parsed.game.levelStart !== true) delete parsed.game.levelStart;
     const shared = parsed.game.technologyState;
     if (shared || !parsed.game.rulesRevision) {
       parsed.replayBoundary ??= { turn: parsed.game.turn, appliedOrders: parsed.ordersThisTurn.length,

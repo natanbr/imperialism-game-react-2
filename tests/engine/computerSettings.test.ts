@@ -1,10 +1,14 @@
 // D1 (roadmap "Difficulty levels that change the computer", FR-918 to FR-925): one table of computer settings per
 // difficulty level (engine/ai/computerSettings.ts), read by every computer system from the game's own level
-// (`GameState.difficulty`). Normal is the computer as it was, so no protected result moves; Easy and Hard are untuned
-// first cuts (docs/ai-tuning/BACKLOG.md T-020). The measured games per level are in tests/engine/sim/difficultyLevels.test.ts.
+// (`GameState.difficulty`). Tuning 1 (FR-940 to FR-944) builds each level on the computer before tuning
+// (`BEFORE_TUNING`), which a person's nation planned by the script keeps reading (FR-943). The measured games per level are
+// in tests/engine/sim/difficultyLevels.test.ts.
 import { describe, expect, it } from 'vitest';
 import { newGame } from '@/engine/newGame';
-import { COMPUTER_SETTINGS, computerSettings, type ComputerSettings } from '@/engine/ai/computerSettings';
+import { relationOf } from '@/engine/diplomacy/relations';
+import { replaySession } from '@/store/sessionReplay';
+import { createGameStore } from '@/store/rootStore';
+import { BEFORE_TUNING, COMPUTER_SETTINGS, computerSettings, type ComputerSettings } from '@/engine/ai/computerSettings';
 import { computerOrders } from '@/engine/ai/players';
 import { campaignTarget } from '@/engine/ai/scriptedWar';
 import { cashReserve } from '@/engine/ai/economy';
@@ -28,26 +32,41 @@ import { runGame } from './sim/harness';
 const LEVELS: readonly Difficulty[] = ['introductory', 'easy', 'normal', 'hard', 'nighOnImpossible', 'demo'];
 const at = (s: GameState, difficulty: Difficulty): GameState => ({ ...s, difficulty });
 const noop = (): void => undefined;
+/** The knobs of `level`'s row that differ from `base`, as "group.knob": value. */
+const changesFrom = (base: ComputerSettings, level: Difficulty): Record<string, unknown> => {
+  const out: Record<string, unknown> = {};
+  for (const [group, knobs] of Object.entries(COMPUTER_SETTINGS[level]) as [keyof ComputerSettings, Record<string, unknown>][]) {
+    for (const [knob, value] of Object.entries(knobs)) {
+      if ((base[group] as Record<string, unknown>)[knob] !== value) out[`${group}.${knob}`] = value;
+    }
+  }
+  return out;
+};
 
 describe('FR-918 one table of computer settings, a row for every level', () => {
-  it('FR-918 Normal is the computer before D1, number for number', () => {
-    expect(COMPUTER_SETTINGS.normal).toEqual({
+  it('FR-918 FR-943 the computer before tuning 1 is the computer before D1, number for number, with the new knobs off', () => {
+    expect(BEFORE_TUNING).toEqual({
       war: { fromTurn: 10, strengthFactor: 2, attackRatio: 1.5, greatPowerFromTurn: 20, greatPowerPeaceTurns: 10, minorWarUpkeepTurns: 4 },
-      garrison: { treasuryFloor: 2500, armaments: 2, upkeepTurns: 2, disruptedTradeUpkeepTurns: 6, endgameTurns: 8, capitalArms: 4 },
+      garrison: { treasuryFloor: 2500, armaments: 2, upkeepTurns: 2, disruptedTradeUpkeepTurns: 6, endgameTurns: 8, capitalArms: 4, crunchSales: false },
       navy: { defensiveFrigates: 1 },
       diplomacy: { allianceLevel: 6, peaceAfterTurns: 6, quietTurns: 3, offerAgainTurns: 6 },
-      influence: { grant: 1000, grantTurns: 4, fromPoints: 40, toPoints: 49, embassyFromPoints: 25 },
+      influence: { grant: 1000, grantTurns: 4, fromPoints: 40, toPoints: 49, embassyFromPoints: 25, rivalLead: 0, outbid: 0, embassies: 1, finalTurns: 0, finalGrant: 1000 },
       trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7 },
       build: { minDepotGain: 2 },
+      start: { minorRelations: 0, cash: 0 },
       workforce: { migrantIdleCapacity: 4 },
     } satisfies ComputerSettings);
-    // The rule constants the screens and older tests quote are Normal's row
+    // The rule constants the screens and older tests quote are that row's
     const { threatRegiments, campaignRegiments, ...warNumbers } = SCRIPTED_WAR;
     expect([threatRegiments.length, campaignRegiments.length]).toEqual([7, 7]);
-    expect(COMPUTER_SETTINGS.normal.war).toEqual(warNumbers);
-    expect(COMPUTER_SETTINGS.normal.garrison).toBe(SCRIPTED_GARRISON);
-    expect(COMPUTER_SETTINGS.normal.diplomacy).toBe(SCRIPTED_DIPLOMACY);
-    expect(COMPUTER_SETTINGS.normal.influence).toBe(SCRIPTED_INFLUENCE);
+    expect(BEFORE_TUNING.war).toEqual(warNumbers);
+    expect(BEFORE_TUNING.garrison).toEqual({ ...SCRIPTED_GARRISON, crunchSales: false });
+    expect(BEFORE_TUNING.diplomacy).toBe(SCRIPTED_DIPLOMACY);
+    expect(BEFORE_TUNING.influence).toBe(SCRIPTED_INFLUENCE);
+  });
+
+  it('FR-918 Normal is the computer before tuning 1 (T-023: left untuned, so the engine baselines hold)', () => {
+    expect(COMPUTER_SETTINGS.normal).toBe(BEFORE_TUNING);
   });
 
   it('FR-918 every level has every knob of Normal', () => {
@@ -56,25 +75,19 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
     for (const level of LEVELS) expect(shape(COMPUTER_SETTINGS[level]), level).toEqual(shape(COMPUTER_SETTINGS.normal));
   });
 
-  it('FR-921 FR-922 Easy and Hard differ from Normal only in these knobs (the untuned first cut, T-020)', () => {
-    const changes = (level: Difficulty) => {
-      const out: Record<string, unknown> = {};
-      for (const [group, knobs] of Object.entries(COMPUTER_SETTINGS[level]) as [keyof ComputerSettings, Record<string, unknown>][]) {
-        for (const [knob, value] of Object.entries(knobs)) {
-          if ((COMPUTER_SETTINGS.normal[group] as Record<string, unknown>)[knob] !== value) out[`${group}.${knob}`] = value;
-        }
-      }
-      return out;
-    };
-    expect(changes('easy')).toEqual({
+  it('FR-921 FR-922 FR-940 to FR-942 FR-944 Easy and Hard differ from the computer before tuning only in these knobs', () => {
+    expect(changesFrom(BEFORE_TUNING, 'easy')).toEqual({
       'war.fromTurn': 12, 'war.attackRatio': 1.75, 'war.greatPowerFromTurn': 25, 'war.greatPowerPeaceTurns': 12,
-      'garrison.treasuryFloor': 2750,
+      'garrison.treasuryFloor': 2750, 'garrison.crunchSales': true,
       'diplomacy.allianceLevel': 5, 'diplomacy.peaceAfterTurns': 4, 'diplomacy.offerAgainTurns': 4,
     });
-    expect(changes('hard')).toEqual({
+    expect(changesFrom(BEFORE_TUNING, 'hard')).toEqual({
       'war.greatPowerFromTurn': 16, 'war.greatPowerPeaceTurns': 8,
+      'garrison.treasuryFloor': 2000, 'garrison.crunchSales': true,
       'navy.defensiveFrigates': 2,
       'diplomacy.allianceLevel': 7, 'diplomacy.peaceAfterTurns': 8, 'diplomacy.offerAgainTurns': 8,
+      'influence.fromPoints': 25, 'influence.rivalLead': 15, 'influence.outbid': 3, 'influence.embassies': 3, 'influence.finalTurns': 14, 'influence.finalGrant': 10000,
+      'start.minorRelations': 12,
     });
   });
 
@@ -112,6 +125,44 @@ describe('FR-919 the level is the saved game\'s own', () => {
     const demo = newGame({ seed: 1, world: 'continent', difficulty: 'demo' });
     const warehouse = demo.nations.find(n => n.controller === 'human')!.warehouse as Record<string, number>;
     expect(Object.values(warehouse).every(n => n >= 100)).toBe(true);
+  });
+
+  it('FR-944 with levelStart the computer begins with its level\'s start: Hard 12 more points with every minor, Easy, Normal and Demo none', () => {
+    const start = (difficulty: Difficulty, levelStart: boolean) => newGame({ seed: 1, world: 'continent', landEdition: 5, difficulty, levelStart });
+    const points = (s: GameState, nationId: string) => s.minorNations.map(m => relationOf(s, nationId, m.id)?.points);
+    const [hard, plain] = [start('hard', true), start('hard', false)];
+    expect(points(plain, N2)).toEqual([30, 30, 30, 30]);
+    expect(points(hard, N2)).toEqual([42, 42, 42, 42]);
+    expect(points(hard, N1)).toEqual(points(plain, N1));
+    expect(hard.nations.map(n => n.treasury)).toEqual(plain.nations.map(n => n.treasury));
+    expect([hard.levelStart, plain.levelStart]).toEqual([true, undefined]);
+    // The others give none, so they begin as before, unmarked
+    for (const level of ['easy', 'normal', 'demo'] as const) expect(start(level, true)).toEqual(start(level, false));
+  });
+
+  it('FR-944 a game begun with the start advantages replays with them; one begun before tuning 1 without them', () => {
+    for (const levelStart of [true, false]) {
+      const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: 5, difficulty: 'hard', levelStart }) });
+      store.getState().advanceTurn();
+      expect(store.getState().game.levelStart).toBe(levelStart ? true : undefined);
+      expect(replaySession(store.getState())).toEqual(store.getState().game);
+    }
+    // The app's New game marks it
+    const app = createGameStore({});
+    app.getState().startNewGame({ difficulty: 'hard', world: 'continent', seed: 3 });
+    expect(app.getState().game.levelStart).toBe(true);
+    expect(relationOf(app.getState().game, N2, app.getState().game.minorNations[0].id)?.points).toBe(42);
+  });
+});
+
+describe('FR-943 a person\'s nation planned by the script plays the computer before tuning 1', () => {
+  it('FR-943 computerSettings with a nation: the level\'s row for a computer nation, BEFORE_TUNING for a person\'s', () => {
+    const s = at(newGame({ seed: 1, world: 'continent' }), 'hard');
+    expect(s.nations.map(n => [n.id, n.controller])).toEqual([[N1, 'human'], [N2, 'scripted']]);
+    expect(computerSettings(s, N2)).toBe(COMPUTER_SETTINGS.hard);
+    expect(computerSettings(s, N1)).toBe(BEFORE_TUNING);
+    expect(computerSettings(s)).toBe(COMPUTER_SETTINGS.hard);
+    expect(computerSettings(s, 'nation-9')).toBe(COMPUTER_SETTINGS.hard);
   });
 });
 
@@ -161,7 +212,7 @@ describe('FR-920 every computer system reads its knobs from the game\'s level', 
     expect(['normal', 'hard', 'easy'].map(level => attacks(level as Difficulty))).toEqual([true, true, false]);
   });
 
-  it('FR-920 garrison.treasuryFloor: a nation with an army keeps $2,500 on Normal and Hard, $2,750 on Easy (cashReserve, FR-213)', () => {
+  it('FR-920 garrison.treasuryFloor: a nation with an army keeps $2,500 on Normal, CASH_RESERVE\'s $2,500 on Hard (its floor is $2,000), $2,750 on Easy (cashReserve, FR-213)', () => {
     expect((['normal', 'hard', 'easy'] as const).map(level => cashReserve(at(continent('world'), level), N2))).toEqual([2500, 2500, 2750]);
   });
 

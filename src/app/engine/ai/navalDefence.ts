@@ -31,7 +31,7 @@ export function coastalDefenceOrder(state: GameState, nationId: NationId): Order
   // FR-920: up to the level's `navy.defensiveFrigates` (Normal 1, Hard 2), as many as the free stock builds; none at 0
   const cost = WARSHIPS.frigate;
   const remaining = stockAfterCommitments(state, nationId);
-  const count = Math.min(computerSettings(state).navy.defensiveFrigates,
+  const count = Math.min(computerSettings(state, nationId).navy.defensiveFrigates,
     ...(["lumber", "fabric", "armaments"] as const).map(resource => cost[resource] > 0 ? Math.floor(remaining[resource] / cost[resource]) : Infinity));
   if (count <= 0) return;
   return { kind: "setShipyard", nationId, ship: "frigate", count };

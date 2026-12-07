@@ -320,7 +320,7 @@ export function bestDepotSite(state: GameState, nationId: string): DepotSite | u
   if (component.size === 0) return undefined;
   const covered = coveredTiles(state, nationId);
   const { short, urgentMeal } = shortfallOf(state, nationId, covered);
-  const { minDepotGain } = computerSettings(state).build;
+  const { minDepotGain } = computerSettings(state, nationId).build;
   let best: { site: DepotSite; meal: number; turns: number } | undefined;
   for (const tile of state.map.tiles.flat()) {
     if (tile.ownerNationId !== nationId || !isLand(tile) || hasJob(tile) || !isDepotSite(state, tile)) continue;
