@@ -210,6 +210,9 @@ export const createGameSlice =
           rewardQueue: events.filter(isRewardFor(activeNationId)),
           armySelection: null,
           attackPlan: null,
+          // FR-890: and the squadron's
+          fleetSelection: null,
+          fleetTarget: null,
         });
       },
 
@@ -284,6 +287,8 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   armyTargetId: null,
   armySelection: null,
   attackPlan: null,
+  fleetSelection: null,
+  fleetTarget: null,
   battleQueue: [],
   councilShown: null,
   rewardQueue: [],

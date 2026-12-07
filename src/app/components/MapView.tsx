@@ -1,6 +1,7 @@
 import { fishingGroundsOf } from "@/engine/systems/logisticsSystem";
 import { railLinksOf } from "@/engine";
 import { useEdgeScroll } from "@/hooks/useEdgeScroll";
+import { FleetOrdersDialog } from "./navy/FleetOrdersDialog";
 import { useGameStore } from "@/store/rootStore";
 import { selectPortMarks } from "./map/portView";
 import { selectArmyMarkersBySeat, selectAttackArrows, selectMarchArrows } from "@/store/selectors";
@@ -373,6 +374,8 @@ export const MapView: React.FC = () => {
       <MapStatus />
       {/* FR-383: the question before a costly order, from a map click, Tile Info or Construction Options */}
       <ConfirmSpend />
+      {/* FR-891: the Task Force orders of a squadron sent to a coast on the map */}
+      <FleetOrdersDialog />
       {/* FR-429: below 700 px of width (the CSS shows it there only) one line says the game wants a wider window */}
       {!isNarrowNoteDismissed && (
         <div className={styles.narrowWindow} data-testid="narrow-window">

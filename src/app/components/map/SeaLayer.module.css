@@ -75,6 +75,15 @@ button.squadron:focus-visible {
   outline-offset: 1px;
 }
 
+/* FR-890: our squadron selected on the map: a thick accent ring, raised over the other marks, until it is sent or
+   dropped (after the hover and focus rings, so it keeps its own) */
+button.squadron[data-selected] {
+  z-index: 1;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  transform: scale(1.15);
+}
+
 .ship {
   position: absolute;
   left: -1px;

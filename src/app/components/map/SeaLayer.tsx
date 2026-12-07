@@ -3,6 +3,7 @@ import { useGameStore } from "@/store/rootStore";
 import type { GameMap } from "@/types/Map";
 import { InkPicture } from "../art/ArtPicture";
 import { seaLabels, seaRegionBorderPath, squadronMarks } from "../navy/squadronView";
+import { fleetSelectedText } from "../navy/fleetOnMap";
 import styles from "./SeaLayer.module.css";
 
 /**
@@ -26,16 +27,28 @@ export const SeaNames: React.FC<{ map: GameMap; width: number; height: number }>
 SeaNames.displayName = "SeaNames";
 
 /**
- * FR-697, FR-698: every squadron on the water where it is, its strongest ship's picture, its number of ships and its
- * owner's colour; a blockade or a landing site has its mark. Our own are buttons that open the Capital's Shipyard (its
- * Task Force Report); the others name themselves on hover.
+ * FR-697: every squadron on the water where it is, its strongest ship's picture, its number of ships and its owner's
+ * colour; a blockade or a landing site has its mark. FR-890 (owner 2026-12-05, replaces FR-698's Shipyard): our own are
+ * toggle buttons that select the squadron on the map, as in Imp1, so a click on a coast sends it there (no City, no
+ * Capital); the others name themselves on hover.
  */
 export const SquadronMarks: React.FC = () => {
   const game = useGameStore((s) => s.game);
   const activeNationId = useGameStore((s) => s.activeNationId);
-  const openShipyard = useGameStore((s) => s.openShipyard);
+  const fleetSelection = useGameStore((s) => s.fleetSelection);
   const marks = useMemo(() => squadronMarks(game, activeNationId), [game, activeNationId]);
   if (marks.length === 0) return null;
+  const toggle = (fleetId: string) => {
+    const { selectFleet, showMapStatus, clearMapStatus } = useGameStore.getState();
+    const fleet = game.fleets.find((f) => f.id === fleetId);
+    if (fleetSelection === fleetId || !fleet) {
+      selectFleet(null);
+      clearMapStatus();
+      return;
+    }
+    selectFleet(fleetId);
+    showMapStatus(fleetSelectedText(game, fleet));
+  };
   return (
     <div className={styles.squadrons} data-testid="squadrons">
       {marks.map((m) => {
@@ -56,7 +69,8 @@ export const SquadronMarks: React.FC = () => {
           "data-place": m.place,
         };
         return m.own ? (
-          <button key={m.fleetId} type="button" aria-label={`${m.label}. Open the Task Force Report`} onClick={openShipyard} {...common}>
+          <button key={m.fleetId} type="button" aria-label={`${m.label}. Select it to sail`} aria-pressed={fleetSelection === m.fleetId}
+            data-selected={fleetSelection === m.fleetId || undefined} onClick={() => toggle(m.fleetId)} {...common}>
             {body}
           </button>
         ) : (

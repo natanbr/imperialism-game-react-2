@@ -7,6 +7,7 @@ import { useGameStore } from '@/store/rootStore';
 import { attackPlanAt } from '@/components/army/attackView';
 import { moveChoice, movedText } from '@/components/army/moveChoice';
 import { selectedRegimentIds } from '@/components/army/armyView';
+import { NO_COAST_TEXT, coastAt } from '@/components/navy/fleetOnMap';
 import { clickStatusText, mayEnterOverseas, moveOrders, notNextToText, spendAskOf, submitFirstAccepted, tileClickOrders } from './tileClickOrders';
 
 /**
@@ -40,11 +41,25 @@ export function useTileClickHandler(
       openAttack,
       showMapStatus,
       clearMapStatus,
+      fleetSelection,
+      openFleetOrders,
     } = useGameStore.getState();
     clearMapStatus();
     const say = (text: string | undefined) => {
       if (text) showMapStatus(text);
     };
+
+    // FR-891: with a squadron of ours selected (FR-890), a coast or the water beside it asks its Task Force orders there;
+    // any other tile says where ships go, and the squadron stays selected
+    if (fleetSelection) {
+      const fleet = game.fleets.find((f) => f.id === fleetSelection);
+      const coast = fleet ? coastAt(game, tile.id) : undefined;
+      if (fleet && coast) openFleetOrders(fleet.id, coast);
+      else if (fleet) showMapStatus(NO_COAST_TEXT);
+      if (fleet) return;
+      // A squadron gone since it was selected (sunk, scrapped): the selection goes, and the click is as usual
+      useGameStore.getState().selectFleet(null);
+    }
 
     // FR-230: with regiments of ours selected, a tile of a bordering enemy province opens the Attack screen (no order
     // yet: its Attack button orders it); FR-770, FR-773: one of ours sends them there; FR-373: another country's province they do not border is said, and the
