@@ -269,8 +269,8 @@
   border-bottom-color: var(--color-bg-secondary);
 }
 
-/* M12 integration: 4 px under each note and line-height 1.3 (were 8 px and 1.4). Since M18c (FR-575) the notes are on the
-   Details tab. */
+/* M12 integration: 4 px under each note and line-height 1.3 (were 8 px and 1.4). Since M18c (FR-575, FR-906) the notes are in the
+   Details under the Board. */
 .boardNote {
   flex: none;
   margin: 0 0 var(--spacing-sm);
@@ -284,6 +284,20 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* FR-906: the Details under the Board's table, set off by a rule and a heading */
+.boardDetails {
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid var(--color-border-strong);
+}
+
+.detailsHeading {
+  margin: 0 0 var(--spacing-xs);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
 /* FR-574: the row's Buy/Sell choice, two buttons joined; the pressed one filled */

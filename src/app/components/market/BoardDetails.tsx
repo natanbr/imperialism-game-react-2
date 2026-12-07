@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useId } from "react";
 import type { BoardView, PartnerView } from "./boardView";
 import styles from "./Market.module.css";
 import { InkPicture } from "../art/ArtPicture";
@@ -33,14 +33,19 @@ const PartnerList: React.FC<{ label: "Sellers" | "Buyers"; partners: PartnerView
 );
 
 /**
- * The Details tab (FR-575): what the Board tab no longer shows. The explanation that stood under the title (FR-399's
+ * The Details under the Board's table (FR-906, was the FR-575 tab): what the Board's rows no longer show. The explanation that stood under the title (FR-399's
  * duration first, FR-251's favourites, FR-253's goods the minors buy), the first-sale help (FR-434), and per commodity
  * each seller and buyer with its units and barrier (FR-251, FR-254), the subsidy deal prices (FR-394), what a purchase or
  * a sale may meet while its "+" is open ("money back if Valdoria does not sell", a minor that favours another Great Power,
  * FR-252, FR-494) and the other Great Powers' last-turn trades (FR-494).
  */
-export const BoardDetails: React.FC<{ view: BoardView }> = ({ view }) => (
-  <>
+export const BoardDetails: React.FC<{ view: BoardView }> = ({ view }) => {
+  const headingId = useId();
+  return (
+  <section aria-labelledby={headingId} data-testid="board-details" className={styles.boardDetails}>
+    <h3 id={headingId} className={styles.detailsHeading}>
+      Details
+    </h3>
     <p className={styles.boardNote} data-testid="board-explanation">
       {/* FR-399 (NR-018, card Q15): trade orders are one turn's; the Capital's production orders stand */}
       <span data-testid="board-duration">Buy and sell orders last one turn; production orders in the Capital stay.</span>{" "}
@@ -117,5 +122,6 @@ export const BoardDetails: React.FC<{ view: BoardView }> = ({ view }) => (
         })}
       </tbody>
     </table>
-  </>
-);
+  </section>
+  );
+};

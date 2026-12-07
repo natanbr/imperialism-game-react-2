@@ -59,7 +59,7 @@ describe('FR-563 the Market says Buy and Sell', () => {
     };
     open(state);
     const dialog = screen.getByRole('dialog', { name: 'Board of Trade — Testland' });
-    expect(within(dialog).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
+    expect(within(dialog.querySelector('table')!).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
     const coal = within(dialog).getByTestId('trade-row-coal');
     // M18c review round: Buy and Sell are radios (were toggle buttons); a refused "+" keeps its plain name, the reason its
     // description (was "Buy one more Coal: We need a consulate with a seller")
@@ -70,10 +70,10 @@ describe('FR-563 the Market says Buy and Sell', () => {
     expect(within(dialog).getByTestId('market-bids').textContent).toMatch(/^Buying [01] of 4 commodities$/);
     expect(leftovers(readable(dialog))).toEqual([]);
 
-    fireEvent.click(within(dialog).getByRole('tab', { name: 'Details' }));
     expect(within(dialog).getByTestId('board-duration').textContent).toBe('Buy and sell orders last one turn; production orders in the Capital stay.');
-    expect(within(within(dialog).getByTestId('detail-row-steel')).getByTestId('rival-last-turn').textContent).toBe('Valdoria wanted to buy 2 last turn');
-    expect(within(within(dialog).getByTestId('detail-row-coal')).getByTestId('rival-last-turn').textContent).toBe('Valdoria wanted to sell 1 last turn');
+    // FR-905: the rival's last turn in the ledger's plain voice, in the Details under the Board
+    expect(within(within(dialog).getByTestId('detail-row-steel')).getByTestId('rival-last-turn').textContent).toBe('Valdoria sought 2 last turn.');
+    expect(within(within(dialog).getByTestId('detail-row-coal')).getByTestId('rival-last-turn').textContent).toBe('Valdoria had 1 for sale last turn.');
     expect(leftovers(readable(dialog))).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Trade policies' }));

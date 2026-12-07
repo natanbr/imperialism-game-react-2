@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // M18c (owner play-test 2026-11-24), the Board of Trade made simpler: a bar of figures in place of the explanation
 // (FR-573); the Board tab with Commodity, Price, Available, Order, Quantity, Market, a Buy/Sell choice and one stepper
-// per row, the minors as flags (FR-574); a Details tab with what the Board no longer shows (FR-575); a Trade policies tab
-// sending Diplomacy's setTradePolicy (FR-576); the three as WAI-ARIA tabs, each opening on the Board (FR-577).
+// per row, the minors as flags (FR-574); Details under the Board's table with what the rows no longer show (FR-906, was
+// the FR-575 tab); a Trade policies tab sending Diplomacy's setTradePolicy (FR-576); the tabs as WAI-ARIA tabs, each
+// opening on the Board (FR-907, was FR-577).
 // The FR-194 to FR-494 behaviour the tabs keep is in boardOfTrade.test.tsx.
 // M18c review round: "Cash before purchases"; Buy/Sell a radio group whose side follows the order in place; a refused "+"
 // aria-disabled and focusable, its reason its description and shown beside it on focus or press; the pressed subsidy
@@ -138,11 +139,13 @@ describe('FR-573 the status bar', () => {
     }
   });
 
-  it('FR-573 no explanation paragraph on the Board tab, and the dialog is not described by one', () => {
+  it('FR-573 no explanation paragraph in the Board\'s rows or bar (it is in the Details under them, FR-906), and the dialog is not described by one', () => {
     openBoard(start());
-    expect(within(dialog()).queryByTestId('board-explanation')).toBeNull();
-    expect(within(dialog()).queryByTestId('board-duration')).toBeNull();
-    expect(dialog().textContent).not.toMatch(/Deals settle at End Turn|orders last one turn|favours/);
+    const table = panel().querySelector('table')!;
+    const above = readable(table) + readable(within(dialog()).getByTestId('board-status'));
+    expect(within(table).queryByTestId('board-explanation')).toBeNull();
+    expect(within(table).queryByTestId('board-duration')).toBeNull();
+    expect(above).not.toMatch(/Deals settle at End Turn|orders last one turn|favours/);
     expect(dialog().getAttribute('aria-describedby')).toBeNull();
   });
 
@@ -174,7 +177,7 @@ describe('FR-573 the status bar', () => {
 describe('FR-574 the Board tab: columns, one order per row, flags', () => {
   it('FR-574 the columns Commodity, Price, Available, Order, Quantity, Market; each row a Buy/Sell choice and one stepper', () => {
     openBoard(start());
-    expect(within(panel()).getAllByRole('columnheader').map(text)).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
+    expect(within(panel().querySelector('table')!).getAllByRole('columnheader').map(text)).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
     for (const c of BOARD_ORDER) {
       const r = row(c);
       expect(pressed(c), c).toHaveLength(1);
@@ -262,7 +265,7 @@ describe('FR-574 the Board tab: columns, one order per row, flags', () => {
     expect([buy.getAttribute('aria-disabled'), buy.disabled, buy.getAttribute('aria-label'), description(buy)]).toEqual([null, false, 'Buy one more Iron Ore', '']);
     // Old: row(c).textContent; the reasons are in the row now, as descriptions nobody sees until asked for
     for (const c of BOARD_ORDER) expect(drawn(row(c)), c).not.toMatch(/None left|We need|No one buys|Not enough|favours|Money back/);
-    expect(within(panel()).queryAllByTestId(/-note$/)).toEqual([]);
+    expect(within(panel().querySelector('table')!).queryAllByTestId(/-note$/)).toEqual([]);
   });
 
   it('FR-574 a refused "+" is in the Tab order: focus or a press shows its reason beside it and sends nothing; leaving it hides the reason', () => {
@@ -350,24 +353,30 @@ describe('FR-574 the Board tab: columns, one order per row, flags', () => {
   });
 });
 
-describe('FR-575 the Details tab', () => {
-  it('FR-575 every text the Board tab no longer shows is on Details: the minors with units and barriers, favourites, deal prices, money back, the rival\'s last turn, the first-sale help, the explanation; none on the Board', () => {
+describe('FR-906 Details under the Board', () => {
+  it('FR-906 every text the rows do not show is in a "Details" section under the Board table: the minors with units and barriers, favourites, deal prices, money back, the rival\'s last turn, the first-sale help, the explanation; none in the rows or the status bar', () => {
     let s = withConsulate(start(), ARVELIA);
     s = setPair(s, N1, ARVELIA, { subsidies: { [N1]: 10 } });
     s = { ...s, market: { ...marketOf(s), lastOrders: { [N2]: { sell: { coal: 1 }, buy: {} } } } as GameState['market'] };
     openBoard(s);
-    openTab('Details');
-    const details = panel();
+    // No tab of its own: the Board's panel holds the table and, after it, the section
+    expect(tabs().map(text)).not.toContain('Details');
+    expect(within(dialog()).queryByRole('tab', { name: 'Details' })).toBeNull();
+    const details = within(within(panel()).getByRole('region', { name: 'Details' }));
+    const table = panel().querySelector('table')!;
+    const section = within(panel()).getByTestId('board-details');
+    expect(table.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(section).getByRole('heading', { name: 'Details' })).toBeTruthy();
     const texts = {
-      explanation: text(within(details).getByTestId('board-explanation')),
-      favourites: text(within(details).getByTestId('board-favourites')),
-      firstSale: text(within(details).getByTestId('first-sale')),
-      sellers: text(within(within(details).getByTestId('detail-row-coal')).getByTestId('sellers')),
-      buyers: text(within(within(details).getByTestId('detail-row-clothing')).getByTestId('buyers')),
-      dealPrice: text(within(within(details).getByTestId('detail-row-coal')).getByTestId('deal-price')),
-      moneyBack: text(within(within(details).getByTestId('detail-row-steel')).getByTestId('bid-note')),
-      rival: text(within(within(details).getByTestId('detail-row-coal')).getByTestId('rival-last-turn')),
-      noMinor: text(within(within(details).getByTestId('detail-row-steel')).getByTestId('no-minor')),
+      explanation: text(details.getByTestId('board-explanation')),
+      favourites: text(details.getByTestId('board-favourites')),
+      firstSale: text(details.getByTestId('first-sale')),
+      sellers: text(within(details.getByTestId('detail-row-coal')).getByTestId('sellers')),
+      buyers: text(within(details.getByTestId('detail-row-clothing')).getByTestId('buyers')),
+      dealPrice: text(within(details.getByTestId('detail-row-coal')).getByTestId('deal-price')),
+      moneyBack: text(within(details.getByTestId('detail-row-steel')).getByTestId('bid-note')),
+      rival: text(within(details.getByTestId('detail-row-coal')).getByTestId('rival-last-turn')),
+      noMinor: text(within(details.getByTestId('detail-row-steel')).getByTestId('no-minor')),
     };
     expect(texts.explanation).toMatch(/^Buy and sell orders last one turn; production orders in the Capital stay\. Deals settle at End Turn/);
     expect(texts.favourites).toMatch(/favours? (Valdoria|Testland)/);
@@ -376,14 +385,19 @@ describe('FR-575 the Details tab', () => {
     expect(texts.buyers).toMatch(/^Buyers: Arvelia: 2 units Sundmark: 2 units \(no consulate\)/);
     expect(texts.dealPrice).toBe('Arvelia charges $110 with our 10%');
     expect(texts.moneyBack).toBe('Money back if Valdoria does not sell.');
-    expect(texts.rival).toBe('Valdoria wanted to sell 1 last turn');
+    expect(texts.rival).toBe('Valdoria had 1 for sale last turn.');
     expect(texts.noMinor).toBe('No minor trades this');
 
-    openTab('Board');
-    const board = readable(panel()) + readable(within(dialog()).getByTestId('board-status'));
+    // The rows and the status bar carry none of it
+    const rows = readable(table) + readable(within(dialog()).getByTestId('board-status'));
     for (const t of [texts.explanation, texts.favourites, texts.firstSale, texts.dealPrice, texts.moneyBack, texts.rival, 'units', 'Deals settle']) {
-      expect(board, t).not.toContain(t);
+      expect(rows, t).not.toContain(t);
     }
+    // Another tab hides the section, and the Board shows it again
+    openTab('Trade policies');
+    expect(within(dialog()).queryByTestId('board-details')).toBeNull();
+    openTab('Board');
+    expect(within(dialog()).getByTestId('board-details')).toBeTruthy();
   });
 });
 
@@ -424,8 +438,8 @@ describe('FR-576 the Trade policies list', () => {
     expect(boycott(ARVELIA).checked).toBe(true);
     fireEvent.click(boycott(ARVELIA));
     expect(submitted.at(-1)).toEqual({ kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 25, boycott: false });
-    // As in FR-394, the trade phase will find it: Arvelia's coal at the board price plus 25%
-    openTab('Details');
+    // As in FR-394, the trade phase will find it: Arvelia's coal at the board price plus 25% (Details sit under the Board)
+    openTab('Board');
     expect(text(within(within(panel()).getByTestId('detail-row-coal')).getByTestId('deal-price'))).toBe('Arvelia charges $125 with our 25%');
   });
 
@@ -634,29 +648,28 @@ describe('FR-579 the Trade policies map', () => {
   });
 });
 
-describe('FR-577 the tabs', () => {
-  it('FR-577 FR-612 the four Board tabs; the open tab is selected and alone in the Tab order; the panel is named by it', () => {
+describe('FR-907 the tabs', () => {
+  it('FR-907 FR-612 the three Board tabs, Details being no tab; the open tab is selected and alone in the Tab order; the panel is named by it', () => {
     openBoard(start());
     expect(within(dialog()).getByRole('tablist', { name: 'Board of Trade views' })).toBeTruthy();
-    expect(tabs().map(text)).toEqual(['Board', 'Details', 'Trade policies', 'Trade Book']);
-    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false']);
-    expect(tabs().map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
+    expect(tabs().map(text)).toEqual(['Board', 'Trade policies', 'Trade Book']);
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+    expect(tabs().map((t) => t.tabIndex)).toEqual([0, -1, -1]);
     expect(panel().getAttribute('aria-labelledby')).toBe(tab('Board').id);
     expect(tab('Board').getAttribute('aria-controls')).toBe(panel().id);
     // M18c review round: the panel is a Tab stop of its own, so the keyboard reaches a tab with nothing to focus in it
     expect(panel().tabIndex).toBe(0);
-    openTab('Details');
-    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
-    expect(panel().dataset.testid).toBe('board-tab-details');
-    expect(within(dialog()).getByRole('tabpanel', { name: 'Details' })).toBe(panel());
+    openTab('Trade policies');
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+    expect(panel().dataset.testid).toBe('board-tab-policies');
+    expect(within(dialog()).getByRole('tabpanel', { name: 'Trade policies' })).toBe(panel());
   });
 
-  it('FR-577 Right and Left move to the next and the previous tab, wrapping; Home and End to the first and the last; the focus follows', () => {
+  it('FR-907 Right and Left move to the next and the previous tab, wrapping; Home and End to the first and the last; the focus follows', () => {
     openBoard(start());
     const key = (k: string) => fireEvent.keyDown(document.activeElement!, { key: k });
     act(() => tab('Board').focus());
     const expected: [string, string][] = [
-      ['ArrowRight', 'Details'],
       ['ArrowRight', 'Trade policies'],
       ['ArrowRight', 'Trade Book'],
       ['ArrowRight', 'Board'],
@@ -664,7 +677,7 @@ describe('FR-577 the tabs', () => {
       ['Home', 'Board'],
       ['End', 'Trade Book'],
       ['ArrowLeft', 'Trade policies'],
-      ['ArrowLeft', 'Details'],
+      ['ArrowLeft', 'Board'],
     ];
     for (const [k, name] of expected) {
       key(k);
@@ -674,18 +687,18 @@ describe('FR-577 the tabs', () => {
     }
     // Another key does nothing
     key('ArrowDown');
-    expect(document.activeElement).toBe(tab('Details'));
+    expect(document.activeElement).toBe(tab('Board'));
     // M18c review round: with Alt, Ctrl or Meta the key belongs to the browser (Alt+Left is Back)
     for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
       for (const k of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
         const event = fireEvent.keyDown(document.activeElement!, { key: k, [modifier]: true });
         expect(event, `${modifier} ${k}`).toBe(true);
-        expect(document.activeElement, `${modifier} ${k}`).toBe(tab('Details'));
+        expect(document.activeElement, `${modifier} ${k}`).toBe(tab('Board'));
       }
     }
   });
 
-  it('FR-577 each opening starts on the Board tab', () => {
+  it('FR-907 each opening starts on the Board tab', () => {
     openBoard(start());
     openTab('Trade policies');
     act(() => useGameStore.getState().closeMarket());
@@ -706,8 +719,6 @@ describe('FR-612 Trade Book', () => {
     order({ kind: 'buyCommodity', nationId: N1, commodity: ResourceType.Coal, amount: 1 });
     act(() => useGameStore.getState().advanceTurn());
     const repeat = () => within(dialog()).queryByRole('button', { name: "Repeat last turn's trades" });
-    expect(repeat()).toBeTruthy();
-    openTab('Details');
     expect(repeat()).toBeTruthy();
     book();
     expect(repeat()).toBeNull();

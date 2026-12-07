@@ -2,12 +2,12 @@ import { test, expect, Page } from './seededGame';
 
 // M13 FR-494 in the running app (card Q118 (a)): the Great Powers' bids and offers of last turn are public (FR-491). A
 // saved game, crafted in the slot `imperialism-remake.save`, where Valdoria bid for 2 steel last turn (`market.lastOrders`)
-// and Testland holds 3 steel: the Board's steel row says "Valdoria wanted to buy 2 last turn" and its Offer "+" is enabled
+// and Testland holds 3 steel: the Board's steel row says "Valdoria sought 2 last turn." and its Offer "+" is enabled
 // ("Only Valdoria may buy this", FR-492); offer 1 steel, End Turn, and the Deal Book shows the sale to Valdoria.
 // Valdoria's own warehouse is set to 20 lumber and no steel, so the scripted Valdoria bids for 2 steel this turn as well
 // (FR-493 (a): the side that pairs its lumber first). On the way, a new game's steel Bid "+" is open with FR-494's line,
 // "Money back if Valdoria does not sell."
-// Re-targeted by M18c (FR-574, FR-575): the last-turn line and the lines beside an open "+" are on the Details tab; the
+// Re-targeted by M18c (FR-574, FR-575) and FR-906: the last-turn line and the lines beside an open "+" are in the Details under the Board's table; the
 // steel row opens on Sell once a sale is open (FR-574's default side).
 // Run alone: PORT=3197 PLAYWRIGHT_HTML_OPEN=never npx playwright test e2e/m13-trade.spec.ts
 
@@ -37,9 +37,9 @@ const savedTurn = (page: Page) =>
 
 const board = (page: Page) => page.getByRole('dialog', { name: 'Board of Trade' });
 const steelRow = (page: Page) => board(page).getByTestId('trade-row-steel');
-/** FR-575: the steel row of the Details tab (open it first). */
+/** FR-906: the steel row of the Details under the Board's table. */
 const steelDetails = (page: Page) => board(page).getByTestId('detail-row-steel');
-const openTab = (page: Page, name: 'Board' | 'Details') => board(page).getByRole('tab', { name, exact: true }).click();
+const openTab = (page: Page, name: 'Board') => board(page).getByRole('tab', { name, exact: true }).click();
 
 async function openBoard(page: Page) {
   await page.getByRole('button', { name: /Open Market/ }).click();
@@ -64,7 +64,6 @@ test('FR-494 FR-491 FR-492 a saved game where Valdoria bid for 2 steel last turn
   await expect(bidPlus).toBeEnabled();
   // Old: the line was beside the "+" and its accessible description; M18c FR-575: on the Details tab, the "+" plain
   await expect(bidPlus).toHaveAccessibleName('Buy one more Steel');
-  await openTab(page, 'Details');
   await expect(steelDetails(page).getByTestId('rival-last-turn')).toHaveCount(0);
   // FR-494's line without its first clause (in full it broke FR-257's fit at 1280x720 by 109 px; boardView.ts)
   const rivalBid = 'Money back if Valdoria does not sell.';
@@ -94,8 +93,7 @@ test('FR-494 FR-491 FR-492 a saved game where Valdoria bid for 2 steel last turn
   await expect(steelRow(page).getByRole('radio', { name: 'Sell Steel', exact: true })).toHaveAttribute('aria-checked', 'true');
   const offerPlus = steelRow(page).getByRole('button', { name: 'Sell one more Steel' });
   await expect(offerPlus).toBeEnabled();
-  await openTab(page, 'Details');
-  await expect(steelDetails(page).getByTestId('rival-last-turn')).toHaveText('Valdoria wanted to buy 2 last turn');
+  await expect(steelDetails(page).getByTestId('rival-last-turn')).toHaveText('Valdoria sought 2 last turn.');
   await expect(steelDetails(page).getByTestId('offer-note')).toHaveText('Only Valdoria may buy this');
   await openTab(page, 'Board');
   await offerPlus.click();
@@ -118,8 +116,7 @@ test('FR-494 FR-491 FR-492 a saved game where Valdoria bid for 2 steel last turn
 
   // Valdoria's bid of this turn is public on the next: the Board's steel row names it
   await openBoard(page);
-  await openTab(page, 'Details');
-  await expect(steelDetails(page).getByTestId('rival-last-turn')).toHaveText(/^Valdoria wanted to buy \d+ last turn$/);
+  await expect(steelDetails(page).getByTestId('rival-last-turn')).toHaveText(/^Valdoria sought \d+ last turn\.$/);
   expect(errors).toEqual([]);
 });
 

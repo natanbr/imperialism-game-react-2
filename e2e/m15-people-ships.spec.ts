@@ -118,8 +118,7 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   const board = page.getByRole('dialog', { name: /Board of Trade/ });
   // Re-recorded by M18c FR-573: old "Holds: 8 (2 Indiamen)" and "Holds: 8 of 8 free", one figure now
   await expect(board.getByTestId('market-holds')).toHaveText('Holds: 0 of 8 used (2 Indiamen)');
-  // Re-targeted by M18c FR-575: the sellers with their units are on the Details tab
-  await board.getByRole('tab', { name: 'Details', exact: true }).click();
+  // Re-targeted by M18c FR-575 and FR-906: the sellers with their units are in the Details under the Board's table
   await expect(board.getByTestId('detail-row-horses')).toContainText('Arvelia: 1 unit');
   await board.getByRole('tab', { name: 'Board', exact: true }).click();
   await screenshot(page, 'board');

@@ -1,4 +1,4 @@
-import { countryName, defendersOf, ordinal, REGIMENTS, relationLevel, relationOf } from "@/engine";
+import { countryName, militaryStrength, ordinal, relationLevel, relationOf } from "@/engine";
 import type { RankRecord } from "@/store/rankHistory";
 import { MILITARY_COLORS, relationColor } from "@/styles/theme";
 import type { GameState } from "@/types/GameState";
@@ -17,19 +17,29 @@ export const POLITICAL_FILLS = {
 
 export const MILITARY_WORDS = ["Poor", "Fair", "Good", "Excellent", "Awesome"] as const;
 export type MilitaryWord = (typeof MILITARY_WORDS)[number];
-/** FR-651, inferred (spec open question 3): the ratio to our strength below which each word but Awesome applies, as num / den. */
+/** FR-909 (card Q-05): the ratio to our strength below which each word but Awesome applies, as num / den. */
 const MILITARY_LIMITS: readonly (readonly [num: number, den: number])[] = [[1, 2], [4, 5], [5, 4], [2, 1]];
+/** The float rounding the two strengths' division by 100 may leave at a step (not a tolerance for a genuinely weaker force). */
+const STEP_ALLOWANCE = 16 * Number.EPSILON;
 
 /**
- * The word for strength `theirs` against `ours`, both in the same units. The steps compare products, not a quotient,
- * so whole-number strengths exactly at a step read the higher word. No regiment is Poor even when we have none either
- * (FR-651); any force against none of ours is Awesome.
+ * The word for strength `theirs` against `ours`, both FR-204 strengths. The steps compare products, not a quotient, and
+ * a strength at a step reads the higher word, the float rounding alone forgiven (a force genuinely weaker reads the lower
+ * one). No strength is Poor even when we have none either (FR-651); any strength against none of ours is Awesome.
  */
 export function militaryWord(theirs: number, ours: number): MilitaryWord {
   if (theirs === 0) return "Poor";
-  const step = MILITARY_LIMITS.findIndex(([num, den]) => theirs * den < ours * num);
+  const step = MILITARY_LIMITS.findIndex(([num, den]) => theirs * den < ours * num * (1 - STEP_ALLOWANCE));
   return MILITARY_WORDS[step === -1 ? MILITARY_LIMITS.length : step];
 }
+
+/**
+ * FR-908: a country's Military word, from the strength the Stats screen shows (`militaryStrength`, FR-204: the sum of
+ * FPN x health / 100 over its non-militia regiments, every province counted) against the viewer's. The Information map's
+ * map, detail and List all read it here.
+ */
+export const militaryWordOf = (game: GameState, countryId: string, viewerId: string): MilitaryWord =>
+  militaryWord(militaryStrength(game, countryId), militaryStrength(game, viewerId));
 
 export const militaryFill = (word: MilitaryWord): string => MILITARY_COLORS[MILITARY_WORDS.indexOf(word)];
 
@@ -56,26 +66,6 @@ export interface HomeInformation {
 
 const provinceCount = (game: GameState, countryId: string): number => game.provinces.filter(p => p.ownerId === countryId).length;
 
-/** One defender's FR-226 term, FPN x health / (100 - R) as `defenceOf` sums it, kept as [numerator, denominator]. */
-type DefenceTerm = readonly [number, number];
-
-/** The FR-226 defence of every province the country holds: its defenders, fully visible (Q32). Settled armies only. */
-const visibleDefence = (game: GameState, countryId: string): DefenceTerm[] =>
-  game.provinces.flatMap(p => p.ownerId !== countryId ? [] : defendersOf(game, p.id).map(({ regiment, protection }): DefenceTerm =>
-    [REGIMENTS[regiment.type].stats.fpNormal * regiment.health, 100 - protection.percent]));
-
-const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
-
-/**
- * Both strengths over one common denominator. The float sums round under an exact step (170 Regulars against 340 give
- * 0.4999999999999981), while these are whole numbers for whole-number health, so a force exactly at a step is at it.
- */
-function commonStrengths(theirs: readonly DefenceTerm[], ours: readonly DefenceTerm[]): [theirs: number, ours: number] {
-  const common = [...theirs, ...ours].reduce((lcm, [, den]) => (lcm / gcd(lcm, den)) * den, 1);
-  const sum = (terms: readonly DefenceTerm[]) => terms.reduce((total, [num, den]) => total + num * (common / den), 0);
-  return [sum(theirs), sum(ours)];
-}
-
 /** FR-610's placing for the last settled turn only; an older record would describe another turn. */
 function industryPlacing(game: GameState, history: readonly RankRecord[] | undefined, nationId: string): string {
   const lastTurn = game.gameOver?.turn ?? game.turn - 1;
@@ -90,9 +80,8 @@ export const homeInformation = (game: GameState, viewer: string, history?: reado
 
 export const provincesText = (count: number): string => `${count} province${count === 1 ? "" : "s"}`;
 
-/** Only public, settled facts (FR-651): ownership, settled armies (Q32) and settled FR-610 placings. */
+/** Only public, settled facts (FR-651): ownership, settled armies (Q32, FR-908) and settled FR-610 placings. */
 function informationCountries(game: GameState, viewer: string, history: readonly RankRecord[] | undefined): DiplomaticCountry[] {
-  const ours = visibleDefence(game, viewer);
   const others = [...game.nations.filter(nation => nation.id !== viewer), ...game.minorNations];
   return others.map(({ id, name }) => {
     const provinces = provinceCount(game, id);
@@ -100,7 +89,7 @@ function informationCountries(game: GameState, viewer: string, history: readonly
     if (ruler !== undefined) {
       return { id, name, fill: UNKNOWN_FILL, status: `Colony, counted under ${countryName(game, ruler) ?? ruler}`, offices: [], provinces };
     }
-    const word = militaryWord(...commonStrengths(visibleDefence(game, id), ours));
+    const word = militaryWordOf(game, id, viewer);
     const country: DiplomaticCountry = { id, name, fill: militaryFill(word), status: word, military: word, offices: [], provinces };
     if (game.nations.some(nation => nation.id === id)) country.industry = industryPlacing(game, history, id);
     return country;
