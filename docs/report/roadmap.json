@@ -1,8 +1,8 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-04",
- "basis": "branch claude/phase-c-answers, 2026-12-04: phase C built (C2, C6, C7, C8), C9 designed",
+ "updated": "2026-12-06",
+ "basis": "branch claude/phase-c-answers with main a65f80a (PR 128) merged, 2026-12-06: phase C built (C2, C6, C7, C8), C9 designed",
  "headline": "Every screen of a full game exists and you can play any Great Power. Left: finishing touches (A), ports and a bigger world (B), your screen decisions (C), difficulty levels with all computer tuning (D), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -1693,6 +1693,30 @@
    "found": "2026-12-02",
    "task": "",
    "note": "FR-679"
+  },
+  {
+   "id": "B-U11",
+   "source": "user",
+   "title": "Move arrow should sit by the destination city and be larger",
+   "screen": "map",
+   "status": "fixed",
+   "hours": 1,
+   "fixWhen": "Fixed 2026-12-05",
+   "found": "Your 2026-12-05 play-test",
+   "task": "",
+   "note": "FR-778, PR 128"
+  },
+  {
+   "id": "B-U12",
+   "source": "user",
+   "title": "Selecting warships opened the City; move them on the map instead",
+   "screen": "map",
+   "status": "fixed",
+   "hours": 3,
+   "fixWhen": "Fixed 2026-12-05",
+   "found": "Your 2026-12-05 play-test",
+   "task": "",
+   "note": "FR-890 to FR-892, PR 128"
   },
   {
    "id": "B-A01",

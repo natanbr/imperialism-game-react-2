@@ -2,7 +2,8 @@
 
 ## Resuming here
 
-- **Phase C answers** on `claude/phase-c-answers` (2026-12-04, roadmap C2, C6, C7, C8 built, C9 designed, FR-880 to FR-884; not pushed, not merged): the Scouting Report reads an estimate on every level but Demo (FR-880); the Information map's Military word uses the Stats strength (FR-881); the Transport dialog has "Feed workers first" (FR-882); the Board of Trade's Trade policies has the Foreign Minister's auto-subsidy by Ctrl-click or a button (FR-883). The Offer Sheet is only designed (`docs/specs/c9-offer-sheet.md`, Design A2, about 10 h, awaiting your approval; FR-884). Two owner decisions are open, both with a default built: Q-15 (the fog covers the Scouting Report only, not the Attack screen or the army markers) and Q-16 (Auto subsidy sets 5% when we are already the favourite). The full gate (`npm test`, build, full Playwright, `test:perf`, the FR-545 simulation) is being run on the branch head. [Entry](#2026-12-04-phase-c-answers-built-offer-sheet-designed)
+- **Phase C answers** on `claude/phase-c-answers` (2026-12-04, roadmap C2, C6, C7, C8 built, C9 designed, FR-880 to FR-884; pull request 126, not merged): the Scouting Report reads an estimate on every level but Demo (FR-880); the Information map's Military word uses the Stats strength (FR-881); the Transport dialog has "Feed workers first" (FR-882); the Board of Trade's Trade policies has the Foreign Minister's auto-subsidy by Ctrl-click or a button (FR-883). The Offer Sheet is only designed (`docs/specs/c9-offer-sheet.md`, Design A2, about 10 h, awaiting your approval; FR-884). Two owner decisions are open, both with a default built: Q-15 (the fog covers the Scouting Report only, not the Attack screen or the army markers) and Q-16 (Auto subsidy sets 5% when we are already the favourite). The full gate passed on `02eab67`: 5477 unit tests, 214 Playwright, test:perf 4, FR-545 17/24 (as on main since pull request 101). [Entry](#2026-12-04-phase-c-answers-built-offer-sheet-designed)
+- **Arrow by the destination, ships moved on the map** on `claude/project-thread-qt7qxc` (2026-12-05, owner play-test, FR-778, FR-890 to FR-892): move and attack arrows are 84 px (were 56) with the tip by the city they go to; our squadron on the map is selected with a click (no City or Capital opens), a click on a coast or the water beside it asks the Task Force orders there (the four missions, Return to berth, Cancel), Escape drops it, the ship cursor shows where it can go. [Entry](#2026-12-05-arrow-by-the-destination-ships-moved-on-the-map)
 - **Hills and mountains apart** on `claude/project-thread-dh6hfx` (2026-12-04, owner play-test, FR-690 to FR-692): land edition 3 (the app's start) draws a three-mountain range and two bare hills on each Great Power island and mountains for every second mineral hill of a Random province; the human starts without Compound Steam Engine and Dynamite (hill rail and depots, mountain rail), the computer keeps them (BACKLOG T-019); a mine draws its hills or mountains behind it. Drawn mines per land asked for in missing-art section 8. [Entry](#2026-12-04-hills-and-mountains-apart)
 - **City picture and thin rivers** on `claude/project-thread-uye3fy` (2026-12-04, owner play-test, FR-870 to FR-873): the City's painted capital loads in the playable preview (its custom-property URLs resolved against the page); rivers are one thin curving line each over the tile pictures, widening to the shore and fading into the sea, bending round hills and stopping at the first mountain's foot. The four river pieces left the map-tiles sheet (43 frames). [Entry](#2026-12-04-city-picture-and-thin-rivers)
 - **Era-3 regiments** on `night-b3` (2026-12-04, roadmap B3, FR-860 to FR-865): the nine era-3 types (Conscripts, Rangers, Infantry, Machine Gunners, Mech. Infantry, Armor, Mech. Artillery, Railroad Guns, Saboteurs) unlocked by Machine Guns, Internal Combustion, Large Artillery and Dynamite, in the Armoury and the upgrades; 4 Fuel each as the third input (inferred); Armor never entrenches; the pack's era-3 figures. The computer stays on its era-1 lists (T-007), no pin moved. [Entry](journal/task-B3.md)
@@ -60,6 +61,37 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-12-05 Arrow by the destination, ships moved on the map
+
+Size: M. Owner play-test (2026-12-05): "green arrow should be closer to the destination city and larger"; "Warships should
+behave like in a real game (when selected don't open the city map only allow to move on the map)".
+
+Plan-lite: (1) `placeArrow` keeps FR-273's tip 15 px short of the destination marker and reaches back `ARROW_MAX_PX` = 84
+(FR-778, replaces FR-774). (2) Imp1 (rules 11 sections 5.1, 5.3): click the fleet, click where it goes, the Task Force
+Report gives the mission. Store `fleetSelection`/`fleetTarget`; the squadron mark toggles the selection (FR-890, replaces
+FR-698's Shipyard); a tile click with a squadron selected resolves a coast (`coastAt`: a coastal province's tile or the
+water beside one) and opens `FleetOrdersDialog`, which reuses the Fleet panel's `TaskForceReport` and sends the same
+`setFleetMission` Order (FR-891); `fleetCursors` shows the ship cursor (FR-892). No engine change. Tests: FR-778 in
+`tests/ui/armyMarkers.test.tsx`, e2e m8/m9; FR-890 to FR-892 in `tests/ui/fleetOnMap.test.tsx` (new, 7 tests; red on main:
+no `fleetSelection`), `tests/ui/seaMap.test.tsx`, `e2e/sea-map.spec.ts`. Objection: the Imp1 Task Force dialog may open
+on arrival rather than on the click; asking at the click keeps one order per turn as the engine has it.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Unit suite green | `npm test` | "Test Files 266 passed (266) · Tests 5365 passed (5365)" (after the review fixes) |
+| Types and lint clean | `npx tsc --noEmit`, `npm run lint` | no output |
+| Build | `npm run build` | "○ (Static) prerendered as static content" |
+| Arrow and ship e2e | `npx playwright test e2e/sea-map.spec.ts e2e/m8-armies.spec.ts e2e/m9-war.spec.ts` | "3 passed (23.0s)" |
+| Playwright suite | `npx playwright test --workers=2` | "214 passed (7.9m)" |
+| Wall-clock limits | `npm run test:perf` (alone) | "Tests 4 passed (4)" |
+| Review fixes re-checked | `npx playwright test e2e/sea-map.spec.ts e2e/m8-armies.spec.ts e2e/m9-war.spec.ts e2e/m8-qa.spec.ts` | "5 passed (22.9s)" |
+
+Review (code-review, medium, PR 128): 2 important, 4 nits. Fixed: our army chip swallowed a click meant for its coast
+(it now passes through while a squadron is selected, unit test added); Return to berth is the Fleet panel's
+`FleetButton` (disabled with the reason); Move at the coast held says "holds off"; the selected ring wins over hover;
+`fleetCursors` moved below `armyCursors`' comment. Kept: `openShipyard` (tests reach the Shipyard with it; the City's
+Capitol opens the Capital).
+
 ## 2026-12-04 Phase C answers built, Offer Sheet designed
 
 Size: L (four small features and one design; FR-880 to FR-884). Branch `claude/phase-c-answers` from `d7f22e8`, head `6c6ecff`;
@@ -96,7 +128,7 @@ Follow-up, not fixed here (roadmap bug B-A11, older than this phase): the Board 
 | The ten phase C test files pass on `6c6ecff` (docs follow-up session) | `npx vitest run` on `tests/engine/scoutingEstimate.test.ts`, `scoutingReport.test.ts`, `autoSubsidy.test.ts`, `feedWorkersFirst.test.ts`, `tests/store/feedWorkersFirstReplay.test.ts`, `tests/ui/scoutingEstimate.test.tsx`, `scoutingReport.test.tsx`, `informationMap.test.tsx`, `autoSubsidy.test.tsx`, `transportFeedFirst.test.tsx` | "Test Files 10 passed (10)", "Tests 161 passed (161)" |
 | Fix round checks (the fix round's own report, not re-run in this session) | `npx tsc --noEmit`; `tsconfig.e2e.json`; `npm run lint`; `npx playwright test e2e/m18l-screens.spec.ts` | exit 0; exit 0; exit 0, no output; "10 passed" |
 | Review runs on `55c00b2`, before the fix round (the reviewers' reports) | the phase's test files; `tests/engine/continentScore.test.ts`; FR-545 `tests/engine/sim/m14Acceptance.test.ts` | "Test Files 9 passed (9)", "Tests 133 passed (133)"; "Tests 30 passed (30)"; "Tests 6 passed (6)" (217.8 s) |
-| Not run yet | `npm test`, `npm run build`, the full `npx playwright test`, `npm run test:perf` (alone, last), the FR-545 simulation after the fix round | the full gate is being run on the branch head; the computer's freight path is unchanged in code but was not measured after the fix |
+| Full gate on `02eab67` | `npm test`; `npm run lint`; `npx tsc --noEmit`; `npm run build`; `npx playwright test --workers=1`; `npm run test:perf` alone; FR-545 `m14Acceptance` | "Tests 5477 passed (5477)"; exit 0; 0 errors; "Compiled successfully"; "214 passed"; "Tests 4 passed (4)"; "17/24 games", the same on main bbdc7d5 (bisected to pull request 101) |
 
 ## 2026-12-04 Hills and mountains apart
 

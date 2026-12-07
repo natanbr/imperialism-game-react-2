@@ -214,8 +214,11 @@ function markerCentre(state: GameState, seatTileId: string): { x: number; y: num
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** FR-774: a move's or an attack's arrow is at most this long on the map, next to the city it leaves. */
-export const ARROW_MAX_PX = 56;
+/**
+ * FR-778 (owner 2026-12-05, replaces FR-774's 56 px by the source): a move's or an attack's arrow is at most this long,
+ * half again FR-774's, and drawn by the city it goes to.
+ */
+export const ARROW_MAX_PX = 84;
 
 /** The middle of the arrow's body, in the file's units (between its two curved edges, halfway along). */
 const ARROW_MIDDLE = { x: 58, y: 38 };
@@ -224,12 +227,13 @@ const ARROW_MIDDLE = { x: 58, y: 38 };
  * FR-273: one scale and one turn from the arrow file's units to map pixels, so the arrow keeps the pack's proportions,
  * its tail's middle on `start` and its tip on `end`; and the count's place, the middle of its body.
  */
-function placeArrow(start: { x: number; y: number }, far: { x: number; y: number }): { matrix: ArrowMatrix; countAt: { x: number; y: number } } {
-  // FR-774 (owner 2026-12-02: "a huge arrow ... should be smaller one next to the city"): at most ARROW_MAX_PX long,
-  // from the source marker towards the destination
-  const way = Math.hypot(far.x - start.x, far.y - start.y);
+function placeArrow(near: { x: number; y: number }, end: { x: number; y: number }): { matrix: ArrowMatrix; countAt: { x: number; y: number } } {
+  // FR-778 (owner 2026-12-05: "green arrow should be closer to the destination city and larger"): the tip stays where
+  // FR-273 puts it, 15 px short of the destination's marker, and the arrow reaches back at most ARROW_MAX_PX towards
+  // the source (to `near`, 15 px on from the source's marker, on a shorter way)
+  const way = Math.hypot(end.x - near.x, end.y - near.y);
   const cut = Math.min(1, ARROW_MAX_PX / way);
-  const end = { x: start.x + (far.x - start.x) * cut, y: start.y + (far.y - start.y) * cut };
+  const start = { x: end.x + (near.x - end.x) * cut, y: end.y + (near.y - end.y) * cut };
   const { tail, tip } = ATTACK_ARROW_ART;
   const artAngle = Math.atan2(tip.y - tail.y, tip.x - tail.x);
   const artLength = Math.hypot(tip.x - tail.x, tip.y - tail.y);
@@ -289,8 +293,8 @@ export interface AttackArrowView {
   height: number;
   /**
    * The SVG matrix (a b c d e f) from the arrow file's units to map pixels: one scale and one turn, so the arrow keeps
-   * the pack's proportions, with its tail's middle 15 px on from the source marker's centre and its tip ARROW_MAX_PX on
-   * towards the target's, or 15 px short of it when nearer (as a march arrow's ends, FR-271, FR-774).
+   * the pack's proportions, with its tip 15 px short of the target marker's centre and its tail's middle ARROW_MAX_PX
+   * back towards the source's, or 15 px on from it when nearer (as a march arrow's ends, FR-271, FR-778).
    */
   matrix: ArrowMatrix;
   /** Where the count sits: the middle of the arrow's body. */

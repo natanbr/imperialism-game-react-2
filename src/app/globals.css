@@ -492,6 +492,20 @@ img[data-art-anchor="bottom-center"] {
   gap: 8px;
 }
 
+/* FR-891: the Task Force orders asked on the map */
+.question-dialog.fleet-orders-dialog {
+  width: 440px;
+}
+
+.fleet-orders-answers {
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+.fleet-orders-answers .btn {
+  width: auto;
+}
+
 /* FR-650: the Scouting report's boxed estimate (Imp1 rules 11 section 5.3) */
 .scouting-estimate {
   margin: 0 0 12px;

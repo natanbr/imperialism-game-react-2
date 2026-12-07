@@ -25,6 +25,7 @@ import { WorkerType, type Worker } from "@/types/Workers";
 import type { CursorAction } from "./tileCursor";
 import { moveKindTo, type MoveKind } from "@/components/army/moveChoice";
 import { getPossibleAction } from "./useTileActions";
+import { fleetTargetTiles } from '@/components/navy/fleetOnMap';
 
 /**
  * The orders a plain move tries, best first. An engineer stepping onto a neighbour builds rail on
@@ -294,5 +295,12 @@ export function armyCursors(state: GameState, nationId: string, fromProvinceId: 
     const kind = kinds.get(tile.provinceId);
     if (kind) cursors.set(tile.id, { type: "army", kind });
   }
+  return cursors;
+}
+
+/** FR-892: with a squadron selected, every tile whose click sends it to a coast shows the sea way's mark (the ship). */
+export function fleetCursors(state: GameState): ReadonlyMap<string, CursorAction> {
+  const cursors = new Map<string, CursorAction>();
+  for (const id of fleetTargetTiles(state)) cursors.set(id, { type: "army", kind: "sea" });
   return cursors;
 }
