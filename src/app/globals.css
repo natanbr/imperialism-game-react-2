@@ -194,6 +194,19 @@ img[data-art-anchor="bottom-center"] {
   color: var(--color-text-muted);
 }
 
+/* C7: the 'Feed workers first' tick box under the Transport dialog's note */
+.transport-feed-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0 8px;
+}
+
+.transport-feed-first small {
+  flex-basis: 100%;
+}
+
 /* HUD Styles. The right pane (FR-465): 250 px wide, from the top bar's bottom (components/HUD/TopBar.module.css) to the
    window's bottom */
 .hud-container {

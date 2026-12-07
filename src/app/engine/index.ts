@@ -15,6 +15,7 @@ export { labourOf, planProduction, type Labour, type ProductionPlan } from "./in
 export { migrantCap } from "./industry/industryState";
 export { largestOrder } from "./orders/industryOrders";
 export { foodForecast, type FoodForecast } from "./industry/foodForecast";
+export { workersMealFloor } from "./ai/economy";
 export {
   isTradeCommodity,
   marketOf,

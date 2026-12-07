@@ -25,10 +25,16 @@ const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) 
  * railyard, as the HUD button that opens it (FR-334). M12 (FR-389, FR-390): a commodity is set (its slider is a hard
  * cap, "1 / 4" and an Auto button) or automatic ("Auto: 4", what it ships this turn from the capacity the set ones leave).
  * The header's Allocated counts every row that ships, and Remaining the capacity left over (FR-646).
+ * C7 (FR-910 to FR-913): the 'Feed workers first' tick box sends the meal floor with the plan; a set raw food that ships
+ * above its set amount under it says so.
  */
 const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ capacity, onClose }) => {
-  const { allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax } = useTransportAllocations(capacity);
+  const {
+    allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax,
+    feedFirst, mealFloor, mealNeed, setFeedFirst,
+  } = useTransportAllocations(capacity);
   const titleId = useId();
+  const feedId = useId();
   const kinds = transportKinds((key) => sliderMax(key) > 0 || (allocations[key] ?? 0) > 0 || (GOODS_WITH_SOURCE_NOTES.includes(key) && isSet(key)));
   const closeButton = useRef<HTMLButtonElement>(null);
   const clearedSlider = useRef<string | null>(null);
@@ -58,6 +64,18 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
           <span>{spare}</span>
         </div>
         <p className="tile-note">Goods shipped this turn reach the warehouse after this turn&apos;s production.</p>
+        {/* C7 (FR-910, FR-911): the meal floor of the human's freight Order; default off */}
+        <div className="transport-feed-first" data-testid="feed-workers-first">
+          <input id={feedId} type="checkbox" checked={feedFirst} aria-describedby={`${feedId}-note`}
+            onChange={(e) => setFeedFirst(e.target.checked)} />
+          <label htmlFor={feedId}>Feed workers first</label>
+          <small id={`${feedId}-note`} className="tile-note">
+            {feedFirst
+              ? `Raw food takes the cars first, up to ${mealFloor}, before a mill or a town.`
+                + (mealFloor !== mealNeed ? ` The meal now needs ${mealNeed}: untick and tick again to update.` : "")
+              : `The workers' meal needs ${mealNeed} raw food from this turn's freight.`}
+          </small>
+        </div>
 
         {kinds.length === 0 && <p className="transport-empty">Nothing to ship this turn.</p>}
         {/* No more columns than groups shown, so two groups share the width instead of leaving a third empty */}
@@ -74,6 +92,8 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
                 const savedAboveSupply = set && cap > max;
                 const townFreight = townCommodities.has(key) && (max > 0 || set);
                 const freightId = `${inputId}-freight`;
+                // FR-913: only a meal floor ships a set commodity above its set amount (FR-389's exception)
+                const fedFirst = set && scheduled > cap;
                 return (
                   <div key={key} className="transport-row" data-testid={`transport-row-${key}`} style={ROW_COLUMNS}>
                     <label htmlFor={inputId} className="transport-name" data-testid="name">
@@ -100,6 +120,9 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
                       }}>
                         Auto
                       </button>
+                    )}
+                    {fedFirst && (
+                      <small className="town-freight-amount">Ships {scheduled}: workers fed first</small>
                     )}
                     {townFreight && (
                       <small id={freightId} className="town-freight-amount">

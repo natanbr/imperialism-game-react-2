@@ -21,12 +21,13 @@ const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res)
  * set amount or nothing (automatic). A set commodity ships at most its set amount (0 ships nothing), set ones first in
  * plan order. Automatics share the rest in `collectionOrder`: town offers by province and chain, then ordinary tile and
  * Fish supply (FR-628).
- * FR-652: with a `mealFloor` (only the computer's meal reservation gives one), right before the first set amount that is
- * not raw food, or after the last set amount, the raw food shipped so far is topped up to the floor from any raw food
- * left, the plan's raw foods first in plan order, then the others in `collectionOrder`; a set raw food may then ship more
- * than its set amount. The floor is what the set raw foods ship on the forecast, so the top-up ships nothing there: it
- * gives the car of a food that does not arrive to another food before a mill or a town takes it. A car still free after
- * the automatics (a mill's input that did not arrive) carries raw food left, in the same order.
+ * FR-652: with a `mealFloor` (the computer's meal reservation, or the human's 'Feed workers first', FR-910), right
+ * before the first set amount that is not raw food, or after the last set amount, the raw food shipped so far is topped
+ * up to the floor from any raw food left, the plan's raw foods first in plan order, then the others in
+ * `collectionOrder`; a set raw food may then ship more than its set amount. The computer's floor is what its set raw
+ * foods ship on the forecast, so the top-up ships nothing there: it gives the car of a food that does not arrive to
+ * another food before a mill or a town takes it. The human's is the meal's need, so it may ship more on the forecast too.
+ * A car still free after the automatics (a mill's input that did not arrive) carries raw food left, in the same order.
  */
 export const transportShipments = (
   capacity: number,

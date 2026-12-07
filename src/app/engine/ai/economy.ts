@@ -260,6 +260,17 @@ function uncoveredMeal(view: GameState, nationId: string) {
   };
 }
 
+/**
+ * C7, owner decision Q-13 (FR-910): the meal floor that the human's 'Feed workers first' sends with its freight Order. The
+ * worker meal slots (grain, fruit, meat or fish) that the warehouse at meal time leaves to this turn's freight, less
+ * the cans, measured as the computer measures them (`uncoveredMeal`): 0 when the stock feeds every worker. Only the
+ * nation's own warehouse and orders are read (FR-497).
+ */
+export function workersMealFloor(view: GameState, nationId: string): number {
+  const { grain, fruit, meat, cans } = uncoveredMeal(view, nationId);
+  return Math.max(0, grain + fruit + meat - cans);
+}
+
 type FreightPlan = { allocations: Stock; mealFloor?: number };
 
 /**
