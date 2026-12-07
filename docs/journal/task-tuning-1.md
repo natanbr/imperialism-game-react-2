@@ -129,3 +129,10 @@ Normal on the original land: 17 of 24, unsound 0 (every nation's); Testland B-A0
 | Build | `npm run build` (turbopack root `/home/user` for the run, then reverted) | `Compiled successfully`, route `/` 228 kB, exit 0 |
 
 Not run: Playwright and `test:perf` (not in this gate).
+
+## Integration gate (2026-12-07, orchestrator, 643b60c)
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| e2e | `npx playwright test -c pw.local.config.ts --workers=2` | `215 passed (6.3m)` |
+| Perf | `npm run test:perf` | `Tests  4 passed (4)` |
