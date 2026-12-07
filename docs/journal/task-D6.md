@@ -123,3 +123,9 @@ which 6 now fall in idle games (Large seeds 2 and 8), where FR-597 allows none.
 | FR-875 replay | `tests/engine/longerRivers.test.ts` | edition 4 from the app default | edition 4 started by name (no value moved) |
 
 No sim pin, FR-125, FR-545, FR-546, FR-260, FR-464, FR-215, FR-597 or D1 level pin moved: they run on edition 1.
+
+## Integration gate (2026-12-07, orchestrator)
+
+Playwright on 1a28fe4 and 3993ea2: 212 passed, 3 failed, all from the new land: Arvelia sells 2 coal (was 3, FR-931)
+in `e2e/m7-trade.spec.ts` (two lines) and Wool now has a local source (FR-930) in `e2e/m18f-credit.spec.ts`.
+Re-recorded with comments; the two specs then `5 passed` and `2 passed (13.0s)`. `npm run test:perf`: `Tests  4 passed (4)`.
