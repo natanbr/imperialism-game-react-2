@@ -119,7 +119,9 @@ describe('FR-875 longer and more rivers (land edition 4)', () => {
   });
 
   it('FR-875 a replay rebuilds edition 4 land, also after a turn', () => {
+    // FR-933: the app starts on edition 5 now, so the edition 4 game is started by name
     const store = createGameStore({ seed: 4 });
+    store.getState().startNewGame({ seed: 4, world: 'continent', landEdition: 4 });
     expect(store.getState().game.landEdition).toBe(4);
     store.getState().advanceTurn();
     expect(replaySession(store.getState())).toEqual(store.getState().game);

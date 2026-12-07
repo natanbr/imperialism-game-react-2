@@ -8,7 +8,7 @@ import { createTileId, parseTileIdToArray } from "@/utils/tileIdUtils";
 import { getAdjacentTiles } from "../map/mapHelpers";
 import { createMulberry32, type Rng } from "../rng";
 import { MINOR_FOUNDINGS } from "./continent";
-import { withOwner } from "./provinces";
+import { withOwner, withTownSeats } from "./provinces";
 import { traceRivers } from "./rivers";
 import { placeStartCivilians, powerFoundings, startNation, START_FOUNDINGS, type PowerFounding } from "./startWorld";
 import type { World } from "./worlds";
@@ -311,5 +311,7 @@ export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPow
     const power = nations.find(n => n.id === countryId);
     if (power) tile.cityId = power.cities[0];
   }
-  return { map: placeStartCivilians(map, nations), nations, minorNations: minors, provinces };
+  // FR-932 (land edition 5): every seat but a capital is a Town tile with no resource; no RNG draw.
+  const seated = edition >= 5 ? withTownSeats(map, provinces) : map;
+  return { map: placeStartCivilians(seated, nations), nations, minorNations: minors, provinces };
 }

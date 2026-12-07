@@ -9,12 +9,17 @@ export type RandomMapSize = "standard" | "large";
  * provinces (FR-809). 3 adds hills and mountains apart (FR-690): bare hills and a short mountain range on each Great Power
  * island, mountains among the Random map's mineral hills, and the human starts without the hill and mountain rail
  * technologies (FR-691). 4 adds longer and more rivers (FR-875): a second, longer river on each Great Power island and
- * traced rivers on the Random map.
+ * traced rivers on the Random map. 5 adds the full terrain (FR-930 to FR-932): oil swamps, a gold mountain, a wool pasture,
+ * scrub and dry plains on each Great Power island, a gems mountain in Arvelia, and every town seat a Town tile with no
+ * resource (the continent's and the Random map's).
  */
-export type LandEdition = 1 | 2 | 3 | 4;
+export type LandEdition = 1 | 2 | 3 | 4 | 5;
+
+/** Every edition a save may record (FR-684); 1 is recorded as nothing. */
+export const RECORDED_LAND_EDITIONS: readonly LandEdition[] = [2, 3, 4, 5];
 
 /** The drawing the app starts new games on (FR-684). */
-export const CURRENT_LAND_EDITION: LandEdition = 4;
+export const CURRENT_LAND_EDITION: LandEdition = 5;
 
 export function normalizeRandomMapSize(size: unknown): RandomMapSize {
   return size === "large" ? "large" : "standard";

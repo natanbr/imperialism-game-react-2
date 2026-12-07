@@ -20,6 +20,38 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-021 The protected floors miss on the app's land (2026-12-07, roadmap D6, FR-934)
+
+- **What:** the engine baselines (FR-125, FR-545, the M13 table, D1's levels, the FR-260/FR-464 pins) all run on the
+  original land (edition 1); the app has started on editions 2 to 5 since FR-585. Measured in D6 by setting `newGame`'s
+  default edition for one run of `npx vitest run tests/engine/scriptedScore.test.ts tests/engine/scriptedRail.test.ts
+  tests/engine/sim/ tests/engine/continentScore.test.ts tests/engine/twoIslandsGolden.test.ts tests/engine/v2Trade40.test.ts`
+  (the Random rows of FR-597 also change with the default, so they are not counted here):
+
+  | Floor | bar | edition 1 (baselines) | edition 4 (app before D6) | edition 5 (app since D6) |
+  |---|---|---|---|---|
+  | FR-125 lowest ratio (t15, seeds 1-4) | 1.5 | 1.53 | 1.53 | 1.55 |
+  | FR-545 diplomat Council wins | 14/24 | 17 | 19 | 16 |
+  | FR-486 Valdoria labour >= 24 at t40 | 16/24 | ok | 13 | 19 |
+  | FR-487 (war) on a minor by t25 | 22/24 | ok | 19 | 17 |
+  | FR-487 (capital) | 22/24 | ok | 23 | 22 |
+  | FR-488 war on Testland by t32 | 18/24 | ok | 16 | 12 |
+  | FR-489 capital kept / loses at most 1 / peace | 24/24 | ok | 24 | 24 |
+  | FR-497 no-pay disbands (idle) | 0 | 0 | 7 | 2 |
+  | FR-539 (Board) | 18/24 | ok | 15 | 18 |
+  | FR-546 voluntary minor vote | 13/24 | ok | 11 | 20 |
+  | FR-929 / FR-928 unsound games | 0 | 0 | Easy 1 / Testland 3 | Easy 3 / Testland 2 |
+
+- **Kept:** the floors were not lowered and the baselines were not moved to edition 5 (the owner's rule for D6: a floor
+  that would drop is reported, not lowered). Exact pins on edition 5 were therefore not re-recorded.
+- **Why it moves:** Valdoria's island on editions 3 to 5 has mountains, bare hills and longer rivers (and on 5 the town
+  seats lose their grain and timber and new land replaces range, forest and a plantation); its war timing (FR-487,
+  FR-488) and its upkeep cash (FR-497) follow. Edition 5 is better than 4 on FR-486, FR-497, FR-539, FR-546 and worse on
+  FR-487 and FR-488.
+- **For the tuning phase:** tune the computer on edition 5 until every row holds, then move the baselines to it
+  (FR-934); first candidates: the minor war start (`war.fromTurn`) and the Great Power war turn on this land, and the
+  garrison's treasury floor against the no-pay disbands.
+
 ### T-020 Difficulty levels: Easy and Hard are untuned first cuts (2026-12-07, roadmap D1, FR-918 to FR-929)
 
 - **Built:** one table of the computer's settings, `COMPUTER_SETTINGS` in `src/app/engine/ai/computerSettings.ts`, a row
@@ -186,7 +218,14 @@ the labour a Power Plant adds (1 per Fuel burned, gaps A9). The computer never b
 nothing moves; once it does, its plan will under-count labour by the fuel it burns. No sim measurement moved: the
 plant needs Oil Drilling and an explicit order, and the computer issues neither. Fix with the difficulty levels.
 
-### T-011 Oil land, Gold/Gems mountains and new terrain on the Great Power islands (2026-12-01, FR-585)
+### T-011 Oil land, Gold/Gems mountains and new terrain on the Great Power islands (2026-12-01, FR-585) — DONE 2026-12-07 (D6)
+- **Done in D6 (land edition 5, FR-930, FR-931; the app's land):** on each Great Power island (island col,row) swamps with
+  hidden oil at (3,2) and (10,11), hidden gold in the bare mountain (7,2), a wool pasture at (2,4), scrub at (8,13), dry
+  plains at (3,12); gems in Arvelia's mountain 10-4 (was coal). Fixes B-A07 (two-islands had no drilling land).
+- **Pins moved (old -> new):** only the app's start digest, `tests/store/randomMapReplay.test.ts` `app`
+  a29645a4… -> ed5324a2… (edition 4's kept as `appEdition4`). No sim pin, FR-125, FR-545, FR-260, FR-464 or FR-215 value
+  moved: the engine baselines stay on edition 1. Measured on edition 5, three floors miss (FR-487, FR-488, FR-497):
+  T-021, FR-934.
 - **Built instead (FR-585, FR-684, land edition 2):** rivers on both Great Power islands (island columns 9-10, row 8) and
   on Arvelia (12-4, 12-5); mountains keeping their coal on Arvelia 12-3, Sundmark 12-10, Pellis 11-14; a wool pasture
   at Pellis 12-14. Scrub at Lorran 10-1 held the floors but cut Lorran's timber offers (scrub is not sold abroad),
@@ -281,6 +320,9 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
 - **Built instead:** the reward pop-up for the Developer (FR-721, FR-722); the Clippers card is a few lines once the
   rule lands.
 - **Ideas for the tuning phase:** grant the Clippers per difficulty (human only on easy levels), or re-pin with the owner.
+- **D6 (2026-12-07): not done there.** Listed in roadmap D6's changes, but it is a reward rule, not land: it needs a rules
+  revision (old saves replay), it moves the edition 1 baselines (FR-545 measured 13/24 with it, below the floor of 14),
+  and D6's rule is to report a floor that would drop rather than lower it. Left for the tuning phase with T-021.
 ### T-005 Research gates on every development level (2026-11-30, review round 2)
 - **Owner's ask:** farmers and the other developers may not raise level 2 or 3 until the invention is owned (rules 02 §3).
   Today `requiredDevelopmentTechnology` (`src/app/definisions/developmentTechnology.ts`) gates only mountains, wool and
@@ -325,7 +367,11 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
   computer's cash, so re-measure FR-545 (no margin), FR-125 and the FR-260 digests. The pins are labelled accepted (2026-12-04).
 - Open owner question: a human "Feed workers first" option in the Transport dialog is roadmap Q-13 and task C7.
 
-### T-001 Town seats keep a resource (2026-11-30, review round 2)
+### T-001 Town seats keep a resource (2026-11-30, review round 2) — DONE 2026-12-07 (D6)
+- **Done in D6 (land edition 5, FR-932):** every province seat that is not a capital is a Town tile with no resource
+  (continent's six Great Power seats, every Random map seat), so only the Engineer works it. Gated on the land edition,
+  so older saves replay unchanged and no engine pin moved (the pins moved are listed under T-011); its effect on the
+  computer is in T-021's edition 5 column.
 - Owner: "a city tile shouldn't have any resource". Not computer tuning on its own, but it moves the computer's score.
 - Measured: making non-capital seats Town terrain with no resource failed 180 tests in 12 files (world digests, FR-215
   seams, random-map sims, m13 acceptance). Refusing development and prospecting on a seat failed 87 in 6 files (FR-260

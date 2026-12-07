@@ -96,9 +96,28 @@ export const EDITION_3_ISLAND_LAND: Readonly<Record<string, { terrain: TerrainTy
   "7,4": { terrain: TerrainType.BarrenHills, keepsResource: false }, // was open range
 };
 
+/**
+ * FR-930 (land edition 5; roadmap D6, BACKLOG T-011, bug B-A07): the full terrain on each Great Power island (island
+ * column, row), so both hand-made worlds have land to drill and every terrain of the original's homelands. Two swamps
+ * hold hidden oil (a prospector finds it after Oil Drilling, rules 02 section 4), edition 3's bare mountain holds hidden
+ * gold, and a wool pasture, a scrub forest and dry plains join the farms. Gems stay on minor land (rules 02: "gems only in
+ * Minor Nations"; the continent's Arvelia, FR-931). Each keeps off the capital and its ring, the province seats and the
+ * rivers. Island-relative, so the twins stay symmetric.
+ */
+export const EDITION_5_ISLAND_LAND: Readonly<Record<string, { terrain: TerrainType; resource: () => Resource }>> = {
+  "3,2": { terrain: TerrainType.Swamp, resource: () => hidden(ResourceType.Oil) }, // was open range
+  "10,11": { terrain: TerrainType.Swamp, resource: () => hidden(ResourceType.Oil) }, // was plantation
+  "7,2": { terrain: TerrainType.Mountains, resource: () => hidden(ResourceType.Gold) }, // edition 3's bare mountain
+  "2,4": { terrain: TerrainType.FertileHills, resource: () => visible(ResourceType.Wool) }, // was open range
+  "8,13": { terrain: TerrainType.ScrubForest, resource: () => visible(ResourceType.Timber) }, // was hardwood forest
+  "3,12": { terrain: TerrainType.DryPlains, resource: () => visible(ResourceType.Grain) }, // was farm
+};
+
 function tileAt(x: number, y: number, edition: LandEdition): Tile {
-  const drawn = LEGEND[charAt(x, y)];
-  const hill = edition >= 3 ? EDITION_3_ISLAND_LAND[`${x % HALF_WIDTH},${y}`] : undefined;
+  const key = `${x % HALF_WIDTH},${y}`;
+  const fifth = edition >= 5 ? EDITION_5_ISLAND_LAND[key] : undefined;
+  const drawn = fifth ?? LEGEND[charAt(x, y)];
+  const hill = edition >= 3 && !fifth ? EDITION_3_ISLAND_LAND[key] : undefined;
   const terrain = hill?.terrain ?? drawn.terrain;
   const resource = hill && !hill.keepsResource ? undefined : drawn.resource;
   const here = ([rx, ry]: readonly [number, number]) => rx === x % HALF_WIDTH && ry === y;
@@ -116,7 +135,10 @@ function tileAt(x: number, y: number, edition: LandEdition): Tile {
   };
 }
 
-/** The 24x16 two-island map with nobody on it: no owner, city or worker anywhere. Edition 2 adds the river (FR-585), 3 the hills and mountains (FR-690). */
+/**
+ * The 24x16 two-island map with nobody on it: no owner, city or worker anywhere. Edition 2 adds the river (FR-585), 3 the
+ * hills and mountains (FR-690), 4 the longer rivers (FR-875), 5 the full terrain (FR-930).
+ */
 export function twoIslandsMap(edition: LandEdition = 1): GameMap {
   return {
     config: { cols: COLS, rows: ROWS, style: MapStyle.SquareGrid },
