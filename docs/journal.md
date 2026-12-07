@@ -110,7 +110,7 @@ four tile pieces (FR-732), which the owner found too heavy on 2026-12-04; a draw
 | FR-875 | `npx vitest run tests/engine/longerRivers.test.ts tests/engine/landEdition.test.ts tests/engine/hillsAndMountains.test.ts` | "Tests  26 passed (26)" |
 | FR-874 | `npx vitest run tests/ui/riverArtwork.test.tsx tests/ui/riversAndTowns.test.tsx tests/ui/inkArt.test.ts tests/ui/palette.test.ts tests/ui/uiAtlas.test.tsx` | "Tests  80 passed (80)" |
 | spring on the map-marks sheet (FR-339) | `npx playwright test e2e/m11-map.spec.ts` (local recipe) | "6 passed"; first run had caught the loose `terrain/river-source.png` |
-| full gate | `npm test`; `npx tsc --noEmit`; `npm run lint`; `npx playwright test` | "Tests  5364 passed (5364)"; tsc clean; lint clean; e2e 213 passed, 1 failed (the FR-339 one above, fixed), map specs re-run "29 passed" |
+| full gate | `npm test`; `npx tsc --noEmit`; `npm run lint`; `npx playwright test` | "Tests  5364 passed (5364)"; tsc clean; lint clean; e2e 213 passed, 1 failed (the FR-339 one above, fixed); after merging main (PR 128): `npm test` "Tests  5373 passed", e2e "214 passed" |
 | app start re-pinned | `npx vitest run tests/store/randomMapReplay.test.ts` | app 77600402… -> a29645a4…, edition 3 kept as `appEdition3` |
 | computer probe | idle human, 40 turns, editions 3 vs 4 | continent identical; Random small moves (BACKLOG T-019) |
 
