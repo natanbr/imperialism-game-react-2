@@ -28,7 +28,7 @@ function composition(fleet: Fleet) {
 
 type FleetOrder = Extract<Order, { kind: "setFleetMission" }>;
 
-function FleetButton({ game, order, submitOrder, label }: { game: GameState; order: FleetOrder; submitOrder: Props["submitOrder"]; label: string }) {
+export function FleetButton({ game, order, submitOrder, label }: { game: GameState; order: FleetOrder; submitOrder: Props["submitOrder"]; label: string }) {
   const reasonId = useId();
   const result = validateOrder(game, order);
   let refusal: string | undefined;
@@ -114,7 +114,7 @@ interface ReportProps {
  * and the four missions. Patrol, Blockade and Move take the destination coast (sailing there first when it is another
  * one); Landing is set at the coast the squadron already holds. OK builds the `setFleetMission` Order.
  */
-function TaskForceReport({ game, squadron, coastName, targetId, targetName, order, submitOrder }: ReportProps) {
+export function TaskForceReport({ game, squadron, coastName, targetId, targetName, order, submitOrder }: ReportProps) {
   const groupId = useId();
   const [mission, chooseMission] = useState<Mission>("patrol");
   const sea = squadronSea(game, squadron);

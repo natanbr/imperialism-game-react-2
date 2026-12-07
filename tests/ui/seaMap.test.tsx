@@ -3,7 +3,7 @@
 // FR-696: each sea region's name is written on its water, inside the map, with a faint line where two regions meet.
 // FR-697: every squadron with ships is drawn on the water where the engine has it (in port by the capital, off the coast it
 // holds), with its strongest ship's picture, its number of ships, its owner's colour and a blockade or landing mark;
-// two squadrons off one coast take two tiles. FR-698: our own squadron is a button that opens the Capital on its Shipyard.
+// two squadrons off one coast take two tiles. FR-890 (replaces FR-698's Shipyard): our own squadron is a toggle that selects it on the map.
 // FR-699: the Task Force Report and Tile Info name the sea region.
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -111,19 +111,22 @@ describe('FR-697 squadrons on the map', () => {
     expect(b.map(m => ({ ...m, own: !m.own }))).toEqual(a);
   });
 
-  it('FR-698: the map draws ours as a button that opens the Capital on the Shipyard, theirs as a named picture', () => {
+  it('FR-890 (replaces FR-698\'s Shipyard): the map draws ours as a toggle that selects it, theirs as a named picture', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: withSquadrons(), activeNationId: N1 });
     render(<><MapView /><CapitalModal /></>);
     const squadrons = within(screen.getByTestId('squadrons'));
     expect(squadrons.getAllByTestId('squadron')).toHaveLength(2);
     const theirs = squadrons.getByRole('img', { name: /^Valdoria squadron/ });
     expect(within(theirs).getByTestId('squadron-mission')).toBeTruthy();
-    const ours = squadrons.getByRole('button', { name: /^Testland squadron, 2 Frigates: in port at .*\. Open the Task Force Report$/ });
+    const ours = squadrons.getByRole('button', { name: /^Testland squadron, 2 Frigates: in port at .*\. Select it to sail$/ });
     expect(ours.textContent).toBe('2');
     act(() => fireEvent.click(ours));
+    // FR-890: selected on the map; no Capital opens
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(ours.getAttribute('aria-pressed')).toBe('true');
+    // FR-699: the Shipyard's Task Force Report (from the City's Capitol) still names the sea
+    act(() => useGameStore.getState().openShipyard());
     const dialog = screen.getByRole('dialog', { name: /^Capital/ });
-    expect(within(dialog).getByRole('button', { name: 'Shipyard' }).getAttribute('aria-expanded')).toBe('true');
-    // FR-699
     const sea = squadronSea(useGameStore.getState().game, useGameStore.getState().game.fleets[0])!;
     expect(within(dialog).getByRole('region', { name: 'Task Force Report' }).textContent).toContain(`Force currently located at the home berth, in the ${sea}.`);
     // The Capital button still opens on Industry

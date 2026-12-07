@@ -49,10 +49,16 @@ export function zoomBy(by: 1 | -1): void {
   if (next !== undefined) zoomMapTo(next);
 }
 
-/** Escape drops the army selection first (FR-719), then the civilian selection, then the tile selection (FR-370). */
+/**
+ * Escape drops a selected squadron (FR-890) or the army selection first (FR-719), then the civilian selection, then the
+ * tile selection (FR-370).
+ */
 export function deselectOneStep(): void {
-  const { armySelection, clearArmySelection, clearMapStatus, selectedWorkerId, selectedTileId, selectWorker, selectTile } = useGameStore.getState();
-  if (armySelection) {
+  const { armySelection, clearArmySelection, clearMapStatus, selectedWorkerId, selectedTileId, selectWorker, selectTile, fleetSelection, selectFleet } = useGameStore.getState();
+  if (fleetSelection) {
+    selectFleet(null);
+    clearMapStatus();
+  } else if (armySelection) {
     clearArmySelection();
     clearMapStatus();
   } else if (selectedWorkerId !== undefined) selectWorker(undefined);
