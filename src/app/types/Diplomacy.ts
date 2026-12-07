@@ -67,7 +67,7 @@ export interface War {
   captures?: ProvinceCapture[];
   /** FR-408: the battles of this war, oldest first; absent while none was fought. */
   battles?: WarBattle[];
-  /** Per Great Power of the pair: the last turn it proposed peace in this war (FR-408, card Q92: at most once every `SCRIPTED_DIPLOMACY.offerAgainTurns`, 6 turns; FR-174 had 3). */
+  /** Per Great Power of the pair: the last turn it proposed peace in this war (FR-408, card Q92: at most once every the level's `diplomacy.offerAgainTurns` turns (Normal 6, D1); FR-174 had 3). */
   lastPeaceOffer?: Partial<Record<NationId, number>>;
 }
 

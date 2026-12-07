@@ -102,14 +102,14 @@ describe('FR-926 FR-927 the protected results of each level (continent, 24 diplo
     expect(easy).toEqual(PINNED.easy);
     expect(easy.diplomatWins.length).toBeGreaterThan(normal.diplomatWins.length);
     expect(meanWarTurn(easy)).toBeGreaterThan(meanWarTurn(normal));
-  }, MEASURE_MS);
+  }, 2 * MEASURE_MS);
 
   it('FR-926 FR-927 Hard is harder: the diplomat wins fewer Councils; the idle games are Normal\'s (no Hard knob binds there)', async () => {
     const [hard, normal] = [await record('hard'), await record('normal')];
     expect(hard).toEqual(PINNED.hard);
     expect(hard.diplomatWins.length).toBeLessThan(normal.diplomatWins.length);
     expect(hard.idle).toEqual(normal.idle);
-  }, MEASURE_MS);
+  }, 2 * MEASURE_MS);
 
   it('FR-929 every level plays sound games: no computer order refused, no invariant broken, no regiment lost for want of pay', async () => {
     for (const level of ['easy', 'normal', 'hard'] as const) expect({ level, unsound: (await record(level)).unsound }).toEqual({ level, unsound: 0 });

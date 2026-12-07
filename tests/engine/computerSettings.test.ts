@@ -213,3 +213,23 @@ describe('FR-920 every computer system reads its knobs from the game\'s level', 
     ]);
   });
 });
+
+describe('FR-920 no computer system keeps a copy of a moved knob', () => {
+  it('only computerSettings.ts reads SCRIPTED_GARRISON, SCRIPTED_DIPLOMACY, SCRIPTED_INFLUENCE; SCRIPTED_WAR only for its regiment lists', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
+      const p = join(dir, f);
+      return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') ? [p] : [];
+    });
+    const root = process.cwd();
+    const files = [...walk(join(root, 'src/app/engine/ai')), join(root, 'src/app/engine/diplomacy/scriptedAnswers.ts')]
+      .filter((p) => !p.endsWith('computerSettings.ts'));
+    const offenders = files.filter((p) => {
+      const src = readFileSync(p, 'utf8');
+      if (/\bSCRIPTED_(GARRISON|DIPLOMACY|INFLUENCE)\b/.test(src)) return true;
+      return [...src.matchAll(/SCRIPTED_WAR\.(\w+)/g)].some((m) => m[1] !== 'campaignRegiments' && m[1] !== 'threatRegiments');
+    });
+    expect(offenders).toEqual([]);
+  });
+});

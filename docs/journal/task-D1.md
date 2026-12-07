@@ -93,3 +93,17 @@ Build note: in this worktree `node_modules` is a symlink outside the project, an
 `turbopack: { root: "/home/user" }` in `next.config.ts`, restored right after (`git diff next.config.ts` empty).
 
 Not run in this task (orchestrator's gate): Playwright, `npm run test:perf`, the app screenshot, the L-task review.
+
+## Review and integration gate (2026-12-07, orchestrator)
+
+Review (Opus high, one round): no blocker. Fixed: FR-920 source scan (no computer file reads a moved constant),
+Easy/Hard sim tests get 2x time, stale comments (types/Diplomacy.ts, FR-539). Logged in T-020: the x0.75 / x1.5
+score multiplier on untuned levels (owner card Q-15), the per-level unit case for the recruit `treasuryFloor`.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Unit suite | `npm test` | `Test Files  277 passed (277)`, `Tests  5469 passed (5469)` |
+| Types, lint | `npx tsc --noEmit`, `npx eslint . --ignore-pattern '.claude/**'` | exit 0 |
+| Build | `npm run build` | exit 0 |
+| e2e | `npx playwright test -c pw.local.config.ts --workers=2` | `215 passed (6.4m)` |
+| Perf | `npm run test:perf` | `Tests  4 passed (4)` |

@@ -59,6 +59,7 @@ the commands, and every number that moved. Newest first.
   passive human (the computer turns on a Great Power only when no bordering minor is left to take, FR-274, FR-488;
   in the idle games Hard's turn 16 changed nothing, the games are Normal's); the protected floors (FR-125,
   FR-545) hold on Normal only, so decide with the owner whether Easy and Hard get floors of their own. Every row change moves its FR-927 pin on purpose.
+- Review 2026-12-07: Hard still scores x1.5 and Easy x0.75 (`DIFFICULTY_MULTIPLIER`, definisions/scoreSheet.ts) while their computers are untuned first cuts; owner card Q-15 on the roadmap asks whether to score them x1 until D2 to D7. The recruit check's `treasuryFloor` in `wantedRegiment` (scriptedArmy.ts) is covered per level only by the Easy sim pin; add a unit case when D4 tunes the army.
 
 ### T-019 Hills and mountains apart: the computer keeps the hill and mountain rail gifts (2026-12-04, FR-690 to FR-692)
 - **Built (land edition 3, the app's start):** a three-mountain range and two bare hills on each Great Power island
