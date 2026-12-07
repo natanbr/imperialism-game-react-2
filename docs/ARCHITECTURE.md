@@ -130,6 +130,9 @@ src/app/
                            one engine/ai file that reads the council code (FR-302 narrowed)
     ai/scriptedGreatPowerTrade.ts M13 (FR-493): greatPowerTradeCaps, the bids and offers toward the other
                            Great Power from last turn's public orders (FR-491)
+    ai/computerSettings.ts D1 (FR-918, FR-919): COMPUTER_SETTINGS, the computer's knobs, one row per difficulty
+                           level, and computerSettings(state), the row of the game's level (Normal for an old
+                           save); every other engine/ai file and diplomacy/scriptedAnswers.ts read their knobs there
     market/                market.ts (the world market, nextPrices), partners.ts (M7 reads: marketModeOf,
                            minorOffers, minorDemand, partnerTieOrder (M12), partnerRanking, favouritePartner, tradeBarrier,
                            settledTradeBarrier, diplomacyAfterThisTurn, boardOfTrade; M13: lastTradeOrdersOf,
@@ -550,8 +553,10 @@ private fleet order opening or closing a port, FR-497). A plan alone cannot do t
 once in plan order (FR-389), so the Order carries a meal floor (`mealFloor`, kept per nation in
 `transportMealFloorByNation` until its next freight Order): `transportShipments` tops the raw food up to it from any
 raw food left before the first set amount that is not raw food, and fills a car still free at the end with raw food
-left. The floor is what the plan's food ships on the forecast, so there it ships nothing more. Human and recorded
-Orders carry no floor and ship as FR-389 says; the forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply the
+left. The floor is what the plan's food ships on the forecast, so there it ships nothing more. Recorded Orders and
+unticked human Orders carry no floor and ship as FR-389 says. A human Order carries one while the Transport dialog's
+"Feed workers first" is ticked (C7, FR-910 to FR-913): the meal's need, `workersMealFloor` (the same `uncoveredMeal`),
+which may ship more food on the forecast too; a floor of 0 is kept so the tick stays on. The forecasts (`projectedFreightPlan`, `knownFreightPlan`) apply the
 floor only to the plan in force (`mealFloorOf`). In the plan, the reserved foods with collection left come first at
 their shipment, then the ones the forecast ships whole, each allowed one more unit per meal slot of its own left unfed
 (or up to its want when the forecast already leaves a worker starving). Last come the limits of every commodity that
@@ -1000,6 +1005,32 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
 - **Sim harness** (FR-481, FR-500): `tests/engine/sim/harness.ts` plays a 40-turn continent game as the store does with
   one human policy of `tests/engine/sim/humans.ts` (idle, scripted, aggressor, trader) and records every turn;
   `tests/engine/sim/m13Acceptance.test.ts` holds the sim thresholds over seeds 1 to 24.
+
+## D1: difficulty levels that change the computer
+
+Rows FR-918 to FR-929 (`docs/requirements.md`), tuning items in `docs/ai-tuning/BACKLOG.md` T-020.
+
+- **Where the table lives:** `src/app/engine/ai/computerSettings.ts`, pure data in the headless engine. `ComputerSettings`
+  groups the knobs (war, garrison, navy, diplomacy, influence, trade, build, workforce); `COMPUTER_SETTINGS` has a row
+  for every `Difficulty`. Normal's row is the computer before D1: it takes `SCRIPTED_GARRISON`, `SCRIPTED_DIPLOMACY` and
+  `SCRIPTED_INFLUENCE` themselves (by reference, so a test or screen that reads the rule constant reads Normal's row)
+  and `SCRIPTED_WAR`'s numbers, plus the former local constants of the AI files. Easy and Hard spread Normal and change
+  a few knobs; Introductory shares Easy's row, Nigh on Impossible Hard's, Demo Normal's. `SCRIPTED_WAR`'s regiment
+  lists stay rule constants (`campaignRegiments`, `threatRegiments`), not knobs.
+- **How systems read it:** each computer rule calls `computerSettings(state)` at the point of use and takes the field it
+  needs (`computerSettings(state).war.attackRatio`). The level is `GameState.difficulty`, saved with the game and set at
+  New game, so the read is pure and per game: no global, no store, no context. A state without the field, or with a
+  word the table lacks, reads Normal, so old saves and recorded Order logs replay as before. The readers:
+  `scriptedWar.ts`, `scriptedArmy.ts`, `economy.ts` (and through its `cashReserve` and `upkeepReserve`,
+  `scriptedPartners.ts` and `scriptedDeveloper.ts`), `navalDefence.ts`, `diplomacy.ts`, `scriptedInfluence.ts`,
+  `scriptedGreatPowerTrade.ts`, `railPlan.ts` and `diplomacy/scriptedAnswers.ts` (a Great Power's answers to the
+  human). The Diplomacy screen quotes the same row (`diplomacyView.ts`, FR-925).
+- **New game:** `NEW_GAME_DIFFICULTIES` (`components/HUD/hudView.ts`) lists the offered levels (Easy, Normal, Hard,
+  Demo). `newGame` saves the level; only Demo changes the start (`withDemoStart`, FR-561, FR-679).
+- **Adding a knob:** add the field to `ComputerSettings` and to Normal's row with today's value, read it through
+  `computerSettings(state)` in the system, and give Easy or Hard a value only with a measurement (the row's FR-927 pin in
+  `tests/engine/sim/difficultyLevels.test.ts` moves on purpose, with its BACKLOG entry). The sim harness takes
+  `difficulty` and `playAs` (FR-926, FR-928).
 
 ## Testing
 

@@ -529,7 +529,7 @@ describe('FR-425 FR-428 the Board of Trade on smaller windows', () => {
   it('FR-428 FR-574 the Board keeps the columns its narrow rules count on: name, price, stock, order, quantity, market', () => {
     show(start(), { isMarketOpen: true });
     render(<MarketModal />);
-    const head = within(screen.getByRole('dialog', { name: 'Board of Trade — Testland' })).getAllByRole('columnheader').map((th) => text(th));
+    const head = within(screen.getByRole('dialog', { name: 'Board of Trade — Testland' }).querySelector('table')!).getAllByRole('columnheader').map((th) => text(th));
     expect(head).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
   });
 });

@@ -139,6 +139,10 @@ export interface RunOptions {
   greatPowers?: NewGameOptions['greatPowers'];
   /** FR-843: 8, 12 or 16 minor nations (Large Random map only); 4 when omitted. */
   minorNations?: NewGameOptions['minorNations'];
+  /** D1 (FR-926): the level, so the computer plays that row of COMPUTER_SETTINGS; Normal when omitted. */
+  difficulty?: NewGameOptions['difficulty'];
+  /** D1 (FR-928, B-A08): the Great Power the human policy plays; Testland when omitted. Only `idle` is nation-free. */
+  playAs?: NewGameOptions['playAs'];
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
   human: HumanName | HumanPolicy;
   /** Turns to play at most (default 40, the game's limit). */
@@ -153,11 +157,12 @@ const holdsProvince = (state: GameState, id: string): boolean => {
   return province !== undefined && province.ownerId === id;
 };
 
-/** Plays the requested world (Continent by default) with `human` as nation 1. Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+/** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
-  const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }) });
+  const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),
+    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }) });
   let state = start;
   let lastTrade: Record<string, TradeOrders> = {};
   const records: TurnRecord[] = [];

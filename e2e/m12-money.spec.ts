@@ -57,10 +57,8 @@ test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10%
   // Turn 1: a consulate with Arvelia and 2 coal bid; no Repeat button on a new game
   await inArvelia(page, (panel) => panel.getByRole('button', { name: 'Consulate ($500)' }).click());
   await openBoard(page);
-  // Re-targeted by M18c FR-575: the duration line opens the Details tab (it stood under the title)
-  await board(page).getByRole('tab', { name: 'Details', exact: true }).click();
+  // Re-targeted by M18c FR-575 and FR-906: the duration line opens the Details under the Board's table (it stood under the title)
   await expect(board(page).getByTestId('board-duration')).toHaveText('Buy and sell orders last one turn; production orders in the Capital stay.');
-  await board(page).getByRole('tab', { name: 'Board', exact: true }).click();
   await expect(board(page).getByRole('button', { name: "Repeat last turn's trades" })).toHaveCount(0);
   const coalPlus = row(page, 'coal').getByRole('button', { name: 'Buy one more Coal' });
   await coalPlus.click();
@@ -89,8 +87,7 @@ test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10%
   });
   await openBoard(page);
   const price = Number((await row(page, 'coal').getByTestId('price').evaluate((el) => el.firstChild?.textContent ?? '')).replace(/[^\d]/g, ''));
-  // Re-targeted by M18c FR-575: the deal price stood under the board price; it is in the row's Notes on Details
-  await board(page).getByRole('tab', { name: 'Details', exact: true }).click();
+  // Re-targeted by M18c FR-575 and FR-906: the deal price stood under the board price; it is in the row's Notes in the Details
   await expect(board(page).getByTestId('detail-row-coal').getByTestId('deal-price')).toHaveText(`Arvelia charges $${Math.floor((price * 110) / 100).toLocaleString('en-US')} with our 10%`);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m12-board-repeat-subsidy.png` });
   await closeBoard(page);

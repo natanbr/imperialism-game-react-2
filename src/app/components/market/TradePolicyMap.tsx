@@ -36,9 +36,15 @@ interface Props {
   viewerId: string;
   selectedId?: string;
   select: (id: string) => void;
+  /** FR-917: a Ctrl-click (or Cmd-click) on a country, after it is selected: the Foreign Minister's auto-subsidy. */
+  ministerClick?: (id: string) => void;
 }
 
-export function TradePolicyMap({ game, geometry, rows, information, homeInformation, mode, viewerId, selectedId, select }: Props) {
+export function TradePolicyMap({ game, geometry, rows, information, homeInformation, mode, viewerId, selectedId, select, ministerClick }: Props) {
+  const choose = (id: string, event: React.MouseEvent) => {
+    select(id);
+    if (ministerClick && (event.ctrlKey || event.metaKey)) ministerClick(id);
+  };
   const mapId = React.useId();
   const countries = [...game.nations, ...game.minorNations].flatMap(({ id, name }) => {
     const land = geometry.countries.find(country => country.id === id);
@@ -80,7 +86,7 @@ export function TradePolicyMap({ game, geometry, rows, information, homeInformat
               aria-label={label}
               aria-pressed={selectable ? selectedId === id : undefined}
               tabIndex={selectable ? 0 : undefined}
-              onClick={selectable ? () => select(id) : undefined}
+              onClick={selectable ? (event) => choose(id, event) : undefined}
               onKeyDown={selectable ? (event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
@@ -108,9 +114,9 @@ export function TradePolicyMap({ game, geometry, rows, information, homeInformat
             key={id}
             data-annotation-for={id}
             className={selectable ? styles.annotationButton : undefined}
-            onClick={selectable ? () => {
+            onClick={selectable ? (event) => {
               document.getElementById(`${mapId}-${id}`)?.focus({ preventScroll: true });
-              select(id);
+              choose(id, event);
             } : undefined}
           >
             <g

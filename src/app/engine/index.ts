@@ -15,6 +15,7 @@ export { labourOf, planProduction, type Labour, type ProductionPlan } from "./in
 export { migrantCap } from "./industry/industryState";
 export { largestOrder } from "./orders/industryOrders";
 export { foodForecast, type FoodForecast } from "./industry/foodForecast";
+export { workersMealFloor } from "./ai/economy";
 export {
   isTradeCommodity,
   marketOf,
@@ -75,7 +76,9 @@ export type { TradeCommodity, TradeOrders, WorldMarket } from "@/types/Market";
 export {
   boardOfTrade,
   buyersOf,
+  autoSubsidyStep,
   favouritePartner,
+  favouriteSubsidyStep,
   marketModeOf,
   minorDemand,
   minorOffers,
@@ -149,6 +152,8 @@ export {
   type RegimentDefinition,
 } from "@/definisions/regiments";
 export { armyThreat } from "./ai/scriptedArmy";
+// D1 (FR-918, FR-919): the computer's settings per difficulty level
+export { COMPUTER_SETTINGS, computerSettings, type ComputerSettings } from "./ai/computerSettings";
 export type { ArmyOrder } from "./orders/Order";
 export type { DisbandReason } from "./turn/context";
 export type { Army, Regiment } from "@/types/Army";
@@ -176,7 +181,16 @@ export { battleFrames, battleOutcome, battlesFoughtBy, type BattleFrame, type Ba
 export { conquestWinner, isFallen } from "./army/conquest";
 export { isAttackIntent } from "./army/armies";
 // M18l (FR-650): the Foreign Scouting Report, a read of another country's province (who scouts it, its regiments by type).
-export { scoutingObserver, scoutingReport, type ScoutedForce, type ScoutingObserver, type ScoutingReport } from "./army/scouting";
+export {
+  scoutingEstimate,
+  scoutingObserver,
+  scoutingReport,
+  type ScoutedForce,
+  type ScoutingEstimate,
+  type ScoutingGrade,
+  type ScoutingObserver,
+  type ScoutingReport,
+} from "./army/scouting";
 export { COMBAT, ESTIMATE, SCRIPTED_WAR } from "@/definisions/combatRules";
 export type { BattleFate, BattleRegiment, BattleReport, BattleResult, BattleRound, BattleShot, BattleSide } from "@/types/Battle";
 // M10 (FR-290 to FR-296): the Council of Governors. `resolveTurn` holds a meeting on turns 10, 20, 30 and 40 of a world with

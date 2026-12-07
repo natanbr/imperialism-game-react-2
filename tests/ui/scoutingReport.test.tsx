@@ -5,6 +5,8 @@
 // Testland North-East", "... by our army in ...", "... by our fleet off ...") and OK. Unavailable, the button is disabled
 // and says why: "We cannot scout this province without a nearby ship or neighboring armies." Our own province, a tile
 // without a province and Two islands offer no report. Opening and closing it sends no Order and leaves the game as it was.
+// FR-903 (roadmap C2, Q-04): the forces are the fogged estimate; the cases that read exact counts here are sharpened to
+// an exact one (our embassy in the owner and a squadron of ours off the province; tests/ui/scoutingEstimate.test.tsx).
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { TileInfoPanel } from '@/components/TileInfoPanel';
@@ -13,6 +15,7 @@ import { newGame, resolveTurn, tryApplyOrder, type Order } from '@/engine';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import { ShipType, type Fleet } from '@/types/Navy';
+import { pairKey } from '@/engine/diplomacy/relations';
 import { N1, N2, setWarehouse, tileAt } from '../engine/fixtures';
 import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, continent, idOf, NE1, NE2, NW2, SW2, withoutOwner } from '../engine/armyFixtures';
 import { failOnActWarnings } from './actWarnings';
@@ -56,8 +59,30 @@ const squadronOff = (s: GameState, provinceId: string): GameState => {
   return { ...s, fleets: [fleet], nations: s.nations.map(n => (n.id === N1 ? { ...n, fleets: [fleet.id] } : n)) };
 };
 
+/**
+ * FR-903: an exact estimate of `provinceId` (FR-900: embassy 30 + squadron 30 + base 40): our embassy in its owner and a
+ * squadron of ours lying off it. A garrison or army of ours that borders it stays the estimator.
+ */
+function sharpened(s: GameState, provinceId: string): GameState {
+  const ownerId = s.provinces.find(p => p.id === provinceId)!.ownerId!;
+  const key = pairKey(N1, ownerId);
+  const pair = s.diplomacy[key];
+  const fleet: Fleet = {
+    id: `nation-1-scout-${provinceId}`, name: 'Scouting squadron', ownerNationId: N1, location: '0-0', aggression: 'normal',
+    approach: { provinceId, seaId: '0-0' },
+    ships: [{ id: `nation-1-frigate-${provinceId}`, type: ShipType.Frigate, firepower: 3, range: 5, armour: 10, hull: 35, battleMove: 4, speed: 3, experience: 0 }],
+  };
+  return {
+    ...s,
+    diplomacy: { ...s.diplomacy, [key]: { ...pair, consulates: [...new Set([...pair.consulates, N1])], embassies: [...new Set([...pair.embassies, N1])] } },
+    fleets: [...s.fleets, fleet],
+    nations: s.nations.map(n => (n.id === N1 ? { ...n, fleets: [...n.fleets, fleet.id] } : n)),
+  };
+}
+const ROUGH_ARVELIA = 'Rough estimate. A consulate in Arvelia or a squadron of ours off Arvelia would sharpen it.';
+
 describe('FR-650 the Scouting report in Tile Info', () => {
-  it('FR-650 a bordering minor with three Minutemen: our garrison reports them; OK closes, sends nothing, changes nothing', () => {
+  it('FR-650 FR-903 a bordering minor with three Minutemen: our garrison estimates them roughly; OK closes, sends nothing, changes nothing', () => {
     const game = continent();
     show(game, ARVELIA_FOREST);
     const button = scoutButton()!;
@@ -68,9 +93,10 @@ describe('FR-650 the Scouting report in Tile Info', () => {
     fireEvent.click(button);
 
     const dialog = report('Report on the army forces of Arvelia in the province of Arvelia');
-    expect(forcesOf(dialog)).toEqual(['3 Minutemen']);
+    // Seed 1, turn 1: one Minuteman made out, the other two among the unknown units (the estimate is pinned per seed and turn)
+    expect(forcesOf(dialog)).toEqual(['1 Minuteman', '1 to 3 units of unknown type']);
     expect(text(dialog)).toContain('Estimated by our garrison in Testland North-East');
-    expect(text(dialog)).not.toContain('unknown');
+    expect(text(dialog)).toContain(ROUGH_ARVELIA);
     const ok = within(dialog).getByRole('button', { name: 'OK' });
     expect(document.activeElement).toBe(ok);
     fireEvent.click(ok);
@@ -112,8 +138,8 @@ describe('FR-650 the Scouting report in Tile Info', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('FR-650 an empty province: "No army forces seen."', () => {
-    show(clearArmy(continent(), ARVELIA, ARVELIA_P), ARVELIA_FOREST);
+  it('FR-650 FR-903 an empty province counted exactly: "No army forces seen."', () => {
+    show(sharpened(clearArmy(continent(), ARVELIA, ARVELIA_P), ARVELIA_P), ARVELIA_FOREST);
     fireEvent.click(scoutButton()!);
     const dialog = report('Report on the army forces of Arvelia in the province of Arvelia');
     expect(text(dialog)).toContain('No army forces seen.');
@@ -131,8 +157,8 @@ describe('FR-650 the Scouting report in Tile Info', () => {
     expect(submitted).toEqual([]);
   });
 
-  it('FR-650 a Great Power province with mixed regiments, seen by our army: the counts equal the Attack preview\'s defenders', () => {
-    const game = addRegiments(continent(), N1, NW2, ['regulars']);
+  it('FR-650 FR-903 a Great Power province with mixed regiments, seen by our army: an exact count equals the Attack preview\'s defenders', () => {
+    const game = sharpened(addRegiments(continent(), N1, NW2, ['regulars']), SW2);
     show(game, VALDORIA_CAPITAL);
     fireEvent.click(scoutButton()!);
     const dialog = report('Report on the army forces of Valdoria in the province of Valdoria South-West');
@@ -145,7 +171,12 @@ describe('FR-650 the Scouting report in Tile Info', () => {
   });
 
   it('FR-650 scouting by ship: a squadron of ours off the island Sundmark', () => {
-    show(squadronOff(continent(), 'province-minor-2'), SUNDMARK_CAPITAL);
+    // Our embassy in Sundmark makes the squadron's estimate exact (FR-900: 40 + 30 + 30)
+    const embassy = (s: GameState): GameState => {
+      const key = pairKey(N1, 'minor-2');
+      return { ...s, diplomacy: { ...s.diplomacy, [key]: { ...s.diplomacy[key], consulates: [N1], embassies: [N1] } } };
+    };
+    show(embassy(squadronOff(continent(), 'province-minor-2')), SUNDMARK_CAPITAL);
     fireEvent.click(scoutButton()!);
     const dialog = report('Report on the army forces of Sundmark in the province of Sundmark');
     expect(forcesOf(dialog)).toEqual(['3 Minutemen']);
@@ -161,7 +192,8 @@ describe('FR-650 the Scouting report in Tile Info', () => {
 
   it('NR-041 FR-497 a rival\'s accepted march, recruit and grant leave the open report as it was, in Normal and Demo; the march shows at settlement (Codex task 66)', () => {
     // Our Regulars in Valdoria North-West see Valdoria South-West and North-East; Valdoria gets the armaments a recruit takes
-    const game = setWarehouse(addRegiments(continent(), N1, NW2, ['regulars']), N2, { armaments: 4 });
+    // Exact counts (FR-903) in both provinces, so the arriving Regulars are sure to be listed
+    const game = sharpened(sharpened(setWarehouse(addRegiments(continent(), N1, NW2, ['regulars']), N2, { armaments: 4 }), SW2), NE2);
     let pending = accepted(game, { kind: 'moveArmy', nationId: N2, fromProvinceId: SW2, regimentIds: [idOf(game, N2, '1st Regulars')], toProvinceId: NE2 });
     pending = accepted(pending, { kind: 'setRecruitment', nationId: N2, regiment: 'regulars', count: 1 });
     pending = accepted(pending, { kind: 'giveGrant', nationId: N2, targetId: N1, amount: 1000, locked: false });
@@ -180,7 +212,7 @@ describe('FR-650 the Scouting report in Tile Info', () => {
       };
       const before = seen();
       expect(forcesOf(report(title))).toEqual(forces);
-      expect(before.description).toBe('Estimated by our army in Valdoria North-West');
+      expect(before.description).toMatch(/^Estimated by our army in Valdoria North-West Exact count, from our embassy in Valdoria and our squadron off Valdoria (South-West|North-East)\.$/);
       for (const difficulty of ['normal', 'demo'] as const) {
         act(() => useGameStore.setState({ game: { ...pending, difficulty } }));
         expect(seen()).toEqual(before);
@@ -194,7 +226,7 @@ describe('FR-650 the Scouting report in Tile Info', () => {
     act(() => useGameStore.setState({ game: settled }));
     const dialog = report('Report on the army forces of Valdoria in the province of Valdoria North-East');
     expect(forcesOf(dialog)).toEqual(['4 Minutemen', '1 Regular']);
-    expect(description(dialog)).toBe('Estimated by our army in Valdoria North-West');
+    expect(description(dialog)).toBe('Estimated by our army in Valdoria North-West Exact count, from our embassy in Valdoria and our squadron off Valdoria North-East.');
   });
 
   it('FR-650 our own province offers no report', () => {

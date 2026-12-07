@@ -70,15 +70,15 @@ function openBoard(state: GameState) {
 
 const dialog = () => screen.getByRole('dialog', { name: BOARD });
 /** FR-577: opens one of the dialog's tabs (a press on the open one changes nothing). */
-const openTab = (name: 'Board' | 'Details' | 'Trade policies') => fireEvent.click(within(dialog()).getByRole('tab', { name }));
+const openTab = (name: 'Board' | 'Trade policies') => fireEvent.click(within(dialog()).getByRole('tab', { name }));
 /** A commodity's row on the Board tab (opened first). */
 const row = (commodity: string) => {
   openTab('Board');
   return within(dialog()).getByTestId(`trade-row-${commodity}`);
 };
-/** FR-575: a commodity's row on the Details tab (opened first). */
+/** FR-906: a commodity's row in the Details under the Board table (the Board opened first). */
 const detailRow = (commodity: string) => {
-  openTab('Details');
+  openTab('Board');
   return within(dialog()).getByTestId(`detail-row-${commodity}`);
 };
 const cell = (commodity: string, part: string) => text(within(row(commodity)).getByTestId(part));
@@ -117,6 +117,8 @@ const plus = (commodity: string, name: string) => {
 const refused = (why: string) => ({ disabled: true, focusable: true, title: why, reason: why });
 const OPEN = { disabled: false, focusable: true, title: '', reason: '' };
 const now = () => useGameStore.getState().game;
+/** The Board's own table; the Details under it (FR-906) are another. */
+const boardTable = () => dialog().querySelector('table')!;
 
 it('FR-608 shows public sources through bids, full holds, the final reserved stock and cancellation', () => {
   const state = setWarehouse(start(), N1, { wool: 1 });
@@ -128,7 +130,7 @@ it('FR-608 shows public sources through bids, full holds, the final reserved sto
   expect(flags('horses', 'sellers')).toEqual(['Arvelia (no consulate)']);
   expect(text(row('horses'))).not.toContain('No known local source');
   expect(screen.queryByTestId('trade-row-fish')).toBeNull();
-  expect(detail('wool', 'rival-last-turn')).toBe('Valdoria wanted to buy 1 last turn');
+  expect(detail('wool', 'rival-last-turn')).toBe('Valdoria sought 1 last turn.');
   choose('wool', 'Sell');
   fireEvent.click(button('wool', 'Sell one more Wool'));
   expect(cell('wool', 'available')).toBe('0');
@@ -224,7 +226,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     const s = start();
     const market = marketOf(s);
     openBoard(setWarehouse({ ...s, market: { ...market, prices: { ...market.prices, coal: 123 } } }, N1, { coal: 7 }));
-    const headers = within(dialog()).getAllByRole('columnheader').map((h) => text(h));
+    const headers = within(boardTable()).getAllByRole('columnheader').map((h) => text(h));
     expect(headers).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
     expect(cell('coal', 'price')).toBe('$123');
     expect(cell('coal', 'available')).toBe('7');
@@ -283,7 +285,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
   it('FR-251 FR-187 the favourites are named once, in the note, not in every chip', () => {
     openBoard(start());
     // M12 FR-401: seed 1's tie order (until M12 turn 1 gave "Arvelia, Sundmark, Lorran and Pellis favour Testland.")
-    openTab('Details');
+    openTab('Board');
     expect(text(within(dialog()).getByTestId('board-favourites'))).toBe(FAVOURITES_SEED_1);
     expect([...partners('coal', 'sellers'), ...partners('timber', 'sellers'), ...partners('clothing', 'buyers')].filter(t => /favour/.test(t))).toEqual([]);
   });
@@ -291,7 +293,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
   it('FR-251 FR-187 the FR example: Arvelia favours Valdoria at 40 points; its chip keeps only its units', () => {
     // Testland 1 point ahead with Sundmark and Lorran, which favour Valdoria at equal points on seed 1 (M12 FR-401)
     openBoard(setPair(setPair(setPair(start(), N2, ARVELIA, { points: 40 }), N1, SUNDMARK, { points: 31 }), N1, LORRAN, { points: 31 }));
-    openTab('Details');
+    openTab('Board');
     expect(text(within(dialog()).getByTestId('board-favourites'))).toBe('Arvelia favours Valdoria; Sundmark, Lorran and Pellis favour Testland.');
     expect(partners('coal', 'sellers')[0]).toBe('Arvelia: 3 units (no consulate)');
   });
@@ -330,7 +332,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
 
     expect(partners('coal', 'sellers').slice(0, 2)).toEqual(['Arvelia: 3 units (at war)', 'Sundmark: 1 unit']);
     // The war also costs Testland points with every minor (FR-168), so this turn's trade phase serves Valdoria first
-    openTab('Details');
+    openTab('Board');
     expect(text(within(dialog()).getByTestId('board-favourites'))).toBe('Arvelia, Sundmark, Lorran and Pellis favour Valdoria.');
     // Sundmark, open to Testland, serves Valdoria first: the coal bid is allowed and says so (FR-252). Re-targeted by M18c
     // FR-575: the line was a note beside the "+" and its description; it is info, not a refusal, so it is on Details now
@@ -343,9 +345,9 @@ describe('FR-194 the Board of Trade: what it shows', () => {
   it('FR-248 FR-253 FR-251 FR-575 the explanation says when deals settle, that minors buy only clothing, furniture and hardware, and whom each favours; it is on the Details tab, no longer the dialog\'s description', () => {
     openBoard(start());
     expect(dialog().getAttribute('aria-describedby')).toBeNull();
-    expect(within(dialog()).queryByTestId('board-explanation')).toBeNull();
-    openTab('Details');
-    expect(text(within(dialog()).getByTestId('board-explanation'))).toBe(`${NOTE_START}: ${FAVOURITES_SEED_1}`);
+    // FR-906: it is in the Details section, after the table, not in a row
+    expect(within(boardTable()).queryByTestId('board-explanation')).toBeNull();
+    expect(text(within(within(dialog()).getByTestId('board-details')).getByTestId('board-explanation'))).toBe(`${NOTE_START}: ${FAVOURITES_SEED_1}`);
   });
 
   // Re-recorded by M18c FR-573: old "Cash: $10,000", "Holds: 4 of 4 free", "Buying: 0 of 4"; now the bar's five figures
@@ -680,7 +682,7 @@ describe('M12 FR-394 FR-400 FR-434 the deal price, the offer cap and the first s
   // on the Details tab now
   const dealPrices = (commodity: string) => within(detailRow(commodity)).queryAllByTestId('deal-price').map((el) => text(el));
   const firstSale = () => {
-    openTab('Details');
+    openTab('Board');
     return within(dialog()).queryByTestId('first-sale');
   };
   const FIRST_SALE =
@@ -737,7 +739,7 @@ describe('M12 FR-394 FR-400 FR-434 the deal price, the offer cap and the first s
 
   it('FR-434 FR-575 a new game, nothing to offer: one line on the Details tab names the goods the minors buy, their buildings and the consulate step', () => {
     openBoard(start());
-    expect(within(dialog()).queryByTestId('first-sale')).toBeNull();
+    expect(within(boardTable()).queryByTestId('first-sale')).toBeNull();
     expect(text(firstSale()!)).toBe(FIRST_SALE);
   });
 
@@ -775,13 +777,12 @@ describe('M12 FR-397 FR-398 FR-399 repeat last turn\'s trades; how long orders l
   // the bar of figures stands under the header now, and the line begins the explanation that opens the Details tab
   it('FR-399 FR-575 the Details tab opens with "Buy and sell orders last one turn; production orders in the Capital stay."', () => {
     openBoard(start());
-    expect(within(dialog()).queryByTestId('board-duration')).toBeNull();
-    openTab('Details');
     const line = within(dialog()).getByTestId('board-duration');
     expect(text(line)).toBe(DURATION);
     const explanation = within(dialog()).getByTestId('board-explanation');
     expect(explanation.firstElementChild).toBe(line);
-    expect(within(dialog()).getByRole('tabpanel').firstElementChild).toBe(explanation);
+    // FR-906: the Details section's heading, then the explanation
+    expect(within(dialog()).getByTestId('board-details').children[1]).toBe(explanation);
   });
 
   it('FR-397 no trades last turn (a new game, or a turn without bids or offers): no Repeat button', () => {
@@ -872,34 +873,34 @@ describe('M13 FR-494 the Board shows the other Great Power\'s last turn', () => 
   // Re-targeted by M18c FR-575 (all of this describe): the last-turn line, "No minor trades this" and the line beside an
   // open "+" are on the row's Details; a refused "+" says why in its tooltip and description (see the FR-257 describe)
   const rivalLines = () => {
-    openTab('Details');
+    openTab('Board');
     return within(dialog()).queryAllByTestId('rival-last-turn');
   };
   const rivalLine = (commodity: string) => within(detailRow(commodity)).queryByTestId('rival-last-turn');
   const show = (s: GameState) => act(() => useGameStore.setState({ game: s }));
 
-  it('FR-494 FR-491 a row Valdoria bid for or offered last turn says so in one line: "Valdoria wanted to buy 2 last turn", "Valdoria wanted to sell 1 last turn"; the other rows have none', () => {
+  it('FR-905 FR-494 FR-491 a row Valdoria bid for or offered last turn says so in one plain line: "Valdoria sought 2 last turn.", "Valdoria had 1 for sale last turn."; the other rows have none', () => {
     openBoard(withLastOrders(start(), { [N2]: { buy: { steel: 2 }, sell: { coal: 1 } } }));
-    expect(text(rivalLine('steel')!)).toBe('Valdoria wanted to buy 2 last turn');
-    expect(text(rivalLine('coal')!)).toBe('Valdoria wanted to sell 1 last turn');
+    expect(text(rivalLine('steel')!)).toBe('Valdoria sought 2 last turn.');
+    expect(text(rivalLine('coal')!)).toBe('Valdoria had 1 for sale last turn.');
     expect(rivalLines()).toHaveLength(2);
     // The minors' lists and FR-254's line stay
     expect(detail('steel', 'no-minor')).toBe('No minor trades this');
     expect(partners('coal', 'sellers')[0]).toBe('Arvelia: 3 units (no consulate)');
     // FR-399's line stays first on the Details tab (old: first under the header)
-    openTab('Details');
-    expect(text(within(dialog()).getByTestId('board-duration'))).toBe(DURATION);
-    // The Board tab has no such line
     openTab('Board');
-    expect(within(dialog()).queryAllByTestId('rival-last-turn')).toEqual([]);
+    expect(text(within(dialog()).getByTestId('board-duration'))).toBe(DURATION);
+    // The Board's rows have no such line
+    openTab('Board');
+    expect(within(boardTable()).queryAllByTestId('rival-last-turn')).toEqual([]);
   });
 
   it('FR-749 FR-748 an offer Valdoria took back unsold is still for sale this turn, and the line says how many', () => {
     const s = withLastOrders(start(), { [N2]: { sell: { coal: 3 } } });
     openBoard({ ...s, market: { ...s.market!, unsoldOffers: { [N2]: { coal: 2 } } } });
-    expect(text(rivalLine('coal')!)).toBe('Valdoria wanted to sell 3 last turn, up to 2 still for sale');
+    expect(text(rivalLine('coal')!)).toBe('Valdoria had 3 for sale last turn; up to 2 unsold.');
     show(s);
-    expect(text(rivalLine('coal')!)).toBe('Valdoria wanted to sell 3 last turn');
+    expect(text(rivalLine('coal')!)).toBe('Valdoria had 3 for sale last turn.');
   });
 
   it('FR-494 no line without last turn\'s orders (a new game, a game saved before M13), for our own, or toward a Great Power we may not trade with (war, boycott)', () => {
@@ -981,7 +982,7 @@ describe('M13 FR-494 the Board shows the other Great Power\'s last turn', () => 
     const s = withLastOrders(start(), { [N2]: { buy: { steel: 2 } } });
     const rows = boardView(s, s.nations[0]).rows;
     const steelRow = rows.find((r) => r.commodity === 'steel')!;
-    expect(steelRow.rivalLastTurn).toBe('Valdoria wanted to buy 2 last turn');
+    expect(steelRow.rivalLastTurn).toBe('Valdoria sought 2 last turn.');
     expect(steelRow.bidNote).toEqual({ text: RIVAL_BID, tone: 'info' });
     expect(rows.filter((r) => r.rivalLastTurn !== undefined).map((r) => r.commodity)).toEqual(['steel']);
   });

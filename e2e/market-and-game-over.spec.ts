@@ -70,8 +70,7 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   await expect(furniture.getByRole('radio', { name: 'Sell Furniture', exact: true })).toHaveAttribute('aria-checked', 'true');
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
   await expect(market.getByTestId('market-holds')).toHaveText('Holds: 0 of 4 used (1 Indiaman)');
-  // Re-targeted by M18c FR-575: the buyers with their units and the favourites (FR-251, once, in the note) are on Details
-  await market.getByRole('tab', { name: 'Details', exact: true }).click();
+  // Re-targeted by M18c FR-575: the buyers with their units and the favourites (FR-251, once, in the note) are in the Details under the Board (FR-906)
   await expect(market.getByTestId('detail-row-furniture').getByRole('list', { name: 'Buyers' }).getByRole('listitem').last()).toHaveText('Pellis: 2 units');
   await expect(market.getByTestId('board-favourites')).toHaveText(/\bPellis\b.* favours? (Testland|Valdoria)/);
   await market.getByRole('tab', { name: 'Board', exact: true }).click();

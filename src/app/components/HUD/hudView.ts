@@ -27,6 +27,12 @@ export const GREAT_POWERS_LABEL: Record<GreatPowerCount, string> = { 2: "2 (you 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   introductory: "Introductory", easy: "Easy", normal: "Normal", hard: "Hard", nighOnImpossible: "Nigh on Impossible", demo: "Demo",
 };
+/**
+ * FR-924 (D1, replaces FR-595's "Offer only Normal and Demo"): the levels New game offers, in this order; Normal is
+ * staged first. Easy and Hard change only the computer (its settings row, engine/ai/computerSettings.ts) and the score's
+ * multiplier; Demo also the human's kit (FR-561, FR-679). Introductory and Nigh on Impossible stay dormant.
+ */
+export const NEW_GAME_DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard", "demo"];
 
 /** FR-412: each country at war with the player, the other Great Powers first, then the minors, in id order. */
 export function playerWars(game: GameState, playerId: string): { id: string; name: string; since: number }[] {

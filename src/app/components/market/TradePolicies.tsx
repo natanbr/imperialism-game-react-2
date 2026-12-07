@@ -16,6 +16,17 @@ type Submit = (order: Order) => ValidationResult;
 export type MapMode = "Trade policies" | InformationMode;
 
 /**
+ * FR-916, FR-917 (roadmap C8): the Foreign Minister's auto-subsidy: the row's FR-914 step's existing `setTradePolicy`
+ * order, nothing when the row has no such step (a Great Power, the world market), it is refused or already in force.
+ */
+const sendMinister = (row: TradePolicyRowView | undefined, submitOrder: Submit) => {
+  const step = row?.minister?.step;
+  if (step && step.refusal === undefined && !step.pressed) submitOrder(step.order);
+};
+/** FR-917: Ctrl-click, or Cmd-click on a Mac. */
+const isMinisterClick = (event: React.MouseEvent) => event.ctrlKey || event.metaKey;
+
+/**
  * One country (FR-576): its flag and name, the subsidy steps as toggle buttons (the policy in force pressed) and the
  * boycott switch, each sending Diplomacy's `setTradePolicy` order (FR-171). A step validateOrder would refuse is
  * disabled, and its refusal stands under the steps as in Diplomacy (FR-237: "5%, 10%: we need a consulate there first"),
@@ -32,9 +43,13 @@ const PolicyRow: React.FC<{ row: TradePolicyRowView; submitOrder: Submit }> = ({
   const boycottId = `${base}-boycott`;
   const helpId = `${base}-help`;
   const pressed = row.steps.find((step) => step.pressed);
+  const minister = row.minister;
+  const ministerHelpId = `${base}-minister`;
   return (
     <tr data-testid={`policy-row-${row.id}`}>
-      <th scope="row" className={styles.fixed}>
+      <th scope="row" className={styles.fixed} onClick={(event) => {
+        if (isMinisterClick(event)) sendMinister(row, submitOrder);
+      }}>
         <NationFlag nationId={row.id} />
         {row.name}
       </th>
@@ -57,6 +72,21 @@ const PolicyRow: React.FC<{ row: TradePolicyRowView; submitOrder: Submit }> = ({
             </button>
           ))}
         </div>
+        {minister && (
+          <div className={styles.policyMinister}>
+            <button
+              type="button"
+              className={styles.sideButton}
+              disabled={minister.step.refusal !== undefined}
+              title={minister.help}
+              aria-describedby={[ministerHelpId, reasonId(minister.step)].filter(Boolean).join(" ")}
+              onClick={() => sendMinister(row, submitOrder)}
+            >
+              {minister.label}
+            </button>
+            <span id={ministerHelpId} hidden>{minister.help}</span>
+          </div>
+        )}
         {pressed && (
           <p id={helpId} className={styles.policyHelp} data-testid="subsidy-help">
             {pressed.help}
@@ -100,8 +130,8 @@ interface Props {
 }
 
 const NOTES: Record<InformationMode, string> = {
-  Information: " · Military compares the defence of each country's provinces with ours, militia and forts included, as the "
-    + "Attack preview counts it (the army ranking in Stats leaves them out). Industry is the last settled placing.",
+  Information: " · Military compares each country's army strength with ours, as the Stats screen counts it "
+    + "(militia and forts left out). Industry is the last settled placing.",
   Relationships: " · Settled relationships, from bad to good.",
   "Political status": " · Markers show our offices abroad.",
 };
@@ -144,7 +174,8 @@ export const TradePolicies: React.FC<Props> = ({ game, nationId, submitOrder, mo
         </>}
       </div>
       {isMap && <TradePolicyMap game={game} geometry={geometry} rows={rows} information={information} homeInformation={home}
-        mode={mode} viewerId={nationId} selectedId={selectedId} select={setChosenId} />}
+        mode={mode} viewerId={nationId} selectedId={selectedId} select={setChosenId}
+        ministerClick={mode === "Trade policies" ? (id) => sendMinister(rows.find(row => row.id === id), submitOrder) : undefined} />}
       {mode !== "Trade policies" ? <>
         {!isMap && (home
           ? <InformationList viewer={viewer} home={home} selected={selectedInfo} countries={information} select={setChosenId} />

@@ -8,7 +8,8 @@ import { describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
-import { idleForWantOfLabour, migrantsWanted, MIGRANT_IDLE_CAPACITY, MIGRANT_MIN_TURNS } from '@/engine/ai/economy';
+import { idleForWantOfLabour, migrantsWanted, MIGRANT_MIN_TURNS } from '@/engine/ai/economy';
+import { COMPUTER_SETTINGS } from '@/engine/ai/computerSettings';
 import { partnerDemand } from '@/engine/ai/scriptedPartners';
 import { START_WORKERS } from '@/engine/industry/industryState';
 import { noWorkers } from '@/engine/industry/labour';
@@ -17,6 +18,9 @@ import type { Workers } from '@/types/Industry';
 import type { GameState } from '@/types/GameState';
 import { GoodsType, MaterialType } from '@/types/Resource';
 import { N2, emptyWarehouse, setBuilding, setIndustry, setPair, setWarehouse, withoutFreight } from './fixtures';
+
+// D1 (FR-918): the FR-486 idle capacity is the Normal level's `workforce.migrantIdleCapacity` (was MIGRANT_IDLE_CAPACITY)
+const MIGRANT_IDLE_CAPACITY = COMPUTER_SETTINGS.normal.workforce.migrantIdleCapacity;
 
 const continent = (): GameState => newGame({ seed: 1, world: 'continent' });
 const twoIslands = (): GameState => newGame({ seed: 1 });

@@ -1,0 +1,162 @@
+// @vitest-environment jsdom
+// Roadmap C8 (owner decision Q-14, "Auto-subsidy only"): the Foreign Minister's auto-subsidy in the Board of Trade's
+// Trade policies. FR-916: a "Favoured partner: N%" button on a Minor Nation's row sends the existing setTradePolicy
+// order with the smallest step that makes us its favoured trading partner (FR-914, FR-915). FR-917: Ctrl-click on a Minor
+// Nation on the map or on its row's name in the List does the same. Seed 1 continent: Valdoria wins a tie at Arvelia.
+import { describe, it, expect } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MarketModal } from '@/components/MarketModal';
+import { useGameStore } from '@/store/rootStore';
+import { newGame, pairKey, type Order } from '@/engine';
+import type { GameState } from '@/types/GameState';
+import { tradePolicyRows } from '@/components/diplomacy/diplomacyView';
+import { setPair } from '../engine/fixtures';
+import { failOnActWarnings } from './actWarnings';
+import { text } from './domText';
+
+failOnActWarnings();
+
+const N1 = 'nation-1';
+const N2 = 'nation-2';
+const ARVELIA = 'minor-1';
+const SUNDMARK = 'minor-2';
+
+/** Testland at 30 points with Arvelia, Valdoria at 33: 10% makes us favoured (5% gives 32.5). */
+const start = (consulate = true): GameState => {
+  let s = newGame({ seed: 1, world: 'continent' });
+  s = setPair(s, N1, ARVELIA, { points: 30, ...(consulate ? { consulates: [...s.diplomacy[pairKey(N1, ARVELIA)].consulates, N1].sort() } : {}) });
+  return setPair(s, N2, ARVELIA, { points: 33 });
+};
+
+let submitted: Order[] = [];
+function openBoard(state: GameState) {
+  submitted = [];
+  useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, isMarketOpen: true });
+  const submitOrder = useGameStore.getState().submitOrder;
+  useGameStore.setState({
+    submitOrder: (order: Order) => {
+      submitted.push(order);
+      return submitOrder(order);
+    },
+  });
+  render(<MarketModal />);
+  fireEvent.click(within(dialog()).getByRole('tab', { name: 'Trade policies' }));
+}
+
+const dialog = () => screen.getByRole('dialog', { name: 'Board of Trade — Testland' });
+const panel = () => within(dialog()).getByRole('tabpanel');
+const policyMap = () => within(panel()).getByRole('group', { name: 'Trade policy map' });
+const policyRow = (id: string) => within(panel()).getByTestId(`policy-row-${id}`);
+const minister = (id: string) => within(policyRow(id)).queryByRole('button', { name: /^Favoured partner/ }) as HTMLButtonElement | null;
+const step = (id: string, label: string) => within(within(policyRow(id)).getByRole('group')).getByRole('button', { name: label });
+const description = (el: Element) =>
+  (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => text(document.getElementById(id)!)).join(' ');
+const showList = () => fireEvent.click(within(panel()).getByRole('button', { name: 'List' }));
+const subsidy = (percent: number): Order => ({ kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: percent, boycott: false } as Order);
+
+describe('FR-916 the Foreign Minister button in Trade policies', () => {
+  it('FR-916 a Minor Nation row shows "Favoured partner: 10%" and its press sends the existing setTradePolicy order', () => {
+    openBoard(start());
+    showList();
+    const button = minister(ARVELIA)!;
+    expect(text(button)).toBe('Favoured partner: 10%');
+    expect(description(button)).toBe(
+      "The Foreign Minister sets the smallest subsidy that makes us Arvelia's favoured trading partner, or 100% if none does; Ctrl-click Arvelia on the map does the same.",
+    );
+    fireEvent.click(button);
+    expect(submitted).toEqual([subsidy(10)]);
+    expect(step(ARVELIA, '10%').getAttribute('aria-pressed')).toBe('true');
+    // the step is now the policy in force: nothing more to send
+    fireEvent.click(minister(ARVELIA)!);
+    expect(submitted).toHaveLength(1);
+  });
+
+  it('FR-916 already favoured: "Favoured partner: None" lowers a larger subsidy in force to none', () => {
+    let s = start();
+    s = setPair(s, N1, ARVELIA, { points: 40, subsidies: { [N1]: 50 } });
+    openBoard(s);
+    showList();
+    expect(text(minister(ARVELIA)!)).toBe('Favoured partner: None');
+    fireEvent.click(minister(ARVELIA)!);
+    expect(submitted).toEqual([subsidy(0)]);
+  });
+
+  it('FR-916 keeps the boycott as it stands', () => {
+    openBoard(start());
+    showList();
+    fireEvent.click(within(policyRow(ARVELIA)).getByRole('checkbox', { name: 'Boycott' }));
+    fireEvent.click(minister(ARVELIA)!);
+    expect(submitted.at(-1)).toEqual({ ...subsidy(10), boycott: true });
+  });
+
+  it('FR-916 FR-162 without a consulate the button is disabled with the step\'s refusal as its description, and sends nothing', () => {
+    openBoard(start(false));
+    showList();
+    const button = minister(ARVELIA)!;
+    expect(button.disabled).toBe(true);
+    expect(description(button)).toMatch(/we need a consulate there first/);
+    fireEvent.click(button);
+    expect(submitted).toEqual([]);
+  });
+
+  it('FR-916 a Great Power row has no such button', () => {
+    openBoard(start());
+    showList();
+    expect(minister(N2)).toBeNull();
+    expect(minister(SUNDMARK)).not.toBeNull();
+  });
+
+  it('FR-916 the world market (which has no Board of Trade tabs) gives no row a Foreign Minister step', () => {
+    const world = start();
+    const rows = tradePolicyRows({ ...world, market: { ...world.market!, mode: 'world' } }, N1);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((row) => row.minister)).toEqual([]);
+    expect(tradePolicyRows(world, N1).filter((row) => row.minister).map((row) => row.id)).toEqual(['minor-1', 'minor-2', 'minor-3', 'minor-4']);
+  });
+});
+
+describe('FR-917 Ctrl-click a Minor Nation', () => {
+  const countryButton = (name: string) => within(policyMap()).getByRole('button', { name });
+
+  it('FR-917 a Ctrl-click on Arvelia on the map selects it and sends the order; a plain click only selects', () => {
+    openBoard(start());
+    fireEvent.click(countryButton('Arvelia, subsidy 0%'));
+    expect(submitted).toEqual([]);
+    expect(within(panel()).getAllByTestId(/^policy-row-/)).toEqual([policyRow(ARVELIA)]);
+
+    fireEvent.click(countryButton('Sundmark, subsidy 0%'));
+    fireEvent.click(countryButton('Arvelia, subsidy 0%'), { ctrlKey: true });
+    expect(within(panel()).getAllByTestId(/^policy-row-/)).toEqual([policyRow(ARVELIA)]);
+    expect(submitted).toEqual([subsidy(10)]);
+  });
+
+  it('FR-917 Cmd-click does the same; on the label too', () => {
+    openBoard(start());
+    fireEvent.click(policyMap().querySelector(`[data-annotation-for="${ARVELIA}"]`)!, { metaKey: true });
+    expect(submitted).toEqual([subsidy(10)]);
+  });
+
+  it('FR-917 a Ctrl-click on a Great Power only selects it', () => {
+    openBoard(start());
+    fireEvent.click(countryButton('Arvelia, subsidy 0%'));
+    fireEvent.click(countryButton('Valdoria, subsidy 0%'), { ctrlKey: true });
+    expect(within(panel()).getAllByTestId(/^policy-row-/)).toEqual([policyRow(N2)]);
+    expect(submitted).toEqual([]);
+  });
+
+  it('FR-917 without a consulate a Ctrl-click sends nothing', () => {
+    openBoard(start(false));
+    fireEvent.click(countryButton('Arvelia, subsidy 0%'), { ctrlKey: true });
+    expect(submitted).toEqual([]);
+  });
+
+  it('FR-917 in the List a Ctrl-click on the row\'s name sends the order; a plain click sends nothing', () => {
+    openBoard(start());
+    showList();
+    const name = within(policyRow(ARVELIA)).getByRole('rowheader');
+    fireEvent.click(name);
+    expect(submitted).toEqual([]);
+    fireEvent.click(name, { ctrlKey: true });
+    expect(submitted).toEqual([subsidy(10)]);
+  });
+});

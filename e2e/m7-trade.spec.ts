@@ -11,7 +11,7 @@ import { test, expect, Page } from './seededGame';
 // FR-194 at 1280x720 (the M6 QA lesson, FR-237): the Board of Trade fits the window; neither the page nor the dialog
 // scrolls, only the open tab under the header.
 // Re-targeted by M18c (FR-573 to FR-577): the sellers in units, the favourites and the lines beside an open "+" are on the
-// Details tab; the Board tab shows the minors as flags, a refused "+" says why in its tooltip and accessible name (it was a
+// Details under the Board's table (FR-906); the Board's rows show the minors as flags, a refused "+" says why in its tooltip and accessible name (it was a
 // note beside it and its description); "Cash" is the treasury before this turn's purchases, "Buying power" what is left.
 // Set SCREENSHOT_DIR to also save m7-board.png and m7-deal-book.png there.
 
@@ -30,11 +30,11 @@ function collectErrors(page: Page): string[] {
 const cash = async (page: Page) => Number((await page.locator('.nation-stats').innerText()).replace(/[^\d-]/g, ''));
 const board = (page: Page) => page.getByRole('dialog', { name: 'Board of Trade' });
 const row = (page: Page, commodity: string) => board(page).getByTestId(`trade-row-${commodity}`);
-/** FR-577: opens a tab of the Board of Trade. */
-const openTab = (page: Page, name: 'Board' | 'Details' | 'Trade policies') => board(page).getByRole('tab', { name, exact: true }).click();
-/** FR-575: a commodity's row on the Details tab. */
+/** FR-907: opens a tab of the Board of Trade (Details are no tab: they sit under the Board's table, FR-906). */
+const openTab = (page: Page, name: 'Board' | 'Trade policies') => board(page).getByRole('tab', { name, exact: true }).click();
+/** FR-906: a commodity's row in the Details under the Board's table. */
 const detailRow = (page: Page, commodity: string) => board(page).getByTestId(`detail-row-${commodity}`);
-/** FR-575: the sellers in words with their units, on the Details tab (open it first). */
+/** FR-906: the sellers in words with their units, in the Details under the Board's table. */
 const sellers = (page: Page, commodity: string) => detailRow(page, commodity).getByRole('list', { name: 'Sellers' }).getByRole('listitem');
 
 async function open(page: Page) {
@@ -95,7 +95,6 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   await expect(page.getByTestId('toast')).toHaveCount(0);
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
   await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 0 of 4 used (1 Indiaman)');
-  await openTab(page, 'Details');
   await expect(sellers(page, 'coal').first()).toHaveText('Arvelia: 3 units (no consulate)');
   // M12 FR-401: whom each minor favours at equal points depends on the game's seed (until M12: all Testland on turn 1)
   await expect(board(page).getByTestId('board-favourites')).toHaveText(/^(Arvelia|Sundmark|Lorran|Pellis)\b.* favours? (Testland|Valdoria)\.$/);
@@ -110,7 +109,6 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   await expect(row(page, 'coal').getByRole('img', { name: 'Arvelia', exact: true })).toBeVisible();
   await expect(coalPlus).toBeEnabled();
   await expect(coalPlus).toHaveAccessibleName('Buy one more Coal');
-  await openTab(page, 'Details');
   await expect(sellers(page, 'coal').first()).toHaveText('Arvelia: 3 units');
   // M12 FR-401: on a seed where Arvelia favours Valdoria at equal points the bid says so (FR-252); no other note
   await expect(detailRow(page, 'coal').getByTestId('bid-note').filter({ hasNotText: 'Arvelia favours Valdoria' })).toHaveCount(0);
@@ -187,9 +185,13 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   await openBoard(page);
   const fits = { inside: true, dialogScrolls: false, pageScrolls: false, boardScroll: 'auto', headSticky: 'sticky' };
   expect(await fit(page)).toEqual(fits);
-  // On a new game all 17 rows show at once: the board does not even scroll
-  const boardOverflow = () => board(page).evaluate((el) => { const pane = el.querySelector('table')!.parentElement!; return pane.scrollHeight - pane.clientHeight; });
-  expect(await boardOverflow()).toBeLessThanOrEqual(1);
+  // On a new game all 17 rows show at once: the Board's table ends inside the pane. The Details (FR-906) follow it, so the
+  // pane may scroll for them; only the open tab does (the dialog and the page do not, checked by fit)
+  const tableOverflow = () => board(page).evaluate((el) => {
+    const pane = el.querySelector('[role="tabpanel"]')!;
+    return el.querySelector('table')!.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom;
+  });
+  expect(await tableOverflow()).toBeLessThanOrEqual(1);
   await expect(row(page, 'oil')).toBeInViewport({ ratio: 1 });
   // M18c review round: on a new game every flag is barred (no consulate) and was grey at 0.45, so the nations looked
   // alike; a barred flag keeps its colours (no filter), a little faded and outlined, at the usual 14x18, and the rows fit
@@ -201,7 +203,7 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   expect(barredFlag).toEqual({ filter: 'none', opacity: '0.7', outline: 'dashed', size: [14, 18] });
   // Re-recorded by M13 FR-494: old 'No minor nation sells this' (a refusal), new 'A purchase is refunded if Valdoria does not
   // sell.' beside an enabled "+" (a bid where no minor sells goes to Valdoria, FR-492). Re-targeted by M18c: that line is
-  // on the Details tab (FR-575); the refused Sell "+" says 'No one buys this' in its tooltip (FR-574), once Sell is chosen
+  // in the Details under the table (FR-906); the refused Sell "+" says 'No one buys this' in its tooltip (FR-574), once Sell is chosen
   await expect(row(page, 'oil').getByRole('button', { name: 'Buy one more Oil', exact: true })).toBeEnabled();
   // M18c review round: Buy and Sell are radios (were toggle buttons)
   await row(page, 'oil').getByRole('radio', { name: 'Sell Oil', exact: true }).click();
@@ -209,7 +211,6 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   await expect(row(page, 'oil').getByRole('img', { name: 'No minor trades this' })).toBeVisible();
   // FR-251: our own stock, now "Available" (FR-574; in capitals on the screen, by CSS)
   await expect(board(page).locator('thead th').nth(2)).toHaveText(/^Available$/i);
-  await openTab(page, 'Details');
   await expect(detailRow(page, 'oil').getByTestId('bid-note')).toHaveText('Money back if Valdoria does not sell.');
   await expect(detailRow(page, 'oil').getByTestId('no-minor')).toHaveText('No minor trades this');
   expect(await fit(page)).toEqual(fits);

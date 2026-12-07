@@ -11,7 +11,7 @@ interface Props {
 
 /**
  * Tile Info's "Scouting report" on another country's province (FR-650): a button, disabled with the reason when no one of
- * ours can scout it, and the read-only report dialog it opens. Opening and closing it changes only this component's
+ * ours can scout it, and the read-only report dialog it opens, with the fogged estimate and its accuracy (FR-903). Opening and closing it changes only this component's
  * state: no Order, no store write (NR-041). Nothing on the viewer's own province or without a province.
  */
 export function ScoutingReport({ game, viewerId, provinceId }: Props) {
@@ -19,6 +19,7 @@ export function ScoutingReport({ game, viewerId, provinceId }: Props) {
   const reasonId = useId();
   const titleId = useId();
   const estimatorId = useId();
+  const accuracyId = useId();
   const view = scoutingView(game, viewerId, provinceId);
   // A report that stops being available closes, so it cannot reopen by itself when scouting is possible again
   if (open && (!view || view.refusal)) setOpen(false);
@@ -41,7 +42,7 @@ export function ScoutingReport({ game, viewerId, provinceId }: Props) {
         )}
       </div>
       {open && !view.refusal && (
-        <Modal titleId={titleId} describedBy={estimatorId} onClose={() => setOpen(false)} overlayClassName="question-overlay" className="question-dialog" portal>
+        <Modal titleId={titleId} describedBy={`${estimatorId} ${accuracyId}`} onClose={() => setOpen(false)} overlayClassName="question-overlay" className="question-dialog" portal>
           <h2 id={titleId} className="question-title">
             {view.title}
           </h2>
@@ -59,6 +60,10 @@ export function ScoutingReport({ game, viewerId, provinceId }: Props) {
           </div>
           <p id={estimatorId} className="question-text">
             {view.estimator}
+          </p>
+          {/* FR-903: how sharp the estimate is and what would sharpen it */}
+          <p id={accuracyId} className="question-text" data-testid="scouting-accuracy">
+            {view.accuracy}
           </p>
           <div className="question-answers">
             <button type="button" className="btn btn-action" onClick={() => setOpen(false)}>

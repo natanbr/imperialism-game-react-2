@@ -2,6 +2,8 @@
 // React, no store: the dialogs render these rows and send the orders they hold; validateOrder stays the judge, and a
 // control it would refuse carries the refusal text so the dialog can disable it and say why.
 import {
+  autoSubsidyStep,
+  computerSettings,
   COUNCIL,
   countryName,
   diplomacyIntentsOf,
@@ -32,7 +34,7 @@ import {
   type Proposal,
   type SubsidyPercent,
 } from "@/engine";
-import { PACT_POINTS, SCRIPTED_DIPLOMACY, WAR_RELATION } from "@/definisions/diplomacyRules";
+import { PACT_POINTS, WAR_RELATION } from "@/definisions/diplomacyRules";
 import { seaWarRequirement } from "@/engine/navy/seaArmy";
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
@@ -392,13 +394,14 @@ function offersOf(state: GameState, nationId: NationId, id: CountryId): OfferVie
 
 /**
  * FR-416: an overture's cost and what it does, its numbers read from the rules (OVERTURE_COST, PACT_POINTS,
- * SCRIPTED_DIPLOMACY, WAR_RELATION): "Free: Valdoria accepts at level 7 (grey) or higher."
+ * WAR_RELATION) and, for a Great Power's answers, the game level's row of the computer's settings (FR-925,
+ * `computerSettings`; Normal's is SCRIPTED_DIPLOMACY): "Free: Valdoria accepts at level 7 (grey) or higher."
  */
 function overtureHelp(state: GameState, id: CountryId, kind: CountryKind, overture: Overture): string {
   const name = countryName(state, id) ?? id;
   const minor = kind === "Minor nation";
   const cost = OVERTURE_COST[overture] > 0 ? money(OVERTURE_COST[overture]) : "Free";
-  const { allianceLevel, peaceAfterTurns, quietTurns } = SCRIPTED_DIPLOMACY;
+  const { allianceLevel, peaceAfterTurns, quietTurns } = computerSettings(state).diplomacy;
   const effect: Record<Overture, string> = {
     // FR-185: in the partners market a minor trades only with a Great Power holding a consulate there
     consulate:
@@ -522,6 +525,12 @@ export interface TradePolicyRowView {
   steps: PolicyStepView[];
   /** The policy with the boycott switched; `help` is FR-416's line (`boycottHelp`). */
   boycott: ControlView & { help: string };
+  /**
+   * FR-916 (roadmap C8): a Minor Nation in the partners market only: the Foreign Minister's step (`autoSubsidyStep`,
+   * FR-914, FR-915) as one of `steps`, so its order, refusal and pressed state are that step's; `label` the button's
+   * text, `help` what it does.
+   */
+  minister?: { step: PolicyStepView; label: string; help: string };
 }
 
 /**
@@ -541,7 +550,13 @@ export function tradePolicyRows(state: GameState, nationId: NationId): TradePoli
         return { ...policyControl(state, nationId, id, value, policy.boycott), label, name: label, value, pressed: value === policy.subsidyPercent, help: subsidyHelp(state, id, value) };
       });
       const boycott = { ...policyControl(state, nationId, id, policy.subsidyPercent, !policy.boycott), label: "Boycott", name: "Boycott", help: boycottHelp(state, id) };
-      return { id, name: countryName(state, id) ?? id, kind, policy, steps, boycott };
+      const name = countryName(state, id) ?? id;
+      const row: TradePolicyRowView = { id, name, kind, policy, steps, boycott };
+      if (kind !== "Minor nation" || marketModeOf(state) !== "partners") return row;
+      const value = autoSubsidyStep(state, nationId, id);
+      const step = steps.find((s) => s.value === value)!;
+      const help = `The Foreign Minister sets the smallest subsidy that makes us ${name}'s favoured trading partner, or 100% if none does; Ctrl-click ${name} on the map does the same.`;
+      return { ...row, minister: { step, label: `Favoured partner: ${step.label}`, help } };
     });
 }
 

@@ -1,9 +1,9 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-05",
- "basis": "main after PR 124, 2026-12-04: the PR 62 handoff items (Q-13, C7, Q-14, C8) and T-019 added",
- "headline": "Every screen of a full game exists and you can play any Great Power. Left: finishing touches (A), ports and a bigger world (B), your screen decisions (C), difficulty levels with all computer tuning (D), then the parked battle redesign (E).",
+ "updated": "2026-12-07",
+ "basis": "main after PR 130, 2026-12-07: group C built with the suggested answers, D1 difficulty levels built",
+ "headline": "Every screen of a full game exists and you can play any Great Power. A to C are done and difficulty levels now change the computer (D1). Left: computer tuning per level (D2 to D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -683,7 +683,7 @@
    ],
    "title": "Scouting Report estimates",
    "screen": "army",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "The Scouting Report shows exact enemy counts.",
    "expected": "As in the original: an estimate with unknown units, better with a consulate or a squadron off the coast.",
@@ -691,7 +691,7 @@
     "Estimate rule with the seeded RNG",
     "Report shows ranges and 'unknown'"
    ],
-   "notes": "",
+   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32).",
    "hours": 4,
    "decision": "Q-04"
   },
@@ -704,7 +704,7 @@
    ],
    "title": "Board wording and Details place",
    "screen": "trade",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "The Board's line about the rival's last turn uses placeholder wording; Details sits in its own tab.",
    "expected": "Your wording, and Details where you want it.",
@@ -712,7 +712,7 @@
     "Change the line",
     "Move Details if you say so"
    ],
-   "notes": "",
+   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book.",
    "hours": 1.5,
    "decision": "Q-07"
   },
@@ -725,14 +725,14 @@
    ],
    "title": "The word 'Allocated' in the Transport header",
    "screen": "city",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "Since M18k (FR-646) 'Allocated' in the Transport header counts every car that ships this turn, set by hand or automatic, not only the rows you set. You have not confirmed the word yet (play-test F5).",
    "expected": "A header word you agree with.",
    "changes": [
     "Rename 'Allocated' only if you choose to"
    ],
-   "notes": "Sortie forecast: you kept the cautious forecast on 2026-11-28 (FR-646, commit 3d12599), so it is not asked again; bug B-A02 stays as a known limit. Option C, show the enemy ship types and then settle the battle in the forecast, stays a possible later rule, not planned.",
+   "notes": "Closed 2026-12-07 with the suggestion: keep 'Allocated'. No work.",
    "hours": 1,
    "decision": "Q-06",
    "bugs": [
@@ -748,14 +748,14 @@
    ],
    "title": "Score sheet decides the winner",
    "screen": "council",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "The original-style score sheet is shown, but the winner is still decided by the Council and the ranking ignores the sheet.",
    "expected": "Your call: the sheet ranks the nations, or stays a display.",
    "changes": [
     "Rank by the sheet's Total if you say so"
    ],
-   "notes": "",
+   "notes": "Closed 2026-12-07 with the suggestion: the sheet stays a display, as in the original. No work.",
    "hours": 2,
    "decision": "Q-09"
   },
@@ -768,7 +768,7 @@
    ],
    "title": "Military words on the Information map",
    "screen": "diplomacy",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "The Information map's five Military words (Poor, Fair, Good, Excellent, Awesome) use guessed steps (0.5 / 0.8 / 1.25 / 2 of our strength) and a different strength than the Stats screen.",
    "expected": "The same strength as Stats, with thresholds you agree to.",
@@ -776,7 +776,7 @@
     "Share one strength",
     "Set the thresholds"
    ],
-   "notes": "",
+   "notes": "Built 2026-12-07 (FR-908, FR-909): the Military word uses the Stats strength; same five words and steps. Minors with only militia read Poor.",
    "hours": 1.5,
    "decision": "Q-05"
   },
@@ -789,7 +789,7 @@
    ],
    "title": "'Feed workers first' in the Transport dialog",
    "screen": "city",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "Only the computer's freight Order carries a meal floor (FR-652); your set amounts are a cap (FR-389), so a set raw food never ships above its set amount.",
    "expected": "If you choose it: a 'Feed workers first' tick box in the Transport dialog sends the same floor with your Order and shows in the forecast.",
@@ -799,7 +799,7 @@
     "Apply the floor to the dialog's unsent draft (the forecast already applies a stored floor to the plan in force)",
     "Tests: fed and starved workers with and without the tick"
    ],
-   "notes": "Waits on Q-13; dropped if you choose 'Computer only'. The hours are my estimate and may be high, because the forecast part already exists for a stored floor.",
+   "notes": "Built 2026-12-07 (FR-910 to FR-913): tick box off by default; the floor is the meal's need when sent and kept until changed (the dialog says when it is out of date).",
    "hours": 3,
    "decision": "Q-13"
   },
@@ -812,7 +812,7 @@
    ],
    "title": "Foreign Minister auto-subsidy",
    "screen": "trade",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "You set each subsidy step by hand in Trade policies. The original's Foreign Minister auto-subsidy (Ctrl-click) and its Offer Sheet are not built.",
    "expected": "If you choose it: pick a step, Ctrl-click a Minor Nation, and you get the smallest subsidy that makes you its favoured trading partner, or 100% if none does.",
@@ -821,7 +821,7 @@
     "Send the existing trade-policy Order (no new rule)",
     "Ctrl-click and a button in Trade policies"
    ],
-   "notes": "Waits on Q-14. Rules 06 section 5 and rules 11 section 3.4. The Offer Sheet (rules 11 section 1.1) was left out on purpose (docs/specs/m18g-screens.md, archived Q118) and is not in these hours. The hours are my estimate for the auto-subsidy only.",
+   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3).",
    "hours": 3,
    "decision": "Q-14"
   },
@@ -834,7 +834,7 @@
    ],
    "title": "Difficulty levels that change the computer",
    "screen": "setup",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "New game has a difficulty choice, but it only changes the start kit and the score multiplier; the computer plays the same at every level.",
    "expected": "Each level sets the computer's knobs (how hard it trades, builds, fights), so tuning can make Easy easy and Hard hard without moving the others.",
@@ -843,7 +843,7 @@
     "Every computer system reads it",
     "Protected results recorded per level"
    ],
-   "notes": "Starts the tuning phase you set on 2026-11-30. D2 to D7 run in parallel after it.",
+   "notes": "Built 2026-12-07 (FR-918 to FR-929): COMPUTER_SETTINGS has a row per level; Normal is the old computer exactly (no protected result moved). Easy: wars from turn 12 and at 1.75x strength, alliances easier, peace sooner. Hard: Great Power wars from turn 16, 2 coastal frigates, alliances harder. Measured: diplomat wins 24/17/15 of 24 Councils on Easy/Normal/Hard. Hard is only a little harder; D2 to D7 tune it (T-020).",
    "hours": 6,
    "bugs": [
     "B-A08"
@@ -1260,7 +1260,9 @@
     }
    ],
    "suggestion": "Fog it like the original, and keep 'a squadron must lie off the province' for ships.",
-   "objection": ""
+   "objection": "",
+   "status": "answered",
+   "answer": "Fog it like the original: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
   },
   {
    "id": "Q-05",
@@ -1285,7 +1287,9 @@
     }
    ],
    "suggestion": "Use the Stats strength.",
-   "objection": "Keep as built: Stats and the map can disagree about the same country."
+   "objection": "Keep as built: Stats and the map can disagree about the same country.",
+   "status": "answered",
+   "answer": "Use the Stats strength: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
   },
   {
    "id": "Q-06",
@@ -1310,7 +1314,9 @@
     }
    ],
    "suggestion": "Keep 'Allocated'.",
-   "objection": "Rename to 'Shipping': no strong objection; it is a 1-hour wording change."
+   "objection": "Rename to 'Shipping': no strong objection; it is a 1-hour wording change.",
+   "status": "answered",
+   "answer": "Keep 'Allocated': taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
   },
   {
    "id": "Q-07",
@@ -1335,7 +1341,9 @@
     }
    ],
    "suggestion": "Let me choose; you can change it after.",
-   "objection": ""
+   "objection": "",
+   "status": "answered",
+   "answer": "Let me choose: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
   },
   {
    "id": "Q-08",
@@ -1385,7 +1393,9 @@
     }
    ],
    "suggestion": "Sheet is a display, as in the original.",
-   "objection": ""
+   "objection": "",
+   "status": "answered",
+   "answer": "Sheet is a display: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
   },
   {
    "id": "Q-10",
@@ -1491,7 +1501,9 @@
     }
    ],
    "suggestion": "Add 'Feed workers first' (C7).",
-   "objection": "Computer only: one turn can starve your worker but not the computer's in the same case."
+   "objection": "Computer only: one turn can starve your worker but not the computer's in the same case.",
+   "status": "answered",
+   "answer": "Add 'Feed workers first': taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
   },
   {
    "id": "Q-14",
@@ -1522,7 +1534,34 @@
     }
    ],
    "suggestion": "Auto-subsidy only (C8).",
-   "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience."
+   "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience.",
+   "status": "answered",
+   "answer": "Auto-subsidy only: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+  },
+  {
+   "id": "Q-15",
+   "title": "Should Easy and Hard change the score while their computers are untuned?",
+   "screen": "Game over: score sheet",
+   "task": "D1",
+   "card": "T-020, review 2026-12-07",
+   "now": "New game now offers Easy, Normal, Hard and Demo. The score sheet multiplies by 0.75 on Easy and 1.5 on Hard, but until D2 to D7 tune them Hard's computer plays almost like Normal's (it wins 2 more of 24 games against the peaceful diplomat, and plays the same against an idle player).",
+   "expected": "A score multiplier that matches how hard the level really is.",
+   "options": [
+    {
+     "label": "Keep 0.75 and 1.5",
+     "text": "No change; the tuning makes Hard earn it.",
+     "pros": "No work; the original's idea",
+     "cons": "Hard scores 1.5x for little extra challenge until tuned"
+    },
+    {
+     "label": "Score x1 until tuned",
+     "text": "Easy and Hard score like Normal until D2 to D7 land.",
+     "pros": "Fair scores now",
+     "cons": "A small change to undo later"
+    }
+   ],
+   "suggestion": "Keep 0.75 and 1.5: the tuning phase is next.",
+   "objection": "Score x1 until tuned: Hard's 1.5x is unearned for now."
   }
  ],
  "bugs": [
@@ -1723,12 +1762,12 @@
    "source": "ai",
    "title": "Testland as a computer player is unmeasured",
    "screen": "ai",
-   "status": "open",
+   "status": "fixed",
    "hours": 2,
    "fixWhen": "With D1",
    "found": "Night shift 2026-12-03",
    "task": "D1",
-   "note": ""
+   "note": "Measured with D1 (seeds 1 to 8, Normal): Testland plays soundly, first war on turns 27 to 38, mean score 1197 vs Valdoria 1132 in its seat."
   },
   {
    "id": "B-A03",

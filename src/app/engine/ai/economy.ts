@@ -37,13 +37,13 @@ import { freightAtLogistics, ownWork } from "../systems/freightForecast";
 import { transportConnectivitySystem } from "../systems/transportConnectivitySystem";
 import { createTurnContext } from "../turn/context";
 import { turnLimitOf } from "../turn/gameOver";
-import { SCRIPTED_GARRISON } from "@/definisions/regiments";
 import { armsWanted, planGarrison, upkeepReserve } from "./scriptedArmy";
 import { workersKeptForCampaign } from "./scriptedWar";
 import { capitalComponent } from "./railPlan";
 import { upkeepOf } from "../army/armies";
 import { heldTilesOf } from "../overseas/holdings";
 import { WorkerType } from "@/types/Workers";
+import { computerSettings } from "./computerSettings";
 
 export type Propose = (order: Order) => boolean;
 type Stock = Record<string, number>;
@@ -76,7 +76,8 @@ export function developerReserve(ownTiles: Tile[], nationId: string): number {
  * nation with an army (FR-213, FR-274).
  */
 export function cashReserve(state: GameState, nationId: string): number {
-  if (upkeepOf(state, nationId) > 0) return Math.max(CASH_RESERVE, SCRIPTED_GARRISON.treasuryFloor);
+  // FR-920: the level's recruit floor (Normal $2,500)
+  if (upkeepOf(state, nationId) > 0) return Math.max(CASH_RESERVE, computerSettings(state).garrison.treasuryFloor);
   const own = state.map.tiles.flat().filter((t) => t.ownerNationId === nationId);
   const component = capitalComponent(state, nationId);
   const depotWork = own.some((t) => t.constructionJob?.kind === "depot" || (!!t.depot && !component.has(`${t.x},${t.y}`)));
@@ -260,6 +261,17 @@ function uncoveredMeal(view: GameState, nationId: string) {
   };
 }
 
+/**
+ * C7, owner decision Q-13 (FR-910): the meal floor that the human's 'Feed workers first' sends with its freight Order. The
+ * worker meal slots (grain, fruit, meat or fish) that the warehouse at meal time leaves to this turn's freight, less
+ * the cans, measured as the computer measures them (`uncoveredMeal`): 0 when the stock feeds every worker. Only the
+ * nation's own warehouse and orders are read (FR-497).
+ */
+export function workersMealFloor(view: GameState, nationId: string): number {
+  const { grain, fruit, meat, cans } = uncoveredMeal(view, nationId);
+  return Math.max(0, grain + fruit + meat - cans);
+}
+
 type FreightPlan = { allocations: Stock; mealFloor?: number };
 
 /**
@@ -431,7 +443,7 @@ function planTraining(view: () => GameState, nationId: string, propose: Propose)
 }
 
 const garrisonTarget = (state: GameState, nationId: string): number =>
-  armsWanted(state, nationId) ? SCRIPTED_GARRISON.armaments : 0;
+  armsWanted(state, nationId) ? computerSettings(state).garrison.armaments : 0;
 
 /** The armaments the run makes first while arms are wanted (FR-213, FR-274): up to 2 in stock, within the metal works. */
 const garrisonArmaments = (nation: Nation, target: number): number => {
@@ -656,9 +668,6 @@ function proposeRun(view: () => GameState, nationId: string, propose: Propose): 
 /** A migrant only while at least this many turns follow: he joins after this turn's meal and works from next turn on. */
 export const MIGRANT_MIN_TURNS = 3;
 
-/** FR-486: the capacity points this turn's run leaves idle for want of labour that call for a migrant. */
-export const MIGRANT_IDLE_CAPACITY = 4;
-
 /** A new game's workforce (START_WORKERS: 7), what FR-485 keeps. */
 const START_WORKFORCE = GRADES.reduce((n, grade) => n + START_WORKERS[grade], 0);
 
@@ -737,7 +746,8 @@ function planMigrant(state: GameState, nationId: string, baseFreight: Stock | un
 function planOptionalMigrant(beforeTrade: GameState, afterTrade: GameState, nationId: string, baseFreight: Stock | undefined, propose: Propose): void {
   if (baseFreight || beforeTrade.provinces.length === 0 || marketModeOf(beforeTrade) !== "partners" || turnsAfter(beforeTrade) < MIGRANT_MIN_TURNS) return;
   const nation = nationOf(beforeTrade, nationId);
-  if (nation.industry.recruits > 0 || idleForWantOfLabour(beforeTrade, nationId) < MIGRANT_IDLE_CAPACITY) return;
+  // FR-920: the level's `workforce.migrantIdleCapacity` (Normal 4) idle capacity points call for a migrant
+  if (nation.industry.recruits > 0 || idleForWantOfLabour(beforeTrade, nationId) < computerSettings(beforeTrade).workforce.migrantIdleCapacity) return;
   const stock = nation.warehouse as Stock;
   const demand = partnerDemand(afterTrade, nationId);
   const spare = Object.entries(MIGRANT_COST).every(([c, each]) => (stock[c] ?? 0) - (demand[c as TradeCommodity] ?? 0) >= (each ?? 0));

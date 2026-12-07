@@ -133,8 +133,10 @@ for (const viewport of viewports) {
 
       await scout.click();
       const dialog = page.getByRole('dialog', { name: 'Report on the army forces of Arvelia in the province of Arvelia' });
-      await expect(dialog.getByRole('list', { name: 'Army forces seen' }).getByRole('listitem')).toHaveText(['3 Minutemen']);
+      // FR-903: seed 1, turn 1, a rough estimate of Arvelia's 3 Minutemen (tests/ui/scoutingReport.test.tsx pins the same)
+      await expect(dialog.getByRole('list', { name: 'Army forces seen' }).getByRole('listitem')).toHaveText(['1 Minuteman', '1 to 3 units of unknown type']);
       await expect(dialog).toContainText('Estimated by our garrison in Testland North-East');
+      await expect(dialog.getByTestId('scouting-accuracy')).toHaveText('Rough estimate. A consulate in Arvelia or a squadron of ours off Arvelia would sharpen it.');
       const ok = dialog.getByRole('button', { name: 'OK' });
       await expect(ok).toBeFocused();
       await expectInsideViewport(dialog);
