@@ -43,7 +43,7 @@ function seatHuman(nations: Nation[], playAs: NationId | undefined): Nation[] {
 }
 
 /**
- * FR-691 (land edition 3): the human starts without the hill and mountain rail technologies, Compound Steam Engine and
+ * FR-691 (land edition 3 and later): the human starts without the hill and mountain rail technologies, Compound Steam Engine and
  * Dynamite (rules 04 section 2, rules 09: 1836 and 1871), so rail and depots on hills and rail on mountains wait for the
  * University. The computer keeps NR-015's gifts: it buys no technology yet (docs/ai-tuning/BACKLOG.md T-019).
  */
@@ -71,11 +71,11 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
 export function newGame(options: number | NewGameOptions): GameState {
   const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
-  const edition: LandEdition = landEdition === 2 || landEdition === 3 ? landEdition : 1;
+  const edition: LandEdition = landEdition === 2 || landEdition === 3 || landEdition === 4 ? landEdition : 1;
   const built = buildWorld(world, seed, randomMapSize, edition, normalizeGreatPowers(greatPowers), normalizeMinorNations(minorCount));
   const { map, minorNations, provinces } = built;
   const seated = seatHuman(built.nations, playAs);
-  const nations = edition === 3 ? seated.map(withoutHillRail) : seated;
+  const nations = edition >= 3 ? seated.map(withoutHillRail) : seated;
   const start = withStartForces({
     turn: TIME_CONFIG.STARTING_TURN,
     rulesRevision: "m16.1",

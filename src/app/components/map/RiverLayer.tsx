@@ -1,5 +1,6 @@
 import React, { useId, useMemo } from "react";
 import type { GameMap } from "@/types/Map";
+import { RIVER_SPRING_ART, sheetFrameOf } from "../art/inkArt";
 import { riverDrawing } from "./riverCourse";
 import styles from "./RiverLayer.module.css";
 
@@ -27,7 +28,23 @@ export interface RiverLayerProps {
   signature: string;
 }
 
+/** FR-874: the spring picture's box in px. */
+const SPRING_PX = 32;
 /**
+ * The spring is a 48 px frame of the map-marks sheet (FR-339: no pack file of its own on the first paint), the 256 px
+ * picture scaled to the frame. The top band is shown: rows 0 to 176 of 256 (the grass, the pond at rows 78 to 150 and the
+ * top of its stem), with the pond's centre at the picture's (128, 128).
+ */
+const SPRING = (() => {
+  const at = sheetFrameOf(RIVER_SPRING_ART)!;
+  const frame = 48;
+  const s = frame / 256;
+  return { sheet: at.sheet, x: at.index * frame, sheetWidth: at.count * frame, frame, crop: 176 * s, pond: { x: 128 * s, y: 128 * s } };
+})();
+
+/**
+ * FR-874 (owner 2026-12-05: "I would prefer to use artwork for rivers"): drawn in the pack's river style, an ink edge and
+ * sand banks round slate-blue water with white current strokes, rising at the pack's spring picture.
  * FR-871, FR-872: the map's rivers as thin ink lines, a group of the map's overlay SVG over the tile pictures: after the
  * border lines, so a river runs on into the sea across a coastal border, and before the rail, so a bridge lies across
  * it. Each mouth widens into the water and fades out over the shallows. Decorative: Tile Info says River.
@@ -61,8 +78,21 @@ const RiverLayerInner: React.FC<RiverLayerProps> = ({ map }) => {
       {rivers.map((r) => (
         <g key={r.id} data-testid="river" data-river-id={r.id} data-river-tiles={r.tileIds.join(" ")} data-stopped-at={r.stoppedAt.join(" ") || undefined}>
           {r.mouth && <path d={r.mouth.d} fill={`url(#${prefix}-${r.id})`} className={styles.mouth} data-testid="river-mouth" />}
+          <path d={r.banks} className={styles.edge} />
+          <path d={r.banks} className={styles.sand} />
           <path d={r.body} className={styles.water} data-testid="river-body" />
           <path d={r.banks} className={styles.bank} data-testid="river-banks" />
+          <path d={r.currents} className={styles.current} data-testid="river-currents" />
+          {r.springs.map((s) => {
+            const k = SPRING_PX / SPRING.frame;
+            return (
+              <g key={`${s.x},${s.y}`} transform={`rotate(${s.angle} ${s.x} ${s.y})`} data-testid="river-spring" data-art={RIVER_SPRING_ART}>
+                <svg x={s.x - SPRING.pond.x * k} y={s.y - SPRING.pond.y * k} width={SPRING_PX} height={SPRING.crop * k} viewBox={`${SPRING.x} 0 ${SPRING.frame} ${SPRING.crop}`}>
+                  <image href={SPRING.sheet} width={SPRING.sheetWidth} height={SPRING.frame} />
+                </svg>
+              </g>
+            );
+          })}
         </g>
       ))}
     </g>
