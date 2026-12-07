@@ -152,6 +152,8 @@ export {
   type RegimentDefinition,
 } from "@/definisions/regiments";
 export { armyThreat } from "./ai/scriptedArmy";
+// D1 (FR-918, FR-919): the computer's settings per difficulty level
+export { COMPUTER_SETTINGS, computerSettings, type ComputerSettings } from "./ai/computerSettings";
 export type { ArmyOrder } from "./orders/Order";
 export type { DisbandReason } from "./turn/context";
 export type { Army, Regiment } from "@/types/Army";

@@ -16,8 +16,49 @@ the commands, and every number that moved. Newest first.
 | FR-546 | at least 13 of 24 (`m13Acceptance`) earned minor votes | requirements row FR-546 |
 | FR-488, FR-489 | 18 of 24 player-province captures and its pair | requirements rows |
 | FR-464 goldens, FR-597 random-map records, FR-215 seams, FR-260 Order digests | byte-exact pins | requirements rows |
+| FR-926, FR-927 (D1) | per level: the diplomat's winning seeds (Easy 24, Normal 17, Hard 15 of 24), the computer's mean score against it, each idle game's first war, provinces taken, score and win; Easy > Normal > Hard in the diplomat's wins | `tests/engine/sim/difficultyLevels.test.ts` |
 
 ## Open items
+
+### T-020 Difficulty levels: Easy and Hard are untuned first cuts (2026-12-07, roadmap D1, FR-918 to FR-929)
+
+- **Built:** one table of the computer's settings, `COMPUTER_SETTINGS` in `src/app/engine/ai/computerSettings.ts`, a row
+  per level, read by every computer system through `computerSettings(state)` (the saved game's `difficulty`; Normal for
+  an old save). Normal is the computer before D1 number for number (no pin, digest or sim floor moved). New game offers
+  Easy, Normal, Hard and Demo (FR-924); Introductory plays Easy's row, Nigh on Impossible Hard's, Demo Normal's.
+- **The rows (Easy / Normal / Hard; only these differ):** war.fromTurn 12 / 10 / 10; war.attackRatio 1.75 / 1.5 / 1.5;
+  war.greatPowerFromTurn 25 / 20 / 16; war.greatPowerPeaceTurns 12 / 10 / 8; garrison.treasuryFloor 2750 / 2500 / 2500;
+  navy.defensiveFrigates 1 / 1 / 2; diplomacy.allianceLevel 5 / 6 / 7 (shown "level 6 / 7 / 8");
+  diplomacy.peaceAfterTurns 4 / 6 / 8; diplomacy.offerAgainTurns 4 / 6 / 8. The same on every level: war.strengthFactor 2
+  (at least 2 keeps FR-495's border warning ahead of a war on a Great Power, FR-538), minorWarUpkeepTurns 4, capitalArms
+  4, the garrison's armaments 2 / upkeep 2 / disrupted 6 / endgame 8, influence ($1,000 grants on 4 turns, 40 to 49
+  points, embassy from 25), trade (2 pairs, standing steel 1 from turn 7), minDepotGain 2, migrantIdleCapacity 4.
+- **Measured** (`npx vitest run tests/engine/sim/difficultyLevels.test.ts`; continent; the human's policy planned on a
+  Normal view so only the computer changes): the frozen diplomat (FR-509) on FR-545's 24 seeds wins **24 on Easy, 17 on
+  Normal, 15 on Hard** (Hard loses seeds 7 and 24); the computer's mean score against it 1058 / 1053 / 1040. Against an
+  idle human, seeds 1 to 8: the computer's first war on the human, Easy 36, 31, 36, 31, 32, 31, 31, 32 (mean 32.5),
+  Normal 34, 31, 32, 30, 30, 31, 29, 27 (mean 30.5), Hard the same games as Normal, game for game; one province taken
+  from the human in every idle game; the computer wins every idle game's Council on turn 40 at every level. No computer
+  order refused, no invariant violation, no regiment lost for want of pay at any level (FR-929).
+- **Hard is only a little harder, and not against a passive human.** The first cut's Hard (campaign from turn 8, a
+  $2,000 recruit floor, 5 grant turns) was weaker, not stronger: on idle seeds 2 and 4 it never declared on the human.
+  Measured one knob at a time (D1 probe, not kept), an earlier campaign (turn 8 or 9), a lower floor ($2,000 or $2,250)
+  and 5 grant turns each weakened Hard or broke a soundness check (5 grant turns: 16 of 24 diplomat wins, 15 without),
+  so they stay at Normal's. A war.strengthFactor of 2.5 on Easy made it recruit more (a bigger army), not less, so the
+  factor stays 2 everywhere. A separate strength factor for wars on minors (tried) changed nothing measured and was
+  dropped.
+- **B-A08, Testland as a computer player** (FR-928; FR-811 seat swap: the human plays Valdoria, idle, seeds 1 to 8, Normal):
+  no order refused, no invariant violation, no regiment lost for want of pay; Testland's first war on the human 38, 31,
+  32, 30, 30, 33, 29, 27; one province taken in each; its scores 1193, 1165, 1177, 1127, 1173, 1304, 1225, 1214 (**mean
+  1197**) against **Valdoria's 1132** in the same seat (1171, 1100, 1134, 1136, 1110, 1112, 1157, 1135); it wins every
+  Council on turn 40, as Valdoria does. So the computer plays Testland's seat soundly and scores a little more there than in
+  Valdoria's; nothing to tune for B-A08.
+- **For the tuning phase (D2 to D7):** the original's levels change the computer's start (cash, warehouse,
+  relations, an army on Nigh on Impossible; rules 01, rules 10), not its play: a start-advantage knob family is the
+  faithful lever and is not in the table yet; give Introductory and Nigh on Impossible their own rows; a Hard that presses a
+  passive human (the computer turns on a Great Power only when no bordering minor is left to take, FR-274, FR-488;
+  in the idle games Hard's turn 16 changed nothing, the games are Normal's); the protected floors (FR-125,
+  FR-545) hold on Normal only, so decide with the owner whether Easy and Hard get floors of their own. Every row change moves its FR-927 pin on purpose.
 
 ### T-019 Hills and mountains apart: the computer keeps the hill and mountain rail gifts (2026-12-04, FR-690 to FR-692)
 - **Built (land edition 3, the app's start):** a three-mountain range and two bare hills on each Great Power island

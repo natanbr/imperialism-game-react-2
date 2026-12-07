@@ -8,7 +8,7 @@ import type { GameState } from "@/types/GameState";
 import type { CountryId, NationId } from "@/types/Common";
 import type { RegimentType } from "@/types/Unit";
 import { GoodsType } from "@/types/Resource";
-import { REGIMENTS, SCRIPTED_GARRISON, UPKEEP_PER_ARMS } from "@/definisions/regiments";
+import { REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
 import { SCRIPTED_WAR } from "@/definisions/combatRules";
 import { recruitingOf, strengthIn, upkeepOf } from "../army/armies";
 import { warBetween } from "../diplomacy/queries";
@@ -19,6 +19,7 @@ import { adjacentProvinces, provincesOf } from "../world/provinces";
 import type { Order } from "../orders/Order";
 import { campaignRecruit, hasFieldArmy, hasRecruitFor } from "./scriptedWar";
 import { embassySaving } from "./scriptedInfluence";
+import { computerSettings } from "./computerSettings";
 
 /**
  * A country at war with the nation has a strength (FR-204) in a province bordering one of the nation's provinces above
@@ -70,7 +71,8 @@ function recruitsUpkeep(state: GameState, nationId: string): number {
 export const upkeepReserve = (state: GameState, nationId: string, extraUpkeep = 0, purchase?: "depot"): number => {
   const left = Math.max(0, turnLimitOf(state) - state.turn) + 1;
   const upkeep = upkeepOf(state, nationId) + recruitsUpkeep(state, nationId) + extraUpkeep;
-  const { upkeepTurns, endgameTurns } = SCRIPTED_GARRISON;
+  // FR-920: the level's garrison row (Normal: 2 turns, 8 last turns, 6 when trade is disrupted)
+  const { upkeepTurns, endgameTurns, disruptedTradeUpkeepTurns } = computerSettings(state).garrison;
   if (left <= endgameTurns || inWarOfChoiceWithGreatPower(state, nationId)) return upkeep * left;
   const field = hasFieldArmy(state, nationId);
   const ramp = field ? 2 * endgameTurns - left : 0;
@@ -83,7 +85,7 @@ export const upkeepReserve = (state: GameState, nationId: string, extraUpkeep = 
     const usedHolds = history.reduce((sum, phase) => sum + phase.used, 0);
     const halfEmpty = field && history.length === 4 && usedHolds * 2 <= totalHolds;
     // On the world market, weak sales defer a new depot while the existing railway can still be joined.
-    if (closingPartners || halfEmpty) reserveTurns = Math.max(reserveTurns, SCRIPTED_GARRISON.disruptedTradeUpkeepTurns);
+    if (closingPartners || halfEmpty) reserveTurns = Math.max(reserveTurns, disruptedTradeUpkeepTurns);
   }
   return upkeep * Math.min(left, reserveTurns);
 };
@@ -92,7 +94,7 @@ export const upkeepReserve = (state: GameState, nationId: string, extraUpkeep = 
  * FR-482: the regiment the nation recruits this turn, or undefined; pure. While arms are wanted (`armsWanted`) it is the
  * first of its list (`SCRIPTED_WAR.threatRegiments` under a threat, else `campaignRegiments`) it can raise now: a
  * healthy worker of the grade and the horses (`hasRecruitFor`), the armaments in stock, and the cash: the treasury after
- * the order stays at SCRIPTED_GARRISON.treasuryFloor ($2,500) or more, under a threat at `upkeepReserve` counted with the
+ * the order stays at the level's `garrison.treasuryFloor` (Normal $2,500, FR-920) or more, under a threat at `upkeepReserve` counted with the
  * new regiment instead (FR-483). Example: invaded with no untrained worker, 4 trained, 4 horses, $3,118 and an armament:
  * Cuirassiers (Regulars need an untrained worker). FR-542: a campaign recruit also leaves the embassy's $5,000 while one
  * is wanted (`embassySaving`); under a threat it does not wait.
@@ -104,11 +106,12 @@ export function wantedRegiment(state: GameState, nationId: NationId): RegimentTy
   if (!threat && !campaignRecruit(state, nationId)) return undefined;
   const armaments = (nation.warehouse as Record<string, number>)[GoodsType.Armaments] ?? 0;
   const list = threat ? SCRIPTED_WAR.threatRegiments : SCRIPTED_WAR.campaignRegiments;
+  const { treasuryFloor } = computerSettings(state).garrison;
   const saving = threat ? 0 : embassySaving(state, nationId);
   const canRaise = (regiment: RegimentType): boolean => {
     const def = REGIMENTS[regiment];
     return hasRecruitFor(nation, regiment) && armaments >= def.stats.armamentsCost &&
-      (threat || nation.treasury - def.cash >= SCRIPTED_GARRISON.treasuryFloor + saving);
+      (threat || nation.treasury - def.cash >= treasuryFloor + saving);
   };
   const leavesUpkeep = (regiment: RegimentType): boolean => {
     const def = REGIMENTS[regiment];

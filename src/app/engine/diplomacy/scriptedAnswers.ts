@@ -5,7 +5,7 @@
 import type { CountryId, NationId, ProvinceId } from "@/types/Common";
 import type { War } from "@/types/Diplomacy";
 import type { GameState } from "@/types/GameState";
-import { SCRIPTED_DIPLOMACY } from "@/definisions/diplomacyRules";
+import { computerSettings } from "../ai/computerSettings";
 import { pairKey, relationLevel } from "./relations";
 import { militaryStrength, warBetween } from "./queries";
 import { provinceById } from "../world/provinces";
@@ -66,10 +66,13 @@ export function beatenInWar(state: GameState, nationId: CountryId, enemyId: Coun
   return tookProvince(war, enemyId, nationId) || (war.battles ?? []).some((b) => b.winnerId === enemyId && b.loserId === nationId);
 }
 
-/** It accepts an alliance at level 6 (grey) or higher with the proposer, and never while at war with it. */
+/**
+ * It accepts an alliance at the level's `diplomacy.allianceLevel` (Normal 6, grey; FR-920) or higher with the proposer,
+ * and never while at war with it.
+ */
 export function acceptsAlliance(state: GameState, answererId: NationId, proposerId: NationId): boolean {
   if (warBetween(state, answererId, proposerId)) return false;
-  return (relationLevel(state, answererId, proposerId) ?? 0) >= SCRIPTED_DIPLOMACY.allianceLevel;
+  return (relationLevel(state, answererId, proposerId) ?? 0) >= computerSettings(state).diplomacy.allianceLevel;
 }
 
 /**
@@ -77,15 +80,17 @@ export function acceptsAlliance(state: GameState, answererId: NationId, proposer
  * (b) its strength is below the proposer's, or (c) the war began 6 or more turns ago and no province
  * changed hands between the two in the last 3 turns (a capture recorded on turn t holds (c) back in the
  * diplomacy phases of turns t + 1 to t + 3). Example: war since turn 5, refused on turn 10, accepted on 11.
- * FR-489: also when it holds what it went to war for (`warAimHeld`).
+ * FR-489: also when it holds what it went to war for (`warAimHeld`). The 6 and the 3 are Normal's; each level has its
+ * own (`diplomacy.peaceAfterTurns`, `diplomacy.quietTurns`, FR-920).
  */
 export function acceptsPeace(state: GameState, answererId: NationId, proposerId: CountryId, turn: number): boolean {
   const war = warBetween(state, answererId, proposerId);
   if (!war) return false;
   if (losingWar(state, answererId, proposerId) || warAimHeld(state, answererId, proposerId)) return true;
   const between = (war.captures ?? []).filter((c) => pairKey(c.fromId, c.toId) === pairKey(answererId, proposerId));
-  const recent = between.some((c) => c.turn >= turn - SCRIPTED_DIPLOMACY.quietTurns);
-  return turn - war.since >= SCRIPTED_DIPLOMACY.peaceAfterTurns && !recent;
+  const { quietTurns, peaceAfterTurns } = computerSettings(state).diplomacy;
+  const recent = between.some((c) => c.turn >= turn - quietTurns);
+  return turn - war.since >= peaceAfterTurns && !recent;
 }
 
 /**

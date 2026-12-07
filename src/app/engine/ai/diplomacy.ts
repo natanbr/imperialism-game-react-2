@@ -5,13 +5,15 @@
 // orders nothing, so its orders are as before M6 (FR-181).
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
-import { SCRIPTED_DIPLOMACY } from "@/definisions/diplomacyRules";
 import type { Order } from "../orders/Order";
 import { warBetween } from "../diplomacy/queries";
 import { beatenInWar, warAimHeldSince } from "../diplomacy/scriptedAnswers";
+import { computerSettings } from "./computerSettings";
 
 export function scriptedDiplomacyOrders(state: GameState, nationId: NationId): Order[] {
   const orders: Order[] = [];
+  // FR-920: the level's `diplomacy.offerAgainTurns` (Normal 6)
+  const { offerAgainTurns } = computerSettings(state).diplomacy;
   for (const enemy of state.nations) {
     if (enemy.id === nationId) continue;
     const war = warBetween(state, nationId, enemy.id);
@@ -21,7 +23,7 @@ export function scriptedDiplomacyOrders(state: GameState, nationId: NationId): O
     // M13 T-15 (FR-489): an offer made before the province was taken (FR-408, a battle lost) does not hold back the war
     // aim's offer, which comes on the turn after the capture (measured: idle seed 12 offered on 23, took on 26, offered on 29)
     const beforeTheAim = last !== undefined && aimSince !== undefined && last < aimSince;
-    if (last !== undefined && !beforeTheAim && state.turn - last < SCRIPTED_DIPLOMACY.offerAgainTurns) continue;
+    if (last !== undefined && !beforeTheAim && state.turn - last < offerAgainTurns) continue;
     orders.push({ kind: "proposeOverture", nationId, overture: "peace", targetId: enemy.id });
   }
   return orders;

@@ -9,8 +9,7 @@ import { provinceById } from "../world/provinces";
 import type { Order } from "../orders/Order";
 import { nationById } from "../orders/queries";
 import { stockAfterCommitments } from "./economy";
-
-const DEFENSIVE_FRIGATES = 1;
+import { computerSettings } from "./computerSettings";
 
 /** Run after army, industry and trade planning. The port list uses resolved foreign positions only. */
 export function coastalDefenceOrder(state: GameState, nationId: NationId): Order | undefined {
@@ -29,12 +28,13 @@ export function coastalDefenceOrder(state: GameState, nationId: NationId): Order
 
   const nation = nationById(state, nationId);
   if (!nation || Object.values(nation.pendingWarships ?? {}).some(count => count > 0)) return;
+  // FR-920: up to the level's `navy.defensiveFrigates` (Normal 1, Hard 2), as many as the free stock builds; none at 0
   const cost = WARSHIPS.frigate;
   const remaining = stockAfterCommitments(state, nationId);
-  for (const resource of ["lumber", "fabric", "armaments"] as const) {
-    if (remaining[resource] < cost[resource] * DEFENSIVE_FRIGATES) return;
-  }
-  return { kind: "setShipyard", nationId, ship: "frigate", count: DEFENSIVE_FRIGATES };
+  const count = Math.min(computerSettings(state).navy.defensiveFrigates,
+    ...(["lumber", "fabric", "armaments"] as const).map(resource => cost[resource] > 0 ? Math.floor(remaining[resource] / cost[resource]) : Infinity));
+  if (count <= 0) return;
+  return { kind: "setShipyard", nationId, ship: "frigate", count };
 }
 
 const fitToSail = (fleet: Fleet) => fleet.ships.length > 0 && fleet.ships.every(ship => isWarship(ship.type) && !ship.hullDamage);

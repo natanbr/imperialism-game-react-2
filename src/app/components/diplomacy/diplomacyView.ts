@@ -3,6 +3,7 @@
 // control it would refuse carries the refusal text so the dialog can disable it and say why.
 import {
   autoSubsidyStep,
+  computerSettings,
   COUNCIL,
   countryName,
   diplomacyIntentsOf,
@@ -33,7 +34,7 @@ import {
   type Proposal,
   type SubsidyPercent,
 } from "@/engine";
-import { PACT_POINTS, SCRIPTED_DIPLOMACY, WAR_RELATION } from "@/definisions/diplomacyRules";
+import { PACT_POINTS, WAR_RELATION } from "@/definisions/diplomacyRules";
 import { seaWarRequirement } from "@/engine/navy/seaArmy";
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
@@ -393,13 +394,14 @@ function offersOf(state: GameState, nationId: NationId, id: CountryId): OfferVie
 
 /**
  * FR-416: an overture's cost and what it does, its numbers read from the rules (OVERTURE_COST, PACT_POINTS,
- * SCRIPTED_DIPLOMACY, WAR_RELATION): "Free: Valdoria accepts at level 7 (grey) or higher."
+ * WAR_RELATION) and, for a Great Power's answers, the game level's row of the computer's settings (FR-925,
+ * `computerSettings`; Normal's is SCRIPTED_DIPLOMACY): "Free: Valdoria accepts at level 7 (grey) or higher."
  */
 function overtureHelp(state: GameState, id: CountryId, kind: CountryKind, overture: Overture): string {
   const name = countryName(state, id) ?? id;
   const minor = kind === "Minor nation";
   const cost = OVERTURE_COST[overture] > 0 ? money(OVERTURE_COST[overture]) : "Free";
-  const { allianceLevel, peaceAfterTurns, quietTurns } = SCRIPTED_DIPLOMACY;
+  const { allianceLevel, peaceAfterTurns, quietTurns } = computerSettings(state).diplomacy;
   const effect: Record<Overture, string> = {
     // FR-185: in the partners market a minor trades only with a Great Power holding a consulate there
     consulate:

@@ -1200,6 +1200,27 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     }
   });
 
+  it("FR-925 a Great Power's answers quote the game level's row: Easy level 6 and 4 turns, Normal 7 and 6, Hard 8 and 8", () => {
+    const answers = (difficulty: GameState['difficulty']) => {
+      const valdoria = diplomacyRows({ ...start(), difficulty }, N1).find((r) => r.id === N2)!;
+      return valdoria.overtures.map((o) => o.help ?? '').filter((help) => / accepts /.test(help));
+    };
+    expect(answers('easy')).toEqual([
+      'Free: Valdoria accepts at level 6 (brown) or higher.',
+      'Free: Valdoria accepts when it is losing, or after 4 turns of war if no province changed hands in the last 3.',
+    ]);
+    expect(answers('normal')).toEqual([
+      'Free: Valdoria accepts at level 7 (grey) or higher.',
+      'Free: Valdoria accepts when it is losing, or after 6 turns of war if no province changed hands in the last 3.',
+    ]);
+    // Demo plays the Normal computer (FR-919)
+    expect(answers('demo')).toEqual(answers('normal'));
+    expect(answers('hard')).toEqual([
+      'Free: Valdoria accepts at level 8 (light green) or higher.',
+      'Free: Valdoria accepts when it is losing, or after 8 turns of war if no province changed hands in the last 3.',
+    ]);
+  });
+
   it('FR-417 each minor shows its relation points with us and with the rival, and what a Council vote needs', () => {
     let s = setPair(start(), N2, ARVELIA, { points: 46 });
     openDiplomacy(s);

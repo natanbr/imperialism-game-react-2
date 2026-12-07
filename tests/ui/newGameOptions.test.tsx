@@ -26,13 +26,14 @@ function openOptions() {
   return { running, start, toggle, panel, form, choose };
 }
 
-it('FR-595 defaults to Continent/Normal, offers only the three maps and two difficulties, and draws the empty seed at Start', () => {
+// FR-924 (D1) replaces FR-595's "Offer only Normal and Demo": Easy and Hard are offered too, Normal stays staged first.
+it('FR-595 FR-924 defaults to Continent/Normal, offers only the three maps and the difficulties Easy, Normal, Hard and Demo, and draws the empty seed at Start', () => {
   const { running, start, form, choose } = openOptions();
   const map = form.getByRole('combobox', { name: 'Map' });
   const difficulty = form.getByRole('combobox', { name: 'Difficulty' });
   const choices = (field: HTMLElement) => within(field).getAllByRole('option').map(el => el.textContent);
   expect(choices(map)).toEqual(['Continent', 'Two islands', 'Random']);
-  expect(choices(difficulty)).toEqual(['Normal', 'Demo']);
+  expect(choices(difficulty)).toEqual(['Easy', 'Normal', 'Hard', 'Demo']);
   expect(within(map).getByRole('option', { selected: true }).textContent).toBe('Continent');
   expect(within(difficulty).getByRole('option', { selected: true }).textContent).toBe('Normal');
   expect(form.queryByLabelText(/length|turn limit/i)).toBeNull();
@@ -68,7 +69,11 @@ it.each([
   ['Start new game', 'Demo', 'demo'],
   ['Start Demo game', 'Normal', 'demo'],
   ['Start new game', 'Normal', 'normal'],
-])('FR-595 %s with %s staged sends the parsed word and Random/Large to the store exactly once', (button, level, expected) => {
+  // FR-924: Easy and Hard start as Normal does, with the level saved; Start Demo game is always Demo
+  ['Start new game', 'Easy', 'easy'],
+  ['Start new game', 'Hard', 'hard'],
+  ['Start Demo game', 'Hard', 'demo'],
+])('FR-595 FR-924 %s with %s staged sends the parsed word and Random/Large to the store exactly once', (button, level, expected) => {
   const { running, start, form, choose } = openOptions();
   choose(/^Map$/, 'Random');
   choose(/size/i, 'Large');

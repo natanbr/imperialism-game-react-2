@@ -5,7 +5,7 @@ import type { MinorNationId, NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { PairDiplomacy } from "@/types/Diplomacy";
 import type { Order } from "../orders/Order";
-import { GRANT_POINTS, OVERTURE_COST, SCRIPTED_INFLUENCE } from "@/definisions/diplomacyRules";
+import { GRANT_POINTS, OVERTURE_COST } from "@/definisions/diplomacyRules";
 import { COUNCIL } from "@/definisions/council";
 import { SHIPS } from "@/definisions/ships";
 import { ResourceType } from "@/types/Resource";
@@ -19,6 +19,7 @@ import { relationOf } from "../diplomacy/relations";
 import { nationById } from "../orders/queries";
 import { adjacentProvinces, provincesOf } from "../world/provinces";
 import { campaignTarget } from "./scriptedWar";
+import { computerSettings } from "./computerSettings";
 
 type Propose = (order: Order) => boolean;
 
@@ -67,16 +68,17 @@ function courtable(state: GameState, nationId: NationId): MinorNationId[] {
 }
 
 /**
- * The minors worth winning over for the meeting, in id order: `courtable`, with `from` to `SCRIPTED_INFLUENCE.toPoints`
+ * The minors worth winning over for the meeting, in id order: `courtable`, with `from` to the level's `influence.toPoints`
  * relation points with it and at least the rival nominee's. Reads what Diplomacy shows a human (FR-417, FR-497) and the
  * nation's own plan.
  */
 function candidates(state: GameState, nationId: NationId, rivalId: NationId, from: number): Candidate[] {
+  const { toPoints } = computerSettings(state).influence;
   return courtable(state, nationId)
     .flatMap((id) => {
       const pair = relationOf(state, nationId, id);
       const rival = relationOf(state, rivalId, id)?.points ?? 0;
-      return pair && pair.points >= from && pair.points <= SCRIPTED_INFLUENCE.toPoints && pair.points >= rival ? [{ id, pair }] : [];
+      return pair && pair.points >= from && pair.points <= toPoints && pair.points >= rival ? [{ id, pair }] : [];
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
@@ -119,7 +121,7 @@ export const embassySaving = (state: GameState, nationId: NationId, record: Game
 
 /** FR-490: the minor a grant goes to on a grant turn: the first of `candidates` from `fromPoints` it holds an embassy in. */
 const grantTarget = (state: GameState, nationId: NationId, rivalId: NationId): Candidate | undefined =>
-  candidates(state, nationId, rivalId, SCRIPTED_INFLUENCE.fromPoints).find((c) => c.pair.embassies.includes(nationId));
+  candidates(state, nationId, rivalId, computerSettings(state).influence.fromPoints).find((c) => c.pair.embassies.includes(nationId));
 
 /**
  * FR-638 (inferred): what `planInfluence` will still give after this turn before the next meeting, kept from a land
@@ -132,22 +134,24 @@ const grantTarget = (state: GameState, nationId: NationId, rivalId: NationId): C
 export function grantSaving(state: GameState, nationId: NationId): number {
   const ahead = councilAhead(state, nationId);
   if (ahead === undefined) return 0;
-  const targets = candidates(diplomacyAfterThisTurn(state, nationId), nationId, ahead.rivalId, SCRIPTED_INFLUENCE.fromPoints)
+  // FR-920: the level's influence row (Normal: one $1,000 grant on each of the 4 turns before a meeting, 40 to 49 points)
+  const { fromPoints, toPoints, grantTurns, grant } = computerSettings(state).influence;
+  const targets = candidates(diplomacyAfterThisTurn(state, nationId), nationId, ahead.rivalId, fromPoints)
     .filter((c) => c.pair.embassies.includes(nationId))
     .map((c) => ({ points: c.pair.points }));
   let grants = 0;
-  for (let turn = Math.max(state.turn + 1, ahead.meeting - SCRIPTED_INFLUENCE.grantTurns); turn < ahead.meeting; turn++) {
-    const to = targets.find((t) => t.points <= SCRIPTED_INFLUENCE.toPoints);
+  for (let turn = Math.max(state.turn + 1, ahead.meeting - grantTurns); turn < ahead.meeting; turn++) {
+    const to = targets.find((t) => t.points <= toPoints);
     if (!to) break;
-    to.points += GRANT_POINTS[SCRIPTED_INFLUENCE.grant];
+    to.points += GRANT_POINTS[grant];
     grants++;
   }
-  return grants * SCRIPTED_INFLUENCE.grant;
+  return grants * grant;
 }
 
 /** FR-542: embassies and pacts use the same relation band and ranking. Equal scores retain the candidates' id order. */
 function embassyCandidates(state: GameState, nationId: NationId, rivalId: NationId): Candidate[] {
-  return candidates(state, nationId, rivalId, SCRIPTED_INFLUENCE.embassyFromPoints)
+  return candidates(state, nationId, rivalId, computerSettings(state).influence.embassyFromPoints)
     .sort((a, b) => b.pair.points - a.pair.points);
 }
 
@@ -172,11 +176,12 @@ export function planInfluence(view: () => GameState, nationId: NationId, reserve
     if (pact) propose({ kind: "proposeOverture", nationId, overture: "pact", targetId: pact.id });
   }
 
-  if (state.turn >= meeting - SCRIPTED_INFLUENCE.grantTurns) {
+  const { grantTurns, grant } = computerSettings(state).influence;
+  if (state.turn >= meeting - grantTurns) {
     const to = grantTarget(view(), nationId, rivalId);
     if (to) {
       const treasury = nationById(view(), nationId)?.treasury ?? 0;
-      if (treasury - SCRIPTED_INFLUENCE.grant >= reserve) propose({ kind: "giveGrant", nationId, targetId: to.id, amount: SCRIPTED_INFLUENCE.grant, locked: false });
+      if (treasury - grant >= reserve) propose({ kind: "giveGrant", nationId, targetId: to.id, amount: grant, locked: false });
       return;
     }
   }

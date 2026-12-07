@@ -13,6 +13,7 @@ import { buildingOf } from "../industry/industryState";
 import { mealNeeds } from "../systems/foodSystem";
 import { SCORE_WEIGHTS } from "@/definisions/scoreWeights";
 import { EngineerBuildDurationsTurns } from "@/definisions/workerDurations";
+import { computerSettings } from "./computerSettings";
 
 export { yieldOf } from "../map/mapHelpers";
 
@@ -199,9 +200,6 @@ export interface DepotSite {
   railCost: number;
 }
 
-/** At least this much new yield a turn makes a depot worth its price. */
-export const MIN_DEPOT_GAIN = 2;
-
 /** The use a gathered resource is counted against: the meal's three kinds, the mills' inputs, an ore not yet prospected. */
 type Use = "grain" | "fruit" | "meat" | "fibre" | "timber" | "coal" | "iron" | "ore";
 const USE_OF: Partial<Record<string, Use>> = {
@@ -311,7 +309,8 @@ const mealFilled = (found: Record<string, number>, urgent: Record<MealKind, numb
 
 /**
  * The best depot site (FR-122 (2)): a valid depot site (FR-030) free of jobs and joinable by rail whose newly covered
- * tiles gain at least MIN_DEPOT_GAIN units a turn the nation will use (FR-456: `usefulGain`, at their level-1 yield).
+ * tiles gain at least the level's `build.minDepotGain` (Normal 2, FR-920) units a turn the nation will use (FR-456:
+ * `usefulGain`, at their level-1 yield).
  * FR-456: a site that covers more of an urgent meal comes first (the workers fall sick when the meal runs out); then
  * FR-457: the site that pays back first (`paybackTurns`), ties to the larger gain, then map order. Until FR-457 the
  * largest gain won, so a depot 8 rail sections away was joined only on turn 12. Undefined when no site gains enough.
@@ -321,6 +320,7 @@ export function bestDepotSite(state: GameState, nationId: string): DepotSite | u
   if (component.size === 0) return undefined;
   const covered = coveredTiles(state, nationId);
   const { short, urgentMeal } = shortfallOf(state, nationId, covered);
+  const { minDepotGain } = computerSettings(state).build;
   let best: { site: DepotSite; meal: number; turns: number } | undefined;
   for (const tile of state.map.tiles.flat()) {
     if (tile.ownerNationId !== nationId || !isLand(tile) || hasJob(tile) || !isDepotSite(state, tile)) continue;
@@ -332,7 +332,7 @@ export function bestDepotSite(state: GameState, nationId: string): DepotSite | u
         .filter((t) => t.ownerNationId === nationId)
     );
     const gain = usefulGain(found, short);
-    if (gain < MIN_DEPOT_GAIN) continue;
+    if (gain < minDepotGain) continue;
     const path = railPath(state, nationId, keyOf(tile), component);
     if (!path) continue;
     const builtOn = missingSteps(state, nationId, path).map((i) => tileAtKey(state, path[i]));

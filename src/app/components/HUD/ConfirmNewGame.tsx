@@ -4,7 +4,8 @@ import { powerFoundings, START_NATION_ID } from "@/engine/world/startWorld";
 import { startGameOnCapital } from "@/hooks/mapActions";
 import { APP_WORLD } from "@/store/gameSlice";
 import { GREAT_POWER_COUNTS_BY_SIZE, MINOR_NATION_COUNTS, type GreatPowerCount, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
-import { DIFFICULTY_LABEL, GREAT_POWERS_LABEL, leftInWindow, SIZE_LABEL, WORLD_LABEL } from "./hudView";
+import type { Difficulty } from "@/types/GameState";
+import { DIFFICULTY_LABEL, GREAT_POWERS_LABEL, leftInWindow, NEW_GAME_DIFFICULTIES, SIZE_LABEL, WORLD_LABEL } from "./hudView";
 
 export const CONFIRM_NEW_GAME_ID = "confirm-new-game";
 
@@ -26,7 +27,7 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
   const [size, setSize] = useState<RandomMapSize>("standard");
   const [stagedPowers, setGreatPowers] = useState<GreatPowerCount>(2);
   const [stagedMinors, setMinorNations] = useState<MinorNationCount>(4);
-  const [difficulty, setDifficulty] = useState<"normal" | "demo">("normal");
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [playAs, setPlayAs] = useState<string>(START_NATION_ID);
   const [fixedSeedOpen, setFixedSeedOpen] = useState(false);
   const [seedText, setSeedText] = useState("");
@@ -42,7 +43,7 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
   const powers = powerFoundings(randomMap ? greatPowers : 2);
   const player = powers.some(p => p.id === playAs) ? playAs : START_NATION_ID;
 
-  function start(level: "normal" | "demo") {
+  function start(level: Difficulty) {
     if (seed.kind === "invalid") return;
     startGameOnCapital({
       world, difficulty: level,
@@ -151,8 +152,8 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
         </div>
         <div className="confirm-field">
           <label htmlFor={`${id}-difficulty`}>Difficulty</label>
-          <select id={`${id}-difficulty`} name="difficulty" value={difficulty} onChange={e => setDifficulty(e.target.value as "normal" | "demo")}>
-            {(["normal", "demo"] as const).map(value => <option key={value} value={value}>{DIFFICULTY_LABEL[value]}</option>)}
+          <select id={`${id}-difficulty`} name="difficulty" value={difficulty} onChange={e => setDifficulty(e.target.value as Difficulty)}>
+            {NEW_GAME_DIFFICULTIES.map(value => <option key={value} value={value}>{DIFFICULTY_LABEL[value]}</option>)}
           </select>
         </div>
         <div className="confirm-actions">

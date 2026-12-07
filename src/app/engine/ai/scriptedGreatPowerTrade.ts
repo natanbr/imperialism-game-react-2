@@ -12,6 +12,7 @@ import { SCORE_WEIGHTS } from "@/definisions/scoreWeights";
 import { marketOf, priceOf } from "../market/market";
 import { lastTradeOrdersOf, marketModeOf, tradeBarrier, tradeOrdersTwoTurnsAgoOf } from "../market/partners";
 import { turnLimitOf } from "../turn/gameOver";
+import { computerSettings } from "./computerSettings";
 
 /** What the nation may trade with another Great Power this turn, beyond what the minors it may trade with offer and want. */
 export interface GreatPowerTradeCaps {
@@ -27,28 +28,19 @@ export interface GreatPowerTradeCaps {
    */
   offeredLastTurn: TradeCommodity[];
   /**
-   * FR-539 (card Q136 (b)): the standing bid, `RIVAL_STANDING_BID` steel toward a Great Power a person plays, from turn
-   * `RIVAL_STANDING_FROM_TURN`, while `buy` has steel. `planTrade` places it before its mills' inputs, so the person's
+   * FR-539 (card Q136 (b)): the standing bid, the level's `trade.rivalStandingBid` steel (Normal 1) toward a Great Power
+   * a person plays, from turn `trade.rivalStandingFromTurn` (Normal 7), while `buy` has steel. `planTrade` places it before its mills' inputs, so the person's
    * Board shows "Valdoria bid for 1 last turn" on the Steel row and may offer steel (FR-494, FR-540).
    */
   standing: TradeAmounts;
 }
 
-/** FR-493 (a): at most this many lumber and this many steel a turn (two pairs: the 4 holds of FR-063). */
-export const RIVAL_PAIR_BID = 2;
-
-/**
- * FR-539: the steel of the standing bid. Steel only: the standing lumber bid of card Q136 was measured too and moved the
- * both-scripted games more (Valdoria's wars on Testland 10 -> 21 of 24, against 10 -> 11 with steel only), and the Lumber
- * row already works for a person who answers the Board (FR-541).
- */
-export const RIVAL_STANDING_BID = 1;
-
-/**
- * FR-539, card Q136 (b): the first turn of the standing bid. Turns 1 to 6 stay as they were, so M12's continent pin
- * (tests/engine/scriptedScore.test.ts "M12 FR-389 ... (continent, seed 1, turn 6)") does not move.
- */
-export const RIVAL_STANDING_FROM_TURN = 7;
+// FR-493 (a), FR-539: at most `trade.rivalPairBid` lumber and as many steel a turn (Normal 2: two pairs, the 4 holds of
+// FR-063); the standing steel bid of `trade.rivalStandingBid` (Normal 1; steel only: the standing lumber bid of card Q136
+// moved the both-scripted games more, Valdoria's wars on Testland 10 -> 21 of 24 against 10 -> 11, and the Lumber row
+// already works for a person who answers the Board, FR-541) from turn `trade.rivalStandingFromTurn` (Normal 7: turns 1 to
+// 6 stay as they were, so M12's continent pin of turn 6 in tests/engine/scriptedScore.test.ts does not move). Each is the
+// level's (engine/ai/computerSettings.ts, FR-920).
 
 /** The goods it offers in "partners" (FR-245 (c)); FR-493 (b) raises only their caps. */
 const GOODS: readonly TradeCommodity[] = [GoodsType.Clothing, GoodsType.Furniture, GoodsType.Hardware];
@@ -82,8 +74,9 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
   // standing bid toward it would only take a hold. Who plays a nation is public, as the Diplomacy screen's answers use it.
   const toPerson = rivals.some((id) => state.nations.find((n) => n.id === id)?.controller === "human");
   const steel = buy[MaterialType.Steel] ?? 0;
+  const { rivalStandingBid, rivalStandingFromTurn } = computerSettings(state).trade;
   const standing: TradeAmounts =
-    toPerson && state.turn >= RIVAL_STANDING_FROM_TURN && steel > 0 ? { [MaterialType.Steel]: Math.min(RIVAL_STANDING_BID, steel) } : {};
+    toPerson && state.turn >= rivalStandingFromTurn && steel > 0 ? { [MaterialType.Steel]: Math.min(rivalStandingBid, steel) } : {};
   const own = lastTradeOrdersOf(state, nationId);
   const offeredLastTurn = (Object.keys(buy) as TradeCommodity[]).filter((c) =>
     rivals.some((id) => {
@@ -102,7 +95,7 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
 /**
  * FR-493 (a), the pairs FR-128 would buy in "world": while a lumber + steel pair costs less than PAIR_VALUE and a turn
  * follows, the side that pairs next turn's stock first (steel for lumber over steel, and the other way round), then
- * whole pairs, at most RIVAL_PAIR_BID of each. Cash, holds and the reserve are `planTrade`'s `bid` limits.
+ * whole pairs, at most the level's `trade.rivalPairBid` of each. Cash, holds and the reserve are `planTrade`'s `bid` limits.
  */
 function pairBids(state: GameState, next: Readonly<Record<string, number>>): TradeAmounts {
   if (turnLimitOf(state) - state.turn <= 0) return {};
@@ -110,9 +103,10 @@ function pairBids(state: GameState, next: Readonly<Record<string, number>>): Tra
   if (priceOf(market, MaterialType.Lumber) + priceOf(market, MaterialType.Steel) >= PAIR_VALUE) return {};
   const lumber = next[MaterialType.Lumber] ?? 0;
   const steel = next[MaterialType.Steel] ?? 0;
-  const lumberUp = Math.min(RIVAL_PAIR_BID, Math.max(0, steel - lumber));
-  const steelUp = Math.min(RIVAL_PAIR_BID, Math.max(0, lumber - steel));
-  const pairs = RIVAL_PAIR_BID - Math.max(lumberUp, steelUp);
+  const { rivalPairBid } = computerSettings(state).trade;
+  const lumberUp = Math.min(rivalPairBid, Math.max(0, steel - lumber));
+  const steelUp = Math.min(rivalPairBid, Math.max(0, lumber - steel));
+  const pairs = rivalPairBid - Math.max(lumberUp, steelUp);
   const bids: TradeAmounts = {};
   if (lumberUp + pairs > 0) bids[MaterialType.Lumber] = lumberUp + pairs;
   if (steelUp + pairs > 0) bids[MaterialType.Steel] = steelUp + pairs;
