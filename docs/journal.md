@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Diplomacy world map** on `claude/project-thread-w7zc5y` (2026-12-05, owner request, roadmap A8, FR-751, FR-752): the Diplomacy screen shows the world map above its panes, as the original does, in Political status (default), Relationships or Information with the key; a click on a country selects it in the list, the list's choice is outlined on the map. It reuses the Board of Trade's diplomatic map; a view only. [Entry](#2026-12-05-diplomacy-world-map)
 - **Arrow by the destination, ships moved on the map** on `claude/project-thread-qt7qxc` (2026-12-05, owner play-test, FR-778, FR-890 to FR-892): move and attack arrows are 84 px (were 56) with the tip by the city they go to; our squadron on the map is selected with a click (no City or Capital opens), a click on a coast or the water beside it asks the Task Force orders there (the four missions, Return to berth, Cancel), Escape drops it, the ship cursor shows where it can go. [Entry](#2026-12-05-arrow-by-the-destination-ships-moved-on-the-map)
 - **Hills and mountains apart** on `claude/project-thread-dh6hfx` (2026-12-04, owner play-test, FR-690 to FR-692): land edition 3 (the app's start) draws a three-mountain range and two bare hills on each Great Power island and mountains for every second mineral hill of a Random province; the human starts without Compound Steam Engine and Dynamite (hill rail and depots, mountain rail), the computer keeps them (BACKLOG T-019); a mine draws its hills or mountains behind it. Drawn mines per land asked for in missing-art section 8. [Entry](#2026-12-04-hills-and-mountains-apart)
 - **City picture and thin rivers** on `claude/project-thread-uye3fy` (2026-12-04, owner play-test, FR-870 to FR-873): the City's painted capital loads in the playable preview (its custom-property URLs resolved against the page); rivers are one thin curving line each over the tile pictures, widening to the shore and fading into the sea, bending round hills and stopping at the first mountain's foot. The four river pieces left the map-tiles sheet (43 frames). [Entry](#2026-12-04-city-picture-and-thin-rivers)
@@ -60,6 +61,28 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-12-05 Diplomacy world map
+
+Size M. Owner 2026-12-05: "it would be much easier if diplomacy would have a mini map like the real game".
+Plan-lite: the change is `DiplomacyModal` drawing `TradePolicyMap` (FR-579, FR-651) in an Information mode above the
+panes, its `select` setting the list's selection; consumers: the Diplomacy screen only; tests FR-751 (map, modes, key,
+mode kept after a close, above the list) and FR-752 (click and Enter select, list choice outlined, Home selects nothing)
+in `tests/ui/diplomacyMap.test.tsx`, plus `e2e/diplomacy-map.spec.ts` at 1280 x 720; verify with those two and the gate.
+Objection: the original's map fills two thirds of its screen; here it takes about two fifths so the overtures stay
+readable, and the original's own map screenshots could not be fetched from the container (lparchive blocked by the
+proxy), so the layout follows rules 11 section 3.1's description.
+Red before the change: `npx vitest run tests/ui/diplomacyMap.test.tsx` on main: 7 failed (no "World map", no "Map" choice).
+The dialog grows from 920 x 640 to 1240 x 960 (capped by the window).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-751, FR-752 covered | `npx vitest run tests/ui/diplomacyMap.test.tsx` | `Tests  7 passed (7)` |
+| Unit suite | `npm test` | `Test Files  266 passed (266)`, `Tests  5363 passed (5363)` |
+| Lint, types, build | `npm run lint`; `npx tsc --noEmit`; `npm run build` | all `EXIT 0` |
+| e2e | `npx playwright test` (local config, 2 workers) | `212 passed`, 3 failed: the new spec (a name over the land took the click) and two FR-250 backdrop clicks at (20, 20), now inside the larger dialog |
+| e2e after the fix (32 px backdrop kept round the dialog, the spec clicks the name and the land) | `npx playwright test e2e/diplomacy-map.spec.ts e2e/m6-dialogs.spec.ts e2e/m6-diplomacy.spec.ts` | `7 passed (23.1s)` |
+| Perf | `npm run test:perf` | `Tests  4 passed (4)` |
+| Review (Sonnet, no blocker; fixed: tests for flags, embassy, colony, Home in Information; pane heights at 1280 x 720; a dropped no-op filter) | `npx vitest run tests/ui/diplomacyMap.test.tsx`; `npx playwright test e2e/diplomacy-map.spec.ts` | `Tests  8 passed (8)`; `1 passed` |
 ## 2026-12-05 Arrow by the destination, ships moved on the map
 
 Size: M. Owner play-test (2026-12-05): "green arrow should be closer to the destination city and larger"; "Warships should
