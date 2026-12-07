@@ -91,6 +91,7 @@ Source tags in this file: `[06:W31]` means tag `[W31]` in the Sources list at th
 | D6 (partly) | Whether ships sink when a capital falls; whether anarchy garrisons attack | Play log |
 | D7 (closed) | Cuirassier cash (500 vs 250 per gun) | Video of Armoury dialog |
 | D8 (inferred 2026-12-04, FR-823 to FR-829) | Blockade effects: the share of cargo a blockade takes (remake: 1/2 of a caught sale), the odds a caught merchant is captured (1/4, one ship a carrier a turn, the largest-hold type), hull wear on station (2 a turn, never below 1), whether a relief sortie from port reaches a far blockade at once (remake: yes), and whether merchants reroute through another open port joined by rail (remake: yes). Rules 08 section 6 says only "sunk, captured with cargo, or just forced back" | Play log with save diffs |
+| D9 (inferred 2026-12-07, FR-900 to FR-903, roadmap C2, owner decision Q-04) | Scouting Report accuracy: how likely a regiment's type is made out, how the "units of unknown type" are counted, and what improves it (rules 08 §8: "a General nearby improves accuracy"; 11 §5.3). Remake, all inferred: 40% per regiment from a bordering garrison or army, +20 for our consulate or +30 for our embassy in the owner, +30 for our squadron lying off the province, capped at 100 (exact); the unknown units as a range two wide below 60%, one wide from 60%, none at 100%; a General does not help yet | Video of several Scouting Reports against a known garrison (with and without a consulate, a ship, a General) |
 
 ## E. Council of Governors and AI (later)
 
