@@ -544,6 +544,28 @@
    "hours": 1.5
   },
   {
+   "id": "A8",
+   "group": "A",
+   "labels": [
+    "Diplomacy",
+    "World map"
+   ],
+   "title": "World map in the Diplomacy screen",
+   "screen": "diplomacy",
+   "status": "done",
+   "priority": "P1",
+   "currently": "Diplomacy lists the countries by name only; the map of who borders whom is on the Board of Trade's Trade policies tab.",
+   "expected": "Like the original, the Diplomacy screen shows the world map: political status, relationships or information, click a country to select it.",
+   "changes": [
+    "World map above the list and details",
+    "Map modes with their key",
+    "Click a country on the map to select it; the selection is outlined",
+    "Tests (unit and e2e)"
+   ],
+   "notes": "Owner 2026-12-05: \"diplomacy would have a mini map like the real game\". FR-751, FR-752.",
+   "hours": 3
+  },
+  {
    "id": "B1",
    "group": "B",
    "labels": [

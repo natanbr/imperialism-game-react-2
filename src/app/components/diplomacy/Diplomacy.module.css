@@ -32,9 +32,11 @@
 }
 
 /* Two panes in a fixed frame (FR-237): the dialog never scrolls, the list and the details scroll on their own */
+/* With the world map (FR-751) the frame is larger; 32 px of backdrop stay round it to click away (FR-250) */
 .dialog {
-  width: 920px;
-  height: min(640px, calc(100vh - 32px));
+  width: 1240px;
+  max-width: calc(100vw - 64px);
+  height: min(960px, calc(100vh - 64px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -138,6 +140,49 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   line-height: 1.4;
+}
+
+/* The world map (FR-751): about two fifths of the frame, as wide as its 1000 x 640 drawing allows */
+.worldMap {
+  flex: 0 1 44%;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: var(--spacing-md);
+}
+
+.mapToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: var(--font-size-sm);
+}
+
+/* The key sits beside the mode choice, not under it as on the Board of Trade */
+.mapToolbar > [role="group"] {
+  flex: 1 1 0;
+}
+
+.mapMode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.mapFrame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.mapFrame > svg {
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 1000 / 640;
 }
 
 .panes {
