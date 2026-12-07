@@ -20,5 +20,6 @@ export const createTileSelectionSlice: StateCreator<GameStore, [], [], TileSelec
   selectTile: (tileId) => set({ selectedTileId: tileId }),
   hoverTile: (tileId) => set({ hoveredTileId: tileId }),
   selectWorker: (workerId) =>
-    set((s) => (workerId === undefined || isPlayersWorker(s, workerId) ? { selectedWorkerId: workerId } : {})),
+    // FR-890: a civilian selected drops a selected squadron
+    set((s) => (workerId === undefined ? { selectedWorkerId: undefined } : isPlayersWorker(s, workerId) ? { selectedWorkerId: workerId, fleetSelection: null } : {})),
 });

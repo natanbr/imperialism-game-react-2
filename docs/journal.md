@@ -3,6 +3,7 @@
 ## Resuming here
 
 - **Longer rivers in the pack's style** on `claude/project-thread-dh6hfx` (2026-12-05, owner play-test, FR-874, FR-875): land edition 4 (the app's start) gives each Great Power island two rivers (5 and 4 tiles, was one of 2) and the Random map up to two per power and one per minor (`engine/world/rivers.ts`); rivers draw with the pack's ink edge, sand banks, currents and spring picture. [Entry](#2026-12-05-longer-rivers-in-the-packs-style)
+- **Arrow by the destination, ships moved on the map** on `claude/project-thread-qt7qxc` (2026-12-05, owner play-test, FR-778, FR-890 to FR-892): move and attack arrows are 84 px (were 56) with the tip by the city they go to; our squadron on the map is selected with a click (no City or Capital opens), a click on a coast or the water beside it asks the Task Force orders there (the four missions, Return to berth, Cancel), Escape drops it, the ship cursor shows where it can go. [Entry](#2026-12-05-arrow-by-the-destination-ships-moved-on-the-map)
 - **Hills and mountains apart** on `claude/project-thread-dh6hfx` (2026-12-04, owner play-test, FR-690 to FR-692): land edition 3 (the app's start) draws a three-mountain range and two bare hills on each Great Power island and mountains for every second mineral hill of a Random province; the human starts without Compound Steam Engine and Dynamite (hill rail and depots, mountain rail), the computer keeps them (BACKLOG T-019); a mine draws its hills or mountains behind it. Drawn mines per land asked for in missing-art section 8. [Entry](#2026-12-04-hills-and-mountains-apart)
 - **City picture and thin rivers** on `claude/project-thread-uye3fy` (2026-12-04, owner play-test, FR-870 to FR-873): the City's painted capital loads in the playable preview (its custom-property URLs resolved against the page); rivers are one thin curving line each over the tile pictures, widening to the shore and fading into the sea, bending round hills and stopping at the first mountain's foot. The four river pieces left the map-tiles sheet (43 frames). [Entry](#2026-12-04-city-picture-and-thin-rivers)
 - **Era-3 regiments** on `night-b3` (2026-12-04, roadmap B3, FR-860 to FR-865): the nine era-3 types (Conscripts, Rangers, Infantry, Machine Gunners, Mech. Infantry, Armor, Mech. Artillery, Railroad Guns, Saboteurs) unlocked by Machine Guns, Internal Combustion, Large Artillery and Dynamite, in the Armoury and the upgrades; 4 Fuel each as the third input (inferred); Armor never entrenches; the pack's era-3 figures. The computer stays on its era-1 lists (T-007), no pin moved. [Entry](journal/task-B3.md)
@@ -59,6 +60,37 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-05 Arrow by the destination, ships moved on the map
+
+Size: M. Owner play-test (2026-12-05): "green arrow should be closer to the destination city and larger"; "Warships should
+behave like in a real game (when selected don't open the city map only allow to move on the map)".
+
+Plan-lite: (1) `placeArrow` keeps FR-273's tip 15 px short of the destination marker and reaches back `ARROW_MAX_PX` = 84
+(FR-778, replaces FR-774). (2) Imp1 (rules 11 sections 5.1, 5.3): click the fleet, click where it goes, the Task Force
+Report gives the mission. Store `fleetSelection`/`fleetTarget`; the squadron mark toggles the selection (FR-890, replaces
+FR-698's Shipyard); a tile click with a squadron selected resolves a coast (`coastAt`: a coastal province's tile or the
+water beside one) and opens `FleetOrdersDialog`, which reuses the Fleet panel's `TaskForceReport` and sends the same
+`setFleetMission` Order (FR-891); `fleetCursors` shows the ship cursor (FR-892). No engine change. Tests: FR-778 in
+`tests/ui/armyMarkers.test.tsx`, e2e m8/m9; FR-890 to FR-892 in `tests/ui/fleetOnMap.test.tsx` (new, 7 tests; red on main:
+no `fleetSelection`), `tests/ui/seaMap.test.tsx`, `e2e/sea-map.spec.ts`. Objection: the Imp1 Task Force dialog may open
+on arrival rather than on the click; asking at the click keeps one order per turn as the engine has it.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Unit suite green | `npm test` | "Test Files 266 passed (266) · Tests 5365 passed (5365)" (after the review fixes) |
+| Types and lint clean | `npx tsc --noEmit`, `npm run lint` | no output |
+| Build | `npm run build` | "○ (Static) prerendered as static content" |
+| Arrow and ship e2e | `npx playwright test e2e/sea-map.spec.ts e2e/m8-armies.spec.ts e2e/m9-war.spec.ts` | "3 passed (23.0s)" |
+| Playwright suite | `npx playwright test --workers=2` | "214 passed (7.9m)" |
+| Wall-clock limits | `npm run test:perf` (alone) | "Tests 4 passed (4)" |
+| Review fixes re-checked | `npx playwright test e2e/sea-map.spec.ts e2e/m8-armies.spec.ts e2e/m9-war.spec.ts e2e/m8-qa.spec.ts` | "5 passed (22.9s)" |
+
+Review (code-review, medium, PR 128): 2 important, 4 nits. Fixed: our army chip swallowed a click meant for its coast
+(it now passes through while a squadron is selected, unit test added); Return to berth is the Fleet panel's
+`FleetButton` (disabled with the reason); Move at the coast held says "holds off"; the selected ring wins over hover;
+`fleetCursors` moved below `armyCursors`' comment. Kept: `openShipyard` (tests reach the Shipyard with it; the City's
+Capitol opens the Capital).
 
 ## 2026-12-05 Longer rivers in the pack's style
 
