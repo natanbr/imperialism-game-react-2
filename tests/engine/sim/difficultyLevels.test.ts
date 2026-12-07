@@ -22,7 +22,7 @@ const VALDORIA = 'nation-2';
 /** FR-945: where a level is measured: the original land (edition 1) or the game New game builds (FR-944). */
 type Land = 'original' | 'app';
 const LAND_OPTIONS = { original: {}, app: { landEdition: CURRENT_LAND_EDITION, levelStart: true } } as const;
-/** The measured games take about 15 s per level on one worker; a level measured alone also measures Normal. */
+/** The measured games take about 15 to 17 s per level and land on one worker; a level measured alone also measures Normal. */
 const MEASURE_MS = 90_000;
 
 /** The policy, planned on the state at Normal: the human side plays the same whatever the computer's level. */
@@ -48,8 +48,9 @@ interface LevelRecord {
   computerScoreVsDiplomat: number;
   idle: IdleGame[];
   /**
-   * FR-929: the computer's orders the engine refused, invariant violations of the idle games, the computer's regiments
-   * lost for want of pay (FR-945: the frozen diplomat's own are its policy's, BACKLOG T-024).
+   * FR-929: orders the engine refused, invariant violations of the idle games, regiments lost for want of pay; on the
+   * original land every nation's, as D1 counted them; on the app's game the computer's only (FR-945: the frozen
+   * diplomat's own are its policy's, BACKLOG T-024).
    */
   unsound: number;
 }
@@ -57,9 +58,12 @@ interface LevelRecord {
 const councilWinBy40 = (game: GameRecord, nationId: string): boolean =>
   game.final.gameOver?.reason === 'council' && game.final.gameOver.turn <= 40 && game.final.gameOver.winnerId === nationId;
 const lastTurn = (game: GameRecord) => game.turns[game.turns.length - 1];
-const unsoundIn = (game: GameRecord, computerId = VALDORIA): number => game.turns.reduce((n, t) =>
-  n + t.ordersRejected.filter(r => r.nationId === computerId).length + t.invariantViolations.length
-    + t.disbands.filter(d => d.reason === 'no-pay' && d.nationId === computerId).length, 0);
+/** FR-929: the unsound events of a game, every nation's, or with `computerId` (FR-945, T-024) that nation's only. */
+const unsoundIn = (game: GameRecord, computerId?: string): number => {
+  const counted = (nationId: string) => computerId === undefined || nationId === computerId;
+  return game.turns.reduce((n, t) => n + t.ordersRejected.filter(r => counted(r.nationId)).length
+    + t.invariantViolations.length + t.disbands.filter(d => d.reason === 'no-pay' && counted(d.nationId)).length, 0);
+};
 
 function idleGame(game: GameRecord, computerId: string, humanId: string): IdleGame {
   const wars = game.turns.flatMap(t => t.warsDeclared);
@@ -80,14 +84,14 @@ async function measure(difficulty: Difficulty, land: Land): Promise<LevelRecord>
     const game = runGame({ seed, human: atNormal(POLICIES.diplomat), difficulty, checkInvariants: false, ...LAND_OPTIONS[land] });
     if (councilWinBy40(game, TESTLAND)) diplomatWins.push(seed);
     computerScore += lastTurn(game).score[VALDORIA];
-    unsound += unsoundIn(game);
+    unsound += unsoundIn(game, land === 'app' ? VALDORIA : undefined);
     await yieldToRunner();
   }
   const idle: IdleGame[] = [];
   for (const seed of IDLE_SEEDS) {
     const game = runGame({ seed, human: 'idle', difficulty, ...LAND_OPTIONS[land] });
     idle.push(idleGame(game, VALDORIA, TESTLAND));
-    unsound += unsoundIn(game);
+    unsound += unsoundIn(game, land === 'app' ? VALDORIA : undefined);
     await yieldToRunner();
   }
   return { diplomatWins, computerScoreVsDiplomat: Math.round(computerScore / DIPLOMAT_SEEDS.length), idle, unsound };
@@ -130,7 +134,7 @@ describe('FR-926 FR-927 FR-945 the protected results of each level (continent, 2
     expect(hard.diplomatWins.length).toBeLessThan(normal.diplomatWins.length);
   }, 2 * MEASURE_MS);
 
-  it('FR-929 FR-945 every tuned level plays sound games on the app\'s game, and Normal on the original land: no computer order refused, no invariant broken, no computer regiment lost for want of pay', async () => {
+  it('FR-929 FR-945 every tuned level plays sound games on the app\'s game (the computer\'s count), and Normal on the original land (every nation\'s): no order refused, no invariant broken, no regiment lost for want of pay', async () => {
     for (const level of ['easy', 'hard'] as const) expect({ level, unsound: (await record(level)).unsound }).toEqual({ level, unsound: 0 });
     expect((await record('normal', 'original')).unsound).toBe(0);
   }, 3 * MEASURE_MS);
@@ -144,7 +148,7 @@ describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Va
       const game = runGame({ seed, human: 'idle', playAs: VALDORIA });
       expect(game.final.nations.map(n => [n.id, n.controller])).toEqual([[TESTLAND, 'scripted'], [VALDORIA, 'human']]);
       testland.push(idleGame(game, TESTLAND, VALDORIA));
-      unsound += unsoundIn(game, TESTLAND);
+      unsound += unsoundIn(game);
       await yieldToRunner();
     }
     expect(unsound).toBe(0);
@@ -194,11 +198,11 @@ const PINNED: Record<'normal' | 'normalApp' | 'easy' | 'hard', LevelRecord> & { 
       appRow(5, 39, 1137), appRow(6, 30, 1229), appRow(7, 31, 1259), appRow(8, 34, 1261)],
     unsound: 0,
   },
-  // FR-940 to FR-942, FR-944: 12 more relation points with every minor; against the idle human it wins 5 of 8 Councils
-  // at the turn-30 meeting (was 16 of 24 for the diplomat on this land)
+  // FR-940 to FR-942, FR-944, FR-946 to FR-948: 12 more relation points with every minor; against the idle human it
+  // wins 5 of 8 Councils at the turn-30 meeting (was 16 of 24 for the diplomat on this land; 7 before FR-947 and FR-948)
   hard: {
-    diplomatWins: [2, 3, 6, 10, 11, 12, 22],
-    computerScoreVsDiplomat: 914,
+    diplomatWins: [2, 3, 6, 10, 11, 22],
+    computerScoreVsDiplomat: 916,
     idle: [appRow(1, 32, 1071), appRow(2, 29, 737, 30), appRow(3, 29, 735, 30), appRow(4, 29, 731, 30),
       appRow(5, 29, 691, 30), appRow(6, 38, 1073), appRow(7, 34, 1192), appRow(8, 29, 700, 30)],
     unsound: 0,

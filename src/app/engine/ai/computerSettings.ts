@@ -9,8 +9,8 @@
 // MIN_DEPOT_GAIN, MIGRANT_IDLE_CAPACITY). Tuning 1 (FR-940 to FR-945, docs/journal/task-tuning-1.md) builds Easy and
 // Hard on it toward the owner's targets (2026-12-07: the peaceful diplomat wins about 20, 12 and 5 of 24), measured on
 // the app's land (edition 5); Normal is it, untuned (BACKLOG T-023); a nation a person plays that the script plans (the
-// sims' humans) reads it on every level (FR-943). Demo plays the Normal computer (FR-497 NR-037); Introductory and Nigh on Impossible are not offered by New
-// game (FR-924) and play Easy's and Hard's rows.
+// sims' humans) reads it on every level (FR-943). Demo plays the Normal computer (FR-497 NR-037); Introductory and Nigh
+// on Impossible are not offered by New game (FR-924) and play Easy's and Hard's rows.
 import type { Difficulty, GameState } from "@/types/GameState";
 import type { NationId } from "@/types/Common";
 import type { GrantAmount } from "@/types/Diplomacy";
@@ -52,7 +52,7 @@ export interface ComputerSettings {
     endgameTurns: number;
     /** ARMS its capital province keeps out of the field army. */
     capitalArms: number;
-    /** FR-940: in a cash crunch (`cashCrunch`, economy.ts) its run makes furniture of all its lumber and hardware to sell. */
+    /** FR-940: in a cash crunch (`cashCrunch`, economy.ts) its run makes all lumber furniture, all steel hardware. */
     crunchSales: boolean;
   }>;
   /** Its warship purchases (navalDefence.ts, FR-557, Q146). */
@@ -81,7 +81,7 @@ export interface ComputerSettings {
     embassyFromPoints: number;
     /** FR-941: it courts a minor where the rival nominee's points lead its own by up to this many (0: never behind). */
     rivalLead: number;
-    /** FR-941: past `toPoints` it keeps courting a minor until it leads the rival there by this many points (0: never past). */
+    /** FR-941: past `toPoints` it courts a minor until it leads the rival there by this many points (0: never past). */
     outbid: number;
     /** FR-941: the embassies in minors it may hold (each $5,000, FR-161); only the first is saved for. */
     embassies: number;
@@ -164,10 +164,10 @@ const NORMAL: ComputerSettings = BEFORE_TUNING;
 
 /**
  * Easy (FR-921; tuning 1, FR-940: it also sells its way out of a cash crunch, which brings the diplomat's wins from 24
- * to the owner's 20 of 24 on the app's land and its no-pay disbands to 0): its campaign on a minor starts 2 turns later, it turns on another
- * Great Power 5 turns later and 2 turns later again after a peace, attacks a province only at 1.75 times the defence,
- * recruits only above a $250 higher floor, accepts an alliance one level lower and peace 2 turns sooner, and offers
- * peace again 2 turns sooner.
+ * to the owner's 20 of 24 on the app's land and its no-pay disbands to 0): its campaign on a minor starts 2 turns later,
+ * it turns on another Great Power 5 turns later and 2 turns later again after a peace, attacks a province only at 1.75
+ * times the defence, recruits only above a $250 higher floor, accepts an alliance one level lower and peace 2 turns
+ * sooner, and offers peace again 2 turns sooner.
  */
 const EASY: ComputerSettings = {
   ...BEFORE_TUNING,
@@ -177,24 +177,28 @@ const EASY: ComputerSettings = {
 };
 
 /**
- * Hard (FR-922; tuning 1: FR-940 to FR-942, FR-944, BACKLOG T-020, T-022): it may turn on another Great Power from turn 16 and 2 turns sooner
- * after a peace, funds two Frigates for a threatened port, wants one level more for an alliance, holds out 2 turns longer
- * before peace and offers it 2 turns later. It never declares below twice the defence, so the human's border warning
- * comes first (FR-495, FR-538). Measured and left at Normal's (T-020): an earlier campaign (turn 8 or 9), a lower recruit
- * floor ($2,000 or $2,250) and more grant turns (5) each weakened it or broke a soundness check. FR-944: it begins with
- * 12 more relation points with every minor; the diplomat wins 7 of 24 (was 21 on edition 5).
+ * Hard (FR-922; tuning 1: FR-940 to FR-942, FR-944, FR-946 to FR-948, BACKLOG T-020, T-022): it may turn on another
+ * Great Power from turn 16 and 2 turns sooner after a peace, funds two Frigates for a threatened port, wants one level
+ * more for an alliance, holds out 2 turns longer before peace and offers it 2 turns later. It never declares below
+ * twice the defence, so the human's border warning comes first (FR-495, FR-538). Its campaign starts on Normal's turn:
+ * D1 measured an earlier one (turn 8 or 9), and more grant turns (5), weaker or unsound (T-020). Tuning 1 lowers its
+ * recruit floor to $2,000 (FR-946; D1 measured that floor alone, without the crunch sales, weaker or unsound), contests
+ * the Council (FR-941, FR-942, FR-947, FR-948) and begins with 12 more relation points with every minor (FR-944): on
+ * the app's game the diplomat wins 6 of 24 (was 16 before tuning 1).
  */
 const HARD: ComputerSettings = {
   ...BEFORE_TUNING,
   war: { ...BEFORE_TUNING.war, greatPowerFromTurn: 16, greatPowerPeaceTurns: 8 },
-  // Tuning 1 (FR-940): sells its way out of a cash crunch; recruits above $2,000
+  // Tuning 1: sells its way out of a cash crunch (FR-940); recruits above $2,000 (FR-946)
   garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2000, crunchSales: true },
   navy: { defensiveFrigates: 2 },
   diplomacy: { ...BEFORE_TUNING.diplomacy, allianceLevel: 7, peaceAfterTurns: 8, offerAgainTurns: 8 },
   // FR-941, FR-942: contests the Council: courts a minor where the rival leads by up to 15 points (from 25), outbids it
   // by 3, may hold three embassies and pushes for the last meeting from 14 turns before it (grants up to $10,000)
-  influence: { ...BEFORE_TUNING.influence, fromPoints: 25, rivalLead: 15, outbid: 3, embassies: 3, finalTurns: 14, finalGrant: 10000 },
-  // FR-944 (rules 01 section 3: Hard gives the computer the human's Introductory advantages, better relations with minors)
+  influence: {
+    ...BEFORE_TUNING.influence, fromPoints: 25, rivalLead: 15, outbid: 3, embassies: 3, finalTurns: 14, finalGrant: 10000,
+  },
+  // FR-944 (rules 01 section 3: Hard gives the computer the human's Introductory advantages, better minor relations)
   start: { minorRelations: 12, cash: 0 },
 };
 
@@ -216,7 +220,10 @@ export const COMPUTER_SETTINGS: Readonly<Record<Difficulty, ComputerSettings>> =
  * scripted humans, tests/engine/sim/humans.ts) reads `BEFORE_TUNING` on every level, so tuning a level's computer never
  * moves the yardstick it is measured against.
  */
-export function computerSettings(state: Pick<GameState, "difficulty"> & { readonly nations?: GameState["nations"] }, nationId?: NationId): ComputerSettings {
+export function computerSettings(
+  state: Pick<GameState, "difficulty"> & { readonly nations?: GameState["nations"] },
+  nationId?: NationId,
+): ComputerSettings {
   const controller = nationId === undefined ? undefined : state.nations?.find((n) => n.id === nationId)?.controller;
   if (controller !== undefined && controller !== "scripted") return BEFORE_TUNING;
   const level = state.difficulty;

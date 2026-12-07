@@ -7,11 +7,14 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { relationOf } from '@/engine/diplomacy/relations';
 import { replaySession } from '@/store/sessionReplay';
+import { readSave, saveOf, serializeSave } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
 import { BEFORE_TUNING, COMPUTER_SETTINGS, computerSettings, type ComputerSettings } from '@/engine/ai/computerSettings';
 import { computerOrders } from '@/engine/ai/players';
 import { campaignTarget } from '@/engine/ai/scriptedWar';
-import { cashReserve } from '@/engine/ai/economy';
+import { cashCrunch, cashReserve, planRun } from '@/engine/ai/economy';
+import { candidates, planInfluence, pushSaving } from '@/engine/ai/scriptedInfluence';
+import { wantedRegiment } from '@/engine/ai/scriptedArmy';
 import { scriptedDiplomacyOrders } from '@/engine/ai/diplomacy';
 import { coastalDefenceOrder } from '@/engine/ai/navalDefence';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
@@ -25,7 +28,8 @@ import { SCRIPTED_DIPLOMACY, SCRIPTED_INFLUENCE } from '@/definisions/diplomacyR
 import { ShipType, type Fleet } from '@/types/Navy';
 import type { Difficulty, GameState } from '@/types/GameState';
 import type { Order } from '@/engine/orders/Order';
-import { N1, N2, setPair, setWarehouse } from './fixtures';
+import type { GrantAmount } from '@/types/Diplomacy';
+import { N1, N2, setBuilding, setIndustry, setPair, setTreasury, setWarehouse } from './fixtures';
 import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, continent } from './armyFixtures';
 import { runGame } from './sim/harness';
 
@@ -75,7 +79,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
     for (const level of LEVELS) expect(shape(COMPUTER_SETTINGS[level]), level).toEqual(shape(COMPUTER_SETTINGS.normal));
   });
 
-  it('FR-921 FR-922 FR-940 to FR-942 FR-944 Easy and Hard differ from the computer before tuning only in these knobs', () => {
+  it('FR-921 FR-922 FR-940 to FR-942 FR-944 FR-946 Easy and Hard differ from the computer before tuning only in these knobs', () => {
     expect(changesFrom(BEFORE_TUNING, 'easy')).toEqual({
       'war.fromTurn': 12, 'war.attackRatio': 1.75, 'war.greatPowerFromTurn': 25, 'war.greatPowerPeaceTurns': 12,
       'garrison.treasuryFloor': 2750, 'garrison.crunchSales': true,
@@ -152,6 +156,25 @@ describe('FR-919 the level is the saved game\'s own', () => {
     app.getState().startNewGame({ difficulty: 'hard', world: 'continent', seed: 3 });
     expect(app.getState().game.levelStart).toBe(true);
     expect(relationOf(app.getState().game, N2, app.getState().game.minorNations[0].id)?.points).toBe(42);
+  });
+  it('FR-944 reading a save keeps levelStart only when it is true, and such a save replays with the advantage', () => {
+    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: 5, difficulty: 'hard', levelStart: true }) });
+    store.getState().advanceTurn();
+    const save = saveOf(store.getState());
+    const read = (levelStart: unknown) => {
+      const slot = readSave({ getItem: () => serializeSave({ ...save, game: { ...save.game, levelStart } as typeof save.game }) });
+      if (slot.kind !== 'usable') throw new Error('the save must load');
+      return slot.save;
+    };
+    for (const odd of [false, 'yes', 1]) expect(read(odd).game.levelStart, String(odd)).toBeUndefined();
+    const kept = read(true);
+    expect(kept.game.levelStart).toBe(true);
+    const replayed = replaySession(kept);
+    expect(replayed).toEqual(store.getState().game);
+    expect(relationOf(replayed, N2, 'minor-2')?.points).toBeGreaterThanOrEqual(42);
+    // Dropped, the same orders replay without it: 12 points fewer
+    const without = replaySession(read('yes'));
+    expect(relationOf(without, N2, 'minor-2')?.points).toBe(relationOf(replayed, N2, 'minor-2')!.points - 12);
   });
 });
 
@@ -282,5 +305,136 @@ describe('FR-920 no computer system keeps a copy of a moved knob', () => {
       return [...src.matchAll(/SCRIPTED_WAR\.(\w+)/g)].some((m) => m[1] !== 'campaignRegiments' && m[1] !== 'threatRegiments');
     });
     expect(offenders).toEqual([]);
+  });
+});
+
+/** Valdoria (an army: $100 upkeep a turn) on turn 20 of 40 with $1,000, 6 lumber, 4 steel and room for every good. */
+const crunched = (difficulty: Difficulty): GameState => {
+  let s = setWarehouse(setTreasury({ ...continent('world'), turn: 20, difficulty }, N2, 1000), N2, { lumber: 6, steel: 4, armaments: 2 });
+  for (const building of ['furnitureFactory', 'metalWorks'] as const) s = setBuilding(s, N2, building, { capacity: 10 });
+  return s;
+};
+
+describe('FR-940 the computer sells its way out of a cash crunch (Easy and Hard)', () => {
+  it('FR-940 cashCrunch: an army\'s pay for every turn left, this one included, not in the treasury (21 x $100 on turn 20)', () => {
+    const at = (cash: number, difficulty: Difficulty) => cashCrunch(setTreasury(crunched(difficulty), N2, cash), N2);
+    expect([2099, 2100].map(cash => at(cash, 'hard'))).toEqual([true, false]);
+    expect(at(2099, 'easy')).toBe(true);
+    // Not on Normal (T-023), not for a person's nation (FR-943), not without an army
+    expect(at(2099, 'normal')).toBe(false);
+    expect(cashCrunch(setTreasury({ ...crunched('hard'), turn: 20 }, N1, 0), N1)).toBe(false);
+    const disbanded = { ...crunched('hard'), armies: crunched('hard').armies.filter(a => a.ownerId !== N2) };
+    expect(cashCrunch(disbanded, N2)).toBe(false);
+  });
+
+  it('FR-940 planRun in a crunch makes all its lumber furniture and all its steel hardware; on Normal the pairs keep it', () => {
+    const made = (difficulty: Difficulty) => {
+      const { furniture, hardware, armaments } = planRun(crunched(difficulty), N2, 100).made;
+      return { furniture: furniture ?? 0, hardware: hardware ?? 0, armaments: armaments ?? 0 };
+    };
+    expect(made('hard')).toEqual({ furniture: 3, hardware: 2, armaments: 0 });
+    expect(made('easy')).toEqual({ furniture: 3, hardware: 2, armaments: 0 });
+    // Only the lumber with no steel to pair with (6 - 4 = 2 lumber, 1 furniture)
+    expect(made('normal')).toEqual({ furniture: 1, hardware: 0, armaments: 0 });
+  });
+});
+
+/** Valdoria's points and the rival Testland's with minors 2 to 4 (minor 1, Arvelia, is its campaign's target). */
+const courted = (turn: number, difficulty: Difficulty, points: Record<string, [number, number]>): GameState => {
+  let s: GameState = { ...continent('world'), turn, difficulty };
+  for (const [minor, [ours, rival]] of Object.entries(points)) s = setPair(setPair(s, N2, minor, { points: ours }), N1, minor, { points: rival });
+  return s;
+};
+const ids = (s: GameState) => candidates(s, N2, N1, 25).map(c => c.id);
+
+describe('FR-941 FR-948 the minors the computer courts for a meeting', () => {
+  const points = { 'minor-2': [45, 30], 'minor-3': [40, 50], 'minor-4': [30, 20] } as Record<string, [number, number]>;
+
+  it('FR-941 Normal courts a minor only while it is not behind the rival there and at 49 points or fewer, in id order', () => {
+    expect(ids(courted(25, 'normal', points))).toEqual(['minor-2', 'minor-4']);
+    expect(ids(courted(25, 'normal', { ...points, 'minor-2': [52, 50] }))).toEqual(['minor-4']);
+  });
+
+  it('FR-941 Hard courts a minor where the rival leads by up to 15 and past 49 points until it leads there by 3', () => {
+    expect(ids(courted(25, 'hard', points))).toContain('minor-3');
+    expect(ids(courted(25, 'hard', { ...points, 'minor-3': [40, 56] }))).not.toContain('minor-3');
+    expect(ids(courted(25, 'hard', { ...points, 'minor-2': [52, 50] }))).toContain('minor-2');
+    expect(ids(courted(25, 'hard', { ...points, 'minor-2': [53, 50] }))).not.toContain('minor-2');
+  });
+
+  it('FR-941 FR-948 Hard\'s order: before an earlier meeting by points short of a 3-point lead (widest lead first); for the last meeting a minor it already leads by 3 comes last', () => {
+    // Short of the lead: minor-2 30 + 3 - 45 = -12, minor-3 13, minor-4 -7
+    expect(ids(courted(25, 'hard', points))).toEqual(['minor-2', 'minor-4', 'minor-3']);
+    expect(ids(courted(31, 'hard', points))).toEqual(['minor-3', 'minor-2', 'minor-4']);
+    // Ties by id
+    const even = { 'minor-2': [30, 30], 'minor-3': [30, 30], 'minor-4': [30, 30] } as Record<string, [number, number]>;
+    expect(ids(courted(31, 'hard', even))).toEqual(['minor-2', 'minor-3', 'minor-4']);
+  });
+});
+
+/** Turn `turn` on Hard or Normal: embassies in `embassies`, a consulate in each of `consulates`, every pact made. */
+const envoys = (turn: number, difficulty: Difficulty, embassies: string[], consulates: string[] = [], cash = 20000): GameState => {
+  let s = setTreasury({ ...continent('world'), turn, difficulty }, N2, cash);
+  for (const minor of ['minor-2', 'minor-3', 'minor-4']) {
+    s = setPair(s, N2, minor, { embassies: embassies.includes(minor) ? [N2] : [], consulates: consulates.includes(minor) ? [N2] : [], pact: true });
+  }
+  return s;
+};
+const influence = (s: GameState, accept: (o: Order) => boolean = () => true): Order[] => {
+  const proposed: Order[] = [];
+  planInfluence(() => s, N2, cashReserve(s, N2), (o) => { proposed.push(o); return accept(o); });
+  return proposed;
+};
+const grant = (targetId: string, amount: GrantAmount): Order => ({ kind: 'giveGrant', nationId: N2, targetId, amount, locked: false });
+const embassy = (targetId: string): Order => ({ kind: 'proposeOverture', nationId: N2, overture: 'embassy', targetId });
+
+describe('FR-942 FR-947 Hard\'s push for the last meeting (turn 40)', () => {
+  it('FR-942 from 14 turns before it: the embassy it wants first; when that is refused, the largest grant up to $10,000', () => {
+    const wants = envoys(31, 'hard', ['minor-2'], ['minor-3']);
+    expect(influence(wants)).toEqual([embassy('minor-3')]);
+    expect(influence(wants, o => o.kind !== 'proposeOverture')).toEqual([embassy('minor-3'), grant('minor-2', 10000)]);
+    // Three embassies held: none wanted, so the grant, to the first candidate it holds an embassy in
+    expect(influence(envoys(31, 'hard', ['minor-2', 'minor-3', 'minor-4']))).toEqual([grant('minor-2', 10000)]);
+    // A refused grant tries the next amount down
+    expect(influence(envoys(31, 'hard', ['minor-4']), o => o.kind !== 'giveGrant' || o.amount < 5000))
+      .toEqual([grant('minor-4', 10000), grant('minor-4', 5000), grant('minor-4', 3000)]);
+  });
+
+  it('FR-942 the embassy comes first from turn 26 also before the turn-30 meeting; the push\'s grants only for the last one; Normal none', () => {
+    expect(influence(envoys(26, 'hard', ['minor-2'], ['minor-3']))).toEqual([embassy('minor-3')]);
+    // Turn 25 is before the push: the meeting's ordinary grants ($1,000, 4 turns before it) do not start until turn 26
+    expect(influence(envoys(25, 'hard', ['minor-2', 'minor-3', 'minor-4']))).toEqual([]);
+    expect(influence(envoys(31, 'normal', ['minor-2']))).toEqual([]);
+  });
+
+  it('FR-947 a push grant leaves the army\'s pay for every turn left, this one included ($100 x 10 on turn 31)', () => {
+    const held = ['minor-2', 'minor-3', 'minor-4'];
+    expect(influence(envoys(31, 'hard', held, [], 11000))).toEqual([grant('minor-2', 10000)]);
+    expect(influence(envoys(31, 'hard', held, [], 10999))).toEqual([grant('minor-2', 5000)]);
+    expect(influence(envoys(31, 'hard', held, [], 1999))).toEqual([]);
+  });
+
+  it('FR-942 FR-947 pushSaving: the embassy\'s $5,000 from 3 turns before the push (turn 23) to its end, while one is wanted, in cashReserve', () => {
+    const saving = (turn: number, difficulty: Difficulty = 'hard', consulates = ['minor-3']) =>
+      pushSaving(envoys(turn, difficulty, ['minor-2'], consulates), N2);
+    // None on a meeting's own turn (30): no meeting is ahead to want an embassy for
+    expect([22, 23, 29, 30, 31, 39, 40].map(turn => saving(turn))).toEqual([0, 5000, 5000, 0, 5000, 5000, 0]);
+    expect(saving(29, 'hard', [])).toBe(0);
+    expect(saving(29, 'normal')).toBe(0);
+    expect(cashReserve(envoys(29, 'hard', ['minor-2'], ['minor-3']), N2)).toBe(7500);
+  });
+});
+
+describe('FR-946 Hard recruits above a $2,000 floor', () => {
+  /** A campaign on Arvelia at peace on turn 10 (FR-274): Cuirassiers ($500) can be raised. */
+  const campaign = (cash: number, difficulty: Difficulty): GameState => setTreasury(setWarehouse(
+    setIndustry({ ...continent(), turn: 10, difficulty }, N2, { workers: { untrained: 0, trained: 4, expert: 1 } }),
+    N2, { horses: 4, armaments: 1 }), N2, cash);
+
+  it('FR-946 with $2,500 Hard raises Cuirassiers ($2,000 left), Normal does not (its floor is $2,500); $2,499 nothing on Hard', () => {
+    expect(wantedRegiment(campaign(2500, 'hard'), N2)).toBe('cuirassiers');
+    expect(wantedRegiment(campaign(2500, 'normal'), N2)).toBeUndefined();
+    expect(wantedRegiment(campaign(2499, 'hard'), N2)).toBeUndefined();
+    expect(wantedRegiment(campaign(3000, 'normal'), N2)).toBe('cuirassiers');
   });
 });
