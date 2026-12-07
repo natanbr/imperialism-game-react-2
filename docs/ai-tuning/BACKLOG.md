@@ -17,10 +17,70 @@ the commands, and every number that moved. Newest first.
 | FR-488, FR-489 | 18 of 24 player-province captures and its pair | requirements rows |
 | FR-464 goldens, FR-597 random-map records, FR-215 seams, FR-260 Order digests | byte-exact pins | requirements rows |
 | FR-926, FR-927 (D1) | per level: the diplomat's winning seeds (Easy 24, Normal 17, Hard 15 of 24), the computer's mean score against it, each idle game's first war, provinces taken, score and win; Easy > Normal > Hard in the diplomat's wins | `tests/engine/sim/difficultyLevels.test.ts` |
+| FR-945 (tuning 1) | on the app's game (edition 5, level start): Easy 18 to 22 (20), Hard 3 to 7 (7), Normal at least 14 (16) of 24 diplomat wins, Easy > Normal > Hard; Easy and Hard sound; each level's records pinned | `tests/engine/sim/difficultyLevels.test.ts` |
 
 ## Open items
 
+### T-024 The frozen diplomat loses regiments for want of pay on the app's land (2026-12-07, tuning 1, FR-945)
+
+- **What:** on edition 5 the FR-545 diplomat (a person's nation planned by the script, FR-943) has no-pay disbands in
+  about 2 to 4 of its 24 games on every level (Normal before tuning: seeds 8 and 23, turns 34 to 38; Easy: 7, 8, 21, 23).
+  It is the frozen policy's economy, not the computer's: FR-929 counts the computer's own since tuning 1.
+- **Not changed:** the frozen policy is the yardstick (FR-509). FR-940's crunch sales would cure it but would move every
+  FR-545 measure; left for the owner.
+
+### T-023 Normal is left untuned: its target of 12 conflicts with the original-land floors (2026-12-07, tuning 1)
+
+- **Owner target:** the diplomat wins about 12 of 24 on Normal. Measured on the app's game: 16 (unchanged by tuning 1).
+- **The candidate, measured and not built** (edition 5, `levelStart`, 24 diplomat + 24 idle seeds; probe
+  `tests/probe/tuning.test.ts`, not committed): FR-940's crunch sales, FR-941/942 (rivalLead 15, outbid 3, embassies 3,
+  fromPoints 25, finalTurns 14, finalGrant $10,000), floor $2,000:
+
+  | Normal start relations | diplomat wins | FR-484 (i) recruits (bar 12/12) | FR-487 war (22) | FR-488 (18) | FR-489 cap/peace (24) | FR-546 |
+  |---|---|---|---|---|---|---|
+  | 0 | 20 | 12 | 21 | 21 | 24/24 | 24 |
+  | +1 | 18 | 12 | 20 | 20 | 24/24 | 24 |
+  | +2 | 17 | 8 | 20 | 20 | 23/23 | 23 |
+  | +3 | 14 | 1 | 20 | 20 | 23/23 | 23 |
+  | +4 | 19 | - | 20 | 20 | 20/20 | 20 |
+
+  Start cash (+$1,000 to $3,000) made the computer win the turn-30 meeting against the idle human (FR-485/486/489 then
+  read a game that ended at turn 30). Chaotic: one seed's Council turns on a point or a few dollars.
+- **Why not built:** on the original land (the engine baselines, FR-934) the same Normal row moved floors down: FR-487
+  (war) 22 -> 19 of 24 (the crunch alone: 16), FR-489 (peace) 24 -> 23 (seed 11: a province taken on turn 40, the last
+  turn, so no peace turn follows), FR-274's acceptance (seeds 1 to 4), and every exact pin (FR-260 digests, FR-215
+  upkeep, FR-247, FR-597's 72 records, the FR-481 seed-1 stories). +3 relation points also left the aggressor games'
+  computer without armaments to recruit in turns 6 to 15 (FR-484 (i) 12 -> 1 of 12): a few dollars less from minor trade
+  and no armament made between threats (`armsWanted` is false between two of the aggressor's wars).
+- **Next:** with the owner: move the baselines to edition 5 (FR-934) and build the row above (start +1, 18 of 24), or fix
+  the armaments plan first (keep making armaments a few turns after a war on it ends) and take +3 (14 of 24).
+
+### T-022 Tuning 1: Easy and Hard on the app's game (2026-12-07, FR-940 to FR-945) — DONE for Easy and Hard
+
+- **Measured** (edition 5, `levelStart`, FR-545's 24 diplomat seeds; `tests/engine/sim/difficultyLevels.test.ts`):
+
+  | Level | diplomat wins before | after | owner | unsound (computer) before | after |
+  |---|---|---|---|---|---|
+  | Easy | 24 | 20 | about 20 | 2 (diplomat games 2, 4, Valdoria no-pay) | 0 |
+  | Normal | 16 | 16 (untuned, T-023) | about 12 | 2 (idle seed 7, turns 39 and 40) | 2 |
+  | Hard | 16 | 7 | about 5 | 4 | 0 |
+
+- **Knobs:** Easy: `garrison.crunchSales` (FR-940). Hard: crunch sales, floor $2,500 -> $2,000, FR-941/942's contest
+  and push (rivalLead 15, outbid 3, embassies 3, fromPoints 40 -> 25, finalTurns 14, finalGrant $10,000), and FR-944's
+  start of 12 more relation points with every minor. Hard 12 points: 7 wins; 10 points + $3,000: 1; 10 + $1,500: 0.
+  Against the idle human Hard wins 5 of 8 Councils at the turn-30 meeting (no floor binds Hard there).
+- **Tried, no effect on the diplomat's wins:** war knobs (attackRatio 1.25 or 1.1, greatPowerFromTurn 14,
+  greatPowerPeaceTurns 4); a longer push (finalTurns 9 to 18: the push only binds after the turn-30 meeting, where
+  the upkeep reserve of a war on the human blocks its embassy).
+- **Why the diplomat wins:** most games end 6-6 at the last meeting (Valdoria's 4 provinces and Arvelia's colony, one
+  minor; Testland 4 and two minors) and go to the higher standing, Testland's by about 50 to 60 points (FR-291).
+- **Not used:** T-004, T-007, T-008/T-014, T-009, T-012, T-016 (none binds on the two-power continent's Council).
+
 ### T-021 The protected floors miss on the app's land (2026-12-07, roadmap D6, FR-934)
+
+- **Tuning 1 (2026-12-07):** Easy and Hard are sound on edition 5 (T-022). Normal is unchanged (T-023), so this item's
+  edition 5 column stands for it; with T-023's candidate row it would read FR-487 (war) 20 or 21, FR-488 20 or 21,
+  FR-486 20, FR-489 24, FR-546 24, FR-929 0, while the original land lost FR-487 (war) and FR-489 (peace).
 
 - **What:** the engine baselines (FR-125, FR-545, the M13 table, D1's levels, the FR-260/FR-464 pins) all run on the
   original land (edition 1); the app has started on editions 2 to 5 since FR-585. Measured in D6 by setting `newGame`'s
@@ -68,7 +128,7 @@ the commands, and every number that moved. Newest first.
   (FR-934); first candidates: the minor war start (`war.fromTurn`) and the Great Power war turn on this land, and the
   garrison's treasury floor against the no-pay disbands.
 
-### T-020 Difficulty levels: Easy and Hard are untuned first cuts (2026-12-07, roadmap D1, FR-918 to FR-929)
+### T-020 Difficulty levels: Easy and Hard are untuned first cuts (2026-12-07, roadmap D1, FR-918 to FR-929) — DONE 2026-12-07 for Easy and Hard (tuning 1, T-022); Normal in T-023
 
 - **Built:** one table of the computer's settings, `COMPUTER_SETTINGS` in `src/app/engine/ai/computerSettings.ts`, a row
   per level, read by every computer system through `computerSettings(state)` (the saved game's `difficulty`; Normal for
