@@ -422,6 +422,15 @@
   border-radius: var(--radius-sm);
 }
 
+/* FR-916: the Foreign Minister's auto-subsidy button, under the steps */
+.policyMinister {
+  margin-top: 4px;
+}
+
+.policyMinister .sideButton {
+  border-radius: var(--radius-sm);
+}
+
 /* What the pressed step does (FR-576, as Diplomacy's subsidy-help line), wrapped short so the table stays narrow */
 .policyHelp {
   max-width: 46ch;

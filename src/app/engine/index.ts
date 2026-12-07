@@ -75,7 +75,9 @@ export type { TradeCommodity, TradeOrders, WorldMarket } from "@/types/Market";
 export {
   boardOfTrade,
   buyersOf,
+  autoSubsidyStep,
   favouritePartner,
+  favouriteSubsidyStep,
   marketModeOf,
   minorDemand,
   minorOffers,
