@@ -16,18 +16,17 @@ import { InkPicture, UiIcon } from "../art/ArtPicture";
 import { goodsArt, MARKET_ART } from "../art/inkArt";
 import { NationFlag } from "../NationFlag";
 
-type TabId = "board" | "details" | "policies" | "book";
+type TabId = "board" | "policies" | "book";
 
-/** FR-577: each opening starts on the Board. */
+/** FR-907: each opening starts on the Board; Details sit under its table (FR-906), no tab of their own. */
 const TABS: readonly { id: TabId; name: string }[] = [
   { id: "board", name: "Board" },
-  { id: "details", name: "Details" },
   { id: "policies", name: "Trade policies" },
   { id: "book", name: "Trade Book" },
 ];
 
 /**
- * FR-574: "Sellers" or "Buyers" and the minors' flags, nothing more (their units are on the Details tab). A minor we
+ * FR-574: "Sellers" or "Buyers" and the minors' flags, nothing more (their units are in the Details under the Board). A minor we
  * cannot trade with this turn is a little faded and outlined in dashes, its colours kept, and its tooltip and accessible
  * name give the reason.
  */
@@ -97,9 +96,10 @@ const SideChoice: React.FC<{ name: string; side: TradeSide; onChoose: (side: Tra
 /**
  * The Board of Trade (FR-194, FR-248, FR-252 to FR-254; M18c FR-573 to FR-577; Imp1 Board of Trade, rules 11 sections 1
  * and 1.2). A bar of figures under the title (the cash before this turn's purchases, what they took, the buying power
- * left, holds and purchases, FR-573), then tabs (FR-577): the Board, one row per commodity in the Board order with
- * Price, Available, a Buy/Sell choice and one stepper for that side, and the minors' flags (FR-574); Details, what the
- * Board no longer shows (FR-575); Trade policies (FR-576); and the bid-specific Trade Book (FR-612). Every order control
+ * left, holds and purchases, FR-573), then tabs (FR-907): the Board, one row per commodity in the Board order with
+ * Price, Available, a Buy/Sell choice and one stepper for that side, and the minors' flags (FR-574), and under that
+ * table the Details, what the rows no longer show (FR-906, was the FR-575 tab); Trade policies (FR-576); and the
+ * bid-specific Trade Book (FR-612). Every order control
  * sends one order through submitOrder; a "+" the engine would refuse sends nothing and stays focusable, with its reason
  * beside it on focus or press and as its accessible description. A fixed frame: at 1280x720 the dialog fits the window
  * and only the open tab scrolls.
@@ -116,7 +116,7 @@ export const BoardOfTrade: React.FC = () => {
   const rankHistory = useGameStore((s) => s.rankHistory);
   const lastTurnPrices = useGameStore((s) => s.lastTurnPrices);
   const [repeated, setRepeated] = useState<{ turn: number; text: string } | null>(null);
-  // Mounted only while the market is open (MarketModal), so each opening starts on the Board (FR-577)
+  // Mounted only while the market is open (MarketModal), so each opening starts on the Board (FR-907)
   const [tab, setTab] = useState<TabId>("board");
   const [mapMode, setMapMode] = useState<MapMode>("Trade policies");
   const selectTab = (next: TabId) => {
@@ -173,7 +173,7 @@ export const BoardOfTrade: React.FC = () => {
     setChosen((current) => ({ ...current, ...Object.fromEntries([...placed(now.buy, "buy"), ...placed(now.sell, "sell")]) }));
   };
 
-  /** FR-577: Left and Right (wrapping), Home and End move the focus and open that tab; only the open tab is in the Tab order. */
+  /** FR-907: Left and Right (wrapping), Home and End move the focus and open that tab; only the open tab is in the Tab order. */
   const onTabKey = (e: React.KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const at = TABS.findIndex((t) => t.id === tab);
@@ -258,87 +258,89 @@ export const BoardOfTrade: React.FC = () => {
       {view && nation && (
         <div role="tabpanel" id={panelId} aria-labelledby={tabId(tab)} tabIndex={0} className={styles.boardPane} data-testid={`board-tab-${tab}`}>
           {tab === "board" && (
-            <table className={`${styles.table} ${styles.boardTable}`}>
-              <thead>
-                <tr>
-                  <th>Commodity</th>
-                  <th className={styles.number}>Price</th>
-                  <th className={styles.number}>Available</th>
-                  <th>Order</th>
-                  <th>Quantity</th>
-                  <th>Market</th>
-                </tr>
-              </thead>
-              <tbody>
-                {view.rows.map((row) => {
-                  const side = sideOf(row);
-                  const move = priceMoveOf(row.price, lastTurnPrices?.[row.commodity]);
-                  return (
-                    <tr key={row.commodity} data-testid={`trade-row-${row.commodity}`}>
-                      <td className={styles.fixed} data-testid="name">
-                        <InkPicture src={goodsArt(row.commodity)} alt="" inline />{row.name}
-                      </td>
-                      <td className={`${styles.number} ${styles.fixed}`} data-testid="price">
-                        {money(row.price)}
-                        {/* FR-735: a rise or fall since last turn; a price that held keeps the mark's room, so the column holds still */}
-                        {move ? (
-                          <span role="img" aria-label={move.text} title={move.text} className={styles.priceMark} data-testid="price-move"
-                            data-direction={move.direction}>
-                            <InkPicture src={MARKET_ART[move.direction]} alt="" inline />
-                          </span>
-                        ) : (
-                          <span className={styles.priceMark} aria-hidden="true" />
-                        )}
-                      </td>
-                      <td className={`${styles.number} ${styles.fixed}`} data-testid="available">
-                        {row.available}
-                      </td>
-                      <td className={styles.fixed} data-testid="order">
-                        <SideChoice name={row.name} side={side} onChoose={choose(row)} />
-                      </td>
-                      <td className={styles.stepCell}>
-                        {side === "buy" ? (
-                          <Stepper
-                            label="Buy"
-                            name={row.name}
-                            value={row.bid}
-                            testId="bid"
-                            moreRefusal={row.bidMoreRefusal}
-                            note={row.purchaseWarning ? { text: row.purchaseWarning, tone: "info" } : undefined}
-                            hideLessAtZero
-                            focusableRefusal
-                            onChange={send("buyCommodity", row.commodity)}
-                          />
-                        ) : (
-                          <Stepper
-                            label="Sell"
-                            name={row.name}
-                            value={row.offer}
-                            testId="offer"
-                            moreRefusal={row.offerMoreRefusal}
-                            hideLessAtZero
-                            focusableRefusal
-                            onChange={send("sellCommodity", row.commodity)}
-                          />
-                        )}
-                      </td>
-                      <td className={styles.partnersCell} data-testid="market">
-                        {row.sellers.length > 0 && <FlagList label="Sellers" partners={row.sellers} testId="sellers" />}
-                        {row.buyers.length > 0 && <FlagList label="Buyers" partners={row.buyers} testId="buyers" />}
-                        {row.noMinorText && (
-                          <span className={styles.noMinor} role="img" aria-label={row.noMinorText} title={row.noMinorText} data-testid="no-minor-mark">
-                            —
-                          </span>
-                        )}
-                        {row.sourceNote && <span className={styles.sourceNote}>{row.sourceNote}</span>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <>
+              <table className={`${styles.table} ${styles.boardTable}`}>
+                <thead>
+                  <tr>
+                    <th>Commodity</th>
+                    <th className={styles.number}>Price</th>
+                    <th className={styles.number}>Available</th>
+                    <th>Order</th>
+                    <th>Quantity</th>
+                    <th>Market</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.rows.map((row) => {
+                    const side = sideOf(row);
+                    const move = priceMoveOf(row.price, lastTurnPrices?.[row.commodity]);
+                    return (
+                      <tr key={row.commodity} data-testid={`trade-row-${row.commodity}`}>
+                        <td className={styles.fixed} data-testid="name">
+                          <InkPicture src={goodsArt(row.commodity)} alt="" inline />{row.name}
+                        </td>
+                        <td className={`${styles.number} ${styles.fixed}`} data-testid="price">
+                          {money(row.price)}
+                          {/* FR-735: a rise or fall since last turn; a price that held keeps the mark's room, so the column holds still */}
+                          {move ? (
+                            <span role="img" aria-label={move.text} title={move.text} className={styles.priceMark} data-testid="price-move"
+                              data-direction={move.direction}>
+                              <InkPicture src={MARKET_ART[move.direction]} alt="" inline />
+                            </span>
+                          ) : (
+                            <span className={styles.priceMark} aria-hidden="true" />
+                          )}
+                        </td>
+                        <td className={`${styles.number} ${styles.fixed}`} data-testid="available">
+                          {row.available}
+                        </td>
+                        <td className={styles.fixed} data-testid="order">
+                          <SideChoice name={row.name} side={side} onChoose={choose(row)} />
+                        </td>
+                        <td className={styles.stepCell}>
+                          {side === "buy" ? (
+                            <Stepper
+                              label="Buy"
+                              name={row.name}
+                              value={row.bid}
+                              testId="bid"
+                              moreRefusal={row.bidMoreRefusal}
+                              note={row.purchaseWarning ? { text: row.purchaseWarning, tone: "info" } : undefined}
+                              hideLessAtZero
+                              focusableRefusal
+                              onChange={send("buyCommodity", row.commodity)}
+                            />
+                          ) : (
+                            <Stepper
+                              label="Sell"
+                              name={row.name}
+                              value={row.offer}
+                              testId="offer"
+                              moreRefusal={row.offerMoreRefusal}
+                              hideLessAtZero
+                              focusableRefusal
+                              onChange={send("sellCommodity", row.commodity)}
+                            />
+                          )}
+                        </td>
+                        <td className={styles.partnersCell} data-testid="market">
+                          {row.sellers.length > 0 && <FlagList label="Sellers" partners={row.sellers} testId="sellers" />}
+                          {row.buyers.length > 0 && <FlagList label="Buyers" partners={row.buyers} testId="buyers" />}
+                          {row.noMinorText && (
+                            <span className={styles.noMinor} role="img" aria-label={row.noMinorText} title={row.noMinorText} data-testid="no-minor-mark">
+                              —
+                            </span>
+                          )}
+                          {row.sourceNote && <span className={styles.sourceNote}>{row.sourceNote}</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <BoardDetails view={view} />
+            </>
           )}
-          {tab === "details" && <BoardDetails view={view} />}
           {tab === "policies" && <TradePolicies game={game} nationId={nation.id} submitOrder={submitOrder} mode={mapMode} onModeChange={setMapMode}
             rankHistory={rankHistory} />}
           {tab === "book" && <TradeBook game={game} nationId={nation.id} view={view} />}

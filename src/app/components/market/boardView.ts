@@ -223,8 +223,8 @@ export interface BoardRowView {
   /** "No minor trades this": no minor sells or buys the commodity (FR-254). */
   noMinorText?: string;
   /**
-   * FR-494: "Valdoria wanted to buy 2 last turn", "Valdoria wanted to sell 1 last turn" (FR-563): what each other Great Power we may trade with
-   * bid or offered for it in the last trade phase (FR-491); absent when none did.
+   * FR-494, FR-905: "Valdoria sought 2 last turn.", "Valdoria had 1 for sale last turn.": what each other Great Power we may
+   * trade with bid or offered for it in the last trade phase (FR-491); absent when none did.
    */
   rivalLastTurn?: string;
 }
@@ -292,7 +292,9 @@ function firstSaleLine(board: readonly BoardRow[], rows: readonly BoardRowView[]
 
 /**
  * FR-494 (FR-491): the other Great Powers' bids and offers of the last trade phase for the commodity, each one we may trade
- * with (FR-185, as this turn's diplomacy will leave it, like the minors' marks, FR-246), in id order; one line.
+ * with (FR-185, as this turn's diplomacy will leave it, like the minors' marks, FR-246), in id order; one line. FR-905
+ * words it as a ledger does, short and plain: "Valdoria sought 2 last turn.", "Valdoria had 1 for sale last turn." (a
+ * sale it took back unsold, FR-749: "Valdoria had 3 for sale last turn; up to 2 unsold.").
  */
 function rivalLastTurnText(state: GameState, nationId: string, commodity: TradeCommodity, nameOf: (id: string) => string): string | undefined {
   const lines = state.nations
@@ -306,10 +308,10 @@ function rivalLastTurnText(state: GameState, nationId: string, commodity: TradeC
       // FR-749: the units it took back unsold stay buyable this turn (FR-748); "up to": its production or a new offer may
       // keep some home, and its warehouse is not ours to see
       const unsold = unsoldOffersOf(state, id)[commodity] ?? 0;
-      const sell = offer > 0 ? [`${nameOf(id)} wanted to sell ${offer} last turn${unsold > 0 ? `, up to ${unsold} still for sale` : ""}`] : [];
-      return [...(bid > 0 ? [`${nameOf(id)} wanted to buy ${bid} last turn`] : []), ...sell];
+      const sell = offer > 0 ? [`${nameOf(id)} had ${offer} for sale last turn${unsold > 0 ? `; up to ${unsold} unsold` : ""}.`] : [];
+      return [...(bid > 0 ? [`${nameOf(id)} sought ${bid} last turn.`] : []), ...sell];
     });
-  return lines.length > 0 ? lines.join("; ") : undefined;
+  return lines.length > 0 ? lines.join(" ") : undefined;
 }
 
 /** "Arvelia: 3 units", "Sundmark: 1 unit" (FR-251). */
