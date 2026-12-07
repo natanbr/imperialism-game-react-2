@@ -26,7 +26,9 @@ the commands, and every number that moved. Newest first.
   original land (edition 1); the app has started on editions 2 to 5 since FR-585. Measured in D6 by setting `newGame`'s
   default edition for one run of `npx vitest run tests/engine/scriptedScore.test.ts tests/engine/scriptedRail.test.ts
   tests/engine/sim/ tests/engine/continentScore.test.ts tests/engine/twoIslandsGolden.test.ts tests/engine/v2Trade40.test.ts`
-  (the Random rows of FR-597 also change with the default, so they are not counted here):
+  (the Random rows of FR-597 change their exact pins with the default; only their soundness rows are counted). Edition 5
+  was measured twice: first with the Random seats turned to Town after the resources, then (the review fix, FR-932) with
+  them chosen before the resources; the fixed worlds' numbers are the same in both runs:
 
   | Floor | bar | edition 1 (baselines) | edition 4 (app before D6) | edition 5 (app since D6) |
   |---|---|---|---|---|
@@ -40,7 +42,13 @@ the commands, and every number that moved. Newest first.
   | FR-497 no-pay disbands (idle) | 0 | 0 | 7 | 2 |
   | FR-539 (Board) | 18/24 | ok | 15 | 18 |
   | FR-546 voluntary minor vote | 13/24 | ok | 11 | 20 |
-  | FR-929 / FR-928 unsound games | 0 | 0 | Easy 1 / Testland 3 | Easy 3 / Testland 2 |
+  | FR-929 unsound games (Easy / Normal / Hard) | 0 | 0 | Easy 1 (others not recorded) | 3 / 4 / 4 |
+  | FR-928 unsound games (Testland as a computer) | 0 | 0 | 3 | 2 |
+  | FR-597 Random idle no-pay disbands (24 idle games) | 0 | 0 | 0 | 0 first, **6 in 2 games** after the fix |
+
+  FR-597 on Random (72 games, both sizes, three policies): no refused order and no invariant broken on any edition;
+  no-pay disbands in all games 47 (edition 4), 55 (edition 5, seats after the resources), 33 (edition 5, seats first),
+  but two of them now in idle games (Large seeds 2 and 8, 3 each), which FR-597 forbids.
 
 - **Kept:** the floors were not lowered and the baselines were not moved to edition 5 (the owner's rule for D6: a floor
   that would drop is reported, not lowered). Exact pins on edition 5 were therefore not re-recorded.
@@ -48,6 +56,14 @@ the commands, and every number that moved. Newest first.
   seats lose their grain and timber and new land replaces range, forest and a plantation); its war timing (FR-487,
   FR-488) and its upkeep cash (FR-497) follow. Edition 5 is better than 4 on FR-486, FR-497, FR-539, FR-546 and worse on
   FR-487 and FR-488.
+- **A seat's lost resource can lower a town's support tier** (FR-932): a town's tier for a chain is capped by its
+  province's known tiles (`townsOf`, 2 tiles a tier). The continent's North-East seat (7-3) held timber, so on edition 5
+  that province has 7 timber, not 8, and its wood tier falls from 4 to 3 (`tests/engine/fullTerrain.test.ts`). The review
+  counted about 15 of 204 Random provinces losing a tier with the seats taken after the resources. With the seats chosen
+  first (the fix) a Great Power has 20 resource sites, not 23, so the tiers are lower in sum, not province by province:
+  seeds 1 to 51 Standard, 408 Great Power provinces, tile-limited tier sums textile/wood/metal 63/84/10 on edition 4 and
+  62/68/8 on edition 5 (a one-off probe, not pinned). A tuning item: the computer's town plans and the human's towns grow
+  slower on the app's land.
 - **For the tuning phase:** tune the computer on edition 5 until every row holds, then move the baselines to it
   (FR-934); first candidates: the minor war start (`war.fromTurn`) and the Great Power war turn on this land, and the
   garrison's treasury floor against the no-pay disbands.
@@ -371,7 +387,8 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
 - **Done in D6 (land edition 5, FR-932):** every province seat that is not a capital is a Town tile with no resource
   (continent's six Great Power seats, every Random map seat), so only the Engineer works it. Gated on the land edition,
   so older saves replay unchanged and no engine pin moved (the pins moved are listed under T-011); its effect on the
-  computer is in T-021's edition 5 column.
+  computer is in T-021's edition 5 column. On the Random map the seats are chosen before the resources and left out of
+  the budget (review fix), so FR-592's fairness holds; a seat's lost resource can lower a town's support tier (T-021).
 - Owner: "a city tile shouldn't have any resource". Not computer tuning on its own, but it moves the computer's score.
 - Measured: making non-capital seats Town terrain with no resource failed 180 tests in 12 files (world digests, FR-215
   seams, random-map sims, m13 acceptance). Refusing development and prospecting on a seat failed 87 in 6 files (FR-260

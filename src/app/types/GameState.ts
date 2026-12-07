@@ -116,8 +116,9 @@ export interface OverseasHolding {
  * offers that stay buyable for one turn (M18t, FR-748) and medals, Generals and free militia upgrades ("medals", FR-711,
  * FR-713 on) and conquered land ("conquest", FR-688, FR-689: a held capital collects, a Minor Nation's land taken by
  * force is undeveloped) and port blockades ("ports", FR-830: trade reroutes to an open port, blockaders loot, capture and
- * wear down); every province map has Minor Nations, drilling land and the "partners" market. Two islands, which has
- * none, retains its fishing-era replay semantics.
+ * wear down); every province map has Minor Nations, drilling land and the "partners" market. Two islands, which has no
+ * provinces, retains its fishing-era replay semantics: from land edition 5 it has oil swamps (FR-930, B-A07), but its
+ * refinery stays closed (`refinesOil`).
  */
 export function settlementRevision(state: GameState): "ports" | "m18d" {
   return state.provinces?.length ? "ports" : "m18d";

@@ -8,7 +8,7 @@ import { createTileId, parseTileIdToArray } from "@/utils/tileIdUtils";
 import { getAdjacentTiles } from "../map/mapHelpers";
 import { createMulberry32, type Rng } from "../rng";
 import { MINOR_FOUNDINGS } from "./continent";
-import { withOwner, withTownSeats } from "./provinces";
+import { withOwner } from "./provinces";
 import { traceRivers } from "./rivers";
 import { placeStartCivilians, powerFoundings, startNation, START_FOUNDINGS, type PowerFounding } from "./startWorld";
 import type { World } from "./worlds";
@@ -160,9 +160,16 @@ function plant(tile: Tile, type: SiteResource, level: number, discovered: boolea
   tile.resource = { type, level, discovered };
 }
 
-function placeResources({ land, capital, ring }: Footprint, minor: boolean, rng: Rng): void {
-  const types = shuffled(palette, rng);
-  const budget = Array.from({ length: land.size - 1 }, (_, i) => types[i % types.length]);
+/**
+ * The country's sites: the capital's grain, its ring, then a shuffled budget of the seven resources over the rest of its
+ * land. FR-932 (land edition 5): the seats that are not the capital (`towns`) are Town tiles with no resource and are left
+ * out of the budget, and every country cycles the same game-wide `order` of the seven, so each resource's count still
+ * differs by at most one site between countries (FR-592) though a Great Power has three tiles fewer to fill than a minor.
+ */
+function placeResources({ land, capital, ring }: Footprint, minor: boolean, rng: Rng, towns: readonly Tile[] = [],
+  order?: readonly SiteResource[]): void {
+  const types = order ?? shuffled(palette, rng);
+  const budget = Array.from({ length: land.size - 1 - towns.length }, (_, i) => types[i % types.length]);
   const industry = draw(rng, 2) === 0 ? ResourceType.Timber : ResourceType.Cotton;
   const ringTypes = shuffled([ResourceType.Grain, ResourceType.Grain, ResourceType.Fruit, ResourceType.Livestock, industry] as const, rng);
   plant(capital, ResourceType.Grain, 0, true);
@@ -170,10 +177,14 @@ function placeResources({ land, capital, ring }: Footprint, minor: boolean, rng:
     plant(tile, ringTypes[i], 1, true);
     budget.splice(budget.indexOf(ringTypes[i]), 1);
   });
+  for (const town of towns) {
+    town.terrain = TerrainType.Town;
+    delete town.resource;
+  }
   const remaining = shuffled(budget, rng);
   const exposed = new Set<SiteResource>();
   for (const tile of land) {
-    if (tile === capital || ring.includes(tile)) continue;
+    if (tile === capital || ring.includes(tile) || towns.includes(tile)) continue;
     const type = remaining.pop()!;
     const seam = type === ResourceType.Coal || type === ResourceType.IronOre;
     // A minor can sell one working seam of each metal/fuel; the others await prospecting.
@@ -211,8 +222,8 @@ const PROVINCE_NAMES: Readonly<Record<string, readonly [string, string, string, 
   "nation-7": ["Kaldermark", "Ironvale", "Duskmoor", "Westerholm"],
 };
 
-function partition(map: GameMap, country: { id: CountryId; name: string }, area: Footprint, minor: boolean, rng: Rng, named: boolean): Province[] {
-  const seats = seatsOf(area, minor, rng);
+function partition(map: GameMap, country: { id: CountryId; name: string }, area: Footprint, seats: readonly Tile[], minor: boolean,
+  named: boolean): Province[] {
   const provinces = seats.map((seat, i): Province => ({
     id: minor ? `province-${country.id}` : `province-${country.id}-${i + 1}`,
     name: minor ? country.name : `${country.name} ${(named && PROVINCE_NAMES[country.id]?.[i]) || `Province ${i + 1}`}`,
@@ -239,10 +250,12 @@ function partition(map: GameMap, country: { id: CountryId; name: string }, area:
 
 /**
  * FR-588–592. This is the map immediately before the selected coastal Farms become capitals. FR-802: 3 or 4 Great Powers.
- * FR-845: on Large, up to 7 Great Powers and 16 minors.
+ * FR-845: on Large, up to 7 Great Powers and 16 minors. FR-932 (`townSeats`, land edition 5): each country's seats are
+ * chosen from the footprint before its resources, those that are not the capital are Town tiles with no resource, and one
+ * order of the seven resources serves every country; without it every draw is as before edition 5.
  */
 export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, named = false,
-  minorNations: MinorNationCount = 4) {
+  minorNations: MinorNationCount = 4, townSeats = false) {
   const rng = createMulberry32(seed);
   const count = normalizeGreatPowers(greatPowers);
   const minorCount = normalizeMinorNations(minorNations);
@@ -266,12 +279,21 @@ export function randomWorldPlan(seed: number, size: RandomMapSize = "standard", 
     (count === 2 ? countryOrigins(cols, rows, width, rng) : manyPowerOrigins(powers, cols, rows, width, rng));
   const capitals: Record<CountryId, TileId> = {};
   const powerIds = new Set(powers.map(p => p.id));
+  const order = townSeats ? shuffled(palette, rng) : undefined;
   const provinces = [...powers, ...minors].flatMap(country => {
     const minor = !powerIds.has(country.id);
     const area = footprint(map, origins.get(country.id)!, width, depth, rng);
-    placeResources(area, minor, rng);
+    let seats: Tile[];
+    if (townSeats) {
+      seats = seatsOf(area, minor, rng);
+      placeResources(area, minor, rng, seats.slice(1), order);
+    } else {
+      // Before edition 5 the seats are drawn after the resources, and a seat keeps its resource
+      placeResources(area, minor, rng);
+      seats = seatsOf(area, minor, rng);
+    }
     capitals[country.id] = area.capital.id;
-    return partition(map, country, area, minor, rng, named);
+    return partition(map, country, area, seats, minor, named);
   });
   return { map, capitals, provinces };
 }
@@ -297,7 +319,7 @@ export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPow
   minorNations: MinorNationCount = 4): World {
   const count = normalizeGreatPowers(greatPowers);
   const minorCount = normalizeMinorNations(minorNations);
-  const { map, capitals, provinces } = randomWorldPlan(seed, size, count, edition >= 2, minorCount);
+  const { map, capitals, provinces } = randomWorldPlan(seed, size, count, edition >= 2, minorCount, edition >= 5);
   if (edition >= 3) raiseMountains(map, provinces);
   const foundings = count === 2 ? START_FOUNDINGS : powerFoundings(count);
   if (edition >= 4) traceRivers(map, provinces, capitals, new Set(foundings.map((f) => f.id)));
@@ -311,7 +333,5 @@ export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPow
     const power = nations.find(n => n.id === countryId);
     if (power) tile.cityId = power.cities[0];
   }
-  // FR-932 (land edition 5): every seat but a capital is a Town tile with no resource; no RNG draw.
-  const seated = edition >= 5 ? withTownSeats(map, provinces) : map;
-  return { map: placeStartCivilians(seated, nations), nations, minorNations: minors, provinces };
+  return { map: placeStartCivilians(map, nations), nations, minorNations: minors, provinces };
 }

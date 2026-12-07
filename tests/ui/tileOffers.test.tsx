@@ -128,6 +128,12 @@ describe('FR-381 Tile Info offers only what can work, with its price', () => {
     expect([isOff(farmer.button), farmer.reason]).toEqual([true, 'A farmer cannot work the capital.']);
   });
 
+  it('FR-932 the farmer on a town seat (edition 5): "A farmer cannot work the town."', () => {
+    showOffers(newGame({ seed: 1, world: 'continent', landEdition: 5 }), WorkerType.Farmer, '7-10');
+    const farmer = offer('Develop farmer L1');
+    expect([isOff(farmer.button), farmer.reason]).toEqual([true, 'A farmer cannot work the town.']);
+  });
+
   it('FR-381 the miner on hidden coal: Develop disabled, he is told to wait for the prospector', () => {
     const start = newGame({ seed: 1 });
     showOffers(start, WorkerType.Miner, '5-2');
@@ -239,6 +245,26 @@ describe('FR-382 Construction Options tells price, time and reason', () => {
     // No port can stand here: no Build Port control, but its line says why
     expect(within(dialog).queryByRole('button', { name: 'Build Port' })).toBeNull();
     expect(text(within(dialog).getByTestId('port-offer'))).toBe('Build Port $3,000, 3 turns A port needs the sea or a river next to it.');
+  });
+
+  it('FR-932 a town seat (edition 5): Build Fort "$5,000, 3 turns" first, then Build Depot and the port\'s line; Build Fort asks before it orders the fort', () => {
+    const dialog = showOptions(newGame({ seed: 1, world: 'continent', landEdition: 5 }), '7-10');
+    const fort = offer('Build Fort', dialog);
+    expect([isOff(fort.button), fort.price, fort.reason]).toEqual([false, '$5,000, 3 turns', '']);
+    expect(within(dialog).getAllByRole('button').map(b => text(b))).toEqual(['Build Fort', 'Build Depot', ...(within(dialog).queryByRole('button', { name: 'Build Port' }) ? ['Build Port'] : []), 'Cancel']);
+    fireEvent.click(fort.button);
+    // FR-383: the choice asks before it spends; the asked order is the fort on the seat
+    expect(submitted).toEqual([]);
+    expect(useGameStore.getState().pendingSpend).toMatchObject({ price: 5000, order:
+      { kind: 'startConstruction', nationId: N1, workerId: civilian(useGameStore.getState().game, WorkerType.Engineer), tileId: '7-10', structure: 'fort' } });
+  });
+
+  it('FR-932 a fortified town gives the fort\'s reason; land that is no town has no Build Fort', () => {
+    const fortified = showOptions(setTile(newGame({ seed: 1, world: 'continent', landEdition: 5 }), '7-10', { fortLevel: 1 }), '7-10');
+    const fort = offer('Build Fort', fortified);
+    expect([isOff(fort.button), fort.reason]).toEqual([true, 'This tile already has a fort.']);
+    cleanup();
+    expect(within(showOptions(newGame({ seed: 1 }), '3-1')).queryByRole('button', { name: 'Build Fort' })).toBeNull();
   });
 
   it('FR-382 not enough money: Build Port disabled with "Not enough money (needs $3,000)."', () => {

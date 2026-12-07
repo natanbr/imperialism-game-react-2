@@ -139,8 +139,9 @@ export function developmentSteps(state: GameState, nationId: string, tile: Tile)
 export const costText = ({ price, turns }: JobCost): string => (turns > 1 ? `${money(price)}, ${turns} turns` : money(price));
 
 const lower = (terrain: TerrainType): string => (TERRAIN_TEXT[terrain] ?? terrain).toLowerCase();
-/** FR-654: the capital takes its article ("cannot work the capital"); land reads bare ("barren hills"). */
-const workPlace = (terrain: TerrainType): string => (terrain === TerrainType.Capital ? "the capital" : lower(terrain));
+/** FR-654: the capital and a town (FR-932) take their article ("cannot work the capital", "the town"); land reads bare ("barren hills"). */
+const workPlace = (terrain: TerrainType): string =>
+  terrain === TerrainType.Capital ? "the capital" : terrain === TerrainType.Town ? "the town" : lower(terrain);
 const sentence = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 const article = (word: string): string => (/^[aeiou]/i.test(word) ? "An" : "A");
 const HILLS: readonly TerrainType[] = [TerrainType.BarrenHills, TerrainType.FertileHills];

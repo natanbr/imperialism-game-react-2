@@ -17,7 +17,7 @@ import type { GameMap } from '@/types/Map';
 import type { Province } from '@/types/Province';
 import { ResourceType as R } from '@/types/Resource';
 import { TerrainType as T, type Tile } from '@/types/Tile';
-import type { GreatPowerCount, MinorNationCount, RandomMapSize } from '@/types/World';
+import type { GreatPowerCount, LandEdition, MinorNationCount, RandomMapSize } from '@/types/World';
 
 const sizes = ['standard', 'large'] as const;
 const seeds = [0, ...Array.from({ length: 64 }, (_, i) => i + 1), 4294967295, 2813929771];
@@ -27,10 +27,13 @@ const terrainFor = new Map<R, T>([
   [R.Grain, T.Farm], [R.Fruit, T.Orchard], [R.Livestock, T.OpenRange], [R.Cotton, T.Plantation],
   [R.Timber, T.HardwoodForest], [R.IronOre, T.BarrenHills], [R.Coal, T.BarrenHills],
 ]);
-const random = (seed: number, randomMapSize: RandomMapSize, greatPowers?: GreatPowerCount, minorNations?: MinorNationCount) =>
-  newGame({ world: 'random', seed, randomMapSize, ...(greatPowers && { greatPowers }), ...(minorNations && { minorNations }) });
+const random = (seed: number, randomMapSize: RandomMapSize, greatPowers?: GreatPowerCount, minorNations?: MinorNationCount,
+  landEdition?: LandEdition) =>
+  newGame({ world: 'random', seed, randomMapSize, ...(greatPowers && { greatPowers }), ...(minorNations && { minorNations }), ...(landEdition && { landEdition }) });
+/** FR-932: the fairness checks run on the engine baselines' land (edition 1) and on the app's (edition 5, Town seats). */
+const editions = [1, 5] as const;
 const neighbours = (map: GameMap, tile: Tile) => getAdjacentTiles(map, tile.x, tile.y);
-const context = (g: GameState) => `seed ${g.seed}, ${g.randomMapSize ?? 'standard'}`;
+const context = (g: GameState) => `seed ${g.seed}, ${g.randomMapSize ?? 'standard'}, edition ${g.landEdition ?? 1}`;
 const worldOf = (g: GameState) => ({ map: g.map, provinces: g.provinces, nations: g.nations, minorNations: g.minorNations });
 
 function connected(map: GameMap, province: Province, byId: Map<string, Tile>): boolean {
@@ -134,6 +137,8 @@ function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCou
     }
   }
   const powers = new Set(g.nations.map(n => n.id));
+  const edition = g.landEdition ?? 1;
+  const seats = new Set(provinces.map(p => p.seatTileId));
   for (const t of byId.values()) {
     if (t.terrain === T.Water) {
       if (members.has(t.id) || t.resource || t.provinceId || t.ownerNationId) throw new Error(`${label}, claimed or productive water ${t.id}`);
@@ -142,8 +147,13 @@ function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCou
     if (!members.has(t.id) || !t.provinceId) throw new Error(`${label}, unclaimed land ${t.id}`);
     const country = owner.get(t.provinceId)!;
     if (t.ownerNationId !== (powers.has(country) ? country : undefined)) throw new Error(`${label}, bad owner at ${t.id}`);
-    if (t.terrain === T.Capital ? !!t.resource :
-      !t.resource || terrainFor.get(t.resource.type) !== t.terrain || ResourceDevelopmentTable[t.resource.type]?.[t.resource.level] === undefined) {
+    // FR-589: edition 3 stands every second coal or iron seam in mountains (FR-690); from edition 5 a seat that is not a
+    // capital is a Town tile with no resource (FR-932)
+    const terrainOk = (r: R) => terrainFor.get(r) === t.terrain || (edition >= 3 && t.terrain === T.Mountains && (r === R.Coal || r === R.IronOre));
+    const town = t.terrain === T.Town;
+    if (town && (edition < 5 || !seats.has(t.id))) throw new Error(`${label}, Town tile off a seat at ${t.id}`);
+    if (t.terrain === T.Capital || town ? !!t.resource :
+      !t.resource || !terrainOk(t.resource.type) || ResourceDevelopmentTable[t.resource.type]?.[t.resource.level] === undefined) {
       throw new Error(`${label}, invalid terrain/resource at ${t.id}`);
     }
   }
@@ -153,8 +163,12 @@ function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCou
   ];
   expect(new Set(capitals.map(([, t]) => t.id)).size, label).toBe(powerCount + minorCount);
   expect(map.tiles.flat().filter(t => t.terrain === T.Capital).length, label).toBe(powerCount + minorCount);
-  const plan = randomWorldPlan(g.seed, size, powerCount, false, minorCount);
-  const seats = new Set(provinces.map(p => p.seatTileId));
+  const plan = randomWorldPlan(g.seed, size, powerCount, false, minorCount, edition >= 5);
+  if (edition >= 5) {
+    const towns = provinces.filter(p => byId.get(p.seatTileId)!.terrain !== T.Capital);
+    expect(towns.length, label).toBe(3 * powerCount);
+    for (const p of towns) expect(byId.get(p.seatTileId)!.terrain, `${label}, ${p.id} seat`).toBe(T.Town);
+  }
   for (const [country, capital] of capitals) {
     const own = provinces.filter(p => p.ownerId === country);
     expect(own.length, label).toBe(powers.has(country) ? 4 : 1);
@@ -232,8 +246,10 @@ describe('FR-588 replayable keys and worlds', () => {
 });
 
 describe('FR-802 three or four Great Powers on the Random map', () => {
-  it.each(seeds)('seed %i has a playable, contiguous and resource-fair world with 3 and 4 powers on both sizes', seed => {
-    for (const powers of [3, 4] as const) for (const size of sizes) checkWorld(random(seed, size, powers), size, powers);
+  it.each(seeds)('seed %i has a playable, contiguous and resource-fair world with 3 and 4 powers on both sizes, editions 1 and 5', seed => {
+    for (const edition of editions) for (const powers of [3, 4] as const) for (const size of sizes) {
+      checkWorld(random(seed, size, powers, undefined, edition), size, powers);
+    }
   });
   it('FR-802 two powers, named or not, is the stock world: the 2-power plan draws as before FR-802', () => {
     for (const size of sizes) {
@@ -261,8 +277,10 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
 
 describe('FR-845 up to 7 Great Powers and 16 minors on the Large Random map', () => {
   const combos = [[5, 4], [6, 8], [7, 16], [7, 4], [2, 16], [4, 12], [3, 8]] as const;
-  it.each(seeds.slice(0, 12))('FR-845 seed %i has a playable, contiguous and resource-fair Large world for every count', seed => {
-    for (const [powers, minors] of combos) checkWorld(random(seed, 'large', powers, minors), 'large', powers, minors);
+  it.each(seeds.slice(0, 12))('FR-845 seed %i has a playable, contiguous and resource-fair Large world for every count, editions 1 and 5', seed => {
+    for (const edition of editions) for (const [powers, minors] of combos) {
+      checkWorld(random(seed, 'large', powers, minors, edition), 'large', powers, minors);
+    }
   });
   it('FR-845 7 powers and 16 minors lie on a 64 x 40 map; at most 4 and 4 draw exactly as before', () => {
     expect(random(2813929771, 'large', 7, 16).map.config).toMatchObject({ cols: 64, rows: 40 });
@@ -277,11 +295,13 @@ describe('FR-845 up to 7 Great Powers and 16 minors on the Large Random map', ()
 });
 
 describe('FR-589 to FR-592 both sizes at founding', () => {
-  it.each(seeds)('seed %i has a playable, contiguous and resource-fair world on both sizes', seed => {
-    const [standard, large] = sizes.map(size => checkWorld(random(seed, size), size));
-    for (const [id, own] of standard) {
-      const developable = (tiles: Tile[]) => tiles.filter(t => t.resource && ResourceDevelopmentTable[t.resource.type][t.resource.level + 1] !== undefined).length;
-      expect(developable(large.get(id)!), `seed ${seed} Large, ${id} developable land`).toBeGreaterThan(developable(own));
+  it.each(seeds)('seed %i has a playable, contiguous and resource-fair world on both sizes, editions 1 and 5', seed => {
+    for (const edition of editions) {
+      const [standard, large] = sizes.map(size => checkWorld(random(seed, size, undefined, undefined, edition), size));
+      for (const [id, own] of standard) {
+        const developable = (tiles: Tile[]) => tiles.filter(t => t.resource && ResourceDevelopmentTable[t.resource.type][t.resource.level + 1] !== undefined).length;
+        expect(developable(large.get(id)!), `seed ${seed} edition ${edition} Large, ${id} developable land`).toBeGreaterThan(developable(own));
+      }
     }
   });
   it.each(['normal', 'demo'] as const)('preserves the %s start kit, controllers, field forces and Demo overlay', difficulty => {

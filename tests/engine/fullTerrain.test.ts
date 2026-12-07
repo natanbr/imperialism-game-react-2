@@ -7,8 +7,12 @@ import { newGame } from '@/engine/newGame';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import { validateOrder } from '@/engine/orders/validate';
 import { minorOffers } from '@/engine/market/partners';
+import { landPrice, landSiteRefusal } from '@/engine/overseas/holdings';
+import { GEMS_CASH_PER_UNIT } from '@/definisions/cashValues';
 import { developmentSystem } from '@/engine/systems/developmentSystem';
 import { createTurnContext } from '@/engine/turn/context';
+import { randomWorldPlan } from '@/engine/world/randomWorld';
+import { townsOf } from '@/engine/world/towns';
 import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
 import { readSave, saveOf, serializeSave } from '@/store/persistence';
@@ -17,7 +21,7 @@ import type { GameState } from '@/types/GameState';
 import { GoodsType, MaterialType, ResourceType } from '@/types/Resource';
 import { TerrainType, type Tile } from '@/types/Tile';
 import { WorkerType } from '@/types/Workers';
-import { deepFreeze, put, setTechnologies } from './fixtures';
+import { deepFreeze, put, setBuilding, setPair, setTechnologies } from './fixtures';
 
 const HALF_WIDTH = 12;
 const N1 = 'nation-1';
@@ -136,6 +140,14 @@ describe('FR-931 gems in a minor nation\'s mountains (land edition 5, continent)
     for (const minor of ['minor-2', 'minor-3', 'minor-4']) expect(minorOffers(continent5, minor)).toEqual(minorOffers(continent4, minor));
   });
 
+  it('FR-931 a Developer may buy the gems tile where his nation has an embassy, at 20 x the gems cash value', () => {
+    const tile = at(continent5.map, '10-4');
+    expect(landSiteRefusal(continent5, N1, tile)).toBe('needs-embassy');
+    const embassy = setPair(continent5, N1, 'minor-1', { consulates: [N1], embassies: [N1] });
+    expect(landSiteRefusal(embassy, N1, tile)).toBeUndefined();
+    expect(landPrice(embassy, tile)).toBe(20 * GEMS_CASH_PER_UNIT);
+  });
+
   it('FR-931 the only gems on the hand-made worlds are on minor land (rules 02)', () => {
     const gems = (map: GameMap) => map.tiles.flat().filter(t => t.resource?.type === ResourceType.Gems).map(t => t.id);
     expect(gems(continent5.map)).toEqual(['10-4']);
@@ -179,19 +191,36 @@ describe('FR-932 a town seat is a Town tile with no resource, and only the Engin
       .toEqual({ ok: true });
   });
 
-  it('FR-932 Random map: every seat that is not a capital is a Town tile with no resource; nothing else moves', () => {
+  it('FR-932 Random map: every seat that is not a capital is a Town tile with no resource, chosen before the resources', () => {
     for (const options of [{ seed: 3 }, { seed: 11, randomMapSize: 'large' as const }, { seed: 5, greatPowers: 4 as const }]) {
-      const four = newGame({ ...options, world: 'random', landEdition: 4 });
       const five = newGame({ ...options, world: 'random', landEdition: 5 });
       const seats = five.provinces.map(p => p.seatTileId).filter(id => at(five.map, id).terrain !== TerrainType.Capital).sort();
-      expect(seats.length).toBeGreaterThan(0);
-      expect(changed(five.map, four.map)).toEqual(seats);
+      expect(seats.length).toBe(3 * five.nations.length);
       for (const id of seats) {
         expect(at(five.map, id).terrain).toBe(TerrainType.Town);
         expect(at(five.map, id).resource).toBeUndefined();
       }
-      expect({ ...five, map: undefined, landEdition: undefined }).toEqual({ ...four, map: undefined, landEdition: undefined });
+      // no other tile is a Town, and the seats lie on the plan's map already (no resource taken away afterwards)
+      expect(five.map.tiles.flat().filter(t => t.terrain === TerrainType.Town).map(t => t.id).sort()).toEqual(seats);
+      const plan = randomWorldPlan(five.seed, options.randomMapSize, options.greatPowers, true, undefined, true);
+      for (const id of seats) expect(at(plan.map, id).terrain).toBe(TerrainType.Town);
     }
+    // the fairness of every resource (FR-592) on edition 5 is checked in randomWorld.test.ts
+  });
+
+  it('FR-932 Random editions 1 to 4 are byte for byte unchanged (digests recorded on 1a28fe4 before the seats moved)', () => {
+    for (const [options, want] of RANDOM_PINS) {
+      expect(digest(newGame({ ...options, world: 'random', landEdition: 4 })), JSON.stringify(options)).toBe(want[4]);
+      expect(digest(newGame({ ...options, world: 'random', landEdition: 3 })), JSON.stringify(options)).toBe(want[3]);
+      expect(digest(newGame({ ...options, world: 'random' })), JSON.stringify(options)).toBe(want[1]);
+    }
+  });
+
+  it('FR-932 T-021 a seat\'s lost resource can lower a town\'s support tier: continent North-East timber 8 -> 7, wood 4 -> 3', () => {
+    const northEast = (g: GameState) => townsOf(setBuilding(g, N1, 'furnitureFactory', { capacity: 16 }), N1)
+      .find(t => t.seatTileId === '7-3')!;
+    expect(at(continent4.map, '7-3').resource?.type).toBe(ResourceType.Timber);
+    expect([continent4, continent5].map(g => [northEast(g).resources.timber, northEast(g).supported.wood])).toEqual([[8, 4], [7, 3]]);
   });
 });
 
@@ -248,3 +277,22 @@ describe('FR-933 the app starts new games on edition 5, and saves keep their lan
 
 /** sha256 of `newGame({ seed: 1, world: 'continent', landEdition: 4 })`, recorded on main a91dc14 before FR-930. */
 const EDITION_4_CONTINENT_SEED_1 = 'dc40ce8dac60bb27f5951de9a1cadb9d5bf3bd0f6fa028d5bc1c70eb94319d9b';
+
+/** sha256 of `newGame({ ...options, world: 'random', landEdition })` for editions 1, 3 and 4, recorded on 1a28fe4. */
+const RANDOM_PINS: readonly [{ seed: number; randomMapSize?: 'large'; greatPowers?: 4 }, Record<1 | 3 | 4, string>][] = [
+  [{ seed: 3 }, {
+    1: 'dde535c43ce8b145b049357071522d8226b37f61ca1e987b7ff11793ffbccc17',
+    3: '22e13f0107ca24ac5006f327e688c1b2951ced6a1162f336f991905abfb01a53',
+    4: '824893baaded377fcb0b7896f1eb013c839df158afa109692fffa497206bbe90',
+  }],
+  [{ seed: 11, randomMapSize: 'large' }, {
+    1: '730624e0e3904fcc9265c8715b137068e35603553243202b23c2697f460057fa',
+    3: '17ec066dc6a1fcc5e296ab86ebb4db8065528f64b47263948573d75dae6f970d',
+    4: '585c78736de8b0a9ef38ef7832bf0357bf4860a2c24f50a56f1ccda1d20e67c8',
+  }],
+  [{ seed: 5, greatPowers: 4 }, {
+    1: '1dca76dbf3c363c1c4385f23b19cc49cd43f8e6af6fd7f7597182123a098535d',
+    3: '055bf12deb06dd280c15438dccdc932004c6de822ca646d869ba96a04b570a94',
+    4: '19e0e1768552910e3048cf5231ee239377d1ddfb2969bc8b565468dfca5f5512',
+  }],
+];
