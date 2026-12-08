@@ -10,6 +10,7 @@ import type { IndustryType, WorkerGrade } from "@/types/Industry";
 import { ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
 import { WorkerStatus, type WorkerType } from "@/types/Workers";
+import type { Minister } from "../news/ministerAdvice";
 
 /** Where the pack is served from (Next serves public/ at the root). */
 export const INK_ART_BASE = "/assets/ink-and-wash/";
@@ -82,8 +83,8 @@ const REGIMENT_ART: Record<RegimentType, string> = {
   lightArtillery: figure("army", "army/horse-artillery.png"),
   artillery: figure("army", "army/heavy-artillery.png"),
   sappers: figure("army", "army/sappers.png"),
-  // FR-708: era 2. The pack has one militia figure for every era; Combat Engineers reuse the Sappers.
-  militia: figure("army", "army/militia.png"),
+  // FR-708: era 2. FR-950: the era-2 militia and the Combat Engineers have their own figures (art of 2026-12-04).
+  militia: figure("army", "army/militia-era-2.png"),
   sharpshooters: figure("army", "army/sharpshooters.png"),
   rifleInfantry: figure("army", "army/rifle-infantry.png"),
   guards: figure("army", "army/guards.png"),
@@ -91,9 +92,9 @@ const REGIMENT_ART: Record<RegimentType, string> = {
   carbineers: figure("army", "army/carbine-cavalry.png"),
   fieldArtillery: figure("army", "army/field-artillery.png"),
   siegeArtillery: figure("army", "army/siege-artillery.png"),
-  combatEngineers: figure("army", "army/sappers.png"),
-  // FR-865: era 3. Conscripts reuse the one militia figure; the Saboteurs are the pack's demolitionists.
-  conscripts: figure("army", "army/militia.png"),
+  combatEngineers: figure("army", "army/combat-engineers.png"),
+  // FR-865: era 3. FR-950: the Conscripts have their own figure; the Saboteurs are the pack's demolitionists.
+  conscripts: figure("army", "army/conscripts.png"),
   rangers: figure("army", "army/rangers.png"),
   infantry: figure("army", "army/modern-infantry.png"),
   machineGunners: figure("army", "army/machine-gunners.png"),
@@ -106,6 +107,18 @@ const REGIMENT_ART: Record<RegimentType, string> = {
 
 /** The regiment type's picture. */
 export const regimentArt = (type: RegimentType): string => REGIMENT_ART[type];
+
+/** FR-951: a General, the mounted officer of the reward card (FR-716) and the Army screen's Generals (FR-715). */
+export const GENERAL_ART = figure("army", "army/general.png");
+
+/**
+ * FR-952: the portrait of each minister who speaks in the game: the advice in the Imperial Times (FR-658 to FR-660) and
+ * the reward cards (FR-721). No Trade Minister speaks yet (ui/trade-minister.png is in INK_ART_UNUSED).
+ */
+export const MINISTER_ART: Readonly<Record<Minister, string>> = {
+  "Foreign Minister": icon("ui", "ui/foreign-minister.png"),
+  "Defense Minister": icon("ui", "ui/defense-minister.png"),
+};
 
 /** The fort levels the pack draws (infrastructure/fort-1.png to fort-3.png, centred). */
 export const FORT_LEVELS = [1, 2, 3] as const;
@@ -379,13 +392,6 @@ export const GROUND_ART = {
 } as const;
 
 /**
- * FR-731 (owner's pick, 2026-12-02, replaces FR-343's "unused"): the painted capital, the City view's ground. Its river,
- * bridge, plaza and Capitol are part of the picture; the other buildings stand in its lots. 1536x1024, about 3 MB:
- * loaded only while the City shows.
- */
-export const CITY_GROUND_ART = packArt("city/city-ground.png", "city", 1536, 1024);
-
-/**
  * The pictures the map's cursors are drawn from (FR-330), by the cursor's name in `hooks/useTileVisuals.ts`; a develop
  * action's cursor is the developing civilian's figure, `civilianArt(action.workerType)`.
  */
@@ -489,6 +495,15 @@ export const WORKER_STATUS_ART: Record<WorkerStatus, string> = {
   [WorkerStatus.Working]: icon("status", "status/worker-working.png"),
 };
 
+/**
+ * FR-821, FR-956: a port's or coastal capital's lighthouse: a lit lamp over a green band while the sea route is open, a
+ * dark lamp, a red band and a chain while it is blockaded, so the state shows by more than the colour (FR-093).
+ */
+export const PORT_LIGHT_ART = {
+  open: icon("map-ui", "map-ui/port-open.png"),
+  blockaded: icon("map-ui", "map-ui/port-blockaded.png"),
+} as const;
+
 export const MARKS_ATLAS = "/assets/map-atlases/map-marks.webp";
 export const MARKS_ATLAS_FRAMES: readonly string[] = [
   ...Object.values(MARK_ART),
@@ -498,6 +513,9 @@ export const MARKS_ATLAS_FRAMES: readonly string[] = [
   ...FORT_ART,
   // FR-874: the rivers' spring picture, so a river on the first map costs no request of its own (FR-339)
   RIVER_SPRING_ART,
+  // FR-956: a port's lighthouse, open and blockaded (appended, so the frames before keep their places)
+  PORT_LIGHT_ART.open,
+  PORT_LIGHT_ART.blockaded,
 ];
 
 /** Each sheet with its frames, in the order scripts/build-ui-atlas.mjs lays them. */
@@ -529,8 +547,8 @@ export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", s
   alliance: icon("diplomacy", "diplomacy/alliance.png"),
   war: icon("diplomacy", "diplomacy/war.png"),
   peace: icon("diplomacy", "diplomacy/peace.png"),
-  // FR-740: the pack has no Empire scroll yet (art/missing-art.md); the pact's stands in
-  empire: icon("diplomacy", "diplomacy/pact.png"),
+  // FR-740, FR-953: the Empire's own scroll
+  empire: icon("diplomacy", "diplomacy/empire.png"),
   grant: icon("diplomacy", "diplomacy/grant.png"),
   subsidy: icon("diplomacy", "diplomacy/subsidy.png"),
   boycott: icon("diplomacy", "diplomacy/boycott.png"),
@@ -610,7 +628,15 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/army-movement-committed.svg", reason: "its colours only, copied into the army-move tokens (FR-273)" },
   { file: "map-ui/territory-line.svg", reason: "its halo colour only, the map-halo token: one fixed brown cannot show the owner (FR-327)" },
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
-  // The 2026-11-28 additions (docs/art/missing-art.md) are all wired since FR-732 to FR-738
+  // The 2026-11-28 additions (docs/art/missing-art.md) are all wired since FR-732 to FR-738; the 2026-12-04 ones since FR-950
+  { file: "ui/trade-minister.png", reason: "no Trade Minister speaks in the game yet: the advice and reward cards are the Foreign and Defense Ministers' (FR-952)" },
+  { file: "city/city-ground.png", reason: "the painted capital with its Capitol, mine and houses drawn in: the City draws the development set (FR-958)" },
+  // FR-964: the City draws the development set, named in components/city/cityDevelopment.ts
+  { file: "city/capital-ground.png", reason: "the empty-lot capital: the City draws the development set (FR-958), its own base and a patch per building size" },
+  ...["board-of-trade", "foreign-office"].map((office) => ({
+    file: `buildings/${office}.png`,
+    reason: "an office drawn alone: the City draws the development set (FR-958), where both offices are the Capitol's (its layer's labels)",
+  })),
 ];
 
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */

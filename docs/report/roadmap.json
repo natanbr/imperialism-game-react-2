@@ -1,9 +1,9 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-07",
- "basis": "main after PR 131, 2026-12-07: D6 land edition 5 and tuning pass 1",
- "headline": "Every screen of a full game exists and you can play any Great Power. A to C are done and difficulty levels now change the computer (D1). Left: computer tuning per level (D2 to D7), then the parked battle redesign (E).",
+ "updated": "2026-12-08",
+ "basis": "main after PR 132, 2026-12-08: D6 land edition 5, tuning pass 1, and the 2026-12-07 art handoff",
+ "headline": "Every screen of a full game exists and you can play any Great Power. A to C are done and difficulty levels now change the computer (D1). The 2026-12-07 art handoff is in: batch-4 pictures and a City whose buildings grow with their size. Left: computer tuning per level (D2 to D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -106,6 +106,10 @@
     {
      "name": "Painted City view, building popups and HUD",
      "hours": 16
+    },
+    {
+     "name": "City buildings drawn at their size (development set)",
+     "hours": 5
     }
    ]
   },
@@ -317,6 +321,10 @@
     {
      "name": "93 generated pictures, 80 in use",
      "hours": 8
+    },
+    {
+     "name": "Batch 4: 13 pictures (9 in use) and the City development set (48 patches)",
+     "hours": 6
     }
    ]
   },
@@ -531,17 +539,17 @@
    ],
    "title": "General, Board of Trade, Foreign Office pictures",
    "screen": "art",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
-   "currently": "The General's card shows a cavalry rider; the City's Board of Trade and Foreign Office lots show round icons.",
+   "currently": "Built on 2026-12-08 in PR 132 (FR-950 to FR-957): the General, era-2 Militia, era-3 Conscripts, Combat Engineers, Foreign and Defense Minister portraits, the Empire scroll and the port lighthouses use their own pictures.",
    "expected": "Their own ink-and-wash pictures (and optionally a clean capital ground).",
    "changes": [
     "You generate them from the prompt in project files art/art-request-2026-12-03.md",
     "One more missing picture, not in docs/art/missing-art.md: the small upgrade icon on an upgradable regiment (rules 11 section 5.2 shows it in the Garrison Book). Here it would replace the Army screen's 'Upgrade to ...' text button (FR-712); the Garrison Book stays read-only (docs/specs/m18g-screens.md), and putting the icon there would reverse that choice",
     "I wire them in (1.5 hours with the upgrade icon, my estimate)"
    ],
-   "notes": "Waiting on you: the prompt is in the project files (art/art-request-2026-12-03.md). If it does not cover the upgrade icon, the icon needs its own prompt. Hours 1 to 1.5 on 2026-12-04 for the icon (my estimate). The list in docs/art/missing-art.md may change when PR 121 merges.",
-   "hours": 1.5
+   "notes": "Merged 2026-12-08 (PR 132). Still missing, for a later art batch: the small upgrade icon on an upgradable regiment (FR-712), and hill and mountain mines (missing-art section 8). The Trade Minister portrait waits for a Trade Minister who speaks.",
+   "hours": 0.5
   },
   {
    "id": "A8",
@@ -564,6 +572,28 @@
    ],
    "notes": "Owner 2026-12-05: \"diplomacy would have a mini map like the real game\". FR-751, FR-752.",
    "hours": 3
+  },
+  {
+   "id": "A9",
+   "group": "A",
+   "labels": [
+    "Art",
+    "City"
+   ],
+   "title": "City buildings that grow with their size",
+   "screen": "city",
+   "status": "done",
+   "priority": "P2",
+   "currently": "Merged on 2026-12-08 in PR 132 (FR-958 to FR-964): the City draws the handoff's development set, a painted base and one patch per building at its built size (levels 1 to 4), labels on each building, the pictures clickable.",
+   "expected": "The capital looks like the original game's: an empty lot until a building exists, then a bigger building at each expansion.",
+   "changes": [
+    "Base picture and 48 registered patches in public/assets/city-development/",
+    "Level from the capacity ladder; warehouse, railyard and shipyard at their top level until Q-19 is answered",
+    "Board of Trade and Foreign Office labelled on the Capitol block"
+   ],
+   "notes": "Merged 2026-12-08 (PR 132), kept as built (development set) while Q-20 is open; Q-18 and Q-19 are open too.",
+   "decision": "Q-20",
+   "hours": 0.5
   },
   {
    "id": "B1",
@@ -1595,6 +1625,116 @@
    "objection": "",
    "status": "answered",
    "answer": "Clear steps: about 20 / 12 / 5 of 24 (Nathan, 2026-12-07)."
+  },
+  {
+   "id": "Q-17",
+   "title": "Which interface theme should the game use?",
+   "screen": "HUD and popups",
+   "task": "A9",
+   "card": "art handoff 2026-12-07",
+   "now": "The handoff has four matched HUD and popup themes as candidates: Brick and parchment, Walnut and ledger, Slate and brass, Limestone and sage. None is chosen, so none is in the game. Open ui-kit/index.html in the handoff folder to try them.",
+   "expected": "One theme for the top bar, side panel and building popups.",
+   "options": [
+    {
+     "label": "Walnut and ledger",
+     "text": "Dark timber frame, cream reading surface.",
+     "pros": "Closest to today's colours and the City's warm brick",
+     "cons": "Darkest frame; least contrast with the map's browns"
+    },
+    {
+     "label": "Brick and parchment",
+     "text": "Warm brick frame, parchment reading surface.",
+     "pros": "Matches the City's red brick",
+     "cons": "Busy next to red attack arrows"
+    },
+    {
+     "label": "Slate and brass",
+     "text": "Charcoal stone frame, brass accents.",
+     "pros": "Most contrast; reads industrial",
+     "cons": "Coolest; far from the warm art"
+    },
+    {
+     "label": "Limestone and sage",
+     "text": "Pale stone and sage green.",
+     "pros": "Calm, close to the map's grass",
+     "cons": "Lowest frame contrast"
+    }
+   ],
+   "suggestion": "Walnut and ledger: closest to today's look, so the change is the smallest. (My guess from the screenshots; not compared with the game's colours side by side.)",
+   "objection": "Slate and brass: the coolest colours sit apart from the warm ink-and-wash pictures."
+  },
+  {
+   "id": "Q-18",
+   "title": "Use the animated maximum city?",
+   "screen": "City",
+   "task": "A9",
+   "now": "The handoff has a restyled, animated city (smoke, saws, cranes, cows, soldiers) but only at the largest size of every building. The City now draws the static development set at each building's real size; the animated one cannot be mixed with smaller buildings (the handoff forbids reusing its masks on earlier sizes).",
+   "expected": "A decision on whether the City should move.",
+   "options": [
+    {
+     "label": "Wait for animated sizes",
+     "text": "Ask the artist for the restyled animated set at every size, then switch.",
+     "pros": "One consistent look",
+     "cons": "More art work first"
+    },
+    {
+     "label": "Animate at full size only",
+     "text": "Show the animated city once every building is at its largest.",
+     "pros": "A reward late in the game",
+     "cons": "Two visual styles in one game"
+    }
+   ],
+   "suggestion": "Wait for animated sizes: the static set already shows growth, which matters more than motion.",
+   "objection": "Animate at full size only: the style jumps the moment the last building reaches its top size."
+  },
+  {
+   "id": "Q-19",
+   "title": "How big should the Warehouse, Railyard and Shipyard look?",
+   "screen": "City",
+   "task": "A9",
+   "now": "These three have no size in the game, so the City always draws their largest picture (Warehouse 4 of 4, Railyard and Shipyard 2 of 2).",
+   "expected": "A rule that makes them grow with the game.",
+   "options": [
+    {
+     "label": "Grow with use",
+     "text": "Warehouse by goods held, Railyard by freight cars, Shipyard by ships built.",
+     "pros": "The City tells the story of the economy",
+     "cons": "Thresholds to choose (about 1 hour)"
+    },
+    {
+     "label": "Keep the largest",
+     "text": "No change.",
+     "pros": "No work",
+     "cons": "Three buildings never change"
+    }
+   ],
+   "suggestion": "Grow with use: I pick thresholds and you adjust them by eye.",
+   "objection": "Keep the largest: three of the City's biggest buildings stay frozen."
+  },
+  {
+   "id": "Q-20",
+   "title": "Keep the City built from the development set, or the lots version?",
+   "screen": "City",
+   "task": "A9",
+   "card": "art handoff 2026-12-07",
+   "now": "PR 132 first put the new empty capital ground under the City with every building a sprite on its lot (your batch-4 request, part 1), then replaced it with the handoff's development set: a painted base with each building drawn at its real size (part 2). That sets aside three pictures from your batch-4 request: the clean capital ground and the Board of Trade and Foreign Office buildings (the set's Capitol block holds both offices).",
+   "expected": "One City look.",
+   "options": [
+    {
+     "label": "Development set",
+     "text": "Keep part 2: buildings grow with their size, as in the original game.",
+     "pros": "The City shows the economy growing; richer art",
+     "cons": "Three batch-4 pictures unused; clicking the Capitol or campus picture opens nothing (their labels do)"
+    },
+    {
+     "label": "Lots version",
+     "text": "Revert part 2 (commits bd54e62 and 8354642).",
+     "pros": "Uses every batch-4 picture; every building is a sprite",
+     "cons": "No growth; two review findings return (the Capitol stops growing past 160 px at wide windows, the shipyard sits at the waterline)"
+    }
+   ],
+   "suggestion": "Development set: it is the art made for the City, and growth is what the original's City shows.",
+   "objection": "Lots version: the City never changes as you build, and two known layout faults come back."
   }
  ],
  "bugs": [

@@ -69,6 +69,23 @@
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
 
+## 2026-12-08 Art handoff 2026-12-07 wired (PR 132, FR-950 to FR-964)
+
+Night shift on Nathan's machine, branch `claude/project-thread-ijqjpy`, worktree `.claude/worktrees/art-handoff`. The handoff
+zip was extracted to `C:/Users/brnat/Documents/handoff-2026-12-07` (outside the repo). It holds four things:
+- `art/`: the 260-file pack; 13 files are new (batch 4). Wired in FR-950 to FR-957: era-2 Militia, era-3 Conscripts and
+  Combat Engineers, the General, Foreign and Defense Minister portraits, the Empire scroll, the port lighthouses (indices
+  22 and 23 of the map-marks sheet). The Trade Minister is unused (no Trade Minister speaks yet).
+- `city-development/`: base plus 48 registered patches. The City draws them since FR-958 to FR-964, each production
+  building at its built capacity's ladder step. This retires `city/capital-ground.png` and the two office sprites,
+  wired a few hours earlier in FR-954/FR-955.
+- `city-v3/`: an animated restyle of the largest city only. Not used: roadmap Q-18.
+- `ui-kit/`: four HUD and popup theme candidates. Not used until Nathan picks one: roadmap Q-17.
+Gate: eslint clean; vitest tests/ui 1742, tests/engine + tests/systems 3554; full Playwright 219 of 219 (Chromium, local).
+On Windows `city/CityView.tsx` and `city/cityView.ts` clash by case (tsc TS1149, vitest "element type is invalid");
+this is on main too, and Linux is unaffected. Open: Q-17 (theme), Q-18 (animated city), Q-19 (warehouse, railyard,
+shipyard sizes). PR 132 merged 2026-12-08 after main (PR 131) came in; its FR-930 to FR-944 became FR-950 to FR-964 and its Q-16 to Q-19 became Q-17 to Q-20, since PR 131 took those ids first; its City task is roadmap A9.
+
 ## 2026-12-05 Diplomacy world map
 
 Size M. Owner 2026-12-05: "it would be much easier if diplomacy would have a mini map like the real game".

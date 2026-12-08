@@ -93,8 +93,22 @@
 }
 
 .advice li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
   line-height: 1.4;
   padding: 4px 0;
+}
+
+/* FR-952: a minister's portrait (the pack's bust, as drawn) beside his advice or his reward card's line */
+.portrait {
+  flex: none;
+}
+
+.from {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
 }
 
 /* FR-670: Enemy Merchants Intercepted, one block per interception: the approach, the task force, the lost deal */

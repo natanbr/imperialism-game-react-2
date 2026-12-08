@@ -15,8 +15,8 @@ import {
   type GeneralRowView,
   type RegimentRowView,
 } from "./army/armyView";
-import { RegimentPicture, UiIcon } from "./art/ArtPicture";
-import { MARK_ART } from "./art/inkArt";
+import { InkPicture, RegimentPicture, UiIcon } from "./art/ArtPicture";
+import { GENERAL_ART, MARK_ART } from "./art/inkArt";
 import { moveButtonText, moveChoice, transportText } from "./army/moveChoice";
 import styles from "./army/Army.module.css";
 import { Modal, useEscapeFirst } from "./Modal";
@@ -80,6 +80,8 @@ const Generals: React.FC<{ rows: readonly GeneralRowView[]; onSubmit: (control: 
       <ul>
         {rows.map((g, i) => (
           <li key={g.id} data-testid={`general-${g.name}`}>
+            {/* FR-951: the mounted General, decorative beside his name */}
+            <InkPicture src={GENERAL_ART} alt="" size={28} className={styles.rowPicture} testId="general-picture" />
             <span>{g.text}</span>
             {g.bring && (
               <>

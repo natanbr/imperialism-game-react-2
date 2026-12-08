@@ -1,6 +1,5 @@
-/* FR-726: the City, the capital's buildings on grass plots between sand streets (the grid's gaps), over the map and the
-   right pane, under the top bar (z-index 30) and every dialog. The textures come from the art table as custom properties
-   set on the section (--city-grass, --city-water). */
+/* FR-726: the City, over the map and the right pane, under the top bar (z-index 30) and every dialog. The grass around the
+   scene comes from the art table as a custom property set on the section (--city-grass, FR-870). */
 .city {
   position: absolute;
   top: var(--topbar-height);
@@ -59,8 +58,8 @@
   display: flex;
 }
 
-/* FR-731: the stage holds the painted capital at its 3:2 shape, as large as fits, on grass; on a narrow window it is a
-   plain column and the plots are cards (the media query at the end) */
+/* FR-731, FR-960: the stage holds the City's scene at its 3:2 shape, as large as fits, on grass; on a narrow window the
+   scene spans the column and the labels are cards under it (the media query further down) */
 .stage {
   flex: 1 1 0;
   min-width: 0;
@@ -79,237 +78,130 @@
   position: relative;
   width: min(100cqw, 150cqh);
   aspect-ratio: 3 / 2;
-  background-image: var(--city-scene);
-  background-size: 100% 100%;
 }
 
-/* The picture's old coal mine at the lower left, under the railyard: covered by a patch of its own grass from the lower
-   right, faded at the edges (the pack's file stays as supplied, FR-343) */
+/* FR-960: the development set: the base, then each building's patch at its registered box on the 1536 x 1024 canvas (in
+   percent, set inline with its z-index from the manifest), all scaled together; never a patch moved or resized alone. Its
+   own stacking context, so no patch rises over a label. */
+.layers {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.base,
 .patch {
   position: absolute;
-  left: 5.8%;
-  top: 52.5%;
-  width: 24.2%;
-  height: 26.25%;
-  background-image: var(--city-scene);
-  background-size: 413.2% 381%;
-  background-position: 95.6% 100%;
-  mask-image: radial-gradient(closest-side, var(--color-ink) 72%, transparent);
+  display: block;
+  pointer-events: none;
+  user-select: none;
 }
 
-/* Each plot stands on its spot (CITY_SPOTS, cityView.ts): --x its centre, --y the line it stands on, --w its width and
-   --ar its width over height, all in percent of the picture */
+.base {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* FR-962: a building's click area, its picture's outline (clip-path, set inline); the label is the accessible control */
+.hit {
+  position: absolute;
+  cursor: pointer;
+}
+
+.hit:hover {
+  background: color-mix(in srgb, var(--color-surface-raised) 22%, transparent);
+}
+
+/* FR-961: the labels over the scene, each with its bottom centre at its anchor (--x, --y in percent of the canvas); the
+   list lets the pointer through to the click areas between them */
 .grid {
   position: absolute;
   inset: 0;
+  z-index: 1;
   margin: 0;
   padding: 0;
   list-style: none;
+  pointer-events: none;
 }
 
 .plot {
   position: absolute;
-  left: calc(var(--x) - var(--w) / 2);
-  top: calc(var(--y) - var(--w) * 1.5 / var(--ar, 1));
-  width: var(--w);
-  aspect-ratio: var(--ar, 1);
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
 }
 
 .building {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md);
+  display: block;
+  padding: 0;
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 
 .building:focus-visible {
   outline: 3px solid var(--color-accent);
-  outline-offset: -3px;
-}
-
-.stand,
-.iconStand {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.iconStand {
-  align-items: center;
-}
-
-.picture {
-  max-width: 100%;
-  max-height: 100%;
-  height: auto;
-  width: auto;
-  object-fit: contain;
-  transition: transform var(--transition-fast);
-}
-
-.stand .picture {
-  width: 120px;
-  height: 100%;
-}
-
-.iconStand .picture {
-  width: 44px;
-  padding: var(--spacing-md);
-  border-radius: 50%;
-  background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
-  box-sizing: content-box;
-}
-
-.plot[data-plot="capitol"] .stand .picture {
-  width: 160px;
-}
-
-.building:hover .picture,
-.building:focus-visible .picture {
-  transform: translateY(-3px);
+  outline-offset: 2px;
 }
 
 .plate {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 100%;
-  padding: 2px var(--spacing-md);
+  padding: 1px var(--spacing-sm);
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .name {
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
   font-weight: 600;
   text-align: center;
-  max-width: 100%;
 }
 
+/* The note says why a lot is empty; a built one's size is in the Capital */
 .note {
+  display: none;
   font-size: var(--font-size-sm);
   color: var(--color-ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
 }
 
 .building:hover .plate {
   background: var(--color-surface);
 }
 
-/* An empty lot: the building faint, the plate saying why */
+/* An empty lot: the plate muted, saying why */
 .building[data-empty] {
   cursor: default;
 }
 
-.building[data-empty] .picture {
-  opacity: 0.35;
-  filter: grayscale(1);
+.building[data-empty] .plate {
+  background: color-mix(in srgb, var(--color-surface-raised) 85%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
-.building[data-empty]:hover .picture {
-  transform: none;
+.building[data-empty] .name {
+  color: var(--color-ink-muted);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .picture {
-    transition: none;
-  }
-
-  .building:hover .picture,
-  .building:focus-visible .picture {
-    transform: none;
-  }
+.building[data-empty] .note {
+  display: block;
 }
 
-/* FR-731: on the painted capital a plot is its picture alone, the label hanging under it (the complement of the
-   card query below, so no width falls between the two) */
-@media not (max-width: 1100px) {
-  .building {
-    position: relative;
-    padding: 0;
-    border-radius: var(--radius-sm);
-  }
-
-  .building:focus-visible {
-    outline-offset: 2px;
-  }
-
-  .stand,
-  .iconStand {
-    flex: none;
-    height: 100%;
-  }
-
-  .stand .picture {
-    width: 100%;
-    height: 100%;
-  }
-
-  .iconStand .picture {
-    width: 62%;
-    height: auto;
-    padding: 19%;
-  }
-
-  /* The picture draws the Capitol: its plot is a hit area over it */
-  .plot[data-plot="capitol"] .stand {
-    visibility: hidden;
-  }
-
-  .plot[data-plot="capitol"] .building:hover,
-  .plot[data-plot="capitol"] .building:focus-visible {
-    background: color-mix(in srgb, var(--color-surface) 22%, transparent);
-  }
-
-  .plate {
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    margin-top: 2px;
-    max-width: none;
-    padding: 1px var(--spacing-sm);
-    white-space: nowrap;
-  }
-
-  .plot[data-stagger] .plate {
-    margin-top: 40px;
-  }
-
-  .plot[data-plot="capitol"] .plate {
-    top: auto;
-    bottom: 4px;
-  }
-
-  .name {
-    font-size: var(--font-size-sm);
-  }
-
-  /* The note says why a lot is empty; a built one's size is in its title */
+/* FR-961: on a large scene (a stage of at least 1300 x 867, so the scene is 1300 px wide) the labels grow with it */
+@container (min-width: 1300px) and (min-height: 867px) {
+  .name,
   .note {
-    display: none;
-  }
-
-  .building[data-empty] .note {
-    display: block;
+    font-size: var(--font-size-md);
   }
 }
 
@@ -467,7 +359,8 @@
   }
 }
 
-/* FR-731: up to 1100 px the picture is too small for its labels: three plot cards a row, in reading order (FR-726) */
+/* FR-963: up to 1100 px the scene spans the column and its labels would crowd it: they are cards under it, three a row,
+   in reading order (FR-726); the pictures keep their click areas */
 @media (max-width: 1100px) {
   .stage {
     display: block;
@@ -479,58 +372,50 @@
   .scene {
     width: auto;
     aspect-ratio: auto;
-    background: none;
   }
 
-  .patch {
-    display: none;
+  .layers {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 3 / 2;
   }
 
   .grid {
     position: static;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 150px;
     gap: 10px;
     padding: 10px;
+    pointer-events: auto;
   }
 
-  /* A card on grass, as before the painted capital (FR-726) */
   .plot {
     position: static;
-    width: auto;
-    aspect-ratio: auto;
-    min-width: 0;
-    min-height: 0;
+    transform: none;
+  }
+
+  .building {
+    width: 100%;
+    height: 100%;
+  }
+
+  .plate {
+    min-height: 44px;
+    justify-content: center;
+    padding: var(--spacing-sm) var(--spacing-md);
+    white-space: normal;
+  }
+
+  .name {
+    font-size: var(--font-size-md);
+  }
+
+  .note {
+    display: block;
+    max-width: 100%;
     overflow: hidden;
-    border-radius: var(--radius-lg);
-    background-color: var(--color-ground-grass);
-    background-image: var(--city-grass);
-    background-size: 256px;
-    box-shadow: inset 0 0 0 1px var(--color-map-halo);
-  }
-
-  /* The railyard's two tracks along its bottom; the shipyard on the water */
-  .plot[data-plot="railyard"] {
-    background-image:
-      linear-gradient(var(--color-rail), var(--color-rail)),
-      linear-gradient(var(--color-rail), var(--color-rail)),
-      repeating-linear-gradient(90deg, var(--color-rail-tie) 0 4px, transparent 4px 14px),
-      var(--city-grass);
-    background-size: 100% 2px, 100% 2px, 100% 14px, 256px;
-    background-position: 0 calc(100% - 20px), 0 calc(100% - 10px), 0 calc(100% - 8px), 0 0;
-    background-repeat: no-repeat, no-repeat, no-repeat, repeat;
-  }
-
-  .plot[data-plot="shipyard"] {
-    background-color: var(--color-ground-water);
-    background-image:
-      linear-gradient(90deg, transparent 0 30%, var(--color-ground-sand) 30% 33%, transparent 33%),
-      var(--city-grass),
-      var(--city-water);
-    background-size: 100% 100%, 30% 100%, 256px;
-    background-position: 0 0, 0 0, 0 0;
-    background-repeat: no-repeat, no-repeat, repeat;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -565,12 +450,6 @@
 @media (max-width: 480px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 140px;
-  }
-
-  .stand .picture,
-  .plot[data-plot="capitol"] .stand .picture {
-    width: 96px;
   }
 }
 

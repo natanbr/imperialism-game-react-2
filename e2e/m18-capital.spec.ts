@@ -142,3 +142,78 @@ test.describe('M18b Capital at 390x844', () => {
     expect(errors).toEqual([]);
   });
 });
+
+// FR-959 to FR-963 (handoff of 2026-12-07): the City draws the development set, each building at its size, with its label
+// on its layer. In the running app, at the owner's two window sizes: every picture loads, no two labels overlap and each
+// stays on the scene; a click on a building's picture opens it. Screenshots: city-dev-start-* (a new game) and
+// city-dev-max-* (every building at its top size).
+async function openCityScene(page: Page) {
+  await page.keyboard.press('c');
+  const scene = page.getByTestId('city-scene');
+  await expect(scene).toBeVisible();
+  await expect.poll(() => scene.locator('img').evaluateAll((imgs) => imgs.filter((i) => !(i as HTMLImageElement).complete || (i as HTMLImageElement).naturalWidth === 0).length)).toBe(0);
+  return scene;
+}
+
+async function labelOverlaps(page: Page) {
+  return page.getByRole('list', { name: 'Buildings' }).evaluate((list) => {
+    const scene = list.parentElement!.getBoundingClientRect();
+    const boxes = [...list.querySelectorAll('button')].map((b) => ({ id: b.dataset.testid!, r: b.getBoundingClientRect() }));
+    const out: string[] = [];
+    for (const { id, r } of boxes) if (r.left < scene.left - 1 || r.right > scene.right + 1 || r.top < scene.top - 1 || r.bottom > scene.bottom + 1) out.push(`${id} off the scene`);
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
+      if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.id} x ${b.id}`);
+    }
+    return out;
+  });
+}
+
+/** Every mill and factory, the refinery and the Power Plant at their ladder's top (FR-959), after Oil Drilling. */
+function everyBuildingAtTop(game: Parameters<NonNullable<Parameters<typeof startSeededGame>[1]>>[0]) {
+  const nation = game.nations[0];
+  nation.technologies = [...(nation.technologies ?? []), 'oilDrilling'];
+  if (game.technologyState) game.technologyState.oilDrillingTechUnlocked = true;
+  const top = { steelMill: 24, lumberMill: 24, textileMill: 24, refinery: 24, metalWorks: 12, furnitureFactory: 12, clothingFactory: 12 } as const;
+  for (const [b, capacity] of Object.entries(top)) {
+    const building = nation.industry.buildings[b as keyof typeof top] ?? { capacity: 0, pendingCapacity: 0, orders: {} };
+    nation.industry.buildings[b as keyof typeof top] = { ...building, capacity, pendingCapacity: 0 };
+  }
+  nation.industry.powerPlant = { capacity: 12, pendingCapacity: 0, fuel: 0 };
+}
+
+for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
+  test.describe(`FR-961 the City at ${width}x${height}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test(`FR-959 FR-961 FR-962 at ${width}x${height} a new game's City: the pictures load, no label overlaps another, a picture opens its building`, async ({ page }, testInfo) => {
+      await startSeededGame(page);
+      const scene = await openCityScene(page);
+      expect(await labelOverlaps(page)).toEqual([]);
+      await expect(scene.locator('img[data-layer="steel-mill"]')).toHaveAttribute('data-level', '1');
+      await expect(scene.locator('img[data-layer="refinery"]')).toHaveCount(0);
+      await page.screenshot({ path: shotPath(testInfo, `city-dev-start-${width}.png`) });
+      // The steel mill's furnace, away from its label: the top of the picture is its click area
+      const box = (await scene.boundingBox())!;
+      const at = { x: box.x + (757 / 1536) * box.width, y: box.y + (400 / 1024) * box.height };
+      expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-hit'), at)).toBe('steelMill');
+      await page.mouse.click(at.x, at.y);
+      await expect(page.getByRole('dialog', { name: 'Steel mill' })).toBeVisible();
+      // The popup takes the focus and gives it back to the label, the accessible control, when it closes
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByTestId('city-steelMill')).toBeFocused();
+    });
+
+    test(`FR-959 FR-961 at ${width}x${height} every building at its top size draws its largest picture; no label overlaps another`, async ({ page }, testInfo) => {
+      await startSeededGame(page, everyBuildingAtTop);
+      const scene = await openCityScene(page);
+      expect(await labelOverlaps(page)).toEqual([]);
+      const levels = await scene.locator('img[data-layer]').evaluateAll((imgs) => Object.fromEntries(imgs.map((i) => [i.getAttribute('data-layer'), i.getAttribute('data-level')])));
+      expect(levels).toEqual({
+        capitol: '1', army: '1', 'training-campus': '1', farm: '4', station: '2', 'lumber-mill': '4', 'steel-mill': '4', 'textile-mill': '4', refinery: '4',
+        'furniture-factory': '4', 'metal-works': '4', 'clothing-factory': '4', 'power-plant': '4', shipyard: '2', warehouse: '4', 'incoming-train': '1',
+      });
+      await page.screenshot({ path: shotPath(testInfo, `city-dev-max-${width}.png`) });
+    });
+  });
+}

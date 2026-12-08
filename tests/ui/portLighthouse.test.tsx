@@ -3,6 +3,9 @@
 // FR-829 (the Fleet panel's relief sortie). Roadmap B1, 2026-12-04. The continent, seed 1: our port on 10-7 (Testland
 // South-East) blockaded by a Valdorian Frigate (`blockadedPort`).
 import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { MARKS_ATLAS } from '@/components/art/inkArt';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { TileInfoPanel } from '@/components/TileInfoPanel';
@@ -40,7 +43,26 @@ describe('FR-821 the lighthouse on the map', () => {
       expect([light.getAttribute('data-port-state'), light.getAttribute('aria-label')]).toEqual(['open', 'Sea route open']);
     }
     expect(within(tileEl(container, '3-9')).queryByTestId('port-lighthouse')).toBeNull();
+    // FR-956: the pack's lighthouse, a frame of the map-marks sheet (no request of its own, FR-339): the blockaded one
+    // with its dark lamp and chain, the open one lit; the picture is decorative, the label says the state
+    const picture = (light: HTMLElement) => {
+      const img = light.querySelector('img')!;
+      return [img.getAttribute('data-art'), img.getAttribute('src'), img.getAttribute('alt'), img.getAttribute('width')];
+    };
+    expect(picture(port)).toEqual(['map-ui/port-blockaded.png', MARKS_ATLAS, '', '14']);
+    expect(picture(within(tileEl(container, '14-9')).getByTestId('port-lighthouse'))).toEqual(['map-ui/port-open.png', MARKS_ATLAS, '', '14']);
+    expect(port.querySelector('svg')).toBeNull();
     unmount();
+  });
+
+  it('FR-956 the lighthouse keeps its state readable: 14 px on a port, 10 px on a coastal capital, seen through a window round the tower (CSS)', () => {
+    const css = readFileSync(join(__dirname, '..', '..', 'src', 'app', 'components', 'Tile', 'Tile.module.css'), 'utf8');
+    // The picture: 14 px (the tower about 7 x 12), 10 px on a capital (about 5 x 8.5)
+    expect(css).toMatch(/\.lighthouse img \{[^}]*max-width: none;[^}]*width: 14px;[^}]*height: 14px;[^}]*margin-left: -3px;/);
+    expect(css).toMatch(/\.stations > \.lighthouse img \{[^}]*width: 10px;[^}]*height: 10px;[^}]*margin-left: -2px;/);
+    // The window: the box that covers the tile stays the tower's, near the inline 8 x 12 box on a port, the inline 6 x 9 box on a capital (FR-346's 30% cover)
+    expect(css).toMatch(/\.lighthouse \{[^}]*width: 8px;[^}]*height: 13px;[^}]*overflow: hidden;/);
+    expect(css).toMatch(/\.stations > \.lighthouse \{[^}]*width: 6px;[^}]*height: 9px;/);
   });
 });
 
