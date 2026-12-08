@@ -6,7 +6,8 @@
 import { beforeAll, describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToRunner } from 'node:timers/promises';
-import { newGame } from '@/engine/newGame';
+import { newGame, type NewGameOptions } from '@/engine/newGame';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import { forceSize } from '@/engine/army/armies';
 import { SCRIPTED_GARRISON } from '@/definisions/regiments';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
@@ -83,9 +84,10 @@ function play(
   seed: number,
   market?: MarketMode,
   prepare: (s: GameState) => GameState = s => s,
-  resolve: typeof resolveTurn = resolveTurn
+  resolve: typeof resolveTurn = resolveTurn,
+  land: Pick<NewGameOptions, 'landEdition' | 'levelStart'> = {}
 ): Game {
-  const start = prepare(newGame({ seed, world, ...(market ? { market } : {}) }));
+  const start = prepare(newGame({ seed, world, ...(market ? { market } : {}), ...land }));
   let state = start;
   let refused = 0;
   const turns: Record<NationId, NationTurn[]> = { [N1]: [], [N2]: [] };
@@ -130,6 +132,12 @@ const frozenM4 = (s: GameState) => ({ [N2]: m4ScriptedPlayer(s, N2) });
 const frozenM4Both = (s: GameState) => ({ [N1]: m4ScriptedPlayer(s, N1), [N2]: m4ScriptedPlayer(s, N2) });
 
 
+/**
+ * Tuning 2 (FR-992): FR-260's games are played on the land the app starts (`CURRENT_LAND_EDITION`, with the level's start,
+ * FR-944); the FR-215 seams below (the frozen M4 player on both worlds) stay on the original land they compare.
+ */
+const APP_LAND = { landEdition: CURRENT_LAND_EDITION, levelStart: true } as const;
+
 describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scripted, nation 1 idle, seeds 1 to 4', () => {
   /** `bare`: the continent without its FR-203 start forces (FR-215); `noCouncil`: the engine without the Council (FR-302). */
   const games = new Map<number, { first: Game; again: Game; twoIslands: Game; bare: Game; noCouncil: Game }>();
@@ -137,11 +145,11 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     const off = await withoutCouncil();
     for (const seed of SEEDS) {
       games.set(seed, {
-        first: play('continent', current, seed, 'world'),
-        again: play('continent', current, seed, 'world'),
-        twoIslands: play('two-islands', current, seed),
-        bare: play('continent', current, seed, 'world', withoutStartForces),
-        noCouncil: play('continent', s => off.computerOrders(s), seed, 'world', s => s, off.resolveTurn),
+        first: play('continent', current, seed, 'world', undefined, undefined, APP_LAND),
+        again: play('continent', current, seed, 'world', undefined, undefined, APP_LAND),
+        twoIslands: play('two-islands', current, seed, undefined, undefined, undefined, APP_LAND),
+        bare: play('continent', current, seed, 'world', withoutStartForces, undefined, APP_LAND),
+        noCouncil: play('continent', s => off.computerOrders(s), seed, 'world', s => s, off.resolveTurn, APP_LAND),
       });
       // Let the worker answer Vitest's RPC between seeds: the 20 games ran 37 s in one block under a full run.
       await yieldToRunner();
@@ -202,11 +210,14 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // FR-688 / FR-689 (rules "conquest"): Arvelia's land, taken on seeds 1, 3 and 4, now ships through its former capital
     // at level 0, so the later Orders change; seed 2 takes no land and keeps its digest.
     // 1: 12711a8e… → b5801617…, 3: 8a42689c… → e6ff9ba5…, 4: ae7cf4ce… → 630b38d8….
+    // Tuning 2 (FR-992, FR-993): the games play the app's land (edition 5, the level's start) and Normal's tuned row, so
+    // every seed's Orders change. 1: b5801617… → dd674c62…, 2: 1fd2a49e… → 2dc97680…, 3: e6ff9ba5… → e8b16eef…,
+    // 4: 630b38d8… → 10fdbf66….
     expect(SEEDS.map(seed => createHash('sha256').update(JSON.stringify(games.get(seed)!.first.orders)).digest('hex'))).toEqual([
-      'b5801617f4c824e2643a81b6c649d8ddfa586304f458d412d05a6468df0ca7cb',
-      '1fd2a49eb56339d39d74b6b4afa7b2c78feee9e186ba82b98e41301045706e82',
-      'e6ff9ba5eb740ba6b2963082aedbf997db9e22a594ab286a91ec407d7ab71f6a',
-      '630b38d81e941e7a20f6b12cca2346c5b6964c9c0d977f8145c0bb9ed2a23df0',
+      'dd674c62a7870fd6f1dc7ecc2cf2fc37b0ba8fc10b5e37d0c2846fef12589b8e',
+      '2dc97680bc304282d344d4d3182d098565d8c2414322a6e033147bcb8a48d3af',
+      'e8b16eeffa216e9f4617c5006c68343a46e348bf6f08e5b8a1d3844873c201f8',
+      '10fdbf6640d54e2e8631dd0e44b756dbb5e2d5b3bf180b92b7d9bf3cbf694cbe',
     ]);
   });
 
@@ -234,7 +245,7 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
   it('FR-260 nation 2 develops on the continent: its score grows over the game on every seed', () => {
     const rows = SEEDS.map(seed => {
       const { turns } = games.get(seed)!.first;
-      return { seed, grew: turns[N2][TURNS - 1].score.total > scoreOf(newGame({ seed, world: 'continent' }), N2).total };
+      return { seed, grew: turns[N2][TURNS - 1].score.total > scoreOf(newGame({ seed, world: 'continent', ...APP_LAND }), N2).total };
     });
     console.log('FR-260 nation 2 score at turn 40:', JSON.stringify(SEEDS.map(seed => [seed, games.get(seed)!.first.turns[N2][TURNS - 1].score.total])));
     expect(rows).toEqual(SEEDS.map(seed => ({ seed, grew: true })));
@@ -259,21 +270,25 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
       // FR-616: Fish and reserving payroll before a depot change recruiting and campaign battles.
       // Seed 1 [upkeep, turns] [[100,11],[125,1],[150,8],[175,5],[200,7],[225,3],[250,5]] -> [[100,11],[125,1],[150,10],[175,1],[200,12],[225,5]].
       // FR-688 / FR-689: the conquered land's freight buys the seventh regiment earlier. [[…],[200,12],[225,5]] -> [[…],[200,10],[225,7]].
-      { seed: 1, upkeep: UPKEEP([[100, 11], [125, 1], [150, 10], [175, 1], [200, 10], [225, 7]]), noPay: 0 },
       // FR-616: Fish changes recruiting and campaign battles. [Upkeep, turns] [[100, 11], [125, 1], [150, 8], [175, 4], [200, 16]] -> [[100, 11], [125, 1], [150, 9], [175, 19]].
-      { seed: 2, upkeep: UPKEEP([[100, 11], [125, 1], [150, 9], [175, 19]]), noPay: 0 },
       // FR-616: Seed 3 [[100,11],[125,1],[150,8],[175,4],[200,11],[225,5]] -> [[100,11],[125,1],[150,10],[175,1],[200,17]].
       // FR-688 / FR-689: [[…],[200,17]] -> [[…],[200,15],[225,2]] (one more regiment on turn 38).
-      { seed: 3, upkeep: UPKEEP([[100, 11], [125, 1], [150, 10], [175, 1], [200, 15], [225, 2]]), noPay: 0 },
       // FR-616: Seed 4 [[100,11],[125,1],[150,14],[175,13],[200,1]] -> [[100,11],[125,1],[150,9],[175,4],[200,12],[225,3]].
       // FR-688 / FR-689: [[…],[200,12],[225,3]] -> [[…],[200,13],[225,2]].
-      { seed: 4, upkeep: UPKEEP([[100, 11], [125, 1], [150, 9], [175, 4], [200, 13], [225, 2]]), noPay: 0 },
+      // Tuning 2 (FR-992 app's land, FR-989 a minor at 1.5 times its defence): every seed recruits sooner, takes Arvelia
+      // before the turn-20 meeting and ends on $225 a turn, still with nothing disbanded. Old -> new [upkeep, turns]:
+      // 1 [[100,11],[125,1],[150,10],[175,1],[200,10],[225,7]] -> [[100,11],[125,1],[150,3],[175,12],[200,5],[225,8]];
+      // 2 [[100,11],[125,1],[150,9],[175,19]], 3 [[100,11],[125,1],[150,10],[175,1],[200,15],[225,2]] and
+      // 4 [[100,11],[125,1],[150,9],[175,4],[200,13],[225,2]] -> [[100,11],[125,1],[150,3],[175,7],[200,2],[225,16]].
+      { seed: 1, upkeep: UPKEEP([[100, 11], [125, 1], [150, 3], [175, 12], [200, 5], [225, 8]]), noPay: 0 },
+      ...[2, 3, 4].map(seed => ({ seed, upkeep: UPKEEP([[100, 11], [125, 1], [150, 3], [175, 7], [200, 2], [225, 16]]), noPay: 0 })),
     ]);
     const capitalArms = (s: GameState) => forceSize(s.armies.find(a => a.ownerId === N2 && a.provinceId === 'province-nation-2-sw') ?? { regiments: [] });
     expect(SCRIPTED_GARRISON.capitalArms).toBe(4);
     // FR-616: changed campaign forces leave [4,4,4,4] -> [4,7,4,4] arms at home.
     // FR-518: different recruiting and campaign dates change the old capital counts [4,7,4,7].
-    expect(SEEDS.map(seed => capitalArms(games.get(seed)!.first.final))).toEqual([4, 7, 4, 4]);
+    // Tuning 2: seed 2's campaign no longer stops short at home: [4,7,4,4] -> [4,4,4,4].
+    expect(SEEDS.map(seed => capitalArms(games.get(seed)!.first.final))).toEqual([4, 4, 4, 4]);
   });
 
   /** Nation 2's turn-40 score of each seed in one game kind. */
@@ -302,7 +317,10 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // Scores [1159,1225,1207,1222] -> [1207,1225,1317,1330].
     // FR-688 / FR-689 (rules "conquest"): the conquered Arvelia land ships through its former capital at level 0.
     // Seeds 1, 3, 4 up, seed 2 (no conquest) unchanged: [1207,1225,1317,1330] -> [1264,1225,1333,1337].
-    expect(scores('first')).toEqual([1264, 1225, 1333, 1337]);
+    // Tuning 2 (FR-992 the app's land, FR-993 Normal's row): [1264,1225,1333,1337] -> [1143,1237,1260,1245]. Every seed
+    // takes Arvelia before turn 20, declares on Testland from turn 30 (FR-990) and takes Testland North-East before the
+    // last meeting, paying $225 a turn to the end.
+    expect(scores('first')).toEqual([1143, 1237, 1260, 1245]);
   });
 
   it('FR-260 FR-215 FR-518 pins the army-less continent and protected two-islands turn-40 scores', () => {
@@ -321,9 +339,12 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // missing protein slot from turn 19 (seed 2, 22 turns change) and turn 18 (seed 3, 6 turns); seeds 1 and 4 are unchanged.
     // Seed 2: (9463, 76, 57, 1424) -> (10385, 80, 57, 1473); treasury points 94 -> 103, industry points 760 -> 800.
     // Seed 3: treasury 9281 -> 9270 (84, 57, 1502 unchanged).
+    // Tuning 2 (FR-992): on the app's land (edition 5). Old -> new (treasury, capacity, levels, total):
+    // 1 (6642, 88, 56, 1506) -> (10135, 84, 57, 1511); 2 (10385, 80, 57, 1473) -> (7742, 88, 56, 1517);
+    // 3 (9270, 84, 57, 1502) -> (11221, 80, 57, 1482); 4 (9664, 88, 56, 1536) -> (9453, 88, 57, 1544).
     expect(SEEDS.map(seed => games.get(seed)!.bare.turns[N2][TURNS - 1].score)).toEqual([
-      bareScore(6642, 88, 56, 1506), bareScore(10385, 80, 57, 1473),
-      bareScore(9270, 84, 57, 1502), bareScore(9664, 88, 56, 1536),
+      bareScore(10135, 84, 57, 1511), bareScore(7742, 88, 56, 1517),
+      bareScore(11221, 80, 57, 1482), bareScore(9453, 88, 57, 1544),
     ]);
     // M12 strategy C re-record (FR-454 to FR-457, the FR-125 margin): 1493, 1496, 1490, 1476 -> 1551, 1591, 1592, 1522
     // M12 FR-459 re-record: 1551, 1591, 1592, 1522 -> 1590, 1546, 1524, 1655 (FR-125's turn-40 numbers). Every seed first
@@ -335,7 +356,8 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // at turn 40, not 5), seed 2 is unchanged. Accepted: the engineer is no longer kept from a rail section for want of
     // cash (two-islands seeds 7 and 15 joined the depot 20-2 a turn late), and the lowest FR-125 ratio rose from 1.51 to 1.60
     // FR-616: fishing and the new depot route move [1643,1546,1530,1637] -> [1485,1353,1456,1511].
-    expect(scores('twoIslands')).toEqual([1485, 1353, 1456, 1511]);
+    // Tuning 2 (FR-992): the app's land edition: [1485,1353,1456,1511] -> [1454,1391,1390,1478] (FR-125 plays it too).
+    expect(scores('twoIslands')).toEqual([1454, 1391, 1390, 1478]);
     console.log('FR-260 nation 2 score at turn 40, continent with the start army / without / two-islands:', JSON.stringify(SEEDS.map((seed, i) => [seed, scores('first')[i], scores('bare')[i], scores('twoIslands')[i]])));
   });
 
@@ -343,7 +365,8 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     const meetings = (game: Game) => game.councils.map(c => [c.turn, c.year, c.winnerId ?? null]);
     // FR-501/502: four turn-limit endings -> four Council winners. The three earlier ballots still have no winner.
     // FR-616: changed conquests and minor ballots move winners [N2,N1,N2,N1] -> [N2,N2,N1,N1].
-    const winners = [N2, N2, N1, N1];
+    // Tuning 2 (FR-992, FR-993): every seed ends 6 to 6 and Valdoria wins on standing: [N2,N2,N1,N1] -> [N2,N2,N2,N2].
+    const winners = [N2, N2, N2, N2];
     expect(SEEDS.map(seed => meetings(games.get(seed)!.first))).toEqual(winners.map(id => [[10, 1817, null], [20, 1819, null], [30, 1822, null], [40, 1824, id]]));
     expect(SEEDS.map(seed => games.get(seed)!.first.final.gameOver!.reason)).toEqual(['council', 'council', 'council', 'council']);
     expect(SEEDS.map(seed => games.get(seed)!.twoIslands.councils)).toEqual(SEEDS.map(() => []));
@@ -393,15 +416,13 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // seed 3 [3,0,0,3,6]/[5,1,0,0,6] -> [4,0,0,3,7]/[4,1,0,0,5].
     // Seed 2 [4,0,0,3,7]/[4,1,0,0,5] -> [4,0,0,0,4]/[4,0,0,4,8].
     // seed 4 [4,0,0,4,8]/[4,0,0,0,4] -> [4,0,0,3,7]/[4,1,0,0,5].
-    const testlandWins = count(40, [4, 0, 0, 3, 7], [4, 1, 0, 0, 5], []);
-    const valdoriaWins = count(40, [4, 0, 0, 0, 4], [4, 0, 0, 4, 8], []);
     const tied = count(40, [3, 0, 0, 3, 6], [5, 1, 0, 0, 6], []);
-    expect(SEEDS.map(seed => columns(games.get(seed)!.first))).toEqual([
-      [fourToFour(10), fourToFour(20), afterColony, tied],
-      [fourToFour(10), fourToFour(20), fourToFour(30), valdoriaWins],
-      [fourToFour(10), fourToFour(20), afterColony, testlandWins],
-      [fourToFour(10), fourToFour(20), afterColony, testlandWins],
-    ]);
+    // Tuning 2 (FR-992, FR-993): every seed colonises Arvelia before the turn-20 meeting and takes Testland North-East
+    // before the last. Was [fourToFour(10), fourToFour(20), afterColony or fourToFour(30), at 40 tied (seed 1), Valdoria
+    // [4,0,0,4,8] to Testland [4,0,0,0,4] (seed 2) or Testland [4,0,0,3,7] to Valdoria [4,1,0,0,5] (seeds 3, 4)]
+    // -> [fourToFour(10), colony at 20, afterColony, tied] on every seed (Testland 6 = 3 + 3 free minors, Valdoria 6 = 5 + 1).
+    const colonyAt20 = { ...afterColony, turn: 20 };
+    expect(SEEDS.map(seed => columns(games.get(seed)!.first))).toEqual(SEEDS.map(() => [fourToFour(10), colonyAt20, afterColony, tied]));
   });
 
   it('FR-302 FR-510 the scripted player gives the same orders through the final Council and only the recorded outcome differs', () => {

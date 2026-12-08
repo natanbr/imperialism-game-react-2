@@ -12,7 +12,8 @@ import { describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { scriptedPlayer, upkeepReserve } from '@/engine/ai/scriptedPlayer';
 import { councilTradeInputs, embassySaving, planInfluence } from '@/engine/ai/scriptedInfluence';
-import { wantedRegiment } from '@/engine/ai/scriptedArmy';
+import { campaignSaving, wantedRegiment } from '@/engine/ai/scriptedArmy';
+import { computerSettings } from '@/engine/ai/computerSettings';
 import { computerOrders } from '@/engine/ai/players';
 import { councilCell, councilVote } from '@/engine/council/council';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
@@ -20,7 +21,7 @@ import { cashReserve } from '@/engine/ai/economy';
 import { campaignTarget } from '@/engine/ai/scriptedWar';
 import { SCRIPTED_INFLUENCE, OVERTURE_COST, PACT_POINTS } from '@/definisions/diplomacyRules';
 import { COUNCIL } from '@/definisions/council';
-import { REGIMENTS, SCRIPTED_GARRISON } from '@/definisions/regiments';
+import { REGIMENTS } from '@/definisions/regiments';
 import { validateOrder } from '@/engine/orders/validate';
 import { applyOrder } from '@/engine/orders/apply';
 import { pairKey } from '@/engine/diplomacy/relations';
@@ -28,6 +29,7 @@ import { settlePartnerTrade } from '@/engine/market/settlePartners';
 import type { GameEvent } from '@/engine/turn/context';
 import type { Order } from '@/engine/orders/Order';
 import type { GameState } from '@/types/GameState';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import { N1, N2, setIndustry, setPair, setTile, setTreasury, setWarehouse, tileAt } from './fixtures';
 import { addRegiments, NE2, SUNDMARK } from './armyFixtures';
 
@@ -412,17 +414,26 @@ describe('FR-542 the embassy and the pact before a Council (card Q117 (b))', () 
     };
     const training = (s: GameState) => scriptedPlayer(s, N2).filter(o => o.kind === 'trainWorkers');
 
-    it('FR-542 the recruit: Cuirassiers at its price + $2,500 without a consulate in Sundmark; with one it waits for $5,000 more', () => {
-      const price = SCRIPTED_GARRISON.treasuryFloor + REGIMENTS.cuirassiers.cash;
+    // Tuning 2 (FR-993): the floor is the level's; Normal's $2,500 (`SCRIPTED_GARRISON`, BEFORE_TUNING's) -> $2,000, so the price $3,000 -> $2,500.
+    it('FR-542 the recruit: Cuirassiers at its price + Normal\'s $2,000 floor without a consulate in Sundmark; with one it waits for $5,000 more', () => {
+      const price = computerSettings(campaign(2, false), N2).garrison.treasuryFloor + REGIMENTS.cuirassiers.cash;
+      expect(price).toBe(2500);
       expect(embassySaving(campaign(2, true), N2)).toBe(OVERTURE_COST.embassy);
       expect(wantedRegiment(setTreasury(campaign(2, false), N2, price), N2)).toBe('cuirassiers');
       expect(wantedRegiment(setTreasury(campaign(2, true), N2, price + OVERTURE_COST.embassy - 1), N2)).toBeUndefined();
       expect(wantedRegiment(setTreasury(campaign(2, true), N2, price + OVERTURE_COST.embassy), N2)).toBe('cuirassiers');
     });
 
-    it('FR-542 the training (FR-460\'s $1,500 trains 1 worker): with the embassy wanted it trains none', () => {
-      expect(training(setTreasury(campaign(0, false), N2, 1500)).length).toBe(1);
-      expect(training(setTreasury(campaign(0, true), N2, 1500))).toEqual([]);
+    // Tuning 2 (FR-988, FR-993): Normal's training also leaves the campaign's next recruit (its $2,000 floor + $500
+    // Cuirassiers), and above that floor the campaign recruits Grenadiers ($1,000, no horse) first. FR-460's $1,500 ->
+    // $4,500: $1,000 Grenadiers + $2,500 kept + $1,000 for one worker to expert.
+    it('FR-542 FR-988 the training ($4,500 recruits Grenadiers and trains 1 worker): with the embassy wanted it trains none', () => {
+      const at = (cash: number, consulate: boolean) => setTreasury(campaign(0, consulate), N2, cash);
+      expect(campaignSaving(campaign(0, false), N2)).toBe(2500);
+      expect(wantedRegiment(at(4500, false), N2)).toBe('grenadiers');
+      expect(training(at(4499, false))).toEqual([]);
+      expect(training(at(4500, false)).length).toBe(1);
+      expect(training(at(4500, true))).toEqual([]);
     });
   });
 });
@@ -430,9 +441,10 @@ describe('FR-542 the embassy and the pact before a Council (card Q117 (b))', () 
 /**
  * FR-542 real games: the continent from `newGame`, Testland idle (End Turn only), no embassy preset; the turns on which
  * Valdoria's embassy and pact were made and its grants paid, and its Other Minor Nations votes at each meeting.
+ * Tuning 2 (FR-992): the app's game, land `CURRENT_LAND_EDITION` with the level's start (was land 1, no `levelStart`).
  */
 function idleGame(seed: number, turns: number) {
-  let s: GameState = newGame({ seed, world: 'continent' });
+  let s: GameState = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true });
   const done: string[] = [];
   const votes: Record<number, number> = {};
   const startEmbassies = s.minorNations.filter(m => s.diplomacy[pairKey(N2, m.id)]?.embassies.includes(N2)).length;
@@ -452,26 +464,30 @@ function idleGame(seed: number, turns: number) {
 describe('FR-490 FR-542 real games from the start, no embassy preset (the row\'s example)', () => {
   // FR-516/517: funding the ship and collecting horses changes available cash and the campaign.
   // The pre-meeting grant example moves seed 11 -> 13: embassy 25 -> 17, pact 26 -> 18, grant 27 -> 28, points 48 -> 45.
-  it('FR-542 seed 13: a funded grant to Sundmark before the turn-30 meeting still leaves it below the vote threshold', () => {
-    const g = idleGame(13, 30);
+  // FR-688 / FR-689 (rules "conquest"): Valdoria's conquered land changes its trade with Sundmark; points 45 -> 44.
+  // Tuning 2 (FR-992, the app's game): seed 13 pays no grant before turn 30 (its first, $1,000, on turn 39), so the
+  // example moves seed 13 -> 1: embassy 17, pact 18 and grant 28 as before, points 44 -> 45.
+  it('FR-542 seed 1: a funded grant to Sundmark before the turn-30 meeting still leaves it below the vote threshold', () => {
+    const g = idleGame(1, 30);
     expect(g.startEmbassies).toBe(0);
     expect(g.done).toEqual([`embassy ${SUNDMARK} 17`, `pact ${SUNDMARK} 18`, `grant ${SUNDMARK} $1000 28`]);
     expect(g.votes[30]).toBe(0);
-    // FR-688 / FR-689 (rules "conquest"): Valdoria's conquered land changes its trade with Sundmark; points 45 -> 44.
-    expect(g.points(SUNDMARK)).toBe(44);
+    expect(g.points(SUNDMARK)).toBe(45);
   }, 60_000);
 
   // FR-516/517: spare cargo supports the embassy; embassy 23 -> 17, pact 24 -> 18, grants [36,37] -> [29].
   // FR-245 review: buying only productive inputs changes Sundmark's trade on turns 33-35.
   // It enters turn 36 at 49 points instead of 52, so Valdoria pays a second grant: [29] -> [29,36].
   // FR-616: fishing changes trade and campaign spending. Grant turns [29,36] -> []; turn-40 minor votes 2 -> 1.
-  it('FR-542 FR-510 seed 1: commerce and a pact earn Sundmark without a grant', () => {
-    const g = idleGame(1, 40);
+  // FR-516/517: the earlier pact gives a turn-20 vote, 0 -> 1.
+  // FR-627 under FR-628: delivered town goods change Valdoria's minor trade; turn-40 free-minor votes 1 -> 2.
+  // Tuning 2 (FR-992, the app's game): seed 1 now pays a grant on turn 28 (the example above), so this one moves
+  // seed 1 -> 7: embassy 17 -> 18, pact 18 -> 19, votes {10:0, 20:1, 30:0, 40:2} -> {10:0, 20:1, 30:1, 40:2}.
+  it('FR-542 FR-510 seed 7: commerce and a pact earn Sundmark without a grant', () => {
+    const g = idleGame(7, 40);
     expect(g.startEmbassies).toBe(0);
-    expect(g.done).toEqual([`embassy ${SUNDMARK} 17`, `pact ${SUNDMARK} 18`]);
-    // FR-516/517: the earlier pact gives a turn-20 vote, 0 -> 1.
-    // FR-627 under FR-628: delivered town goods change Valdoria's minor trade; turn-40 free-minor votes 1 -> 2.
-    expect(g.votes).toEqual({ 10: 0, 20: 1, 30: 0, 40: 2 });
+    expect(g.done).toEqual([`embassy ${SUNDMARK} 18`, `pact ${SUNDMARK} 19`]);
+    expect(g.votes).toEqual({ 10: 0, 20: 1, 30: 1, 40: 2 });
     expect(councilCell(councilVote(g.state, COUNCIL.firstTurn)!, N2, 'otherMinorNations')).toEqual(['province-minor-2']);
   }, 60_000);
 });

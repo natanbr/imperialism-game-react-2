@@ -61,8 +61,10 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // computer's conquered land ships through its former capital and changes its later Orders, 204409 -> 204313, replay overhead 10872 -> 10830.
     // FR-735: last turn's prices for the Board's rise and fall marks (T11 111450 -> 111693, +243; T40 204313 -> 204558, +245).
     // FR-830: the "ports" marker is 3 characters shorter than "conquest" (T11 111693 -> 111690, T40 204558 -> 204555).
-    expect(raw.length).toBe(turn === 40 ? 204555 : 111690);
-    expect(raw.length - ordinarySize).toBe(turn === 40 ? 10830 : 2370);
+    // Tuning 2 (FR-993): the turns played after the load plan with Normal's tuned row; the saved turns replay unchanged
+    // (FR-996), so T11 stays at 111690 (+2370). T40 204555 -> 207464, replay overhead 10830 -> 10958.
+    expect(raw.length).toBe(turn === 40 ? 207464 : 111690);
+    expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2370);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
     const roundTrip = read(raw);
@@ -98,8 +100,9 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-809: the Random map's Great Power provinces named on land edition 2, and the recorded edition (+4).
   // FR-735: last turn's prices for the Board's rise and fall marks (+242). 250283 -> 250525.
   // FR-830: the "ports" marker (-3). 250525 -> 250522.
-  expect(raw.length).toBe(250522);
-  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14080);
+  // Tuning 2 (FR-993): the turns after the load plan with Normal's tuned row. 250522 -> 252520, replay overhead 14080 -> 14063.
+  expect(raw.length).toBe(252520);
+  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14063);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
   store.getState().advanceTurn();
@@ -118,8 +121,9 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-809: named provinces and the recorded edition, 255634 -> 255638.
   // FR-735: last turn's prices for the Board's rise and fall marks, 255638 -> 255880.
   // FR-830: the "ports" marker (-3), 255880 -> 255877.
-  expect(finalRaw.length).toBe(255877);
-  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14117);
+  // Tuning 2 (FR-993): the turns after the load plan with Normal's tuned row, 255877 -> 253366, replay overhead 14117 -> 14064.
+  expect(finalRaw.length).toBe(253366);
+  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14064);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);
 });

@@ -1,8 +1,8 @@
 // D1 (roadmap "Difficulty levels that change the computer", FR-918 to FR-925): one table of computer settings per
 // difficulty level (engine/ai/computerSettings.ts), read by every computer system from the game's own level
 // (`GameState.difficulty`). Tuning 1 (FR-940 to FR-944) builds each level on the computer before tuning
-// (`BEFORE_TUNING`), which a person's nation planned by the script keeps reading (FR-943). The measured games per level are
-// in tests/engine/sim/difficultyLevels.test.ts.
+// (`BEFORE_TUNING`), which a person's nation planned by the script keeps reading (FR-943); tuning 2 (FR-985 to FR-993)
+// tunes Normal. The measured games per level are in tests/engine/sim/difficultyLevels.test.ts.
 import { describe, expect, it } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { relationOf } from '@/engine/diplomacy/relations';
@@ -10,11 +10,12 @@ import { replaySession } from '@/store/sessionReplay';
 import { readSave, saveOf, serializeSave } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
 import { BEFORE_TUNING, COMPUTER_SETTINGS, computerSettings, type ComputerSettings } from '@/engine/ai/computerSettings';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import { computerOrders } from '@/engine/ai/players';
 import { campaignTarget } from '@/engine/ai/scriptedWar';
 import { cashCrunch, cashReserve, planRun } from '@/engine/ai/economy';
-import { candidates, planInfluence, pushSaving } from '@/engine/ai/scriptedInfluence';
-import { wantedRegiment } from '@/engine/ai/scriptedArmy';
+import { candidates, embassySaving, planInfluence, pushSaving } from '@/engine/ai/scriptedInfluence';
+import { campaignSaving, wantedRegiment } from '@/engine/ai/scriptedArmy';
 import { scriptedDiplomacyOrders } from '@/engine/ai/diplomacy';
 import { coastalDefenceOrder } from '@/engine/ai/navalDefence';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
@@ -50,8 +51,15 @@ const changesFrom = (base: ComputerSettings, level: Difficulty): Record<string, 
 describe('FR-918 one table of computer settings, a row for every level', () => {
   it('FR-918 FR-943 the computer before tuning 1 is the computer before D1, number for number, with the new knobs off', () => {
     expect(BEFORE_TUNING).toEqual({
-      war: { fromTurn: 10, strengthFactor: 2, attackRatio: 1.5, greatPowerFromTurn: 20, greatPowerPeaceTurns: 10, minorWarUpkeepTurns: 4 },
-      garrison: { treasuryFloor: 2500, armaments: 2, upkeepTurns: 2, disruptedTradeUpkeepTurns: 6, endgameTurns: 8, capitalArms: 4, crunchSales: false },
+      war: {
+        fromTurn: 10, strengthFactor: 2, minorStrengthFactor: 2, attackRatio: 1.5, greatPowerFromTurn: 20, greatPowerPeaceTurns: 10,
+        greatPowerDeclareFromTurn: 0, minorWarUpkeepTurns: 4, campaignFirstFromTurn: Infinity, keepRecruits: 0, keepNeededOnly: false,
+        campaignSaving: false,
+      },
+      garrison: {
+        treasuryFloor: 2500, armaments: 2, upkeepTurns: 2, disruptedTradeUpkeepTurns: 6, endgameTurns: 8, capitalArms: 4, crunchSales: false,
+        endgameCrunchTurns: 0,
+      },
       navy: { defensiveFrigates: 1 },
       diplomacy: { allianceLevel: 6, peaceAfterTurns: 6, quietTurns: 3, offerAgainTurns: 6 },
       influence: { grant: 1000, grantTurns: 4, fromPoints: 40, toPoints: 49, embassyFromPoints: 25, rivalLead: 0, outbid: 0, embassies: 1, finalTurns: 0, finalGrant: 1000 },
@@ -63,14 +71,26 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
     // The rule constants the screens and older tests quote are that row's
     const { threatRegiments, campaignRegiments, ...warNumbers } = SCRIPTED_WAR;
     expect([threatRegiments.length, campaignRegiments.length]).toEqual([7, 7]);
-    expect(BEFORE_TUNING.war).toEqual(warNumbers);
-    expect(BEFORE_TUNING.garrison).toEqual({ ...SCRIPTED_GARRISON, crunchSales: false });
+    // Tuning 2's knobs (FR-985 to FR-991) are off in it: the minor's factor is the Great Power's, no wait, no keeping
+    expect(BEFORE_TUNING.war).toEqual({
+      ...warNumbers, minorStrengthFactor: 2, greatPowerDeclareFromTurn: 0, campaignFirstFromTurn: Infinity, keepRecruits: 0,
+      keepNeededOnly: false, campaignSaving: false,
+    });
+    expect(BEFORE_TUNING.garrison).toEqual({ ...SCRIPTED_GARRISON, crunchSales: false, endgameCrunchTurns: 0 });
     expect(BEFORE_TUNING.diplomacy).toBe(SCRIPTED_DIPLOMACY);
     expect(BEFORE_TUNING.influence).toBe(SCRIPTED_INFLUENCE);
   });
 
-  it('FR-918 Normal is the computer before tuning 1 (T-023: left untuned, so the engine baselines hold)', () => {
-    expect(COMPUTER_SETTINGS.normal).toBe(BEFORE_TUNING);
+  // Re-recorded by tuning 2 (FR-993, T-023 resolved): was "Normal is the computer before tuning 1" (toBe BEFORE_TUNING)
+  it('FR-918 FR-985 to FR-991 FR-993 Normal differs from the computer before tuning only in these knobs (tuning 2)', () => {
+    expect(changesFrom(BEFORE_TUNING, 'normal')).toEqual({
+      'war.minorStrengthFactor': 1.5, 'war.greatPowerDeclareFromTurn': 30, 'war.campaignFirstFromTurn': 18, 'war.keepRecruits': 1,
+      'war.keepNeededOnly': true, 'war.campaignSaving': true,
+      'garrison.treasuryFloor': 2000, 'garrison.endgameCrunchTurns': 16,
+    });
+    // Its start gives nothing, so a Normal game is not marked levelStart (FR-944), and its answers are as before (FR-996)
+    expect(COMPUTER_SETTINGS.normal.start).toBe(BEFORE_TUNING.start);
+    expect(COMPUTER_SETTINGS.normal.diplomacy).toBe(BEFORE_TUNING.diplomacy);
   });
 
   it('FR-918 every level has every knob of Normal', () => {
@@ -97,6 +117,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
 
   it('FR-922 no level declares war below twice the defence, so the border warning (FR-495, more than twice) comes first', () => {
     for (const level of LEVELS) expect(COMPUTER_SETTINGS[level].war.strengthFactor, level).toBeGreaterThanOrEqual(2);
+    // FR-989: a minor has no warning, so its factor may be lower, never below the attack ratio
+    for (const level of LEVELS) expect(COMPUTER_SETTINGS[level].war.minorStrengthFactor, level).toBeGreaterThanOrEqual(COMPUTER_SETTINGS[level].war.attackRatio);
   });
 
   it('FR-923 the dormant levels play their neighbours\' rows: Introductory Easy\'s, Nigh on Impossible Hard\'s, Demo Normal\'s', () => {
@@ -176,6 +198,38 @@ describe('FR-919 the level is the saved game\'s own', () => {
     const without = replaySession(read('yes'));
     expect(relationOf(without, N2, 'minor-2')?.points).toBe(relationOf(replayed, N2, 'minor-2')!.points - 12);
   });
+});
+
+describe('FR-996 a save made before tuning 2 replays unchanged', () => {
+  /** `turns` End Turns of an idle person on Normal, the app's land, with the computer playing `row` as Normal. */
+  const played = (row: ComputerSettings, turns: number) => {
+    // The table is read-only in its type; the test swaps Normal's row in place so the whole game plays the old row, and
+    // restores it in `finally`. Vitest isolates test files, so no other file sees the swap.
+    const table = COMPUTER_SETTINGS as Record<Difficulty, ComputerSettings>;
+    const tuned = table.normal;
+    table.normal = row;
+    try {
+      const store = createGameStore({ game: newGame({ seed: 2, world: 'continent', landEdition: CURRENT_LAND_EDITION }) });
+      for (let i = 0; i < turns; i++) store.getState().advanceTurn();
+      return store.getState();
+    } finally {
+      table.normal = tuned;
+    }
+  };
+
+  it('FR-996 a Normal game whose computer played the row before tuning 2 replays from its order log to the same state under the tuned row', () => {
+    const old = played(BEFORE_TUNING, 20);
+    const now = played(COMPUTER_SETTINGS.normal, 20);
+    // The tuned row plays this game differently (so the replay below is not of the same history)
+    expect(now.game).not.toEqual(old.game);
+    // The computer's orders are logged and replayed, not planned again; the answers a turn reads while it resolves
+    // (scriptedAnswers: Normal's diplomacy row) and the start (no level start on Normal, FR-944) are unchanged
+    expect(COMPUTER_SETTINGS.normal.diplomacy).toBe(BEFORE_TUNING.diplomacy);
+    expect(old.game.levelStart).toBeUndefined();
+    const slot = readSave({ getItem: () => serializeSave(saveOf(old)) });
+    if (slot.kind !== 'usable') throw new Error('the save must load');
+    expect(replaySession(slot.save)).toEqual(old.game);
+  }, 20_000);
 });
 
 describe('FR-943 a person\'s nation planned by the script plays the computer before tuning 1', () => {
@@ -320,7 +374,7 @@ describe('FR-940 the computer sells its way out of a cash crunch (Easy and Hard)
     const at = (cash: number, difficulty: Difficulty) => cashCrunch(setTreasury(crunched(difficulty), N2, cash), N2);
     expect([2099, 2100].map(cash => at(cash, 'hard'))).toEqual([true, false]);
     expect(at(2099, 'easy')).toBe(true);
-    // Not on Normal (T-023), not for a person's nation (FR-943), not without an army
+    // Not on Normal before its last 16 turns (FR-987, below), not for a person's nation (FR-943), not without an army
     expect(at(2099, 'normal')).toBe(false);
     expect(cashCrunch(setTreasury({ ...crunched('hard'), turn: 20 }, N1, 0), N1)).toBe(false);
     const disbanded = { ...crunched('hard'), armies: crunched('hard').armies.filter(a => a.ownerId !== N2) };
@@ -425,16 +479,49 @@ describe('FR-942 FR-947 Hard\'s push for the last meeting (turn 40)', () => {
   });
 });
 
-describe('FR-946 Hard recruits above a $2,000 floor', () => {
+describe('FR-946 FR-993 Hard and Normal recruit above a $2,000 floor', () => {
   /** A campaign on Arvelia at peace on turn 10 (FR-274): Cuirassiers ($500) can be raised. */
   const campaign = (cash: number, difficulty: Difficulty): GameState => setTreasury(setWarehouse(
     setIndustry({ ...continent(), turn: 10, difficulty }, N2, { workers: { untrained: 0, trained: 4, expert: 1 } }),
     N2, { horses: 4, armaments: 1 }), N2, cash);
 
-  it('FR-946 with $2,500 Hard raises Cuirassiers ($2,000 left), Normal does not (its floor is $2,500); $2,499 nothing on Hard', () => {
-    expect(wantedRegiment(campaign(2500, 'hard'), N2)).toBe('cuirassiers');
-    expect(wantedRegiment(campaign(2500, 'normal'), N2)).toBeUndefined();
-    expect(wantedRegiment(campaign(2499, 'hard'), N2)).toBeUndefined();
-    expect(wantedRegiment(campaign(3000, 'normal'), N2)).toBe('cuirassiers');
+  // Re-recorded by tuning 2 (FR-993): Normal's floor $2,500 -> $2,000, so "Normal does not at $2,500" -> it does; Easy keeps $2,750
+  it('FR-946 FR-993 with $2,500 Hard and Normal raise Cuirassiers ($2,000 left), Easy does not (its floor is $2,750); $2,499 nothing on either', () => {
+    for (const level of ['hard', 'normal'] as const) {
+      expect(wantedRegiment(campaign(2500, level), N2), level).toBe('cuirassiers');
+      expect(wantedRegiment(campaign(2499, level), N2), level).toBeUndefined();
+    }
+    expect(wantedRegiment({ ...campaign(2500, 'easy'), turn: 12 }, N2)).toBeUndefined();
+    expect(wantedRegiment({ ...campaign(3250, 'easy'), turn: 12 }, N2)).toBe('cuirassiers');
+  });
+});
+
+// FR-986, FR-989, FR-990 and FR-991 act in the scripted war: tests/engine/scriptedWar.test.ts
+describe('FR-985 FR-987 FR-988 tuning 2: Normal\'s own knobs', () => {
+  /** A campaign on Arvelia at peace on `turn` (FR-274), a consulate in minor-3 at 30 points, so the first embassy ($5,000) is wanted (FR-542). */
+  const saving = (turn: number, difficulty: Difficulty, cash: number): GameState => setPair(setTreasury(setWarehouse(
+    setIndustry({ ...continent(), turn, difficulty }, N2, { workers: { untrained: 0, trained: 4, expert: 1 } }),
+    N2, { horses: 4, armaments: 1 }), N2, cash), N2, 'minor-3', { consulates: [N2], points: 30 });
+
+  it('FR-985 from turn 18 Normal\'s campaign leaves nothing for the first embassy: $2,500 raises Cuirassiers on turn 18, not 17; Hard still keeps the $5,000', () => {
+    expect(embassySaving(saving(17, 'normal', 2500), N2)).toBe(5000);
+    expect(wantedRegiment(saving(17, 'normal', 2500), N2)).toBeUndefined();
+    expect(wantedRegiment(saving(17, 'normal', 7500), N2)).toBe('cuirassiers');
+    expect(wantedRegiment(saving(18, 'normal', 2500), N2)).toBe('cuirassiers');
+    expect(wantedRegiment(saving(18, 'hard', 7499), N2)).toBeUndefined();
+    expect(wantedRegiment(saving(18, 'hard', 7500), N2)).toBe('cuirassiers');
+  });
+
+  it('FR-987 Normal sells its way out of a cash crunch only in its last 16 turns: $1,599 for 16 turns of $100 is a crunch on turn 25, not 24 (Hard both)', () => {
+    const crunch = (turn: number, cash: number, difficulty: Difficulty) => cashCrunch(setTreasury({ ...continent('world'), turn, difficulty }, N2, cash), N2);
+    expect([crunch(24, 1599, 'normal'), crunch(25, 1599, 'normal'), crunch(25, 1600, 'normal')]).toEqual([false, true, false]);
+    expect([crunch(24, 1599, 'hard'), crunch(25, 1599, 'hard')]).toEqual([true, true]);
+  });
+
+  it('FR-988 campaignSaving: while the campaign wants a regiment, Normal keeps the $2,000 floor and the Cuirassiers\' $500 from training; Hard none, nor before the campaign', () => {
+    expect(campaignSaving(saving(17, 'normal', 2500), N2)).toBe(2500);
+    expect(campaignSaving(saving(17, 'hard', 2500), N2)).toBe(0);
+    // Before the campaign (turn 9) nothing is wanted
+    expect(campaignSaving(saving(9, 'normal', 2500), N2)).toBe(0);
   });
 });

@@ -21,6 +21,7 @@ import { isGreatPower } from '@/engine/world/countries';
 import { lastTradeOrdersOf } from '@/engine/market/partners';
 import { borderThreat } from '@/components/HUD/hudView';
 import type { GameState } from '@/types/GameState';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import type { GameEvent } from '@/engine/turn/context';
 import type { Order, RejectReason } from '@/engine/orders/Order';
 import type { TradeOrders } from '@/types/Market';
@@ -143,9 +144,15 @@ export interface RunOptions {
   difficulty?: NewGameOptions['difficulty'];
   /** D1 (FR-928, B-A08): the Great Power the human policy plays; Testland when omitted. Only `idle` is nation-free. */
   playAs?: NewGameOptions['playAs'];
-  /** Tuning 1 (FR-940): the land edition (FR-684); 1, the original land, when omitted. The app plays `CURRENT_LAND_EDITION`. */
+  /**
+   * Tuning 1 (FR-940): the land edition (FR-684). Tuning 2 (FR-992): the app's, `CURRENT_LAND_EDITION`, when omitted; 1 is
+   * the original land, which only the replay of old saves still needs.
+   */
   landEdition?: NewGameOptions['landEdition'];
-  /** Tuning 1 (FR-944): the computer's start advantages of the level, as a new game in the app has; none when omitted. */
+  /**
+   * Tuning 1 (FR-944): the computer's start advantages of the level, as a new game in the app has. Tuning 2 (FR-992): on
+   * when omitted, as the app starts every game; false plays a game begun before tuning 1.
+   */
   levelStart?: boolean;
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
   human: HumanName | HumanPolicy;
@@ -162,12 +169,11 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition, levelStart, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
   const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),
-    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), ...(landEdition !== undefined && { landEdition }),
-    ...(levelStart !== undefined && { levelStart }) });
+    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart });
   let state = start;
   let lastTrade: Record<string, TradeOrders> = {};
   const records: TurnRecord[] = [];

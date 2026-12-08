@@ -94,10 +94,10 @@ export const upkeepReserve = (state: GameState, nationId: string, extraUpkeep = 
  * FR-482: the regiment the nation recruits this turn, or undefined; pure. While arms are wanted (`armsWanted`) it is the
  * first of its list (`SCRIPTED_WAR.threatRegiments` under a threat, else `campaignRegiments`) it can raise now: a
  * healthy worker of the grade and the horses (`hasRecruitFor`), the armaments in stock, and the cash: the treasury after
- * the order stays at the level's `garrison.treasuryFloor` (Normal $2,500, FR-920) or more, under a threat at `upkeepReserve` counted with the
- * new regiment instead (FR-483). Example: invaded with no untrained worker, 4 trained, 4 horses, $3,118 and an armament:
+ * the order stays at the level's `garrison.treasuryFloor` (Normal $2,000 since FR-993, Easy $2,750, Hard $2,000) or
+ * more, under a threat at `upkeepReserve` counted with the new regiment instead (FR-483). Example: invaded with no untrained worker, 4 trained, 4 horses, $3,118 and an armament:
  * Cuirassiers (Regulars need an untrained worker). FR-542: a campaign recruit also leaves the embassy's $5,000 while one
- * is wanted (`embassySaving`); under a threat it does not wait.
+ * is wanted (`embassySaving`; not from `war.campaignFirstFromTurn`, FR-985); under a threat it does not wait.
  */
 export function wantedRegiment(state: GameState, nationId: NationId): RegimentType | undefined {
   const nation = nationById(state, nationId);
@@ -107,7 +107,8 @@ export function wantedRegiment(state: GameState, nationId: NationId): RegimentTy
   const armaments = (nation.warehouse as Record<string, number>)[GoodsType.Armaments] ?? 0;
   const list = threat ? SCRIPTED_WAR.threatRegiments : SCRIPTED_WAR.campaignRegiments;
   const { treasuryFloor } = computerSettings(state, nationId).garrison;
-  const saving = threat ? 0 : embassySaving(state, nationId);
+  // FR-985: from the level's `war.campaignFirstFromTurn` the campaign leaves nothing for the embassy
+  const saving = threat || state.turn >= computerSettings(state, nationId).war.campaignFirstFromTurn ? 0 : embassySaving(state, nationId);
   const canRaise = (regiment: RegimentType): boolean => {
     const def = REGIMENTS[regiment];
     return hasRecruitFor(nation, regiment) && armaments >= def.stats.armamentsCost &&
@@ -134,4 +135,15 @@ export function planGarrison(view: () => GameState, nationId: NationId, propose:
   const regiment = wantedRegiment(state, nationId);
   if (regiment === undefined) return;
   propose({ kind: "setRecruitment", nationId, regiment, count: recruitingOf(nationById(state, nationId)!, regiment) + 1 });
+}
+
+/**
+ * FR-988: the cash training leaves for the campaign (economy.ts `trainingCash`): on a level with `war.campaignSaving`,
+ * while the campaign wants a regiment (`campaignRecruit`), the recruit floor (`garrison.treasuryFloor`) and the price of
+ * its first regiment (Cuirassiers, $500); else 0.
+ */
+export function campaignSaving(state: GameState, nationId: NationId): number {
+  const settings = computerSettings(state, nationId);
+  if (!settings.war.campaignSaving || !campaignRecruit(state, nationId)) return 0;
+  return settings.garrison.treasuryFloor + REGIMENTS[SCRIPTED_WAR.campaignRegiments[0]].cash;
 }

@@ -2,8 +2,8 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-08",
- "basis": "main after PR 133, 2026-12-08: D6 land edition 5, tuning pass 1, the 2026-12-07 art handoff, Brick and parchment theme and the City popup",
- "headline": "Every screen of a full game exists and you can play any Great Power. A to C are done and difficulty levels now change the computer (D1). The 2026-12-07 art handoff is in: batch-4 pictures and a City whose buildings grow with their size. Left: computer tuning per level (D2 to D7), then the parked battle redesign (E).",
+ "basis": "main after PR 134, 2026-12-08: tuning pass 2 (Normal at 13 of 24) on top of PR 133",
+ "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard). Left: the remaining computer improvements (D2 to D5, D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -897,7 +897,7 @@
     "T-002 (with the food-rail cash fix), T-009, T-012, T-015 from docs/ai-tuning/BACKLOG.md",
     "Measure against the protected results"
    ],
-   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
+   "notes": "Level targets met (2026-12-08, tuning passes 1 and 2, FR-940 to FR-948, FR-985 to FR-996): on the app's land the peaceful diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard (targets 20 / 12 / 5); every protected floor now holds on the app's land, with no unsound games. Still open in this task: the area items logged in BACKLOG (see T-004, T-008, T-009, T-012, T-014, T-016, T-026 to T-028).",
    "hours": 12,
    "decision": "Q-10"
   },
@@ -917,7 +917,7 @@
    "changes": [
     "T-008, T-013, T-014, T-017"
    ],
-   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
+   "notes": "Level targets met (2026-12-08, tuning passes 1 and 2, FR-940 to FR-948, FR-985 to FR-996): on the app's land the peaceful diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard (targets 20 / 12 / 5); every protected floor now holds on the app's land, with no unsound games. Still open in this task: the area items logged in BACKLOG (see T-004, T-008, T-009, T-012, T-014, T-016, T-026 to T-028).",
    "hours": 10
   },
   {
@@ -936,7 +936,7 @@
    "changes": [
     "T-004, T-007, T-010, T-016, T-018"
    ],
-   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
+   "notes": "Level targets met (2026-12-08, tuning passes 1 and 2, FR-940 to FR-948, FR-985 to FR-996): on the app's land the peaceful diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard (targets 20 / 12 / 5); every protected floor now holds on the app's land, with no unsound games. Still open in this task: the area items logged in BACKLOG (see T-004, T-008, T-009, T-012, T-014, T-016, T-026 to T-028).",
    "hours": 10
   },
   {

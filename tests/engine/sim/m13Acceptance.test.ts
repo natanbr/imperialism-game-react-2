@@ -20,6 +20,7 @@
 import { setImmediate as yieldToRunner } from 'node:timers/promises';
 import { afterAll, describe, expect, it } from 'vitest';
 import { newGame } from '@/engine/newGame';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import { computerOrders } from '@/engine/ai/players';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import { setTreasury, treasury } from '../fixtures';
@@ -74,8 +75,9 @@ const REQUIRED = {
    * FR-546 replaces FR-542 (ii), which required 18 of 24. FR-616: fishing changes trade and influence spending; measured 13/24 -> 17/24.
    * FR-627 under FR-628: delivered town goods change Valdoria's trade and influence spending; 17/24 -> 16/24. The floor stays 13.
    * FR-688 / FR-689 (rules "conquest"): conquered minor land ships through its former capital; 16/24 -> 19/24.
+   * Tuning 2 (FR-992 the app's land, FR-993 Normal's row): 19/24 -> 20/24.
    */
-  votesAt40: { games: 13, recordedGames: 19, of: 24, atLeast: 1, atMeeting: 40 },
+  votesAt40: { games: 13, recordedGames: 20, of: 24, atLeast: 1, atMeeting: 40 },
   /** FR-493: trader: at least 5 units traded between the Great Powers in 40 turns (before: 0 of 24). */
   traded: { games: 18, of: 24, atLeast: 5 },
   /** FR-497: rejected orders 0, invariant breaks 0, no-pay disbands 0 in idle games. */
@@ -219,7 +221,8 @@ const attacksOnAnyone = (game: GameRecord): number => game.turns.flatMap(t => t.
  * one Valdoria takes adds one (a retaken province is not lost). A fallen nation (its capital province taken) has lost its provinces.
  */
 function provincesLostBy(game: GameRecord, byTurn: number): number {
-  const start = newGame({ seed: game.seed, world: 'continent' });
+  // Tuning 2 (FR-992): the start the harness plays, the app's land with the level's start
+  const start = newGame({ seed: game.seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true });
   const originals = start.provinces.filter(p => p.ownerId === COMPUTER_ID).map(p => p.id);
   const owned = new Set(originals);
   for (const turn of turnsIn(game, 1, byTurn)) {

@@ -61,8 +61,12 @@ describe('FR-509 a passive Testland loses to the rival on the continent', () => 
 describe('FR-509 a diplomat can win peacefully using normal orders', () => {
   // FR-545 owner decision 2026-11-27 ("Yes, lower to 14"), FR-652: the computer's protein reservation (FR-628) costs one
   // peaceful win, 15 -> 14 of 24 (seed 24 lost). 12 wins still carry a paid grant and none ends before the last meeting.
-  const requiredPeacefulWins = 14;
-  const peacefulWinTarget = `FR-545 requires ${requiredPeacefulWins}/24; FR-509 (ii) required 18/24 and measured 24/24 on M14 before the FR-516 computer fleet`;
+  // FR-994 (tuning 2; owner 2026-12-07, "Clear steps"): FR-545's floor is restated per level as FR-945's bands; these
+  // games play Normal on the app's game (FR-992), whose band is 10 to 14 of 24 (owner: about 12). Was "at least 14"
+  // (14 on the original land before tuning 2, 16 on the app's game untuned); measured 13, 9 with a paid grant, none
+  // before the last meeting.
+  const [fewestPeacefulWins, mostPeacefulWins] = [10, 14];
+  const peacefulWinTarget = `FR-545 restated by FR-994: ${fewestPeacefulWins} to ${mostPeacefulWins}/24 on Normal; FR-509 (ii) required 18/24 and measured 24/24 on M14 before the FR-516 computer fleet`;
   const wars = diplomaticGames.flatMap(g => g.turns.flatMap(t => t.warsDeclared.filter(w => w.byId === HUMAN_ID)));
   const winners = diplomaticGames.filter(g => councilBy40(g) && g.final.gameOver?.winnerId === HUMAN_ID);
   // FR-616: coastal Fish changes freight and trade income. Wins with a paid grant rose from 10 to 12 (of 15 peaceful wins
@@ -76,7 +80,8 @@ describe('FR-509 a diplomat can win peacefully using normal orders', () => {
     expect(diplomaticGames.flatMap(g => g.turns.flatMap(t => t.humanRefused))).toEqual([]);
   });
   it(`Testland wins by Council by turn 40 in ${winners.length}/24 games (${peacefulWinTarget}), ${fundedWins} with a paid grant and ${earlyWins} before the last meeting`, () => {
-    expect(winners.length, peacefulWinTarget).toBeGreaterThanOrEqual(requiredPeacefulWins);
+    expect(winners.length, peacefulWinTarget).toBeGreaterThanOrEqual(fewestPeacefulWins);
+    expect(winners.length, peacefulWinTarget).toBeLessThanOrEqual(mostPeacefulWins);
     expect(fundedWins).toBeGreaterThan(0);
   });
   it('gives one $1,000 grant to the free eligible minor closest below 50 when $3,000 will remain', () => {

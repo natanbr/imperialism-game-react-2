@@ -37,7 +37,7 @@ import { freightAtLogistics, ownWork } from "../systems/freightForecast";
 import { transportConnectivitySystem } from "../systems/transportConnectivitySystem";
 import { createTurnContext } from "../turn/context";
 import { turnLimitOf } from "../turn/gameOver";
-import { armsWanted, planGarrison, upkeepReserve } from "./scriptedArmy";
+import { armsWanted, campaignSaving, planGarrison, upkeepReserve } from "./scriptedArmy";
 import { workersKeptForCampaign } from "./scriptedWar";
 import { capitalComponent } from "./railPlan";
 import { upkeepOf } from "../army/armies";
@@ -89,15 +89,18 @@ export function cashReserve(state: GameState, nationId: string): number {
 }
 
 /**
- * FR-940: on a level whose row sells in a crunch (`garrison.crunchSales`: Easy and Hard), a computer nation pays an
- * army (upkeep above 0) and its treasury does not hold that upkeep for every turn left, this one included: without sales
- * its regiments would go unpaid before the last turn (FR-497). Never on a world without armies (two-islands, FR-125),
+ * FR-940: on a level whose row sells in a crunch (`garrison.crunchSales`: Easy and Hard; FR-987: Normal in its last
+ * `garrison.endgameCrunchTurns`, 16), a computer nation pays an army (upkeep above 0) and its treasury does not hold
+ * that upkeep for every turn left, this one included: without sales its regiments would go unpaid before the last turn
+ * (FR-497). Never on a world without armies (two-islands, FR-125),
  * and never for a person's nation (FR-943), so the frozen human policies of the sims play as before.
  */
 export function cashCrunch(state: GameState, nationId: string): boolean {
   const nation = nationOf(state, nationId);
   const upkeep = upkeepOf(state, nationId);
-  return computerSettings(state, nationId).garrison.crunchSales && upkeep > 0
+  const { crunchSales, endgameCrunchTurns } = computerSettings(state, nationId).garrison;
+  // FR-987: on a level without crunch sales, in its last `endgameCrunchTurns` turns only
+  return (crunchSales || turnsAfter(state) < endgameCrunchTurns) && upkeep > 0
     && nation.treasury < upkeep * (turnsAfter(state) + 1);
 }
 
@@ -438,7 +441,9 @@ function clearStandingOrders(state: GameState, nationId: string, propose: Propos
  * the pairs-first run keep: measured on Hard, training held for it cost the computer two Councils.
  */
 const trainingCash = (state: GameState, nation: Nation): number =>
-  nation.treasury - (upkeepOf(state, nation.id) > 0 ? 0 : cashReserve(state, nation.id)) - embassySaving(state, nation.id);
+  nation.treasury - (upkeepOf(state, nation.id) > 0 ? 0 : cashReserve(state, nation.id)) - embassySaving(state, nation.id)
+  // FR-988: and, on a level that saves for its campaign, the next recruit's
+  - campaignSaving(state, nation.id);
 
 /**
  * Training (FR-130), only on a turn whose run would use all the labour (less than 2 left, so more

@@ -1014,14 +1014,16 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
 
 ## D1: difficulty levels that change the computer
 
-Rows FR-918 to FR-929 and FR-940 to FR-945 (`docs/requirements.md`), tuning items in `docs/ai-tuning/BACKLOG.md` T-020, T-022 to T-024.
+Rows FR-918 to FR-929, FR-940 to FR-948 and FR-985 to FR-996 (`docs/requirements.md`), tuning items in
+`docs/ai-tuning/BACKLOG.md` T-020 to T-028.
 
 - **Where the table lives:** `src/app/engine/ai/computerSettings.ts`, pure data in the headless engine. `ComputerSettings`
   groups the knobs (war, garrison, navy, diplomacy, influence, trade, build, workforce); `COMPUTER_SETTINGS` has a row
-  for every `Difficulty`. Normal's row is the computer before D1: it takes `SCRIPTED_GARRISON`, `SCRIPTED_DIPLOMACY` and
-  `SCRIPTED_INFLUENCE` themselves (by reference, so a test or screen that reads the rule constant reads Normal's row)
-  and `SCRIPTED_WAR`'s numbers, plus the former local constants of the AI files. Easy and Hard spread Normal and change
-  a few knobs; Introductory shares Easy's row, Nigh on Impossible Hard's, Demo Normal's. `SCRIPTED_WAR`'s regiment
+  for every `Difficulty`. `BEFORE_TUNING` is the computer before D1: it takes `SCRIPTED_GARRISON`, `SCRIPTED_DIPLOMACY`
+  and `SCRIPTED_INFLUENCE` themselves (by reference, so a test or screen that reads the rule constant reads that row)
+  and `SCRIPTED_WAR`'s numbers, plus the former local constants of the AI files; every knob added since is off in it.
+  Easy, Normal (tuning 2) and Hard spread it and change a few knobs; Introductory shares Easy's row, Nigh on Impossible
+  Hard's, Demo Normal's. `SCRIPTED_WAR`'s regiment
   lists stay rule constants (`campaignRegiments`, `threatRegiments`), not knobs.
 - **How systems read it:** each computer rule calls `computerSettings(state)` at the point of use and takes the field it
   needs (`computerSettings(state).war.attackRatio`). The level is `GameState.difficulty`, saved with the game and set at
@@ -1033,15 +1035,21 @@ Rows FR-918 to FR-929 and FR-940 to FR-945 (`docs/requirements.md`), tuning item
   human). The Diplomacy screen quotes the same row (`diplomacyView.ts`, FR-925).
 - **Per nation (tuning 1, FR-943):** the computer systems call `computerSettings(state, nationId)`. A nation a person
   plays (controller not "scripted") that the script plans anyway, the sims' frozen humans, reads `BEFORE_TUNING` (the
-  computer before tuning 1, which is also Normal's row) on every level, so tuning a level never moves its yardstick.
+  computer before tuning 1) on every level, so tuning a level never moves its yardstick.
+- **Replay (FR-996):** the computer's Orders are logged and replayed, not planned again, so a row's war, garrison,
+  trade or influence knobs can change without moving an old save. What a turn reads while it resolves is the diplomacy
+  row (`scriptedAnswers.ts`) and, at the start, the `start` row behind the saved `levelStart` marker (FR-944): change
+  those only with a rules revision or a new marker.
 - **New game:** `NEW_GAME_DIFFICULTIES` (`components/HUD/hudView.ts`) lists the offered levels (Easy, Normal, Hard,
   Demo). `newGame` saves the level; Demo changes the human's start (`withDemoStart`, FR-561, FR-679), and with
   `levelStart` (the store passes it; engine baselines do not) each computer nation gets its row's `start` (FR-944) and
   the state is marked `levelStart` when any was given, which `sessionReplay.ts` passes back so a replay rebuilds it.
-- **Adding a knob:** add the field to `ComputerSettings` and to `BEFORE_TUNING` with today's value, read it through
-  `computerSettings(state)` in the system, and give Easy or Hard a value only with a measurement (the row's FR-927 pin in
-  `tests/engine/sim/difficultyLevels.test.ts` moves on purpose, with its BACKLOG entry). The sim harness takes
-  `difficulty`, `playAs`, `landEdition` and `levelStart` (FR-926, FR-928, FR-945).
+- **Adding a knob:** add the field to `ComputerSettings` and to `BEFORE_TUNING` with the value that keeps today's play
+  (off), read it through `computerSettings(state, nationId)` in the system, and give a level a value only with a
+  measurement (the level's pin in `tests/engine/sim/difficultyLevels.test.ts` moves on purpose, with its BACKLOG entry).
+  The sim harness takes `difficulty`, `playAs`, `landEdition` and `levelStart`, and since tuning 2 (FR-992) plays the
+  app's game by default (`CURRENT_LAND_EDITION` with the level's start); the protected sims run there. Only the replay
+  pins of old saves (the FR-464 two-islands golden, FR-215's frozen M4 seams, the save and replay tests) build edition 1.
 
 ## Testing
 

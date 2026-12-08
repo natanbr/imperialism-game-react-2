@@ -7,13 +7,15 @@ import { railLinksOf } from '@/engine/systems/railroadSystem';
 import { scoreOf } from '@/engine/score/score';
 import type { Order } from '@/engine/orders/Order';
 import type { GameState } from '@/types/GameState';
+import type { LandEdition } from '@/types/World';
 import { railBound, railDeadEnds } from './railBound';
 import { invariantViolations, N2 } from './fixtures';
 
 export const SEEDS = [1, 2, 3, 4];
 export const CHECKPOINTS = [15, 25, 40];
 
-export const start = (seed = 1): GameState => newGame({ seed });
+/** The two-islands start; FR-125 plays the land the app starts (tuning 2, FR-992), FR-464's golden the original land. */
+export const start = (seed = 1, landEdition: LandEdition = 1): GameState => newGame({ seed, landEdition });
 
 export interface Checkpoint { turn: number; score: number; depotsJoined: number; links: number; bound: number; deadEnds: string[] }
 /** FR-125 health: nation 2's meals (`workers-fed`) and the invariants, every turn. */
@@ -25,8 +27,8 @@ export interface Health { meals: number; sick: number; starved: number; violatio
 export interface Game { checkpoints: Checkpoint[]; refused: number; health: Health; councils: number; orders: OrdersByNation[]; final: GameState }
 
 /** 40 turns from the real new game; nation 2's orders from `orders`, none for nation 1. */
-export function play(orders: (s: GameState) => Order[], seed: number): Game {
-  let state = start(seed);
+export function play(orders: (s: GameState) => Order[], seed: number, landEdition: LandEdition = 1): Game {
+  let state = start(seed, landEdition);
   let refused = 0;
   const checkpoints: Checkpoint[] = [];
   const health: Health = { meals: 0, sick: 0, starved: 0, violations: [] };
