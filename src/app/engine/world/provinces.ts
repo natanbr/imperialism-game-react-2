@@ -3,13 +3,33 @@
 // keep meaning "owned by this Great Power" (a minor's land has none).
 import type { CountryId, ProvinceId, TileId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
+import type { GameMap } from "@/types/Map";
 import type { Province } from "@/types/Province";
-import type { Tile } from "@/types/Tile";
+import { TerrainType, type Tile } from "@/types/Tile";
 import { parseTileIdToArray } from "@/utils/tileIdUtils";
 import { getNeighborCoords } from "../map/mapHelpers";
 
 export const provinceById = (state: GameState, provinceId: ProvinceId): Province | undefined =>
   state.provinces.find((p) => p.id === provinceId);
+
+/**
+ * FR-932 (land edition 5; BACKLOG T-001, owner 2026-11-30: "a city tile shouldn't have any resource"; rules 02: "only an
+ * Engineer may work a capital or town tile"): every province seat that is not a capital becomes a Town tile with no
+ * resource, so no farmer, rancher, forester, prospector, miner or driller has work there (their terrains leave Town out)
+ * and only the Engineer builds on it. Everything else on the tile (owner, province, river) is kept. Returns a new map.
+ */
+export function withTownSeats(map: GameMap, provinces: readonly Province[]): GameMap {
+  const seats = new Set(provinces.map((p) => p.seatTileId));
+  const tiles = map.tiles.map((row) =>
+    row.map((t) => {
+      if (!seats.has(t.id) || t.terrain === TerrainType.Capital) return t;
+      const town: Tile = { ...t, terrain: TerrainType.Town };
+      delete town.resource;
+      return town;
+    })
+  );
+  return { ...map, tiles };
+}
 
 /** The province of the tile; undefined for a sea tile, an unknown id or a world without provinces. */
 export function provinceOf(state: GameState, tileId: TileId): Province | undefined {

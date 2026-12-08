@@ -11,11 +11,12 @@ import { ResourceType } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
 import type { LandEdition } from "@/types/World";
 import { createTileId, parseTileIdToArray } from "@/utils/tileIdUtils";
+import { withTownSeats } from "./provinces";
 import { startWorld } from "./startWorld";
 import { HALF_WIDTH } from "./twoIslands";
 
 /** The minor land's letters, as in twoIslands.ts; "cap" is the minor's capital (the Capital terrain). */
-type MinorLetter = "T" | "c" | "i" | "P" | "H" | "cap" | "M" | "W";
+type MinorLetter = "T" | "c" | "i" | "P" | "H" | "cap" | "M" | "W" | "G";
 
 const MINOR_LEGEND: Record<MinorLetter, { terrain: TerrainType; resource?: ResourceType }> = {
   T: { terrain: TerrainType.HardwoodForest, resource: ResourceType.Timber },
@@ -29,6 +30,8 @@ const MINOR_LEGEND: Record<MinorLetter, { terrain: TerrainType; resource?: Resou
   // abroad, rules 02) and its picture took the first paint past FR-339's 20 files.
   M: { terrain: TerrainType.Mountains, resource: ResourceType.Coal },
   W: { terrain: TerrainType.FertileHills, resource: ResourceType.Wool },
+  // FR-931 (land edition 5)
+  G: { terrain: TerrainType.Mountains, resource: ResourceType.Gems },
 };
 
 /**
@@ -43,6 +46,15 @@ export const EDITION_2_MINOR_LAND: Readonly<Record<TileId, MinorLetter>> = {
   "12-14": "W", // Pellis: wool pasture
 };
 export const EDITION_2_MINOR_RIVER: readonly TileId[] = ["12-4", "12-5"];
+
+/**
+ * FR-931 (land edition 5, BACKLOG T-011): gems in Arvelia's mountains, where its coal hill beside the capital stood (rules
+ * 02: gems are found only in Minor Nations). Minor land, so it is found and at level 1 like the rest (FR-145); gems are no
+ * trade good, so Arvelia offers one coal fewer, and a Developer may buy the tile at the gems' price (FR-634).
+ */
+export const EDITION_5_MINOR_LAND: Readonly<Record<TileId, MinorLetter>> = {
+  "10-4": "G",
+};
 
 interface MinorFounding {
   id: MinorNationId;
@@ -145,7 +157,7 @@ function capitalFarmland(tile: Tile): Tile {
   return tile;
 }
 
-/** The continent: the map, the 2 Great Powers, the 4 minor nations and the 12 provinces. */
+/** The continent: the map, the 2 Great Powers, the 4 minor nations and the 12 provinces. Edition 5 makes the seats towns (FR-932). */
 export function continentWorld(edition: LandEdition = 1): { map: GameMap; nations: Nation[]; minorNations: MinorNation[]; provinces: Province[] } {
   const { map: settled, nations } = startWorld(edition);
   const minorNations: MinorNation[] = MINOR_FOUNDINGS.map(({ id, name, capitalTileId }) => ({ id, name, capitalTileId }));
@@ -155,12 +167,13 @@ export function continentWorld(edition: LandEdition = 1): { map: GameMap; nation
   const provinceOfTile = new Map(provinces.flatMap((p) => p.tileIds.map((tileId) => [tileId, p.id] as const)));
   const tiles = settled.tiles.map((row) =>
     row.map((t) => {
-      const letter = (edition >= 2 && EDITION_2_MINOR_LAND[t.id]) || minorLand.get(t.id);
+      const letter = (edition >= 5 && EDITION_5_MINOR_LAND[t.id]) || (edition >= 2 && EDITION_2_MINOR_LAND[t.id]) || minorLand.get(t.id);
       const drawn = letter ? minorTile(t.id, letter) : capitalFarmland(t);
       const site = edition >= 2 && EDITION_2_MINOR_RIVER.includes(t.id) ? { ...drawn, hasRiver: true } : drawn;
       const provinceId = provinceOfTile.get(t.id);
       return provinceId ? { ...site, provinceId } : site;
     })
   );
-  return { map: { ...settled, tiles }, nations, minorNations, provinces };
+  const map = { ...settled, tiles };
+  return { map: edition >= 5 ? withTownSeats(map, provinces) : map, nations, minorNations, provinces };
 }

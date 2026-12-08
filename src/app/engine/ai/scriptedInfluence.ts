@@ -5,7 +5,7 @@ import type { MinorNationId, NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { PairDiplomacy } from "@/types/Diplomacy";
 import type { Order } from "../orders/Order";
-import { GRANT_POINTS, OVERTURE_COST } from "@/definisions/diplomacyRules";
+import { GRANT_AMOUNTS, GRANT_POINTS, OVERTURE_COST } from "@/definisions/diplomacyRules";
 import { COUNCIL } from "@/definisions/council";
 import { SHIPS } from "@/definisions/ships";
 import { ResourceType } from "@/types/Resource";
@@ -17,9 +17,10 @@ import { turnLimitOf } from "../turn/gameOver";
 import { warBetween } from "../diplomacy/queries";
 import { relationOf } from "../diplomacy/relations";
 import { nationById } from "../orders/queries";
+import { upkeepOf } from "../army/armies";
 import { adjacentProvinces, provincesOf } from "../world/provinces";
 import { campaignTarget } from "./scriptedWar";
-import { computerSettings } from "./computerSettings";
+import { computerSettings, type ComputerSettings } from "./computerSettings";
 
 type Propose = (order: Order) => boolean;
 
@@ -52,6 +53,10 @@ interface Candidate {
   pair: PairDiplomacy;
 }
 
+/** The nation's influence row (FR-943: a person's nation planned by the script plays the row before tuning 1). */
+const influenceOf = (state: GameState, nationId: NationId): ComputerSettings["influence"] =>
+  computerSettings(state, nationId).influence;
+
 /**
  * FR-542: one of the minor's provinces borders one of the nation's. The campaign takes a bordering minor from turn 10
  * (FR-274), and a war on a pact partner costs 20 points with every country (FR-168), so it courts none of them.
@@ -68,19 +73,34 @@ function courtable(state: GameState, nationId: NationId): MinorNationId[] {
 }
 
 /**
- * The minors worth winning over for the meeting, in id order: `courtable`, with `from` to the level's `influence.toPoints`
- * relation points with it and at least the rival nominee's. Reads what Diplomacy shows a human (FR-417, FR-497) and the
- * nation's own plan.
+ * The minors worth winning over for the meeting: `courtable`, with `from` to the level's `influence.toPoints` relation
+ * points with it, and at least the rival nominee's less the level's `influence.rivalLead` (before tuning 1: 0).
+ * FR-941: with the level's `influence.outbid` above 0 a minor stays a candidate past `toPoints` while the nation leads
+ * the rival there by fewer than `outbid` points (the final meeting's ballot goes to the higher points, FR-293), and the
+ * candidates come cheapest to secure first (the fewest points short of that lead; ties by id; FR-948: for the last
+ * meeting, those it already leads by `outbid` or more last); else in id order. Reads what Diplomacy shows a human
+ * (FR-417, FR-497) and the nation's own plan.
  */
-function candidates(state: GameState, nationId: NationId, rivalId: NationId, from: number): Candidate[] {
-  const { toPoints } = computerSettings(state).influence;
+export function candidates(state: GameState, nationId: NationId, rivalId: NationId, from: number): Candidate[] {
+  const { toPoints, rivalLead, outbid } = influenceOf(state, nationId);
+  // FR-948: the points short of a lead of `outbid`. For the last meeting (its ballot compulsory, FR-501) a minor it
+  // already leads by that much (in the band by `toPoints` alone) comes last, so the grants go where the vote is open.
+  // For an earlier one a lead is no vote (below 50 points a minor abstains, FR-293): the widest lead comes first, the
+  // minor surest to reach 50 for it (measured on Hard: that one last there too, 6 -> 7 diplomat wins).
+  const last = nextCouncilTurn(state) === lastCouncilTurn(state);
+  const short = (c: Candidate & { rival: number }) => {
+    const points = c.rival + outbid - c.pair.points;
+    return points <= 0 && last ? Infinity : points;
+  };
   return courtable(state, nationId)
     .flatMap((id) => {
       const pair = relationOf(state, nationId, id);
       const rival = relationOf(state, rivalId, id)?.points ?? 0;
-      return pair && pair.points >= from && pair.points <= toPoints && pair.points >= rival ? [{ id, pair }] : [];
+      const inBand = pair !== undefined && (pair.points <= toPoints || pair.points < rival + outbid);
+      return pair && inBand && pair.points >= from && pair.points + rivalLead >= rival ? [{ id, pair, rival }] : [];
     })
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    .sort((a, b) => (outbid > 0 ? short(a) - short(b) : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map(({ id, pair }) => ({ id, pair }));
 }
 
 /** The next meeting and the rival nominee, while one is ahead on a world with provinces and the nation is the other nominee (FR-291). */
@@ -104,10 +124,15 @@ function councilAhead(state: GameState, nationId: NationId): { meeting: number; 
 function wantedEmbassy(state: GameState, nationId: NationId, record: GameState = state): MinorNationId | undefined {
   const ahead = councilAhead(state, nationId);
   if (ahead === undefined || ahead.meeting <= COUNCIL.firstTurn) return undefined;
-  if (record.minorNations.some((m) => relationOf(record, nationId, m.id)?.embassies.includes(nationId))) return undefined;
+  // FR-941: at most the level's `influence.embassies` in free minors (the computer before tuning 1: 1)
+  if (embassiesHeld(record, nationId) >= influenceOf(state, nationId).embassies) return undefined;
   return embassyCandidates(record, nationId, ahead.rivalId)
-    .find((c) => c.pair.consulates.includes(nationId))?.id;
+    .find((c) => c.pair.consulates.includes(nationId) && !c.pair.embassies.includes(nationId))?.id;
 }
+
+/** FR-941: the minors the nation holds an embassy in (a colony's too, as before tuning 1). */
+const embassiesHeld = (state: GameState, nationId: NationId): number =>
+  state.minorNations.filter((m) => relationOf(state, nationId, m.id)?.embassies.includes(nationId)).length;
 
 /**
  * FR-542: the cash the campaign recruits (scriptedArmy.ts `wantedRegiment`) and the training (economy.ts) leave for the
@@ -117,11 +142,34 @@ function wantedEmbassy(state: GameState, nationId: NationId, record: GameState =
  * so an embassy it paid for this turn is not saved for again.
  */
 export const embassySaving = (state: GameState, nationId: NationId, record: GameState = state): number =>
-  wantedEmbassy(state, nationId, record) === undefined ? 0 : OVERTURE_COST.embassy;
+  // FR-941: only the first embassy is saved for here; a further one waits for spare cash (FR-942's push keeps it from
+  // the bids, `pushSaving`), so neither the campaign nor the training is held up
+  embassiesHeld(record, nationId) > 0 || wantedEmbassy(state, nationId, record) === undefined ? 0 : OVERTURE_COST.embassy;
+
+/**
+ * FR-942, FR-947: the cash a nation that pays an army keeps from bids and the pairs-first run (economy.ts
+ * `cashReserve`) for the push's embassy, from `PUSH_SAVING_TURNS` before the push to its end, while one is wanted; else
+ * 0. Computer nations only. Not from training (economy.ts `trainingCash`): measured on Hard, keeping it there too cost
+ * the computer two Councils (diplomat wins 6 -> 8 of 24).
+ */
+export const pushSaving = (state: GameState, nationId: NationId): number =>
+  inFinalPush(state, nationId, influenceOf(state, nationId).finalTurns + PUSH_SAVING_TURNS)
+    && wantedEmbassy(state, nationId) !== undefined ? OVERTURE_COST.embassy : 0;
+
+/** FR-942: the push's embassy is saved for from this many turns before the push. */
+const PUSH_SAVING_TURNS = 3;
+
+/** FR-942: the last meeting is at most `turns` turns away and still ahead (none with `finalTurns` 0). */
+function inFinalPush(state: GameState, nationId: NationId, turns: number): boolean {
+  if (influenceOf(state, nationId).finalTurns <= 0) return false;
+  const last = lastCouncilTurn(state);
+  return last !== undefined && state.turn < last && state.turn >= last - turns;
+}
 
 /** FR-490: the minor a grant goes to on a grant turn: the first of `candidates` from `fromPoints` it holds an embassy in. */
 const grantTarget = (state: GameState, nationId: NationId, rivalId: NationId): Candidate | undefined =>
-  candidates(state, nationId, rivalId, computerSettings(state).influence.fromPoints).find((c) => c.pair.embassies.includes(nationId));
+  candidates(state, nationId, rivalId, influenceOf(state, nationId).fromPoints)
+    .find((c) => c.pair.embassies.includes(nationId));
 
 /**
  * FR-638 (inferred): what `planInfluence` will still give after this turn before the next meeting, kept from a land
@@ -135,7 +183,7 @@ export function grantSaving(state: GameState, nationId: NationId): number {
   const ahead = councilAhead(state, nationId);
   if (ahead === undefined) return 0;
   // FR-920: the level's influence row (Normal: one $1,000 grant on each of the 4 turns before a meeting, 40 to 49 points)
-  const { fromPoints, toPoints, grantTurns, grant } = computerSettings(state).influence;
+  const { fromPoints, toPoints, grantTurns, grant } = computerSettings(state, nationId).influence;
   const targets = candidates(diplomacyAfterThisTurn(state, nationId), nationId, ahead.rivalId, fromPoints)
     .filter((c) => c.pair.embassies.includes(nationId))
     .map((c) => ({ points: c.pair.points }));
@@ -149,10 +197,13 @@ export function grantSaving(state: GameState, nationId: NationId): number {
   return grants * grant;
 }
 
-/** FR-542: embassies and pacts use the same relation band and ranking. Equal scores retain the candidates' id order. */
+/**
+ * FR-542: embassies and pacts use the same relation band and ranking, the most points first; equal scores retain the
+ * candidates' id order. FR-941: with `influence.outbid` above 0, the candidates' own order (cheapest to secure first).
+ */
 function embassyCandidates(state: GameState, nationId: NationId, rivalId: NationId): Candidate[] {
-  return candidates(state, nationId, rivalId, computerSettings(state).influence.embassyFromPoints)
-    .sort((a, b) => b.pair.points - a.pair.points);
+  const listed = candidates(state, nationId, rivalId, computerSettings(state, nationId).influence.embassyFromPoints);
+  return influenceOf(state, nationId).outbid > 0 ? listed : listed.sort((a, b) => b.pair.points - a.pair.points);
 }
 
 /**
@@ -176,7 +227,28 @@ export function planInfluence(view: () => GameState, nationId: NationId, reserve
     if (pact) propose({ kind: "proposeOverture", nationId, overture: "pact", targetId: pact.id });
   }
 
-  const { grantTurns, grant } = computerSettings(state).influence;
+  const { grantTurns, grant, finalTurns, finalGrant } = influenceOf(state, nationId);
+  // FR-942: the push before the last meeting, whose ballot is compulsory (FR-501): an embassy first (its pact adds 10
+  // points the turn after, FR-165), else the largest grant up to `finalGrant` that leaves the army's pay to the last
+  // turn, kept by `propose` only while the upkeep reserve stays (FR-213 (a)), so its cash buys votes instead of lying
+  // idle.
+  if (inFinalPush(state, nationId, finalTurns)) {
+    const site = wantedEmbassy(state, nationId);
+    if (site !== undefined && propose({ kind: "proposeOverture", nationId, overture: "embassy", targetId: site })) return;
+    if (meeting === lastCouncilTurn(state)) {
+      const to = grantTarget(view(), nationId, rivalId);
+      if (!to) return;
+      const treasury = nationById(view(), nationId)?.treasury ?? 0;
+      // FR-947: never a grant that leaves less than the army's pay for every turn left, this one included: a push that
+      // did would disband regiments for want of pay before the last turn (FR-497, `cashCrunch`'s measure)
+      const pay = upkeepOf(view(), nationId) * (Math.max(0, turnLimitOf(state) - state.turn) + 1);
+      for (const amount of [...GRANT_AMOUNTS].reverse()) {
+        if (amount > finalGrant || treasury - amount < pay) continue;
+        if (propose({ kind: "giveGrant", nationId, targetId: to.id, amount, locked: false })) return;
+      }
+      return;
+    }
+  }
   if (state.turn >= meeting - grantTurns) {
     const to = grantTarget(view(), nationId, rivalId);
     if (to) {

@@ -59,10 +59,9 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const warehouse = page.getByRole('dialog', { name: /Warehouse/ });
       const wool = warehouse.getByTestId('stock-wool');
       await expect(wool).toContainText('10');
-      await expect(wool).toContainText(/no known local source/i);
-      // FR-585 re-recorded: Pellis now sells Wool (land edition 2), so the note points to its consulate; old
-      // "another power may sell" (FR-563, still covered in tests/ui/goodsSources.test.ts).
-      await expect(wool).toContainText(/open a consulate/i);
+      // FR-930 re-recorded (land edition 5): each Great Power island has a wool pasture, so Wool has a local source and
+      // no source note; old "no known local source ... open a consulate" (FR-563, FR-585, still in tests/ui/goodsSources.test.ts).
+      await expect(wool).not.toContainText(/no known local source/i);
       await expectFits(warehouse);
       await page.keyboard.press('Escape');
 

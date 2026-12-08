@@ -143,6 +143,10 @@ export interface RunOptions {
   difficulty?: NewGameOptions['difficulty'];
   /** D1 (FR-928, B-A08): the Great Power the human policy plays; Testland when omitted. Only `idle` is nation-free. */
   playAs?: NewGameOptions['playAs'];
+  /** Tuning 1 (FR-940): the land edition (FR-684); 1, the original land, when omitted. The app plays `CURRENT_LAND_EDITION`. */
+  landEdition?: NewGameOptions['landEdition'];
+  /** Tuning 1 (FR-944): the computer's start advantages of the level, as a new game in the app has; none when omitted. */
+  levelStart?: boolean;
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
   human: HumanName | HumanPolicy;
   /** Turns to play at most (default 40, the game's limit). */
@@ -158,11 +162,12 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition, levelStart, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
   const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),
-    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }) });
+    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), ...(landEdition !== undefined && { landEdition }),
+    ...(levelStart !== undefined && { levelStart }) });
   let state = start;
   let lastTrade: Record<string, TradeOrders> = {};
   const records: TurnRecord[] = [];

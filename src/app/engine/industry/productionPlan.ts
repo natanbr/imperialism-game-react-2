@@ -15,8 +15,9 @@ type Stock = Record<string, number>;
 
 /**
  * FR-661, FR-662: whether the refinery takes oil. A province map has drilling land (FR-584), so since M18q its refinery
- * runs on our own wells; two islands, and every turn settled before M18q, keep FR-525's closed refinery. Orders and views
- * ask under this build's rules; the production phase passes the revision the turn settles under.
+ * runs on our own wells; two islands (oil swamps only from land edition 5, FR-930: B-A07's fix is the land alone), and
+ * every turn settled before M18q, keep FR-525's closed refinery. Orders and views ask under this build's rules; the
+ * production phase passes the revision the turn settles under.
  */
 export const refinesOil = (state: GameState, revision: RulesRevision = settlementRevision(state)): boolean =>
   settlementRevision(state) !== "m18d" && settlesUnder(revision, "m18q");

@@ -6,7 +6,7 @@ import { checkpointDifference, restoreCheckpoint, type CheckpointEdit } from "./
 import { validSavedCredit } from "./creditSave";
 import { inventionNews } from "@/engine/technology";
 import { turnLimitOf } from "@/engine/turn/gameOver";
-import { normalizeRandomMapSize } from "@/types/World";
+import { normalizeRandomMapSize, RECORDED_LAND_EDITIONS } from "@/types/World";
 import { settlementRevision } from "@/types/GameState";
 import { replayBoundaryForSave, usedM17CombatRules, withCurrentRules } from "./sessionReplay";
 import type { GameSession } from "./gameSlice";
@@ -94,8 +94,10 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
     if (parsed.game.worldId === "random" && parsed.game.randomMapSize !== undefined) {
       parsed.game.randomMapSize = normalizeRandomMapSize(parsed.game.randomMapSize);
     }
-    // FR-684, FR-690, FR-875: only editions 2 to 4 are recorded; anything else replays on the original land.
-    if (parsed.game.landEdition !== undefined && ![2, 3, 4].includes(parsed.game.landEdition)) delete parsed.game.landEdition;
+    // FR-684, FR-690, FR-875, FR-930: only editions 2 to 5 are recorded; anything else replays on the original land.
+    if (parsed.game.landEdition !== undefined && !RECORDED_LAND_EDITIONS.includes(parsed.game.landEdition)) delete parsed.game.landEdition;
+    // FR-944: only `true` marks a start with the level's advantages
+    if (parsed.game.levelStart !== undefined && parsed.game.levelStart !== true) delete parsed.game.levelStart;
     const shared = parsed.game.technologyState;
     if (shared || !parsed.game.rulesRevision) {
       parsed.replayBoundary ??= { turn: parsed.game.turn, appliedOrders: parsed.ordersThisTurn.length,

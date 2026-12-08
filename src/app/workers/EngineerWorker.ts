@@ -12,14 +12,12 @@ export function getEngineerActions(tile: Tile, map: GameMap, worker: Worker): Po
   if (worker.status !== WorkerStatus.Available) return null;
   if (tile.ownerNationId !== worker.nationId) return null;
   if (!hasJob(tile)) {
-    // A fort only in a capital or a town, and only where one can be built (FR-378): a capital holds its level-1 fort
-    // (fortLevelOf) and only level 1 can be built, so a click on the capital reaches the rail orders (moveOrders)
-    if ((tile.terrain === TerrainType.Capital || tile.terrain === TerrainType.Town) && isFortSite(tile)) {
-      return { type: "construct", kind: "fort" };
-    }
-    // For depot and port, open modal to let user choose
+    // Construction Options (FR-334): a depot or a port, and in a town its fort (FR-378), only where a fort can be built. A
+    // capital holds its level-1 fort (fortLevelOf) and only level 1 can be built, so a click on the capital reaches the
+    // rail orders (moveOrders). FR-932: a town seat opens the dialog like any other land, with the fort among its choices.
     const isLand = tile.terrain !== TerrainType.Water;
-    if (isLand && tile.terrain !== TerrainType.Capital && !tile.depot && !tile.port) {
+    const townFort = tile.terrain === TerrainType.Town && isFortSite(tile);
+    if (isLand && tile.terrain !== TerrainType.Capital && ((!tile.depot && !tile.port) || townFort)) {
       return { type: "open-construct-modal" };
     }
   }

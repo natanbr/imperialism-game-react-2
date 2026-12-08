@@ -30,8 +30,13 @@ export interface GameState {
   worldId?: WorldId;
   /** Only Random stores its size. A missing size rebuilds the Standard map (NR-038). */
   randomMapSize?: RandomMapSize;
-  /** FR-684: 2 when the hand-made world was drawn with the FR-585 rivers and land, 3 with the FR-690 hills and mountains too, 4 with the FR-875 rivers too; absent is the original land. */
-  landEdition?: 2 | 3 | 4;
+  /** FR-684: 2 when the hand-made world was drawn with the FR-585 rivers and land, 3 with the FR-690 hills and mountains too, 4 with the FR-875 rivers too, 5 with the FR-930 full terrain too; absent is the original land. */
+  landEdition?: 2 | 3 | 4 | 5;
+  /**
+   * FR-944: true when the computer nations began with their level's start advantages (`COMPUTER_SETTINGS` `start`); absent when none were given (Easy, Normal) or
+   * on a game begun before tuning 1, which rebuilds without them (sessionReplay.ts).
+   */
+  levelStart?: true;
 
   /** The Great Powers. Every system and view that iterates nations sees these only (FR-146). */
   nations: Nation[];
@@ -116,8 +121,9 @@ export interface OverseasHolding {
  * offers that stay buyable for one turn (M18t, FR-748) and medals, Generals and free militia upgrades ("medals", FR-711,
  * FR-713 on) and conquered land ("conquest", FR-688, FR-689: a held capital collects, a Minor Nation's land taken by
  * force is undeveloped) and port blockades ("ports", FR-830: trade reroutes to an open port, blockaders loot, capture and
- * wear down); every province map has Minor Nations, drilling land and the "partners" market. Two islands, which has
- * none, retains its fishing-era replay semantics.
+ * wear down); every province map has Minor Nations, drilling land and the "partners" market. Two islands, which has no
+ * provinces, retains its fishing-era replay semantics: from land edition 5 it has oil swamps (FR-930, B-A07), but its
+ * refinery stays closed (`refinesOil`).
  */
 export function settlementRevision(state: GameState): "ports" | "m18d" {
   return state.provinces?.length ? "ports" : "m18d";

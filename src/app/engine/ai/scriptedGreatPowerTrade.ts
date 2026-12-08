@@ -69,12 +69,12 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
   const supplier = shipLumber > 0 && rivals.some(id =>
     (lastTradeOrdersOf(state, id).sell.lumber ?? 0) > 0 || (tradeOrdersTwoTurnsAgoOf(state, id).sell.lumber ?? 0) > 0);
   const available = supplier ? { ...next, lumber: Math.max(0, (next.lumber ?? 0) - shipLumber) } : next;
-  const buy = pairBids(state, available);
+  const buy = pairBids(state, nationId, available);
   // FR-539: only toward a person, who reads the Board; a computer Great Power offers goods only (FR-245 (c)), so a
   // standing bid toward it would only take a hold. Who plays a nation is public, as the Diplomacy screen's answers use it.
   const toPerson = rivals.some((id) => state.nations.find((n) => n.id === id)?.controller === "human");
   const steel = buy[MaterialType.Steel] ?? 0;
-  const { rivalStandingBid, rivalStandingFromTurn } = computerSettings(state).trade;
+  const { rivalStandingBid, rivalStandingFromTurn } = computerSettings(state, nationId).trade;
   const standing: TradeAmounts =
     toPerson && state.turn >= rivalStandingFromTurn && steel > 0 ? { [MaterialType.Steel]: Math.min(rivalStandingBid, steel) } : {};
   const own = lastTradeOrdersOf(state, nationId);
@@ -97,13 +97,13 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
  * follows, the side that pairs next turn's stock first (steel for lumber over steel, and the other way round), then
  * whole pairs, at most the level's `trade.rivalPairBid` of each. Cash, holds and the reserve are `planTrade`'s `bid` limits.
  */
-function pairBids(state: GameState, next: Readonly<Record<string, number>>): TradeAmounts {
+function pairBids(state: GameState, nationId: NationId, next: Readonly<Record<string, number>>): TradeAmounts {
   if (turnLimitOf(state) - state.turn <= 0) return {};
   const market = marketOf(state);
   if (priceOf(market, MaterialType.Lumber) + priceOf(market, MaterialType.Steel) >= PAIR_VALUE) return {};
   const lumber = next[MaterialType.Lumber] ?? 0;
   const steel = next[MaterialType.Steel] ?? 0;
-  const { rivalPairBid } = computerSettings(state).trade;
+  const { rivalPairBid } = computerSettings(state, nationId).trade;
   const lumberUp = Math.min(rivalPairBid, Math.max(0, steel - lumber));
   const steelUp = Math.min(rivalPairBid, Math.max(0, lumber - steel));
   const pairs = rivalPairBid - Math.max(lumberUp, steelUp);

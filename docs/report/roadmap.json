@@ -2,8 +2,8 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-08",
- "basis": "branch claude/project-thread-ijqjpy (PR 132, not merged yet), 2026-12-08: the 2026-12-07 art handoff wired; main after PR 130 otherwise",
- "headline": "Every screen of a full game exists and you can play any Great Power. A to C are done and difficulty levels now change the computer (D1). Left: computer tuning per level (D2 to D7), then the parked battle redesign (E). The 2026-12-07 art handoff is wired (PR 132, waiting for your merge): batch-4 pictures and a City whose buildings grow with their size.",
+ "basis": "main after PR 132, 2026-12-08: D6 land edition 5, tuning pass 1, and the 2026-12-07 art handoff",
+ "headline": "Every screen of a full game exists and you can play any Great Power. A to C are done and difficulty levels now change the computer (D1). The 2026-12-07 art handoff is in: batch-4 pictures and a City whose buildings grow with their size. Left: computer tuning per level (D2 to D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -539,7 +539,7 @@
    ],
    "title": "General, Board of Trade, Foreign Office pictures",
    "screen": "art",
-   "status": "blocked",
+   "status": "done",
    "priority": "P3",
    "currently": "Built on 2026-12-08 in PR 132 (FR-950 to FR-957): the General, era-2 Militia, era-3 Conscripts, Combat Engineers, Foreign and Defense Minister portraits, the Empire scroll and the port lighthouses use their own pictures.",
    "expected": "Their own ink-and-wash pictures (and optionally a clean capital ground).",
@@ -548,29 +548,7 @@
     "One more missing picture, not in docs/art/missing-art.md: the small upgrade icon on an upgradable regiment (rules 11 section 5.2 shows it in the Garrison Book). Here it would replace the Army screen's 'Upgrade to ...' text button (FR-712); the Garrison Book stays read-only (docs/specs/m18g-screens.md), and putting the icon there would reverse that choice",
     "I wire them in (1.5 hours with the upgrade icon, my estimate)"
    ],
-   "notes": "Waiting on you: merge PR 132 (this machine refused the merge to me). Still missing: the small upgrade icon on an upgradable regiment (FR-712), and hill and mountain mines (missing-art section 8). The Trade Minister portrait waits for a Trade Minister who speaks.",
-   "hours": 0.5
-  },
-  {
-   "id": "A8",
-   "group": "A",
-   "labels": [
-    "Art",
-    "City"
-   ],
-   "title": "City buildings that grow with their size",
-   "screen": "city",
-   "status": "blocked",
-   "priority": "P2",
-   "currently": "Built on 2026-12-08 in PR 132 (FR-958 to FR-964): the City draws the handoff's development set, a painted base and one patch per building at its built size (levels 1 to 4), labels on each building, the pictures clickable.",
-   "expected": "The capital looks like the original game's: an empty lot until a building exists, then a bigger building at each expansion.",
-   "changes": [
-    "Base picture and 48 registered patches in public/assets/city-development/",
-    "Level from the capacity ladder; warehouse, railyard and shipyard at their top level until Q-18 is answered",
-    "Board of Trade and Foreign Office labelled on the Capitol block"
-   ],
-   "notes": "Waiting on you: merge PR 132, then answer Q-17 and Q-18.",
-   "decision": "Q-19",
+   "notes": "Merged 2026-12-08 (PR 132). Still missing, for a later art batch: the small upgrade icon on an upgradable regiment (FR-712), and hill and mountain mines (missing-art section 8). The Trade Minister portrait waits for a Trade Minister who speaks.",
    "hours": 0.5
   },
   {
@@ -582,7 +560,7 @@
    ],
    "title": "World map in the Diplomacy screen",
    "screen": "diplomacy",
-   "status": "blocked",
+   "status": "done",
    "priority": "P1",
    "currently": "Diplomacy lists the countries by name only; the map of who borders whom is on the Board of Trade's Trade policies tab.",
    "expected": "Like the original, the Diplomacy screen shows the world map: political status, relationships or information, click a country to select it.",
@@ -593,8 +571,29 @@
     "Tests (unit and e2e)"
    ],
    "notes": "Owner 2026-12-05: \"diplomacy would have a mini map like the real game\". FR-751, FR-752.",
-   "hours": 3,
-   "decision": "Q-19"
+   "hours": 3
+  },
+  {
+   "id": "A9",
+   "group": "A",
+   "labels": [
+    "Art",
+    "City"
+   ],
+   "title": "City buildings that grow with their size",
+   "screen": "city",
+   "status": "done",
+   "priority": "P2",
+   "currently": "Merged on 2026-12-08 in PR 132 (FR-958 to FR-964): the City draws the handoff's development set, a painted base and one patch per building at its built size (levels 1 to 4), labels on each building, the pictures clickable.",
+   "expected": "The capital looks like the original game's: an empty lot until a building exists, then a bigger building at each expansion.",
+   "changes": [
+    "Base picture and 48 registered patches in public/assets/city-development/",
+    "Level from the capacity ladder; warehouse, railyard and shipyard at their top level until Q-19 is answered",
+    "Board of Trade and Foreign Office labelled on the Capitol block"
+   ],
+   "notes": "Merged 2026-12-08 (PR 132), kept as built (development set) while Q-20 is open; Q-18 and Q-19 are open too.",
+   "decision": "Q-20",
+   "hours": 0.5
   },
   {
    "id": "B1",
@@ -889,7 +888,7 @@
    ],
    "title": "Computer economy and trade",
    "screen": "ai",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "currently": "Two computer powers never trade with each other (T-009); the computer ignores Power Plant labour (T-012); its freight meal reservation has known costs, and an extra trade bid can leave no money for the next turn's food rail (T-002); conquered land feeds its freight (T-015).",
    "expected": "Computer powers trade surplus with each other, use the Power Plant and plan freight well, tuned per level.",
@@ -897,7 +896,7 @@
     "T-002 (with the food-rail cash fix), T-009, T-012, T-015 from docs/ai-tuning/BACKLOG.md",
     "Measure against the protected results"
    ],
-   "notes": "Hours 10 to 12 on 2026-12-04 for the T-002 food-rail cash fix (about 2 hours, my estimate).",
+   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
    "hours": 12,
    "decision": "Q-10"
   },
@@ -910,14 +909,14 @@
    ],
    "title": "Computer alliances and diplomacy",
    "screen": "ai",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "currently": "The computer never offers alliances, never asks minors to join the Empire, always declines an intervention and never asks an ally to join its war (T-008, T-014); with 7 powers it leaves most of the 16 minors alone (T-017); the peaceful diplomat wins 14 of 24 Councils with no margin (T-013).",
    "expected": "Computer powers use alliances, Join the Empire and intervention; the diplomat floor has a margin.",
    "changes": [
     "T-008, T-013, T-014, T-017"
    ],
-   "notes": "",
+   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
    "hours": 10
   },
   {
@@ -929,14 +928,14 @@
    ],
    "title": "Computer army and navy",
    "screen": "ai",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "currently": "The computer buys warships only for coastal defence (T-004), recruits era-1 names only (T-007), earns no Generals (T-010), never uses army stances (T-016) and keeps a blockade going after it wears down to 1 hull (T-018).",
    "expected": "It builds a navy, recruits the best types, earns Generals and keeps garrisons.",
    "changes": [
     "T-004, T-007, T-010, T-016, T-018"
    ],
-   "notes": "",
+   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
    "hours": 10
   },
   {
@@ -989,7 +988,7 @@
    ],
    "title": "Oil land and new terrain on the fixed worlds",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "The two hand-made worlds have rivers, mountains and wool, but no oil land, Gold/Gems mountains or new terrain on the Great Power islands (T-011); town tiles keep a resource (T-001); Two islands has no drilling land.",
    "expected": "The fixed worlds have the full terrain, and a town tile has no resource and no worker.",
@@ -997,7 +996,7 @@
     "T-001, T-006, T-011",
     "Re-record the pins these move, with your OK per level"
    ],
-   "notes": "",
+   "notes": "Built 2026-12-07 as land edition 5 (FR-930 to FR-934): each Great Power island has oil swamps (found after Oil Drilling), hidden gold, a wool pasture, scrub and dry plains; Arvelia has gems; province seats are towns with no resource (the Engineer's click opens Construction Options). Random maps keep fair resources. Old saves keep their land. Several protected floors measured on the app's land still miss (T-021): that is D2 to D4's work.",
    "hours": 6,
    "bugs": [
     "B-A07"
@@ -1596,6 +1595,39 @@
   },
   {
    "id": "Q-16",
+   "title": "How hard should Easy, Normal and Hard be once tuned?",
+   "screen": "Setup",
+   "task": "D2",
+   "card": "T-020",
+   "now": "The peaceful diplomat wins 24, 17 and 15 of 24 games on Easy, Normal and Hard.",
+   "expected": "Clear steps between the levels.",
+   "options": [
+    {
+     "label": "Clear steps",
+     "text": "About 20, 12 and 5 of 24.",
+     "pros": "Measurable targets",
+     "cons": "Normal gets harder than today"
+    },
+    {
+     "label": "Keep Normal as today",
+     "text": "About 17 on Normal.",
+     "pros": "",
+     "cons": ""
+    },
+    {
+     "label": "Faithful to the original",
+     "text": "Levels change the computer's start only.",
+     "pros": "",
+     "cons": ""
+    }
+   ],
+   "suggestion": "Clear steps.",
+   "objection": "",
+   "status": "answered",
+   "answer": "Clear steps: about 20 / 12 / 5 of 24 (Nathan, 2026-12-07)."
+  },
+  {
+   "id": "Q-17",
    "title": "Which interface theme should the game use?",
    "screen": "HUD and popups",
    "task": "A8",
@@ -1632,7 +1664,7 @@
    "objection": "Slate and brass: the coolest colours sit apart from the warm ink-and-wash pictures."
   },
   {
-   "id": "Q-17",
+   "id": "Q-18",
    "title": "Use the animated maximum city?",
    "screen": "City",
    "task": "A8",
@@ -1656,7 +1688,7 @@
    "objection": "Animate at full size only: the style jumps the moment the last building reaches its top size."
   },
   {
-   "id": "Q-18",
+   "id": "Q-19",
    "title": "How big should the Warehouse, Railyard and Shipyard look?",
    "screen": "City",
    "task": "A8",
@@ -1680,7 +1712,7 @@
    "objection": "Keep the largest: three of the City's biggest buildings stay frozen."
   },
   {
-   "id": "Q-19",
+   "id": "Q-20",
    "title": "Keep the City built from the development set, or the lots version?",
    "screen": "City",
    "task": "A8",
@@ -1891,12 +1923,12 @@
    "source": "ai",
    "title": "Two islands world has no drilling land, so no oil",
    "screen": "map",
-   "status": "open",
+   "status": "fixed",
    "hours": 2,
    "fixWhen": "With D6",
    "found": "M18q",
    "task": "D6",
-   "note": ""
+   "note": "Land edition 5 (D6): oil swamps on Two islands. Land only: Two islands still has no refinery rule."
   },
   {
    "id": "B-A08",

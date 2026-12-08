@@ -1014,7 +1014,7 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
 
 ## D1: difficulty levels that change the computer
 
-Rows FR-918 to FR-929 (`docs/requirements.md`), tuning items in `docs/ai-tuning/BACKLOG.md` T-020.
+Rows FR-918 to FR-929 and FR-940 to FR-945 (`docs/requirements.md`), tuning items in `docs/ai-tuning/BACKLOG.md` T-020, T-022 to T-024.
 
 - **Where the table lives:** `src/app/engine/ai/computerSettings.ts`, pure data in the headless engine. `ComputerSettings`
   groups the knobs (war, garrison, navy, diplomacy, influence, trade, build, workforce); `COMPUTER_SETTINGS` has a row
@@ -1031,12 +1031,17 @@ Rows FR-918 to FR-929 (`docs/requirements.md`), tuning items in `docs/ai-tuning/
   `scriptedPartners.ts` and `scriptedDeveloper.ts`), `navalDefence.ts`, `diplomacy.ts`, `scriptedInfluence.ts`,
   `scriptedGreatPowerTrade.ts`, `railPlan.ts` and `diplomacy/scriptedAnswers.ts` (a Great Power's answers to the
   human). The Diplomacy screen quotes the same row (`diplomacyView.ts`, FR-925).
+- **Per nation (tuning 1, FR-943):** the computer systems call `computerSettings(state, nationId)`. A nation a person
+  plays (controller not "scripted") that the script plans anyway, the sims' frozen humans, reads `BEFORE_TUNING` (the
+  computer before tuning 1, which is also Normal's row) on every level, so tuning a level never moves its yardstick.
 - **New game:** `NEW_GAME_DIFFICULTIES` (`components/HUD/hudView.ts`) lists the offered levels (Easy, Normal, Hard,
-  Demo). `newGame` saves the level; only Demo changes the start (`withDemoStart`, FR-561, FR-679).
-- **Adding a knob:** add the field to `ComputerSettings` and to Normal's row with today's value, read it through
+  Demo). `newGame` saves the level; Demo changes the human's start (`withDemoStart`, FR-561, FR-679), and with
+  `levelStart` (the store passes it; engine baselines do not) each computer nation gets its row's `start` (FR-944) and
+  the state is marked `levelStart` when any was given, which `sessionReplay.ts` passes back so a replay rebuilds it.
+- **Adding a knob:** add the field to `ComputerSettings` and to `BEFORE_TUNING` with today's value, read it through
   `computerSettings(state)` in the system, and give Easy or Hard a value only with a measurement (the row's FR-927 pin in
   `tests/engine/sim/difficultyLevels.test.ts` moves on purpose, with its BACKLOG entry). The sim harness takes
-  `difficulty` and `playAs` (FR-926, FR-928).
+  `difficulty`, `playAs`, `landEdition` and `levelStart` (FR-926, FR-928, FR-945).
 
 ## Testing
 
