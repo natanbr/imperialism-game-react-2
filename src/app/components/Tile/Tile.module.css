@@ -667,15 +667,16 @@ button.armyMarkerSelected {
   top: 2px;
 }
 
-/* FR-821, FR-936: a coastal capital's lighthouse at 12 px (the tower 6 x 10) through a 6 x 11 window in the tile's
-   top-right corner, so it stays nearly off the capital's drawing (FR-346: the drawing starts 3 px in from the right and
-   8 px down), as the inline 6 x 9 one did. */
+/* FR-821, FR-936: a coastal capital's lighthouse at 10 px (the tower 5 x 8.5) through a 6 x 9 window in the tile's
+   top-right corner, the inline one's box, so it stays off the capital's drawing (FR-346: the drawing starts 3 px in from
+   the right and 8 px down, and at most 30% of it may be covered). */
 .stations > .lighthouse {
   width: 6px;
-  height: 11px;
+  height: 9px;
 }
 
 .stations > .lighthouse img {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
+  margin-left: -2px;
 }

@@ -55,14 +55,14 @@ describe('FR-821 the lighthouse on the map', () => {
     unmount();
   });
 
-  it('FR-936 the lighthouse keeps its state readable: 14 px on a port, 12 px on a coastal capital, seen through a window round the tower (CSS)', () => {
+  it('FR-936 the lighthouse keeps its state readable: 14 px on a port, 10 px on a coastal capital, seen through a window round the tower (CSS)', () => {
     const css = readFileSync(join(__dirname, '..', '..', 'src', 'app', 'components', 'Tile', 'Tile.module.css'), 'utf8');
-    // The picture: 14 px (the tower about 7 x 12), 12 px on a capital (about 6 x 10)
+    // The picture: 14 px (the tower about 7 x 12), 10 px on a capital (about 5 x 8.5)
     expect(css).toMatch(/\.lighthouse img \{[^}]*max-width: none;[^}]*width: 14px;[^}]*height: 14px;[^}]*margin-left: -3px;/);
-    expect(css).toMatch(/\.stations > \.lighthouse img \{[^}]*width: 12px;[^}]*height: 12px;/);
-    // The window: the box that covers the tile stays the tower's, near the inline 8 x 12 and 6 x 9 boxes it replaces
+    expect(css).toMatch(/\.stations > \.lighthouse img \{[^}]*width: 10px;[^}]*height: 10px;[^}]*margin-left: -2px;/);
+    // The window: the box that covers the tile stays the tower's, near the inline 8 x 12 box on a port, the inline 6 x 9 box on a capital (FR-346's 30% cover)
     expect(css).toMatch(/\.lighthouse \{[^}]*width: 8px;[^}]*height: 13px;[^}]*overflow: hidden;/);
-    expect(css).toMatch(/\.stations > \.lighthouse \{[^}]*width: 6px;[^}]*height: 11px;/);
+    expect(css).toMatch(/\.stations > \.lighthouse \{[^}]*width: 6px;[^}]*height: 9px;/);
   });
 });
 
