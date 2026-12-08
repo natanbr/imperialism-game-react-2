@@ -22,7 +22,30 @@ ships from the first pack) and, since the 2026-11-30 play-test, the army chip's 
 The handoff of 2026-12-07 delivered 13 pictures for the requests below (the militia and engineers, the General, the
 ministers, sections 6 and 7); since 2026-12-08 (FR-930 to FR-937) all are wired but `ui/trade-minister.png` (no Trade
 Minister speaks in the game yet; it waits in `INK_ART_UNUSED`). The lighthouses came as 128×128 icons, not the 64×96 asked
-for; they are drawn at 14 px on a port and 12 px on a coastal capital. Section 8 (hill and mountain mines) is still wanted.
+for; they are drawn at 14 px on a port and 10 px on a coastal capital. Section 8 (hill and mountain mines) is still wanted.
+Since FR-938 the City draws the handoff's development set instead of the lots, so `city/capital-ground.png` and the two
+office buildings are set aside in `INK_ART_UNUSED` (the Capitol block of the set holds both offices).
+
+The batch-4 request (roadmap A7, 2026-12-04, prompt in the project file `art/codex-art-prompt.md`) and what became of it:
+
+| # | File asked for | Delivered as | Where it shows now |
+|---|---|---|---|
+| A1 | `army/general.png` | same | Army screen's Generals, General reward card (FR-931) |
+| A2 | `army/national-guard.png` | `army/militia-era-2.png` | era-2 Militia (FR-930) |
+| A3 | `army/conscripts.png` | same | era-3 Conscripts (FR-930) |
+| A4 | `army/combat-engineers.png` | same | Combat Engineers (FR-930) |
+| A5 | `buildings/board-of-trade.png` | same | wired in FR-934, set aside by FR-938 (unused) |
+| A6 | `buildings/foreign-office.png` | same | wired in FR-934, set aside by FR-938 (unused) |
+| B1 | `diplomacy/empire.png` | same | Diplomacy, the Empire overture (FR-933) |
+| B2 | `map-ui/port-open.png` | same (128×128) | map lighthouse, open port (FR-936) |
+| B3 | `map-ui/port-blockaded.png` | same (128×128) | map lighthouse, blockaded port (FR-936) |
+| B4 | `ui/foreign-minister.png` | same | Imperial Times advice, reward cards (FR-932) |
+| B5 | `ui/defense-minister.png` | same | Imperial Times advice, reward cards (FR-932) |
+| B6 | `ui/trade-minister.png` | same | unused: no Trade Minister speaks yet |
+| C | `city/capital-ground.png` | same | wired in FR-935, set aside by FR-938 (unused) |
+
+Still not generated: the small upgrade icon on an upgradable regiment (roadmap A7, FR-712) and the hill and mountain
+mines (section 8).
 
 ## Delivered 2026-12-07, wired 2026-12-08: era-2 and era-3 militia, era-2 and era-3 engineers (optional)
 
