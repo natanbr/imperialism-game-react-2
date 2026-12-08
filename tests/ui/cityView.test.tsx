@@ -13,7 +13,7 @@ import { CityBuildingModal } from '@/components/city/CityBuildingModal';
 import { cityFood } from '@/components/city/cityFood';
 import { BUILDINGS } from '@/definisions/industryBuildings';
 import { useGameStore } from '@/store/rootStore';
-import { foodForecast, newGame } from '@/engine';
+import { newGame } from '@/engine';
 import { MaterialType, ResourceType } from '@/types/Resource';
 import type { GameState } from '@/types/GameState';
 import { game, N1, nationOf, setBuilding, setTechnologies } from '../engine/fixtures';
@@ -243,7 +243,7 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     expect(within(labour).getByRole('img', { name: 'Labour' })).toBeTruthy();
   });
 
-  it('FR-981 the food the meal asks for, held of needed, livestock and fish one item with both pictures; then the forecast meal', () => {
+  it('FR-981 the food the meal asks for, held of needed, livestock and fish one item with both pictures; no separate meal cell', () => {
     const state = game();
     openCity(state);
     const items = within(hud()).getByRole('list', { name: "Food for this turn's meal" });
@@ -257,10 +257,7 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     }
     const meat = within(items).getByTestId('hud-food-meat');
     expect([...meat.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toHaveLength(2);
-    const meal = foodForecast(state, N1);
-    const mealItem = within(items).getByTestId('hud-meal');
-    expect(value(mealItem)).toBe(`${meal.fed}/${meal.mouths}`);
-    expect(mealItem.getAttribute('title')).toMatch(new RegExp(`^The meal: ${meal.fed} of ${meal.mouths} fed at the end of this turn`));
+    expect(within(items).queryByTestId('hud-meal')).toBeNull();
   });
 
   it('FR-981 a shortage is the warn colour and a mark, not the colour alone', () => {
@@ -282,8 +279,8 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     expect(within(hud()).queryByRole('heading')).toBeNull();
     for (const c of ['coal', 'ironOre', 'steel', 'lumber', 'armaments']) expect(within(hud()).queryByTestId(`hud-${c}`), c).toBeNull();
     // The visible text is numbers and marks only
-    const visible = [...hud().querySelectorAll('[class*="hudValue"], [class*="hudMealMark"]')].map((el) => el.textContent).join(' ');
-    expect(visible).toMatch(/^[\d/✗✓ ]+$/);
+    const visible = [...hud().querySelectorAll('[class*="hudValue"]')].map((el) => el.textContent).join(' ');
+    expect(visible).toMatch(/^[\d/✗ ]+$/);
     // Every picture has a name
     for (const img of hud().querySelectorAll('img')) expect(img.getAttribute('alt') !== '' || img.closest('[role="img"][aria-label]'), img.getAttribute('src')!).toBeTruthy();
     // The removed buttons' screens: the Capitol, the Board of Trade and the Foreign Office (the Railyard's freight cars and

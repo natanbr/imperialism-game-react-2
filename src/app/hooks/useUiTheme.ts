@@ -11,7 +11,14 @@ export function useUiTheme(): [UiThemeId, (theme: UiThemeId) => void] {
     currentUiTheme(typeof document === "undefined" ? undefined : document.documentElement)
   );
   const choose = useCallback((next: UiThemeId) => {
-    applyUiTheme(next, document.documentElement, typeof window === "undefined" ? undefined : window.localStorage);
+    // Reading window.localStorage itself throws where storage is blocked (FR-969): the theme still changes, unremembered
+    let storage: Storage | undefined;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storage = undefined;
+    }
+    applyUiTheme(next, document.documentElement, storage);
     setTheme(next);
   }, []);
   return [theme, choose];

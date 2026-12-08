@@ -295,17 +295,6 @@
   margin-right: 2px;
 }
 
-.hudMealMark {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 28px;
-  color: var(--color-ink-muted);
-}
-
-.hudMealMark[data-short] {
-  color: var(--color-warn);
-}
-
 /* The words for a screen reader, out of sight */
 .hudSr {
   position: absolute;

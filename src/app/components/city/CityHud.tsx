@@ -1,7 +1,7 @@
 "use client";
 import React, { useMemo } from "react";
 import { useGameStore } from "@/store/rootStore";
-import { selectActiveNation, selectFoodForecast } from "@/store/selectors";
+import { selectActiveNation } from "@/store/selectors";
 import type { WorkerGrade } from "@/types/Industry";
 import { InkPicture } from "../art/ArtPicture";
 import { LABOUR_ART, goodsArt, gradeArt } from "../art/inkArt";
@@ -16,11 +16,11 @@ const ICON = 28;
  * One HUD item: its picture and its number, no words (owner 2026-12-08). The words are the pictures' alt, the item's
  * tooltip and a sentence for screen readers; the number and its mark are hidden from them in its favour.
  */
-const Item: React.FC<{ testId: string; sentence: string; short?: boolean; children: React.ReactNode; value: string; marked?: boolean }> = ({ testId, sentence, short, children, value, marked = true }) => (
+const Item: React.FC<{ testId: string; sentence: string; short?: boolean; children: React.ReactNode; value: string }> = ({ testId, sentence, short, children, value }) => (
   <li className={styles.hudItem} data-testid={testId} data-short={short || undefined} title={sentence}>
     <span className={styles.hudIcons}>{children}</span>
     <span className={styles.hudValue} aria-hidden="true">
-      {short && marked && <span className={styles.hudMark}>✗</span>}
+      {short && <span className={styles.hudMark}>✗</span>}
       {value}
     </span>
     <span className={styles.hudSr}>{`: ${sentence}`}</span>
@@ -30,24 +30,17 @@ const Item: React.FC<{ testId: string; sentence: string; short?: boolean; childr
 /**
  * FR-981 (amends FR-730): the City's HUD, a strip of icons with numbers along the scene's edge: the workers by grade, free
  * of total labour, and the food the meal asks for, held against needed, livestock and fish as one item, a shortage in the
- * warn colour and marked ✗; then the meal the forecast gives (fed of mouths). The warehouse and the ways to the other
- * screens are the City's buildings and the top bar's. It reads the same views as the Capital's labour bar (FR-566) and
+ * warn colour and marked ✗. The warehouse and the ways to the other screens are the City's buildings and the top
+ * bar's. It reads the same views as the Capital's labour bar (FR-566) and
  * sends no order.
  */
 export const CityHud: React.FC = () => {
   const game = useGameStore((s) => s.game);
   const nation = useGameStore(selectActiveNation);
-  const meal = useGameStore(selectFoodForecast);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
   const food = useMemo(() => (nation ? cityFood(nation) : []), [nation]);
   if (!nation || !labour) return null;
   const { total, committed, free, power } = labour.labour;
-  const mealSentence = [
-    `${meal.fed} of ${meal.mouths} fed at the end of this turn`,
-    meal.sick > 0 ? `${meal.sick} sick` : "",
-    meal.starved > 0 ? `${meal.starved} starve${meal.starved === 1 ? "s" : ""}` : "",
-  ].filter(Boolean).join(", ");
-
   return (
     <aside className={styles.hud} aria-label="City summary" data-testid="city-hud">
       <ul className={styles.hudGroup} aria-label="Labour">
@@ -90,11 +83,6 @@ export const CityHud: React.FC = () => {
             )}
           </Item>
         ))}
-        <Item testId="hud-meal" short={meal.short} marked={false} value={`${meal.fed}/${meal.mouths}`} sentence={`The meal: ${mealSentence}`}>
-          <span className={styles.hudMealMark} data-short={meal.short || undefined} aria-hidden="true">
-            {meal.short ? "✗" : "✓"}
-          </span>
-        </Item>
       </ul>
     </aside>
   );
