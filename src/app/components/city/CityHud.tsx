@@ -2,120 +2,100 @@
 import React, { useMemo } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation, selectFoodForecast } from "@/store/selectors";
-import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import type { WorkerGrade } from "@/types/Industry";
-import { InkPicture, UiIcon } from "../art/ArtPicture";
-import { CAPITOL_ART, LABOUR_ART, buildingArt, goodsArt, gradeArt } from "../art/inkArt";
-import { COMMODITY_TEXT } from "../gameText";
+import { InkPicture } from "../art/ArtPicture";
+import { LABOUR_ART, goodsArt, gradeArt } from "../art/inkArt";
 import { labourView } from "../capital/capitalView";
+import { cityFood } from "./cityFood";
 import styles from "./City.module.css";
 
-const GRADE_TEXT: Record<WorkerGrade, string> = { untrained: "Untrained", trained: "Trained", expert: "Expert" };
-
-/** What the workers eat (FR-049), in the warehouse's order. */
-export const HUD_FOOD: readonly WarehouseCommodities[] = [ResourceType.Grain, ResourceType.Fruit, ResourceType.Livestock, ResourceType.Fish, MaterialType.CannedFood];
-/** What the mills and factories take and make: the stock the original's city screen keeps at its edges. */
-export const HUD_STOCK: readonly WarehouseCommodities[] = [
-  ResourceType.Coal,
-  ResourceType.IronOre,
-  ResourceType.Timber,
-  ResourceType.Cotton,
-  ResourceType.Wool,
-  MaterialType.Steel,
-  MaterialType.Lumber,
-  MaterialType.Fabric,
-  MaterialType.Paper,
-  GoodsType.Armaments,
-  GoodsType.Clothing,
-  GoodsType.Furniture,
-];
+const GRADE_TEXT: Record<WorkerGrade, string> = { untrained: "Untrained workers", trained: "Trained workers", expert: "Expert workers" };
+const ICON = 28;
 
 /**
- * FR-730: the City's own HUD, as the original's city screen: a panel at its right with the labour (total, committed,
- * free; the workforce by grade with the sick and the trainees), the meal at the end of this turn and the food held, the
- * materials held, and the ways to the Capital, transport, trade and diplomacy. It reads the same views as the Capital's
- * labour bar (FR-566) and sends no order.
+ * One HUD item: its picture and its number, no words (owner 2026-12-08). The words are the pictures' alt, the item's
+ * tooltip and a sentence for screen readers; the number and its mark are hidden from them in its favour.
+ */
+const Item: React.FC<{ testId: string; sentence: string; short?: boolean; children: React.ReactNode; value: string; marked?: boolean }> = ({ testId, sentence, short, children, value, marked = true }) => (
+  <li className={styles.hudItem} data-testid={testId} data-short={short || undefined} title={sentence}>
+    <span className={styles.hudIcons}>{children}</span>
+    <span className={styles.hudValue} aria-hidden="true">
+      {short && marked && <span className={styles.hudMark}>✗</span>}
+      {value}
+    </span>
+    <span className={styles.hudSr}>{`: ${sentence}`}</span>
+  </li>
+);
+
+/**
+ * FR-981 (amends FR-730): the City's HUD, a strip of icons with numbers along the scene's edge: the workers by grade, free
+ * of total labour, and the food the meal asks for, held against needed, livestock and fish as one item, a shortage in the
+ * warn colour and marked ✗; then the meal the forecast gives (fed of mouths). The warehouse and the ways to the other
+ * screens are the City's buildings and the top bar's. It reads the same views as the Capital's labour bar (FR-566) and
+ * sends no order.
  */
 export const CityHud: React.FC = () => {
   const game = useGameStore((s) => s.game);
   const nation = useGameStore(selectActiveNation);
-  const food = useGameStore(selectFoodForecast);
-  const openCityTarget = useGameStore((s) => s.openCityTarget);
-  const openTransportAllocation = useGameStore((s) => s.openTransportAllocation);
+  const meal = useGameStore(selectFoodForecast);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
+  const food = useMemo(() => (nation ? cityFood(nation) : []), [nation]);
   if (!nation || !labour) return null;
-  const held = (c: WarehouseCommodities) => nation.warehouse[c] ?? 0;
   const { total, committed, free, power } = labour.labour;
+  const mealSentence = [
+    `${meal.fed} of ${meal.mouths} fed at the end of this turn`,
+    meal.sick > 0 ? `${meal.sick} sick` : "",
+    meal.starved > 0 ? `${meal.starved} starve${meal.starved === 1 ? "s" : ""}` : "",
+  ].filter(Boolean).join(", ");
 
   return (
     <aside className={styles.hud} aria-label="City summary" data-testid="city-hud">
-      <section className={styles.hudSection} aria-labelledby="city-hud-labour">
-        <h3 id="city-hud-labour" className={styles.hudTitle}>Labour</h3>
-        <ul className={styles.hudList}>
-          {labour.grades.map((g) => (
-            <li key={g.grade} className={styles.hudRow} data-testid={`hud-grade-${g.grade}`}>
-              <InkPicture src={gradeArt(g.grade)} alt="" inline />
-              <span className={styles.hudName}>
-                {GRADE_TEXT[g.grade]}
-                {g.sick > 0 && <span className={styles.hudWarn}>{` · ${g.sick} sick`}</span>}
-                {g.training > 0 && <span className={styles.hudNote}>{` · ${g.training} training`}</span>}
+      <ul className={styles.hudGroup} aria-label="Labour">
+        {labour.grades.map((g) => (
+          <Item
+            key={g.grade}
+            testId={`hud-grade-${g.grade}`}
+            value={String(g.count)}
+            sentence={[`${GRADE_TEXT[g.grade]}: ${g.count}`, g.sick > 0 ? `${g.sick} sick` : "", g.training > 0 ? `${g.training} in training` : ""].filter(Boolean).join(", ")}
+          >
+            <InkPicture src={gradeArt(g.grade)} alt={GRADE_TEXT[g.grade]} size={ICON} />
+          </Item>
+        ))}
+        <Item
+          testId="hud-labour"
+          value={`${free}/${total}`}
+          sentence={`Labour: ${free} free of ${total}, ${committed} committed${power ? `, ${power} from power` : ""}`}
+        >
+          <InkPicture src={LABOUR_ART} alt="Labour" size={ICON} />
+        </Item>
+      </ul>
+      <ul className={styles.hudGroup} aria-label="Food for this turn's meal">
+        {food.map((item) => (
+          <Item
+            key={item.id}
+            testId={`hud-food-${item.id}`}
+            short={item.short}
+            value={`${item.held}/${item.needed}`}
+            sentence={`${item.name}: ${item.held} held, ${item.needed} needed this turn${item.short ? ", short" : ""}`}
+          >
+            {item.commodities.length === 1 ? (
+              <InkPicture src={goodsArt(item.commodities[0])} alt={item.name} size={ICON} />
+            ) : (
+              // Livestock and fish feed the same worker: one item, both pictures side by side
+              <span role="img" aria-label={item.name} className={styles.hudPair}>
+                {item.commodities.map((c) => (
+                  <InkPicture key={c} src={goodsArt(c)} alt="" size={ICON - 6} />
+                ))}
               </span>
-              <span className={styles.hudValue}>{g.count}</span>
-            </li>
-          ))}
-          <li className={styles.hudRow} data-testid="hud-labour" title={power ? `${power} from power` : undefined}>
-            <InkPicture src={LABOUR_ART} alt="" inline />
-            <span className={styles.hudName}>Free of total</span>
-            <span className={styles.hudValue}>{`${free} / ${total}`}</span>
-          </li>
-        </ul>
-        <p className={styles.hudNote}>{`${committed} committed${power ? `, ${power} from power` : ""}`}</p>
-      </section>
-
-      <section className={styles.hudSection} aria-labelledby="city-hud-food">
-        <h3 id="city-hud-food" className={styles.hudTitle}>Food</h3>
-        <p className={food.short ? styles.hudWarn : styles.hudNote} data-testid="hud-meal">
-          {`${food.fed} of ${food.mouths} fed at the end of this turn`}
-          {food.sick > 0 ? `, ${food.sick} sick` : ""}
-          {food.starved > 0 ? `, ${food.starved} starve${food.starved === 1 ? "s" : ""}` : ""}
-        </p>
-        <ul className={styles.hudList}>
-          {HUD_FOOD.map((c) => (
-            <li key={c} className={styles.hudRow} data-testid={`hud-${c}`}>
-              <InkPicture src={goodsArt(c)} alt="" inline />
-              <span className={styles.hudName}>{COMMODITY_TEXT[c]}</span>
-              <span className={styles.hudValue}>{held(c)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className={styles.hudSection} aria-labelledby="city-hud-stock">
-        <h3 id="city-hud-stock" className={styles.hudTitle}>Warehouse</h3>
-        <ul className={styles.hudStock}>
-          {HUD_STOCK.map((c) => (
-            <li key={c} className={styles.hudStockItem} data-testid={`hud-${c}`} title={COMMODITY_TEXT[c]}>
-              <InkPicture src={goodsArt(c)} alt={COMMODITY_TEXT[c]} inline />
-              <span className={styles.hudValue}>{held(c)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <nav className={styles.hudButtons} aria-label="City screens">
-        <button type="button" className={styles.hudButton} onClick={() => openCityTarget({ kind: "capital" })}>
-          <InkPicture src={CAPITOL_ART} alt="" inline />Capital
-        </button>
-        <button type="button" className={styles.hudButton} onClick={openTransportAllocation}>
-          <InkPicture src={buildingArt("railyard")} alt="" inline />Transport
-        </button>
-        <button type="button" className={styles.hudButton} onClick={() => openCityTarget({ kind: "market" })}>
-          <UiIcon name="market" />Trade
-        </button>
-        <button type="button" className={styles.hudButton} onClick={() => openCityTarget({ kind: "diplomacy" })}>
-          <UiIcon name="diplomacy" />Diplomacy
-        </button>
-      </nav>
+            )}
+          </Item>
+        ))}
+        <Item testId="hud-meal" short={meal.short} marked={false} value={`${meal.fed}/${meal.mouths}`} sentence={`The meal: ${mealSentence}`}>
+          <span className={styles.hudMealMark} data-short={meal.short || undefined} aria-hidden="true">
+            {meal.short ? "✗" : "✓"}
+          </span>
+        </Item>
+      </ul>
     </aside>
   );
 };
