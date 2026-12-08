@@ -249,3 +249,12 @@ journal and the docs. The gate ran with the probes (`tests/probe/`, never commit
 | Lint | `npx eslint . --ignore-pattern '.claude/**'` | exit 0, no output |
 | Types | `npx tsc --noEmit` | exit 0, no output |
 | Build | `npm run build` (turbopack root `/home/user` for the run, then reverted) | `✓ Compiled successfully in 8.2s`, route `/` 228 kB, exit 0 |
+
+## Integration gate (2026-12-08, orchestrator)
+
+Review (Opus high): no blocker; follow-up c84f2f5 (FR-950, FR-955 tests, BACKLOG notes).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| e2e | `npx playwright test -c pw.local.config.ts --workers=2` | `215 passed (9.6m)` |
+| Perf | `npm run test:perf` | `Tests  4 passed (4)` |
