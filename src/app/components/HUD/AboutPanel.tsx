@@ -1,7 +1,9 @@
 import React, { useId } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
+import { useUiTheme } from "@/hooks/useUiTheme";
 import { nationColor, THEME } from "@/styles/theme";
+import { isUiTheme, UI_THEMES } from "@/styles/uiTheme";
 import mapStyles from "../MapView.module.css";
 import { Modal } from "../Modal";
 
@@ -24,6 +26,8 @@ export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const startTutorial = useGameStore((s) => s.startTutorial);
   const titleId = useId();
   const legendId = useId();
+  const themeId = useId();
+  const [theme, setTheme] = useUiTheme();
   return (
     <Modal titleId={titleId} onClose={onClose} overlayClassName="about-overlay" className="about-panel" portal>
       <div className="about-header">
@@ -58,6 +62,24 @@ export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         >
           Tutorial
         </button>
+      </p>
+      {/* FR-969: the interface theme (Q-17), a view setting kept in this browser, not in the game */}
+      <p className="about-setting">
+        <label htmlFor={themeId}>Interface</label>
+        <select
+          id={themeId}
+          data-testid="ui-theme-select"
+          value={theme}
+          onChange={(e) => {
+            if (isUiTheme(e.target.value)) setTheme(e.target.value);
+          }}
+        >
+          {UI_THEMES.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </select>
       </p>
       <p>
         Icons by{" "}

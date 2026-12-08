@@ -29,7 +29,9 @@ failOnActWarnings();
 
 const ROOT = join(__dirname, '..', '..');
 const TOKENS = readFileSync(join(ROOT, 'src/app/styles/tokens.css'), 'utf8');
-const defined = new Map([...TOKENS.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+// FR-965: the base palette; each interface theme's [data-theme] block is checked in tests/ui/uiTheme.test.ts
+const BASE_TOKENS = TOKENS.replace(/\[data-theme="[\w-]+"\]\s*\{[^}]*\}/g, '');
+const defined = new Map([...BASE_TOKENS.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 /** The #rrggbb value of `var(--x)`, following var() chains. */
 const hex = (cssVar: string): string => {
   const name = /^var\((--[\w-]+)\)$/.exec(cssVar)?.[1];
