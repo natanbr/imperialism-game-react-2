@@ -261,3 +261,6 @@ Review (Opus high): no blocker; follow-up c84f2f5 (FR-986, FR-991 tests, BACKLOG
 
 FR ids renumbered at the merge with main (2026-12-08): the art handoff thread took FR-950 to FR-964 first, so this
 pass's FR-949 to FR-960 are now FR-985 to FR-996 (949 -> 985, ..., 960 -> 996) in code, tests and docs.
+
+After merging main (PR 132, 133): `npm test` `Test Files  281 passed (281)`, `Tests  5567 passed (5567)`; tsc, eslint clean;
+build ok; Playwright `230 passed (9.1m)`.
