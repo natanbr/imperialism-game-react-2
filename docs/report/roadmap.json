@@ -539,7 +539,7 @@
    ],
    "title": "General, Board of Trade, Foreign Office pictures",
    "screen": "art",
-   "status": "doing",
+   "status": "blocked",
    "priority": "P3",
    "currently": "Built on 2026-12-08 in PR 132 (FR-930 to FR-937): the General, era-2 Militia, era-3 Conscripts, Combat Engineers, Foreign and Defense Minister portraits, the Empire scroll and the port lighthouses use their own pictures.",
    "expected": "Their own ink-and-wash pictures (and optionally a clean capital ground).",
@@ -560,7 +560,7 @@
    ],
    "title": "City buildings that grow with their size",
    "screen": "city",
-   "status": "doing",
+   "status": "blocked",
    "priority": "P2",
    "currently": "Built on 2026-12-08 in PR 132 (FR-938 to FR-944): the City draws the handoff's development set, a painted base and one patch per building at its built size (levels 1 to 4), labels on each building, the pictures clickable.",
    "expected": "The capital looks like the original game's: an empty lot until a building exists, then a bigger building at each expansion.",
@@ -570,7 +570,7 @@
     "Board of Trade and Foreign Office labelled on the Capitol block"
    ],
    "notes": "Waiting on you: merge PR 132, then answer Q-17 and Q-18.",
-   "decision": "Q-18",
+   "decision": "Q-19",
    "hours": 0.5
   },
   {
@@ -582,7 +582,7 @@
    ],
    "title": "World map in the Diplomacy screen",
    "screen": "diplomacy",
-   "status": "done",
+   "status": "blocked",
    "priority": "P1",
    "currently": "Diplomacy lists the countries by name only; the map of who borders whom is on the Board of Trade's Trade policies tab.",
    "expected": "Like the original, the Diplomacy screen shows the world map: political status, relationships or information, click a country to select it.",
@@ -593,7 +593,8 @@
     "Tests (unit and e2e)"
    ],
    "notes": "Owner 2026-12-05: \"diplomacy would have a mini map like the real game\". FR-751, FR-752.",
-   "hours": 3
+   "hours": 3,
+   "decision": "Q-19"
   },
   {
    "id": "B1",
@@ -1627,7 +1628,7 @@
      "cons": "Lowest frame contrast"
     }
    ],
-   "suggestion": "Walnut and ledger: closest to today's look, so the change is the smallest.",
+   "suggestion": "Walnut and ledger: closest to today's look, so the change is the smallest. (My guess from the screenshots; not compared with the game's colours side by side.)",
    "objection": "Slate and brass: the coolest colours sit apart from the warm ink-and-wash pictures."
   },
   {
@@ -1677,6 +1678,31 @@
    ],
    "suggestion": "Grow with use: I pick thresholds and you adjust them by eye.",
    "objection": "Keep the largest: three of the City's biggest buildings stay frozen."
+  },
+  {
+   "id": "Q-19",
+   "title": "Keep the City built from the development set, or the lots version?",
+   "screen": "City",
+   "task": "A8",
+   "card": "art handoff 2026-12-07",
+   "now": "PR 132 first put the new empty capital ground under the City with every building a sprite on its lot (your batch-4 request, part 1), then replaced it with the handoff's development set: a painted base with each building drawn at its real size (part 2). That sets aside three pictures from your batch-4 request: the clean capital ground and the Board of Trade and Foreign Office buildings (the set's Capitol block holds both offices).",
+   "expected": "One City look.",
+   "options": [
+    {
+     "label": "Development set",
+     "text": "Keep part 2: buildings grow with their size, as in the original game.",
+     "pros": "The City shows the economy growing; richer art",
+     "cons": "Three batch-4 pictures unused; clicking the Capitol or campus picture opens nothing (their labels do)"
+    },
+    {
+     "label": "Lots version",
+     "text": "Revert part 2 (commits bd54e62 and 8354642).",
+     "pros": "Uses every batch-4 picture; every building is a sprite",
+     "cons": "No growth; two review findings return (the Capitol stops growing past 160 px at wide windows, the shipyard sits at the waterline)"
+    }
+   ],
+   "suggestion": "Development set: it is the art made for the City, and growth is what the original's City shows.",
+   "objection": "Lots version: the City never changes as you build, and two known layout faults come back."
   }
  ],
  "bugs": [
