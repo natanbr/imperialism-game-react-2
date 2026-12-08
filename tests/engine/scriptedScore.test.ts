@@ -2,6 +2,7 @@
 // FR-125 the 40-turn acceptance on four seeds; FR-126 to FR-132 the rules that earn the points.
 import { beforeAll, describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import { applyTurnOrders, resolveTurn } from '@/engine/turn/resolveTurn';
 import { applyOrder } from '@/engine/orders/apply';
 import { computerOrders } from '@/engine/ai/players';
@@ -48,8 +49,9 @@ describe('FR-125 score acceptance: 40 turns of nation 2 on seeds 1 to 4', () => 
   beforeAll(() => {
     for (const seed of SEEDS) {
       // Through the registry (FR-099), as the store plays it
-      now.set(seed, play(s => computerOrders(s)[N2], seed));
-      m4.set(seed, play(s => frozen(s, N2), seed));
+      // Tuning 2 (FR-956): on the land the app starts (two-islands edition 5)
+      now.set(seed, play(s => computerOrders(s)[N2], seed, CURRENT_LAND_EDITION));
+      m4.set(seed, play(s => frozen(s, N2), seed, CURRENT_LAND_EDITION));
     }
   }, 180_000);
 
@@ -68,13 +70,19 @@ describe('FR-125 score acceptance: 40 turns of nation 2 on seeds 1 to 4', () => 
   // Seed 2: 751/442, 900/522, 1546/711 -> 693/437, 896/537, 1353/723.
   // Seed 3: 757/457, 903/563, 1530/756 -> 690/450, 916/578, 1456/742.
   // Seed 4: 759/441, 903/525, 1637/708 -> 699/436, 944/532, 1511/724.
-  it('FR-125 FR-616 records both scores at each checkpoint', () => {
+  // Tuning 2 (FR-956): on the app's land (two-islands edition 5). Old -> new:
+  // Seed 1: 701/445, 936/573, 1485/749 -> 702/446, 932/573, 1454/758.
+  // Seed 2: 693/437, 896/537, 1353/723 -> 691/445, 928/586, 1391/761.
+  // Seed 3: 690/450, 916/578, 1456/742 -> 703/452, 938/577, 1390/754.
+  // Seed 4: 699/436, 944/532, 1511/724 -> 702/436, 949/539, 1478/713.
+  // Lowest ratio 1.55 (seed 2, turn 15; was 1.53, seed 3 turn 15 on the original land), above the 1.5 margin.
+  it('FR-125 FR-616 FR-956 records both scores at each checkpoint', () => {
     const scores = SEEDS.map(seed => now.get(seed)!.checkpoints.map((c, i) => [c.score, m4.get(seed)!.checkpoints[i].score]));
     expect(scores).toEqual([
-      [[701, 445], [936, 573], [1485, 749]],
-      [[693, 437], [896, 537], [1353, 723]],
-      [[690, 450], [916, 578], [1456, 742]],
-      [[699, 436], [944, 532], [1511, 724]],
+      [[702, 446], [932, 573], [1454, 758]],
+      [[691, 445], [928, 586], [1391, 761]],
+      [[703, 452], [938, 577], [1390, 754]],
+      [[702, 436], [949, 539], [1478, 713]],
     ]);
   });
 
@@ -128,7 +136,7 @@ describe('FR-125 score acceptance: 40 turns of nation 2 on seeds 1 to 4', () => 
   });
 
   it('FR-125 the same seed gives the same game', () => {
-    expect(play(s => computerOrders(s)[N2], 1).final).toEqual(now.get(1)!.final);
+    expect(play(s => computerOrders(s)[N2], 1, CURRENT_LAND_EDITION).final).toEqual(now.get(1)!.final);
   });
 
   it('FR-125 the numbers, for the journal', () => {

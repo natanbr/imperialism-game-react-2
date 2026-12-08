@@ -10,6 +10,7 @@ import { replaySession } from '@/store/sessionReplay';
 import { readSave, saveOf, serializeSave } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
 import { BEFORE_TUNING, COMPUTER_SETTINGS, computerSettings, type ComputerSettings } from '@/engine/ai/computerSettings';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import { computerOrders } from '@/engine/ai/players';
 import { campaignTarget } from '@/engine/ai/scriptedWar';
 import { cashCrunch, cashReserve, planRun } from '@/engine/ai/economy';
@@ -197,6 +198,36 @@ describe('FR-919 the level is the saved game\'s own', () => {
     const without = replaySession(read('yes'));
     expect(relationOf(without, N2, 'minor-2')?.points).toBe(relationOf(replayed, N2, 'minor-2')!.points - 12);
   });
+});
+
+describe('FR-960 a save made before tuning 2 replays unchanged', () => {
+  /** `turns` End Turns of an idle person on Normal, the app's land, with the computer playing `row` as Normal. */
+  const played = (row: ComputerSettings, turns: number) => {
+    const table = COMPUTER_SETTINGS as Record<Difficulty, ComputerSettings>;
+    const tuned = table.normal;
+    table.normal = row;
+    try {
+      const store = createGameStore({ game: newGame({ seed: 2, world: 'continent', landEdition: CURRENT_LAND_EDITION }) });
+      for (let i = 0; i < turns; i++) store.getState().advanceTurn();
+      return store.getState();
+    } finally {
+      table.normal = tuned;
+    }
+  };
+
+  it('FR-960 a Normal game whose computer played the row before tuning 2 replays from its order log to the same state under the tuned row', () => {
+    const old = played(BEFORE_TUNING, 20);
+    const now = played(COMPUTER_SETTINGS.normal, 20);
+    // The tuned row plays this game differently (so the replay below is not of the same history)
+    expect(now.game).not.toEqual(old.game);
+    // The computer's orders are logged and replayed, not planned again; the answers a turn reads while it resolves
+    // (scriptedAnswers: Normal's diplomacy row) and the start (no level start on Normal, FR-944) are unchanged
+    expect(COMPUTER_SETTINGS.normal.diplomacy).toBe(BEFORE_TUNING.diplomacy);
+    expect(old.game.levelStart).toBeUndefined();
+    const slot = readSave({ getItem: () => serializeSave(saveOf(old)) });
+    if (slot.kind !== 'usable') throw new Error('the save must load');
+    expect(replaySession(slot.save)).toEqual(old.game);
+  }, 20_000);
 });
 
 describe('FR-943 a person\'s nation planned by the script plays the computer before tuning 1', () => {

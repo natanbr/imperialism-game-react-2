@@ -94,8 +94,8 @@ export const upkeepReserve = (state: GameState, nationId: string, extraUpkeep = 
  * FR-482: the regiment the nation recruits this turn, or undefined; pure. While arms are wanted (`armsWanted`) it is the
  * first of its list (`SCRIPTED_WAR.threatRegiments` under a threat, else `campaignRegiments`) it can raise now: a
  * healthy worker of the grade and the horses (`hasRecruitFor`), the armaments in stock, and the cash: the treasury after
- * the order stays at the level's `garrison.treasuryFloor` (Normal $2,500, FR-920) or more, under a threat at `upkeepReserve` counted with the
- * new regiment instead (FR-483). Example: invaded with no untrained worker, 4 trained, 4 horses, $3,118 and an armament:
+ * the order stays at the level's `garrison.treasuryFloor` (Normal $2,000 since FR-957, Easy $2,750, Hard $2,000) or
+ * more, under a threat at `upkeepReserve` counted with the new regiment instead (FR-483). Example: invaded with no untrained worker, 4 trained, 4 horses, $3,118 and an armament:
  * Cuirassiers (Regulars need an untrained worker). FR-542: a campaign recruit also leaves the embassy's $5,000 while one
  * is wanted (`embassySaving`); under a threat it does not wait.
  */

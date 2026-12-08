@@ -5,8 +5,9 @@
 // first war and lost provinces measure how hard it presses a passive one. Each level's numbers are pinned: a change to a
 // row of COMPUTER_SETTINGS moves them, on purpose and with the owner (docs/ai-tuning/BACKLOG.md T-020, T-022).
 // Tuning 1 (FR-945): the levels are measured on the app's game (the land of CURRENT_LAND_EDITION with the level's start
-// advantages, FR-944); Normal, left untuned (T-023), is also measured on the original land, where the engine baselines
-// stay until FR-934 moves them. B-A08: Testland as a computer player, on the original land.
+// advantages, FR-944). Tuning 2 (FR-956 to FR-959): Normal is tuned too and every protected sim plays the app's game, so
+// the original land's Normal record (FR-927) is gone with the engine baselines it kept; B-A08, Testland as a computer
+// player, plays the app's game as well.
 import { setImmediate as yieldToRunner } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import type { Difficulty } from '@/types/GameState';
@@ -19,10 +20,9 @@ const DIPLOMAT_SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
 const IDLE_SEEDS = Array.from({ length: 8 }, (_, i) => i + 1);
 const TESTLAND = 'nation-1';
 const VALDORIA = 'nation-2';
-/** FR-945: where a level is measured: the original land (edition 1) or the game New game builds (FR-944). */
-type Land = 'original' | 'app';
-const LAND_OPTIONS = { original: {}, app: { landEdition: CURRENT_LAND_EDITION, levelStart: true } } as const;
-/** The measured games take about 15 to 17 s per level and land on one worker; a level measured alone also measures Normal. */
+/** FR-945, FR-956: every level is measured on the game New game builds (FR-944), as the harness plays by default. */
+const APP_GAME = { landEdition: CURRENT_LAND_EDITION, levelStart: true } as const;
+/** The measured games take about 20 to 23 s per level (2026-12-08) and land on one worker; a level measured alone also measures Normal. */
 const MEASURE_MS = 90_000;
 
 /** The policy, planned on the state at Normal: the human side plays the same whatever the computer's level. */
@@ -48,9 +48,8 @@ interface LevelRecord {
   computerScoreVsDiplomat: number;
   idle: IdleGame[];
   /**
-   * FR-929: orders the engine refused, invariant violations of the idle games, regiments lost for want of pay; on the
-   * original land every nation's, as D1 counted them; on the app's game the computer's only (FR-945: the frozen
-   * diplomat's own are its policy's, BACKLOG T-024).
+   * FR-929: orders the engine refused, invariant violations of the idle games, regiments lost for want of pay: the
+   * computer's only (FR-945: the frozen diplomat's own are its policy's, BACKLOG T-024).
    */
   unsound: number;
 }
@@ -76,46 +75,62 @@ function idleGame(game: GameRecord, computerId: string, humanId: string): IdleGa
   };
 }
 
-async function measure(difficulty: Difficulty, land: Land): Promise<LevelRecord> {
+/** The level's 24 diplomat games: the wins, the computer's mean score and its unsound events. */
+async function measureDiplomat(difficulty: Difficulty): Promise<Omit<LevelRecord, 'idle'>> {
   const diplomatWins: number[] = [];
   let computerScore = 0;
   let unsound = 0;
   for (const seed of DIPLOMAT_SEEDS) {
-    const game = runGame({ seed, human: atNormal(POLICIES.diplomat), difficulty, checkInvariants: false, ...LAND_OPTIONS[land] });
+    const game = runGame({ seed, human: atNormal(POLICIES.diplomat), difficulty, checkInvariants: false, ...APP_GAME });
     if (councilWinBy40(game, TESTLAND)) diplomatWins.push(seed);
     computerScore += lastTurn(game).score[VALDORIA];
-    unsound += unsoundIn(game, land === 'app' ? VALDORIA : undefined);
+    unsound += unsoundIn(game, VALDORIA);
     await yieldToRunner();
   }
-  const idle: IdleGame[] = [];
-  for (const seed of IDLE_SEEDS) {
-    const game = runGame({ seed, human: 'idle', difficulty, ...LAND_OPTIONS[land] });
-    idle.push(idleGame(game, VALDORIA, TESTLAND));
-    unsound += unsoundIn(game, land === 'app' ? VALDORIA : undefined);
-    await yieldToRunner();
-  }
-  return { diplomatWins, computerScoreVsDiplomat: Math.round(computerScore / DIPLOMAT_SEEDS.length), idle, unsound };
+  return { diplomatWins, computerScoreVsDiplomat: Math.round(computerScore / DIPLOMAT_SEEDS.length), unsound };
 }
 
-const measured = new Map<string, Promise<LevelRecord>>();
-const record = (difficulty: Difficulty, land: Land = 'app'): Promise<LevelRecord> => {
-  const key = `${difficulty} ${land}`;
-  if (!measured.has(key)) measured.set(key, measure(difficulty, land));
-  return measured.get(key)!;
+/** The level's 8 idle games and the computer's unsound events in them. */
+async function measureIdle(difficulty: Difficulty): Promise<{ idle: IdleGame[]; unsound: number }> {
+  const idle: IdleGame[] = [];
+  let unsound = 0;
+  for (const seed of IDLE_SEEDS) {
+    const game = runGame({ seed, human: 'idle', difficulty, ...APP_GAME });
+    idle.push(idleGame(game, VALDORIA, TESTLAND));
+    unsound += unsoundIn(game, VALDORIA);
+    await yieldToRunner();
+  }
+  return { idle, unsound };
+}
+
+const diplomatParts = new Map<Difficulty, ReturnType<typeof measureDiplomat>>();
+const idleParts = new Map<Difficulty, ReturnType<typeof measureIdle>>();
+/** Tuning 2: the idle games are measured apart, so a test that awaits them first keeps each test under about 25 s. */
+const idleRecord = (difficulty: Difficulty) => {
+  if (!idleParts.has(difficulty)) idleParts.set(difficulty, measureIdle(difficulty));
+  return idleParts.get(difficulty)!;
+};
+const record = async (difficulty: Difficulty): Promise<LevelRecord> => {
+  if (!diplomatParts.has(difficulty)) diplomatParts.set(difficulty, measureDiplomat(difficulty));
+  const [diplomat, idle] = [await diplomatParts.get(difficulty)!, await idleRecord(difficulty)];
+  return { ...diplomat, idle: idle.idle, unsound: diplomat.unsound + idle.unsound };
 };
 
-describe('FR-926 FR-927 FR-945 the protected results of each level (continent, 24 diplomat games and 8 idle games)', () => {
-  it('FR-927 Normal on the original land: the computer before D1; the diplomat wins 17 of 24, and the idle human is attacked on turns 27 to 34', async () => {
-    const normal = await record('normal', 'original');
-    expect(normal).toEqual(PINNED.normal);
-    // FR-545's floor, measured with the same policy
-    expect(normal.diplomatWins.length).toBeGreaterThanOrEqual(14);
+describe('FR-926 FR-945 the protected results of each level (continent, 24 diplomat games and 8 idle games)', () => {
+  // Re-recorded by tuning 2 (FR-957, FR-959; T-021 and T-023 resolved): the original land's Normal record (FR-927: 17 of
+  // 24, the idle human attacked on turns 27 to 34) is dropped with the engine baselines it kept (FR-956); Normal on the
+  // app's game, untuned, was 16 of 24 with 2 unsound idle-game events (seed 7 lost regiments for want of pay).
+  it('FR-957 Normal against the idle human (8 games): every game a war on it and the Council won on turn 40, no unsound event', async () => {
+    const { idle, unsound } = await idleRecord('normal');
+    expect(idle.map(g => g.warOnHuman > 0 && g.winner === `${VALDORIA} by council on 40`)).toEqual(IDLE_SEEDS.map(() => true));
+    expect(unsound).toBe(0);
   }, MEASURE_MS);
 
-  it('FR-945 Normal on the app\'s game, untuned (T-023): the diplomat wins 16 of 24 (owner: about 12); 2 unsound idle games, T-021', async () => {
+  it('FR-945 FR-957 FR-958 Normal (tuning 2): the diplomat wins 10 to 14 of 24 (owner: about 12); FR-545\'s floor on Normal', async () => {
     const normal = await record('normal');
-    expect(normal).toEqual(PINNED.normalApp);
-    expect(normal.diplomatWins.length).toBeGreaterThanOrEqual(14);
+    expect(normal).toEqual(PINNED.normal);
+    expect(normal.diplomatWins.length).toBeGreaterThanOrEqual(10);
+    expect(normal.diplomatWins.length).toBeLessThanOrEqual(14);
   }, MEASURE_MS);
 
   it('FR-926 FR-945 Easy is easier: the diplomat wins 18 to 22 of 24 (owner: about 20), more than on Normal', async () => {
@@ -134,18 +149,20 @@ describe('FR-926 FR-927 FR-945 the protected results of each level (continent, 2
     expect(hard.diplomatWins.length).toBeLessThan(normal.diplomatWins.length);
   }, 2 * MEASURE_MS);
 
-  it('FR-929 FR-945 every tuned level plays sound games on the app\'s game (the computer\'s count), and Normal on the original land (every nation\'s): no order refused, no invariant broken, no regiment lost for want of pay', async () => {
-    for (const level of ['easy', 'hard'] as const) expect({ level, unsound: (await record(level)).unsound }).toEqual({ level, unsound: 0 });
-    expect((await record('normal', 'original')).unsound).toBe(0);
+  // Re-recorded by tuning 2 (FR-959): Normal joins Easy and Hard on the app's game (was: Normal on the original land)
+  it('FR-929 FR-945 FR-959 every level plays sound games on the app\'s game (the computer\'s count): no order refused, no invariant broken, no regiment lost for want of pay', async () => {
+    for (const level of ['easy', 'normal', 'hard'] as const) expect({ level, unsound: (await record(level)).unsound }).toEqual({ level, unsound: 0 });
   }, 3 * MEASURE_MS);
 });
 
 describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Valdoria)', () => {
-  it('FR-928 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,197 to 1,132)', async () => {
+  // Re-recorded by tuning 2 (FR-956, FR-959): on the app's game (was the original land: Testland's mean 1,197 to
+  // Valdoria's 1,132), still every Council won by the computer's seat
+  it('FR-928 FR-959 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,212 to 1,175)', async () => {
     const testland: IdleGame[] = [];
     let unsound = 0;
     for (const seed of IDLE_SEEDS) {
-      const game = runGame({ seed, human: 'idle', playAs: VALDORIA });
+      const game = runGame({ seed, human: 'idle', playAs: VALDORIA, ...APP_GAME });
       expect(game.final.nations.map(n => [n.id, n.controller])).toEqual([[TESTLAND, 'scripted'], [VALDORIA, 'human']]);
       testland.push(idleGame(game, TESTLAND, VALDORIA));
       unsound += unsoundIn(game);
@@ -153,42 +170,33 @@ describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Va
     }
     expect(unsound).toBe(0);
     expect(testland).toEqual(PINNED.testlandAsComputer);
-    const valdoria = (await record('normal', 'original')).idle;
+    const valdoria = (await record('normal')).idle;
     expect(testland.every(g => g.winner === `${TESTLAND} by council on 40`)).toBe(true);
     expect(valdoria.every(g => g.winner === `${VALDORIA} by council on 40`)).toBe(true);
     const mean = (games: IdleGame[]) => Math.round(games.reduce((n, g) => n + g.score, 0) / games.length);
-    expect([mean(testland), mean(valdoria)]).toEqual([1197, 1132]);
+    expect([mean(testland), mean(valdoria)]).toEqual([1212, 1175]);
   }, MEASURE_MS);
 });
 
-// The measured records (2026-12-07, D1 on the original land; tuning 1 on the app's game). Re-record only with the change
-// that moves them and its BACKLOG entry (T-020, T-022).
+// The measured records (2026-12-07, D1 on the original land; tuning 1 on the app's game; 2026-12-08 tuning 2, every
+// record on the app's game). Re-record only with the change that moves them and its BACKLOG entry (T-020, T-022, T-023).
 /** An idle game as recorded: the human lost one province in each, and the computer won the Council on turn 40. */
 const idleRow = (seed: number, warOnHuman: number, score: number, winnerId: string): IdleGame =>
   ({ seed, warOnHuman, humanProvincesLost: 1, score, winner: `${winnerId} by council on 40` });
-const NORMAL_IDLE: IdleGame[] = [
-  idleRow(1, 34, 1171, VALDORIA),
-  idleRow(2, 31, 1100, VALDORIA),
-  idleRow(3, 32, 1134, VALDORIA),
-  idleRow(4, 30, 1136, VALDORIA),
-  idleRow(5, 30, 1110, VALDORIA),
-  idleRow(6, 31, 1112, VALDORIA),
-  idleRow(7, 29, 1157, VALDORIA),
-  idleRow(8, 27, 1135, VALDORIA),
-];
 /** An app's-game idle game: the Council's turn and the provinces lost as recorded. */
 const appRow = (seed: number, warOnHuman: number, score: number, councilTurn = 40, humanProvincesLost = 1): IdleGame =>
   ({ seed, warOnHuman, humanProvincesLost, score, winner: `${VALDORIA} by council on ${councilTurn}` });
-const PINNED: Record<'normal' | 'normalApp' | 'easy' | 'hard', LevelRecord> & { testlandAsComputer: IdleGame[] } = {
-  normal: { diplomatWins: [3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 20, 21, 22, 23, 24], computerScoreVsDiplomat: 1053, idle: NORMAL_IDLE, unsound: 0 },
-  // Tuning 1 (2026-12-07), the app's game (edition 5): the computer before tuning, as D6 measured it (FR-934, T-021):
-  // seeds 4 and 7 never go to war on the idle human; 2 unsound idle-game events (not met, T-021)
-  normalApp: {
-    diplomatWins: [1, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 20, 21, 22, 23],
-    computerScoreVsDiplomat: 1047,
-    idle: [appRow(1, 31, 1140), appRow(2, 31, 1056), appRow(3, 32, 1075), appRow(4, 0, 1250, 40, 0),
-      appRow(5, 33, 1124), appRow(6, 34, 1150), appRow(7, 0, 1250, 40, 0), appRow(8, 34, 1245)],
-    unsound: 2,
+const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComputer: IdleGame[] } = {
+  // Tuning 2 (FR-949 to FR-955, FR-957; 2026-12-08): was, untuned (tuning 1's normalApp), diplomat wins [1, 4, 6, 7, 8,
+  // 9, 10, 11, 12, 13, 14, 16, 20, 21, 22, 23] (16), mean computer score 1047, idle wars [31, 31, 32, 0, 33, 34, 0, 34]
+  // (seeds 4 and 7 never at war), scores [1140, 1056, 1075, 1250, 1124, 1150, 1250, 1245], 2 unsound (T-021). Now 13
+  // wins; every seed goes to war (seed 6 on turn 40, too late to take a province); 0 unsound.
+  normal: {
+    diplomatWins: [1, 2, 5, 6, 8, 9, 10, 12, 15, 17, 20, 21, 22],
+    computerScoreVsDiplomat: 1106,
+    idle: [appRow(1, 31, 1120), appRow(2, 32, 1172), appRow(3, 30, 1167), appRow(4, 36, 1177),
+      appRow(5, 30, 1183), appRow(6, 40, 1151, 40, 0), appRow(7, 30, 1174), appRow(8, 33, 1254)],
+    unsound: 0,
   },
   // FR-940: sells in a cash crunch (was 24 of 24 on this land, with 2 unsound diplomat games)
   easy: {
@@ -207,15 +215,17 @@ const PINNED: Record<'normal' | 'normalApp' | 'easy' | 'hard', LevelRecord> & { 
       appRow(5, 29, 691, 30), appRow(6, 38, 1073), appRow(7, 34, 1192), appRow(8, 29, 700, 30)],
     unsound: 0,
   },
-  // B-A08: Testland's seat played by the computer against an idle Valdoria
+  // B-A08: Testland's seat played by the computer against an idle Valdoria. Tuning 2 (FR-956): on the app's game, at
+  // Normal; was, on the original land before tuning 2, wars [38, 31, 32, 30, 30, 33, 29, 27] and scores [1193, 1165,
+  // 1177, 1127, 1173, 1304, 1225, 1214]
   testlandAsComputer: [
-    idleRow(1, 38, 1193, TESTLAND),
-    idleRow(2, 31, 1165, TESTLAND),
-    idleRow(3, 32, 1177, TESTLAND),
-    idleRow(4, 30, 1127, TESTLAND),
-    idleRow(5, 30, 1173, TESTLAND),
-    idleRow(6, 33, 1304, TESTLAND),
-    idleRow(7, 29, 1225, TESTLAND),
-    idleRow(8, 27, 1214, TESTLAND),
+    idleRow(1, 31, 1166, TESTLAND),
+    idleRow(2, 32, 1214, TESTLAND),
+    idleRow(3, 30, 1140, TESTLAND),
+    idleRow(4, 36, 1217, TESTLAND),
+    idleRow(5, 30, 1204, TESTLAND),
+    idleRow(6, 30, 1242, TESTLAND),
+    idleRow(7, 30, 1216, TESTLAND),
+    idleRow(8, 33, 1296, TESTLAND),
   ],
 };

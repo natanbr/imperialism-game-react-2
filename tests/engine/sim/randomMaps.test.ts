@@ -127,6 +127,13 @@ import baseline from './randomMapsBaseline.json';
 // large diplomat 10: submitted 555 -> 568
 // large diplomat 11: submitted 591 -> 586
 // large diplomat 12: submitted 528 -> 529
+//
+// Tuning 2 (FR-956, FR-957; docs/journal/task-tuning-2.md): the harness plays the app's land edition (5) with the
+// level's start, and the computer plays Normal's tuned row. All 72 rows moved (the per-row old -> new is in the journal).
+// No rejection, violation, starvation or unpaid idle disband. Per group, unpaid disbands / peaceful diplomat wins /
+// games the human (nation-1) wins: standard idle 0/0/3 -> 0/0/0, standard scripted 10/0/4 -> 6/0/5, standard diplomat
+// 10/5/5 -> 3/1/1, large idle 0/0/0 -> 0/0/0, large scripted 16/0/7 -> 4/0/5, large diplomat 15/3/3 -> 6/2/2. Large
+// scripted 6 and 8 end on turn 30 (a Council win), as no game did before.
 
 const sizes = ['standard', 'large'] as const;
 const policies = ['idle', 'scripted', 'diplomat'] as const;
@@ -308,10 +315,14 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // FR-627 / FR-628: towns before automatic freight delivers 0 -> 344 units, including 0 -> 190 to the computer.
   // Task 60 per-offer cars (large diplomat 8): 344 -> 350.
   // FR-688 / FR-689: large idle 1 and 3 deliver 3 fewer computer town units, large scripted 7 two more: 190 -> 189.
-  expect(towns).toEqual({ offered: 778, delivered: 350, gamesWithDelivery: 28, computerDelivered: 189 });
+  // Tuning 2 (FR-956, FR-957): the app's land and Normal's row: offered 778 -> 548, delivered 350 -> 272, games 28 -> 23,
+  // to the computer 189 -> 240.
+  expect(towns).toEqual({ offered: 548, delivered: 272, gamesWithDelivery: 23, computerDelivered: 240 });
   // The freight changes alter subsequent plans and available payroll. Each seed above checks zero refused Orders.
   // FR-627 / FR-628: 37,557 -> 37,522 accepted computer Orders; Task 60 per-offer cars (large diplomat 8): 37,522 -> 37,526.
   // FR-688 / FR-689: conquered land feeds the computer's freight and later Orders: 37,526 -> 37,717.
-  expect(sum(g => g.submitted)).toBe(37_717);
-  expect(sum(g => g.noPay)).toBe(51); // FR-627 / FR-628: 50 -> 51 unpaid disbands.
+  // Tuning 2 (FR-956, FR-957): 37,717 -> 38,470.
+  expect(sum(g => g.submitted)).toBe(38_470);
+  // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-956, FR-957): 51 -> 19 (none in an idle game).
+  expect(sum(g => g.noPay)).toBe(19);
 });

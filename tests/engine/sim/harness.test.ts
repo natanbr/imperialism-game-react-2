@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine/newGame';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import { unitsOf } from '@/engine/market/market';
 import type { GameState } from '@/types/GameState';
 import type { Order } from '@/engine/orders/Order';
@@ -81,7 +82,8 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
   it('FR-481 it plays as the store does: orders one by one with submitOrder, then End Turn (computerOrders and resolveTurn)', () => {
     const turns = 12;
     const game = runGame({ seed: 3, human: 'scripted', turns });
-    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent' }) });
+    // Tuning 2 (FR-956): the harness plays the app's land with the level's start, as New game does
+    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true }) });
     for (let i = 0; i < turns; i++) {
       for (const order of HUMANS.scripted.orders(store.getState().game, { turn: store.getState().game.turn, lastTrade: {} })) {
         expect(store.getState().submitOrder(order)).toEqual({ ok: true });
@@ -134,8 +136,10 @@ describe('FR-481 the human policies', () => {
     // FR-516 Q140: without advance hull preparation Testland makes paper and clothing on turn 4.
     // Valdoria recruits its third Cuirassiers on turn 14, declares on Arvelia on 15 and takes it on 16.
     // Replaying this seed with the previous preparation rule gives the turn-18 capture above.
-    expect(firstProvinceTakenTurn(game)).toBe(16);
-    expect(game.turns[15].provincesTaken).toContainEqual({
+    // Tuning 2 (FR-956 the app's land, FR-957 Normal's row): Valdoria declares on Arvelia on turn 14 and takes it on 18
+    // (was 15 and 16); Testland retakes the province in Valdoria's war on it (declared turn 30), on turn 32.
+    expect(firstProvinceTakenTurn(game)).toBe(18);
+    expect(game.turns[17].provincesTaken).toContainEqual({
       byId: COMPUTER_ID, provinceId: 'province-minor-1', fromId: 'minor-1',
     });
     expect(game.turns.flatMap(t => t.invariantViolations)).toEqual([]);
@@ -287,16 +291,18 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // FR-518: Valdoria now buys a hull and supplies its mills. Its two declarations and captures
   // move from 17/18 and 23/24 to 25/26 and 32/33; it still takes both provinces.
   // FR-616: Fish changes campaign spending: war with Testland 32 -> 34, North-East capture 33 -> 35.
-  it('FR-481 FR-487 FR-488 FR-489 FR-538 FR-539 FR-518 Arvelia falls on turn 26, then Testland North-East on turn 35', () => {
-    expect(firstProvinceTakenTurn(idle)).toBe(26);
+  // Tuning 2 (FR-956 the app's land, FR-953 the war on a minor at 1.5 times its defence, FR-954 the war on a Great
+  // Power from turn 30): war on Arvelia 25 -> 21, Arvelia taken 26 -> 22; war on Testland 34 -> 31, North-East 35 -> 32.
+  it('FR-481 FR-487 FR-488 FR-489 FR-538 FR-539 FR-518 FR-956 Arvelia falls on turn 22, then Testland North-East on turn 32', () => {
+    expect(firstProvinceTakenTurn(idle)).toBe(22);
     expect(idle.turns.flatMap(t => t.warsDeclared)).toEqual([
-      { byId: COMPUTER_ID, onId: 'minor-1', turn: 25 },
-      { byId: COMPUTER_ID, onId: HUMAN_ID, turn: 34 },
+      { byId: COMPUTER_ID, onId: 'minor-1', turn: 21 },
+      { byId: COMPUTER_ID, onId: HUMAN_ID, turn: 31 },
     ]);
-    expect(atTurn(idle, 26)!.minorsColonised).toEqual([{ nationId: COMPUTER_ID, minorId: 'minor-1' }]);
-    expect(atTurn(idle, 26)!.provincesTaken).toEqual([{ byId: COMPUTER_ID, provinceId: 'province-minor-1', fromId: 'minor-1' }]);
-    expect(atTurn(idle, 26)!.provincesHeld).toEqual({ [HUMAN_ID]: 4, [COMPUTER_ID]: 5 });
-    expect(atTurn(idle, 35)!.provincesTaken).toEqual([{ byId: COMPUTER_ID, provinceId: 'province-nation-1-ne', fromId: HUMAN_ID }]);
+    expect(atTurn(idle, 22)!.minorsColonised).toEqual([{ nationId: COMPUTER_ID, minorId: 'minor-1' }]);
+    expect(atTurn(idle, 22)!.provincesTaken).toEqual([{ byId: COMPUTER_ID, provinceId: 'province-minor-1', fromId: 'minor-1' }]);
+    expect(atTurn(idle, 22)!.provincesHeld).toEqual({ [HUMAN_ID]: 4, [COMPUTER_ID]: 5 });
+    expect(atTurn(idle, 32)!.provincesTaken).toEqual([{ byId: COMPUTER_ID, provinceId: 'province-nation-1-ne', fromId: HUMAN_ID }]);
     expect(atTurn(idle, 40)!.provincesHeld).toEqual({ [HUMAN_ID]: 3, [COMPUTER_ID]: 6 });
   });
 
@@ -320,12 +326,13 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // FR-518: at turn 40 one fewer worker has finished expert training; the workforce remains seven.
   // FR-616: fishing alters the training budget. Untrained/trained/expert [0,2,5] -> [1,2,4], labour 24 -> 21.
   // FR-627 under FR-628: delivered town goods change the training budget again. [1,2,4] -> [0,2,5], labour 21 -> 24.
-  it('FR-481 FR-485 FR-538 FR-539 FR-542 FR-518 FR-628 Valdoria has 7 healthy workers and 26 labour at turn 40', () => {
+  // Tuning 2 (FR-956, FR-950 one recruit kept for the war on Testland): [0,1,6] -> [0,2,5], labour 26 -> 24.
+  it('FR-481 FR-485 FR-538 FR-539 FR-542 FR-518 FR-628 FR-950 Valdoria has 7 healthy workers and 24 labour at turn 40', () => {
     expect(healthyWorkersAt(idle, 1, COMPUTER_ID)).toBeLessThanOrEqual(7);
     expect(healthyWorkersAt(idle, 40, COMPUTER_ID)).toBe(7);
     // FR-688 / FR-689 (rules "conquest"): Arvelia's land ships through its former capital; one more expert finishes. [0,2,5] -> [0,1,6].
-    expect(atTurn(idle, 40)!.workers[COMPUTER_ID]).toEqual({ untrained: 0, trained: 1, expert: 6 });
-    expect(atTurn(idle, 40)!.labour[COMPUTER_ID]).toBe(26); // FR-688 / FR-689: 24 -> 26
+    expect(atTurn(idle, 40)!.workers[COMPUTER_ID]).toEqual({ untrained: 0, trained: 2, expert: 5 });
+    expect(atTurn(idle, 40)!.labour[COMPUTER_ID]).toBe(24); // FR-688 / FR-689: 24 -> 26; tuning 2: 26 -> 24
   });
 
   // Re-recorded by the M13 final round (FR-541, FR-499): units 6 -> 9 and refused bids 6 -> 8. Valdoria now keeps its lumber
@@ -344,16 +351,13 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // The trader fills 14 units (was 19); it submits two blocked clothing bids (was eight).
   // FR-616: fishing changes the public offers the trader answers. Blocked wartime bids 2 -> 1 (turn 38).
   // FR-748 (M18t): an offer left unsold stays buyable for a turn, so the trader fills 17 units (was 14).
-  it('FR-481 FR-492 FR-493 FR-538 FR-539 FR-541 FR-518 FR-748 the trader human trades 17 units with Valdoria and has three blocked wartime bids', () => {
+  // Tuning 2 (FR-956, FR-957): Valdoria declares on Arvelia on turn 15 and on the trader on turn 30; the trader still
+  // fills 17 units, and its wartime bids 3 -> 0 refused: from turn 30 Valdoria offers it nothing it bids for.
+  it('FR-481 FR-492 FR-493 FR-538 FR-539 FR-541 FR-518 FR-748 the trader human trades 17 units with Valdoria and no bid of it is refused', () => {
     const game = runGame({ seed: 1, human: 'trader' });
     expect(unitsTradedBetweenGreatPowers(game)).toBe(17);
-    const blocked = game.turns.filter(t => t.humanRefused.length);
     // FR-688 / FR-689 (rules "conquest"): Valdoria's conquered land changes its offers; blocked wartime bids 1 -> 3.
-    expect(blocked.flatMap(t => t.humanRefused)).toEqual([
-      { kind: 'buyCommodity', reason: 'sellers-barred' },
-      { kind: 'buyCommodity', reason: 'sellers-barred' },
-      { kind: 'buyCommodity', reason: 'sellers-barred' },
-    ]);
-    expect(blocked.every(t => t.turn > 26)).toBe(true);
+    expect(game.turns.flatMap(t => t.humanRefused)).toEqual([]);
+    expect(game.turns.flatMap(t => t.warsDeclared).map(w => [w.onId, w.turn])).toEqual([['minor-1', 15], [HUMAN_ID, 30]]);
   });
 });
