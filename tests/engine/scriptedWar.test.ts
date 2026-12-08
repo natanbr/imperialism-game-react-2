@@ -18,7 +18,8 @@ import { defenceOf } from '@/engine/army/combat';
 import { upkeepOf } from '@/engine/army/armies';
 import { fallCapital, takeProvince } from '@/engine/army/conquest';
 import { borderThreat } from '@/components/HUD/hudView';
-import type { GameState } from '@/types/GameState';
+import type { Difficulty, GameState } from '@/types/GameState';
+import { CURRENT_LAND_EDITION } from '@/types/World';
 import type { ProvinceCapture } from '@/types/Diplomacy';
 import type { RegimentType } from '@/types/Unit';
 import { N1, N2, nationOf, setIndustry, setPair, setTreasury, setWarehouse } from './fixtures';
@@ -135,11 +136,14 @@ describe('FR-488 war on the other Great Power (card Q114 (b); from turn 20 it re
 
   // Re-recorded by FR-538 (M13 review ST-01): 5 Regulars (50) declared -> they recruit one more. 50 is not "more than
   // twice" 25, so the Defense Minister's warning (FR-495) never showed before the war; the war now needs what the warning shows.
-  it('FR-488 FR-538 a field strength in Arvelia of more than 2 x the defence of Testland North-East (25) declares war: 6 Regulars (60) declare; 5 (50) and 4 (40) recruit one more as in a campaign', () => {
-    expect(defenceOf(colonised(20), NE1)).toBe(25);
-    expect(warOrders(scriptedPlayer(addRegiments(colonised(20), N2, ARVELIA_P, [...REGULARS_5, 'regulars']), N2))).toEqual([warOn(N1)]);
-    expect(warOrders(scriptedPlayer(addRegiments(colonised(20), N2, ARVELIA_P, REGULARS_5), N2))).toEqual([recruitOne]);
-    expect(warOrders(scriptedPlayer(addRegiments(colonised(20), N2, ARVELIA_P, REGULARS_5.slice(1)), N2))).toEqual([recruitOne]);
+  // Re-recorded by tuning 2 (FR-954): Normal declares on a Great Power from turn 30, so turn 20 -> 30; on turn 29 the
+  // ready army waits at the front (was: declared on turn 20).
+  it('FR-488 FR-538 FR-954 a field strength in Arvelia of more than 2 x the defence of Testland North-East (25) declares war from turn 30 on Normal: 6 Regulars (60) declare; 5 (50) and 4 (40) recruit one more as in a campaign', () => {
+    expect(defenceOf(colonised(30), NE1)).toBe(25);
+    expect(warOrders(scriptedPlayer(addRegiments(colonised(30), N2, ARVELIA_P, [...REGULARS_5, 'regulars']), N2))).toEqual([warOn(N1)]);
+    expect(warOrders(scriptedPlayer(addRegiments(colonised(29), N2, ARVELIA_P, [...REGULARS_5, 'regulars']), N2))).toEqual([]);
+    expect(warOrders(scriptedPlayer(addRegiments(colonised(30), N2, ARVELIA_P, REGULARS_5), N2))).toEqual([recruitOne]);
+    expect(warOrders(scriptedPlayer(addRegiments(colonised(30), N2, ARVELIA_P, REGULARS_5.slice(1)), N2))).toEqual([recruitOne]);
   });
 
   it('FR-488 not with an alliance, nor within 10 turns of a peace with it: peace on turn 11 -> no target on turn 20, Testland on turn 21', () => {
@@ -149,10 +153,10 @@ describe('FR-488 war on the other Great Power (card Q114 (b); from turn 20 it re
   });
 
   // Re-recorded by FR-538 (M13 review ST-01): [40, 50] declared [false, true] -> [40, 50, 60] declare [false, false, true]
-  // (the war needs more than twice the defence, what the warning of FR-495 shows).
+  // (the war needs more than twice the defence, what the warning of FR-495 shows). Tuning 2 (FR-954): turn 20 -> 30.
   it('FR-488 FR-489 FR-538 never for the capital: Testland\'s capital province is left out of the measure, even with no defender in it (40 and 50 do not declare, 60 does)', () => {
     // Valdoria holds Testland North-East (hand-built, at peace), which borders Testland North-West and South-East (25 each) and the capital
-    const s = clearArmy(clearArmy(transferProvince(colonised(20), NE1, N2), N1, NE1), N1, SW1);
+    const s = clearArmy(clearArmy(transferProvince(colonised(30), NE1, N2), N1, NE1), N1, SW1);
     expect(defenceOf(s, SW1)).toBe(0);
     const declares = (regiments: RegimentType[]) => warOrders(scriptedPlayer(addRegiments(s, N2, NE1, regiments), N2)).some(o => o.kind === 'proposeOverture');
     expect([declares(REGULARS_5.slice(1)), declares(REGULARS_5), declares([...REGULARS_5, 'regulars'])]).toEqual([false, false, true]);
@@ -171,10 +175,12 @@ describe('FR-538 (M13 review ST-01) before a war on a Great Power the army gathe
     expect(warOrders(scriptedPlayer(s, N2))).toEqual([march(NW2, SIX, ARVELIA_P)]);
   });
 
-  it('FR-538 the same 6 Regulars in Arvelia: Testland sees "60 against our 25" at Testland North-East, so the war declared now comes after the warning; the army stays', () => {
+  // Tuning 2 (FR-954): on Normal the war waits for turn 30 (was: declared on turn 20); until then the army stays in sight
+  it('FR-538 FR-954 the same 6 Regulars in Arvelia: Testland sees "60 against our 25" at Testland North-East, so the war declared from turn 30 comes after the warning; the army stays', () => {
     const s = addRegiments(colonised(20), N2, ARVELIA_P, REGULARS_6);
     expect(borderThreat(s, N1)).toMatchObject({ nationId: N2, provinceId: NE1, strength: 60, defence: 25 });
-    expect(warOrders(scriptedPlayer(s, N2))).toEqual([warOn(N1)]);
+    expect(warOrders(scriptedPlayer(s, N2))).toEqual([]);
+    expect(warOrders(scriptedPlayer({ ...s, turn: 30 }, N2))).toEqual([warOn(N1)]);
   });
 
   it('FR-538 6 Regulars (60) beyond the keep in the capital province: ready, they march toward the front (Valdoria South-West to North-West) and do not declare yet', () => {
@@ -287,26 +293,31 @@ describe('FR-274 scripted war on minors', () => {
 
   // Re-recorded in M13 by FR-482 (card Q119 (a)): was "$2,999 -> nothing" and "no horse -> no recruit"; the campaign now
   // raises the next of its list it can pay for: below Cuirassiers' $500 above the floor the $100 Hussars, with no horse
-  // the Grenadiers (a trained worker, no horse). The $2,500 floor at peace is unchanged.
-  it('FR-274 FR-482 recruiting keeps the FR-213 floor: not below $2,500 after the order ($3,000 Cuirassiers, $2,999 and $2,600 Hussars, $2,599 nothing)', () => {
+  // the Grenadiers (a trained worker, no horse). Re-recorded by tuning 2 (FR-957): Normal's floor $2,500 -> $2,000
+  // (Hard's, FR-946), so $3,000 / $2,999 / $2,600 / $2,599 -> $2,500 / $2,499 / $2,100 / $2,099.
+  it('FR-274 FR-482 FR-957 recruiting keeps the level\'s floor: not below $2,000 after the order on Normal ($2,500 Cuirassiers, $2,499 and $2,100 Hussars, $2,099 nothing)', () => {
     const ordered = (cash: number) => warOrders(scriptedPlayer(setTreasury(onTurn(10), N2, cash), N2));
-    expect(ordered(3000)).toEqual([recruitOne]);
-    expect([ordered(2999), ordered(2600)]).toEqual([[{ ...recruitOne, regiment: 'hussars' }], [{ ...recruitOne, regiment: 'hussars' }]]);
-    expect(ordered(2599)).toEqual([]);
+    expect(ordered(2500)).toEqual([recruitOne]);
+    expect([ordered(2499), ordered(2100)]).toEqual([[{ ...recruitOne, regiment: 'hussars' }], [{ ...recruitOne, regiment: 'hussars' }]]);
+    expect(ordered(2099)).toEqual([]);
     // a horse is part of the cost (FR-200): none in the warehouse, so the Grenadiers
     expect(warOrders(scriptedPlayer(setWarehouse(onTurn(10), N2, { horses: 0 }), N2))).toEqual([{ ...recruitOne, regiment: 'grenadiers' }]);
   });
 
-  it('FR-274 with its field army at twice the minor\'s defence it declares war and marches the field army to the bordering province', () => {
-    // 4 Regulars beyond the keep: 40 against twice Arvelia's 18.75
-    const ready = addRegiments(onTurn(10), N2, SW2, ['regulars', 'regulars', 'regulars', 'regulars']);
-    expect(warOrders(scriptedPlayer(ready, N2))).toEqual([warOn(ARVELIA), march(SW2, ['regiment-901', 'regiment-902', 'regiment-903', 'regiment-904'], NW2)]);
-    // 3 Regulars (30) are not enough: one more recruit, no war
-    const short = addRegiments(onTurn(10), N2, SW2, ['regulars', 'regulars', 'regulars']);
+  // Re-recorded by tuning 2 (FR-953): Normal declares on a minor at 1.5 times its defence (was twice): 4 Regulars (40)
+  // against 37.5 -> 3 Regulars (30) against 28.125; 3 Regulars short -> 2 (20); 3 Cuirassiers (45) -> 2 (30).
+  it('FR-274 FR-953 with its field army at 1.5 times the minor\'s defence (Normal) it declares war and marches the field army to the bordering province', () => {
+    // 3 Regulars beyond the keep: 30 against 1.5 x Arvelia's 18.75
+    const ready = addRegiments(onTurn(10), N2, SW2, ['regulars', 'regulars', 'regulars']);
+    expect(warOrders(scriptedPlayer(ready, N2))).toEqual([warOn(ARVELIA), march(SW2, ['regiment-901', 'regiment-902', 'regiment-903'], NW2)]);
+    // 2 Regulars (20) are not enough: one more recruit, no war
+    const short = addRegiments(onTurn(10), N2, SW2, ['regulars', 'regulars']);
     expect(warOrders(scriptedPlayer(short, N2))).toEqual([recruitOne]);
-    // 3 Cuirassiers (45) are: war
-    const cavalry = addRegiments(onTurn(10), N2, SW2, ['cuirassiers', 'cuirassiers', 'cuirassiers']);
+    // 2 Cuirassiers (30) are: war
+    const cavalry = addRegiments(onTurn(10), N2, SW2, ['cuirassiers', 'cuirassiers']);
     expect(warOrders(scriptedPlayer(cavalry, N2))[0]).toEqual(warOn(ARVELIA));
+    // Hard keeps twice (4 Regulars, 40 against 37.5)
+    expect(warOrders(scriptedPlayer({ ...ready, difficulty: 'hard' }, N2))).toEqual([recruitOne]);
   });
 
   it('FR-274 FR-497 (M13 T-15) a war on a minor waits for SCRIPTED_WAR.minorWarUpkeepTurns (4) turns of the army\'s upkeep in the treasury', () => {
@@ -346,8 +357,8 @@ describe('FR-274 scripted war on minors', () => {
 
   describe('FR-458 the campaign keeps its recruits\' grade', () => {
     /** The continent on `turn` (from turn 10 Arvelia is the target, no field army yet): 3 trained workers, 3 experts, paper to train them all. */
-    const campaign = (horses: number, turn = 10): GameState =>
-      setIndustry(setWarehouse({ ...continent('world'), turn }, N2, { paper: 20, horses, armaments: 1 }), N2, { workers: { untrained: 0, trained: 3, expert: 3 } });
+    const campaign = (horses: number, turn = 10, difficulty: Difficulty = 'normal'): GameState =>
+      setIndustry(setWarehouse({ ...continent('world'), turn, difficulty }, N2, { paper: 20, horses, armaments: 1 }), N2, { workers: { untrained: 0, trained: 3, expert: 3 } });
     const training = (s: GameState) => scriptedPlayer(s, N2).filter(o => o.kind === 'trainWorkers');
     const trainTrained = (delta: number): Order => ({ kind: 'trainWorkers', nationId: N2, from: 'trained', delta });
 
@@ -361,23 +372,41 @@ describe('FR-274 scripted war on minors', () => {
       expect(training(campaign(5))).toEqual([]);
     });
 
+    // Tuning 2 (FR-955): Normal keeps only the regiments still missing: 1.5 x Arvelia's 18.75 is 2 Cuirassiers (15 each),
+    // so 5 horses keep 2 trained workers there (Hard keeps one for each horse, 5)
+    it('FR-458 FR-955 on Normal only the workers of the Cuirassiers still missing are kept: 2 for 28.125, with 5 horses (Hard 5)', () => {
+      expect(workersKeptForCampaign(campaign(5), N2, 'trained')).toBe(2);
+      expect(workersKeptForCampaign(campaign(5, 10, 'hard'), N2, 'trained')).toBe(5);
+      expect(workersKeptForCampaign(campaign(1), N2, 'trained')).toBe(1);
+    });
+
     // Re-recorded in M13 by FR-482 (card Q119 (a)): was "with no horse every trained worker may train" -> trainTrained(3);
     // with no horse the campaign now raises Grenadiers, which takes 1 of the 3 trained workers, so the other 2 train.
-    it('FR-458 FR-482 with no horse none is kept for Cuirassiers: the Grenadiers recruit takes 1 trained worker and the other 2 train; before the campaign (turn 9) all 3 train', () => {
+    // Re-recorded by tuning 2 (FR-950): before the campaign (turn 9) Normal keeps 1 for its war on Testland ahead, so
+    // all 3 train -> 2 (Hard: all 3, as before).
+    it('FR-458 FR-482 FR-950 with no horse none is kept for Cuirassiers: the Grenadiers recruit takes 1 trained worker and the other 2 train; before the campaign (turn 9) Normal keeps 1 for the war on a Great Power ahead, Hard none', () => {
       expect(workersKeptForCampaign(campaign(0), N2, 'trained')).toBe(0);
       expect(warOrders(scriptedPlayer(campaign(0), N2))).toEqual([{ ...recruitOne, regiment: 'grenadiers' }]);
       expect(training(campaign(0))).toEqual([trainTrained(2)]);
-      expect(workersKeptForCampaign(campaign(2, 9), N2, 'trained')).toBe(0);
-      expect(training(campaign(2, 9))).toEqual([trainTrained(3)]);
+      expect(workersKeptForCampaign(campaign(2, 9), N2, 'trained')).toBe(1);
+      expect(training(campaign(2, 9))).toEqual([trainTrained(2)]);
+      expect(workersKeptForCampaign(campaign(2, 9, 'hard'), N2, 'trained')).toBe(0);
+      expect(training(campaign(2, 9, 'hard'))).toEqual([trainTrained(3)]);
     });
 
-    it('FR-460 a nation with an army trains below its reserve as before: with $1,500 and a reserve of $2,500 one worker trains', () => {
-      const s = setTreasury(campaign(0), N2, 1500);
-      expect(cashReserve(s, N2)).toBe(2500);
-      expect(training(s)).toEqual([trainTrained(1)]);
+    // Re-recorded by tuning 2 (FR-952): on Normal training also keeps the next recruit's cash while the campaign wants
+    // one ($2,000 floor + $500 Cuirassiers), so the $1,500 case moves to Hard, where it is as before.
+    it('FR-460 FR-952 a nation with an army trains below its reserve as before (Hard: with $1,500 and a reserve of $2,500 one worker trains); Normal keeps the recruit\'s $2,500 too', () => {
+      const hard = setTreasury(campaign(0, 10, 'hard'), N2, 1500);
+      expect(cashReserve(hard, N2)).toBe(2500);
+      expect(training(hard)).toEqual([trainTrained(1)]);
+      expect(training(setTreasury(campaign(0), N2, 1500))).toEqual([]);
+      expect(training(setTreasury(campaign(0), N2, 4000))).toEqual([]);
+      expect(training(setTreasury(campaign(0), N2, 4500))).toEqual([trainTrained(1)]);
     });
   });
 
+  // Tuning 2 (FR-956): on the app's land (edition 5, the level's start), as the app plays it; was the original land
   describe('FR-274 acceptance: the continent, seeds 1 to 4, 40 turns, Testland idle', () => {
     const SEEDS = [1, 2, 3, 4];
     interface Run {
@@ -396,7 +425,7 @@ describe('FR-274 scripted war on minors', () => {
     const runs: Run[] = [];
     beforeAll(() => {
       for (const seed of SEEDS) {
-        let s = newGame({ seed, world: 'continent' });
+        let s = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true });
         const run: Run = { seed, refused: 0, lowestTreasury: Infinity, warsOnGreatPowers: 0, noPay: 0, councils: [] };
         for (let turn = 1; turn <= 40; turn++) {
           const { state, events } = resolveTurn(s, { [N2]: scriptedPlayer(s, N2) }, s.seed);
@@ -463,7 +492,10 @@ describe('FR-274 scripted war on minors', () => {
       expect(runs.map(r => [r.seed, r.colonised ?? null, colonies(r)])).toEqual(
         // FR-518: fleet spending and its upkeep reserve shift the capture from turn 18 to 25–26.
         // Arvelia first votes as a colony at the third Council (formerly the second).
-        [26, 26, 26, 25].map((turn, index) => [SEEDS[index], turn, [[10, []], [20, []], [30, [ARVELIA_P]], [40, [ARVELIA_P]]]])
+        // Tuning 2 (FR-956): the block plays the app's land (edition 5, with the level's start) and Normal's tuned row
+        // (FR-953: the war on Arvelia at 1.5 times its defence): captures [26, 26, 26, 25] -> [22, 26, 22, 24] (declared
+        // 21/21/20/22, lowest treasury 51/981/484/853, no-pay 0); the meeting cells do not move.
+        [22, 26, 22, 24].map((turn, index) => [SEEDS[index], turn, [[10, []], [20, []], [30, [ARVELIA_P]], [40, [ARVELIA_P]]]])
       );
     });
   });
