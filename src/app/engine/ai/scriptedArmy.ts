@@ -72,7 +72,7 @@ export const upkeepReserve = (state: GameState, nationId: string, extraUpkeep = 
   const left = Math.max(0, turnLimitOf(state) - state.turn) + 1;
   const upkeep = upkeepOf(state, nationId) + recruitsUpkeep(state, nationId) + extraUpkeep;
   // FR-920: the level's garrison row (Normal: 2 turns, 8 last turns, 6 when trade is disrupted)
-  const { upkeepTurns, endgameTurns, disruptedTradeUpkeepTurns } = computerSettings(state).garrison;
+  const { upkeepTurns, endgameTurns, disruptedTradeUpkeepTurns } = computerSettings(state, nationId).garrison;
   if (left <= endgameTurns || inWarOfChoiceWithGreatPower(state, nationId)) return upkeep * left;
   const field = hasFieldArmy(state, nationId);
   const ramp = field ? 2 * endgameTurns - left : 0;
@@ -106,7 +106,7 @@ export function wantedRegiment(state: GameState, nationId: NationId): RegimentTy
   if (!threat && !campaignRecruit(state, nationId)) return undefined;
   const armaments = (nation.warehouse as Record<string, number>)[GoodsType.Armaments] ?? 0;
   const list = threat ? SCRIPTED_WAR.threatRegiments : SCRIPTED_WAR.campaignRegiments;
-  const { treasuryFloor } = computerSettings(state).garrison;
+  const { treasuryFloor } = computerSettings(state, nationId).garrison;
   const saving = threat ? 0 : embassySaving(state, nationId);
   const canRaise = (regiment: RegimentType): boolean => {
     const def = REGIMENTS[regiment];

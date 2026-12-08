@@ -34,6 +34,8 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     appEdition2: newGame({ seed: 7, world: 'continent', landEdition: 2 }),
     // FR-875: and on land edition 3, before the longer rivers
     appEdition3: newGame({ seed: 7, world: 'continent', landEdition: 3 }),
+    // FR-933: and on land edition 4, before the full terrain and the town seats
+    appEdition4: newGame({ seed: 7, world: 'continent', landEdition: 4 }),
     demoIslands: newGame({ seed: 7, world: 'two-islands', difficulty: 'demo' }),
     demoContinent: newGame({ seed: 7, world: 'continent', difficulty: 'demo' }),
   };
@@ -41,7 +43,9 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     // FR-585 FR-684 re-recorded: the app now starts on land edition 2 (rivers and new land), de74b00e… -> 8d465be2….
     // FR-690 re-recorded: the app now starts on land edition 3 (hills and mountains, the human without hill rail), 8d465be2… -> 77600402….
     // FR-875 re-recorded: the app now starts on land edition 4 (longer and more rivers), 77600402… -> a29645a4….
-    app: 'a29645a441e97e9ccf7a15e8eed3b6d489d32f6002414b10702c5f250f91ada4',
+    // FR-930 to FR-933 re-recorded: the app now starts on land edition 5 (full terrain, gems, town seats), a29645a4… -> ed5324a2….
+    app: 'ed5324a2f5689a69a8bffee00a13756588545b4433492043e993c8a60dda0645',
+    appEdition4: 'a29645a441e97e9ccf7a15e8eed3b6d489d32f6002414b10702c5f250f91ada4',
     appEdition3: '7760040299952a342611592f6d5731e299813367a823ee693d50fb1530b97953',
     appEdition2: '8d465be253b6abebc15e61f3eebeb0fc54eef462f2aaad054ad9bae26d8df767',
     appOriginalLand: 'de74b00e5429cb7c21d65956af274bb6433c412c54a120fbbcd6dec774f7672b',

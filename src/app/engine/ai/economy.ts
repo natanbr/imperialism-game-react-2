@@ -28,7 +28,7 @@ import { GRADES, healthyWorkers, labourTotal } from "../industry/labour";
 import { marketOf, priceOf, tradeCapacityOf, tradeOrdersOf } from "../market/market";
 import { marketModeOf } from "../market/partners";
 import { partnerDemand, partnerSupply, planConsulate } from "./scriptedPartners";
-import { councilTradeInputs, embassySaving, planInfluence } from "./scriptedInfluence";
+import { councilTradeInputs, embassySaving, planInfluence, pushSaving } from "./scriptedInfluence";
 import { greatPowerTradeCaps } from "./scriptedGreatPowerTrade";
 import { mealNeeds, RAW_FOOD } from "../systems/foodSystem";
 import { productionSystem } from "../systems/productionSystem";
@@ -76,13 +76,29 @@ export function developerReserve(ownTiles: Tile[], nationId: string): number {
  * nation with an army (FR-213, FR-274).
  */
 export function cashReserve(state: GameState, nationId: string): number {
-  // FR-920: the level's recruit floor (Normal $2,500)
-  if (upkeepOf(state, nationId) > 0) return Math.max(CASH_RESERVE, computerSettings(state).garrison.treasuryFloor);
+  // FR-920: the level's recruit floor (Normal $2,500, Easy $2,750, Hard $2,000 since tuning 1)
+  // FR-942: plus the push's embassy before the last meeting (computer nations, `pushSaving`)
+  if (upkeepOf(state, nationId) > 0) {
+    return Math.max(CASH_RESERVE, computerSettings(state, nationId).garrison.treasuryFloor) + pushSaving(state, nationId);
+  }
   const own = state.map.tiles.flat().filter((t) => t.ownerNationId === nationId);
   const component = capitalComponent(state, nationId);
   const depotWork = own.some((t) => t.constructionJob?.kind === "depot" || (!!t.depot && !component.has(`${t.x},${t.y}`)));
   // FR-638: a Miner or Driller on a held tile (FR-634) still needs its next job's price
   return developerReserve([...own, ...heldTilesOf(state, nationId)], nationId) + (depotWork ? RAIL_RESERVE : CONSTRUCTION_COST.depot);
+}
+
+/**
+ * FR-940: on a level whose row sells in a crunch (`garrison.crunchSales`: Easy and Hard), a computer nation pays an
+ * army (upkeep above 0) and its treasury does not hold that upkeep for every turn left, this one included: without sales
+ * its regiments would go unpaid before the last turn (FR-497). Never on a world without armies (two-islands, FR-125),
+ * and never for a person's nation (FR-943), so the frozen human policies of the sims play as before.
+ */
+export function cashCrunch(state: GameState, nationId: string): boolean {
+  const nation = nationOf(state, nationId);
+  const upkeep = upkeepOf(state, nationId);
+  return computerSettings(state, nationId).garrison.crunchSales && upkeep > 0
+    && nation.treasury < upkeep * (turnsAfter(state) + 1);
 }
 
 /** Untrained to trained gives 1 more labour a turn from next turn on; trained to expert 2 more (FR-130). */
@@ -418,7 +434,8 @@ function clearStandingOrders(state: GameState, nationId: string, propose: Propos
  * rail section (two-islands seed 7, turn 25), and the depot joined a turn late. A nation with an army trains as before
  * (FR-455, FR-458: its regiments draw trained workers): keeping a reserve there too lowered FR-260's start-army scores
  * (by up to 55 points), so its engineer can still wait a turn for a section (card Q107). FR-542: either way it leaves the
- * embassy's $5,000 while one is wanted (`embassySaving`).
+ * embassy's $5,000 while one is wanted (`embassySaving`). FR-947: not the push's (`pushSaving`), which only the bids and
+ * the pairs-first run keep: measured on Hard, training held for it cost the computer two Councils.
  */
 const trainingCash = (state: GameState, nation: Nation): number =>
   nation.treasury - (upkeepOf(state, nation.id) > 0 ? 0 : cashReserve(state, nation.id)) - embassySaving(state, nation.id);
@@ -443,7 +460,7 @@ function planTraining(view: () => GameState, nationId: string, propose: Propose)
 }
 
 const garrisonTarget = (state: GameState, nationId: string): number =>
-  armsWanted(state, nationId) ? computerSettings(state).garrison.armaments : 0;
+  armsWanted(state, nationId) ? computerSettings(state, nationId).garrison.armaments : 0;
 
 /** The armaments the run makes first while arms are wanted (FR-213, FR-274): up to 2 in stock, within the metal works. */
 const garrisonArmaments = (nation: Nation, target: number): number => {
@@ -631,11 +648,15 @@ export function planRun(state: GameState, nationId: string, labour = labourTotal
       return;
     }
   };
+  // FR-940: short of its army's pay to the last turn, it makes goods of every lumber and steel it holds (furniture and
+  // hardware the minors buy) before any pair, so its sales pay the regiments instead of its capacity growing
+  const crunch = cashCrunch(state, nationId);
   const goods = () => {
     make(run, GoodsType.Clothing, Infinity);
-    // A furniture takes 2 lumber: only lumber with no steel to pair with is spent (FR-140).
-    const unpaired = (start[MaterialType.Lumber] ?? 0) - (start[MaterialType.Steel] ?? 0);
+    // A furniture takes 2 lumber: only lumber with no steel to pair with is spent (FR-140); all of it in a cash crunch.
+    const unpaired = (start[MaterialType.Lumber] ?? 0) - (crunch ? 0 : (start[MaterialType.Steel] ?? 0));
     make(run, GoodsType.Furniture, Math.max(0, Math.floor(unpaired / RECIPES[GoodsType.Furniture].inputs[0].amount)));
+    if (crunch) make(run, GoodsType.Hardware, Infinity);
     if (left < 2) return;
     make(run, MaterialType.Fabric, 2 * capacityOf(nation, "clothingFactory") - (stock[MaterialType.Fabric] ?? 0));
     const spareLumber = have(MaterialType.Lumber) - have(MaterialType.Steel);
@@ -747,7 +768,7 @@ function planOptionalMigrant(beforeTrade: GameState, afterTrade: GameState, nati
   if (baseFreight || beforeTrade.provinces.length === 0 || marketModeOf(beforeTrade) !== "partners" || turnsAfter(beforeTrade) < MIGRANT_MIN_TURNS) return;
   const nation = nationOf(beforeTrade, nationId);
   // FR-920: the level's `workforce.migrantIdleCapacity` (Normal 4) idle capacity points call for a migrant
-  if (nation.industry.recruits > 0 || idleForWantOfLabour(beforeTrade, nationId) < computerSettings(beforeTrade).workforce.migrantIdleCapacity) return;
+  if (nation.industry.recruits > 0 || idleForWantOfLabour(beforeTrade, nationId) < computerSettings(beforeTrade, nationId).workforce.migrantIdleCapacity) return;
   const stock = nation.warehouse as Stock;
   const demand = partnerDemand(afterTrade, nationId);
   const spare = Object.entries(MIGRANT_COST).every(([c, each]) => (stock[c] ?? 0) - (demand[c as TradeCommodity] ?? 0) >= (each ?? 0));

@@ -111,11 +111,11 @@ describe('FR-684 a game records the land it was drawn on', () => {
     expect({ ...named, landEdition: undefined, provinces: [] }).toEqual({ ...plain, provinces: [] });
   });
 
-  it('FR-684 FR-690 FR-875 the app starts new games on edition 4', () => {
+  it('FR-684 FR-690 FR-875 FR-933 the app starts new games on edition 5', () => {
     const store = createGameStore({ seed: 7 });
-    expect(store.getState().game.landEdition).toBe(4);
+    expect(store.getState().game.landEdition).toBe(5);
     store.getState().startNewGame({ seed: 8, world: 'two-islands' });
-    expect(store.getState().game.landEdition).toBe(4);
+    expect(store.getState().game.landEdition).toBe(5);
   });
 
   it('FR-684 FR-587 a replay rebuilds the land the save records: edition 2 with the river, an older save without it', () => {
@@ -130,12 +130,12 @@ describe('FR-684 a game records the land it was drawn on', () => {
     expect(replayed.landEdition).toBeUndefined();
   });
 
-  it('FR-684 FR-587 FR-690 FR-875 Demo and two-islands games on edition 4 replay to the same state, also after a turn with orders', () => {
+  it('FR-684 FR-587 FR-690 FR-875 FR-933 Demo and two-islands games on edition 5 replay to the same state, also after a turn with orders', () => {
     for (const world of ['continent', 'two-islands'] as const) {
       for (const difficulty of ['demo', 'normal'] as const) {
         const store = createGameStore({ seed: 9 });
         store.getState().startNewGame({ seed: 9, world, difficulty });
-        expect(store.getState().game.landEdition).toBe(4);
+        expect(store.getState().game.landEdition).toBe(5);
         expect(replaySession(store.getState())).toEqual(store.getState().game);
         store.getState().submitOrder({ kind: 'setProduction', nationId: 'nation-1', building: 'lumberMill', amount: 1 });
         store.getState().advanceTurn();
@@ -145,17 +145,17 @@ describe('FR-684 a game records the land it was drawn on', () => {
     }
   });
 
-  it('FR-684 FR-690 FR-875 reading a save keeps editions 2 to 4 and drops any other value', () => {
+  it('FR-684 FR-690 FR-875 FR-933 reading a save keeps editions 2 to 5 and drops any other value', () => {
     const store = createGameStore({ seed: 7 });
     const save = saveOf(store.getState());
     const read = (game: object) => readSave({ getItem: () => serializeSave({ ...save, game: game as typeof save.game }) });
     const kept = read(save.game);
-    expect(kept.kind === 'usable' && kept.save.game.landEdition).toBe(4);
-    for (const edition of [2, 3] as const) {
+    expect(kept.kind === 'usable' && kept.save.game.landEdition).toBe(5);
+    for (const edition of [2, 3, 4] as const) {
       const older = read({ ...save.game, landEdition: edition });
       expect(older.kind === 'usable' && older.save.game.landEdition).toBe(edition);
     }
-    const odd = read({ ...save.game, landEdition: 5 });
+    const odd = read({ ...save.game, landEdition: 6 });
     expect(odd.kind === 'usable' && odd.save.game.landEdition).toBeUndefined();
   });
 });

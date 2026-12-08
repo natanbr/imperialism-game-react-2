@@ -239,9 +239,9 @@ describe('FR-379 FR-380 the cursor says what the click does', () => {
     expect(at(s, E, T.homeOrchard1)).toEqual(MOVE);
   });
 
-  it('FR-378 FR-379 the fort cursor only where isFortSite holds: a town without a fort, not the capital nor a fortified town', () => {
+  it('FR-378 FR-379 FR-932 a town shows the Construction Options cursor (its fort is chosen there), never the fort cursor; nor the capital', () => {
     const s = put(game(), E, T.town1);
-    expect(at(s, E, T.town1)).toEqual(FORT);
+    expect(at(s, E, T.town1)).toEqual({ type: 'open-construct-modal' });
     expect(at(setTile(s, T.town1, { fortLevel: 1 }), E, T.town1)).not.toEqual(FORT);
     expect(at(put(game(), E, T.capital1), E, T.capital1)).not.toEqual(FORT);
   });

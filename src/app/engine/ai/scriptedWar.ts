@@ -39,7 +39,7 @@ export function capitalKeep(state: GameState, nationId: NationId): Set<RegimentI
   const capital = capitalProvinceOf(state, nationId);
   if (!capital || capital.ownerId !== nationId) return keep;
   let arms = 0;
-  const { capitalArms } = computerSettings(state).garrison;
+  const { capitalArms } = computerSettings(state, nationId).garrison;
   for (const r of armyAt(state, nationId, capital.id)?.regiments ?? []) {
     if (arms >= capitalArms) break;
     if (isMilitia(r.type)) continue;
@@ -108,7 +108,7 @@ function weakest(state: GameState, nationId: NationId, candidates: readonly Coun
  * `war.greatPowerPeaceTurns` turns.
  */
 function greatPowerCandidate(state: GameState, nationId: NationId, otherId: NationId): boolean {
-  const { greatPowerFromTurn, greatPowerPeaceTurns } = computerSettings(state).war;
+  const { greatPowerFromTurn, greatPowerPeaceTurns } = computerSettings(state, nationId).war;
   if (otherId === nationId || state.turn < greatPowerFromTurn) return false;
   const pair = state.diplomacy[pairKey(nationId, otherId)];
   if (!pair || pair.alliance || pair.pact) return false;
@@ -132,7 +132,7 @@ export function campaignTarget(state: GameState, nationId: NationId): CountryId 
     return enemies.length === 1 && warOfChoice(state, nationId, only) && !warAimHeld(state, nationId, only) ? only : undefined;
   }
   // FR-920: the level's `war.fromTurn` (Normal 10)
-  if (state.turn < computerSettings(state).war.fromTurn) return undefined;
+  if (state.turn < computerSettings(state, nationId).war.fromTurn) return undefined;
   // FR-542: not a minor it holds a pact with (scriptedInfluence.ts courts none on its border, but borders move)
   const minor = weakest(state, nationId, state.minorNations.filter((m) => m.colonyOf === undefined && !state.diplomacy[pairKey(nationId, m.id)]?.pact).map((m) => m.id));
   if (minor !== undefined) return minor;
@@ -141,7 +141,7 @@ export function campaignTarget(state: GameState, nationId: NationId): CountryId 
 
 /** FR-274: the field army twice the target's defence (the level's `war.strengthFactor`, never below 2: FR-922). */
 const campaignNeed = (state: GameState, nationId: NationId, targetId: CountryId): number =>
-  computerSettings(state).war.strengthFactor * targetDefence(state, nationId, targetId);
+  computerSettings(state, nationId).war.strengthFactor * targetDefence(state, nationId, targetId);
 
 /**
  * FR-274: the campaign has a target and its field strength is below twice the target's defence. FR-538: against a Great
@@ -230,7 +230,7 @@ export function planWarDeclaration(view: () => GameState, nationId: NationId, pr
   // M13 T-15 (FR-497, FR-247): a war on a minor waits for the level's `war.minorWarUpkeepTurns` (4) of upkeep in the
   // treasury. A war on a Great Power keeps its own reserve instead (`upkeepReserve`, FR-488).
   const cash = nationById(state, nationId)?.treasury ?? 0;
-  if (!isGreatPower(state, target) && cash < computerSettings(state).war.minorWarUpkeepTurns * upkeepOf(state, nationId)) return;
+  if (!isGreatPower(state, target) && cash < computerSettings(state, nationId).war.minorWarUpkeepTurns * upkeepOf(state, nationId)) return;
   propose({ kind: "proposeOverture", nationId, overture: "war", targetId: target });
 }
 
@@ -294,7 +294,7 @@ export function planWarMoves(view: () => GameState, nationId: NationId, propose:
   const field = fieldRegiments(state, nationId);
   const used = new Set<RegimentId>();
   // FR-920: the level's `war.attackRatio` (Normal 1.5)
-  const { attackRatio } = computerSettings(state).war;
+  const { attackRatio } = computerSettings(state, nationId).war;
   if (enemies.length === 0) {
     const front = campaignFront(state, nationId);
     if (front !== undefined) marchToward(state, nationId, field, used, front, propose);

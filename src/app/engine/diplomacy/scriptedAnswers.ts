@@ -72,7 +72,7 @@ export function beatenInWar(state: GameState, nationId: CountryId, enemyId: Coun
  */
 export function acceptsAlliance(state: GameState, answererId: NationId, proposerId: NationId): boolean {
   if (warBetween(state, answererId, proposerId)) return false;
-  return (relationLevel(state, answererId, proposerId) ?? 0) >= computerSettings(state).diplomacy.allianceLevel;
+  return (relationLevel(state, answererId, proposerId) ?? 0) >= computerSettings(state, answererId).diplomacy.allianceLevel;
 }
 
 /**
@@ -88,7 +88,7 @@ export function acceptsPeace(state: GameState, answererId: NationId, proposerId:
   if (!war) return false;
   if (losingWar(state, answererId, proposerId) || warAimHeld(state, answererId, proposerId)) return true;
   const between = (war.captures ?? []).filter((c) => pairKey(c.fromId, c.toId) === pairKey(answererId, proposerId));
-  const { quietTurns, peaceAfterTurns } = computerSettings(state).diplomacy;
+  const { quietTurns, peaceAfterTurns } = computerSettings(state, answererId).diplomacy;
   const recent = between.some((c) => c.turn >= turn - quietTurns);
   return turn - war.since >= peaceAfterTurns && !recent;
 }

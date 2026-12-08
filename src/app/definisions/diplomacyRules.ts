@@ -87,4 +87,14 @@ export const SCRIPTED_INFLUENCE = {
    * from 25 (the start's 30 qualifies) the embassy comes on turns 22 to 25 in 21 of 24 games.
    */
   embassyFromPoints: 25,
+  /** FR-941 (tuning 1): it courts a minor where the rival leads by up to this many points; 0 before tuning 1. */
+  rivalLead: 0,
+  /** FR-941: past `toPoints` it keeps courting a minor until it leads the rival there by this many; 0 before tuning 1. */
+  outbid: 0,
+  /** FR-941: the embassies in minors it may hold; 1 before tuning 1. */
+  embassies: 1,
+  /** FR-942: the turns of the push before the last meeting; 0 (none) before tuning 1. */
+  finalTurns: 0,
+  /** FR-942: the largest grant of that push. */
+  finalGrant: 1000 as GrantAmount,
 } as const;

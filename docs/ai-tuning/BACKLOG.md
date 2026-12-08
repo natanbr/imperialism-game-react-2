@@ -17,10 +17,126 @@ the commands, and every number that moved. Newest first.
 | FR-488, FR-489 | 18 of 24 player-province captures and its pair | requirements rows |
 | FR-464 goldens, FR-597 random-map records, FR-215 seams, FR-260 Order digests | byte-exact pins | requirements rows |
 | FR-926, FR-927 (D1) | per level: the diplomat's winning seeds (Easy 24, Normal 17, Hard 15 of 24), the computer's mean score against it, each idle game's first war, provinces taken, score and win; Easy > Normal > Hard in the diplomat's wins | `tests/engine/sim/difficultyLevels.test.ts` |
+| FR-945 (tuning 1) | on the app's game (edition 5, level start): Easy 18 to 22 (20), Hard 3 to 7 (6), Normal at least 14 (16) of 24 diplomat wins, Easy > Normal > Hard; Easy and Hard sound; each level's records pinned | `tests/engine/sim/difficultyLevels.test.ts` |
 
 ## Open items
 
-### T-020 Difficulty levels: Easy and Hard are untuned first cuts (2026-12-07, roadmap D1, FR-918 to FR-929)
+### T-024 The frozen diplomat loses regiments for want of pay on the app's land (2026-12-07, tuning 1, FR-945)
+
+- **What:** on edition 5 the FR-545 diplomat (a person's nation planned by the script, FR-943) has no-pay disbands in
+  about 2 to 4 of its 24 games on every level (Normal before tuning: seeds 8 and 23, turns 34 to 38; Easy: 7, 8, 21,
+  23). It is the frozen policy's economy, not the computer's: on the app's game FR-929 counts the computer's own since
+  tuning 1 (the original land and B-A08 keep D1's count of every nation).
+- **Not changed:** the frozen policy is the yardstick (FR-509). FR-940's crunch sales would cure it but would move every
+  FR-545 measure; left for the owner.
+
+### T-023 Normal is left untuned: its target of 12 conflicts with the original-land floors (2026-12-07, tuning 1)
+
+- **Owner target:** the diplomat wins about 12 of 24 on Normal. Measured on the app's game: 16 (unchanged by tuning 1).
+- **The candidate, measured and not built** (edition 5, `levelStart`, 24 diplomat + 24 idle seeds; probe
+  `tests/probe/tuning.test.ts`, not committed): FR-940's crunch sales, FR-941/942 (rivalLead 15, outbid 3, embassies 3,
+  fromPoints 25, finalTurns 14, finalGrant $10,000), floor $2,000:
+
+  | Normal start relations | diplomat wins | FR-484 (i) recruits (bar 12/12) | FR-487 war (22) | FR-488 (18) | FR-489 cap/peace (24) | FR-546 |
+  |---|---|---|---|---|---|---|
+  | 0 | 20 | 12 | 21 | 21 | 24/24 | 24 |
+  | +1 | 18 | 12 | 20 | 20 | 24/24 | 24 |
+  | +2 | 17 | 8 | 20 | 20 | 23/23 | 23 |
+  | +3 | 14 | 1 | 20 | 20 | 23/23 | 23 |
+  | +4 | 19 | - | 20 | 20 | 20/20 | 20 |
+
+  Start cash (+$1,000 to $3,000) made the computer win the turn-30 meeting against the idle human (FR-485/486/489 then
+  read a game that ended at turn 30). Chaotic: one seed's Council turns on a point or a few dollars.
+- **Why not built:** on the original land (the engine baselines, FR-934) the same Normal row moved floors down: FR-487
+  (war) 22 -> 19 of 24 (the crunch alone: 16), FR-489 (peace) 24 -> 23 (seed 11: a province taken on turn 40, the last
+  turn, so no peace turn follows), FR-274's acceptance (seeds 1 to 4), and every exact pin (FR-260 digests, FR-215
+  upkeep, FR-247, FR-597's 72 records, the FR-481 seed-1 stories). +3 relation points also left the aggressor games'
+  computer without armaments to recruit in turns 6 to 15 (FR-484 (i) 12 -> 1 of 12): a few dollars less from minor trade
+  and no armament made between threats (`armsWanted` is false between two of the aggressor's wars).
+- **Next:** with the owner: move the baselines to edition 5 (FR-934) and build the row above (start +1, 18 of 24), or
+  fix the armaments plan first (keep making armaments a few turns after a war on it ends) and take +3 (14 of 24).
+
+### T-022 Tuning 1: Easy and Hard on the app's game (2026-12-07, FR-940 to FR-945) — DONE for Easy and Hard
+
+- **Measured** (edition 5, `levelStart`, FR-545's 24 diplomat seeds; `tests/engine/sim/difficultyLevels.test.ts`):
+
+  | Level | diplomat wins before | after | owner | unsound (computer) before | after |
+  |---|---|---|---|---|---|
+  | Easy | 24 | 20 | about 20 | 2 (diplomat games 2, 4, Valdoria no-pay) | 0 |
+  | Normal | 16 | 16 (untuned, T-023) | about 12 | 2 (idle seed 7, turns 39 and 40) | 2 |
+  | Hard | 16 | 7, then 6 (review fixes FR-946 to FR-948) | about 5 | 4 | 0 |
+
+- **Knobs:** Easy: `garrison.crunchSales` (FR-940). Hard: crunch sales, floor $2,500 -> $2,000, FR-941/942's contest
+  and push (rivalLead 15, outbid 3, embassies 3, fromPoints 40 -> 25, finalTurns 14, finalGrant $10,000), and FR-944's
+  start of 12 more relation points with every minor. Hard 12 points: 7 wins; 10 points + $3,000: 1; 10 + $1,500: 0.
+  Against the idle human Hard wins 5 of 8 Councils at the turn-30 meeting (no floor binds Hard there).
+- **Review fixes** (2026-12-07, Hard only; diplomat wins, seeds): the push's grants leave the army's pay to the last
+  turn (FR-947): 7 -> 7 (mean score 914 -> 916, idle games unchanged); for the last meeting a minor already
+  led by `outbid` comes last (FR-948): 7 -> 6 (seed 12 lost, score 916). Measured and not built: the same order before
+  an earlier meeting too (the review's sort key everywhere): 7 (seed 7 won, 12 lost; score 897; a lead below 50 points
+  is no vote there, FR-293); training kept from the push's embassy (`pushSaving` in `trainingCash`): 6 -> 8 (seeds 12,
+  17), so FR-947 states it as not kept from training. With that training rule the key everywhere gave 11, and with a
+  50-point floor in the shortfall too 11 (`outbid` 6: 9, 10: 11).
+- **Tried, no effect on the diplomat's wins:** war knobs (attackRatio 1.25 or 1.1, greatPowerFromTurn 14,
+  greatPowerPeaceTurns 4); a longer push (finalTurns 9 to 18: the push only binds after the turn-30 meeting, where
+  the upkeep reserve of a war on the human blocks its embassy).
+- **Why the diplomat wins:** most games end 6-6 at the last meeting (Valdoria's 4 provinces and Arvelia's colony, one
+  minor; Testland 4 and two minors) and go to the higher standing, Testland's by about 50 to 60 points (FR-291).
+- **Not used:** T-004, T-007, T-008/T-014, T-009, T-012, T-016 (none binds on the two-power continent's Council).
+
+### T-021 The protected floors miss on the app's land (2026-12-07, roadmap D6, FR-934)
+
+- **Tuning 1 (2026-12-07):** Easy and Hard are sound on edition 5 (T-022). Normal is unchanged (T-023), so this item's
+  edition 5 column stands for it; with T-023's candidate row it would read FR-487 (war) 20 or 21, FR-488 20 or 21,
+  FR-486 20, FR-489 24, FR-546 24, FR-929 0, while the original land lost FR-487 (war) and FR-489 (peace).
+
+- **What:** the engine baselines (FR-125, FR-545, the M13 table, D1's levels, the FR-260/FR-464 pins) all run on the
+  original land (edition 1); the app has started on editions 2 to 5 since FR-585. Measured in D6 by setting `newGame`'s
+  default edition for one run of `npx vitest run tests/engine/scriptedScore.test.ts tests/engine/scriptedRail.test.ts
+  tests/engine/sim/ tests/engine/continentScore.test.ts tests/engine/twoIslandsGolden.test.ts tests/engine/v2Trade40.test.ts`
+  (the Random rows of FR-597 change their exact pins with the default; only their soundness rows are counted). Edition 5
+  was measured twice: first with the Random seats turned to Town after the resources, then (the review fix, FR-932) with
+  them chosen before the resources; the fixed worlds' numbers are the same in both runs:
+
+  | Floor | bar | edition 1 (baselines) | edition 4 (app before D6) | edition 5 (app since D6) |
+  |---|---|---|---|---|
+  | FR-125 lowest ratio (t15, seeds 1-4) | 1.5 | 1.53 | 1.53 | 1.55 |
+  | FR-545 diplomat Council wins | 14/24 | 17 | 19 | 16 |
+  | FR-486 Valdoria labour >= 24 at t40 | 16/24 | ok | 13 | 19 |
+  | FR-487 (war) on a minor by t25 | 22/24 | ok | 19 | 17 |
+  | FR-487 (capital) | 22/24 | ok | 23 | 22 |
+  | FR-488 war on Testland by t32 | 18/24 | ok | 16 | 12 |
+  | FR-489 capital kept / loses at most 1 / peace | 24/24 | ok | 24 | 24 |
+  | FR-497 no-pay disbands (idle) | 0 | 0 | 7 | 2 |
+  | FR-539 (Board) | 18/24 | ok | 15 | 18 |
+  | FR-546 voluntary minor vote | 13/24 | ok | 11 | 20 |
+  | FR-929 unsound games (Easy / Normal / Hard) | 0 | 0 | Easy 1 (others not recorded) | 3 / 4 / 4 |
+  | FR-928 unsound games (Testland as a computer) | 0 | 0 | 3 | 2 |
+  | FR-597 Random idle no-pay disbands (24 idle games) | 0 | 0 | 0 | 0 first, **6 in 2 games** after the fix |
+
+  FR-597 on Random (72 games, both sizes, three policies): no refused order and no invariant broken on any edition;
+  no-pay disbands in all games 47 (edition 4), 55 (edition 5, seats after the resources), 33 (edition 5, seats first),
+  but two of them now in idle games (Large seeds 2 and 8, 3 each), which FR-597 forbids.
+
+- **Kept:** the floors were not lowered and the baselines were not moved to edition 5 (the owner's rule for D6: a floor
+  that would drop is reported, not lowered). Exact pins on edition 5 were therefore not re-recorded.
+- **Why it moves:** Valdoria's island on editions 3 to 5 has mountains, bare hills and longer rivers (and on 5 the town
+  seats lose their grain and timber and new land replaces range, forest and a plantation); its war timing (FR-487,
+  FR-488) and its upkeep cash (FR-497) follow. Edition 5 is better than 4 on FR-486, FR-497, FR-539, FR-546 and worse on
+  FR-487 and FR-488.
+- **A seat's lost resource can lower a town's support tier** (FR-932): a town's tier for a chain is capped by its
+  province's known tiles (`townsOf`, 2 tiles a tier). The continent's North-East seat (7-3) held timber, so on edition 5
+  that province has 7 timber, not 8, and its wood tier falls from 4 to 3 (`tests/engine/fullTerrain.test.ts`). The review
+  counted about 15 of 204 Random provinces losing a tier with the seats taken after the resources. With the seats chosen
+  first (the fix) a Great Power has 20 resource sites, not 23, so the tiers are lower in sum, not province by province:
+  seeds 1 to 51 Standard, 408 Great Power provinces, tile-limited tier sums textile/wood/metal 63/84/10 on edition 4 and
+  62/68/8 on edition 5 (a one-off probe, not pinned). A tuning item: the computer's town plans and the human's towns grow
+  slower on the app's land.
+- **For the tuning phase:** tune the computer on edition 5 until every row holds, then move the baselines to it
+  (FR-934); first candidates: the minor war start (`war.fromTurn`) and the Great Power war turn on this land, and the
+  garrison's treasury floor against the no-pay disbands.
+
+### T-020 Difficulty levels: Easy and Hard are untuned first cuts (2026-12-07, roadmap D1, FR-918 to FR-929) — DONE 2026-12-07 for Easy and Hard (tuning 1, T-022); Normal in T-023
 
 - **Built:** one table of the computer's settings, `COMPUTER_SETTINGS` in `src/app/engine/ai/computerSettings.ts`, a row
   per level, read by every computer system through `computerSettings(state)` (the saved game's `difficulty`; Normal for
@@ -186,7 +302,14 @@ the labour a Power Plant adds (1 per Fuel burned, gaps A9). The computer never b
 nothing moves; once it does, its plan will under-count labour by the fuel it burns. No sim measurement moved: the
 plant needs Oil Drilling and an explicit order, and the computer issues neither. Fix with the difficulty levels.
 
-### T-011 Oil land, Gold/Gems mountains and new terrain on the Great Power islands (2026-12-01, FR-585)
+### T-011 Oil land, Gold/Gems mountains and new terrain on the Great Power islands (2026-12-01, FR-585) — DONE 2026-12-07 (D6)
+- **Done in D6 (land edition 5, FR-930, FR-931; the app's land):** on each Great Power island (island col,row) swamps with
+  hidden oil at (3,2) and (10,11), hidden gold in the bare mountain (7,2), a wool pasture at (2,4), scrub at (8,13), dry
+  plains at (3,12); gems in Arvelia's mountain 10-4 (was coal). Fixes B-A07 (two-islands had no drilling land).
+- **Pins moved (old -> new):** only the app's start digest, `tests/store/randomMapReplay.test.ts` `app`
+  a29645a4… -> ed5324a2… (edition 4's kept as `appEdition4`). No sim pin, FR-125, FR-545, FR-260, FR-464 or FR-215 value
+  moved: the engine baselines stay on edition 1. Measured on edition 5, three floors miss (FR-487, FR-488, FR-497):
+  T-021, FR-934.
 - **Built instead (FR-585, FR-684, land edition 2):** rivers on both Great Power islands (island columns 9-10, row 8) and
   on Arvelia (12-4, 12-5); mountains keeping their coal on Arvelia 12-3, Sundmark 12-10, Pellis 11-14; a wool pasture
   at Pellis 12-14. Scrub at Lorran 10-1 held the floors but cut Lorran's timber offers (scrub is not sold abroad),
@@ -281,6 +404,9 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
 - **Built instead:** the reward pop-up for the Developer (FR-721, FR-722); the Clippers card is a few lines once the
   rule lands.
 - **Ideas for the tuning phase:** grant the Clippers per difficulty (human only on easy levels), or re-pin with the owner.
+- **D6 (2026-12-07): not done there.** Listed in roadmap D6's changes, but it is a reward rule, not land: it needs a rules
+  revision (old saves replay), it moves the edition 1 baselines (FR-545 measured 13/24 with it, below the floor of 14),
+  and D6's rule is to report a floor that would drop rather than lower it. Left for the tuning phase with T-021.
 ### T-005 Research gates on every development level (2026-11-30, review round 2)
 - **Owner's ask:** farmers and the other developers may not raise level 2 or 3 until the invention is owned (rules 02 §3).
   Today `requiredDevelopmentTechnology` (`src/app/definisions/developmentTechnology.ts`) gates only mountains, wool and
@@ -325,7 +451,12 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
   computer's cash, so re-measure FR-545 (no margin), FR-125 and the FR-260 digests. The pins are labelled accepted (2026-12-04).
 - Open owner question: a human "Feed workers first" option in the Transport dialog is roadmap Q-13 and task C7.
 
-### T-001 Town seats keep a resource (2026-11-30, review round 2)
+### T-001 Town seats keep a resource (2026-11-30, review round 2) — DONE 2026-12-07 (D6)
+- **Done in D6 (land edition 5, FR-932):** every province seat that is not a capital is a Town tile with no resource
+  (continent's six Great Power seats, every Random map seat), so only the Engineer works it. Gated on the land edition,
+  so older saves replay unchanged and no engine pin moved (the pins moved are listed under T-011); its effect on the
+  computer is in T-021's edition 5 column. On the Random map the seats are chosen before the resources and left out of
+  the budget (review fix), so FR-592's fairness holds; a seat's lost resource can lower a town's support tier (T-021).
 - Owner: "a city tile shouldn't have any resource". Not computer tuning on its own, but it moves the computer's score.
 - Measured: making non-capital seats Town terrain with no resource failed 180 tests in 12 files (world digests, FR-215
   seams, random-map sims, m13 acceptance). Refusing development and prospecting on a seat failed 87 in 6 files (FR-260

@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-07",
- "basis": "main after PR 130, 2026-12-07: group C built with the suggested answers, D1 difficulty levels built",
+ "basis": "main after PR 131, 2026-12-07: D6 land edition 5 and tuning pass 1",
  "headline": "Every screen of a full game exists and you can play any Great Power. A to C are done and difficulty levels now change the computer (D1). Left: computer tuning per level (D2 to D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -858,7 +858,7 @@
    ],
    "title": "Computer economy and trade",
    "screen": "ai",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "currently": "Two computer powers never trade with each other (T-009); the computer ignores Power Plant labour (T-012); its freight meal reservation has known costs, and an extra trade bid can leave no money for the next turn's food rail (T-002); conquered land feeds its freight (T-015).",
    "expected": "Computer powers trade surplus with each other, use the Power Plant and plan freight well, tuned per level.",
@@ -866,7 +866,7 @@
     "T-002 (with the food-rail cash fix), T-009, T-012, T-015 from docs/ai-tuning/BACKLOG.md",
     "Measure against the protected results"
    ],
-   "notes": "Hours 10 to 12 on 2026-12-04 for the T-002 food-rail cash fix (about 2 hours, my estimate).",
+   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
    "hours": 12,
    "decision": "Q-10"
   },
@@ -879,14 +879,14 @@
    ],
    "title": "Computer alliances and diplomacy",
    "screen": "ai",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "currently": "The computer never offers alliances, never asks minors to join the Empire, always declines an intervention and never asks an ally to join its war (T-008, T-014); with 7 powers it leaves most of the 16 minors alone (T-017); the peaceful diplomat wins 14 of 24 Councils with no margin (T-013).",
    "expected": "Computer powers use alliances, Join the Empire and intervention; the diplomat floor has a margin.",
    "changes": [
     "T-008, T-013, T-014, T-017"
    ],
-   "notes": "",
+   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
    "hours": 10
   },
   {
@@ -898,14 +898,14 @@
    ],
    "title": "Computer army and navy",
    "screen": "ai",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "currently": "The computer buys warships only for coastal defence (T-004), recruits era-1 names only (T-007), earns no Generals (T-010), never uses army stances (T-016) and keeps a blockade going after it wears down to 1 hull (T-018).",
    "expected": "It builds a navy, recruits the best types, earns Generals and keeps garrisons.",
    "changes": [
     "T-004, T-007, T-010, T-016, T-018"
    ],
-   "notes": "",
+   "notes": "Tuning pass 1 (2026-12-07, FR-940 to FR-948): on the app's land the peaceful diplomat now wins 20 of 24 on Easy and 6 on Hard (targets 20 and 5). Normal still 16 (target 12): its baselines must move to the app's land first (T-023). Hard starts with +12 relation points with every minor and contests the Council harder.",
    "hours": 10
   },
   {
@@ -958,7 +958,7 @@
    ],
    "title": "Oil land and new terrain on the fixed worlds",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "The two hand-made worlds have rivers, mountains and wool, but no oil land, Gold/Gems mountains or new terrain on the Great Power islands (T-011); town tiles keep a resource (T-001); Two islands has no drilling land.",
    "expected": "The fixed worlds have the full terrain, and a town tile has no resource and no worker.",
@@ -966,7 +966,7 @@
     "T-001, T-006, T-011",
     "Re-record the pins these move, with your OK per level"
    ],
-   "notes": "",
+   "notes": "Built 2026-12-07 as land edition 5 (FR-930 to FR-934): each Great Power island has oil swamps (found after Oil Drilling), hidden gold, a wool pasture, scrub and dry plains; Arvelia has gems; province seats are towns with no resource (the Engineer's click opens Construction Options). Random maps keep fair resources. Old saves keep their land. Several protected floors measured on the app's land still miss (T-021): that is D2 to D4's work.",
    "hours": 6,
    "bugs": [
     "B-A07"
@@ -1562,6 +1562,39 @@
    ],
    "suggestion": "Keep 0.75 and 1.5: the tuning phase is next.",
    "objection": "Score x1 until tuned: Hard's 1.5x is unearned for now."
+  },
+  {
+   "id": "Q-16",
+   "title": "How hard should Easy, Normal and Hard be once tuned?",
+   "screen": "Setup",
+   "task": "D2",
+   "card": "T-020",
+   "now": "The peaceful diplomat wins 24, 17 and 15 of 24 games on Easy, Normal and Hard.",
+   "expected": "Clear steps between the levels.",
+   "options": [
+    {
+     "label": "Clear steps",
+     "text": "About 20, 12 and 5 of 24.",
+     "pros": "Measurable targets",
+     "cons": "Normal gets harder than today"
+    },
+    {
+     "label": "Keep Normal as today",
+     "text": "About 17 on Normal.",
+     "pros": "",
+     "cons": ""
+    },
+    {
+     "label": "Faithful to the original",
+     "text": "Levels change the computer's start only.",
+     "pros": "",
+     "cons": ""
+    }
+   ],
+   "suggestion": "Clear steps.",
+   "objection": "",
+   "status": "answered",
+   "answer": "Clear steps: about 20 / 12 / 5 of 24 (Nathan, 2026-12-07)."
   }
  ],
  "bugs": [
@@ -1750,12 +1783,12 @@
    "source": "ai",
    "title": "Two islands world has no drilling land, so no oil",
    "screen": "map",
-   "status": "open",
+   "status": "fixed",
    "hours": 2,
    "fixWhen": "With D6",
    "found": "M18q",
    "task": "D6",
-   "note": ""
+   "note": "Land edition 5 (D6): oil swamps on Two islands. Land only: Two islands still has no refinery rule."
   },
   {
    "id": "B-A08",
