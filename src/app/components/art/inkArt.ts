@@ -177,12 +177,6 @@ export const buildingArt = (building: IndustryType): string => BUILDING_ART[buil
 /** The Council screen's header picture (FR-298): the capitol. */
 export const CAPITOL_ART = BUILDING_ART.capitol;
 
-/** FR-934: the City's two offices, drawn as buildings like the others: the Board of Trade and the Foreign Office. */
-export const OFFICE_ART = {
-  boardOfTrade: figure("buildings", "buildings/board-of-trade.png"),
-  foreignOffice: figure("buildings", "buildings/foreign-office.png"),
-} as const;
-
 /** Each terrain's map picture (FR-318 (a)); water, river and coast have none (the ground draws them, FR-321). */
 const TERRAIN_ART: Record<TerrainType, string | undefined> = {
   dryPlains: mapObject("terrain", "terrain/dry-plains.png"),
@@ -396,13 +390,6 @@ export const GROUND_ART = {
   desert: packArt("terrain/desert-base.png", "terrain", GROUND_ART_PX, GROUND_ART_PX),
   tundra: packArt("terrain/tundra-base.png", "terrain", GROUND_ART_PX, GROUND_ART_PX),
 } as const;
-
-/**
- * FR-731 (owner's pick, 2026-12-02), FR-935: the painted capital, the City view's ground. Its river, bridge, plaza, railway
- * and quay are part of the picture; its 18 lots are empty (the Capitol's a double one), and every building, the Capitol
- * too, stands in one. 1536x1024, about 3.4 MB: loaded only while the City shows.
- */
-export const CITY_GROUND_ART = packArt("city/capital-ground.png", "city", 1536, 1024);
 
 /**
  * The pictures the map's cursors are drawn from (FR-330), by the cursor's name in `hooks/useTileVisuals.ts`; a develop
@@ -644,6 +631,12 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   // The 2026-11-28 additions (docs/art/missing-art.md) are all wired since FR-732 to FR-738; the 2026-12-04 ones since FR-930
   { file: "ui/trade-minister.png", reason: "no Trade Minister speaks in the game yet: the advice and reward cards are the Foreign and Defense Ministers' (FR-932)" },
   { file: "city/city-ground.png", reason: "the painted capital with its Capitol, mine and houses drawn in: the City stands on its empty-lot edition, city/capital-ground.png (FR-935)" },
+  // FR-944: the City draws the development set, named in components/city/cityDevelopment.ts
+  { file: "city/capital-ground.png", reason: "the empty-lot capital: the City draws the development set (FR-938), its own base and a patch per building size" },
+  ...["board-of-trade", "foreign-office"].map((office) => ({
+    file: `buildings/${office}.png`,
+    reason: "an office drawn alone: the City draws the development set (FR-938), where both offices are the Capitol's (its layer's labels)",
+  })),
 ];
 
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */

@@ -236,7 +236,7 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
 2. Name each file in `src/app/components/art/inkArt.ts` (or list it in `INK_ART_UNUSED` with a reason), since
    `tests/ui/inkArt.test.ts` fails on any file that is in neither.
 3. Map pictures count against the FR-339 first-paint budget: 12 requests (FR-739 lowered it from 20) and 2,050,000 bytes
-   at 1280×720 (since FR-739 the opening continent uses 7 and 1,456,455). A new map tile picture goes on the map-tiles sheet
+   at 1280×720 (the opening continent uses 7 and 1,483,585, measured 2026-12-08 by `e2e/m11-map.spec.ts`). A new map tile picture goes on the map-tiles sheet
    (`MAP_TILE_FRAMES`, `scripts/build-map-tiles-atlas.mjs`); a small mark on the map-marks sheet (`scripts/build-ui-atlas.mjs`).
 
 ## 6. City view (2026-12-02, FR-726 to FR-728): delivered 2026-12-07, wired 2026-12-08
@@ -259,7 +259,7 @@ Use the sprite style preamble above for the two buildings; the ground follows th
 
 ## 7. Port lighthouse (2026-12-04, FR-821): delivered 2026-12-07, wired 2026-12-08
 
-**Delivered and wired (FR-936):** both lighthouses, as 128×128 icons (not the 64×96 asked for), frames 23 and 24 of the
+**Delivered and wired (FR-936):** both lighthouses, as 128×128 icons (not the 64×96 asked for), indices 22 and 23 (the 23rd and 24th frames) of the
 map-marks sheet, drawn at 14 px on a port and 12 px on a coastal capital in place of the inline tower. The request as it was:
 
 The map marks each port and coastal capital as open or blockaded with a small lighthouse drawn inline in
@@ -291,3 +291,18 @@ Since FR-692 the map draws the land's own picture (`terrain/barren-hills.png` or
 
 Wire them in `IMPROVEMENT_ART` by terrain (and drop `tileGroundArt`), appended to the end of the map-tiles sheet
 (`MAP_TILE_FRAMES`, `scripts/build-map-tiles-atlas.mjs`) so first paint stays one sheet (FR-339).
+
+## 9. City development set (handoff 2026-12-07, FR-938 to FR-944): delivered and wired 2026-12-08
+
+**Delivered and wired:** the centered development set (`public/assets/city-development/`: `base.png` and 48 patches)
+is the City view since FR-940; it replaces `city/capital-ground.png` and the two office pictures (now in
+`INK_ART_UNUSED`, FR-944). Still missing, for a later handoff:
+
+- **The V3 restyle of the earlier sizes.** The handoff's `city-v3/` restyles only the largest city; every level below
+  the top (44 states in all) is still the earlier style. A restyled set of all 44 would make a growing city match the
+  finished one.
+- **Animation for the earlier sizes.** V3's working animation (window masks, chimney smoke, stock piles) fits only the
+  largest buildings; each smaller building needs its own clean plate, cut-outs and foreground occlusion first (the
+  handoff's guide, "Centered city development").
+- **Sizes for the warehouse, the railyard (station) and the shipyard.** The game gives them no size, so they always draw
+  their largest picture (4, 2 and 2 levels; FR-939's open question). Art exists for every level; a rule is what is missing.

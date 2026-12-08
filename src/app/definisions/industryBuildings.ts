@@ -52,6 +52,9 @@ const LADDER: Record<BuildingKind, { steps: readonly number[]; then: number }> =
   factory: { steps: [1, 2, 4, 8, 12], then: 4 },
 };
 
+/** The sizes a building of this kind grows through, smallest first; past the last, each step adds `then`. */
+export const capacitySteps = (kind: BuildingKind): readonly number[] => LADDER[kind].steps;
+
 /** The capacity one expansion step reaches from `capacity` (0 is the first construction). */
 export function nextCapacity(kind: BuildingKind, capacity: number): number {
   const { steps, then } = LADDER[kind];

@@ -1,11 +1,11 @@
 // M9 UI half. FR-272 (NR-031): the war screens use Nathan's approved art pack under public/assets/ink-and-wash/. Art ids
 // are not game enums, so one table (components/art/inkArt.ts) maps each game regiment type, fort level and army order
 // arrow to a file of the pack; every era-1 regiment type and fort levels 1 to 3 map to a file the manifest lists and
-// that exists on disk, and the pack's files stay as supplied (the checksums in the manifest). FR-935: the City's ground is
-// city/capital-ground.png; city/city-ground.png is not used anywhere in the game's code.
+// that exists on disk, and the pack's files stay as supplied (the checksums in the manifest). FR-944: the City draws the
+// development set (tests/ui/cityDevelopment.test.ts), so no City ground of the pack and neither office is used anywhere.
 // FR-930 to FR-936 (art of 2026-12-04, wired 2026-12-08): the era-2 militia, Combat Engineers and Conscripts, the
-// General, the Foreign and Defense Ministers, the Empire scroll, the two offices, the empty-lot capital and the
-// lighthouses; the Trade Minister waits in INK_ART_UNUSED.
+// General, the Foreign and Defense Ministers, the Empire scroll and the lighthouses; the Trade Minister waits in
+// INK_ART_UNUSED, and since FR-944 the two offices and the empty-lot capital too.
 // M10 UI half. FR-298: the Council screen's header picture is the pack's buildings/capitol.png, through the same table.
 // M11 (NR-032). FR-318: the table is complete: every terrain, improvement level, warehouse commodity, civilian, worker grade,
 // building, the depot and port, the rail piece, the selection and station marks, the ground textures and the cursors map to
@@ -23,7 +23,6 @@ import { TECHNOLOGIES } from '@/definisions/technologies';
 import {
   GENERAL_ART,
   MINISTER_ART,
-  OFFICE_ART,
   PORT_LIGHT_ART,
   RIVER_SPRING_ART,
   TOWN_SIZE_ART,
@@ -36,7 +35,6 @@ import {
   SHIP_ART,
   technologyArt,
   CAPITOL_ART,
-  CITY_GROUND_ART,
   CURSOR_ART,
   DEPOT_ART,
   FORT_LEVELS,
@@ -203,32 +201,31 @@ describe('FR-272 one table maps the game to the art pack', () => {
     }
   });
 
-  it("FR-731 FR-935 the painted capital with empty lots, city/capital-ground.png, is the City's ground, named by the table only", () => {
-    expect(packFile(CITY_GROUND_ART)).toBe('city/capital-ground.png');
+  it("FR-944 the City draws the development set: both painted capitals and the two offices are set aside with their reasons", () => {
     expect(byFile.get('city/capital-ground.png')).toMatchObject({ family: 'city', width: 1536, height: 1024, batch: '2026-12-04' });
-    // The old ground, with its Capitol, mine and houses drawn in, is set aside with its reason
-    expect(INK_ART_UNUSED.map((u) => u.file)).toContain('city/city-ground.png');
-    const offenders = sourceFiles(join(ROOT, 'src', 'app')).filter((f) => f !== TABLE && /(capital|city)-ground\.png/.test(readFileSync(f, 'utf8')));
+    const reasons = new Map(INK_ART_UNUSED.map((u) => [u.file, u.reason]));
+    expect(reasons.get('city/city-ground.png')).toMatch(/empty-lot edition/);
+    for (const file of ['city/capital-ground.png', 'buildings/board-of-trade.png', 'buildings/foreign-office.png']) {
+      expect(reasons.get(file), file).toMatch(/the City draws the development set \(FR-938\)/);
+    }
+    expect(INK_ART_FILES.filter((f) => f.family === 'city')).toEqual([]);
+    const offenders = sourceFiles(join(ROOT, 'src', 'app')).filter((f) => f !== TABLE && /(capital|city)-ground\.png|board-of-trade|foreign-office\.png/.test(readFileSync(f, 'utf8')));
     expect(offenders.map((f) => relative(ROOT, f))).toEqual([]);
   });
 
-  it('FR-931 to FR-934 FR-936 the General, the two ministers, the Empire scroll, the two offices and the lighthouses map to their 2026-12-04 pictures', () => {
+  it('FR-931 to FR-933 FR-936 the General, the two ministers, the Empire scroll and the lighthouses map to their 2026-12-04 pictures', () => {
     expect(packFile(GENERAL_ART)).toBe('army/general.png');
     expect(Object.fromEntries(Object.entries(MINISTER_ART).map(([m, url]) => [m, packFile(url)]))).toEqual({
       'Foreign Minister': 'ui/foreign-minister.png',
       'Defense Minister': 'ui/defense-minister.png',
     });
     expect(packFile(DIPLOMACY_ART.empire)).toBe('diplomacy/empire.png');
-    expect(Object.fromEntries(Object.entries(OFFICE_ART).map(([o, url]) => [o, packFile(url)]))).toEqual({
-      boardOfTrade: 'buildings/board-of-trade.png',
-      foreignOffice: 'buildings/foreign-office.png',
-    });
     expect(Object.fromEntries(Object.entries(PORT_LIGHT_ART).map(([s, url]) => [s, packFile(url)]))).toEqual({
       open: 'map-ui/port-open.png',
       blockaded: 'map-ui/port-blockaded.png',
     });
     // Each is a file of the 2026-12-04 batch; the Trade Minister is the one left, with its reason
-    for (const url of [GENERAL_ART, ...Object.values(MINISTER_ART), DIPLOMACY_ART.empire, ...Object.values(OFFICE_ART), ...Object.values(PORT_LIGHT_ART)]) {
+    for (const url of [GENERAL_ART, ...Object.values(MINISTER_ART), DIPLOMACY_ART.empire, ...Object.values(PORT_LIGHT_ART)]) {
       expect(byFile.get(packFile(url))?.batch, url).toBe('2026-12-04');
     }
     expect(INK_ART_UNUSED.find((u) => u.file === 'ui/trade-minister.png')?.reason).toMatch(/no Trade Minister speaks/);
@@ -277,7 +274,6 @@ function everyUrl(): string[] {
     ...REGIMENT_TYPES.map(regimentArt),
     ...FORT_LEVELS.map((l) => fortArt(l)!),
     CAPITOL_ART,
-    CITY_GROUND_ART,
     // FR-874: the spring picture where each river rises
     RIVER_SPRING_ART,
     ATTACK_ARROW_ART.url,
@@ -310,10 +306,9 @@ function everyUrl(): string[] {
     ...Object.values(NAVAL_MARK_ART),
     // FR-733
     ...Object.values(TOWN_SIZE_ART),
-    // FR-931 to FR-934, FR-936
+    // FR-931 to FR-933, FR-936
     GENERAL_ART,
     ...Object.values(MINISTER_ART),
-    ...Object.values(OFFICE_ART),
     ...Object.values(PORT_LIGHT_ART),
   ].filter((url): url is string => url !== undefined);
 }
@@ -508,10 +503,10 @@ describe("FR-319 the table's guards", () => {
     // FR-663: and the 93 pictures of the 2026-11-28 batch until a task wires them.
     const regiments = new Set(REGIMENT_TYPES.map((t) => packFile(regimentArt(t))));
     const batch2 = manifest.filter((e) => e.batch === '2026-11-28' && !used.includes(e.file)).map((e) => e.file);
-    // FR-930 to FR-936: the 13 pictures of 2026-12-04, all wired but the Trade Minister
+    // FR-930 to FR-936: the 13 pictures of 2026-12-04, all wired but the Trade Minister; FR-944 sets the City's three aside
     const batch4 = manifest.filter((e) => e.batch === '2026-12-04' && !used.includes(e.file)).map((e) => e.file);
     expect(manifest.filter((e) => e.batch === '2026-12-04')).toHaveLength(13);
-    expect(batch4).toEqual(['ui/trade-minister.png']);
+    expect(batch4.sort()).toEqual(['buildings/board-of-trade.png', 'buildings/foreign-office.png', 'city/capital-ground.png', 'ui/trade-minister.png']);
     const firstPack = manifest.filter((e) => e.batch === undefined);
     const expected = [
       // FR-666: the Shipyard's five ships are used; the eight later ones are not

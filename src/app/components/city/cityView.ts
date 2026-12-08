@@ -1,11 +1,11 @@
 // The City view (FR-726, the roadmap's Capital screen item): the capital drawn as its buildings, as in the original game, each a button that
-// opens its screen. What each plot shows and opens is derived here from the game; no React, no store.
+// opens its screen. What each plot says and opens is derived here from the game; what the scene draws is cityDevelopment.ts
+// (FR-938 to FR-942). No React, no store.
 import { BUILDINGS } from "@/definisions/industryBuildings";
 import { owns } from "@/engine/orders/queries";
 import type { GameState } from "@/types/GameState";
 import type { BuildingType, IndustryType } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
-import { OFFICE_ART, buildingArt } from "../art/inkArt";
 import { BUILDING_TEXT } from "../gameText";
 
 /** The Capital dialog's sections (FR-565, FR-572), in their order. */
@@ -24,14 +24,12 @@ export type CityTarget =
   | { kind: "diplomacy" };
 
 export interface CityPlot {
-  /** The plot's id: an `IndustryType`, or "boardOfTrade" and "foreignOffice", the two offices (OFFICE_ART, FR-934). */
+  /** The plot's id: an `IndustryType`, or "boardOfTrade" and "foreignOffice", the two offices. */
   id: IndustryType | "boardOfTrade" | "foreignOffice";
   /** The visible name, which is also the button's accessible name. */
   name: string;
   /** One short line under the name: what the building does or its size. */
   note: string;
-  /** The table's building picture (FR-318), standing on the plot's bottom. */
-  art: string;
   target: CityTarget;
   /** Why the plot is an empty lot that cannot be opened, or null when it opens. */
   emptyReason: string | null;
@@ -54,7 +52,6 @@ function productionPlot(state: GameState, nation: Nation, building: BuildingType
     id: building,
     name: BUILDING_TEXT[building],
     note,
-    art: buildingArt(building),
     target: { kind: "building", building },
     emptyReason,
   };
@@ -64,7 +61,6 @@ const building = (id: IndustryType, name: string, note: string, target: CityTarg
   id,
   name,
   note,
-  art: buildingArt(id),
   target,
   emptyReason,
 });
@@ -73,7 +69,6 @@ const office = (id: "boardOfTrade" | "foreignOffice", name: string, note: string
   id,
   name,
   note,
-  art: OFFICE_ART[id],
   target,
   emptyReason: null,
 });
@@ -122,44 +117,3 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
     building("shipyard", "Shipyard", "Build ships", { kind: "building", building: "shipyard" }),
   ];
 }
-
-/**
- * FR-731, FR-935: where each plot stands on the painted capital (`CITY_GROUND_ART`), in percent of the picture: `x` the
- * centre, `y` the line the building stands on, `w` its width (`ar` its width over height, 1 for a square sprite). The
- * picture's 18 empty lots lie in four rows, and the plots fill them in reading order (the Tab order): the government
- * quarter in the top row (the Capitol in its double lot), the mills in the second, the factories and the two offices in
- * the third; the railyard stands on the railway, the shipyard on the quay. The third row's last lot and the bottom row's
- * one lot stay empty. Each building stands 2.3 points above its lot's bottom edge, so its label hangs inside the lot; the rows grow towards the viewer (9, 9.3, then 10.5 wide), and no plot's box reaches into another's.
- */
-export interface CitySpot {
-  x: number;
-  y: number;
-  w: number;
-  ar?: number;
-}
-
-/** The lines the rows stand on: the lots' bottom edges (29.8, 43.8 and 74.3 % of the picture's height) less the label. */
-const ROW_1 = 27.5;
-const ROW_2 = 41.5;
-const ROW_3 = 72;
-
-export const CITY_SPOTS: Record<CityPlot["id"], CitySpot> = {
-  university: { x: 17, y: ROW_1, w: 9 },
-  tradeSchool: { x: 29.3, y: ROW_1, w: 9 },
-  capitol: { x: 50.1, y: ROW_1, w: 14 },
-  warehouse: { x: 70.9, y: ROW_1, w: 9 },
-  armoury: { x: 82.8, y: ROW_1, w: 9 },
-  steelMill: { x: 16.1, y: ROW_2, w: 9.3 },
-  lumberMill: { x: 29.8, y: ROW_2, w: 9.3 },
-  textileMill: { x: 43.3, y: ROW_2, w: 9.3 },
-  foodProcessing: { x: 57, y: ROW_2, w: 9.3 },
-  refinery: { x: 70.5, y: ROW_2, w: 9.3 },
-  powerPlant: { x: 84.2, y: ROW_2, w: 9.3 },
-  metalWorks: { x: 14.4, y: ROW_3, w: 10.5 },
-  furnitureFactory: { x: 28.9, y: ROW_3, w: 10.5 },
-  clothingFactory: { x: 43.2, y: ROW_3, w: 10.5 },
-  boardOfTrade: { x: 58.2, y: ROW_3, w: 10.5 },
-  foreignOffice: { x: 72.7, y: ROW_3, w: 10.5 },
-  railyard: { x: 22, y: 88, w: 9.3 },
-  shipyard: { x: 81, y: 87, w: 9.3 },
-};
