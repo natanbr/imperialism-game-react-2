@@ -189,6 +189,7 @@ export const Modal: React.FC<ModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey]);
 
+  // FR-970: game-dialog draws the UI kit's frame, title ribbon and close button around every dialog (globals.css)
   const overlay = (
     <div
       className={overlayClassName}
@@ -202,7 +203,7 @@ export const Modal: React.FC<ModalProps> = ({
         if (onBackdrop) handlers.current.onClose?.();
       }}
     >
-      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy} tabIndex={-1} className={className}>
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy} tabIndex={-1} className={className ? `game-dialog ${className}` : "game-dialog"}>
         <EscapeFirst.Provider value={registerEscape}>{children}</EscapeFirst.Provider>
       </div>
     </div>

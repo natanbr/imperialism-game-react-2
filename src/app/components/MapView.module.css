@@ -3,6 +3,42 @@
 .wrapper {
   display: flex;
   position: relative;
+  /* FR-966: the map keeps its own colours whatever the interface theme (tokens.css): the accent of its selection rings and
+     marks, and the base interface colours of its chips, cards and grid lines; the tokens.css :root aliases built on
+     them are declared again here, so they resolve to these (tests/ui/uiTheme.test.ts checks the list is whole) */
+  --color-accent: var(--color-map-accent);
+  --color-accent-strong: var(--color-map-accent-strong);
+  --color-on-accent: var(--color-map-on-accent);
+  --color-surface: var(--color-base-surface);
+  --color-surface-sunken: var(--color-base-surface-sunken);
+  --color-surface-raised: var(--color-base-surface-raised);
+  --color-ink: var(--color-base-ink);
+  --color-ink-muted: var(--color-base-ink-muted);
+  --color-line: var(--color-base-line);
+  --color-border: var(--color-base-border);
+  --color-border-strong: var(--color-base-border-strong);
+  --color-good: var(--color-base-good);
+  --color-warn: var(--color-base-warn);
+  --color-bad: var(--color-base-bad);
+  --color-art-backing: var(--color-base-art-backing);
+  --color-flag-pattern: var(--color-surface-raised);
+  --color-background-worker: var(--color-surface-raised);
+  --color-bg-primary: var(--color-surface);
+  --color-bg-secondary: var(--color-surface);
+  --color-bg-panel: var(--color-surface-sunken);
+  --color-bg-card: var(--color-surface-raised);
+  --color-bg-button: var(--color-surface-raised);
+  --color-bg-button-hover: var(--color-surface-sunken);
+  --color-bg-accent: var(--color-accent);
+  --color-bg-accent-hover: var(--color-accent-strong);
+  --color-text-primary: var(--color-ink);
+  --color-text-muted: var(--color-ink-muted);
+  --color-text-danger: var(--color-bad);
+  --color-text-good: var(--color-good);
+  --shadow-sm: 0 0 2px var(--color-surface-raised);
+  --shadow-md: inset 0 0 0 1px var(--color-ink-muted);
+  color: var(--color-ink);
+  font-family: var(--font-map);
 }
 
 /* FR-368: the zoom buttons side by side at the map area's bottom left, over the map (above the tiles' marks and the army

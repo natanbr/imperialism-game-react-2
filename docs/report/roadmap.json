@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-08",
- "basis": "main after PR 132, 2026-12-08: D6 land edition 5, tuning pass 1, and the 2026-12-07 art handoff",
+ "basis": "main after PR 133, 2026-12-08: D6 land edition 5, tuning pass 1, the 2026-12-07 art handoff, Brick and parchment theme and the City popup",
  "headline": "Every screen of a full game exists and you can play any Great Power. A to C are done and difficulty levels now change the computer (D1). The 2026-12-07 art handoff is in: batch-4 pictures and a City whose buildings grow with their size. Left: computer tuning per level (D2 to D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -589,9 +589,10 @@
    "changes": [
     "Base picture and 48 registered patches in public/assets/city-development/",
     "Level from the capacity ladder; warehouse, railyard and shipyard at their top level until Q-19 is answered",
-    "Board of Trade and Foreign Office labelled on the Capitol block"
+    "Board of Trade and Foreign Office labelled on the Capitol block",
+    "PR 133 (open): the City is a 3:2 popup, as large as the area allows, with an icon-only HUD strip touching it (workers, labour, food held/needed; livestock and fish one item; no warehouse, no buttons; the buildings open the screens), FR-980 and FR-981"
    ],
-   "notes": "Merged 2026-12-08 (PR 132), kept as built (development set) while Q-20 is open; Q-18 and Q-19 are open too.",
+   "notes": "Merged 2026-12-08 (PR 132), kept as built (development set) while Q-20 is open; Q-18 and Q-19 are open too. City popup and icon HUD (owner 2026-12-08) merged 2026-12-08 in PR 133 (Brick and parchment theme too, Q-17).",
    "decision": "Q-20",
    "hours": 0.5
   },
@@ -1661,7 +1662,9 @@
     }
    ],
    "suggestion": "Walnut and ledger: closest to today's look, so the change is the smallest. (My guess from the screenshots; not compared with the game's colours side by side.)",
-   "objection": "Slate and brass: the coolest colours sit apart from the warm ink-and-wash pictures."
+   "objection": "Slate and brass: the coolest colours sit apart from the warm ink-and-wash pictures.",
+   "status": "answered",
+   "answer": "Brick and parchment (Nathan, 2026-12-08). Built in PR 133 as the default; Walnut, Slate and Limestone stay switchable under About, Interface."
   },
   {
    "id": "Q-18",

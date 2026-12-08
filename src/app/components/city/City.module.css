@@ -1,49 +1,78 @@
-/* FR-726: the City, over the map and the right pane, under the top bar (z-index 30) and every dialog. The grass around the
-   scene comes from the art table as a custom property set on the section (--city-grass, FR-870). */
+/* FR-726, FR-980: the City, a popup over the map and the right pane, under the top bar (z-index 30) and every dialog. The
+   area under the top bar is the size container the popup is measured against (container units, cqw and cqh); the map
+   shows dimmed around it. */
 .city {
+  /* The popup's parts, which the scene's size subtracts: the margin around it, its title bar, its border, the HUD strip's
+     width at the side and its height at the bottom */
+  --city-gap: 12px;
+  --city-title: 40px;
+  --city-edge: 1px;
+  --city-strip: 76px;
+  --city-strip-row: 64px;
   position: absolute;
   top: var(--topbar-height);
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 20;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-  background: var(--color-ground-sand);
+  display: grid;
+  place-items: center;
+  container: city-area / size;
+  background: var(--color-bg-backdrop);
   color: var(--color-ink);
 }
 
-.header {
+/* FR-980: the popup is the scene and the HUD strip, nothing between them; its size is theirs */
+.popup {
+  /* The scene's height: the area's height less the margins, the title bar and the border, unless the width less the
+     margins, the strip and the border, at 3:2, is the limit */
+  --city-scene-h: min(
+    calc(100cqh - 2 * var(--city-gap) - var(--city-title) - 2 * var(--city-edge)),
+    calc((100cqw - 2 * var(--city-gap) - var(--city-strip) - 2 * var(--city-edge)) / 1.5)
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--city-edge) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dialog);
+}
+
+.titleBar {
+  flex: none;
+  box-sizing: border-box;
+  height: var(--city-title);
   display: flex;
   align-items: center;
-  gap: var(--spacing-lg);
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: var(--color-surface);
+  gap: var(--spacing-md);
+  padding: 0 4px 0 var(--spacing-lg);
+  background: var(--color-bg-secondary);
   border-bottom: 1px solid var(--color-border-strong);
 }
 
 .title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   font-size: var(--font-size-lg);
   font-weight: 600;
-}
-
-.hint {
-  margin: 0;
-  flex: 1;
-  color: var(--color-ink-muted);
-  font-size: var(--font-size-md);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .back {
-  min-height: 32px;
-  padding: 0 var(--spacing-lg);
-  border: 1px solid var(--color-border-strong);
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
   border-radius: var(--radius-sm);
   background: var(--color-bg-button);
   color: var(--color-ink);
-  font-size: var(--font-size-md);
+  font-size: 20px;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -51,32 +80,21 @@
   background: var(--color-bg-button-hover);
 }
 
-/* FR-730: the buildings and, at their right, the City's HUD */
-.main {
-  flex: 1 1 0;
-  min-height: 0;
+.back:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* The scene, then the HUD strip at its right */
+.body {
   display: flex;
 }
 
-/* FR-731, FR-960: the stage holds the City's scene at its 3:2 shape, as large as fits, on grass; on a narrow window the
-   scene spans the column and the labels are cards under it (the media query further down) */
-.stage {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  container-type: size;
-  background-color: var(--color-ground-grass);
-  background-image: var(--city-grass);
-  background-size: 256px;
-}
-
+/* FR-960, FR-980: the scene at exactly 3:2, its height from the popup's formula, its width from the ratio */
 .scene {
   position: relative;
-  width: min(100cqw, 150cqh);
+  flex: none;
+  height: var(--city-scene-h);
   aspect-ratio: 3 / 2;
 }
 
@@ -115,7 +133,7 @@
 }
 
 /* FR-961: the labels over the scene, each with its bottom centre at its anchor (--x, --y in percent of the canvas); the
-   list lets the pointer through to the click areas between them */
+   list lets the pointer through to the click areas between them. It is the labels' size container (FR-980). */
 .grid {
   position: absolute;
   inset: 0;
@@ -124,6 +142,7 @@
   padding: 0;
   list-style: none;
   pointer-events: none;
+  container-type: inline-size;
 }
 
 .plot {
@@ -162,8 +181,9 @@
   white-space: nowrap;
 }
 
+/* FR-961, FR-980: 12 px on a scene of 920 px or more (1.3% of its width), smaller with a smaller scene, never under 10 px */
 .name {
-  font-size: var(--font-size-sm);
+  font-size: clamp(10px, 1.3cqi, var(--font-size-sm));
   font-weight: 600;
   text-align: center;
 }
@@ -171,7 +191,7 @@
 /* The note says why a lot is empty; a built one's size is in the Capital */
 .note {
   display: none;
-  font-size: var(--font-size-sm);
+  font-size: clamp(10px, 1.3cqi, var(--font-size-sm));
   color: var(--color-ink-muted);
 }
 
@@ -197,127 +217,129 @@
   display: block;
 }
 
-/* FR-961: on a large scene (a stage of at least 1300 x 867, so the scene is 1300 px wide) the labels grow with it */
-@container (min-width: 1300px) and (min-height: 867px) {
+/* FR-961: on a large scene (1300 px wide, so 867 high) the labels grow with it */
+@container (min-width: 1300px) {
   .name,
   .note {
     font-size: var(--font-size-md);
   }
 }
 
-/* FR-730: the City's HUD, a parchment column at the right as the original's city screen */
+/* FR-981: the City's HUD, a strip of icons and numbers flush against the scene's right edge, as tall as the scene */
 .hud {
-  flex: 0 0 272px;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--city-strip);
+  max-height: var(--city-scene-h);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
-  padding: var(--spacing-md) var(--spacing-lg);
   overflow: auto;
   background: var(--color-surface);
   border-left: 1px solid var(--color-border-strong);
 }
 
-.hudSection {
+.hudGroup {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-.hudTitle {
-  margin: 0 0 2px;
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-ink-muted);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.hudList {
+  align-items: center;
+  gap: 6px;
   margin: 0;
-  padding: 0;
+  padding: var(--spacing-sm) 2px;
   list-style: none;
 }
 
-.hudRow {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-height: 26px;
-  font-size: var(--font-size-md);
+.hudGroup + .hudGroup {
+  border-top: 1px solid var(--color-border-strong);
 }
 
-.hudName {
-  flex: 1;
+.hudItem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
   min-width: 0;
 }
 
-.hudValue {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.hudNote {
-  margin: 0;
-  color: var(--color-ink-muted);
-  font-size: var(--font-size-sm);
-}
-
-.hudWarn {
-  margin: 0;
-  color: var(--color-warn);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-}
-
-.hudStock {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px var(--spacing-sm);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hudStockItem {
+.hudIcons {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 26px;
-  font-size: var(--font-size-md);
+  justify-content: center;
+  height: 28px;
 }
 
-.hudButtons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-sm);
-  margin-top: auto;
-}
-
-.hudButton {
+/* Livestock and fish, one item: the two pictures side by side, slightly overlapping */
+.hudPair {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 var(--spacing-sm);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-button);
-  color: var(--color-ink);
-  font-size: var(--font-size-md);
+}
+
+.hudPair > img + img {
+  margin-left: -4px;
+}
+
+.hudValue {
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  cursor: pointer;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.hudButton:hover {
-  background: var(--color-bg-button-hover);
+/* A shortage: the warn colour and the mark, never the colour alone */
+.hudItem[data-short] .hudValue {
+  color: var(--color-warn);
 }
 
-.hudButton:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+.hudMark {
+  margin-right: 2px;
+}
+
+/* The words for a screen reader, out of sight */
+.hudSr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* FR-980: on an area nearer square than 7:5 the strip under the scene leaves the scene larger: the strip is a row there */
+@container city-area (aspect-ratio < 7 / 5) {
+  .popup {
+    --city-scene-h: min(
+      calc(100cqh - 2 * var(--city-gap) - var(--city-title) - var(--city-strip-row) - 2 * var(--city-edge)),
+      calc((100cqw - 2 * var(--city-gap) - 2 * var(--city-edge)) / 1.5)
+    );
+  }
+
+  .body {
+    flex-direction: column;
+  }
+
+  .hud {
+    width: auto;
+    height: var(--city-strip-row);
+    max-height: none;
+    flex-direction: row;
+    justify-content: center;
+    border-left: none;
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .hudGroup {
+    flex-direction: row;
+    padding: 2px var(--spacing-sm);
+  }
+
+  .hudGroup + .hudGroup {
+    border-top: none;
+    border-left: 1px solid var(--color-border-strong);
+  }
 }
 
 /* FR-729: a building's own popup: its card (narrow) or its order panel, the labour bar above */
@@ -351,27 +373,39 @@
   color: var(--color-ink-muted);
 }
 
-/* Between 900 and 1200 px the HUD gives the buildings more room */
-@media (max-width: 1200px) {
-  .hud {
-    flex-basis: 220px;
-    padding: var(--spacing-sm) var(--spacing-md);
-  }
-}
-
-/* FR-963: up to 1100 px the scene spans the column and its labels would crowd it: they are cards under it, three a row,
-   in reading order (FR-726); the pictures keep their click areas */
-@media (max-width: 1100px) {
-  .stage {
+/* FR-963, FR-980: up to 900 px the scene spans the window and its labels would crowd it: the City fills the area and
+   scrolls as one; under the picture the HUD strip, as a row, then the labels as cards, three a row, in reading order
+   (FR-726); the pictures keep their click areas */
+@media (max-width: 900px) {
+  .city {
     display: block;
-    container-type: normal;
-    overflow: auto;
+    overflow-y: auto;
     background: var(--color-ground-sand);
   }
 
+  /* The full width: the area's place-items: center would shrink a block to its content's width */
+  .popup {
+    width: 100%;
+    min-height: 100%;
+    box-sizing: border-box;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .titleBar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .body {
+    flex-direction: column;
+  }
+
+  /* The picture, the strip and the cards are the body's rows, in that order */
   .scene {
-    width: auto;
-    aspect-ratio: auto;
+    display: contents;
   }
 
   .layers {
@@ -380,7 +414,32 @@
     aspect-ratio: 3 / 2;
   }
 
+  .hud {
+    order: 1;
+    width: auto;
+    height: auto;
+    max-height: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-left: none;
+    border-top: 1px solid var(--color-border-strong);
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+
+  .hudGroup {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: var(--spacing-sm);
+  }
+
+  .hudGroup + .hudGroup {
+    border-top: none;
+  }
+
   .grid {
+    order: 2;
     position: static;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -414,36 +473,9 @@
     display: block;
     max-width: 100%;
     overflow: hidden;
+    font-size: var(--font-size-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-}
-
-/* Narrow windows: the page scrolls as one */
-@media (max-width: 900px) {
-  .stage {
-    flex: none;
-    overflow: visible;
-  }
-
-  .hint {
-    display: none;
-  }
-
-  .header {
-    justify-content: space-between;
-  }
-
-  /* The HUD follows the buildings, the page scrolls as one */
-  .main {
-    flex: none;
-    flex-direction: column;
-  }
-
-  .hud {
-    flex: none;
-    border-left: none;
-    border-top: 1px solid var(--color-border-strong);
   }
 }
 
