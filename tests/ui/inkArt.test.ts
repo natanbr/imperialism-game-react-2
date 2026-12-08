@@ -204,7 +204,7 @@ describe('FR-272 one table maps the game to the art pack', () => {
   it("FR-944 the City draws the development set: both painted capitals and the two offices are set aside with their reasons", () => {
     expect(byFile.get('city/capital-ground.png')).toMatchObject({ family: 'city', width: 1536, height: 1024, batch: '2026-12-04' });
     const reasons = new Map(INK_ART_UNUSED.map((u) => [u.file, u.reason]));
-    expect(reasons.get('city/city-ground.png')).toMatch(/empty-lot edition/);
+    expect(reasons.get('city/city-ground.png')).toMatch(/Capitol, mine and houses drawn in: the City draws the development set \(FR-938\)/);
     for (const file of ['city/capital-ground.png', 'buildings/board-of-trade.png', 'buildings/foreign-office.png']) {
       expect(reasons.get(file), file).toMatch(/the City draws the development set \(FR-938\)/);
     }
@@ -521,12 +521,12 @@ describe("FR-319 the table's guards", () => {
       'map-ui/army-movement-committed.svg',
       'map-ui/territory-line.svg',
       'map-ui/nation-flag.svg',
-      // FR-935: the old painted capital gives way to its empty-lot edition
+      // FR-938: the old painted capital gives way to the development set
       'city/city-ground.png',
     ];
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
     // FR-708: 7 of the 16 army pictures are now era-2 regiments; FR-865: 8 more are era-3 regiments, the fort guns stay
-    // FR-731: the painted capital was used; FR-935 sets it aside again for city/capital-ground.png
+    // FR-731: the painted capital was used; FR-938 sets it aside again for the development set
     expect(expected).toHaveLength(13 - 5 + 16 - 7 - 8 + 9 + 1);
     expect(firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file)).toEqual(['army/fort-guns.png']);
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,

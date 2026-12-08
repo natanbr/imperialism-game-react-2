@@ -630,7 +630,7 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
   // The 2026-11-28 additions (docs/art/missing-art.md) are all wired since FR-732 to FR-738; the 2026-12-04 ones since FR-930
   { file: "ui/trade-minister.png", reason: "no Trade Minister speaks in the game yet: the advice and reward cards are the Foreign and Defense Ministers' (FR-932)" },
-  { file: "city/city-ground.png", reason: "the painted capital with its Capitol, mine and houses drawn in: the City stands on its empty-lot edition, city/capital-ground.png (FR-935)" },
+  { file: "city/city-ground.png", reason: "the painted capital with its Capitol, mine and houses drawn in: the City draws the development set (FR-938)" },
   // FR-944: the City draws the development set, named in components/city/cityDevelopment.ts
   { file: "city/capital-ground.png", reason: "the empty-lot capital: the City draws the development set (FR-938), its own base and a patch per building size" },
   ...["board-of-trade", "foreign-office"].map((office) => ({

@@ -299,7 +299,7 @@ is the City view since FR-940; it replaces `city/capital-ground.png` and the two
 `INK_ART_UNUSED`, FR-944). Still missing, for a later handoff:
 
 - **The V3 restyle of the earlier sizes.** The handoff's `city-v3/` restyles only the largest city; every level below
-  the top (44 states in all) is still the earlier style. A restyled set of all 44 would make a growing city match the
+  the top (32 patches) is still the earlier style. A restyled set of all 44 variable states would make a growing city match the
   finished one.
 - **Animation for the earlier sizes.** V3's working animation (window masks, chimney smoke, stock piles) fits only the
   largest buildings; each smaller building needs its own clean plate, cut-outs and foreground occlusion first (the

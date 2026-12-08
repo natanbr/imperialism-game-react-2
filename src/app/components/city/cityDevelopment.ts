@@ -147,7 +147,8 @@ export function layerLevel(nation: Nation, layer: CityLayer, open: boolean): num
     const building = plot as BuildingType;
     const def = BUILDINGS[building];
     if (def.unlimited) return open ? layer.maxLevel : 0;
-    return sized(capacitySteps(def.kind), nation.industry.buildings[building]?.capacity ?? 0);
+    // A closed plot (the refinery before Oil Drilling, from a fixture or an old save) draws no patch under its disabled label
+    return open ? sized(capacitySteps(def.kind), nation.industry.buildings[building]?.capacity ?? 0) : 0;
   }
   // [OPEN QUESTION] FR-939: the warehouse, railyard and shipyard have no size yet
   return layer.maxLevel;

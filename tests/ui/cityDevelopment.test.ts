@@ -185,6 +185,12 @@ describe('FR-939 each building draws its current size', () => {
     expect(layerLevel(nationOf(game(), N1), layer('farm'), false)).toBe(0);
   });
 
+  it('FR-939 a closed capped plot draws no patch whatever its capacity (a refinery before Oil Drilling from an old save)', () => {
+    const state = setBuilding(game(), N1, 'refinery', { capacity: 8, pendingCapacity: 0 });
+    expect(layerLevel(nationOf(state, N1), layer('refinery'), false)).toBe(0);
+    expect(layerLevel(nationOf(state, N1), layer('refinery'), true)).toBe(3);
+  });
+
   it('FR-939 the warehouse, railyard and shipyard draw their largest picture; the civic sites and the train their one', () => {
     const state = game();
     expect(['warehouse', 'station', 'shipyard'].map((id) => levelIn(state, id))).toEqual([4, 2, 2]);
