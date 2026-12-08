@@ -1,7 +1,7 @@
 import { adjacentProvinces, armiesIn, capitalProvinceOf, countryName, defenceOf, militaryStrength, strength, warActive, type GameEvent } from "@/engine";
 import type { GameState } from "@/types/GameState";
 
-/** The ministers who speak in the game (the advice and the reward cards); each has a portrait (MINISTER_ART, FR-932). */
+/** The ministers who speak in the game (the advice and the reward cards); each has a portrait (MINISTER_ART, FR-952). */
 export type Minister = "Foreign Minister" | "Defense Minister";
 
 /** One card of advice in the Imperial Times (rules 11 section 9: "card over the Imperial Times: minister portrait ... text"). */

@@ -18,7 +18,7 @@ import styles from "./City.module.css";
 export const pageUrl = (src: string): string =>
   `url(${typeof document === "undefined" ? src : new URL(src, document.baseURI).href})`;
 
-/** FR-941: a plot's label, the accessible control, standing near the bottom of its layer (`labelAnchor`). */
+/** FR-961: a plot's label, the accessible control, standing near the bottom of its layer (`labelAnchor`). */
 const Plot = React.forwardRef<HTMLButtonElement, { plot: CityPlot; onOpen: (plot: CityPlot) => void }>(({ plot, onOpen }, ref) => {
   const empty = plot.emptyReason !== null;
   const at = labelAnchor(plot.id);
@@ -45,7 +45,7 @@ const Plot = React.forwardRef<HTMLButtonElement, { plot: CityPlot; onOpen: (plot
 });
 Plot.displayName = "Plot";
 
-/** FR-940: one patch at its registered box and z-index on the canvas, scaled with the scene. */
+/** FR-960: one patch at its registered box and z-index on the canvas, scaled with the scene. */
 const Patch: React.FC<{ patch: CityPatch }> = ({ patch: { layer, level, src } }) => (
   // eslint-disable-next-line @next/next/no-img-element
   <img
@@ -88,9 +88,9 @@ export const CityButton: React.FC = () => {
 };
 
 /**
- * FR-726: the City, the capital drawn as its buildings as in the original game (the development set, FR-940), in place of
+ * FR-726: the City, the capital drawn as its buildings as in the original game (the development set, FR-960), in place of
  * the map under the top bar; each building's label is a button that opens its screen over it (FR-727, FR-729), and its
- * picture opens it for the mouse (FR-942). Not a dialog: dialogs open over it and give it back when they close. "Back to
+ * picture opens it for the mouse (FR-962). Not a dialog: dialogs open over it and give it back when they close. "Back to
  * map", the key "c" and Escape (with no dialog open) return to the map. Mounted only while open, so its pictures load only
  * then (the first-paint budget, FR-339).
  */
@@ -115,7 +115,7 @@ const CityScene: React.FC = () => {
     labels.current[plot.id]?.focus();
     open(plot);
   };
-  // FR-942: an open plot alone on its layer is also its picture's click area
+  // FR-962: an open plot alone on its layer is also its picture's click area
   const clickable = plots.filter((p) => p.emptyReason === null && LAYER_OF[p.id].plots.length === 1);
 
   // The focus comes in on open, so the keyboard starts in the City, and goes back where it was on close (as a dialog's)
@@ -152,7 +152,7 @@ const CityScene: React.FC = () => {
         </button>
       </header>
       <div className={styles.main}>
-        {/* FR-940: the base, each building's patch at its size and the click areas, then the labels in reading order */}
+        {/* FR-960: the base, each building's patch at its size and the click areas, then the labels in reading order */}
         <div className={styles.stage}>
           <div className={styles.scene} data-testid="city-scene">
             <div className={styles.layers} aria-hidden="true">

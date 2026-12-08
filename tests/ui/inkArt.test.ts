@@ -1,11 +1,11 @@
 // M9 UI half. FR-272 (NR-031): the war screens use Nathan's approved art pack under public/assets/ink-and-wash/. Art ids
 // are not game enums, so one table (components/art/inkArt.ts) maps each game regiment type, fort level and army order
 // arrow to a file of the pack; every era-1 regiment type and fort levels 1 to 3 map to a file the manifest lists and
-// that exists on disk, and the pack's files stay as supplied (the checksums in the manifest). FR-944: the City draws the
+// that exists on disk, and the pack's files stay as supplied (the checksums in the manifest). FR-964: the City draws the
 // development set (tests/ui/cityDevelopment.test.ts), so no City ground of the pack and neither office is used anywhere.
-// FR-930 to FR-936 (art of 2026-12-04, wired 2026-12-08): the era-2 militia, Combat Engineers and Conscripts, the
+// FR-950 to FR-956 (art of 2026-12-04, wired 2026-12-08): the era-2 militia, Combat Engineers and Conscripts, the
 // General, the Foreign and Defense Ministers, the Empire scroll and the lighthouses; the Trade Minister waits in
-// INK_ART_UNUSED, and since FR-944 the two offices and the empty-lot capital too.
+// INK_ART_UNUSED, and since FR-964 the two offices and the empty-lot capital too.
 // M10 UI half. FR-298: the Council screen's header picture is the pack's buildings/capitol.png, through the same table.
 // M11 (NR-032). FR-318: the table is complete: every terrain, improvement level, warehouse commodity, civilian, worker grade,
 // building, the depot and port, the rail piece, the selection and station marks, the ground textures and the cursors map to
@@ -127,7 +127,7 @@ describe('FR-272 one table maps the game to the art pack', () => {
       lightArtillery: 'army/horse-artillery.png',
       artillery: 'army/heavy-artillery.png',
       sappers: 'army/sappers.png',
-      // FR-930: the era-2 militia's own figure
+      // FR-950: the era-2 militia's own figure
       militia: 'army/militia-era-2.png',
       sharpshooters: 'army/sharpshooters.png',
       rifleInfantry: 'army/rifle-infantry.png',
@@ -201,19 +201,19 @@ describe('FR-272 one table maps the game to the art pack', () => {
     }
   });
 
-  it("FR-944 the City draws the development set: both painted capitals and the two offices are set aside with their reasons", () => {
+  it("FR-964 the City draws the development set: both painted capitals and the two offices are set aside with their reasons", () => {
     expect(byFile.get('city/capital-ground.png')).toMatchObject({ family: 'city', width: 1536, height: 1024, batch: '2026-12-04' });
     const reasons = new Map(INK_ART_UNUSED.map((u) => [u.file, u.reason]));
-    expect(reasons.get('city/city-ground.png')).toMatch(/Capitol, mine and houses drawn in: the City draws the development set \(FR-938\)/);
+    expect(reasons.get('city/city-ground.png')).toMatch(/Capitol, mine and houses drawn in: the City draws the development set \(FR-958\)/);
     for (const file of ['city/capital-ground.png', 'buildings/board-of-trade.png', 'buildings/foreign-office.png']) {
-      expect(reasons.get(file), file).toMatch(/the City draws the development set \(FR-938\)/);
+      expect(reasons.get(file), file).toMatch(/the City draws the development set \(FR-958\)/);
     }
     expect(INK_ART_FILES.filter((f) => f.family === 'city')).toEqual([]);
     const offenders = sourceFiles(join(ROOT, 'src', 'app')).filter((f) => f !== TABLE && /(capital|city)-ground\.png|board-of-trade|foreign-office\.png/.test(readFileSync(f, 'utf8')));
     expect(offenders.map((f) => relative(ROOT, f))).toEqual([]);
   });
 
-  it('FR-931 to FR-933 FR-936 the General, the two ministers, the Empire scroll and the lighthouses map to their 2026-12-04 pictures', () => {
+  it('FR-951 to FR-953 FR-956 the General, the two ministers, the Empire scroll and the lighthouses map to their 2026-12-04 pictures', () => {
     expect(packFile(GENERAL_ART)).toBe('army/general.png');
     expect(Object.fromEntries(Object.entries(MINISTER_ART).map(([m, url]) => [m, packFile(url)]))).toEqual({
       'Foreign Minister': 'ui/foreign-minister.png',
@@ -306,7 +306,7 @@ function everyUrl(): string[] {
     ...Object.values(NAVAL_MARK_ART),
     // FR-733
     ...Object.values(TOWN_SIZE_ART),
-    // FR-931 to FR-933, FR-936
+    // FR-951 to FR-953, FR-956
     GENERAL_ART,
     ...Object.values(MINISTER_ART),
     ...Object.values(PORT_LIGHT_ART),
@@ -503,7 +503,7 @@ describe("FR-319 the table's guards", () => {
     // FR-663: and the 93 pictures of the 2026-11-28 batch until a task wires them.
     const regiments = new Set(REGIMENT_TYPES.map((t) => packFile(regimentArt(t))));
     const batch2 = manifest.filter((e) => e.batch === '2026-11-28' && !used.includes(e.file)).map((e) => e.file);
-    // FR-930 to FR-936: the 13 pictures of 2026-12-04, all wired but the Trade Minister; FR-944 sets the City's three aside
+    // FR-950 to FR-956: the 13 pictures of 2026-12-04, all wired but the Trade Minister; FR-964 sets the City's three aside
     const batch4 = manifest.filter((e) => e.batch === '2026-12-04' && !used.includes(e.file)).map((e) => e.file);
     expect(manifest.filter((e) => e.batch === '2026-12-04')).toHaveLength(13);
     expect(batch4.sort()).toEqual(['buildings/board-of-trade.png', 'buildings/foreign-office.png', 'city/capital-ground.png', 'ui/trade-minister.png']);
@@ -521,12 +521,12 @@ describe("FR-319 the table's guards", () => {
       'map-ui/army-movement-committed.svg',
       'map-ui/territory-line.svg',
       'map-ui/nation-flag.svg',
-      // FR-938: the old painted capital gives way to the development set
+      // FR-958: the old painted capital gives way to the development set
       'city/city-ground.png',
     ];
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
     // FR-708: 7 of the 16 army pictures are now era-2 regiments; FR-865: 8 more are era-3 regiments, the fort guns stay
-    // FR-731: the painted capital was used; FR-938 sets it aside again for the development set
+    // FR-731: the painted capital was used; FR-958 sets it aside again for the development set
     expect(expected).toHaveLength(13 - 5 + 16 - 7 - 8 + 9 + 1);
     expect(firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file)).toEqual(['army/fort-guns.png']);
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,
@@ -568,7 +568,7 @@ describe("FR-319 the table's guards", () => {
       .map((line) => /^([0-9a-f]{64})\s+public\/assets\/ink-and-wash\/(.+)$/.exec(line.trim()))
       .filter((m): m is RegExpExecArray => m !== null)
       .map(([, sha, file]) => ({ file, sha }));
-    expect(sums).toHaveLength(159 + 93 + 13); // FR-663: the 2026-11-28 additions; FR-930: the 13 of 2026-12-04
+    expect(sums).toHaveLength(159 + 93 + 13); // FR-663: the 2026-11-28 additions; FR-950: the 13 of 2026-12-04
     const onDisk = (dir: string, prefix = ''): string[] =>
       readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? onDisk(join(dir, name), `${prefix}${name}/`) : [`${prefix}${name}`]));
     expect(onDisk(PACK).sort()).toEqual(sums.map((s) => s.file).sort());

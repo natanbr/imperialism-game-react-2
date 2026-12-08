@@ -27,7 +27,7 @@ export const RewardModal: React.FC = () => {
   if (!reward || waiting) return null;
 
   const card = rewardCard(reward, (id) => countryName(game, id) ?? game.provinces.find((p) => p.id === id)?.name ?? id);
-  // FR-716, FR-931: the General card shows the pack's mounted General
+  // FR-716, FR-951: the General card shows the pack's mounted General
   const picture = card.picture.kind === "civilian" ? civilianArt(card.picture.civilian) : GENERAL_ART;
 
   return (
@@ -39,7 +39,7 @@ export const RewardModal: React.FC = () => {
           {card.title}
         </h2>
       </header>
-      {/* FR-932: the minister's portrait beside his name, decorative */}
+      {/* FR-952: the minister's portrait beside his name, decorative */}
       <p className={`${styles.date} ${styles.from}`}>
         <InkPicture src={MINISTER_ART[card.minister]} alt="" size={40} className={styles.portrait} testId="reward-minister" />
         A message from the {card.minister}

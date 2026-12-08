@@ -20,36 +20,36 @@ ships from the first pack) and, since the 2026-11-30 play-test, the army chip's 
 ## Status 2026-12-08: the 2026-12-04 batch delivered and wired
 
 The handoff of 2026-12-07 delivered 13 pictures for the requests below (the militia and engineers, the General, the
-ministers, sections 6 and 7); since 2026-12-08 (FR-930 to FR-937) all are wired but `ui/trade-minister.png` (no Trade
+ministers, sections 6 and 7); since 2026-12-08 (FR-950 to FR-957) all are wired but `ui/trade-minister.png` (no Trade
 Minister speaks in the game yet; it waits in `INK_ART_UNUSED`). The lighthouses came as 128×128 icons, not the 64×96 asked
 for; they are drawn at 14 px on a port and 10 px on a coastal capital. Section 8 (hill and mountain mines) is still wanted.
-Since FR-938 the City draws the handoff's development set instead of the lots, so `city/capital-ground.png` and the two
+Since FR-958 the City draws the handoff's development set instead of the lots, so `city/capital-ground.png` and the two
 office buildings are set aside in `INK_ART_UNUSED` (the Capitol block of the set holds both offices).
 
 The batch-4 request (roadmap A7, 2026-12-04, prompt in the project file `art/codex-art-prompt.md`) and what became of it:
 
 | # | File asked for | Delivered as | Where it shows now |
 |---|---|---|---|
-| A1 | `army/general.png` | same | Army screen's Generals, General reward card (FR-931) |
-| A2 | `army/national-guard.png` | `army/militia-era-2.png` | era-2 Militia (FR-930) |
-| A3 | `army/conscripts.png` | same | era-3 Conscripts (FR-930) |
-| A4 | `army/combat-engineers.png` | same | Combat Engineers (FR-930) |
-| A5 | `buildings/board-of-trade.png` | same | wired in FR-934, set aside by FR-938 (unused) |
-| A6 | `buildings/foreign-office.png` | same | wired in FR-934, set aside by FR-938 (unused) |
-| B1 | `diplomacy/empire.png` | same | Diplomacy, the Empire overture (FR-933) |
-| B2 | `map-ui/port-open.png` | same (128×128) | map lighthouse, open port (FR-936) |
-| B3 | `map-ui/port-blockaded.png` | same (128×128) | map lighthouse, blockaded port (FR-936) |
-| B4 | `ui/foreign-minister.png` | same | Imperial Times advice, reward cards (FR-932) |
-| B5 | `ui/defense-minister.png` | same | Imperial Times advice, reward cards (FR-932) |
+| A1 | `army/general.png` | same | Army screen's Generals, General reward card (FR-951) |
+| A2 | `army/national-guard.png` | `army/militia-era-2.png` | era-2 Militia (FR-950) |
+| A3 | `army/conscripts.png` | same | era-3 Conscripts (FR-950) |
+| A4 | `army/combat-engineers.png` | same | Combat Engineers (FR-950) |
+| A5 | `buildings/board-of-trade.png` | same | wired in FR-954, set aside by FR-958 (unused) |
+| A6 | `buildings/foreign-office.png` | same | wired in FR-954, set aside by FR-958 (unused) |
+| B1 | `diplomacy/empire.png` | same | Diplomacy, the Empire overture (FR-953) |
+| B2 | `map-ui/port-open.png` | same (128×128) | map lighthouse, open port (FR-956) |
+| B3 | `map-ui/port-blockaded.png` | same (128×128) | map lighthouse, blockaded port (FR-956) |
+| B4 | `ui/foreign-minister.png` | same | Imperial Times advice, reward cards (FR-952) |
+| B5 | `ui/defense-minister.png` | same | Imperial Times advice, reward cards (FR-952) |
 | B6 | `ui/trade-minister.png` | same | unused: no Trade Minister speaks yet |
-| C | `city/capital-ground.png` | same | wired in FR-935, set aside by FR-938 (unused) |
+| C | `city/capital-ground.png` | same | wired in FR-955, set aside by FR-958 (unused) |
 
 Still not generated: the small upgrade icon on an upgradable regiment (roadmap A7, FR-712) and the hill and mountain
 mines (section 8).
 
 ## Delivered 2026-12-07, wired 2026-12-08: era-2 and era-3 militia, era-2 and era-3 engineers (optional)
 
-**Delivered and wired (FR-930):** `army/militia-era-2.png` (the era-2 Militia), `army/conscripts.png` and
+**Delivered and wired (FR-950):** `army/militia-era-2.png` (the era-2 Militia), `army/conscripts.png` and
 `army/combat-engineers.png`. The request as it was:
 
 Since FR-865 (roadmap B3) every era-3 regiment draws its own pack figure: Rangers `army/rangers.png`, Infantry
@@ -64,7 +64,7 @@ Saboteurs `army/demolitionists.png`. Two stand-ins remain, both low priority:
 
 ## Delivered 2026-12-07, wired 2026-12-08: a General
 
-**Delivered and wired (FR-931):** `army/general.png` on the reward card and in the Army screen's Generals rows. The
+**Delivered and wired (FR-951):** `army/general.png` on the reward card and in the Army screen's Generals rows. The
 request as it was:
 
 The General's reward card (FR-716) and the Army screen's Generals (FR-715) have no picture of their own: the card shows
@@ -236,7 +236,7 @@ Power and one per minor, 64×48 PNG, plain cloth on a short pole, no emblems wit
 The original game has screens this remake has not built, such as the Offer Sheet (see `docs/REVIVAL_PLAN.md`). List
 their art once a screen is specified, not before.
 
-**Delivered 2026-12-07, wired 2026-12-08 (FR-932):** the Foreign and Defense Ministers' portraits beside the advice and on
+**Delivered 2026-12-07, wired 2026-12-08 (FR-952):** the Foreign and Defense Ministers' portraits beside the advice and on
 the reward cards; `ui/trade-minister.png` waits in `INK_ART_UNUSED` until a Trade Minister speaks. The request as it was:
 the reward pop-up (FR-721) and the ministers' advice (FR-658 to FR-660) name a minister
 but show no portrait. Wanted, 128x128 icons in `ui/`, centre anchor: `ui/foreign-minister.png` (a bust of a statesman in
@@ -264,7 +264,7 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
 
 ## 6. City view (2026-12-02, FR-726 to FR-728): delivered 2026-12-07, wired 2026-12-08
 
-**Delivered and wired (FR-934, FR-935):** the City stands on `city/capital-ground.png`, every building (the Capitol too)
+**Delivered and wired (FR-954, FR-955):** the City stands on `city/capital-ground.png`, every building (the Capitol too)
 in one of its empty lots, the two offices drawn as `buildings/board-of-trade.png` and `buildings/foreign-office.png`;
 the grass patch is gone and `city/city-ground.png` waits in `INK_ART_UNUSED`. The request as it was:
 
@@ -282,7 +282,7 @@ Use the sprite style preamble above for the two buildings; the ground follows th
 
 ## 7. Port lighthouse (2026-12-04, FR-821): delivered 2026-12-07, wired 2026-12-08
 
-**Delivered and wired (FR-936):** both lighthouses, as 128×128 icons (not the 64×96 asked for), indices 22 and 23 (the 23rd and 24th frames) of the
+**Delivered and wired (FR-956):** both lighthouses, as 128×128 icons (not the 64×96 asked for), indices 22 and 23 (the 23rd and 24th frames) of the
 map-marks sheet, drawn at 14 px on a port and 12 px on a coastal capital in place of the inline tower. The request as it was:
 
 The map marks each port and coastal capital as open or blockaded with a small lighthouse drawn inline in
@@ -315,11 +315,11 @@ Since FR-692 the map draws the land's own picture (`terrain/barren-hills.png` or
 Wire them in `IMPROVEMENT_ART` by terrain (and drop `tileGroundArt`), appended to the end of the map-tiles sheet
 (`MAP_TILE_FRAMES`, `scripts/build-map-tiles-atlas.mjs`) so first paint stays one sheet (FR-339).
 
-## 9. City development set (handoff 2026-12-07, FR-938 to FR-944): delivered and wired 2026-12-08
+## 9. City development set (handoff 2026-12-07, FR-958 to FR-964): delivered and wired 2026-12-08
 
 **Delivered and wired:** the centered development set (`public/assets/city-development/`: `base.png` and 48 patches)
-is the City view since FR-940; it replaces `city/capital-ground.png` and the two office pictures (now in
-`INK_ART_UNUSED`, FR-944). Still missing, for a later handoff:
+is the City view since FR-960; it replaces `city/capital-ground.png` and the two office pictures (now in
+`INK_ART_UNUSED`, FR-964). Still missing, for a later handoff:
 
 - **The V3 restyle of the earlier sizes.** The handoff's `city-v3/` restyles only the largest city; every level below
   the top (32 patches) is still the earlier style. A restyled set of all 44 variable states would make a growing city match the
@@ -328,4 +328,4 @@ is the City view since FR-940; it replaces `city/capital-ground.png` and the two
   largest buildings; each smaller building needs its own clean plate, cut-outs and foreground occlusion first (the
   handoff's guide, "Centered city development").
 - **Sizes for the warehouse, the railyard (station) and the shipyard.** The game gives them no size, so they always draw
-  their largest picture (4, 2 and 2 levels; FR-939's open question). Art exists for every level; a rule is what is missing.
+  their largest picture (4, 2 and 2 levels; FR-959's open question). Art exists for every level; a rule is what is missing.

@@ -42,7 +42,7 @@ describe('FR-715 Generals on the Army screen', () => {
     const dialog = open(withGenerals(continent(), [{ id: `general-${N1}-1`, name: '1st General', provinceId: SW1 }, { id: `general-${N1}-2`, name: '2nd General', provinceId: NE1 }]));
     const section = within(dialog.getByRole('region', { name: 'Generals' }));
     expect(text(section.getByTestId('general-1st General'))).toBe('1st General commands here: our regiments fight with one more medal.');
-    // FR-931: each General's row shows the pack's mounted General, decorative beside his name
+    // FR-951: each General's row shows the pack's mounted General, decorative beside his name
     for (const name of ['1st General', '2nd General']) {
       const picture = within(section.getByTestId(`general-${name}`)).getByTestId('general-picture');
       expect([picture.getAttribute('data-art'), picture.getAttribute('alt')], name).toEqual(['army/general.png', '']);
@@ -71,7 +71,7 @@ describe('FR-716 the General reward card', () => {
     render(<RewardModal />);
     const dialog = screen.getByRole('dialog', { name: 'A General for the Army' });
     expect(text(within(dialog).getByTestId('reward-text'))).toContain('waits in Testland South-West');
-    // FR-931, FR-932: the pack's mounted General, and the Defense Minister's portrait beside his name
+    // FR-951, FR-952: the pack's mounted General, and the Defense Minister's portrait beside his name
     expect(within(dialog).getByTestId('reward-picture').getAttribute('data-art')).toBe('army/general.png');
     expect(within(dialog).getByTestId('reward-minister').getAttribute('data-art')).toBe('ui/defense-minister.png');
     expect(eventText(AWARD, id => (id === SW1 ? 'Testland South-West' : id))).toBe('The growth of our army has earned us a General. The 1st General waits in Testland South-West.');

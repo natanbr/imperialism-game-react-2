@@ -43,7 +43,7 @@ describe('FR-821 the lighthouse on the map', () => {
       expect([light.getAttribute('data-port-state'), light.getAttribute('aria-label')]).toEqual(['open', 'Sea route open']);
     }
     expect(within(tileEl(container, '3-9')).queryByTestId('port-lighthouse')).toBeNull();
-    // FR-936: the pack's lighthouse, a frame of the map-marks sheet (no request of its own, FR-339): the blockaded one
+    // FR-956: the pack's lighthouse, a frame of the map-marks sheet (no request of its own, FR-339): the blockaded one
     // with its dark lamp and chain, the open one lit; the picture is decorative, the label says the state
     const picture = (light: HTMLElement) => {
       const img = light.querySelector('img')!;
@@ -55,7 +55,7 @@ describe('FR-821 the lighthouse on the map', () => {
     unmount();
   });
 
-  it('FR-936 the lighthouse keeps its state readable: 14 px on a port, 10 px on a coastal capital, seen through a window round the tower (CSS)', () => {
+  it('FR-956 the lighthouse keeps its state readable: 14 px on a port, 10 px on a coastal capital, seen through a window round the tower (CSS)', () => {
     const css = readFileSync(join(__dirname, '..', '..', 'src', 'app', 'components', 'Tile', 'Tile.module.css'), 'utf8');
     // The picture: 14 px (the tower about 7 x 12), 10 px on a capital (about 5 x 8.5)
     expect(css).toMatch(/\.lighthouse img \{[^}]*max-width: none;[^}]*width: 14px;[^}]*height: 14px;[^}]*margin-left: -3px;/);

@@ -340,7 +340,7 @@ only (FR-018).
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
   while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog: the whole Capital for the Capitol,
   or `CityBuildingModal.tsx` on the store's `cityBuilding`, which reuses the Capital's card and panel components for that
-  one building. The scene (FR-938 to FR-943) is `cityDevelopment.ts`: the development set's base and one registered
+  one building. The scene (FR-958 to FR-963) is `cityDevelopment.ts`: the development set's base and one registered
   patch per site at the building's size (`layerLevel`: built capacity on its ladder), each label on its layer and each
   single-building picture a click area clipped to its outline. `CityHud.tsx` is the City's right-hand panel (labour,
   food, stock; read-only). While the City shows,
@@ -863,7 +863,7 @@ file and `artInfoOf(url)` its entry. tests/ui/inkArt.test.ts checks the table ag
 names the pack or one of its files. The City view does not draw the pack: it draws the development set of 2026-12-07
 (`public/assets/city-development/`, a base and a registered patch per building size), named only by
 `components/city/cityDevelopment.ts` (`CITY_LAYERS`, the level rule `layerLevel`, `cityPatches`, `labelAnchor`), which
-tests/ui/cityDevelopment.test.ts checks against that set's own manifest (FR-938 to FR-944). `components/art/ArtPicture.tsx` `InkPicture` draws one picture as a plain
+tests/ui/cityDevelopment.test.ts checks against that set's own manifest (FR-958 to FR-964). `components/art/ArtPicture.tsx` `InkPicture` draws one picture as a plain
 `<img>` (`alt` required, `""` beside the text that names it) with `data-art` (the manifest file, as `data-icon` names a
 Game Icon) and `data-art-anchor`; `size`, or `width` and `height`, set its box in px, `inline` puts it on a text line
 (1.25em, the `img[data-art-inline]` rule in globals.css; its `max-width: none` undoes Tailwind's `max-width: 100%`, which

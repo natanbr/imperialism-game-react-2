@@ -1,7 +1,7 @@
-// FR-938 to FR-942 (handoff of 2026-12-07, "Centered city development"): the City draws one painted base and a registered
-// building-and-yard patch per site at the building's size. FR-938: the set is shipped byte for byte under
-// public/assets/city-development/ and the table (components/city/cityDevelopment.ts) copies its manifest. FR-939: the level
-// rule. FR-941, FR-942: the labels' anchors and the click areas' outlines.
+// FR-958 to FR-962 (handoff of 2026-12-07, "Centered city development"): the City draws one painted base and a registered
+// building-and-yard patch per site at the building's size. FR-958: the set is shipped byte for byte under
+// public/assets/city-development/ and the table (components/city/cityDevelopment.ts) copies its manifest. FR-959: the level
+// rule. FR-961, FR-962: the labels' anchors and the click areas' outlines.
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'crypto';
 import { readdirSync, readFileSync } from 'fs';
@@ -64,8 +64,8 @@ const levelIn = (state: GameState, id: string) => {
 };
 const patchOf = (state: GameState, id: string) => cityPatches(nationOf(state, N1), cityPlots(state, nationOf(state, N1))).find((p) => p.layer.id === id);
 
-describe('FR-938 the development set is shipped as delivered and the table copies its manifest', () => {
-  it('FR-938 base.png and manifest.json are the handoff\'s bytes (its SHA256SUMS); the canvas is 1536 x 1024', () => {
+describe('FR-958 the development set is shipped as delivered and the table copies its manifest', () => {
+  it('FR-958 base.png and manifest.json are the handoff\'s bytes (its SHA256SUMS); the canvas is 1536 x 1024', () => {
     expect(sha('base.png')).toBe('8faefc93995f43d61923abf960efcc3a963cd739ce21c2e83ee37de8e0d5a266');
     expect(sha('manifest.json')).toBe('914412c5088198902eb06c34c10294e9524b7409ce4592bf116d9ea94135c775');
     expect(manifest.schemaVersion).toBe(2);
@@ -73,7 +73,7 @@ describe('FR-938 the development set is shipped as delivered and the table copie
     expect(CITY_BASE_ART).toBe(`${CITY_DEVELOPMENT_BASE}${manifest.base}`);
   });
 
-  it('FR-938 every layer of the table is the manifest\'s: box, z-index, top level, plots and outline, in its order', () => {
+  it('FR-958 every layer of the table is the manifest\'s: box, z-index, top level, plots and outline, in its order', () => {
     expect(CITY_LAYERS.map((l) => l.id)).toEqual(manifest.layers.map((l) => l.id));
     for (const m of manifest.layers) {
       const l = layer(m.id);
@@ -88,7 +88,7 @@ describe('FR-938 the development set is shipped as delivered and the table copie
     }
   });
 
-  it('FR-938 each level\'s file is the table\'s name for it and has the manifest\'s checksum on disk', () => {
+  it('FR-958 each level\'s file is the table\'s name for it and has the manifest\'s checksum on disk', () => {
     for (const m of manifest.layers) {
       expect(m.levels.map((v) => v.level), m.id).toEqual(Array.from({ length: m.maxLevel }, (_, i) => i + 1));
       for (const v of m.levels) {
@@ -98,7 +98,7 @@ describe('FR-938 the development set is shipped as delivered and the table copie
     }
   });
 
-  it('FR-938 every shipped overlay is named by the table, and the folder holds nothing else (no reference composite)', () => {
+  it('FR-958 every shipped overlay is named by the table, and the folder holds nothing else (no reference composite)', () => {
     const named = CITY_LAYERS.flatMap((l) => Array.from({ length: l.maxLevel }, (_, i) => layerArt(l, i + 1).slice(CITY_DEVELOPMENT_BASE.length)));
     const shipped = readdirSync(join(SET, 'overlays')).map((f) => `overlays/${f}`);
     expect(shipped).toHaveLength(48);
@@ -106,7 +106,7 @@ describe('FR-938 the development set is shipped as delivered and the table copie
     expect(readdirSync(SET).sort()).toEqual(['base.png', 'manifest.json', 'overlays']);
   });
 
-  it('FR-938 the 18 City plots each belong to exactly one layer; the incoming train is decoration', () => {
+  it('FR-958 the 18 City plots each belong to exactly one layer; the incoming train is decoration', () => {
     const ids = cityPlots(game(), nationOf(game(), N1)).map((p) => p.id);
     const owned = CITY_LAYERS.flatMap((l) => l.plots);
     expect([...owned].sort()).toEqual([...ids].sort());
@@ -114,7 +114,7 @@ describe('FR-938 the development set is shipped as delivered and the table copie
     expect(layer('incoming-train').plots).toEqual([]);
   });
 
-  it('FR-938 the set\'s folder is named by this table only, and kept byte for byte on a CRLF checkout', () => {
+  it('FR-958 the set\'s folder is named by this table only, and kept byte for byte on a CRLF checkout', () => {
     const sources = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
     const table = join(ROOT, 'src', 'app', 'components', 'city', 'cityDevelopment.ts');
@@ -125,8 +125,8 @@ describe('FR-938 the development set is shipped as delivered and the table copie
   });
 });
 
-describe('FR-939 each building draws its current size', () => {
-  it('FR-939 a level is how many ladder steps the capacity has reached', () => {
+describe('FR-959 each building draws its current size', () => {
+  it('FR-959 a level is how many ladder steps the capacity has reached', () => {
     expect([0, 1, 2, 3, 4, 7, 8, 16, 23, 24, 40].map((c) => stepsReached([2, 4, 8, 16, 24], c))).toEqual([0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5]);
     expect(capacitySteps('mill')).toEqual([2, 4, 8, 16, 24]);
     expect(capacitySteps('factory')).toEqual([1, 2, 4, 8, 12]);
@@ -141,7 +141,7 @@ describe('FR-939 each building draws its current size', () => {
     expect(plant).toEqual([...POWER_PLANT_STEPS]);
   });
 
-  it('FR-939 a capped production building draws the steps its built capacity reached, capped at 4; the pending build does not count', () => {
+  it('FR-959 a capped production building draws the steps its built capacity reached, capped at 4; the pending build does not count', () => {
     const mills: [BuildingType, string][] = [['steelMill', 'steel-mill'], ['lumberMill', 'lumber-mill'], ['textileMill', 'textile-mill']];
     const factories: [BuildingType, string][] = [['metalWorks', 'metal-works'], ['furnitureFactory', 'furniture-factory'], ['clothingFactory', 'clothing-factory']];
     for (const [b, id] of mills) {
@@ -161,7 +161,7 @@ describe('FR-939 each building draws its current size', () => {
     expect([0, 2, 4, 8, 16].map(refinery)).toEqual([0, 1, 2, 3, 4]);
   });
 
-  it('FR-939 a new game\'s mills and factories draw level 1, its refinery and Power Plant nothing', () => {
+  it('FR-959 a new game\'s mills and factories draw level 1, its refinery and Power Plant nothing', () => {
     const state = game();
     const nation = nationOf(state, N1);
     for (const b of ['steelMill', 'lumberMill', 'textileMill', 'metalWorks', 'furnitureFactory', 'clothingFactory'] as const) {
@@ -172,26 +172,26 @@ describe('FR-939 each building draws its current size', () => {
     expect(levelIn(state, 'power-plant')).toBe(0);
   });
 
-  it('FR-939 the Power Plant draws the factories\' ladder on its built capacity', () => {
+  it('FR-959 the Power Plant draws the factories\' ladder on its built capacity', () => {
     const at = (capacity: number, pending = 0) => levelIn(withPlant(withOil(game()), capacity, pending), 'power-plant');
     expect([0, 1, 2, 4, 8, 12, 16].map((c) => at(c))).toEqual([0, 1, 2, 3, 4, 4, 4]);
     expect(at(0, 1)).toBe(0);
   });
 
-  it('FR-939 food processing has no size: its largest picture while its plot is open (always: it is unlimited)', () => {
+  it('FR-959 food processing has no size: its largest picture while its plot is open (always: it is unlimited)', () => {
     expect(BUILDINGS.foodProcessing.unlimited).toBe(true);
     expect(levelIn(game(), 'farm')).toBe(4);
     expect(levelIn(setBuilding(game(), N1, 'foodProcessing', { capacity: 0, pendingCapacity: 0 }), 'farm')).toBe(4);
     expect(layerLevel(nationOf(game(), N1), layer('farm'), false)).toBe(0);
   });
 
-  it('FR-939 a closed capped plot draws no patch whatever its capacity (a refinery before Oil Drilling from an old save)', () => {
+  it('FR-959 a closed capped plot draws no patch whatever its capacity (a refinery before Oil Drilling from an old save)', () => {
     const state = setBuilding(game(), N1, 'refinery', { capacity: 8, pendingCapacity: 0 });
     expect(layerLevel(nationOf(state, N1), layer('refinery'), false)).toBe(0);
     expect(layerLevel(nationOf(state, N1), layer('refinery'), true)).toBe(3);
   });
 
-  it('FR-939 the warehouse, railyard and shipyard draw their largest picture; the civic sites and the train their one', () => {
+  it('FR-959 the warehouse, railyard and shipyard draw their largest picture; the civic sites and the train their one', () => {
     const state = game();
     expect(['warehouse', 'station', 'shipyard'].map((id) => levelIn(state, id))).toEqual([4, 2, 2]);
     expect(['capitol', 'army', 'training-campus', 'incoming-train'].map((id) => levelIn(state, id))).toEqual([1, 1, 1, 1]);
@@ -199,7 +199,7 @@ describe('FR-939 each building draws its current size', () => {
     expect(cityPlots(state, nationOf(state, N1)).find((p) => p.id === 'armoury')!.emptyReason).toBe('No army on this map');
   });
 
-  it('FR-939 FR-940 capacity 0 draws no patch (the base\'s empty lot); capacity at a step draws that level\'s file', () => {
+  it('FR-959 FR-960 capacity 0 draws no patch (the base\'s empty lot); capacity at a step draws that level\'s file', () => {
     const empty = setBuilding(game(), N1, 'steelMill', { capacity: 0, pendingCapacity: 0 });
     expect(patchOf(empty, 'steel-mill')).toBeUndefined();
     expect(cityPlots(empty, nationOf(empty, N1)).find((p) => p.id === 'steelMill')!.emptyReason).toBe('Not built');
@@ -214,8 +214,8 @@ describe('FR-939 each building draws its current size', () => {
   });
 });
 
-describe('FR-941 FR-942 the labels and the click areas', () => {
-  it('FR-941 each label stands near the bottom of its layer, centred; a layer\'s several labels side by side, the Capitol\'s under its dome', () => {
+describe('FR-961 FR-962 the labels and the click areas', () => {
+  it('FR-961 each label stands near the bottom of its layer, centred; a layer\'s several labels side by side, the Capitol\'s under its dome', () => {
     for (const l of CITY_LAYERS) {
       expect([...labelOrder(l)].sort(), l.id).toEqual([...l.plots].sort());
       labelOrder(l).forEach((plot, i, order) => {
@@ -236,7 +236,7 @@ describe('FR-941 FR-942 the labels and the click areas', () => {
     expect(layer('capitol').plots).toEqual(['capitol', 'boardOfTrade', 'foreignOffice']);
   });
 
-  it('FR-942 a click area is the layer\'s outline as a clip-path in percent of its box', () => {
+  it('FR-962 a click area is the layer\'s outline as a clip-path in percent of its box', () => {
     const army = layer('army');
     const path = hitClipPath(army);
     expect(path.startsWith('polygon(0% 87.88%, 1.37% 76.14%,')).toBe(true);

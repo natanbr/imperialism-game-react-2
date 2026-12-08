@@ -83,7 +83,7 @@ const REGIMENT_ART: Record<RegimentType, string> = {
   lightArtillery: figure("army", "army/horse-artillery.png"),
   artillery: figure("army", "army/heavy-artillery.png"),
   sappers: figure("army", "army/sappers.png"),
-  // FR-708: era 2. FR-930: the era-2 militia and the Combat Engineers have their own figures (art of 2026-12-04).
+  // FR-708: era 2. FR-950: the era-2 militia and the Combat Engineers have their own figures (art of 2026-12-04).
   militia: figure("army", "army/militia-era-2.png"),
   sharpshooters: figure("army", "army/sharpshooters.png"),
   rifleInfantry: figure("army", "army/rifle-infantry.png"),
@@ -93,7 +93,7 @@ const REGIMENT_ART: Record<RegimentType, string> = {
   fieldArtillery: figure("army", "army/field-artillery.png"),
   siegeArtillery: figure("army", "army/siege-artillery.png"),
   combatEngineers: figure("army", "army/combat-engineers.png"),
-  // FR-865: era 3. FR-930: the Conscripts have their own figure; the Saboteurs are the pack's demolitionists.
+  // FR-865: era 3. FR-950: the Conscripts have their own figure; the Saboteurs are the pack's demolitionists.
   conscripts: figure("army", "army/conscripts.png"),
   rangers: figure("army", "army/rangers.png"),
   infantry: figure("army", "army/modern-infantry.png"),
@@ -108,11 +108,11 @@ const REGIMENT_ART: Record<RegimentType, string> = {
 /** The regiment type's picture. */
 export const regimentArt = (type: RegimentType): string => REGIMENT_ART[type];
 
-/** FR-931: a General, the mounted officer of the reward card (FR-716) and the Army screen's Generals (FR-715). */
+/** FR-951: a General, the mounted officer of the reward card (FR-716) and the Army screen's Generals (FR-715). */
 export const GENERAL_ART = figure("army", "army/general.png");
 
 /**
- * FR-932: the portrait of each minister who speaks in the game: the advice in the Imperial Times (FR-658 to FR-660) and
+ * FR-952: the portrait of each minister who speaks in the game: the advice in the Imperial Times (FR-658 to FR-660) and
  * the reward cards (FR-721). No Trade Minister speaks yet (ui/trade-minister.png is in INK_ART_UNUSED).
  */
 export const MINISTER_ART: Readonly<Record<Minister, string>> = {
@@ -496,7 +496,7 @@ export const WORKER_STATUS_ART: Record<WorkerStatus, string> = {
 };
 
 /**
- * FR-821, FR-936: a port's or coastal capital's lighthouse: a lit lamp over a green band while the sea route is open, a
+ * FR-821, FR-956: a port's or coastal capital's lighthouse: a lit lamp over a green band while the sea route is open, a
  * dark lamp, a red band and a chain while it is blockaded, so the state shows by more than the colour (FR-093).
  */
 export const PORT_LIGHT_ART = {
@@ -513,7 +513,7 @@ export const MARKS_ATLAS_FRAMES: readonly string[] = [
   ...FORT_ART,
   // FR-874: the rivers' spring picture, so a river on the first map costs no request of its own (FR-339)
   RIVER_SPRING_ART,
-  // FR-936: a port's lighthouse, open and blockaded (appended, so the frames before keep their places)
+  // FR-956: a port's lighthouse, open and blockaded (appended, so the frames before keep their places)
   PORT_LIGHT_ART.open,
   PORT_LIGHT_ART.blockaded,
 ];
@@ -547,7 +547,7 @@ export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", s
   alliance: icon("diplomacy", "diplomacy/alliance.png"),
   war: icon("diplomacy", "diplomacy/war.png"),
   peace: icon("diplomacy", "diplomacy/peace.png"),
-  // FR-740, FR-933: the Empire's own scroll
+  // FR-740, FR-953: the Empire's own scroll
   empire: icon("diplomacy", "diplomacy/empire.png"),
   grant: icon("diplomacy", "diplomacy/grant.png"),
   subsidy: icon("diplomacy", "diplomacy/subsidy.png"),
@@ -628,14 +628,14 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   { file: "map-ui/army-movement-committed.svg", reason: "its colours only, copied into the army-move tokens (FR-273)" },
   { file: "map-ui/territory-line.svg", reason: "its halo colour only, the map-halo token: one fixed brown cannot show the owner (FR-327)" },
   { file: "map-ui/nation-flag.svg", reason: "its pole and cloth paths only, drawn by NationFlag in each nation's colour and pattern (FR-564)" },
-  // The 2026-11-28 additions (docs/art/missing-art.md) are all wired since FR-732 to FR-738; the 2026-12-04 ones since FR-930
-  { file: "ui/trade-minister.png", reason: "no Trade Minister speaks in the game yet: the advice and reward cards are the Foreign and Defense Ministers' (FR-932)" },
-  { file: "city/city-ground.png", reason: "the painted capital with its Capitol, mine and houses drawn in: the City draws the development set (FR-938)" },
-  // FR-944: the City draws the development set, named in components/city/cityDevelopment.ts
-  { file: "city/capital-ground.png", reason: "the empty-lot capital: the City draws the development set (FR-938), its own base and a patch per building size" },
+  // The 2026-11-28 additions (docs/art/missing-art.md) are all wired since FR-732 to FR-738; the 2026-12-04 ones since FR-950
+  { file: "ui/trade-minister.png", reason: "no Trade Minister speaks in the game yet: the advice and reward cards are the Foreign and Defense Ministers' (FR-952)" },
+  { file: "city/city-ground.png", reason: "the painted capital with its Capitol, mine and houses drawn in: the City draws the development set (FR-958)" },
+  // FR-964: the City draws the development set, named in components/city/cityDevelopment.ts
+  { file: "city/capital-ground.png", reason: "the empty-lot capital: the City draws the development set (FR-958), its own base and a patch per building size" },
   ...["board-of-trade", "foreign-office"].map((office) => ({
     file: `buildings/${office}.png`,
-    reason: "an office drawn alone: the City draws the development set (FR-938), where both offices are the Capitol's (its layer's labels)",
+    reason: "an office drawn alone: the City draws the development set (FR-958), where both offices are the Capitol's (its layer's labels)",
   })),
 ];
 

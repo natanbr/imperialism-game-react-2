@@ -81,7 +81,7 @@ describe('FR-665 the map-marks sheet', () => {
     const marks = sidecarOf('map-marks');
     expect(MARKS_ATLAS).toBe('/assets/map-atlases/map-marks.webp');
     expect(MARKS_ATLAS_FRAMES.map(artFileOf)).toEqual(marks.frames);
-    // FR-936: the two lighthouses appended at the end, so the frames before keep their places
+    // FR-956: the two lighthouses appended at the end, so the frames before keep their places
     expect(marks.frames).toHaveLength(24);
     expect(marks.frames.slice(22)).toEqual(['map-ui/port-open.png', 'map-ui/port-blockaded.png']);
     expect(sheetFrameOf(PORT_LIGHT_ART.blockaded)).toEqual({ sheet: MARKS_ATLAS, index: 23, count: 24 });
@@ -93,7 +93,7 @@ describe('FR-665 the map-marks sheet', () => {
     expect(Object.keys(WORKER_STATUS_ART).sort()).toEqual(['available', 'moved', 'working']);
   });
 
-  it('FR-665 FR-677 FR-739 FR-874 FR-936 the WebP is the 24 frames side by side at 48 px', async () => {
+  it('FR-665 FR-677 FR-739 FR-874 FR-956 the WebP is the 24 frames side by side at 48 px', async () => {
     const meta = await sharp(join(ROOT, 'public', MARKS_ATLAS)).metadata();
     expect([meta.width, meta.height]).toEqual([48 * 24, 48]);
   });

@@ -58,7 +58,7 @@
   display: flex;
 }
 
-/* FR-731, FR-940: the stage holds the City's scene at its 3:2 shape, as large as fits, on grass; on a narrow window the
+/* FR-731, FR-960: the stage holds the City's scene at its 3:2 shape, as large as fits, on grass; on a narrow window the
    scene spans the column and the labels are cards under it (the media query further down) */
 .stage {
   flex: 1 1 0;
@@ -80,7 +80,7 @@
   aspect-ratio: 3 / 2;
 }
 
-/* FR-940: the development set: the base, then each building's patch at its registered box on the 1536 x 1024 canvas (in
+/* FR-960: the development set: the base, then each building's patch at its registered box on the 1536 x 1024 canvas (in
    percent, set inline with its z-index from the manifest), all scaled together; never a patch moved or resized alone. Its
    own stacking context, so no patch rises over a label. */
 .layers {
@@ -104,7 +104,7 @@
   height: 100%;
 }
 
-/* FR-942: a building's click area, its picture's outline (clip-path, set inline); the label is the accessible control */
+/* FR-962: a building's click area, its picture's outline (clip-path, set inline); the label is the accessible control */
 .hit {
   position: absolute;
   cursor: pointer;
@@ -114,7 +114,7 @@
   background: color-mix(in srgb, var(--color-surface-raised) 22%, transparent);
 }
 
-/* FR-941: the labels over the scene, each with its bottom centre at its anchor (--x, --y in percent of the canvas); the
+/* FR-961: the labels over the scene, each with its bottom centre at its anchor (--x, --y in percent of the canvas); the
    list lets the pointer through to the click areas between them */
 .grid {
   position: absolute;
@@ -197,7 +197,7 @@
   display: block;
 }
 
-/* FR-941: on a large scene (a stage of at least 1300 x 867, so the scene is 1300 px wide) the labels grow with it */
+/* FR-961: on a large scene (a stage of at least 1300 x 867, so the scene is 1300 px wide) the labels grow with it */
 @container (min-width: 1300px) and (min-height: 867px) {
   .name,
   .note {
@@ -359,7 +359,7 @@
   }
 }
 
-/* FR-943: up to 1100 px the scene spans the column and its labels would crowd it: they are cards under it, three a row,
+/* FR-963: up to 1100 px the scene spans the column and its labels would crowd it: they are cards under it, three a row,
    in reading order (FR-726); the pictures keep their click areas */
 @media (max-width: 1100px) {
   .stage {

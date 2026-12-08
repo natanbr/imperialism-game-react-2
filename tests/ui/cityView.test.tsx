@@ -258,12 +258,12 @@ describe('FR-730 the City has its own HUD', () => {
   });
 });
 
-describe('FR-940 to FR-943 the City draws the development set', () => {
+describe('FR-960 to FR-963 the City draws the development set', () => {
   // The handoff of 2026-12-07 ("Centered city development"): one base and a registered patch per building at its size,
   // all scaled together, like the original game's capital
   const layerImgs = () => [...screen.getByTestId('city-scene').querySelectorAll<HTMLImageElement>('img[data-layer]')];
 
-  it('FR-940 the base and each drawn patch sit at their registered box and z-index, in percent of the 1536 x 1024 canvas', () => {
+  it('FR-960 the base and each drawn patch sit at their registered box and z-index, in percent of the 1536 x 1024 canvas', () => {
     const state = game();
     openCity(state);
     const base = screen.getByTestId('city-base') as HTMLImageElement;
@@ -288,7 +288,7 @@ describe('FR-940 to FR-943 the City draws the development set', () => {
     expect(screen.getByRole('list', { name: 'Buildings' }).querySelectorAll('img')).toHaveLength(0);
   });
 
-  it('FR-939 FR-940 a steel mill of capacity 0 draws no patch and its label says "Not built"; at capacity 8 it draws level 3', () => {
+  it('FR-959 FR-960 a steel mill of capacity 0 draws no patch and its label says "Not built"; at capacity 8 it draws level 3', () => {
     const { unmount } = openCity(setBuilding(game(), N1, 'steelMill', { capacity: 0, pendingCapacity: 0 }));
     expect(layerImgs().some((img) => img.getAttribute('data-layer') === 'steel-mill')).toBe(false);
     expect(plotButton('steelMill').disabled).toBe(true);
@@ -305,7 +305,7 @@ describe('FR-940 to FR-943 the City draws the development set', () => {
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 
-  it('FR-941 each label stands at its anchor near the bottom of its layer (the plots\' order, names and targets unchanged)', () => {
+  it('FR-961 each label stands at its anchor near the bottom of its layer (the plots\' order, names and targets unchanged)', () => {
     openCity();
     for (const plot of cityPlots(game(), nationOf(game(), N1))) {
       const li = plotButton(plot.id).closest('li')!;
@@ -315,7 +315,7 @@ describe('FR-940 to FR-943 the City draws the development set', () => {
     }
   });
 
-  it('FR-942 an open plot alone on its layer is also its picture\'s click area: aria-hidden, out of the Tab order, it opens the plot and hands the focus to the label', () => {
+  it('FR-962 an open plot alone on its layer is also its picture\'s click area: aria-hidden, out of the Tab order, it opens the plot and hands the focus to the label', () => {
     const state = withOil(game());
     openCity(state);
     const hits = [...screen.getByTestId('city-scene').querySelectorAll<HTMLElement>('[data-hit]')];
@@ -338,7 +338,7 @@ describe('FR-940 to FR-943 the City draws the development set', () => {
     expect(store().isWarehouseOpen).toBe(true);
   });
 
-  it('FR-942 a disabled plot has no click area: before Oil Drilling neither the refinery nor the Power Plant', () => {
+  it('FR-962 a disabled plot has no click area: before Oil Drilling neither the refinery nor the Power Plant', () => {
     openCity(game());
     const hits = [...screen.getByTestId('city-scene').querySelectorAll<HTMLElement>('[data-hit]')].map((h) => h.dataset.hit);
     expect(hits).not.toContain('refinery');
@@ -346,7 +346,7 @@ describe('FR-940 to FR-943 the City draws the development set', () => {
     expect(plotButton('refinery').disabled).toBe(true);
   });
 
-  it('FR-940 FR-941 FR-943 the scene keeps its 3:2 shape as large as fits, the labels over the pictures; at 1100 px and below the labels are cards under it (CSS)', () => {
+  it('FR-960 FR-961 FR-963 the scene keeps its 3:2 shape as large as fits, the labels over the pictures; at 1100 px and below the labels are cards under it (CSS)', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
     expect(css).toMatch(/\.stage \{[^}]*container-type: size;/);
     expect(css).toMatch(/\.scene \{[^}]*width: min\(100cqw, 150cqh\);[^}]*aspect-ratio: 3 \/ 2;/);
@@ -357,7 +357,7 @@ describe('FR-940 to FR-943 the City draws the development set', () => {
     for (const rule of [/\.stage \{[^}]*container-type: normal;/, /\.layers \{[^}]*position: relative;[^}]*aspect-ratio: 3 \/ 2;/, /\.grid \{[^}]*position: static;[^}]*display: grid;/, /\.plot \{[^}]*position: static;/]) {
       expect(cards, String(rule)).toMatch(rule);
     }
-    // No size cap from the sprite plots survives (review of FR-935: the Capitol's 160 px leaked into the scene)
+    // No size cap from the sprite plots survives (review of FR-955: the Capitol's 160 px leaked into the scene)
     expect(css).not.toMatch(/data-plot=/);
     expect(css).not.toMatch(/\.stand\b|\.picture\b/);
   });
@@ -420,7 +420,7 @@ describe('FR-870 the City\'s pictures load wherever the game is served', () => {
     openCity();
     const view = screen.getByTestId('city-view');
     expect(view.style.getPropertyValue('--city-grass')).toMatch(/^url\(https?:\/\//);
-    // FR-940: the base and the patches are <img> elements, which resolve against the page themselves
+    // FR-960: the base and the patches are <img> elements, which resolve against the page themselves
     expect(view.style.getPropertyValue('--city-scene')).toBe('');
     expect(screen.getByTestId('city-base').tagName).toBe('IMG');
     const base = document.baseURI;

@@ -541,7 +541,7 @@
    "screen": "art",
    "status": "blocked",
    "priority": "P3",
-   "currently": "Built on 2026-12-08 in PR 132 (FR-930 to FR-937): the General, era-2 Militia, era-3 Conscripts, Combat Engineers, Foreign and Defense Minister portraits, the Empire scroll and the port lighthouses use their own pictures.",
+   "currently": "Built on 2026-12-08 in PR 132 (FR-950 to FR-957): the General, era-2 Militia, era-3 Conscripts, Combat Engineers, Foreign and Defense Minister portraits, the Empire scroll and the port lighthouses use their own pictures.",
    "expected": "Their own ink-and-wash pictures (and optionally a clean capital ground).",
    "changes": [
     "You generate them from the prompt in project files art/art-request-2026-12-03.md",
@@ -562,7 +562,7 @@
    "screen": "city",
    "status": "blocked",
    "priority": "P2",
-   "currently": "Built on 2026-12-08 in PR 132 (FR-938 to FR-944): the City draws the handoff's development set, a painted base and one patch per building at its built size (levels 1 to 4), labels on each building, the pictures clickable.",
+   "currently": "Built on 2026-12-08 in PR 132 (FR-958 to FR-964): the City draws the handoff's development set, a painted base and one patch per building at its built size (levels 1 to 4), labels on each building, the pictures clickable.",
    "expected": "The capital looks like the original game's: an empty lot until a building exists, then a bigger building at each expansion.",
    "changes": [
     "Base picture and 48 registered patches in public/assets/city-development/",

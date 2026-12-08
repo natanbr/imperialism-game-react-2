@@ -63,7 +63,7 @@ export const ImperialTimesModal: React.FC = () => {
           <ul>
             {advice.map((a, i) => (
               <li key={i}>
-                {/* FR-932: the minister's portrait, decorative: the line names him */}
+                {/* FR-952: the minister's portrait, decorative: the line names him */}
                 <InkPicture src={MINISTER_ART[a.minister]} alt="" size={36} className={styles.portrait} testId="advice-minister" />
                 <span>
                   <strong>

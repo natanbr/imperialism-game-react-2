@@ -14,5 +14,5 @@ export const LABOUR_PER_FUEL = 1;
  */
 export const nextPowerPlantCapacity = (capacity: number): number => nextCapacity("factory", capacity);
 
-/** The sizes the plant grows through, smallest first: the factories' ladder, as `nextPowerPlantCapacity` (FR-939). */
+/** The sizes the plant grows through, smallest first: the factories' ladder, as `nextPowerPlantCapacity` (FR-959). */
 export const POWER_PLANT_STEPS: readonly number[] = capacitySteps("factory");

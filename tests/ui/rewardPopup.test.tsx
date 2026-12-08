@@ -42,7 +42,7 @@ describe('FR-721 the pop-up shows each queued reward by itself, one after anothe
     expect(screen.getByRole('dialog', { name: /A Developer for the Empire/ })).toBeTruthy();
     expect(screen.getByText('A message from the Foreign Minister')).toBeTruthy();
     expect(screen.getByTestId('reward-picture').getAttribute('data-art')).toBe('workers/developer.png');
-    // FR-932: the Foreign Minister's portrait beside his name, decorative
+    // FR-952: the Foreign Minister's portrait beside his name, decorative
     expect([screen.getByTestId('reward-minister').getAttribute('data-art'), screen.getByTestId('reward-minister').getAttribute('alt')]).toEqual(['ui/foreign-minister.png', '']);
     expect(screen.getByTestId('reward-text').textContent).toContain('Sundmark');
     expect(isDialogOpen(useGameStore.getState())).toBe(true);

@@ -80,7 +80,7 @@ const Generals: React.FC<{ rows: readonly GeneralRowView[]; onSubmit: (control: 
       <ul>
         {rows.map((g, i) => (
           <li key={g.id} data-testid={`general-${g.name}`}>
-            {/* FR-931: the mounted General, decorative beside his name */}
+            {/* FR-951: the mounted General, decorative beside his name */}
             <InkPicture src={GENERAL_ART} alt="" size={28} className={styles.rowPicture} testId="general-picture" />
             <span>{g.text}</span>
             {g.bring && (

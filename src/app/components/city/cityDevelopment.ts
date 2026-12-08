@@ -1,4 +1,4 @@
-// FR-938 to FR-942: the City's centered development set (handoff of 2026-12-07, public/assets/city-development/): one
+// FR-958 to FR-962: the City's centered development set (handoff of 2026-12-07, public/assets/city-development/): one
 // painted base and, for each of its 16 sites, a registered building-and-yard patch per size, all on one 1536 x 1024 canvas.
 // A patch keeps the manifest's box and z-index and scales only with the whole scene (the handoff's rule): it is never moved
 // or resized on its own. This table copies the manifest's layers; tests/ui/cityDevelopment.test.ts checks every entry
@@ -49,7 +49,7 @@ export interface CityLayer {
   readonly maxLevel: number;
   /** The City plots it shows (the manifest's runtimeIds), in cityPlots order; none for the incoming train. */
   readonly plots: readonly CityPlot["id"][];
-  /** The picture's outline in the patch's own px (the manifest's hitPolygon): the mouse's click area (FR-942). */
+  /** The picture's outline in the patch's own px (the manifest's hitPolygon): the mouse's click area (FR-962). */
   readonly hit: readonly (readonly [number, number])[];
 }
 
@@ -131,7 +131,7 @@ const FIXED: ReadonlySet<CityLayerId> = new Set(["capitol", "army", "training-ca
 export const stepsReached = (steps: readonly number[], capacity: number): number => steps.filter((step) => step <= capacity).length;
 
 /**
- * FR-939: the level a layer draws, 0 for none (the base's empty lot shows). A fixed site draws its one picture. A capped
+ * FR-959: the level a layer draws, 0 for none (the base's empty lot shows). A fixed site draws its one picture. A capped
  * production building draws the number of its ladder's steps its BUILT capacity has reached (mills 2, 4, 8, 16, 24;
  * factories 1, 2, 4, 8, 12; a build ordered this turn counts from next turn, as its capacity does), the Power Plant the
  * same on the factories' ladder, both capped at the layer's top level. Food processing has no size (it is unlimited and
@@ -150,7 +150,7 @@ export function layerLevel(nation: Nation, layer: CityLayer, open: boolean): num
     // A closed plot (the refinery before Oil Drilling, from a fixture or an old save) draws no patch under its disabled label
     return open ? sized(capacitySteps(def.kind), nation.industry.buildings[building]?.capacity ?? 0) : 0;
   }
-  // [OPEN QUESTION] FR-939: the warehouse, railyard and shipyard have no size yet
+  // [OPEN QUESTION] FR-959: the warehouse, railyard and shipyard have no size yet
   return layer.maxLevel;
 }
 
@@ -163,7 +163,7 @@ export interface CityPatch {
 
 const isOpen = (plots: readonly CityPlot[], id: CityPlot["id"] | undefined) => plots.find((p) => p.id === id)?.emptyReason === null;
 
-/** FR-940: the patches the scene draws for the nation's plots, in the manifest's order; a level-0 layer draws none. */
+/** FR-960: the patches the scene draws for the nation's plots, in the manifest's order; a level-0 layer draws none. */
 export function cityPatches(nation: Nation, plots: readonly CityPlot[]): CityPatch[] {
   return CITY_LAYERS.flatMap((layer) => {
     const level = layerLevel(nation, layer, isOpen(plots, layer.plots[0]));
@@ -176,7 +176,7 @@ export const LAYER_OF: Readonly<Record<CityPlot["id"], CityLayer>> = Object.from
   CITY_LAYERS.flatMap((layer) => layer.plots.map((plot) => [plot, layer]))
 ) as Record<CityPlot["id"], CityLayer>;
 
-/** Source px between the label centres of a layer with several plots: the widest pair at 1280 x 720 (FR-941). */
+/** Source px between the label centres of a layer with several plots: the widest pair at 1280 x 720 (FR-961). */
 const LABEL_SPACING = 200;
 /** Source px from the layer's bottom edge up to its labels' bottom. */
 const LABEL_LIFT = 8;
@@ -189,7 +189,7 @@ const LABEL_ORDER: Partial<Record<CityLayerId, readonly CityPlot["id"][]>> = { c
 export const labelOrder = (layer: CityLayer): readonly CityPlot["id"][] => LABEL_ORDER[layer.id] ?? layer.plots;
 
 /**
- * FR-941: where a plot's label stands, its bottom centre in source px: centred near the bottom of its layer's box; a
+ * FR-961: where a plot's label stands, its bottom centre in source px: centred near the bottom of its layer's box; a
  * layer's several plots side by side across it (`labelOrder`), at least LABEL_SPACING apart (the Capitol's three labels
  * are wider together than its 395 px box at 1280 x 720).
  */
@@ -209,7 +209,7 @@ export const percentBox = (layer: CityLayer) => ({
   height: `${(layer.height / CITY_CANVAS.height) * 100}%`,
 });
 
-/** FR-942: the layer's outline as a CSS clip-path, in percent of its box. */
+/** FR-962: the layer's outline as a CSS clip-path, in percent of its box. */
 export const hitClipPath = (layer: CityLayer): string =>
   `polygon(${layer.hit.map(([x, y]) => `${round((x / layer.width) * 100)}% ${round((y / layer.height) * 100)}%`).join(", ")})`;
 

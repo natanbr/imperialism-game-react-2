@@ -143,7 +143,7 @@ test.describe('M18b Capital at 390x844', () => {
   });
 });
 
-// FR-939 to FR-943 (handoff of 2026-12-07): the City draws the development set, each building at its size, with its label
+// FR-959 to FR-963 (handoff of 2026-12-07): the City draws the development set, each building at its size, with its label
 // on its layer. In the running app, at the owner's two window sizes: every picture loads, no two labels overlap and each
 // stays on the scene; a click on a building's picture opens it. Screenshots: city-dev-start-* (a new game) and
 // city-dev-max-* (every building at its top size).
@@ -168,7 +168,7 @@ async function labelOverlaps(page: Page) {
   });
 }
 
-/** Every mill and factory, the refinery and the Power Plant at their ladder's top (FR-939), after Oil Drilling. */
+/** Every mill and factory, the refinery and the Power Plant at their ladder's top (FR-959), after Oil Drilling. */
 function everyBuildingAtTop(game: Parameters<NonNullable<Parameters<typeof startSeededGame>[1]>>[0]) {
   const nation = game.nations[0];
   nation.technologies = [...(nation.technologies ?? []), 'oilDrilling'];
@@ -182,10 +182,10 @@ function everyBuildingAtTop(game: Parameters<NonNullable<Parameters<typeof start
 }
 
 for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
-  test.describe(`FR-941 the City at ${width}x${height}`, () => {
+  test.describe(`FR-961 the City at ${width}x${height}`, () => {
     test.use({ viewport: { width, height } });
 
-    test(`FR-939 FR-941 FR-942 at ${width}x${height} a new game's City: the pictures load, no label overlaps another, a picture opens its building`, async ({ page }, testInfo) => {
+    test(`FR-959 FR-961 FR-962 at ${width}x${height} a new game's City: the pictures load, no label overlaps another, a picture opens its building`, async ({ page }, testInfo) => {
       await startSeededGame(page);
       const scene = await openCityScene(page);
       expect(await labelOverlaps(page)).toEqual([]);
@@ -204,7 +204,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
       await expect(page.getByTestId('city-steelMill')).toBeFocused();
     });
 
-    test(`FR-939 FR-941 at ${width}x${height} every building at its top size draws its largest picture; no label overlaps another`, async ({ page }, testInfo) => {
+    test(`FR-959 FR-961 at ${width}x${height} every building at its top size draws its largest picture; no label overlaps another`, async ({ page }, testInfo) => {
       await startSeededGame(page, everyBuildingAtTop);
       const scene = await openCityScene(page);
       expect(await labelOverlaps(page)).toEqual([]);

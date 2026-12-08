@@ -7,7 +7,7 @@ export interface RewardCard {
   minister: Minister;
   title: string;
   text: string;
-  /** The pack's figure of the civilian the reward brings, or the mounted General (rules 11 §9: "rider, statue"; FR-931). */
+  /** The pack's figure of the civilian the reward brings, or the mounted General (rules 11 §9: "rider, statue"; FR-951). */
   picture: { kind: "civilian"; civilian: WorkerType } | { kind: "general" };
 }
 
