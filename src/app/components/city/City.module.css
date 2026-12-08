@@ -83,20 +83,6 @@
   background-size: 100% 100%;
 }
 
-/* The picture's old coal mine at the lower left, under the railyard: covered by a patch of its own grass from the lower
-   right, faded at the edges (the pack's file stays as supplied, FR-343) */
-.patch {
-  position: absolute;
-  left: 5.8%;
-  top: 52.5%;
-  width: 24.2%;
-  height: 26.25%;
-  background-image: var(--city-scene);
-  background-size: 413.2% 381%;
-  background-position: 95.6% 100%;
-  mask-image: radial-gradient(closest-side, var(--color-ink) 72%, transparent);
-}
-
 /* Each plot stands on its spot (CITY_SPOTS, cityView.ts): --x its centre, --y the line it stands on, --w its width and
    --ar its width over height, all in percent of the picture */
 .grid {
@@ -136,18 +122,13 @@
   outline-offset: -3px;
 }
 
-.stand,
-.iconStand {
+.stand {
   flex: 1;
   min-height: 0;
   width: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-}
-
-.iconStand {
-  align-items: center;
 }
 
 .picture {
@@ -162,15 +143,6 @@
 .stand .picture {
   width: 120px;
   height: 100%;
-}
-
-.iconStand .picture {
-  width: 44px;
-  padding: var(--spacing-md);
-  border-radius: 50%;
-  background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
-  box-sizing: content-box;
 }
 
 .plot[data-plot="capitol"] .stand .picture {
@@ -252,8 +224,7 @@
     outline-offset: 2px;
   }
 
-  .stand,
-  .iconStand {
+  .stand {
     flex: none;
     height: 100%;
   }
@@ -261,22 +232,6 @@
   .stand .picture {
     width: 100%;
     height: 100%;
-  }
-
-  .iconStand .picture {
-    width: 62%;
-    height: auto;
-    padding: 19%;
-  }
-
-  /* The picture draws the Capitol: its plot is a hit area over it */
-  .plot[data-plot="capitol"] .stand {
-    visibility: hidden;
-  }
-
-  .plot[data-plot="capitol"] .building:hover,
-  .plot[data-plot="capitol"] .building:focus-visible {
-    background: color-mix(in srgb, var(--color-surface) 22%, transparent);
   }
 
   .plate {
@@ -288,15 +243,8 @@
     max-width: none;
     padding: 1px var(--spacing-sm);
     white-space: nowrap;
-  }
-
-  .plot[data-stagger] .plate {
-    margin-top: 40px;
-  }
-
-  .plot[data-plot="capitol"] .plate {
-    top: auto;
-    bottom: 4px;
+    /* FR-935: a label hangs into the lot below it; it stays over the next row's roofs (the plots are not stacking contexts) */
+    z-index: 1;
   }
 
   .name {
@@ -480,10 +428,6 @@
     width: auto;
     aspect-ratio: auto;
     background: none;
-  }
-
-  .patch {
-    display: none;
   }
 
   .grid {

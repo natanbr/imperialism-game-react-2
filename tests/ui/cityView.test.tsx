@@ -65,8 +65,10 @@ describe('FR-726 the City shows the capital as its buildings', () => {
     }
     expect(plotButton('steelMill').querySelector('img')!.getAttribute('data-art')).toBe('buildings/steel-mill.png');
     expect(plotButton('capitol').querySelector('img')!.getAttribute('data-art')).toBe('buildings/capitol.png');
-    expect(plotButton('boardOfTrade').querySelector('img')!.getAttribute('data-art')).toBe('ui/market.png');
-    expect(plotButton('foreignOffice').querySelector('img')!.getAttribute('data-art')).toBe('ui/diplomacy.png');
+    // FR-934, FR-935: the two offices and the Capitol are buildings like the others, standing on their plot's bottom
+    expect(plotButton('boardOfTrade').querySelector('img')!.getAttribute('data-art')).toBe('buildings/board-of-trade.png');
+    expect(plotButton('foreignOffice').querySelector('img')!.getAttribute('data-art')).toBe('buildings/foreign-office.png');
+    for (const img of pictures) expect(img.getAttribute('data-art-anchor'), img.getAttribute('data-art')!).toBe('bottom-center');
   });
 
   it('FR-726 "Back to map" and Escape return to the map; Escape is a dialog\'s key while one is open', () => {
@@ -276,11 +278,13 @@ describe('FR-730 the City has its own HUD', () => {
 
 describe('FR-731 the City is the painted capital', () => {
   // Nathan 2026-12-02 picked option A of three mockups: the pack's painted city scene with the buildings in its lots
-  it('FR-731 the scene draws city/city-ground.png from the art table; every plot stands on its own spot inside the picture', () => {
+  it('FR-731 FR-935 the scene draws city/capital-ground.png from the art table; every plot stands on its own spot inside the picture', () => {
     openCity();
     const view = screen.getByTestId('city-view');
     expect(view.style.getPropertyValue('--city-scene')).toBe(`url(${new URL(CITY_GROUND_ART, document.baseURI).href})`);
-    expect(CITY_GROUND_ART.endsWith('city/city-ground.png')).toBe(true);
+    expect(CITY_GROUND_ART.endsWith('city/capital-ground.png')).toBe(true);
+    // No grass patch over a painted mine any more (FR-935)
+    expect(screen.getByTestId('city-scene').querySelectorAll(':scope > div')).toHaveLength(0);
     const ids = cityPlots(game(), nationOf(game(), N1)).map((p) => p.id);
     expect(Object.keys(CITY_SPOTS).sort()).toEqual([...ids].sort());
     for (const id of ids) {
@@ -295,7 +299,7 @@ describe('FR-731 the City is the painted capital', () => {
     }
   });
 
-  it('FR-731 no two plots overlap, and the Capitol is the painted one (a hit area over it)', () => {
+  it('FR-731 FR-935 no two plots overlap, and the Capitol is a building like the others (the ground has an empty Capitol site)', () => {
     const ids = Object.keys(CITY_SPOTS) as (keyof typeof CITY_SPOTS)[];
     const box = (id: keyof typeof CITY_SPOTS) => {
       const { x, y, w, ar = 1 } = CITY_SPOTS[id];
@@ -307,8 +311,52 @@ describe('FR-731 the City is the painted capital', () => {
       const overlap = p.l < q.r - 0.01 && q.l < p.r - 0.01 && p.t < q.b - 0.01 && q.t < p.b - 0.01;
       expect(overlap, `${a} ${b}`).toBe(false);
     }
+    // The ground no longer draws the Capitol or the mine: no hidden Capitol picture, no grass patch over the mine
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
-    expect(css).toMatch(/\.plot\[data-plot="capitol"\] \.stand \{\s*visibility: hidden;/);
+    expect(css).not.toMatch(/visibility: hidden/);
+    expect(css).not.toMatch(/\.patch\b/);
+  });
+
+  // FR-935: the lots of city/capital-ground.png (measured on the picture, in % of it): each building's box lies inside
+  // its lot across, and its foot (y) inside the lot's depth; the Capitol in the double lot, the railyard on the railway
+  // (x 6 to 49, rails at y 82 to 88), the shipyard on the quay (x 66 to 97, its edge at y 84)
+  it('FR-935 every building stands in its own lot of the empty-lot ground, in reading order; two lots stay empty', () => {
+    const LOTS: Record<string, { l: number; r: number; t: number; b: number }> = {
+      university: { l: 11.4, r: 22.6, t: 17.7, b: 29.8 },
+      tradeSchool: { l: 23.7, r: 34.8, t: 17.7, b: 29.8 },
+      capitol: { l: 35.9, r: 64.3, t: 17.7, b: 29.8 },
+      warehouse: { l: 65.4, r: 76.3, t: 17.7, b: 29.8 },
+      armoury: { l: 77.3, r: 88.2, t: 17.7, b: 29.8 },
+      steelMill: { l: 9.6, r: 22.5, t: 31.5, b: 43.8 },
+      lumberMill: { l: 23.6, r: 36, t: 31.5, b: 43.8 },
+      textileMill: { l: 37.1, r: 49.5, t: 31.5, b: 43.8 },
+      foodProcessing: { l: 50.7, r: 63.2, t: 31.5, b: 43.8 },
+      refinery: { l: 64.3, r: 76.7, t: 31.5, b: 43.8 },
+      powerPlant: { l: 77.9, r: 90.5, t: 31.5, b: 43.8 },
+      metalWorks: { l: 7.7, r: 21.1, t: 60.1, b: 74.3 },
+      furnitureFactory: { l: 22.3, r: 35.4, t: 60.1, b: 74.3 },
+      clothingFactory: { l: 36.6, r: 49.7, t: 60.1, b: 74.3 },
+      boardOfTrade: { l: 51.6, r: 64.8, t: 60.1, b: 74.3 },
+      foreignOffice: { l: 66, r: 79.4, t: 60.1, b: 74.3 },
+      railyard: { l: 6, r: 49, t: 76.3, b: 91.7 },
+      shipyard: { l: 66, r: 97, t: 76.3, b: 91.7 },
+    };
+    expect(Object.keys(LOTS).sort()).toEqual(Object.keys(CITY_SPOTS).sort());
+    for (const [id, lot] of Object.entries(LOTS)) {
+      const { x, y, w, ar = 1 } = CITY_SPOTS[id as keyof typeof CITY_SPOTS];
+      expect([x - w / 2 >= lot.l, x + w / 2 <= lot.r, y > lot.t, y <= lot.b, ar], id).toEqual([true, true, true, true, 1]);
+    }
+    // The Capitol is the largest building, in the middle of its double lot
+    expect(Math.max(...Object.values(CITY_SPOTS).map((s) => s.w))).toBe(CITY_SPOTS.capitol.w);
+    expect(Math.abs(CITY_SPOTS.capitol.x - (35.9 + 64.3) / 2)).toBeLessThan(0.5);
+    // Reading order (the Tab order, FR-726): the lot rows top to bottom, each left to right
+    const ids = cityPlots(game(), nationOf(game(), N1)).map((p) => p.id).filter((id) => id !== 'railyard' && id !== 'shipyard');
+    const rows = [...new Set(ids.map((id) => CITY_SPOTS[id].y))];
+    expect(rows).toEqual([...rows].sort((a, b) => a - b));
+    for (const row of rows) {
+      const xs = ids.filter((id) => CITY_SPOTS[id].y === row).map((id) => CITY_SPOTS[id].x);
+      expect(xs, String(row)).toEqual([...xs].sort((a, b) => a - b));
+    }
   });
 
   it('FR-731 the picture keeps its 3:2 shape as large as fits; at 1100 px and below the plots are cards again (CSS)', () => {
@@ -318,7 +366,7 @@ describe('FR-731 the City is the painted capital', () => {
     // The two modes are complements: the scene above 1100 px, the cards at 1100 px and below, no width in between
     expect(css).toContain('@media not (max-width: 1100px) {');
     const cards = css.slice(css.indexOf('@media (max-width: 1100px) {'), css.indexOf('@media (max-width: 900px) {'));
-    for (const rule of [/\.stage \{[^}]*container-type: normal;/, /\.scene \{[^}]*aspect-ratio: auto;/, /\.grid \{[^}]*position: static;[^}]*display: grid;/, /\.plot \{[^}]*position: static;/, /\.patch \{\s*display: none;/]) {
+    for (const rule of [/\.stage \{[^}]*container-type: normal;/, /\.scene \{[^}]*aspect-ratio: auto;/, /\.grid \{[^}]*position: static;[^}]*display: grid;/, /\.plot \{[^}]*position: static;/]) {
       expect(cards, String(rule)).toMatch(rule);
     }
   });

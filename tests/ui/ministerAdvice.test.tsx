@@ -87,6 +87,8 @@ describe('NR-043 advice in the paper', () => {
     const advice = within(paper).getByRole('region', { name: 'Advice from our ministers' });
     expect(text(advice)).toContain('Defense Minister: Strengthen the Army');
     expect(text(advice)).toContain("Valdoria's army is more than twice the size of ours.");
+    // FR-932: each line shows its minister's portrait, decorative (the line names him)
+    expect(within(advice).getAllByTestId('advice-minister').map((img) => [img.getAttribute('data-art'), img.getAttribute('alt')])).toEqual([['ui/defense-minister.png', '']]);
     expect(useGameStore.getState().game).toBe(before);
   });
 

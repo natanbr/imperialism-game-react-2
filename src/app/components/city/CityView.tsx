@@ -22,7 +22,7 @@ const Plot: React.FC<{ plot: CityPlot; onOpen: (plot: CityPlot) => void }> = ({ 
   const spot = CITY_SPOTS[plot.id];
   const place = { "--x": `${spot.x}%`, "--y": `${spot.y}%`, "--w": `${spot.w}%`, "--ar": spot.ar ?? 1 } as React.CSSProperties;
   return (
-    <li className={styles.plot} style={place} data-plot={plot.id} data-stagger={spot.stagger || undefined}>
+    <li className={styles.plot} style={place} data-plot={plot.id}>
       <button
         type="button"
         className={styles.building}
@@ -32,7 +32,7 @@ const Plot: React.FC<{ plot: CityPlot; onOpen: (plot: CityPlot) => void }> = ({ 
         title={empty ? `${plot.name}: ${plot.emptyReason}` : `Open ${plot.name}`}
         onClick={() => onOpen(plot)}
       >
-        <span className={plot.artKind === "icon" ? styles.iconStand : styles.stand}>
+        <span className={styles.stand}>
           <InkPicture src={plot.art} alt="" className={styles.picture} />
         </span>
         <span className={styles.plate}>
@@ -129,10 +129,9 @@ const CityScene: React.FC = () => {
         </button>
       </header>
       <div className={styles.main}>
-        {/* FR-731: the painted capital, its buildings standing in its lots */}
+        {/* FR-731, FR-935: the painted capital, every building, the Capitol too, standing in one of its empty lots */}
         <div className={styles.stage}>
           <div className={styles.scene} data-testid="city-scene">
-            <div className={styles.patch} aria-hidden="true" />
             <ul className={styles.grid} aria-label="Buildings">
               {plots.map((plot) => (
                 <Plot key={plot.id} plot={plot} onOpen={(p) => openCityTarget(p.target)} />

@@ -2,6 +2,8 @@
 import React, { useId, useMemo } from "react";
 import { countryName } from "@/engine";
 import { useGameStore } from "../store/rootStore";
+import { InkPicture } from "./art/ArtPicture";
+import { MINISTER_ART } from "./art/inkArt";
 import { dateText } from "./gameText";
 import { imperialTimesHeadlines } from "./news/imperialTimes";
 import { ministerAdvice } from "./news/ministerAdvice";
@@ -61,10 +63,14 @@ export const ImperialTimesModal: React.FC = () => {
           <ul>
             {advice.map((a, i) => (
               <li key={i}>
-                <strong>
-                  {a.minister}: {a.title}
-                </strong>{" "}
-                {a.text}
+                {/* FR-932: the minister's portrait, decorative: the line names him */}
+                <InkPicture src={MINISTER_ART[a.minister]} alt="" size={36} className={styles.portrait} testId="advice-minister" />
+                <span>
+                  <strong>
+                    {a.minister}: {a.title}
+                  </strong>{" "}
+                  {a.text}
+                </span>
               </li>
             ))}
           </ul>

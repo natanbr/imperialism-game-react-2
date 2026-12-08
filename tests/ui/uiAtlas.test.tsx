@@ -15,6 +15,7 @@ import {
   MARK_ART,
   MARKS_ATLAS,
   MARKS_ATLAS_FRAMES,
+  PORT_LIGHT_ART,
   TOWN_STATUS_ART,
   WORKER_STATUS_ART,
   SHEETS,
@@ -80,18 +81,21 @@ describe('FR-665 the map-marks sheet', () => {
     const marks = sidecarOf('map-marks');
     expect(MARKS_ATLAS).toBe('/assets/map-atlases/map-marks.webp');
     expect(MARKS_ATLAS_FRAMES.map(artFileOf)).toEqual(marks.frames);
-    expect(marks.frames).toHaveLength(22);
+    // FR-936: the two lighthouses appended at the end, so the frames before keep their places
+    expect(marks.frames).toHaveLength(24);
+    expect(marks.frames.slice(22)).toEqual(['map-ui/port-open.png', 'map-ui/port-blockaded.png']);
+    expect(sheetFrameOf(PORT_LIGHT_ART.blockaded)).toEqual({ sheet: MARKS_ATLAS, index: 23, count: 24 });
     expect(SHEETS.map((sheet) => sheet.url)).toEqual([UI_ATLAS, MARKS_ATLAS]);
     // No picture is on two sheets
     const all = SHEETS.flatMap((sheet) => sheet.frames);
     expect(all.filter((f, i) => all.indexOf(f) !== i)).toEqual([]);
-    expect(sheetFrameOf(TOWN_STATUS_ART.Producing)).toEqual({ sheet: MARKS_ATLAS, index: 12, count: 22 });
+    expect(sheetFrameOf(TOWN_STATUS_ART.Producing)).toEqual({ sheet: MARKS_ATLAS, index: 12, count: 24 });
     expect(Object.keys(WORKER_STATUS_ART).sort()).toEqual(['available', 'moved', 'working']);
   });
 
-  it('FR-665 FR-677 FR-739 FR-874 the WebP is the 22 frames side by side at 48 px', async () => {
+  it('FR-665 FR-677 FR-739 FR-874 FR-936 the WebP is the 24 frames side by side at 48 px', async () => {
     const meta = await sharp(join(ROOT, 'public', MARKS_ATLAS)).metadata();
-    expect([meta.width, meta.height]).toEqual([48 * 22, 48]);
+    expect([meta.width, meta.height]).toEqual([48 * 24, 48]);
   });
 
   it('FR-665 the empty-survey mark: a searched site with no deposit; none unsearched, none with a resource, found or hidden', () => {

@@ -17,7 +17,17 @@ All 93 pictures arrived in the 2026-11-28 batch and are in the pack (FR-663). Th
 dialog titles (FR-664), the map's small marks (FR-665), the screens' pictures (FR-666, with the Shipyard's five
 ships from the first pack) and, since the 2026-11-30 play-test, the army chip's camps and militia (FR-677), the toasts' warning and success (FR-738), the Sea Battle report's three marks (FR-737), the Board's price marks (FR-735), the four river pieces (FR-732) and the hamlet and village (FR-733).
 
-## Wanted 2026-12-04: era-2 and era-3 militia, era-2 and era-3 engineers (optional)
+## Status 2026-12-08: the 2026-12-04 batch delivered and wired
+
+The handoff of 2026-12-07 delivered 13 pictures for the requests below (the militia and engineers, the General, the
+ministers, sections 6 and 7); since 2026-12-08 (FR-930 to FR-937) all are wired but `ui/trade-minister.png` (no Trade
+Minister speaks in the game yet; it waits in `INK_ART_UNUSED`). The lighthouses came as 128×128 icons, not the 64×96 asked
+for; they are drawn at 14 px on a port and 12 px on a coastal capital. Section 8 (hill and mountain mines) is still wanted.
+
+## Delivered 2026-12-07, wired 2026-12-08: era-2 and era-3 militia, era-2 and era-3 engineers (optional)
+
+**Delivered and wired (FR-930):** `army/militia-era-2.png` (the era-2 Militia), `army/conscripts.png` and
+`army/combat-engineers.png`. The request as it was:
 
 Since FR-865 (roadmap B3) every era-3 regiment draws its own pack figure: Rangers `army/rangers.png`, Infantry
 `army/modern-infantry.png`, Machine Gunners `army/machine-gunners.png`, Mech. Infantry `army/mechanised-cavalry.png`,
@@ -29,7 +39,10 @@ Saboteurs `army/demolitionists.png`. Two stand-ins remain, both low priority:
 | `army/conscripts.png` | 256×256 PNG, transparent, bottom centre | A late-century conscript in a plain field uniform and peaked cap, a bolt-action rifle at the shoulder; the militia line's third era | Conscripts and Militia reuse `army/militia.png` (the minuteman) |
 | `army/combat-engineers.png` | 256×256 PNG, transparent, bottom centre | A mid-century engineer with a pick and a fascine, kepi and short coat | Combat Engineers reuse `army/sappers.png`; neither is recruitable yet (Q31) |
 
-## Wanted 2026-12-01: a General
+## Delivered 2026-12-07, wired 2026-12-08: a General
+
+**Delivered and wired (FR-931):** `army/general.png` on the reward card and in the Army screen's Generals rows. The
+request as it was:
 
 The General's reward card (FR-716) and the Army screen's Generals (FR-715) have no picture of their own: the card shows
 the Cuirassiers' rider (`army/cuirassiers.png`). Wanted: `army/general.png`, a mounted officer in the pack's
@@ -200,7 +213,9 @@ Power and one per minor, 64×48 PNG, plain cloth on a short pole, no emblems wit
 The original game has screens this remake has not built, such as the Offer Sheet (see `docs/REVIVAL_PLAN.md`). List
 their art once a screen is specified, not before.
 
-Specified since (2026-12-01): the reward pop-up (FR-721) and the ministers' advice (FR-658 to FR-660) name a minister
+**Delivered 2026-12-07, wired 2026-12-08 (FR-932):** the Foreign and Defense Ministers' portraits beside the advice and on
+the reward cards; `ui/trade-minister.png` waits in `INK_ART_UNUSED` until a Trade Minister speaks. The request as it was:
+the reward pop-up (FR-721) and the ministers' advice (FR-658 to FR-660) name a minister
 but show no portrait. Wanted, 128x128 icons in `ui/`, centre anchor: `ui/foreign-minister.png` (a bust of a statesman in
 a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat with epaulettes), `ui/trade-minister.png`
 (a bust with a ledger under the arm). The score sheet (FR-724) uses `ui/final-scores.png`.
@@ -220,11 +235,15 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
    from the repository root to update `manifest.json` and the checksums.
 2. Name each file in `src/app/components/art/inkArt.ts` (or list it in `INK_ART_UNUSED` with a reason), since
    `tests/ui/inkArt.test.ts` fails on any file that is in neither.
-3. Map pictures count against the FR-339 first-paint budget: 20 requests and 2,050,000 bytes at 1280×720 (since FR-739
-   the opening continent uses 7 and 1,456,455). A new map tile picture goes on the map-tiles sheet
+3. Map pictures count against the FR-339 first-paint budget: 12 requests (FR-739 lowered it from 20) and 2,050,000 bytes
+   at 1280×720 (since FR-739 the opening continent uses 7 and 1,456,455). A new map tile picture goes on the map-tiles sheet
    (`MAP_TILE_FRAMES`, `scripts/build-map-tiles-atlas.mjs`); a small mark on the map-marks sheet (`scripts/build-ui-atlas.mjs`).
 
-## 6. City view (2026-12-02, FR-726 to FR-728)
+## 6. City view (2026-12-02, FR-726 to FR-728): delivered 2026-12-07, wired 2026-12-08
+
+**Delivered and wired (FR-934, FR-935):** the City stands on `city/capital-ground.png`, every building (the Capitol too)
+in one of its empty lots, the two offices drawn as `buildings/board-of-trade.png` and `buildings/foreign-office.png`;
+the grass patch is gone and `city/city-ground.png` waits in `INK_ART_UNUSED`. The request as it was:
 
 Since FR-731 (2026-12-02, the owner's pick) the City view draws `city/city-ground.png` itself, with the game's buildings
 in its lots, its baked Capitol as the Capitol, and a patch of its grass over the baked mine. The pictures below would
@@ -238,7 +257,10 @@ still help: the two offices draw interface icons, and an empty ground would drop
 
 Use the sprite style preamble above for the two buildings; the ground follows the city-ground study's style.
 
-## 7. Port lighthouse (2026-12-04, FR-821)
+## 7. Port lighthouse (2026-12-04, FR-821): delivered 2026-12-07, wired 2026-12-08
+
+**Delivered and wired (FR-936):** both lighthouses, as 128×128 icons (not the 64×96 asked for), frames 23 and 24 of the
+map-marks sheet, drawn at 14 px on a port and 12 px on a coastal capital in place of the inline tower. The request as it was:
 
 The map marks each port and coastal capital as open or blockaded with a small lighthouse drawn inline in
 `components/Tile/TileLighthouse.tsx` (8×12 px: a red or green tower, a lit or dark lamp), because the pack has no
@@ -251,7 +273,7 @@ lighthouse or port-state mark. A pack picture would replace it:
 
 Both would go on the map-marks sheet (`scripts/build-ui-atlas.mjs`), not as separate first-paint files (FR-339).
 
-## 8. Mines in hills and in mountains (2026-12-04, FR-690 to FR-692)
+## 8. Mines in hills and in mountains (2026-12-04, FR-690 to FR-692): still wanted
 
 Owner 2026-12-04: "original game has hills and mountains, our game only mountains". The pack has one mine per level
 (`improvements/mine-1..3.png`, a rocky mound with an adit), so a mine in barren hills and one in mountains looked the same.

@@ -641,32 +641,41 @@ button.armyMarkerSelected {
   outline-offset: 1px;
 }
 
-/* FR-821: a port's lighthouse (8 x 12, drawn inline), on the port picture's bottom-left; on a coastal capital, which has
-   no station, alone in the top-right corner. Its title names the state on hover; a click reaches the tile. */
+/* FR-821, FR-936: a port's lighthouse, the pack's picture at 14 px (the tower 7 x 12 in its middle), seen through an
+   8 x 13 window round the tower, so its box (its title, and what covers the tile) is the tower's, as the inline 8 x 12
+   one's was. On the port picture's bottom-left: the tower from x -4.5 to 2.5 and y 3 to 15,
+   above the civilians' button (from y 16). On a coastal capital, which has no station, alone in the top-right corner.
+   Its title names the state on hover; a click reaches the tile. */
 .lighthouse {
   display: block;
   width: 8px;
-  height: 12px;
+  height: 13px;
+  overflow: hidden;
 }
 
-.lighthouse svg {
+.lighthouse img {
   display: block;
+  max-width: none;
+  width: 14px;
+  height: 14px;
+  margin-left: -3px;
 }
 
 .station > .lighthouse {
   position: absolute;
   left: -5px;
-  top: 3px;
+  top: 2px;
 }
 
-/* FR-821: a coastal capital's lighthouse, 6 x 9 in the tile's top-right corner, so it stays off the capital's drawing
-   (FR-346: the drawing starts 3 px in from the right and 8 px down). */
+/* FR-821, FR-936: a coastal capital's lighthouse at 12 px (the tower 6 x 10) through a 6 x 11 window in the tile's
+   top-right corner, so it stays nearly off the capital's drawing (FR-346: the drawing starts 3 px in from the right and
+   8 px down), as the inline 6 x 9 one did. */
 .stations > .lighthouse {
   width: 6px;
-  height: 9px;
+  height: 11px;
 }
 
-.stations > .lighthouse svg {
-  width: 6px;
-  height: 9px;
+.stations > .lighthouse img {
+  width: 12px;
+  height: 12px;
 }
