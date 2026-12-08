@@ -5,7 +5,7 @@
 // first war and lost provinces measure how hard it presses a passive one. Each level's numbers are pinned: a change to a
 // row of COMPUTER_SETTINGS moves them, on purpose and with the owner (docs/ai-tuning/BACKLOG.md T-020, T-022).
 // Tuning 1 (FR-945): the levels are measured on the app's game (the land of CURRENT_LAND_EDITION with the level's start
-// advantages, FR-944). Tuning 2 (FR-956 to FR-959): Normal is tuned too and every protected sim plays the app's game, so
+// advantages, FR-944). Tuning 2 (FR-992 to FR-995): Normal is tuned too and every protected sim plays the app's game, so
 // the original land's Normal record (FR-927) is gone with the engine baselines it kept; B-A08, Testland as a computer
 // player, plays the app's game as well.
 import { setImmediate as yieldToRunner } from 'node:timers/promises';
@@ -20,7 +20,7 @@ const DIPLOMAT_SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
 const IDLE_SEEDS = Array.from({ length: 8 }, (_, i) => i + 1);
 const TESTLAND = 'nation-1';
 const VALDORIA = 'nation-2';
-/** FR-945, FR-956: every level is measured on the game New game builds (FR-944), as the harness plays by default. */
+/** FR-945, FR-992: every level is measured on the game New game builds (FR-944), as the harness plays by default. */
 const APP_GAME = { landEdition: CURRENT_LAND_EDITION, levelStart: true } as const;
 /** The measured games take about 20 to 23 s per level (2026-12-08) and land on one worker; a level measured alone also measures Normal. */
 const MEASURE_MS = 90_000;
@@ -117,16 +117,16 @@ const record = async (difficulty: Difficulty): Promise<LevelRecord> => {
 };
 
 describe('FR-926 FR-945 the protected results of each level (continent, 24 diplomat games and 8 idle games)', () => {
-  // Re-recorded by tuning 2 (FR-957, FR-959; T-021 and T-023 resolved): the original land's Normal record (FR-927: 17 of
-  // 24, the idle human attacked on turns 27 to 34) is dropped with the engine baselines it kept (FR-956); Normal on the
+  // Re-recorded by tuning 2 (FR-993, FR-995; T-021 and T-023 resolved): the original land's Normal record (FR-927: 17 of
+  // 24, the idle human attacked on turns 27 to 34) is dropped with the engine baselines it kept (FR-992); Normal on the
   // app's game, untuned, was 16 of 24 with 2 unsound idle-game events (seed 7 lost regiments for want of pay).
-  it('FR-957 Normal against the idle human (8 games): every game a war on it and the Council won on turn 40, no unsound event', async () => {
+  it('FR-993 Normal against the idle human (8 games): every game a war on it and the Council won on turn 40, no unsound event', async () => {
     const { idle, unsound } = await idleRecord('normal');
     expect(idle.map(g => g.warOnHuman > 0 && g.winner === `${VALDORIA} by council on 40`)).toEqual(IDLE_SEEDS.map(() => true));
     expect(unsound).toBe(0);
   }, MEASURE_MS);
 
-  it('FR-945 FR-957 FR-958 Normal (tuning 2): the diplomat wins 10 to 14 of 24 (owner: about 12); FR-545\'s floor on Normal', async () => {
+  it('FR-945 FR-993 FR-994 Normal (tuning 2): the diplomat wins 10 to 14 of 24 (owner: about 12); FR-545\'s floor on Normal', async () => {
     const normal = await record('normal');
     expect(normal).toEqual(PINNED.normal);
     expect(normal.diplomatWins.length).toBeGreaterThanOrEqual(10);
@@ -149,16 +149,16 @@ describe('FR-926 FR-945 the protected results of each level (continent, 24 diplo
     expect(hard.diplomatWins.length).toBeLessThan(normal.diplomatWins.length);
   }, 2 * MEASURE_MS);
 
-  // Re-recorded by tuning 2 (FR-959): Normal joins Easy and Hard on the app's game (was: Normal on the original land)
-  it('FR-929 FR-945 FR-959 every level plays sound games on the app\'s game (the computer\'s count): no order refused, no invariant broken, no regiment lost for want of pay', async () => {
+  // Re-recorded by tuning 2 (FR-995): Normal joins Easy and Hard on the app's game (was: Normal on the original land)
+  it('FR-929 FR-945 FR-995 every level plays sound games on the app\'s game (the computer\'s count): no order refused, no invariant broken, no regiment lost for want of pay', async () => {
     for (const level of ['easy', 'normal', 'hard'] as const) expect({ level, unsound: (await record(level)).unsound }).toEqual({ level, unsound: 0 });
   }, 3 * MEASURE_MS);
 });
 
 describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Valdoria)', () => {
-  // Re-recorded by tuning 2 (FR-956, FR-959): on the app's game (was the original land: Testland's mean 1,197 to
+  // Re-recorded by tuning 2 (FR-992, FR-995): on the app's game (was the original land: Testland's mean 1,197 to
   // Valdoria's 1,132), still every Council won by the computer's seat
-  it('FR-928 FR-959 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,212 to 1,175)', async () => {
+  it('FR-928 FR-995 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,212 to 1,175)', async () => {
     const testland: IdleGame[] = [];
     let unsound = 0;
     for (const seed of IDLE_SEEDS) {
@@ -187,7 +187,7 @@ const idleRow = (seed: number, warOnHuman: number, score: number, winnerId: stri
 const appRow = (seed: number, warOnHuman: number, score: number, councilTurn = 40, humanProvincesLost = 1): IdleGame =>
   ({ seed, warOnHuman, humanProvincesLost, score, winner: `${VALDORIA} by council on ${councilTurn}` });
 const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComputer: IdleGame[] } = {
-  // Tuning 2 (FR-949 to FR-955, FR-957; 2026-12-08): was, untuned (tuning 1's normalApp), diplomat wins [1, 4, 6, 7, 8,
+  // Tuning 2 (FR-985 to FR-991, FR-993; 2026-12-08): was, untuned (tuning 1's normalApp), diplomat wins [1, 4, 6, 7, 8,
   // 9, 10, 11, 12, 13, 14, 16, 20, 21, 22, 23] (16), mean computer score 1047, idle wars [31, 31, 32, 0, 33, 34, 0, 34]
   // (seeds 4 and 7 never at war), scores [1140, 1056, 1075, 1250, 1124, 1150, 1250, 1245], 2 unsound (T-021). Now 13
   // wins; every seed goes to war (seed 6 on turn 40, too late to take a province); 0 unsound.
@@ -215,7 +215,7 @@ const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComp
       appRow(5, 29, 691, 30), appRow(6, 38, 1073), appRow(7, 34, 1192), appRow(8, 29, 700, 30)],
     unsound: 0,
   },
-  // B-A08: Testland's seat played by the computer against an idle Valdoria. Tuning 2 (FR-956): on the app's game, at
+  // B-A08: Testland's seat played by the computer against an idle Valdoria. Tuning 2 (FR-992): on the app's game, at
   // Normal; was, on the original land before tuning 2, wars [38, 31, 32, 30, 30, 33, 29, 27] and scores [1193, 1165,
   // 1177, 1127, 1173, 1304, 1225, 1214]
   testlandAsComputer: [

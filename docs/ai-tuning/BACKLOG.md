@@ -12,23 +12,23 @@ the commands, and every number that moved. Newest first.
 | Row | Bar | Test |
 |---|---|---|
 | FR-125 (NR-023) | Scripted nation scores at least 1.5x the frozen M4 player at turns 15, 25 and 40, seeds 1 to 4, two-islands | `tests/engine/scriptedScore.test.ts` |
-| FR-545, FR-958 | per level since tuning 2: Normal (the sims' level) 10 to 14 of 24 on the app's game (`m14Acceptance`, measured 13); was at least 14 | requirements rows FR-545, FR-958 |
+| FR-545, FR-994 | per level since tuning 2: Normal (the sims' level) 10 to 14 of 24 on the app's game (`m14Acceptance`, measured 13); was at least 14 | requirements rows FR-545, FR-994 |
 | FR-546 | at least 13 of 24 (`m13Acceptance`) earned minor votes | requirements row FR-546 |
 | FR-488, FR-489 | 18 of 24 player-province captures and its pair | requirements rows |
 | FR-464 goldens, FR-597 random-map records, FR-215 seams, FR-260 Order digests | byte-exact pins | requirements rows |
 | FR-926 (D1) | per level: the diplomat's winning seeds, the computer's mean score against it, each idle game's first war, provinces taken, score and win; Easy > Normal > Hard in the diplomat's wins | `tests/engine/sim/difficultyLevels.test.ts` |
-| FR-959 (tuning 2; was FR-945, FR-927) | on the app's game (edition 5, level start): Easy 18 to 22 (20), Normal 10 to 14 (13), Hard 3 to 7 (6) of 24 diplomat wins, Easy > Normal > Hard; every level sound (0, 0, 0); each level's records pinned; Testland as a computer (FR-928) sound | `tests/engine/sim/difficultyLevels.test.ts` |
-| FR-956 (tuning 2) | the protected sims (FR-125, FR-260, FR-247, FR-274, FR-481, FR-597, M13, M14, D1) play the app's game; edition 1 only for old-save replay pins (FR-464, FR-215) | requirements row FR-956 |
+| FR-995 (tuning 2; was FR-945, FR-927) | on the app's game (edition 5, level start): Easy 18 to 22 (20), Normal 10 to 14 (13), Hard 3 to 7 (6) of 24 diplomat wins, Easy > Normal > Hard; every level sound (0, 0, 0); each level's records pinned; Testland as a computer (FR-928) sound | `tests/engine/sim/difficultyLevels.test.ts` |
+| FR-992 (tuning 2) | the protected sims (FR-125, FR-260, FR-247, FR-274, FR-481, FR-597, M13, M14, D1) play the app's game; edition 1 only for old-save replay pins (FR-464, FR-215) | requirements row FR-992 |
 
 ## Open items
 
-### T-028 Normal attacks an idle human later than Easy (2026-12-08, tuning 2, FR-926, FR-959)
+### T-028 Normal attacks an idle human later than Easy (2026-12-08, tuning 2, FR-926, FR-995)
 
 - **What:** FR-926's idle ordering (Easy's first war on the idle human later on average than Normal's) does not hold on
-  the app's game: Normal's mean first war is turn 32.75 (31, 32, 30, 36, 30, 40, 30, 33), Easy's 32.25. FR-954 holds
+  the app's game: Normal's mean first war is turn 32.75 (31, 32, 30, 36, 30, 40, 30, 33), Easy's 32.25. FR-990 holds
   Normal's war on a Great Power to turn 30 on purpose (an idle human never makes peace, so an earlier war costs 10 more
   turns of upkeep reserve: FR-486 and FR-546 fell). Tuning 1 measured the same miss (Normal 34.6, Easy 32.3).
-- **Also seen:** idle Normal seed 6 declares on Testland on turn 40 and takes nothing (FR-954 plus a late recruit).
+- **Also seen:** idle Normal seed 6 declares on Testland on turn 40 and takes nothing (FR-990 plus a late recruit).
 - **Next:** if the owner wants the ordering, give Easy a later declaration turn (`war.greatPowerDeclareFromTurn` 34,
   say) and re-measure Easy's 20 of 24; not tried.
 
@@ -44,9 +44,9 @@ the commands, and every number that moved. Newest first.
 - **Kept for a campaign ahead:** `keptForCampaignAhead` keeps a worker for any Great Power not yet fought, bordering or
   not (measured harmless, FR-597).
 - **Not changed:** FR-597 has no floor outside the idle games. The Random diplomat wins fewer games on Normal now (3 of
-  24, was 8), measured, not tuned: FR-959's bands are the continent's.
+  24, was 8), measured, not tuned: FR-995's bands are the continent's.
 
-### T-026 Two M13 floors at their bar with Normal's tuned row (2026-12-08, tuning 2, FR-957)
+### T-026 Two M13 floors at their bar with Normal's tuned row (2026-12-08, tuning 2, FR-993)
 
 - **What:** on the app's game FR-487 (war on a minor by turn 25) measures 22 of 24 against a bar of 22, and FR-539
   (Board: Valdoria's steel bid shown on at least 9 of turns 3 to 20) 18 of 24 against 18; no margin, as FR-545 had
@@ -55,18 +55,18 @@ the commands, and every number that moved. Newest first.
 - **Next:** the next change that costs one of them fails `m13Acceptance.test.ts`; fix it at its cause (the minor war's
   start or the standing steel bid), never by lowering the bar.
 - **Two more near-bar margins** (same note: fix at the cause, never lower the bar): FR-486 labour is 17 against a bar
-  of 16 (the pressure is `keepRecruits`, FR-950: a kept recruit is a worker not trained, and 2 or 3 kept gave 3 to 9);
+  of 16 (the pressure is `keepRecruits`, FR-986: a kept recruit is a worker not trained, and 2 or 3 kept gave 3 to 9);
   FR-274's acceptance lowest treasury is $51 on seed 1 against a bar of never below 0 (was $305 or more), from the
-  $2,000 floor (FR-957) plus FR-953.
+  $2,000 floor (FR-993) plus FR-989.
 
-### T-025 Tuning 2: Normal on the app's game (2026-12-08, FR-949 to FR-960) — DONE
+### T-025 Tuning 2: Normal on the app's game (2026-12-08, FR-985 to FR-996) — DONE
 
 - **Measured** (edition 5, `levelStart`; 24 diplomat, 24 idle, 12 aggressor, 24 trader, 24 follower seeds;
   `tests/engine/sim/difficultyLevels.test.ts`, `m13Acceptance.test.ts`, `m14Acceptance.test.ts`):
 
   | Row (bar) | Normal untuned (`BEFORE_TUNING`) | Normal tuned |
   |---|---|---|
-  | diplomat wins (owner about 12; FR-959 10 to 14) | 16 | 13 |
+  | diplomat wins (owner about 12; FR-995 10 to 14) | 16 | 13 |
   | FR-484 (i)/(ii)/(iii) (12, 6, 6 of 12) | 12/12/12 | 12/12/12 |
   | FR-485 workers (20) | 21 | 22 |
   | FR-486 labour (16) | 19 | 17 |
@@ -80,16 +80,16 @@ the commands, and every number that moved. Newest first.
   | FR-929 Normal unsound, computer (0) | **2** | 0 |
   | FR-597 Random idle no-pay (0) | **6** in 2 games | 0 |
 
-- **Knobs** (FR-957): `war.minorStrengthFactor` 1.5 (FR-953), `war.greatPowerDeclareFromTurn` 30 (FR-954),
-  `war.campaignFirstFromTurn` 18 (FR-949), `war.keepRecruits` 1 (FR-950), `war.keepNeededOnly` (FR-955),
-  `war.campaignSaving` (FR-952), `garrison.treasuryFloor` $2,000 and `garrison.endgameCrunchTurns` 16 (FR-951). Its
-  diplomacy and start rows stay `BEFORE_TUNING`'s, so old saves replay unchanged (FR-960).
+- **Knobs** (FR-993): `war.minorStrengthFactor` 1.5 (FR-989), `war.greatPowerDeclareFromTurn` 30 (FR-990),
+  `war.campaignFirstFromTurn` 18 (FR-985), `war.keepRecruits` 1 (FR-986), `war.keepNeededOnly` (FR-991),
+  `war.campaignSaving` (FR-988), `garrison.treasuryFloor` $2,000 and `garrison.endgameCrunchTurns` 16 (FR-987). Its
+  diplomacy and start rows stay `BEFORE_TUNING`'s, so old saves replay unchanged (FR-996).
 - **Measured and not built:** the campaign before the embassy from turn 10 to 16 (`campaignFirstFromTurn`): FR-486
   labour 4 to 14 of 24 and the computer won the turn-30 meeting against the idle human; full crunch sales (Easy's and
   Hard's FR-940) on Normal: diplomat 23 to 24 of 24 (the sales lower the computer's score and with it its Council
   standing); `keepRecruits` 2 or 3: FR-486 labour 3 to 9; T-023's tuning 1 candidate (contest, push, start points):
   not needed. Probes: `tests/probe/tune2.test.ts`, `tests/probe/trace.test.ts` (not committed).
-- **Pins moved:** every engine baseline (FR-956), old -> new in `docs/journal/task-tuning-2.md`.
+- **Pins moved:** every engine baseline (FR-992), old -> new in `docs/journal/task-tuning-2.md`.
 
 ### T-024 The frozen diplomat loses regiments for want of pay on the app's land (2026-12-07, tuning 1, FR-945)
 
@@ -104,8 +104,8 @@ the commands, and every number that moved. Newest first.
 
 ### T-023 Normal is left untuned: its target of 12 conflicts with the original-land floors (2026-12-07, tuning 1) — DONE 2026-12-08 (tuning 2, T-025)
 
-- **Resolved:** the owner moved the baselines to the app's game (2026-12-07, "Clear steps"; FR-956) and Normal is tuned
-  there (FR-957): the diplomat wins 13 of 24 (was 16) with every floor held (T-025's table).
+- **Resolved:** the owner moved the baselines to the app's game (2026-12-07, "Clear steps"; FR-992) and Normal is tuned
+  there (FR-993): the diplomat wins 13 of 24 (was 16) with every floor held (T-025's table).
 
 - **Owner target:** the diplomat wins about 12 of 24 on Normal. Measured on the app's game: 16 (unchanged by tuning 1).
 - **The candidate, measured and not built** (edition 5, `levelStart`, 24 diplomat + 24 idle seeds; probe
@@ -159,10 +159,10 @@ the commands, and every number that moved. Newest first.
   minor; Testland 4 and two minors) and go to the higher standing, Testland's by about 50 to 60 points (FR-291).
 - **Not used:** T-004, T-007, T-008/T-014, T-009, T-012, T-016 (none binds on the two-power continent's Council).
 
-### T-021 The protected floors miss on the app's land (2026-12-07, roadmap D6, FR-934) — DONE 2026-12-08 (tuning 2, FR-956, FR-957)
+### T-021 The protected floors miss on the app's land (2026-12-07, roadmap D6, FR-934) — DONE 2026-12-08 (tuning 2, FR-992, FR-993)
 
 - **Resolved:** with Normal's tuned row every floor of the table below holds on edition 5 and the baselines moved there
-  (FR-956): FR-125 lowest 1.55, FR-545 13 of 24 (restated as 10 to 14, FR-958), FR-486 17, FR-487 (war) 22, (capital)
+  (FR-992): FR-125 lowest 1.55, FR-545 13 of 24 (restated as 10 to 14, FR-994), FR-486 17, FR-487 (war) 22, (capital)
   23, FR-488 19, FR-489 24, FR-497 0, FR-539 18, FR-546 20, FR-929 0 / 0 / 0, FR-928 0, FR-597 Random idle no-pay 0.
   FR-487 (war) and FR-539 sit at their bar (T-026).
 
@@ -365,9 +365,9 @@ The computer never sets a regiment to defend, so its play and every protected re
   share with 3 or more powers on small maps, and whether the extra powers should start weaker on easy levels.
 - Measure with a `runGame({ world: 'random', greatPowers, randomMapSize, human, seed })` loop (tests/engine/sim/harness.ts).
 
-### T-013 The peaceful diplomat wins 14 of 24 Councils, no margin (2026-12-02, end game, FR-545) — DONE 2026-12-08 (tuning 2, FR-958)
+### T-013 The peaceful diplomat wins 14 of 24 Councils, no margin (2026-12-02, end game, FR-545) — DONE 2026-12-08 (tuning 2, FR-994)
 
-- **Resolved:** FR-545 is restated per level (FR-958): on Normal, the sims' level, 10 to 14 of 24 on the app's game;
+- **Resolved:** FR-545 is restated per level (FR-994): on Normal, the sims' level, 10 to 14 of 24 on the app's game;
   measured 13 (9 with a paid grant), so a win either way is inside the band.
 
 - Pull request 62 (M18m, merged 2026-11-29) lowered the FR-545 floor from 15 to 14 of 24 with the owner's approval; measured

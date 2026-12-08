@@ -14,7 +14,7 @@ import { invariantViolations, N2 } from './fixtures';
 export const SEEDS = [1, 2, 3, 4];
 export const CHECKPOINTS = [15, 25, 40];
 
-/** The two-islands start; FR-125 plays the land the app starts (tuning 2, FR-956), FR-464's golden the original land. */
+/** The two-islands start; FR-125 plays the land the app starts (tuning 2, FR-992), FR-464's golden the original land. */
 export const start = (seed = 1, landEdition: LandEdition = 1): GameState => newGame({ seed, landEdition });
 
 export interface Checkpoint { turn: number; score: number; depotsJoined: number; links: number; bound: number; deadEnds: string[] }

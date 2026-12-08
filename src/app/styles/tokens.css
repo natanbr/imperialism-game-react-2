@@ -150,7 +150,7 @@
   /* Map (the tiles have no tint of their own since M11: they lie on the ground, FR-321; Q71) */
   --color-job-completed: var(--color-highlight);
   --color-background-worker: var(--color-surface-raised);
-  --color-worker-selected: var(--color-accent);
+  --color-worker-selected: var(--color-map-accent);
 
   /* Dialogs and HUD (warehouse, capital, market, game over, construction, transport) */
   --color-bg-backdrop: rgba(40, 36, 28, 0.45);
@@ -207,6 +207,157 @@
   --shadow-lg: inset 0 0 0 2px var(--color-highlight);
   --shadow-panel: 0 0 10px rgba(40, 36, 28, 0.15);
   --shadow-dialog: 0 10px 30px rgba(40, 36, 28, 0.25);
+
+  /* FR-966: the map keeps its own selection colour (the old accent) whatever the interface theme; MapView.module.css
+     .wrapper points --color-accent at it inside the map, so a selected tile or civilian never changes with the theme */
+  --color-map-accent: #1f6f78;
+  --color-map-accent-strong: #185a62;
+  --color-map-on-accent: #ffffff;
+  /* FR-966: the base interface colours again, under names no theme sets, so the map (MapView.module.css .wrapper) keeps
+     them under every theme: its chips, cards and grid lines look as before. Equal to the values above
+     (tests/ui/uiTheme.test.ts). */
+  --color-base-surface: #faf6ec;
+  --color-base-surface-sunken: #efe8d6;
+  --color-base-surface-raised: #fffcf5;
+  --color-base-ink: #3b3b3b;
+  --color-base-ink-muted: #6a655c;
+  --color-base-line: rgba(59, 59, 59, 0.12);
+  --color-base-border: #e0d7c2;
+  --color-base-border-strong: #c8bda4;
+  --color-base-good: #3b7530;
+  --color-base-warn: #9a6412;
+  --color-base-bad: #b23b2e;
+  --color-base-art-backing: #d9ccb0;
+
+  /* FR-967: the chrome's type: EB Garamond for headings, Source Sans 3 for text and controls (layout.tsx loads both) */
+  --font-heading: var(--font-eb-garamond), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-source-sans), system-ui, sans-serif;
+  /* FR-966: the map keeps the typeface it had: in Source Sans 3 the militia mark on an army chip fell from 14 % to 6 % of
+     its pixels at 3:1 (FR-350, e2e/m11-map.spec.ts) */
+  --font-map: Arial, Helvetica, sans-serif;
+
+  /* FR-968: status text on a dark ribbon (the top bar): light green, red and amber at 4.5:1 or more on every theme's
+     ribbon (tests/ui/uiTheme.test.ts) */
+  --chrome-ribbon-good: #cfeebc;
+  --chrome-ribbon-bad: #ffcfc4;
+  --chrome-ribbon-warn: #ffe0a0;
+  --chrome-inset-light: rgba(255, 255, 255, 0.4);
+  --chrome-shadow: 0 7px 16px rgba(47, 44, 34, 0.33);
+}
+
+/* FR-965: the four interface themes of the UI kit (docs/art/handoff-2026-12-07, Q-17), set on <html data-theme> by
+   layout.tsx and the About dialog's Interface choice (styles/uiTheme.ts). Each defines the same tokens
+   (tests/ui/uiTheme.test.ts): the chrome (frame material and colours, ribbon, brass) and the interface colours it
+   re-points (paper surfaces, ink, lines, the accent). Map, nation, minor, relation, army-arrow, ground and river colours
+   are not themed. FR-094 holds on every theme: muted, good, warn and danger text at 4.5:1 on its surfaces; the kit's own
+   good, warn and danger fell short on its darker papers (4.1 to 4.4:1), so every theme darkens them a little (good 6 %,
+   warn 13 %, bad 3 % toward black), and the goods pictures' backing 0 to 4 % so it stays 1.25:1 off the sunken paper. */
+[data-theme="brick"] {
+  --chrome-frame: #8c4c3e;
+  --chrome-frame-edge: #57382d;
+  --chrome-frame-highlight: #b78562;
+  --chrome-ribbon: #4d3429;
+  --chrome-ribbon-ink: #fff2d5;
+  --chrome-ribbon-muted: #dbc39c;
+  --chrome-brass: #a68645;
+  --chrome-material: url("/assets/ui-kit/brick.webp");
+  --chrome-texture-size: 220px;
+  --color-surface: #f7efdc;
+  --color-surface-sunken: #ede1c8;
+  --color-surface-raised: #fcf7ec;
+  --color-ink: #382c23;
+  --color-ink-muted: #6d5b49;
+  --color-line: rgba(56, 44, 35, 0.12);
+  --color-border: #dfd0b2;
+  --color-border-strong: #c4ac83;
+  --color-accent: #4f6546;
+  --color-accent-strong: #3b5035;
+  --color-on-accent: #fff9e9;
+  --color-good: #376e2d;
+  --color-warn: #865710;
+  --color-bad: #ad392d;
+  --color-art-backing: #d5c8ac;
+}
+
+[data-theme="walnut"] {
+  --chrome-frame: #4b362a;
+  --chrome-frame-edge: #2b241d;
+  --chrome-frame-highlight: #8f7453;
+  --chrome-ribbon: #302a22;
+  --chrome-ribbon-ink: #f7edcf;
+  --chrome-ribbon-muted: #cfbea0;
+  --chrome-brass: #b99a55;
+  --chrome-material: url("/assets/ui-kit/walnut.webp");
+  --chrome-texture-size: 256px;
+  --color-surface: #f4eee1;
+  --color-surface-sunken: #e7dfcd;
+  --color-surface-raised: #faf6ee;
+  --color-ink: #332c24;
+  --color-ink-muted: #685c4d;
+  --color-line: rgba(51, 44, 36, 0.12);
+  --color-border: #d8ccb3;
+  --color-border-strong: #b7a789;
+  --color-accent: #5a674f;
+  --color-accent-strong: #424f38;
+  --color-on-accent: #fff9e9;
+  --color-good: #376e2d;
+  --color-warn: #865710;
+  --color-bad: #ad392d;
+  --color-art-backing: #d2c6ab;
+}
+
+[data-theme="slate"] {
+  --chrome-frame: #3f474a;
+  --chrome-frame-edge: #252e32;
+  --chrome-frame-highlight: #86918d;
+  --chrome-ribbon: #28353b;
+  --chrome-ribbon-ink: #f4e7c4;
+  --chrome-ribbon-muted: #c5c3b6;
+  --chrome-brass: #bca064;
+  --chrome-material: url("/assets/ui-kit/slate.webp");
+  --chrome-texture-size: 256px;
+  --color-surface: #eceae0;
+  --color-surface-sunken: #ddded5;
+  --color-surface-raised: #f6f5ef;
+  --color-ink: #293338;
+  --color-ink-muted: #566369;
+  --color-line: rgba(41, 51, 56, 0.12);
+  --color-border: #cbcdc4;
+  --color-border-strong: #a7ada6;
+  --color-accent: #755a29;
+  --color-accent-strong: #57411e;
+  --color-on-accent: #fff8e8;
+  --color-good: #376e2d;
+  --color-warn: #865710;
+  --color-bad: #ad392d;
+  --color-art-backing: #d0c4a9;
+}
+
+[data-theme="limestone"] {
+  --chrome-frame: #b0ab94;
+  --chrome-frame-edge: #6b755f;
+  --chrome-frame-highlight: #dddbc4;
+  --chrome-ribbon: #50634e;
+  --chrome-ribbon-ink: #fff7e3;
+  --chrome-ribbon-muted: #ece8cf;
+  --chrome-brass: #b29a65;
+  --chrome-material: url("/assets/ui-kit/limestone.webp");
+  --chrome-texture-size: 240px;
+  --color-surface: #f3f1e6;
+  --color-surface-sunken: #e5e8d9;
+  --color-surface-raised: #f9f8f1;
+  --color-ink: #334232;
+  --color-ink-muted: #5a6a53;
+  --color-line: rgba(51, 66, 50, 0.12);
+  --color-border: #d3d8c4;
+  --color-border-strong: #b4bea5;
+  --color-accent: #4d674d;
+  --color-accent-strong: #344c35;
+  --color-on-accent: #fff9e9;
+  --color-good: #376e2d;
+  --color-warn: #865710;
+  --color-bad: #ad392d;
+  --color-art-backing: #d9ccb0;
 }
 
 /* FR-579: resolve the label ink and its contrasting halo against each country's own fill. */

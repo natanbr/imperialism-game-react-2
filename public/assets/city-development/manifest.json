@@ -1,0 +1,1618 @@
+{
+  "schemaVersion": 2,
+  "pack": "imperialism-city-development-centered-2026-12-06",
+  "canvas": {
+    "width": 1536,
+    "height": 1024
+  },
+  "base": "base.png",
+  "reference": "maximum-composite.png",
+  "stagePreviews": [
+    {
+      "level": 1,
+      "file": "stage-1-composite.png"
+    },
+    {
+      "level": 2,
+      "file": "stage-2-composite.png"
+    },
+    {
+      "level": 3,
+      "file": "stage-3-composite.png"
+    }
+  ],
+  "layerType": "registered-building-and-yard-site-patches",
+  "placement": "Native source pixels from top-left; scale every layer and background by the same factor.",
+  "projection": "Selected K1 artwork; known perspective inconsistencies accepted for this export.",
+  "scope": "Train means station/railyard. Farm and Warehouse included; civic facilities fixed.",
+  "animation": "Static tier review only; animation assets and runtime integration are not included.",
+  "notes": "Patches contain local ground, equipment and shadows. Keep registered positions, dimensions and z order. Do not translate or scale independently.",
+  "layers": [
+    {
+      "id": "capitol",
+      "label": "Capitol",
+      "x": 364,
+      "y": 0,
+      "width": 395,
+      "height": 199,
+      "zIndex": 10,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          0,
+          38
+        ],
+        [
+          151,
+          32
+        ],
+        [
+          184,
+          0
+        ],
+        [
+          220,
+          0
+        ],
+        [
+          250,
+          37
+        ],
+        [
+          383,
+          37
+        ],
+        [
+          395,
+          102
+        ],
+        [
+          389,
+          169
+        ],
+        [
+          357,
+          187
+        ],
+        [
+          260,
+          190
+        ],
+        [
+          257,
+          199
+        ],
+        [
+          161,
+          199
+        ],
+        [
+          158,
+          190
+        ],
+        [
+          25,
+          184
+        ],
+        [
+          1,
+          165
+        ]
+      ],
+      "runtimeIds": [
+        "capitol",
+        "boardOfTrade",
+        "foreignOffice"
+      ],
+      "notes": "Includes finial touching image top, roof chimneys, facade, steps and low foundation planting. Garden, statue and flag remain background.",
+      "opaquePixels": 62102,
+      "maxLevel": 1,
+      "defaultLevel": 1,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/capitol-l1.png",
+          "sha256": "4edaab9780f1b8c3490f40e5edf392c9d555dcfeb51a40bc303e7d45ccee00e6",
+          "designIntent": "Fixed approved artwork"
+        }
+      ]
+    },
+    {
+      "id": "army",
+      "label": "Army precinct",
+      "x": 0,
+      "y": 62,
+      "width": 366,
+      "height": 264,
+      "zIndex": 20,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          0,
+          232
+        ],
+        [
+          5,
+          201
+        ],
+        [
+          43,
+          59
+        ],
+        [
+          84,
+          50
+        ],
+        [
+          97,
+          42
+        ],
+        [
+          198,
+          42
+        ],
+        [
+          209,
+          61
+        ],
+        [
+          266,
+          41
+        ],
+        [
+          292,
+          17
+        ],
+        [
+          305,
+          0
+        ],
+        [
+          321,
+          30
+        ],
+        [
+          348,
+          48
+        ],
+        [
+          359,
+          95
+        ],
+        [
+          366,
+          124
+        ],
+        [
+          353,
+          164
+        ],
+        [
+          327,
+          207
+        ],
+        [
+          289,
+          238
+        ],
+        [
+          251,
+          262
+        ],
+        [
+          142,
+          264
+        ],
+        [
+          132,
+          250
+        ],
+        [
+          0,
+          250
+        ]
+      ],
+      "runtimeIds": [
+        "armoury"
+      ],
+      "notes": "Includes barracks tower, entire troop parade area, tents, yard and adjacent fence. Upper-right edge approaches Capitol landscaping but not main building.",
+      "opaquePixels": 68608,
+      "maxLevel": 1,
+      "defaultLevel": 1,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/army-l1.png",
+          "sha256": "34dd1f4a7d7b9aa18bfc62c70b6979bf162dcb69782ce58356ea201f7f2381f6",
+          "designIntent": "Fixed approved artwork"
+        }
+      ]
+    },
+    {
+      "id": "training-campus",
+      "label": "Training campus",
+      "x": 775,
+      "y": 56,
+      "width": 370,
+      "height": 270,
+      "zIndex": 30,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          0,
+          36
+        ],
+        [
+          169,
+          31
+        ],
+        [
+          196,
+          4
+        ],
+        [
+          220,
+          0
+        ],
+        [
+          238,
+          66
+        ],
+        [
+          275,
+          60
+        ],
+        [
+          295,
+          60
+        ],
+        [
+          303,
+          80
+        ],
+        [
+          342,
+          94
+        ],
+        [
+          348,
+          208
+        ],
+        [
+          370,
+          246
+        ],
+        [
+          343,
+          265
+        ],
+        [
+          147,
+          270
+        ],
+        [
+          121,
+          245
+        ],
+        [
+          64,
+          212
+        ],
+        [
+          0,
+          184
+        ]
+      ],
+      "runtimeIds": [
+        "university",
+        "tradeSchool"
+      ],
+      "notes": "Includes steeple, campus wings, entry steps and immediate landscaping. Right boundary stops before farm entrance/fence. Expanded upper-right edge to include isolated red chimney cap at1055,130 with margin.",
+      "opaquePixels": 71568,
+      "maxLevel": 1,
+      "defaultLevel": 1,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/training-campus-l1.png",
+          "sha256": "5c6b6c8d49512cbe5378ea70178add1094833fef7393027ee3a07d4d6d7f0761",
+          "designIntent": "Fixed approved artwork"
+        }
+      ]
+    },
+    {
+      "id": "farm",
+      "label": "Farm and food processing",
+      "x": 1125,
+      "y": 60,
+      "width": 410,
+      "height": 268,
+      "zIndex": 40,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          7,
+          34
+        ],
+        [
+          158,
+          21
+        ],
+        [
+          170,
+          0
+        ],
+        [
+          228,
+          0
+        ],
+        [
+          249,
+          44
+        ],
+        [
+          314,
+          69
+        ],
+        [
+          331,
+          134
+        ],
+        [
+          410,
+          191
+        ],
+        [
+          410,
+          251
+        ],
+        [
+          80,
+          268
+        ],
+        [
+          30,
+          250
+        ],
+        [
+          14,
+          213
+        ],
+        [
+          0,
+          167
+        ]
+      ],
+      "runtimeIds": [
+        "foodProcessing"
+      ],
+      "notes": "Includes barn/dairy, silo, hay, produce carts, cattle and enclosed pen. Large crop fields above and right remain background; small field slivers around roofs fall within polygon.",
+      "opaquePixels": 81272,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/farm-l1.png",
+          "sha256": "a4e473f8f6ac8728fcfe5e3db4e38aae034bcb317d1dd60b6c5d6c8f1a183370",
+          "designIntent": "Barn and modest animal pen",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/farm-l2.png",
+          "sha256": "9c246ad6a5470d2513906e0739335e8237044c44b94f660b1d0a5dd964e17ea0",
+          "designIntent": "Barn plus first agricultural additions",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/farm-l3.png",
+          "sha256": "77ad5204c981527c1e1c5c50d9ec01072c70add05b87d7aaa644593563652b00",
+          "designIntent": "Expanded dairy and storage",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/farm-l4.png",
+          "sha256": "ec8cd45b8550ae111a126b4002e30abb0a225e64a192140a3723e91a153c4fa4",
+          "designIntent": "Complete farm and processing yard"
+        }
+      ]
+    },
+    {
+      "id": "station",
+      "label": "Railway station",
+      "x": 15,
+      "y": 377,
+      "width": 346,
+      "height": 238,
+      "zIndex": 50,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          16,
+          39
+        ],
+        [
+          110,
+          0
+        ],
+        [
+          193,
+          1
+        ],
+        [
+          292,
+          2
+        ],
+        [
+          299,
+          57
+        ],
+        [
+          305,
+          101
+        ],
+        [
+          323,
+          125
+        ],
+        [
+          330,
+          146
+        ],
+        [
+          337,
+          168
+        ],
+        [
+          346,
+          191
+        ],
+        [
+          133,
+          232
+        ],
+        [
+          67,
+          238
+        ],
+        [
+          11,
+          216
+        ],
+        [
+          0,
+          173
+        ]
+      ],
+      "runtimeIds": [
+        "railyard"
+      ],
+      "notes": "Includes water tower, rear coal/cargo storage, cart, clock hall, canopy and platform. Train wagons are close to front platform edge; root train mask must take precedence over any few-pixel overlap.",
+      "opaquePixels": 64238,
+      "maxLevel": 2,
+      "defaultLevel": 2,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/station-l1.png",
+          "sha256": "e346583e75b0cba8d395953c13670b93090584b61ed2b71366c4ada4ac7861e0",
+          "designIntent": "Core station, short canopy and water tower",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/station-l2.png",
+          "sha256": "99e2c6797a5c3631bc73a7744d76f72b04b5b777af5122aaddabccc39cda54dd",
+          "designIntent": "Full station and freight court"
+        }
+      ]
+    },
+    {
+      "id": "lumber-mill",
+      "label": "Lumber mill",
+      "x": 309,
+      "y": 350,
+      "width": 304,
+      "height": 233,
+      "zIndex": 60,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          4,
+          27
+        ],
+        [
+          82,
+          15
+        ],
+        [
+          261,
+          0
+        ],
+        [
+          281,
+          47
+        ],
+        [
+          294,
+          147
+        ],
+        [
+          304,
+          233
+        ],
+        [
+          56,
+          233
+        ],
+        [
+          43,
+          201
+        ],
+        [
+          36,
+          155
+        ],
+        [
+          7,
+          136
+        ],
+        [
+          0,
+          100
+        ]
+      ],
+      "runtimeIds": [
+        "lumberMill"
+      ],
+      "notes": "Broad building-and-yard patch includes roof, full left cast shadow, logs, saw bench, sawhorses and every plank stack/shadow. Lower yard intentionally includes locomotive smoke area; root train mask must take precedence. This removes earlier notch that left plank fragments. Tiny empty-ground overlap with station is acceptable; do not assign train pixels to lumber.",
+      "opaquePixels": 58467,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/lumber-mill-l1.png",
+          "sha256": "1fdb8eb0d6d7acdc4413cd62809923f7b49f0400c0ccb4c9e02bef8b403cb8d0",
+          "designIntent": "Small sawmill core",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/lumber-mill-l2.png",
+          "sha256": "120d4962767a11f8e5daac4867973f1a7a09d4e5dd7d13e1aaa39b8e39e3a6a8",
+          "designIntent": "Added saw/work bay",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/lumber-mill-l3.png",
+          "sha256": "f20cc468364555ce65df0ae6341dc602eb44200da9cfbd1cc9342a415f4364e0",
+          "designIntent": "Extended timber shed and stocks",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/lumber-mill-l4.png",
+          "sha256": "0d85672997d0564185413cbb5b555ac42ea69a06956358d133ae7d3537629093",
+          "designIntent": "Full sawmill and stock yard"
+        }
+      ]
+    },
+    {
+      "id": "steel-mill",
+      "label": "Steel mill",
+      "x": 604,
+      "y": 351,
+      "width": 307,
+      "height": 231,
+      "zIndex": 70,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          4,
+          32
+        ],
+        [
+          83,
+          10
+        ],
+        [
+          107,
+          0
+        ],
+        [
+          144,
+          0
+        ],
+        [
+          148,
+          33
+        ],
+        [
+          186,
+          32
+        ],
+        [
+          186,
+          2
+        ],
+        [
+          218,
+          2
+        ],
+        [
+          220,
+          38
+        ],
+        [
+          270,
+          68
+        ],
+        [
+          283,
+          142
+        ],
+        [
+          307,
+          218
+        ],
+        [
+          306,
+          231
+        ],
+        [
+          31,
+          231
+        ],
+        [
+          12,
+          167
+        ],
+        [
+          0,
+          91
+        ]
+      ],
+      "runtimeIds": [
+        "steelMill"
+      ],
+      "notes": "Includes furnace cap, tall chimney, all foundry buildings, two ladles, coal and ore bays and stacked metal. Boundary includes working-yard ground.",
+      "opaquePixels": 57310,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/steel-mill-l1.png",
+          "sha256": "4747fb23b2ebcc06354573cb9522afa6bf3932ca82655a42774fbbe968b113ea",
+          "designIntent": "Core furnace and one ladle",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/steel-mill-l2.png",
+          "sha256": "3d0f9750c4ce65e45a97f08f4f49cdf77f36a02caf2f860114baa65e2cefc86a",
+          "designIntent": "First foundry hall",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/steel-mill-l3.png",
+          "sha256": "d884b93e674b2e06eebaa90f95df8b9909591936d36b51c97084969bc86dc8c7",
+          "designIntent": "Expanded halls and processing",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/steel-mill-l4.png",
+          "sha256": "b031c28855a1cb935961830c8ae873f001894f9fe7164574b7da4b9333ad82d3",
+          "designIntent": "Complete foundry and material bays"
+        }
+      ]
+    },
+    {
+      "id": "textile-mill",
+      "label": "Textile mill",
+      "x": 890,
+      "y": 323,
+      "width": 343,
+      "height": 260,
+      "zIndex": 80,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          24,
+          66
+        ],
+        [
+          166,
+          63
+        ],
+        [
+          184,
+          41
+        ],
+        [
+          180,
+          27
+        ],
+        [
+          207,
+          9
+        ],
+        [
+          258,
+          0
+        ],
+        [
+          275,
+          11
+        ],
+        [
+          268,
+          29
+        ],
+        [
+          228,
+          44
+        ],
+        [
+          212,
+          59
+        ],
+        [
+          288,
+          73
+        ],
+        [
+          305,
+          154
+        ],
+        [
+          331,
+          228
+        ],
+        [
+          343,
+          256
+        ],
+        [
+          44,
+          260
+        ],
+        [
+          26,
+          170
+        ],
+        [
+          7,
+          157
+        ],
+        [
+          0,
+          123
+        ],
+        [
+          14,
+          102
+        ]
+      ],
+      "runtimeIds": [
+        "textileMill"
+      ],
+      "notes": "Includes sawtooth roof, chimney and full smoke plume crossing the street, cloth rack, bales and rolls. Plume is visually separate from campus above. Expanded left edge around cast shadow at910,462.",
+      "opaquePixels": 59532,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/textile-mill-l1.png",
+          "sha256": "57236c9b8783fbdc9ccb83eda776dce143edd86ad597c747714ffc613f00d925",
+          "designIntent": "One weaving bay",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/textile-mill-l2.png",
+          "sha256": "fab9563aa67a8cd975cfbc5901ddfa6f63968cc4a4fee83c6c111cce5158d1fe",
+          "designIntent": "Two weaving bays",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/textile-mill-l3.png",
+          "sha256": "35804c6d68dfbf6619476b8d02dc9b068f1ff2c6459daf30031bfb0ab376c48d",
+          "designIntent": "Expanded weaving hall",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/textile-mill-l4.png",
+          "sha256": "0d7ea8501e9bfe7ceac35ba0055507d6086b06b5207abaafc491050dea5decb2",
+          "designIntent": "Complete sawtooth mill and material yard"
+        }
+      ]
+    },
+    {
+      "id": "refinery",
+      "label": "Oil refinery",
+      "x": 1244,
+      "y": 340,
+      "width": 291,
+      "height": 239,
+      "zIndex": 90,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          13,
+          40
+        ],
+        [
+          91,
+          31
+        ],
+        [
+          111,
+          0
+        ],
+        [
+          158,
+          0
+        ],
+        [
+          161,
+          32
+        ],
+        [
+          215,
+          35
+        ],
+        [
+          226,
+          56
+        ],
+        [
+          264,
+          57
+        ],
+        [
+          287,
+          102
+        ],
+        [
+          291,
+          209
+        ],
+        [
+          291,
+          233
+        ],
+        [
+          37,
+          239
+        ],
+        [
+          13,
+          191
+        ],
+        [
+          0,
+          121
+        ]
+      ],
+      "runtimeIds": [
+        "refinery"
+      ],
+      "notes": "Includes distillation tower, all tanks/pipes, brick service building, workbench and barrels. Yard reaches source right edge; outside crop is intentionally absent.",
+      "opaquePixels": 56050,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/refinery-l1.png",
+          "sha256": "140c6652761d34fa068b3e5d4b1aa9f771274ba7b2afbf81bec16e5f75a460e9",
+          "designIntent": "Service house and one still/tank",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/refinery-l2.png",
+          "sha256": "fa4c472ac2eedebaeedbce51f320df8a7ffa03c554f6da68971eb03e37e6fced",
+          "designIntent": "Additional vessel",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/refinery-l3.png",
+          "sha256": "02a2812c4751978c606c57cffe92ba86bae7f9954f3f7f16123b77105ccaa204",
+          "designIntent": "Expanded tank group",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/refinery-l4.png",
+          "sha256": "94ee8c042391b6a23496fbff2c0625449a517c5a09ac90ba1b4846cfa8f2d395",
+          "designIntent": "Complete distillation and tank group"
+        }
+      ]
+    },
+    {
+      "id": "furniture-factory",
+      "label": "Furniture factory",
+      "x": 18,
+      "y": 647,
+      "width": 557,
+      "height": 174,
+      "zIndex": 100,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          16,
+          42
+        ],
+        [
+          108,
+          39
+        ],
+        [
+          273,
+          17
+        ],
+        [
+          452,
+          0
+        ],
+        [
+          545,
+          37
+        ],
+        [
+          557,
+          128
+        ],
+        [
+          552,
+          174
+        ],
+        [
+          31,
+          174
+        ],
+        [
+          15,
+          135
+        ],
+        [
+          0,
+          85
+        ]
+      ],
+      "runtimeIds": [
+        "furnitureFactory"
+      ],
+      "notes": "Includes L-shaped workshop, stools/chairs, tables, frames and lumber. Small inward lower-edge step avoids top of shipyard crane at about218,807. Some front boundary fence remains background. Front-right courtyard expanded to capture table-leg/shadow fragment near430,810; crane exclusion notch retained.",
+      "opaquePixels": 80398,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/furniture-factory-l1.png",
+          "sha256": "acb7d100e049d2febdc0063b0ec3536896684e613d16ee6df5edf21292fa99a6",
+          "designIntent": "Small carpentry workshop",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/furniture-factory-l2.png",
+          "sha256": "76040f4243ce2d7535c7f372bc30c58f0912eb9b9fdde18ee33a364a007afd26",
+          "designIntent": "Covered work bay",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/furniture-factory-l3.png",
+          "sha256": "3fc3f2bc7bbce6ad113f46c0c9a87993646cc93736aa3b5466dd941304b2f700",
+          "designIntent": "Expanded workshop wing",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/furniture-factory-l4.png",
+          "sha256": "8e89d3ec7370007d4374fd5aaf538f74835fa41a62e105c35dc86fc86bfd9441",
+          "designIntent": "Complete furniture workshop and yard"
+        }
+      ]
+    },
+    {
+      "id": "metal-works",
+      "label": "Metal works",
+      "x": 573,
+      "y": 636,
+      "width": 303,
+      "height": 178,
+      "zIndex": 110,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          18,
+          31
+        ],
+        [
+          65,
+          0
+        ],
+        [
+          165,
+          2
+        ],
+        [
+          300,
+          39
+        ],
+        [
+          303,
+          165
+        ],
+        [
+          297,
+          178
+        ],
+        [
+          10,
+          177
+        ],
+        [
+          0,
+          98
+        ]
+      ],
+      "runtimeIds": [
+        "metalWorks"
+      ],
+      "notes": "Includes chimney tops, machine shop, yard crane, cannon barrels, wheels and tools. Keeps clear of railroad above and clothing building to right.",
+      "opaquePixels": 48284,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/metal-works-l1.png",
+          "sha256": "f52ef6e6e3b7c9b3c7734a7a36cdb4ec8807a8127c308c28dd98e77e2f1eb04c",
+          "designIntent": "Single machine shop",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/metal-works-l2.png",
+          "sha256": "1f94c0ec8f0d5e4e783a740f21728f5bcd3464199687018831e4b9dd2eaed986",
+          "designIntent": "Additional work bay",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/metal-works-l3.png",
+          "sha256": "3bd1debd522380373da7ea7c8a05f3f7e2e7a9de167c030c287c764f46dad304",
+          "designIntent": "Expanded shop and lifting equipment",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/metal-works-l4.png",
+          "sha256": "1e141fcf017cf61a912ea242c4828a90d8997e2f8f9878ae3035f0d00de08131",
+          "designIntent": "Complete metalworks and cannon court"
+        }
+      ]
+    },
+    {
+      "id": "clothing-factory",
+      "label": "Clothing factory",
+      "x": 880,
+      "y": 627,
+      "width": 313,
+      "height": 186,
+      "zIndex": 120,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          11,
+          15
+        ],
+        [
+          58,
+          0
+        ],
+        [
+          148,
+          0
+        ],
+        [
+          169,
+          21
+        ],
+        [
+          301,
+          37
+        ],
+        [
+          313,
+          95
+        ],
+        [
+          306,
+          180
+        ],
+        [
+          135,
+          186
+        ],
+        [
+          12,
+          186
+        ],
+        [
+          0,
+          120
+        ]
+      ],
+      "runtimeIds": [
+        "clothingFactory"
+      ],
+      "notes": "Includes all roofs/chimneys, hall, annex, mannequins/garments, fabric bales and tables. Neighboring main road on right remains background.",
+      "opaquePixels": 51024,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/clothing-factory-l1.png",
+          "sha256": "7547f1249157b964b10ecfdedeef6e4ca956ee1d6ff39df44788ea1b382680ba",
+          "designIntent": "Small sewing workshop",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/clothing-factory-l2.png",
+          "sha256": "e82d55787d1ece47944d7bc4c40d3bb00861503f86d6c45bb2a187d80343586d",
+          "designIntent": "Expanded sewing hall",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/clothing-factory-l3.png",
+          "sha256": "adad9412f8a0ee63fdb7fe2348deae5844759bf26545aeb915e87a97940c958e",
+          "designIntent": "Added sewing annex",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/clothing-factory-l4.png",
+          "sha256": "9988d047efa019d3a5652cf1b2e58d8439c852972a5f7f33fa02cd0ff42d6581",
+          "designIntent": "Complete clothing factory and garment yard"
+        }
+      ]
+    },
+    {
+      "id": "power-plant",
+      "label": "Power plant",
+      "x": 1229,
+      "y": 616,
+      "width": 306,
+      "height": 197,
+      "zIndex": 130,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          15,
+          49
+        ],
+        [
+          104,
+          22
+        ],
+        [
+          150,
+          24
+        ],
+        [
+          151,
+          0
+        ],
+        [
+          179,
+          0
+        ],
+        [
+          191,
+          31
+        ],
+        [
+          292,
+          26
+        ],
+        [
+          306,
+          185
+        ],
+        [
+          290,
+          197
+        ],
+        [
+          11,
+          196
+        ],
+        [
+          0,
+          165
+        ],
+        [
+          8,
+          118
+        ]
+      ],
+      "runtimeIds": [
+        "powerPlant"
+      ],
+      "notes": "Includes chimney, generator house, coal bay, dynamos and both poles/wires. Right margin reaches image edge for yard fence, not neighboring buildings.",
+      "opaquePixels": 49379,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/power-plant-l1.png",
+          "sha256": "a549579b5f6594bdc08d177964eec8f428183d7c8cf34f924bbd0571bda6c3fc",
+          "designIntent": "Small generating hall",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/power-plant-l2.png",
+          "sha256": "57bb14bcbdf058da204794beda183bf5e0199f117a496242f6c8019d81f0091c",
+          "designIntent": "Additional generating equipment",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/power-plant-l3.png",
+          "sha256": "af72149be06b42d9e537b88820269d44fa69ddb558fde0c20a0f2177ecd44f42",
+          "designIntent": "Expanded generators and electrical plant",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/power-plant-l4.png",
+          "sha256": "0a4fd25b89cecbbd9c47b696a9fcb63658af4935a8a9ec7a17cba812e9bf54cf",
+          "designIntent": "Complete generating hall and equipment"
+        }
+      ]
+    },
+    {
+      "id": "shipyard",
+      "label": "Shipyard",
+      "x": 0,
+      "y": 801,
+      "width": 581,
+      "height": 202,
+      "zIndex": 140,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          0,
+          83
+        ],
+        [
+          31,
+          67
+        ],
+        [
+          32,
+          45
+        ],
+        [
+          170,
+          37
+        ],
+        [
+          204,
+          31
+        ],
+        [
+          207,
+          0
+        ],
+        [
+          234,
+          0
+        ],
+        [
+          324,
+          22
+        ],
+        [
+          350,
+          29
+        ],
+        [
+          397,
+          30
+        ],
+        [
+          485,
+          58
+        ],
+        [
+          510,
+          104
+        ],
+        [
+          566,
+          103
+        ],
+        [
+          581,
+          131
+        ],
+        [
+          564,
+          164
+        ],
+        [
+          469,
+          179
+        ],
+        [
+          402,
+          202
+        ],
+        [
+          240,
+          194
+        ],
+        [
+          21,
+          174
+        ],
+        [
+          0,
+          157
+        ]
+      ],
+      "runtimeIds": [
+        "shipyard"
+      ],
+      "notes": "Includes tall crane boom, hull/frames, slipway supports, ship shed, lumber, tools and workbench, plus immediate quay ground. Crane begins just below furniture props; preserve both by checking their narrow shared gap. Waterfront bollards/piles may partially remain background.",
+      "opaquePixels": 81679,
+      "maxLevel": 2,
+      "defaultLevel": 2,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/shipyard-l1.png",
+          "sha256": "4508368cbdd711585b631119467c0943212bf0017216df4934824b6056ece001",
+          "designIntent": "Small boat workshop and modest lifting gear",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/shipyard-l2.png",
+          "sha256": "a9f3878ba1d538546c1ee58730e8041637490bfa5e333062e687d1cc4c9c9f9a",
+          "designIntent": "Full shipbuilding shed, slipway and crane"
+        }
+      ]
+    },
+    {
+      "id": "warehouse",
+      "label": "Warehouse",
+      "x": 596,
+      "y": 816,
+      "width": 650,
+      "height": 171,
+      "zIndex": 150,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          22,
+          50
+        ],
+        [
+          70,
+          9
+        ],
+        [
+          520,
+          0
+        ],
+        [
+          624,
+          9
+        ],
+        [
+          650,
+          61
+        ],
+        [
+          650,
+          124
+        ],
+        [
+          636,
+          166
+        ],
+        [
+          486,
+          171
+        ],
+        [
+          120,
+          171
+        ],
+        [
+          53,
+          151
+        ],
+        [
+          41,
+          137
+        ],
+        [
+          4,
+          124
+        ],
+        [
+          0,
+          96
+        ],
+        [
+          18,
+          86
+        ]
+      ],
+      "runtimeIds": [
+        "warehouse"
+      ],
+      "notes": "Includes complete long roof, shed facade, all front cargo/crates, barrels and handcart. Quay/water/bollards outside this polygon remain background. Expanded left/front edges to include long wall cast shadow near618,927 and cargo ground shadows.",
+      "opaquePixels": 100944,
+      "maxLevel": 4,
+      "defaultLevel": 4,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/warehouse-l1.png",
+          "sha256": "35bc7a07665432962d93cb27e90661e3a110ac409e88490df61007e7fa2e7f5f",
+          "designIntent": "Short freight shed",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 2,
+          "file": "overlays/warehouse-l2.png",
+          "sha256": "307f7a27252b384efc7de6707fcea07078c271fd9cda004ad43a9b7d9ead319f",
+          "designIntent": "Additional storage bays",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 3,
+          "file": "overlays/warehouse-l3.png",
+          "sha256": "5ea26a18a8f9863d732e426dc93e28313f541882254caf31ddced7a5b2c0ae55",
+          "designIntent": "Extended storage hall",
+          "notes": "Centered earlier-level building and working equipment within its existing plot; same registered site rectangle. Lower-level mask expanded where needed for shifted silo/chimneys."
+        },
+        {
+          "level": 4,
+          "file": "overlays/warehouse-l4.png",
+          "sha256": "bfb7d4cfc8649bda2e68e5c504b325e6ff99b7e066674ad7f644834364396c4c",
+          "designIntent": "Complete warehouse and cargo apron"
+        }
+      ]
+    },
+    {
+      "id": "incoming-train",
+      "label": "Incoming freight train",
+      "x": 0,
+      "y": 540,
+      "width": 580,
+      "height": 141,
+      "zIndex": 100,
+      "anchor": "top-left",
+      "hitPolygon": [
+        [
+          0,
+          74
+        ],
+        [
+          130,
+          67
+        ],
+        [
+          218,
+          59
+        ],
+        [
+          296,
+          49
+        ],
+        [
+          330,
+          44
+        ],
+        [
+          353,
+          10
+        ],
+        [
+          369,
+          2
+        ],
+        [
+          400,
+          2
+        ],
+        [
+          434,
+          0
+        ],
+        [
+          464,
+          4
+        ],
+        [
+          493,
+          8
+        ],
+        [
+          522,
+          10
+        ],
+        [
+          540,
+          24
+        ],
+        [
+          566,
+          31
+        ],
+        [
+          580,
+          88
+        ],
+        [
+          565,
+          102
+        ],
+        [
+          480,
+          110
+        ],
+        [
+          310,
+          119
+        ],
+        [
+          0,
+          141
+        ]
+      ],
+      "runtimeIds": [],
+      "notes": "Registered static train patch including local rail/loading ground. Right-facing train moved approximately 70–80 pixels left. Do not translate this patch to animate it.",
+      "opaquePixels": 40811,
+      "maxLevel": 1,
+      "defaultLevel": 1,
+      "levels": [
+        {
+          "level": 1,
+          "file": "overlays/incoming-train-l1.png",
+          "sha256": "b3eead12294abf202ec30bc268177ae4097c206856650bd299e5ef1abd8e123e",
+          "designIntent": "Fixed approved artwork"
+        }
+      ]
+    }
+  ],
+  "centering": "Earlier buildings centered within fixed plots; L4 and station/shipyard L2 unchanged. Civic buildings and train unchanged."
+}

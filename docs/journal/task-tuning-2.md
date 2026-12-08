@@ -1,6 +1,6 @@
 # Task tuning 2: Normal on the app's land, the protected sims moved there (2026-12-08, branch `wt-tune2`)
 
-Size: L (roadmap D2 to D4, second pass; FR-949 to FR-960; BACKLOG T-021, T-023, T-013 resolved, T-025 to T-028).
+Size: L (roadmap D2 to D4, second pass; FR-985 to FR-996; BACKLOG T-021, T-023, T-013 resolved, T-025 to T-028).
 
 Owner, 2026-12-07 ("Clear steps"): the peaceful diplomat wins about 20 / 12 / 5 of 24 on Easy / Normal / Hard; Demo
 and testing start with every resource at 100; old saves replay unchanged. Step 1: move the protected sims to the app's
@@ -10,17 +10,17 @@ Normal toward 12 (band 10 to 14), Easy and Hard kept.
 ## Plan-lite
 
 - Change: the sim harness defaults to the app's game (`CURRENT_LAND_EDITION` 5, `levelStart`); FR-125, FR-260,
-  FR-247, FR-274's acceptance, FR-481, FR-597, M13, M14 and D1 run there (FR-956); seven new knobs, off in
-  `BEFORE_TUNING` (FR-949 to FR-955), set on Normal's row only (FR-957).
+  FR-247, FR-274's acceptance, FR-481, FR-597, M13, M14 and D1 run there (FR-992); seven new knobs, off in
+  `BEFORE_TUNING` (FR-985 to FR-991), set on Normal's row only (FR-993).
 - Consumers: the Normal (and Demo) computer; a person's nation planned by the script still reads `BEFORE_TUNING`
   (FR-943), so the frozen diplomat stays the yardstick; Easy and Hard rows unchanged (their new knobs are the defaults).
-- Tests: FR-949, FR-951, FR-952, FR-960 in `tests/engine/computerSettings.test.ts`; FR-950, FR-953 to FR-955 in
-  `tests/engine/scriptedWar.test.ts`; FR-956 to FR-959 in the moved sims (`difficultyLevels`, `m13Acceptance`,
+- Tests: FR-985, FR-987, FR-988, FR-996 in `tests/engine/computerSettings.test.ts`; FR-986, FR-989 to FR-991 in
+  `tests/engine/scriptedWar.test.ts`; FR-992 to FR-995 in the moved sims (`difficultyLevels`, `m13Acceptance`,
   `m14Acceptance`, `randomMaps`, `harness`, `continentScore`, `scriptedScore`, `v2Trade40`, `scriptedWar`,
   `scriptedInfluence`); FR-357's save sizes re-recorded for the turns played after a load (`historicalSaveSize`).
 - Verify: the touched tests, `npm test`, `npx eslint . --ignore-pattern '.claude/**'`, `npx tsc --noEmit`,
   `npm run build`.
-- Objection: Normal's row reaches 13 by holding the war on the human to turn 30 (FR-954), so FR-926's idle ordering
+- Objection: Normal's row reaches 13 by holding the war on the human to turn 30 (FR-990), so FR-926's idle ordering
   (Easy attacks later than Normal) still does not hold (T-028), and two M13 floors sit at their bar (T-026). The
   alternative levers (full crunch sales, an earlier campaign) measured worse (below).
 
@@ -29,11 +29,11 @@ Normal toward 12 (band 10 to 14), Easy and Hard kept.
 The computer's Orders are logged and replayed, never planned again, so the war, garrison and training knobs are
 replay-safe. What a turn reads while it resolves is the diplomacy row (`scriptedAnswers.ts`) and the `start` row
 behind the saved `levelStart` marker; Normal keeps both as `BEFORE_TUNING` (`start` 0, so a Normal game is never
-marked). FR-960's test plays 20 turns with the old row, saves, loads and replays under the tuned row: same state.
+marked). FR-996's test plays 20 turns with the old row, saves, loads and replays under the tuned row: same state.
 
 ## Per level, before and after (app's game: edition 5, `levelStart`, 24 diplomat and 8 idle seeds)
 
-| Level | diplomat wins before | after | owner | band (FR-959) | computer unsound before | after | idle: Councils won by the computer |
+| Level | diplomat wins before | after | owner | band (FR-995) | computer unsound before | after | idle: Councils won by the computer |
 |---|---|---|---|---|---|---|---|
 | Easy | 20 | 20 (row unchanged) | about 20 | 18 to 22 | 0 | 0 | 8 of 8 on turn 40 |
 | Normal | 16 (untuned) | 13 | about 12 | 10 to 14 | 2 | 0 | 8 of 8 on turn 40 |
@@ -59,7 +59,7 @@ Valdoria's 1,175 (was 1,197 to 1,132 on the original land).
 | FR-539 Board / sold (18) | 18 / 24 | 18 / 24 |
 | FR-541 follower (18) | 24 | 24 |
 | FR-542 (i) (18) | 24 | 22 |
-| FR-545 diplomat (was at least 14; FR-958 10 to 14) | 16 | 13 (9 with a paid grant, 0 early) |
+| FR-545 diplomat (was at least 14; FR-994 10 to 14) | 16 | 13 (9 with a paid grant, 0 early) |
 | FR-546 (13) | 20 | 20 |
 | FR-509 idle Councils / Valdoria wins (23 / 20) | not run | 24 / 24 |
 | FR-928 Testland unsound (0) | 2 | 0 |
@@ -68,24 +68,24 @@ Valdoria's 1,175 (was 1,197 to 1,132 on the original land).
 
 At the bar, no margin: FR-487 (war) 22 of 22 and FR-539 (Board) 18 of 18 (T-026).
 
-## Knobs and plan logic (FR-949 to FR-955, FR-957)
+## Knobs and plan logic (FR-985 to FR-991, FR-993)
 
 | Knob | `BEFORE_TUNING` (Easy, Hard) | Normal | Where |
 |---|---|---|---|
-| `war.minorStrengthFactor` (FR-953) | 2 | 1.5 | `scriptedWar.ts` `campaignNeed` (a minor's defence; a Great Power keeps `strengthFactor` 2) |
-| `war.greatPowerDeclareFromTurn` (FR-954) | 0 | 30 | `planWarDeclaration`: the army gathers from turn 20 and waits at the front |
-| `war.campaignFirstFromTurn` (FR-949) | Infinity | 18 | `scriptedArmy.ts` `wantedRegiment`: no embassy saving from then |
-| `war.keepRecruits` (FR-950) | 0 | 1 | `workersKeptForCampaign` while not short: a recruit for the Great Power never fought |
-| `war.keepNeededOnly` (FR-955) | off | on | `workersKeptForCampaign` while short: only the missing regiments |
-| `war.campaignSaving` (FR-952) | off | on | `economy.ts` `trainingCash` less `campaignSaving` (floor + $500) |
+| `war.minorStrengthFactor` (FR-989) | 2 | 1.5 | `scriptedWar.ts` `campaignNeed` (a minor's defence; a Great Power keeps `strengthFactor` 2) |
+| `war.greatPowerDeclareFromTurn` (FR-990) | 0 | 30 | `planWarDeclaration`: the army gathers from turn 20 and waits at the front |
+| `war.campaignFirstFromTurn` (FR-985) | Infinity | 18 | `scriptedArmy.ts` `wantedRegiment`: no embassy saving from then |
+| `war.keepRecruits` (FR-986) | 0 | 1 | `workersKeptForCampaign` while not short: a recruit for the Great Power never fought |
+| `war.keepNeededOnly` (FR-991) | off | on | `workersKeptForCampaign` while short: only the missing regiments |
+| `war.campaignSaving` (FR-988) | off | on | `economy.ts` `trainingCash` less `campaignSaving` (floor + $500) |
 | `garrison.treasuryFloor` | $2,500 ($2,750 Easy, $2,000 Hard) | $2,000 | `wantedRegiment` |
-| `garrison.endgameCrunchTurns` (FR-951) | 0 | 16 | `cashCrunch`: FR-940's sales in the last 16 turns |
+| `garrison.endgameCrunchTurns` (FR-987) | 0 | 16 | `cashCrunch`: FR-940's sales in the last 16 turns |
 
 Why each: the minor war came late on edition 5 (FR-487 17), so the minor's factor and the campaign before the embassy
 bring it to turn 20 to 21; an idle human never makes peace, so a war on it from turn 20 kept 20 turns of upkeep reserve
 (FR-486 labour and FR-546 fell) and turn 30 keeps 10; training made every trained worker an expert during the minor
-war, so the Great Power campaign had no Cuirassier recruit (idle seed 8: no war on Testland), hence FR-950 and FR-955;
-the floor and FR-952 keep the recruit's cash; the endgame crunch pays the army to turn 40 (FR-497's 2 disbands, seed 7).
+war, so the Great Power campaign had no Cuirassier recruit (idle seed 8: no war on Testland), hence FR-986 and FR-991;
+the floor and FR-988 keep the recruit's cash; the endgame crunch pays the army to turn 40 (FR-497's 2 disbands, seed 7).
 
 ### Measured and not built (probe `tests/probe/tune2.test.ts`, not committed)
 
@@ -137,7 +137,7 @@ the floor and FR-952 keep the recruit's cash; the endgame crunch pays the army t
   Hard pins unchanged. The idle games are measured in their own test (each test about 20-30 s; timeout 90 s).
 - `tests/engine/sim/m13Acceptance.test.ts`: FR-546 recorded 19 -> 20 of 24; FR-484 (iii) counts Valdoria's provinces
   on the app's start.
-- `tests/engine/sim/m14Acceptance.test.ts`: FR-545 "at least 14" -> 10 to 14 (FR-958), measured 14 (original land) ->
+- `tests/engine/sim/m14Acceptance.test.ts`: FR-545 "at least 14" -> 10 to 14 (FR-994), measured 14 (original land) ->
   13.
 - `tests/engine/sim/randomMaps.test.ts` and `randomMapsBaseline.json` (FR-597, 72 games): every row moved; towns
   offered 778 -> 548, delivered 350 -> 272, games 28 -> 23, to the computer 189 -> 240; accepted computer Orders
@@ -217,7 +217,7 @@ the floor and FR-952 keep the recruit's cash; the endgame crunch pays the army t
   - large diplomat 12: noPay 0 -> 3, submitted 529 -> 575
 - `tests/engine/scriptedInfluence.test.ts` (FR-542): the recruit's price reads the level's floor, $3,000 (`SCRIPTED_GARRISON`
   $2,500 + $500) -> $2,500 (Normal's $2,000); the training example $1,500 trains 1 -> $4,500 recruits Grenadiers ($1,000)
-  and trains 1 ($4,499 none), since FR-952 keeps the next recruit's $2,500. The real games move to the app's game: the
+  and trains 1 ($4,499 none), since FR-988 keeps the next recruit's $2,500. The real games move to the app's game: the
   pre-meeting grant example seed 13 -> 1 (seed 13 pays its first grant on turn 39): embassy 17, pact 18, grant 28
   unchanged, turn-30 vote 0, Sundmark's points 44 -> 45; "commerce and a pact without a grant" seed 1 -> 7 (seed 1 now
   pays the turn-28 grant): embassy 17 -> 18, pact 18 -> 19, votes {10:0, 20:1, 30:0, 40:2} -> {10:0, 20:1, 30:1, 40:2},
@@ -238,10 +238,10 @@ journal and the docs. The gate ran with the probes (`tests/probe/`, never commit
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | Before: `BEFORE_TUNING` on the app's game misses FR-487 war, FR-488, FR-497 no-pay and FR-929 on Normal | probe `tests/probe/tune2.test.ts` (not committed), 24 idle / 12 aggressor / 24 trader seeds | FR-487 war 17 of 24, FR-488 12, FR-497 idle no-pay 2, Normal unsound 2, diplomat 16 (floor table above) |
-| FR-949 to FR-955, FR-957, FR-960 | `npx vitest run tests/engine/computerSettings.test.ts tests/engine/scriptedWar.test.ts` (in the touched run) | `✓ tests/engine/computerSettings.test.ts (37 tests)`, `✓ tests/engine/scriptedWar.test.ts (37 tests)`; `✓ … FR-960 a Normal game whose computer played the row before tuning 2 replays from its order log to the…` |
-| FR-956 to FR-959: the moved sims and their pins | the touched tests (12 files, below) | `Test Files 12 passed (12)`, `Tests 370 passed (370)`, `Duration 147.58s` |
-| FR-958 Normal's diplomat | same run | `✓ … Testland wins by Council by turn 40 in 13/24 games (FR-545 restated by FR-958: 10 to 14/24 on Normal; …` |
-| FR-959 bands and sim time per test | `tests/engine/sim/difficultyLevels.test.ts` (in the touched run, 12 files in parallel) | Easy `24802ms`, Hard `25509ms`, Normal `25613ms`, Normal idle `5979ms`, B-A08 `4942ms`; alone 22.0 s, 23.1 s, 20.4 s |
+| FR-985 to FR-991, FR-993, FR-996 | `npx vitest run tests/engine/computerSettings.test.ts tests/engine/scriptedWar.test.ts` (in the touched run) | `✓ tests/engine/computerSettings.test.ts (37 tests)`, `✓ tests/engine/scriptedWar.test.ts (37 tests)`; `✓ … FR-996 a Normal game whose computer played the row before tuning 2 replays from its order log to the…` |
+| FR-992 to FR-995: the moved sims and their pins | the touched tests (12 files, below) | `Test Files 12 passed (12)`, `Tests 370 passed (370)`, `Duration 147.58s` |
+| FR-994 Normal's diplomat | same run | `✓ … Testland wins by Council by turn 40 in 13/24 games (FR-545 restated by FR-994: 10 to 14/24 on Normal; …` |
+| FR-995 bands and sim time per test | `tests/engine/sim/difficultyLevels.test.ts` (in the touched run, 12 files in parallel) | Easy `24802ms`, Hard `25509ms`, Normal `25613ms`, Normal idle `5979ms`, B-A08 `4942ms`; alone 22.0 s, 23.1 s, 20.4 s |
 | M13 floors held (FR-484 to FR-489, FR-493, FR-497, FR-538, FR-539, FR-541, FR-542, FR-546) | `tests/engine/sim/m13Acceptance.test.ts` (in the touched run) | `✓ tests/engine/sim/m13Acceptance.test.ts (42 tests)`; FR-487 war 22 and FR-539 Board 18 at their bar (T-026) |
 | FR-597 Random, 72 records | `tests/engine/sim/randomMaps.test.ts` | `✓ tests/engine/sim/randomMaps.test.ts (73 tests)` |
 | FR-542 real games, FR-357 sizes | `tests/engine/scriptedInfluence.test.ts tests/store/historicalSaveSize.test.ts` | `✓ … scriptedInfluence.test.ts (41 tests)`, `✓ … historicalSaveSize.test.ts (18 tests)` |
@@ -252,9 +252,12 @@ journal and the docs. The gate ran with the probes (`tests/probe/`, never commit
 
 ## Integration gate (2026-12-08, orchestrator)
 
-Review (Opus high): no blocker; follow-up c84f2f5 (FR-950, FR-955 tests, BACKLOG notes).
+Review (Opus high): no blocker; follow-up c84f2f5 (FR-986, FR-991 tests, BACKLOG notes).
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | e2e | `npx playwright test -c pw.local.config.ts --workers=2` | `215 passed (9.6m)` |
 | Perf | `npm run test:perf` | `Tests  4 passed (4)` |
+
+FR ids renumbered at the merge with main (2026-12-08): the art handoff thread took FR-950 to FR-964 first, so this
+pass's FR-949 to FR-960 are now FR-985 to FR-996 (949 -> 985, ..., 960 -> 996) in code, tests and docs.

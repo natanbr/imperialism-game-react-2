@@ -8,7 +8,7 @@
 // constants of the AI files (DEFENSIVE_FRIGATES, RIVAL_PAIR_BID, RIVAL_STANDING_BID, RIVAL_STANDING_FROM_TURN,
 // MIN_DEPOT_GAIN, MIGRANT_IDLE_CAPACITY). Tuning 1 (FR-940 to FR-945, docs/journal/task-tuning-1.md) builds Easy and
 // Hard on it toward the owner's targets (2026-12-07: the peaceful diplomat wins about 20, 12 and 5 of 24), measured on
-// the app's land (edition 5); tuning 2 (FR-949 to FR-960, docs/journal/task-tuning-2.md) tunes Normal the same way. A
+// the app's land (edition 5); tuning 2 (FR-985 to FR-996, docs/journal/task-tuning-2.md) tunes Normal the same way. A
 // nation a person plays that the script plans (the sims' humans) reads `BEFORE_TUNING` on every level (FR-943). Demo
 // plays the Normal computer (FR-497 NR-037); Introductory and Nigh on Impossible are not offered by New game (FR-924)
 // and play Easy's and Hard's rows.
@@ -31,7 +31,7 @@ export interface ComputerSettings {
      */
     strengthFactor: number;
     /**
-     * FR-953: against a minor its field army must reach this many times the minor's defence (FR-274). No warning binds
+     * FR-989: against a minor its field army must reach this many times the minor's defence (FR-274). No warning binds
      * there (FR-495 is a Great Power's), so it may be below 2; every attack still waits for `attackRatio`.
      */
     minorStrengthFactor: number;
@@ -42,30 +42,30 @@ export interface ComputerSettings {
     /** No campaign on a Great Power within this many turns of a peace with it (FR-488). */
     greatPowerPeaceTurns: number;
     /**
-     * FR-954: its war on a Great Power is declared from this turn: from `greatPowerFromTurn` the campaign recruits and
+     * FR-990: its war on a Great Power is declared from this turn: from `greatPowerFromTurn` the campaign recruits and
      * gathers at the front, in sight (FR-538), and waits there until this turn (0: no wait).
      */
     greatPowerDeclareFromTurn: number;
     /** A war on a minor waits for this many turns of the army's upkeep in the treasury (FR-497). */
     minorWarUpkeepTurns: number;
     /**
-     * FR-949: from this turn its campaign's recruits leave nothing for the first embassy (FR-542's `embassySaving`): the
+     * FR-985: from this turn its campaign's recruits leave nothing for the first embassy (FR-542's `embassySaving`): the
      * campaign comes first, the embassy waits for the cash after it (scriptedArmy.ts `wantedRegiment`). Infinity: never.
      */
     campaignFirstFromTurn: number;
     /**
-     * FR-950: before its first campaign on a Great Power (one it has not fought and holds no alliance or pact with),
+     * FR-986: before its first campaign on a Great Power (one it has not fought and holds no alliance or pact with),
      * training keeps up to this many workers of the grade its campaign's first regiment takes (scriptedWar.ts
      * `workersKeptForCampaign`, FR-458), so the war it turns to can still be recruited for (0: none).
      */
     keepRecruits: number;
     /**
-     * FR-955: while its campaign is short, training keeps only the workers of the regiments still missing (the shortfall
+     * FR-991: while its campaign is short, training keeps only the workers of the regiments still missing (the shortfall
      * over the first campaign regiment's strength), not one for every horse (FR-458), so the rest become experts.
      */
     keepNeededOnly: boolean;
     /**
-     * FR-952: while its campaign wants a regiment (`campaignRecruit`), training keeps the recruit floor and the price of
+     * FR-988: while its campaign wants a regiment (`campaignRecruit`), training keeps the recruit floor and the price of
      * the campaign's first regiment (scriptedArmy.ts `campaignSaving`), so the recruit is not spent on experts.
      */
     campaignSaving: boolean;
@@ -87,7 +87,7 @@ export interface ComputerSettings {
     /** FR-940: in a cash crunch (`cashCrunch`, economy.ts) its run makes all lumber furniture, all steel hardware. */
     crunchSales: boolean;
     /**
-     * FR-951: in this many last turns (`turnsAfter` below it) it sells its way out of a cash crunch as FR-940 does on a
+     * FR-987: in this many last turns (`turnsAfter` below it) it sells its way out of a cash crunch as FR-940 does on a
      * level without `crunchSales`, so the army is paid to the end without giving up the capacity it grows before (0: never).
      */
     endgameCrunchTurns: number;
@@ -199,13 +199,13 @@ export const BEFORE_TUNING: ComputerSettings = {
 };
 
 /**
- * Normal (tuning 2, FR-949 to FR-955, FR-957; BACKLOG T-023): measured on the app's land (edition 5, FR-956) the
+ * Normal (tuning 2, FR-985 to FR-991, FR-993; BACKLOG T-023): measured on the app's land (edition 5, FR-992) the
  * diplomat wins 13 of 24 (was 16 untuned), every floor holding. Its campaign on a minor declares at 1.5 times the
- * minor's defence (FR-953) and, from turn 18, leaves nothing for the embassy (FR-949); its army gathers at a Great
- * Power's border from turn 20 as before and declares from turn 30 (FR-954), so an idle human's war costs it 10 turns'
- * upkeep, not 20; training keeps one recruit for that war (FR-950), only the workers its short campaign still misses
- * (FR-955) and the next recruit's cash (FR-952); it recruits above $2,000 (FR-946's Hard floor) and, in its last 16
- * turns, sells its way out of a cash crunch (FR-951). Full crunch sales (Easy's, Hard's) and an earlier campaign were
+ * minor's defence (FR-989) and, from turn 18, leaves nothing for the embassy (FR-985); its army gathers at a Great
+ * Power's border from turn 20 as before and declares from turn 30 (FR-990), so an idle human's war costs it 10 turns'
+ * upkeep, not 20; training keeps one recruit for that war (FR-986), only the workers its short campaign still misses
+ * (FR-991) and the next recruit's cash (FR-988); it recruits above $2,000 (FR-946's Hard floor) and, in its last 16
+ * turns, sells its way out of a cash crunch (FR-987). Full crunch sales (Easy's, Hard's) and an earlier campaign were
  * measured and not built (docs/journal/task-tuning-2.md).
  */
 const NORMAL: ComputerSettings = {

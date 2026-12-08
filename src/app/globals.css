@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
-/* One light theme for the game (FR-086): every colour comes from styles/tokens.css. */
+/* Four interface themes, one token set (FR-086, FR-965): every colour comes from styles/tokens.css. */
 :root {
   --background: var(--color-sea);
   --foreground: var(--color-ink);
@@ -10,14 +10,22 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
+  /* FR-967: quantities line up in columns (tabular lining figures) */
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* FR-967: headings in EB Garamond at a real weight of the variable face (no synthetic bold) */
+h1,
+h2 {
+  font-family: var(--font-heading);
+  font-weight: 600;
 }
 
 a {
@@ -1431,4 +1439,154 @@ img[data-art-anchor="bottom-center"] {
   display: inline-block;
   margin-right: 8px;
   vertical-align: -2px;
+}
+
+/* FR-970: the UI kit's chrome (docs/art/handoff-2026-12-07, ui-kit/styles.css), in the theme's tokens (tokens.css
+   [data-theme]). The material shows only on frames; every reading surface stays opaque paper, so FR-094's contrast holds.
+   Modal.tsx gives every game dialog the class game-dialog; the attribute pair lifts these rules over a dialog's own
+   module class. The frame is a border image drawn 7 px outside the dialog's box (outset), so it takes no room from the
+   dialog (the Capital at 1366x768, FR-427's Diplomacy) and leaves each dialog's own paper as it was. */
+[role="dialog"][aria-modal="true"].game-dialog {
+  border-style: solid;
+  border-width: 0;
+  border-image: var(--chrome-material) 24 / 7px / 7px repeat;
+  box-shadow: 0 0 0 8px var(--chrome-frame-edge), var(--chrome-shadow);
+}
+
+/* The title on the kit's ribbon, in the heading face; light inks inside it */
+[role="dialog"][aria-modal="true"].game-dialog h2[id] {
+  --color-ink: var(--chrome-ribbon-ink);
+  --color-text-primary: var(--chrome-ribbon-ink);
+  --color-ink-muted: var(--chrome-ribbon-muted);
+  --color-text-muted: var(--chrome-ribbon-muted);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--chrome-ribbon);
+  color: var(--chrome-ribbon-ink);
+  border-bottom: 2px solid var(--chrome-brass);
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+/* The kit's 44 px close button, on the ribbon; its accessible name and the dialog's keys are the dialog's own */
+[role="dialog"][aria-modal="true"].game-dialog button[aria-label^="Close"] {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: var(--chrome-ribbon);
+  color: var(--chrome-ribbon-ink);
+  border: 1px solid var(--chrome-brass);
+  border-radius: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+
+[role="dialog"][aria-modal="true"].game-dialog button[aria-label^="Close"] > span[aria-hidden="true"] {
+  font-size: 26px;
+}
+
+[role="dialog"][aria-modal="true"].game-dialog button[aria-label^="Close"]:hover {
+  background: var(--chrome-frame-edge);
+  border-color: var(--chrome-ribbon-ink);
+}
+
+[role="dialog"][aria-modal="true"].game-dialog button[aria-label^="Close"]:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* A narrow or short window (390 px phones, a 640 x 360 window) has no room for the 7 px frame around the box or a 44 px
+   title row: the frame becomes a 4 px outline in the frame colour, and the title and close button a 32 px row
+   (FR-427's 340 px Diplomacy details, FR-404's Stats panel) */
+@media (max-width: 640px), (max-height: 499.98px) {
+  [role="dialog"][aria-modal="true"].game-dialog {
+    border-image: none;
+    outline: 4px solid var(--chrome-frame);
+    box-shadow: 0 0 0 5px var(--chrome-frame-edge), var(--chrome-shadow);
+  }
+
+  [role="dialog"][aria-modal="true"].game-dialog h2[id] {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 19px;
+    line-height: 22px;
+  }
+
+  [role="dialog"][aria-modal="true"].game-dialog button[aria-label^="Close"] {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+
+/* A dialog's footer on the second paper, as the kit's popup footer */
+[role="dialog"][aria-modal="true"].game-dialog footer {
+  background: var(--color-surface-sunken);
+  border-top: 1px solid var(--color-border-strong);
+}
+
+/* The kit's game buttons: a light top edge, and the primary action in the theme's accent at a real semibold */
+.btn {
+  box-shadow: inset 0 1px 0 var(--chrome-inset-light);
+}
+
+.btn-primary,
+.btn-action {
+  border-color: var(--color-accent-strong);
+  font-weight: 600;
+}
+
+/* The right pane's group headings on the ribbon, in the heading face, a brass rule under each */
+.hud-group-heading {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.hud-group-button {
+  --color-ink: var(--chrome-ribbon-ink);
+  --color-text-primary: var(--chrome-ribbon-ink);
+  --color-ink-muted: var(--chrome-ribbon-muted);
+  --color-text-muted: var(--chrome-ribbon-muted);
+  padding: 4px 8px;
+  background: var(--chrome-ribbon);
+  color: var(--chrome-ribbon-ink);
+  border-bottom: 2px solid var(--chrome-brass);
+}
+
+.hud-group-button:hover {
+  background: var(--chrome-frame-edge);
+}
+
+.hud-group-button:focus-visible {
+  outline: 2px solid var(--chrome-ribbon-ink);
+  outline-offset: -4px;
+}
+
+/* FR-969: the About dialog's Interface choice */
+.about-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.about-setting select {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+}
+
+.about-setting select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

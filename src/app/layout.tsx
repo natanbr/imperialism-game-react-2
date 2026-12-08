@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { EB_Garamond, Source_Sans_3 } from "next/font/google";
+import { DEFAULT_UI_THEME, UI_THEME_BOOT_SCRIPT } from "@/styles/uiTheme";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+/* FR-967: the UI kit's faces, self-hosted at build time as small latin woff2 files (variable weights, no synthetic bold);
+   tokens.css --font-heading and --font-body use them, so the variables sit on <html> where :root resolves those */
+const garamond = EB_Garamond({
+  variable: "--font-eb-garamond",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const sourceSans = Source_Sans_3({
+  variable: "--font-source-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -22,13 +27,14 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // FR-969: the default theme from the server; the boot script swaps in a stored one before the first paint, so the
+  // attribute may differ from the server's at hydration (suppressHydrationWarning on <html> only)
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="en" data-theme={DEFAULT_UI_THEME} className={`${garamond.variable} ${sourceSans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: UI_THEME_BOOT_SCRIPT }} />
+      </head>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

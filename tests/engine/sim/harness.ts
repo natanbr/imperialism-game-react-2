@@ -145,12 +145,12 @@ export interface RunOptions {
   /** D1 (FR-928, B-A08): the Great Power the human policy plays; Testland when omitted. Only `idle` is nation-free. */
   playAs?: NewGameOptions['playAs'];
   /**
-   * Tuning 1 (FR-940): the land edition (FR-684). Tuning 2 (FR-956): the app's, `CURRENT_LAND_EDITION`, when omitted; 1 is
+   * Tuning 1 (FR-940): the land edition (FR-684). Tuning 2 (FR-992): the app's, `CURRENT_LAND_EDITION`, when omitted; 1 is
    * the original land, which only the replay of old saves still needs.
    */
   landEdition?: NewGameOptions['landEdition'];
   /**
-   * Tuning 1 (FR-944): the computer's start advantages of the level, as a new game in the app has. Tuning 2 (FR-956): on
+   * Tuning 1 (FR-944): the computer's start advantages of the level, as a new game in the app has. Tuning 2 (FR-992): on
    * when omitted, as the app starts every game; false plays a game begun before tuning 1.
    */
   levelStart?: boolean;

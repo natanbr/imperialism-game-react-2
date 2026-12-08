@@ -1,5 +1,5 @@
 // The Power Plant (FR-685 to FR-687; rules 05 sections 1, 3 and 6; gaps.md A9 and F8).
-import { nextCapacity } from "./industryBuildings";
+import { capacitySteps, nextCapacity } from "./industryBuildings";
 
 /**
  * Labour one unit of fuel gives, the same turn, before the workers' labour is spent (rules 05 section 6).
@@ -13,3 +13,6 @@ export const LABOUR_PER_FUEL = 1;
  * (gaps.md F8 takes the wiki over the single $5,000 report).
  */
 export const nextPowerPlantCapacity = (capacity: number): number => nextCapacity("factory", capacity);
+
+/** The sizes the plant grows through, smallest first: the factories' ladder, as `nextPowerPlantCapacity` (FR-959). */
+export const POWER_PLANT_STEPS: readonly number[] = capacitySteps("factory");

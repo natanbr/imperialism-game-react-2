@@ -6,14 +6,15 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { CityButton, CityView, pageUrl } from '@/components/city/CityView';
-import { CITY_SPOTS, cityPlots, type CityPlot } from '@/components/city/cityView';
+import { CityButton, CityView } from '@/components/city/CityView';
+import { cityPlots, type CityPlot } from '@/components/city/cityView';
+import { CITY_BASE_ART, CITY_DEVELOPMENT_BASE, LAYER_OF, cityPatches, hitClipPath, labelAnchor } from '@/components/city/cityDevelopment';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
-import { HUD_FOOD, HUD_STOCK } from '@/components/city/CityHud';
+import { cityFood } from '@/components/city/cityFood';
 import { BUILDINGS } from '@/definisions/industryBuildings';
-import { CITY_GROUND_ART, INK_ART_FILES } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
-import { foodForecast, newGame } from '@/engine';
+import { newGame } from '@/engine';
+import { MaterialType, ResourceType } from '@/types/Resource';
 import type { GameState } from '@/types/GameState';
 import { game, N1, nationOf, setBuilding, setTechnologies } from '../engine/fixtures';
 import { labourView, powerPlantView, productionCards } from '@/components/capital/capitalView';
@@ -51,22 +52,6 @@ describe('FR-726 the City shows the capital as its buildings', () => {
       expect(button.getAttribute('type')).toBe('button');
       expect(text(button)).toContain(nameOf(button));
     }
-  });
-
-  it('FR-726 every picture comes from the art table (FR-318) and is decorative beside its name', () => {
-    openCity();
-    const files = new Set(INK_ART_FILES.map((f) => f.file));
-    const buildings = screen.getByRole('list', { name: 'Buildings' });
-    const pictures = [...buildings.querySelectorAll('img')];
-    expect(buildings.querySelectorAll('button img')).toHaveLength(PLOT_NAMES.length);
-    for (const img of pictures) {
-      expect(files.has(img.getAttribute('data-art')!), img.getAttribute('src')!).toBe(true);
-      expect(img.getAttribute('alt')).toBe('');
-    }
-    expect(plotButton('steelMill').querySelector('img')!.getAttribute('data-art')).toBe('buildings/steel-mill.png');
-    expect(plotButton('capitol').querySelector('img')!.getAttribute('data-art')).toBe('buildings/capitol.png');
-    expect(plotButton('boardOfTrade').querySelector('img')!.getAttribute('data-art')).toBe('ui/market.png');
-    expect(plotButton('foreignOffice').querySelector('img')!.getAttribute('data-art')).toBe('ui/diplomacy.png');
   });
 
   it('FR-726 "Back to map" and Escape return to the map; Escape is a dialog\'s key while one is open', () => {
@@ -236,91 +221,193 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
   });
 });
 
-describe('FR-730 the City has its own HUD', () => {
-  it('FR-730 it shows the workforce by grade, free and total labour, the meal and the food held', () => {
+describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () => {
+  // Nathan 2026-12-08: "we don't need text in the HUD it's enough to show labor icons, food requierment (livestock and fish
+  // are interchangeable therefore is one item) no warehouse info, no capital, transport, trade, diplomacy buttons"
+  const hud = () => screen.getByRole('complementary', { name: 'City summary' });
+  const value = (el: HTMLElement) => el.querySelector('[class*="hudValue"]')!.textContent;
+
+  it('FR-981 the workers by grade and free of total labour, each a picture and its number; the words are the pictures\' names and a sentence for screen readers', () => {
     const state = game();
     openCity(state);
-    const nation = nationOf(state, N1);
-    const hud = screen.getByRole('complementary', { name: 'City summary' });
-    const view = labourView(state, nation);
-    for (const g of view.grades) expect(text(within(hud).getByTestId(`hud-grade-${g.grade}`)), g.grade).toContain(String(g.count));
-    expect(text(within(hud).getByTestId('hud-labour'))).toContain(`${view.labour.free} / ${view.labour.total}`);
-    const meal = foodForecast(state, N1);
-    expect(text(within(hud).getByTestId('hud-meal'))).toContain(`${meal.fed} of ${meal.mouths} fed`);
-    for (const c of [...HUD_FOOD, ...HUD_STOCK]) expect(text(within(hud).getByTestId(`hud-${c}`)), c).toContain(String(nation.warehouse[c] ?? 0));
-  });
-
-  it('FR-730 its buttons open the Capital, transport orders, trade and diplomacy', () => {
-    const cases: [string, 'isCapitalOpen' | 'isTransportAllocationOpen' | 'isMarketOpen' | 'isDiplomacyOpen'][] = [
-      ['Capital', 'isCapitalOpen'],
-      ['Transport', 'isTransportAllocationOpen'],
-      ['Trade', 'isMarketOpen'],
-      ['Diplomacy', 'isDiplomacyOpen'],
-    ];
-    for (const [name, flag] of cases) {
-      const { unmount } = openCity();
-      const nav = screen.getByRole('navigation', { name: 'City screens' });
-      fireEvent.click(within(nav).getByRole('button', { name }));
-      expect(store()[flag], name).toBe(true);
-      unmount();
+    const view = labourView(state, nationOf(state, N1));
+    for (const g of view.grades) {
+      const item = within(hud()).getByTestId(`hud-grade-${g.grade}`);
+      expect(value(item), g.grade).toBe(String(g.count));
+      expect(item.querySelector('img')!.getAttribute('alt'), g.grade).toMatch(/^(Untrained|Trained|Expert) workers$/);
+      expect(item.getAttribute('title'), g.grade).toMatch(new RegExp(`workers: ${g.count}`));
     }
+    const labour = within(hud()).getByTestId('hud-labour');
+    expect(value(labour)).toBe(`${view.labour.free}/${view.labour.total}`);
+    expect(labour.getAttribute('title')).toBe(`Labour: ${view.labour.free} free of ${view.labour.total}, ${view.labour.committed} committed${view.labour.power ? `, ${view.labour.power} from power` : ''}`);
+    expect(within(labour).getByRole('img', { name: 'Labour' })).toBeTruthy();
   });
 
-  it('FR-730 it stands at the right of the buildings, and under them on a narrow window (CSS)', () => {
+  it('FR-981 the food the meal asks for, held of needed, livestock and fish one item with both pictures; no separate meal cell', () => {
+    const state = game();
+    openCity(state);
+    const items = within(hud()).getByRole('list', { name: "Food for this turn's meal" });
+    const food = cityFood(nationOf(state, N1));
+    expect(food.map((f) => f.id)).toEqual(['grain', 'fruit', 'meat', 'cannedFood']);
+    for (const f of food) {
+      const item = within(items).getByTestId(`hud-food-${f.id}`);
+      expect(value(item), f.id).toBe(`${f.short ? '✗' : ''}${f.held}/${f.needed}`);
+      expect(item.getAttribute('title'), f.id).toBe(`${f.name}: ${f.held} held, ${f.needed} needed this turn${f.short ? ', short' : ''}`);
+      expect(within(item).getByRole('img', { name: f.name }), f.id).toBeTruthy();
+    }
+    const meat = within(items).getByTestId('hud-food-meat');
+    expect([...meat.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toHaveLength(2);
+    expect(within(items).queryByTestId('hud-meal')).toBeNull();
+  });
+
+  it('FR-981 a shortage is the warn colour and a mark, not the colour alone', () => {
+    const state = game();
+    const nation = nationOf(state, N1);
+    nation.warehouse[ResourceType.Grain] = 0;
+    nation.warehouse[MaterialType.CannedFood] = 0;
+    openCity(state);
+    const grain = within(hud()).getByTestId('hud-food-grain');
+    expect(grain.getAttribute('data-short')).toBe('true');
+    expect(value(grain)!.startsWith('✗')).toBe(true);
+    expect(text(grain)).toContain('short');
+  });
+
+  it('FR-981 no warehouse grid, no Capital, Transport, Trade or Diplomacy button, no word but the pictures\' names; their screens are the buildings\'', () => {
+    openCity(newGame({ seed: 1, world: 'continent' }));
+    expect(within(hud()).queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByRole('navigation', { name: 'City screens' })).toBeNull();
+    expect(within(hud()).queryByRole('heading')).toBeNull();
+    for (const c of ['coal', 'ironOre', 'steel', 'lumber', 'armaments']) expect(within(hud()).queryByTestId(`hud-${c}`), c).toBeNull();
+    // The visible text is numbers and marks only
+    const visible = [...hud().querySelectorAll('[class*="hudValue"]')].map((el) => el.textContent).join(' ');
+    expect(visible).toMatch(/^[\d/✗ ]+$/);
+    // Every picture has a name
+    for (const img of hud().querySelectorAll('img')) expect(img.getAttribute('alt') !== '' || img.closest('[role="img"][aria-label]'), img.getAttribute('src')!).toBeTruthy();
+    // The removed buttons' screens: the Capitol, the Board of Trade and the Foreign Office (the Railyard's freight cars and
+    // the top bar's Transportation of Commodities for transport)
+    const cases: [string, 'isCapitalOpen' | 'isMarketOpen' | 'isDiplomacyOpen'][] = [['capitol', 'isCapitalOpen'], ['boardOfTrade', 'isMarketOpen'], ['foreignOffice', 'isDiplomacyOpen']];
+    for (const [id, flag] of cases) {
+      act(() => useGameStore.setState({ isCapitalOpen: false, isMarketOpen: false, isDiplomacyOpen: false }));
+      fireEvent.click(plotButton(id));
+      expect(store()[flag], id).toBe(true);
+    }
+    fireEvent.click(plotButton('railyard'));
+    expect(store().cityBuilding).toBe('railyard');
+  });
+
+  it('FR-980 FR-981 the strip stands flush at the scene\'s right, as tall as it; a row under it on an area nearer square than 7:5 (CSS)', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
-    expect(css).toMatch(/\.main \{[^}]*display: flex;/);
-    expect(css).toMatch(/\.hud \{[^}]*flex: 0 0 272px;[^}]*border-left:/);
-    expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.main \{[^}]*flex-direction: column;/);
+    expect(css).toMatch(/\.body \{[^}]*display: flex;/);
+    expect(css).toMatch(/\.hud \{[^}]*flex: none;[^}]*width: var\(--city-strip\);[^}]*max-height: var\(--city-scene-h\);[^}]*border-left:/);
+    expect(css).toMatch(/@container city-area \(aspect-ratio < 7 \/ 5\)[\s\S]*\.body \{[^}]*flex-direction: column;/);
+    expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.body \{[^}]*flex-direction: column;/);
   });
 });
 
-describe('FR-731 the City is the painted capital', () => {
-  // Nathan 2026-12-02 picked option A of three mockups: the pack's painted city scene with the buildings in its lots
-  it('FR-731 the scene draws city/city-ground.png from the art table; every plot stands on its own spot inside the picture', () => {
+describe('FR-960 to FR-963 the City draws the development set', () => {
+  // The handoff of 2026-12-07 ("Centered city development"): one base and a registered patch per building at its size,
+  // all scaled together, like the original game's capital
+  const layerImgs = () => [...screen.getByTestId('city-scene').querySelectorAll<HTMLImageElement>('img[data-layer]')];
+
+  it('FR-960 the base and each drawn patch sit at their registered box and z-index, in percent of the 1536 x 1024 canvas', () => {
+    const state = game();
+    openCity(state);
+    const base = screen.getByTestId('city-base') as HTMLImageElement;
+    expect(base.getAttribute('src')).toBe(CITY_BASE_ART);
+    const nation = nationOf(state, N1);
+    const patches = cityPatches(nation, cityPlots(state, nation));
+    expect(layerImgs().map((img) => img.getAttribute('data-layer'))).toEqual(patches.map((p) => p.layer.id));
+    for (const [i, img] of layerImgs().entries()) {
+      const { layer, level, src } = patches[i];
+      expect(img.getAttribute('src'), layer.id).toBe(src);
+      expect(img.getAttribute('data-level'), layer.id).toBe(String(level));
+      expect([img.style.left, img.style.top, img.style.width, img.style.height, img.style.zIndex], layer.id).toEqual([
+        `${(layer.x / 1536) * 100}%`, `${(layer.y / 1024) * 100}%`, `${(layer.width / 1536) * 100}%`, `${(layer.height / 1024) * 100}%`, String(layer.zIndex),
+      ]);
+    }
+    // Every picture is decorative, under one aria-hidden layer: the labels are the City's controls and hold no picture
+    for (const img of [base, ...layerImgs()]) {
+      expect(img.getAttribute('alt')).toBe('');
+      expect(img.getAttribute('decoding')).toBe('async');
+      expect(img.closest('[aria-hidden="true"]')).not.toBeNull();
+    }
+    expect(screen.getByRole('list', { name: 'Buildings' }).querySelectorAll('img')).toHaveLength(0);
+  });
+
+  it('FR-959 FR-960 a steel mill of capacity 0 draws no patch and its label says "Not built"; at capacity 8 it draws level 3', () => {
+    const { unmount } = openCity(setBuilding(game(), N1, 'steelMill', { capacity: 0, pendingCapacity: 0 }));
+    expect(layerImgs().some((img) => img.getAttribute('data-layer') === 'steel-mill')).toBe(false);
+    expect(plotButton('steelMill').disabled).toBe(true);
+    expect(text(plotButton('steelMill'))).toContain('Not built');
+    unmount();
+    openCity(setBuilding(game(), N1, 'steelMill', { capacity: 8, pendingCapacity: 0 }));
+    const steel = layerImgs().find((img) => img.getAttribute('data-layer') === 'steel-mill')!;
+    expect(steel.getAttribute('src')).toBe(`${CITY_DEVELOPMENT_BASE}overlays/steel-mill-l3.png`);
+  });
+
+  it('FR-339 the City\'s pictures load only while it is open: nothing is mounted on the map', () => {
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: game(), activeNationId: N1, isCityOpen: false });
+    const { container } = render(<CityView />);
+    expect(container.querySelectorAll('img')).toHaveLength(0);
+  });
+
+  it('FR-961 each label stands at its anchor near the bottom of its layer (the plots\' order, names and targets unchanged)', () => {
     openCity();
-    const view = screen.getByTestId('city-view');
-    expect(view.style.getPropertyValue('--city-scene')).toBe(`url(${new URL(CITY_GROUND_ART, document.baseURI).href})`);
-    expect(CITY_GROUND_ART.endsWith('city/city-ground.png')).toBe(true);
-    const ids = cityPlots(game(), nationOf(game(), N1)).map((p) => p.id);
-    expect(Object.keys(CITY_SPOTS).sort()).toEqual([...ids].sort());
-    for (const id of ids) {
-      const { x, y, w, ar = 1 } = CITY_SPOTS[id];
-      expect(x - w / 2, id).toBeGreaterThanOrEqual(0);
-      expect(x + w / 2, id).toBeLessThanOrEqual(100);
-      expect(y - (w * 1.5) / ar, id).toBeGreaterThanOrEqual(0);
-      expect(y, id).toBeLessThanOrEqual(100);
-      const li = plotButton(id).closest('li')!;
-      expect(li.style.getPropertyValue('--x'), id).toBe(`${x}%`);
-      expect(li.style.getPropertyValue('--y'), id).toBe(`${y}%`);
+    for (const plot of cityPlots(game(), nationOf(game(), N1))) {
+      const li = plotButton(plot.id).closest('li')!;
+      const at = labelAnchor(plot.id);
+      expect([li.style.getPropertyValue('--x'), li.style.getPropertyValue('--y')], plot.id).toEqual([`${(at.x / 1536) * 100}%`, `${(at.y / 1024) * 100}%`]);
+      expect(li.getAttribute('data-plot')).toBe(plot.id);
     }
   });
 
-  it('FR-731 no two plots overlap, and the Capitol is the painted one (a hit area over it)', () => {
-    const ids = Object.keys(CITY_SPOTS) as (keyof typeof CITY_SPOTS)[];
-    const box = (id: keyof typeof CITY_SPOTS) => {
-      const { x, y, w, ar = 1 } = CITY_SPOTS[id];
-      return { l: x - w / 2, r: x + w / 2, t: y - (w * 1.5) / ar, b: y };
-    };
-    for (const a of ids) for (const b of ids) {
-      if (a >= b) continue;
-      const p = box(a), q = box(b);
-      const overlap = p.l < q.r - 0.01 && q.l < p.r - 0.01 && p.t < q.b - 0.01 && q.t < p.b - 0.01;
-      expect(overlap, `${a} ${b}`).toBe(false);
+  it('FR-962 an open plot alone on its layer is also its picture\'s click area: aria-hidden, out of the Tab order, it opens the plot and hands the focus to the label', () => {
+    const state = withOil(game());
+    openCity(state);
+    const hits = [...screen.getByTestId('city-scene').querySelectorAll<HTMLElement>('[data-hit]')];
+    const open = cityPlots(state, nationOf(state, N1)).filter((p) => p.emptyReason === null && LAYER_OF[p.id].plots.length === 1);
+    expect(hits.map((h) => h.getAttribute('data-hit'))).toEqual(open.map((p) => p.id));
+    // Not the Capitol's three nor the campus's two (several plots on one layer), not the Armoury here (no army)
+    for (const id of ['capitol', 'boardOfTrade', 'foreignOffice', 'university', 'tradeSchool', 'armoury']) expect(hits.map((h) => h.dataset.hit), id).not.toContain(id);
+    for (const hit of hits) {
+      const layer = LAYER_OF[hit.dataset.hit as CityPlot['id']];
+      expect(hit.tabIndex).toBe(-1);
+      expect(hit.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect([hit.style.left, hit.style.top, hit.style.zIndex], layer.id).toEqual([`${(layer.x / 1536) * 100}%`, `${(layer.y / 1024) * 100}%`, String(layer.zIndex)]);
+      expect(hit.style.clipPath, layer.id).toBe(hitClipPath(layer));
     }
-    const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
-    expect(css).toMatch(/\.plot\[data-plot="capitol"\] \.stand \{\s*visibility: hidden;/);
+    fireEvent.click(hits.find((h) => h.dataset.hit === 'lumberMill')!);
+    expect(store().cityBuilding).toBe('lumberMill');
+    expect(document.activeElement).toBe(plotButton('lumberMill'));
+    act(() => store().closeCityBuilding());
+    fireEvent.click(hits.find((h) => h.dataset.hit === 'warehouse')!);
+    expect(store().isWarehouseOpen).toBe(true);
   });
 
-  it('FR-731 the picture keeps its 3:2 shape as large as fits; at 1100 px and below the plots are cards again (CSS)', () => {
+  it('FR-962 a disabled plot has no click area: before Oil Drilling neither the refinery nor the Power Plant', () => {
+    openCity(game());
+    const hits = [...screen.getByTestId('city-scene').querySelectorAll<HTMLElement>('[data-hit]')].map((h) => h.dataset.hit);
+    expect(hits).not.toContain('refinery');
+    expect(hits).not.toContain('powerPlant');
+    expect(plotButton('refinery').disabled).toBe(true);
+  });
+
+  it('FR-960 FR-961 FR-963 FR-980 the scene keeps its 3:2 shape as large as fits, the labels over the pictures; at 900 px and below the labels are cards under it (CSS)', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
-    expect(css).toMatch(/\.stage \{[^}]*container-type: size;/);
-    expect(css).toMatch(/\.scene \{[^}]*width: min\(100cqw, 150cqh\);[^}]*aspect-ratio: 3 \/ 2;[^}]*background-image: var\(--city-scene\);/);
-    // The two modes are complements: the scene above 1100 px, the cards at 1100 px and below, no width in between
-    expect(css).toContain('@media not (max-width: 1100px) {');
-    const cards = css.slice(css.indexOf('@media (max-width: 1100px) {'), css.indexOf('@media (max-width: 900px) {'));
-    for (const rule of [/\.stage \{[^}]*container-type: normal;/, /\.scene \{[^}]*aspect-ratio: auto;/, /\.grid \{[^}]*position: static;[^}]*display: grid;/, /\.plot \{[^}]*position: static;/, /\.patch \{\s*display: none;/]) {
+    // FR-980: the area under the top bar is the size container; the popup's formula gives the scene's height, the ratio its width
+    expect(css).toMatch(/\.city \{[^}]*container: city-area \/ size;/);
+    expect(css).toMatch(/\.popup \{[^}]*--city-scene-h: min\(\s*calc\(100cqh - 2 \* var\(--city-gap\) - var\(--city-title\) - 2 \* var\(--city-edge\)\),\s*calc\(\(100cqw - 2 \* var\(--city-gap\) - var\(--city-strip\) - 2 \* var\(--city-edge\)\) \/ 1\.5\)\s*\);/);
+    expect(css).toMatch(/\.scene \{[^}]*flex: none;[^}]*height: var\(--city-scene-h\);[^}]*aspect-ratio: 3 \/ 2;/);
+    expect(css).toMatch(/\.layers \{[^}]*position: absolute;[^}]*inset: 0;[^}]*z-index: 0;/);
+    expect(css).toMatch(/\.grid \{[^}]*z-index: 1;[^}]*pointer-events: none;/);
+    expect(css).toMatch(/\.plot \{[^}]*left: var\(--x\);[^}]*top: var\(--y\);[^}]*transform: translate\(-50%, -100%\);[^}]*pointer-events: auto;/);
+    const cards = css.slice(css.indexOf('@media (max-width: 900px) {'), css.indexOf('@media (max-width: 480px) {'));
+    for (const rule of [/\.scene \{[^}]*display: contents;/, /\.layers \{[^}]*position: relative;[^}]*aspect-ratio: 3 \/ 2;/, /\.hud \{[^}]*order: 1;/, /\.grid \{[^}]*order: 2;[^}]*position: static;[^}]*display: grid;/, /\.plot \{[^}]*position: static;/]) {
       expect(cards, String(rule)).toMatch(rule);
     }
+    // No size cap from the sprite plots survives (review of FR-955: the Capitol's 160 px leaked into the scene)
+    expect(css).not.toMatch(/data-plot=/);
+    expect(css).not.toMatch(/\.stand\b|\.picture\b/);
   });
 });
 
@@ -374,17 +461,15 @@ describe('FR-728 an unbuilt building is an empty lot that says why', () => {
   });
 });
 
-describe('FR-870 the painted capital loads wherever the game is served', () => {
+describe('FR-870 the City\'s pictures load wherever the game is served', () => {
   // Nathan 2026-12-04: "city image is not loading" in the playable preview, which serves the pack from relative paths. A
   // relative url() in a custom property resolved against the CSS chunk's folder there, so the picture was never found.
-  it('FR-870 every City picture in a custom property is an absolute address on the page, also from a relative path', () => {
+  it('FR-870 FR-980 every picture of the City is an <img>, which resolves against the page; no picture in a custom property', () => {
     openCity();
     const view = screen.getByTestId('city-view');
-    for (const name of ['--city-grass', '--city-water', '--city-scene']) {
-      expect(view.style.getPropertyValue(name), name).toMatch(/^url\(https?:\/\//);
-    }
-    const base = document.baseURI;
-    expect(pageUrl('assets/ink-and-wash/city/city-ground.png')).toBe(`url(${new URL('assets/ink-and-wash/city/city-ground.png', base).href})`);
-    expect(pageUrl('assets/ink-and-wash/city/city-ground.png')).not.toContain('nxt/static');
+    for (const el of [view, ...view.querySelectorAll<HTMLElement>('*')]) expect(el.getAttribute('style') ?? '', el.tagName).not.toMatch(/url\(/);
+    expect(screen.getByTestId('city-base').tagName).toBe('IMG');
+    const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
+    expect(css).not.toMatch(/url\(/);
   });
 });

@@ -51,6 +51,8 @@ const SHEETS = {
     "infrastructure/fort-2.png",
     "infrastructure/fort-3.png",
     "terrain/river-source.png",
+    "map-ui/port-open.png",
+    "map-ui/port-blockaded.png",
   ],
 };
 

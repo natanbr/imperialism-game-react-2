@@ -340,7 +340,10 @@ only (FR-018).
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
   while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog: the whole Capital for the Capitol,
   or `CityBuildingModal.tsx` on the store's `cityBuilding`, which reuses the Capital's card and panel components for that
-  one building. `CityHud.tsx` is the City's right-hand panel (labour, food, stock; read-only). While the City shows,
+  one building. The scene (FR-958 to FR-963) is `cityDevelopment.ts`: the development set's base and one registered
+  patch per site at the building's size (`layerLevel`: built capacity on its ladder), each label on its layer and each
+  single-building picture a click area clipped to its outline. `CityHud.tsx` is the City's right-hand panel (labour,
+  food, stock; read-only). While the City shows,
   `page.tsx` makes the map and the pane `inert` and the map's keys and Ctrl+wheel do nothing.
 - **Council screens** (UI, M10, FR-297 to FR-301): `components/council/councilView.ts` words one `council-met` event (the
   table's cells and the provinces behind them, the abstentions and their reasons, the result) from the event alone, the
@@ -857,7 +860,10 @@ terrain), `resourceMarkArt(tile)` (a known coal, iron ore, gold, gems or oil), `
 width, height, anchor), `INK_ART_UNUSED` every other manifest file with its reason; `artFileOf(url)` gives the manifest
 file and `artInfoOf(url)` its entry. tests/ui/inkArt.test.ts checks the table against the manifest, every pack file
 (the five the manifest does not list too) against `docs/art/ink-and-wash-SHA256SUMS.txt`, and that no other source file
-names the pack or one of its files (`city/city-ground.png` is the City's ground through `CITY_GROUND_ART`, FR-731). `components/art/ArtPicture.tsx` `InkPicture` draws one picture as a plain
+names the pack or one of its files. The City view does not draw the pack: it draws the development set of 2026-12-07
+(`public/assets/city-development/`, a base and a registered patch per building size), named only by
+`components/city/cityDevelopment.ts` (`CITY_LAYERS`, the level rule `layerLevel`, `cityPatches`, `labelAnchor`), which
+tests/ui/cityDevelopment.test.ts checks against that set's own manifest (FR-958 to FR-964). `components/art/ArtPicture.tsx` `InkPicture` draws one picture as a plain
 `<img>` (`alt` required, `""` beside the text that names it) with `data-art` (the manifest file, as `data-icon` names a
 Game Icon) and `data-art-anchor`; `size`, or `width` and `height`, set its box in px, `inline` puts it on a text line
 (1.25em, the `img[data-art-inline]` rule in globals.css; its `max-width: none` undoes Tailwind's `max-width: 100%`, which
@@ -1008,7 +1014,7 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
 
 ## D1: difficulty levels that change the computer
 
-Rows FR-918 to FR-929, FR-940 to FR-948 and FR-949 to FR-960 (`docs/requirements.md`), tuning items in
+Rows FR-918 to FR-929, FR-940 to FR-948 and FR-985 to FR-996 (`docs/requirements.md`), tuning items in
 `docs/ai-tuning/BACKLOG.md` T-020 to T-028.
 
 - **Where the table lives:** `src/app/engine/ai/computerSettings.ts`, pure data in the headless engine. `ComputerSettings`
@@ -1030,7 +1036,7 @@ Rows FR-918 to FR-929, FR-940 to FR-948 and FR-949 to FR-960 (`docs/requirements
 - **Per nation (tuning 1, FR-943):** the computer systems call `computerSettings(state, nationId)`. A nation a person
   plays (controller not "scripted") that the script plans anyway, the sims' frozen humans, reads `BEFORE_TUNING` (the
   computer before tuning 1) on every level, so tuning a level never moves its yardstick.
-- **Replay (FR-960):** the computer's Orders are logged and replayed, not planned again, so a row's war, garrison,
+- **Replay (FR-996):** the computer's Orders are logged and replayed, not planned again, so a row's war, garrison,
   trade or influence knobs can change without moving an old save. What a turn reads while it resolves is the diplomacy
   row (`scriptedAnswers.ts`) and, at the start, the `start` row behind the saved `levelStart` marker (FR-944): change
   those only with a rules revision or a new marker.
@@ -1041,7 +1047,7 @@ Rows FR-918 to FR-929, FR-940 to FR-948 and FR-949 to FR-960 (`docs/requirements
 - **Adding a knob:** add the field to `ComputerSettings` and to `BEFORE_TUNING` with the value that keeps today's play
   (off), read it through `computerSettings(state, nationId)` in the system, and give a level a value only with a
   measurement (the level's pin in `tests/engine/sim/difficultyLevels.test.ts` moves on purpose, with its BACKLOG entry).
-  The sim harness takes `difficulty`, `playAs`, `landEdition` and `levelStart`, and since tuning 2 (FR-956) plays the
+  The sim harness takes `difficulty`, `playAs`, `landEdition` and `levelStart`, and since tuning 2 (FR-992) plays the
   app's game by default (`CURRENT_LAND_EDITION` with the level's start); the protected sims run there. Only the replay
   pins of old saves (the FR-464 two-islands golden, FR-215's frozen M4 seams, the save and replay tests) build edition 1.
 

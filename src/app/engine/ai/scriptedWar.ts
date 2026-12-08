@@ -141,7 +141,7 @@ export function campaignTarget(state: GameState, nationId: NationId): CountryId 
 
 /**
  * FR-274: the field army twice the target's defence (the level's `war.strengthFactor`, never below 2: FR-922); against a
- * minor the level's `war.minorStrengthFactor` (FR-953).
+ * minor the level's `war.minorStrengthFactor` (FR-989).
  */
 const campaignNeed = (state: GameState, nationId: NationId, targetId: CountryId): number => {
   const { strengthFactor, minorStrengthFactor } = computerSettings(state, nationId).war;
@@ -182,7 +182,7 @@ function campaignFront(state: GameState, nationId: NationId): ProvinceId | undef
 }
 
 /**
- * FR-950: the workers the level keeps (`war.keepRecruits`) for a campaign on a Great Power still ahead (its border may
+ * FR-986: the workers the level keeps (`war.keepRecruits`) for a campaign on a Great Power still ahead (its border may
  * open only with a minor's land taken): the nation is not at war with it, has never made peace with it (so never fought
  * it) and holds no alliance or pact with it; else 0. Measured on the app's land: without it the training during the war
  * on a minor made every trained worker an expert, and with no worker for a Cuirassier the campaign on the Great Power
@@ -210,10 +210,10 @@ export function workersKeptForCampaign(state: GameState, nationId: NationId, gra
   if (def.worker !== grade) return 0;
   const horses = (nationById(state, nationId)?.warehouse as Record<string, number> | undefined)?.[ResourceType.Horses] ?? 0;
   const raised = def.horses > 0 ? Math.floor(horses / def.horses) : Infinity;
-  // FR-950: a level that keeps recruits for the campaign on a Great Power ahead keeps up to its `war.keepRecruits`
+  // FR-986: a level that keeps recruits for the campaign on a Great Power ahead keeps up to its `war.keepRecruits`
   if (!campaignShort(state, nationId)) return Math.min(raised, keptForCampaignAhead(state, nationId));
   if (!computerSettings(state, nationId).war.keepNeededOnly) return raised;
-  // FR-955: only the regiments still missing (on a Great Power the strength must pass the need, FR-538)
+  // FR-991: only the regiments still missing (on a Great Power the strength must pass the need, FR-538)
   const target = campaignTarget(state, nationId)!;
   const short = campaignNeed(state, nationId, target) - fieldStrength(state, nationId);
   const missing = isGreatPower(state, target) ? Math.floor(short / def.stats.fpNormal) + 1 : Math.ceil(short / def.stats.fpNormal);
@@ -254,7 +254,7 @@ export function planWarDeclaration(view: () => GameState, nationId: NationId, pr
   const field = fieldRegiments(state, nationId);
   if (field.length === 0 || strength(field.map((f) => f.regiment)) < campaignNeed(state, nationId, target)) return;
   if (isGreatPower(state, target)) {
-    // FR-954: the level's `war.greatPowerDeclareFromTurn`; until then the army waits at the front
+    // FR-990: the level's `war.greatPowerDeclareFromTurn`; until then the army waits at the front
     if (state.turn < computerSettings(state, nationId).war.greatPowerDeclareFromTurn) return;
     const front = campaignFront(state, nationId);
     const atFront = field.filter((f) => f.provinceId === front).map((f) => f.regiment);

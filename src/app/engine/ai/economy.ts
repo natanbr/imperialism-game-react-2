@@ -89,7 +89,7 @@ export function cashReserve(state: GameState, nationId: string): number {
 }
 
 /**
- * FR-940: on a level whose row sells in a crunch (`garrison.crunchSales`: Easy and Hard; FR-951: Normal in its last
+ * FR-940: on a level whose row sells in a crunch (`garrison.crunchSales`: Easy and Hard; FR-987: Normal in its last
  * `garrison.endgameCrunchTurns`, 16), a computer nation pays an army (upkeep above 0) and its treasury does not hold
  * that upkeep for every turn left, this one included: without sales its regiments would go unpaid before the last turn
  * (FR-497). Never on a world without armies (two-islands, FR-125),
@@ -99,7 +99,7 @@ export function cashCrunch(state: GameState, nationId: string): boolean {
   const nation = nationOf(state, nationId);
   const upkeep = upkeepOf(state, nationId);
   const { crunchSales, endgameCrunchTurns } = computerSettings(state, nationId).garrison;
-  // FR-951: on a level without crunch sales, in its last `endgameCrunchTurns` turns only
+  // FR-987: on a level without crunch sales, in its last `endgameCrunchTurns` turns only
   return (crunchSales || turnsAfter(state) < endgameCrunchTurns) && upkeep > 0
     && nation.treasury < upkeep * (turnsAfter(state) + 1);
 }
@@ -442,7 +442,7 @@ function clearStandingOrders(state: GameState, nationId: string, propose: Propos
  */
 const trainingCash = (state: GameState, nation: Nation): number =>
   nation.treasury - (upkeepOf(state, nation.id) > 0 ? 0 : cashReserve(state, nation.id)) - embassySaving(state, nation.id)
-  // FR-952: and, on a level that saves for its campaign, the next recruit's
+  // FR-988: and, on a level that saves for its campaign, the next recruit's
   - campaignSaving(state, nation.id);
 
 /**

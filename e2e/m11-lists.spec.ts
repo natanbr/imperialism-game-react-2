@@ -42,15 +42,25 @@ async function expectLoaded(where: Locator, atLeast: number) {
 }
 
 /**
- * FR-353: every goods picture inside `where` (at least `atLeast`) lies on the parchment backing (--color-art-backing
- * #d9ccb0), and no other picture does (the titles' buildings stay bare).
+ * FR-353: every goods picture inside `where` (at least `atLeast`) lies on the parchment backing (--color-art-backing,
+ * per theme), and no other picture does (the titles' buildings stay bare).
  */
 async function expectBacked(where: Locator, atLeast: number) {
   const fields = await where.locator('img[data-art-inline]').evaluateAll((imgs) =>
     imgs.map((img) => ({ goods: (img.getAttribute('data-art') ?? '').startsWith('goods/'), field: getComputedStyle(img).backgroundColor }))
   );
   expect(fields.filter((f) => f.goods).length).toBeGreaterThanOrEqual(atLeast);
-  expect([...new Set(fields.filter((f) => f.goods).map((f) => f.field))]).toEqual(['rgb(217, 204, 176)']);
+  // The backing follows the interface theme (FR-965): the token's computed colour, one for every goods picture
+  const backing = await where.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--color-art-backing)';
+    document.body.appendChild(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  });
+  expect(backing).toMatch(/^rgb\(/);
+  expect([...new Set(fields.filter((f) => f.goods).map((f) => f.field))]).toEqual([backing]);
   expect(fields.filter((f) => !f.goods && f.field !== 'rgba(0, 0, 0, 0)')).toEqual([]);
 }
 
