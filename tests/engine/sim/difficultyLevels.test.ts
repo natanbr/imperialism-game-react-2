@@ -105,7 +105,7 @@ async function measureIdle(difficulty: Difficulty): Promise<{ idle: IdleGame[]; 
 
 const diplomatParts = new Map<Difficulty, ReturnType<typeof measureDiplomat>>();
 const idleParts = new Map<Difficulty, ReturnType<typeof measureIdle>>();
-/** Tuning 2: the idle games are measured apart, so a test that awaits them first keeps each test under about 25 s. */
+/** Tuning 2: the idle games are measured apart, so a test that awaits them first keeps each test at about 20-30 s (timeout 90 s). */
 const idleRecord = (difficulty: Difficulty) => {
   if (!idleParts.has(difficulty)) idleParts.set(difficulty, measureIdle(difficulty));
   return idleParts.get(difficulty)!;

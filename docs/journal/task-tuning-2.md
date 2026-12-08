@@ -134,7 +134,7 @@ the floor and FR-952 keep the recruit's cash; the endgame crunch pays the army t
   30, 40, 30, 33] (seed 6 takes no province), scores [1120, 1172, 1167, 1177, 1183, 1151, 1174, 1254], unsound 0; B-A08
   wars [38, 31, 32, 30, 30, 33, 29, 27] -> [31, 32, 30, 36, 30, 30, 30, 33], scores [1193, 1165, 1177, 1127, 1173,
   1304, 1225, 1214] -> [1166, 1214, 1140, 1217, 1204, 1242, 1216, 1296], means 1,197 / 1,132 -> 1,212 / 1,175. Easy and
-  Hard pins unchanged. The idle games are measured in their own test (each test under 25 s).
+  Hard pins unchanged. The idle games are measured in their own test (each test about 20-30 s; timeout 90 s).
 - `tests/engine/sim/m13Acceptance.test.ts`: FR-546 recorded 19 -> 20 of 24; FR-484 (iii) counts Valdoria's provinces
   on the app's start.
 - `tests/engine/sim/m14Acceptance.test.ts`: FR-545 "at least 14" -> 10 to 14 (FR-958), measured 14 (original land) ->

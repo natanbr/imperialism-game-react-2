@@ -28,6 +28,7 @@ the commands, and every number that moved. Newest first.
   the app's game: Normal's mean first war is turn 32.75 (31, 32, 30, 36, 30, 40, 30, 33), Easy's 32.25. FR-954 holds
   Normal's war on a Great Power to turn 30 on purpose (an idle human never makes peace, so an earlier war costs 10 more
   turns of upkeep reserve: FR-486 and FR-546 fell). Tuning 1 measured the same miss (Normal 34.6, Easy 32.3).
+- **Also seen:** idle Normal seed 6 declares on Testland on turn 40 and takes nothing (FR-954 plus a late recruit).
 - **Next:** if the owner wants the ordering, give Easy a later declaration turn (`war.greatPowerDeclareFromTurn` 34,
   say) and re-measure Easy's 20 of 24; not tried.
 
@@ -40,6 +41,8 @@ the commands, and every number that moved. Newest first.
   turn 30 (a Council won early), as no game did before. Per group (no-pay / peaceful diplomat wins / human wins):
   standard idle 0/0/3 -> 0/0/0, standard scripted 10/0/4 -> 6/0/5, standard diplomat 10/5/5 -> 3/1/1, large idle
   0/0/0 -> 0/0/0, large scripted 16/0/7 -> 4/0/5, large diplomat 15/3/3 -> 6/2/2.
+- **Kept for a campaign ahead:** `keptForCampaignAhead` keeps a worker for any Great Power not yet fought, bordering or
+  not (measured harmless, FR-597).
 - **Not changed:** FR-597 has no floor outside the idle games. The Random diplomat wins fewer games on Normal now (3 of
   24, was 8), measured, not tuned: FR-959's bands are the continent's.
 
@@ -51,6 +54,10 @@ the commands, and every number that moved. Newest first.
   already 18 on edition 5 before tuning 2.
 - **Next:** the next change that costs one of them fails `m13Acceptance.test.ts`; fix it at its cause (the minor war's
   start or the standing steel bid), never by lowering the bar.
+- **Two more near-bar margins** (same note: fix at the cause, never lower the bar): FR-486 labour is 17 against a bar
+  of 16 (the pressure is `keepRecruits`, FR-950: a kept recruit is a worker not trained, and 2 or 3 kept gave 3 to 9);
+  FR-274's acceptance lowest treasury is $51 on seed 1 against a bar of never below 0 (was $305 or more), from the
+  $2,000 floor (FR-957) plus FR-953.
 
 ### T-025 Tuning 2: Normal on the app's game (2026-12-08, FR-949 to FR-960) — DONE
 

@@ -126,6 +126,28 @@ const colonised = (turn: number, s: GameState = continent('world')): GameState =
 };
 const REGULARS_5: RegimentType[] = ['regulars', 'regulars', 'regulars', 'regulars', 'regulars'];
 
+  // FR-955 on a Great Power: the strength must pass the need (FR-538), so each regiment is floor(short / 15) + 1 (Cuirassiers
+  // 15 each), not the minor's ceil(short / 15). Testland North-East is 25, so the need is 2 x 25 = 50.
+  describe('FR-955 the workers kept for a campaign on a Great Power still short', () => {
+    const kept = (regiments: RegimentType[], horses = 5): number =>
+      workersKeptForCampaign(setIndustry(setWarehouse(addRegiments(colonised(20), N2, ARVELIA_P, regiments), N2, { armaments: 1, horses }), N2, { workers: { untrained: 0, trained: 6, expert: 0 } }), N2, 'trained');
+
+    it('FR-955 4 Regulars (40, short 10) keep floor(10/15)+1 = 1; exactly 50 is still short (it must pass) and keeps 1; 3 (30, short 20) keep 2; 2 Regulars and a Cuirassiers (35, short 15) keep floor(15/15)+1 = 2, one more than a minor\'s ceil', () => {
+      const need = (s: GameState): number => defenceOf(s, NE1) * 2;
+      expect(need(colonised(20))).toBe(50);
+      expect(kept(['regulars', 'regulars', 'regulars', 'regulars'])).toBe(1);
+      expect(kept(REGULARS_5)).toBe(1);
+      expect(kept(REGULARS_5.slice(2))).toBe(2);
+      expect(kept(['regulars', 'regulars', 'cuirassiers'])).toBe(2);
+    });
+
+    it('FR-955 the horses in stock cap it: 3 Regulars (30) would keep 2, with 1 horse 1; on Hard one for each horse, as FR-458 had it', () => {
+      expect(kept(REGULARS_5.slice(2), 1)).toBe(1);
+      const hard = (horses: number): number => workersKeptForCampaign(setIndustry(setWarehouse(addRegiments({ ...colonised(20), difficulty: 'hard' as Difficulty }, N2, ARVELIA_P, REGULARS_5.slice(2)), N2, { armaments: 1, horses }), N2, { workers: { untrained: 0, trained: 6, expert: 0 } }), N2, 'trained');
+      expect(hard(5)).toBe(5);
+    });
+  });
+
 describe('FR-488 war on the other Great Power (card Q114 (b); from turn 20 it replaces Q35\'s "never with a Great Power")', () => {
   it('FR-488 turn 19: no target; turn 20 with Arvelia colonised: Testland; turn 20 with Arvelia free: Arvelia first', () => {
     expect(SCRIPTED_WAR.greatPowerFromTurn).toBe(20);
@@ -392,6 +414,19 @@ describe('FR-274 scripted war on minors', () => {
       expect(training(campaign(2, 9))).toEqual([trainTrained(2)]);
       expect(workersKeptForCampaign(campaign(2, 9, 'hard'), N2, 'trained')).toBe(0);
       expect(training(campaign(2, 9, 'hard'))).toEqual([trainTrained(3)]);
+    });
+
+    // FR-950's exclusions: the same turn-9 Normal state that keeps 1 (above) keeps none once the Great Power is not "ahead"
+    it('FR-458 FR-950 Normal keeps no recruit when Testland is not a war ahead: a peace made with it, an alliance, a pact, a war already on it, or a world with no provinces', () => {
+      const ahead = campaign(2, 9);
+      expect(workersKeptForCampaign(ahead, N2, 'trained')).toBe(1);
+      expect(workersKeptForCampaign(setPair(ahead, N1, N2, { peaceTurn: 5 }), N2, 'trained')).toBe(0);
+      expect(workersKeptForCampaign(setPair(ahead, N1, N2, { alliance: true }), N2, 'trained')).toBe(0);
+      expect(workersKeptForCampaign(setPair(ahead, N1, N2, { pact: true }), N2, 'trained')).toBe(0);
+      expect(workersKeptForCampaign(atWar(ahead, N1, N2), N2, 'trained')).toBe(0);
+      const islands = setIndustry(setWarehouse({ ...newGame({ seed: 1, world: 'two-islands' }), turn: 9, difficulty: 'normal' }, N2, { horses: 2 }), N2, { workers: { untrained: 0, trained: 3, expert: 3 } });
+      expect(islands.provinces).toHaveLength(0);
+      expect(workersKeptForCampaign(islands, N2, 'trained')).toBe(0);
     });
 
     // Re-recorded by tuning 2 (FR-952): on Normal training also keeps the next recruit's cash while the campaign wants

@@ -203,6 +203,8 @@ describe('FR-919 the level is the saved game\'s own', () => {
 describe('FR-960 a save made before tuning 2 replays unchanged', () => {
   /** `turns` End Turns of an idle person on Normal, the app's land, with the computer playing `row` as Normal. */
   const played = (row: ComputerSettings, turns: number) => {
+    // The table is read-only in its type; the test swaps Normal's row in place so the whole game plays the old row, and
+    // restores it in `finally`. Vitest isolates test files, so no other file sees the swap.
     const table = COMPUTER_SETTINGS as Record<Difficulty, ComputerSettings>;
     const tuned = table.normal;
     table.normal = row;
