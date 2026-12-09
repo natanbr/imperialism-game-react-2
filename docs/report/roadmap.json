@@ -957,7 +957,7 @@
     "Gates on every level (T-005, the patch is ready)",
     "A computer buyer that does not weaken it (FR-547), then end the hill and mountain rail gifts (T-019)"
    ],
-   "notes": "Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-18) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-18.",
+   "notes": "Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-21) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-21.",
    "decision": "Q-08",
    "subtasks": [
     {
@@ -1742,7 +1742,7 @@
    "objection": "Lots version: the City never changes as you build, and two known layout faults come back."
   },
   {
-   "id": "Q-18",
+   "id": "Q-21",
    "title": "Turn on research gates for new games?",
    "screen": "Technology",
    "task": "D5",
