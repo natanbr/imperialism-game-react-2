@@ -1284,7 +1284,7 @@
     "Info map with minor exports",
     "Overtures, Grants and Trade policies screens on the map"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g12 (FR-1067 to FR-1074, docs/journal/task-G12.md): the Diplomacy screen has the City popups' banner (cash at its right) and four file-card tabs on a case (Information first, Diplomatic overtures, Foreign grants, Trade policies; a keyboard tablist that replaces the map-mode dropdown); the map fills each Great Power with its flag colour, free minors with parchment and a colony with its ruler's colour mixed in, names every country in white with a dark halo, outlines the selected one and carries each screen's badges (embassy or consulate, war, pact, alliance, colony; relation colours, embassy and grant on Foreign grants; subsidy %, boycott, colony boycott on Trade policies). Under the map a compact band: Information (provinces, Military word, army, industry, status and treaties, trade effects with pictures, a minor's major exports as pictures, the map key, Goods from abroad from G7), Overtures (picture tiles), Foreign grants (Bad to Good key, large Give buttons with the amount under them), Trade policies (subsidy steps, Boycott, Colony boycott, Total boycott = both, each sending setTradePolicy at once). Every action, refusal reason and confirmation kept; the slim country list stays beside the map. Stand-in drawings: padlock, total-boycott ring, info medallion.",
    "hours": 12
   },
   {
