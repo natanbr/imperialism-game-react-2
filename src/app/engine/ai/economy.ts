@@ -38,6 +38,7 @@ import { transportConnectivitySystem } from "../systems/transportConnectivitySys
 import { createTurnContext } from "../turn/context";
 import { turnLimitOf } from "../turn/gameOver";
 import { armsWanted, campaignSaving, planGarrison, upkeepReserve } from "./scriptedArmy";
+import { researchSaving } from "./scriptedTechnology";
 import { workersKeptForCampaign } from "./scriptedWar";
 import { capitalComponent } from "./railPlan";
 import { upkeepOf } from "../army/armies";
@@ -442,8 +443,8 @@ function clearStandingOrders(state: GameState, nationId: string, propose: Propos
  */
 const trainingCash = (state: GameState, nation: Nation): number =>
   nation.treasury - (upkeepOf(state, nation.id) > 0 ? 0 : cashReserve(state, nation.id)) - embassySaving(state, nation.id)
-  // FR-988: and, on a level that saves for its campaign, the next recruit's
-  - campaignSaving(state, nation.id);
+  // FR-988: and, on a level that saves for its campaign, the next recruit's; FR-1001: and the wanted invention's price
+  - campaignSaving(state, nation.id) - researchSaving(state, nation.id);
 
 /**
  * Training (FR-130), only on a turn whose run would use all the labour (less than 2 left, so more
@@ -913,7 +914,8 @@ function planTrade(view: () => GameState, nationId: string, propose: Propose): v
       for (let n = more; n > 0; n--) if (propose({ kind: "sellCommodity", nationId, commodity, amount: offered + n })) break;
     }
   };
-  const bid = (commodity: TradeCommodity, units: number, floor = cashReserve(start, nationId)): number => {
+  // FR-1001: the mills' bids keep the wanted invention's price too (`researchSaving`)
+  const bid = (commodity: TradeCommodity, units: number, floor = cashReserve(start, nationId) + researchSaving(start, nationId)): number => {
     const current = tradeOrdersOf(view(), nationId).buy[commodity] ?? 0;
     const cash = nationOf(view(), nationId).treasury - floor;
     const offered = supply ? (supply[commodity] ?? 0) + (rival?.buy[commodity] ?? 0) - current : Infinity;

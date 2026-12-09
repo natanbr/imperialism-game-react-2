@@ -16,6 +16,7 @@ import { upkeepReserve } from "./scriptedArmy";
 import { upkeepOf } from "../army/armies";
 import { blockadeOrder, coastalDefenceOrder } from "./navalDefence";
 import { planWarDeclaration, planWarMoves } from "./scriptedWar";
+import { planTechnology } from "./scriptedTechnology";
 import { developerOrders, heldTileOrders } from "./scriptedDeveloper";
 import { heldTilesOf } from "../overseas/holdings";
 
@@ -53,6 +54,9 @@ export const scriptedPlayer = (state: GameState, nationId: string, allowOrder?: 
 
   // FR-274, FR-488: a declaration of war first, so this turn's economy and trade see the war
   planWarDeclaration(() => view, nationId, propose);
+  // FR-1000: an invention its next developments or rail need, first, from the turn's full treasury (owned from the next
+  // turn, rules 09); the economy and the civilians plan on what it leaves
+  planTechnology(view, nationId, propose);
   planEconomy(() => view, nationId, propose);
 
   // The engineer plans first, so the depot he starts is paid for and its tiles count as gathered

@@ -37,6 +37,13 @@ export interface GameState {
    * on a game begun before tuning 1, which rebuilds without them (sessionReplay.ts).
    */
   levelStart?: true;
+  /**
+   * D5 (FR-997, FR-998): true on a game begun under the research rules: every development level needs the invention rules
+   * 02 section 3 names, for every nation, and every Great Power researches hill and mountain rail (no NR-015 gifts on land
+   * edition 3 and later). Absent on a game begun before D5 (an old save, which replays under the older checks:
+   * mountains, wool and oil only) and on the engine's own fixtures.
+   */
+  researchGates?: true;
 
   /** The Great Powers. Every system and view that iterates nations sees these only (FR-146). */
   nations: Nation[];

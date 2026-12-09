@@ -66,6 +66,9 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7 },
       build: { minDepotGain: 2 },
       start: { minorRelations: 0, cash: 0 },
+      // D5 (FR-1001, FR-1004): read only in a game begun under the research rules
+      researchStart: { minorRelations: 0, cash: 0 },
+      technology: { paybackTurns: 10, cashKept: 1000, saving: true, councilFirst: true },
       workforce: { migrantIdleCapacity: 4 },
     } satisfies ComputerSettings);
     // The rule constants the screens and older tests quote are that row's
@@ -87,6 +90,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'war.minorStrengthFactor': 1.5, 'war.greatPowerDeclareFromTurn': 30, 'war.campaignFirstFromTurn': 18, 'war.keepRecruits': 1,
       'war.keepNeededOnly': true, 'war.campaignSaving': true,
       'garrison.treasuryFloor': 2000, 'garrison.endgameCrunchTurns': 16,
+      // D5 (FR-1001): the computer's buyer neither saves for an invention nor keeps the grants from it
+      'technology.saving': false, 'technology.councilFirst': false,
     });
     // Its start gives nothing, so a Normal game is not marked levelStart (FR-944), and its answers are as before (FR-996)
     expect(COMPUTER_SETTINGS.normal.start).toBe(BEFORE_TUNING.start);
@@ -104,6 +109,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'war.fromTurn': 12, 'war.attackRatio': 1.75, 'war.greatPowerFromTurn': 25, 'war.greatPowerPeaceTurns': 12,
       'garrison.treasuryFloor': 2750, 'garrison.crunchSales': true,
       'diplomacy.allianceLevel': 5, 'diplomacy.peaceAfterTurns': 4, 'diplomacy.offerAgainTurns': 4,
+      'technology.paybackTurns': 8, 'technology.cashKept': 0, 'technology.saving': false, 'technology.councilFirst': false,
     });
     expect(changesFrom(BEFORE_TUNING, 'hard')).toEqual({
       'war.greatPowerFromTurn': 16, 'war.greatPowerPeaceTurns': 8,
@@ -112,6 +118,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'diplomacy.allianceLevel': 7, 'diplomacy.peaceAfterTurns': 8, 'diplomacy.offerAgainTurns': 8,
       'influence.fromPoints': 25, 'influence.rivalLead': 15, 'influence.outbid': 3, 'influence.embassies': 3, 'influence.finalTurns': 14, 'influence.finalGrant': 10000,
       'start.minorRelations': 12,
+      'researchStart.minorRelations': 8,
+      'technology.saving': false, 'technology.councilFirst': false,
     });
   });
 

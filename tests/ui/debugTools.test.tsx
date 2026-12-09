@@ -36,6 +36,15 @@ describe('FR-682 each development level\'s requirements', () => {
     ]);
   });
 
+  it('FR-997 in a game begun under the research rules every level\'s invention is needed', () => {
+    expect(texts({ ...continent(), researchGates: true }, FARM)).toEqual([
+      'L1: $100 · Seed Drill (owned)',
+      'L2: $1,000 · Steel and Iron Plows (needed)',
+      'L3: $5,000 · Mechanical Reaper (needed)',
+    ]);
+    expect(texts({ ...continent(), researchGates: true }, RANGE)?.[0]).toBe('L1: $100 · Feed Grasses (needed)');
+  });
+
   it('a mine at L1: reached, then the inventions the engine needs today', () => {
     const s = setTechnologies(setTile(continent(), FARM, { terrain: TerrainType.Mountains, resource: { type: ResourceType.Coal, discovered: true, level: 1 } }), N1);
     const steps = developmentSteps(s, N1, tileAt(s, FARM))!;

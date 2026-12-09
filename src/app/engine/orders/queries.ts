@@ -11,6 +11,7 @@ import {
   RANCHING_TERRAINS,
 } from "@/definisions/terrainDefinitions";
 import type { ConstructionKind } from "@/types/jobs/ConstructionJob";
+import { requiredDevelopmentTechnology } from "@/definisions/developmentTechnology";
 import { parseTileIdToArray } from "@/utils/tileIdUtils";
 import { areTilesAdjacent, canBuildRailAt, getAdjacentTiles, isAdjacentToOcean, isRailLand } from "../map/mapHelpers";
 import { hasRailLink, isRailLinked } from "../systems/railroadSystem";
@@ -90,6 +91,13 @@ export const owns = (state: GameState, nationId: string | undefined, techId: str
   state.technologyState
     ? state.technologyState.technologies.some(t => t.purchased && t.id === techId)
     : state.nations.find(n => n.id === nationId)?.technologies?.includes(techId) ?? false;
+
+/**
+ * FR-997: the invention a development of `tile` to `level` needs in this game: every level of rules 02 section 3 when the
+ * game was begun under the research rules (`researchGates`), else the older checks an old save replays under (FR-523).
+ */
+export const neededDevelopmentTechnology = (state: Pick<GameState, "researchGates">, tile: Tile, level: number): string | null =>
+  requiredDevelopmentTechnology(tile, level, state.researchGates === true);
 
 const HILLS: readonly TerrainType[] = [TerrainType.BarrenHills, TerrainType.FertileHills];
 const isHills = (tile: Tile): boolean => HILLS.includes(tile.terrain);
