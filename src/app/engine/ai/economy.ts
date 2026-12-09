@@ -40,12 +40,13 @@ import { turnLimitOf } from "../turn/gameOver";
 import { armamentsWanted, campaignSaving, planGarrison, upkeepReserve } from "./scriptedArmy";
 import { researchSaving } from "./scriptedTechnology";
 import { workersKeptForCampaign } from "./scriptedWar";
-import { capitalComponent } from "./railPlan";
+import { capitalComponent, foodRailCost } from "./railPlan";
 import { upkeepOf } from "../army/armies";
 import { heldTilesOf } from "../overseas/holdings";
-import { WorkerType } from "@/types/Workers";
+import { WorkerStatus, WorkerType } from "@/types/Workers";
 import { computerSettings } from "./computerSettings";
 import { WAR_FLEET_SHIP, warshipShortfall } from "./warFleet";
+import { LABOUR_PER_FUEL } from "@/definisions/powerPlant";
 
 export type Propose = (order: Order) => boolean;
 type Stock = Record<string, number>;
@@ -146,6 +147,8 @@ const capacityOf = (nation: Nation, building: BuildingType): number => {
 export function planEconomy(view: () => GameState, nationId: string, propose: Propose): void {
   const baseFreight = planTransport(view(), nationId, propose);
   clearStandingOrders(view(), nationId, propose);
+  // FR-1034: the Power Plant's fuel first, so the training and the run plan on its labour
+  planPowerPlant(view, nationId, propose);
   // FR-1014, FR-1015: the war fleet's Frigate before the recruit, from the armaments beyond the garrison's (FR-213)
   planWarships(view(), nationId, propose);
   planGarrison(view, nationId, propose);
@@ -528,8 +531,41 @@ export function stockAfterCommitments(state: GameState, nationId: string, { keep
 }
 
 /** The lumber + steel pairs the labour can make a turn (4 labour a pair). */
-const pairsLabourAllows = (nation: Nation): number =>
-  Math.floor(labourTotal(nation.industry) / (RECIPES[MaterialType.Lumber].labour + RECIPES[MaterialType.Steel].labour));
+const pairsLabourAllows = (state: GameState, nationId: string): number =>
+  Math.floor(planLabour(state, nationId) / (RECIPES[MaterialType.Lumber].labour + RECIPES[MaterialType.Steel].labour));
+
+/**
+ * FR-1033 (D2, T-012): the labour its plan counts: the workers' (`labourTotal`) and, on a level with
+ * `workforce.powerPlant`, the Power Plant's, 1 per Fuel the standing order burns from the stock (FR-686, as
+ * `planProduction` burns it). Without the knob (BEFORE_TUNING, FR-943) the workers' alone, as before D2.
+ */
+export function planLabour(state: GameState, nationId: string): number {
+  const nation = nationOf(state, nationId);
+  const workers = labourTotal(nation.industry);
+  const plant = nation.industry.powerPlant;
+  if (!plant || !computerSettings(state, nationId).workforce.powerPlant) return workers;
+  const fuel = (nation.warehouse as Stock)[MaterialType.Fuel] ?? 0;
+  return workers + Math.max(0, Math.min(plant.fuel, plant.capacity, fuel)) * LABOUR_PER_FUEL;
+}
+
+/**
+ * FR-1034 (D2, T-012): with a Power Plant in service (on a level with `workforce.powerPlant`), it burns the Fuel in stock
+ * its run is short of labour for, up to the plant's capacity: the labour the run would use with no limit, less the
+ * workers'. The order is standing, so it is set only when it changes (a lower one may be refused while the labour is
+ * committed, FR-686; then the old one stands).
+ */
+function planPowerPlant(view: () => GameState, nationId: string, propose: Propose): void {
+  const state = view();
+  const nation = nationOf(state, nationId);
+  const plant = nation.industry.powerPlant;
+  if (!plant || plant.capacity <= 0 || !computerSettings(state, nationId).workforce.powerPlant) return;
+  const workers = labourTotal(nation.industry);
+  const unlimited = 1_000_000;
+  const wanted = unlimited - planRun(state, nationId, unlimited).labour;
+  const stock = Math.floor((nation.warehouse as Stock)[MaterialType.Fuel] ?? 0);
+  const fuel = Math.max(0, Math.min(plant.capacity, stock, Math.ceil((wanted - workers) / LABOUR_PER_FUEL)));
+  if (fuel !== plant.fuel) propose({ kind: "setPowerPlant", nationId, fuel });
+}
 
 /**
  * Every lumber + steel pair in stock becomes capacity (FR-126): first the steel and lumber mills,
@@ -544,7 +580,7 @@ function planExpansion(view: () => GameState, nationId: string, propose: Propose
   let pairs = Math.min(lumber, steel);
   for (let guard = 0; guard < 64; guard++) {
     const nation = nationOf(view(), nationId);
-    const target = pairsLabourAllows(nation);
+    const target = pairsLabourAllows(view(), nationId);
     const steps = capped
       .map((building) => {
         const size = capacityOf(nation, building);
@@ -618,7 +654,7 @@ export function hubLabourNeed(state: GameState, nationId: string): number {
  * workers (the campaign's Cuirassiers, FR-274), so there training pays beyond the labour.
  */
 function paperWanted(state: GameState, nation: Nation): number {
-  if (upkeepOf(state, nation.id) === 0 && hubLabourNeed(state, nation.id) <= labourTotal(nation.industry)) return 0;
+  if (upkeepOf(state, nation.id) === 0 && hubLabourNeed(state, nation.id) <= planLabour(state, nation.id)) return 0;
   const left = turnsAfter(state) - 1;
   const { industry } = nation;
   let want = 0;
@@ -638,7 +674,7 @@ function paperWanted(state: GameState, nation: Nation): number {
  * lumber for next turn's goods. On the last turn nothing is made: it would be neither used nor sold.
  * `labour` replaces the workers' labour (FR-486's measure runs it with unlimited labour).
  */
-export function planRun(state: GameState, nationId: string, labour = labourTotal(nationOf(state, nationId).industry)): Run {
+export function planRun(state: GameState, nationId: string, labour = planLabour(state, nationId)): Run {
   const nation = nationOf(state, nationId);
   const stock = { ...(nation.warehouse as Stock) };
   const room: Run["room"] = {};
@@ -939,6 +975,8 @@ function planTrade(view: () => GameState, nationId: string, propose: Propose): v
   const shipLumber = saveShipMaterials(view(), nationId) ? SHIPS.indiaman.lumber : 0;
   const rival = partners ? greatPowerTradeCaps(view(), nationId, next, shipLumber) : undefined;
   const market = marketOf(start);
+  // FR-1035 (D2): a food rail open to the engineer while the meal is short keeps its price above the upkeep reserve
+  const railFloor = foodRailFloor(start, nationId);
   const ranked = [...TRADE_COMMODITIES].sort((a, b) => priceOf(market, b) - priceOf(market, a));
   const pairPrice = priceOf(market, MaterialType.Lumber) + priceOf(market, MaterialType.Steel);
   const buying = turnsAfter(start) > 0 && pairPrice < PAIR_VALUE;
@@ -956,10 +994,11 @@ function planTrade(view: () => GameState, nationId: string, propose: Propose): v
     }
   };
   // FR-1001: the mills' bids keep the wanted invention's price too (`researchSaving`)
-  const bid = (commodity: TradeCommodity, units: number, floor = cashReserve(start, nationId) + researchSaving(start, nationId)): number => {
+  const bid = (commodity: TradeCommodity, units: number, floor = Math.max(cashReserve(start, nationId) + researchSaving(start, nationId), railFloor)): number => {
     const current = tradeOrdersOf(view(), nationId).buy[commodity] ?? 0;
     const cash = nationOf(view(), nationId).treasury - floor;
-    const offered = supply ? (supply[commodity] ?? 0) + (rival?.buy[commodity] ?? 0) - current : Infinity;
+    // FR-1032: and what another Great Power offered last turn of the mills' raw inputs (`rival.supply`, a level's knob)
+    const offered = supply ? (supply[commodity] ?? 0) + (rival?.buy[commodity] ?? 0) + (rival?.supply[commodity] ?? 0) - current : Infinity;
     const most = Math.min(units, tradeCapacityOf(view(), nationId).free, Math.floor(cash / priceOf(market, commodity)), offered);
     for (let n = most; n > 0; n--) if (propose({ kind: "buyCommodity", nationId, commodity, amount: current + n })) return n;
     return 0;
@@ -978,6 +1017,8 @@ function planTrade(view: () => GameState, nationId: string, propose: Propose): v
     // campaign on a minor the treasury stays below cashReserve (measured: the Steel row on 6 of turns 3 to 20, required 9).
     for (const [commodity, units] of Object.entries(rival?.standing ?? {}) as [TradeCommodity, number][]) {
       const current = tradeOrdersOf(view(), nationId).buy[commodity] ?? 0;
+      // FR-1035 leaves this floor as it was: with the food rail's price added the Board's Steel row (FR-539) fell from 18 to
+      // 17 of 24 games, below its bar (docs/journal/task-D2.md)
       if (units > current) bid(commodity, units - current, upkeepReserve(start, nationId));
     }
     // Use one of the mills' wanted units for Council support first. Its price, reserve,
@@ -1005,5 +1046,52 @@ function planTrade(view: () => GameState, nationId: string, propose: Propose): v
     const more = Math.min(units - current, tradeCapacityOf(view(), nationId).free);
     const cash = nationOf(view(), nationId).treasury - upkeepReserve(start, nationId);
     if (more > 0 && cash >= more * priceOf(market, commodity)) propose({ kind: "buyCommodity", nationId, commodity, amount: current + more });
+  }
+  // FR-1031 (D2): last, only into a hold nothing else took, its surplus to a Great Power that bid for it last turn
+  if (rival) offerSurplus(view, nationId, rival.wanted, { leftNow, next, keep, shipLumber }, propose);
+}
+
+/**
+ * FR-1035 (D2, BACKLOG T-002's follow-up fix): on a level with `trade.keepFoodRail`, while an engineer is free to work, the
+ * meal is short of what the warehouse holds (`uncoveredMeal`) and the engineer's first rail section joins a depot that
+ * gathers food (`foodRailCost`), the cash its trade bids must leave: the upkeep reserve (FR-213 (a)) and that section's
+ * price, so the rail (planned after the trade) is still affordable. 0 otherwise (no floor beyond the bids' own).
+ */
+function foodRailFloor(state: GameState, nationId: string): number {
+  if (!computerSettings(state, nationId).trade.keepFoodRail) return 0;
+  const engineer = state.map.tiles.flat().some((t) => t.workers.some((w) =>
+    w.nationId === nationId && w.type === WorkerType.Engineer && w.status === WorkerStatus.Available && !w.justMoved));
+  if (!engineer) return 0;
+  const { grain, fruit, meat } = uncoveredMeal(state, nationId);
+  if (grain + fruit + meat <= 0) return 0;
+  const cost = foodRailCost(state, nationId);
+  return cost > 0 ? upkeepReserve(state, nationId) + cost : 0;
+}
+
+/**
+ * FR-1031 (D2, T-009): offers another Great Power the lumber, steel and raw inputs it bid for last turn (`wanted`) that the
+ * nation holds beyond next turn's use, up to that bid and the holds left free, best price first: lumber or steel beyond
+ * the other one of the pair in next turn's warehouse and its own bids for that other one (each such pair becomes capacity,
+ * FR-126), less the hull's lumber it saves (FR-539's `shipLumber`); a raw input beyond next turn's run (`nextUseOf`). Not
+ * a commodity it bids for itself this turn. Units the run uses this turn are never offered (`leftNow`).
+ */
+function offerSurplus(
+  view: () => GameState, nationId: string, wanted: TradeAmounts,
+  { leftNow, next, keep, shipLumber }: { leftNow: Stock; next: Stock; keep: Stock; shipLumber: number }, propose: Propose,
+): void {
+  const market = marketOf(view());
+  const commodities = (Object.keys(wanted) as TradeCommodity[]).sort((a, b) => priceOf(market, b) - priceOf(market, a));
+  for (const commodity of commodities) {
+    const placed = tradeOrdersOf(view(), nationId);
+    if ((placed.buy[commodity] ?? 0) > 0) continue;
+    const free = tradeCapacityOf(view(), nationId).free;
+    if (free <= 0) return;
+    const pairedWith = commodity === MaterialType.Lumber ? MaterialType.Steel : commodity === MaterialType.Steel ? MaterialType.Lumber : undefined;
+    const beyond = pairedWith
+      ? (next[commodity] ?? 0) - (next[pairedWith] ?? 0) - (placed.buy[pairedWith] ?? 0) - (commodity === MaterialType.Lumber ? shipLumber : 0)
+      : (next[commodity] ?? 0) - (keep[commodity] ?? 0);
+    const offered = placed.sell[commodity] ?? 0;
+    const more = Math.min(free, (wanted[commodity] ?? 0) - offered, Math.floor(Math.min(leftNow[commodity] ?? 0, beyond)) - offered);
+    for (let n = more; n > 0; n--) if (propose({ kind: "sellCommodity", nationId, commodity, amount: offered + n })) break;
   }
 }

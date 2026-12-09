@@ -9,6 +9,39 @@ import { atTurn, runGame } from './harness';
 import { COMPUTER_ID, HUMAN_ID } from './humans';
 import baseline from './randomMapsBaseline.json';
 
+// D2 (FR-1031 to FR-1035, 2026-12-09) re-recorded FR-597: the computer now offers the person its surplus lumber, steel and
+// raw inputs the person bid for last turn and counts the person's offers of raw inputs in its bids, so it submits a few more
+// Orders in the games of the scripted and diplomat persons (the idle rows did not move). Units sold between the Great Powers:
+// standard scripted 0 -> 3 (3 games), every other group 0 -> 0; no-pay disbands (every nation's) standard scripted 6 -> 3,
+// every other group unchanged; no rejection, violation or idle no-pay disband. Per-row changes:
+// standard scripted 1: submitted 519 -> 525
+// standard scripted 3: noPay 3 -> 0, submitted 535 -> 600, townDelivered 14 -> 10, computerTownDelivered 14 -> 10
+// standard scripted 4: submitted 531 -> 535
+// standard scripted 5: submitted 494 -> 501
+// standard scripted 9: submitted 506 -> 510
+// standard scripted 10: submitted 521 -> 490
+// standard diplomat 1: submitted 514 -> 517
+// standard diplomat 4: submitted 540 -> 545
+// standard diplomat 5: submitted 555 -> 556
+// standard diplomat 7: submitted 527 -> 530
+// standard diplomat 9: submitted 568 -> 570
+// standard diplomat 10: submitted 501 -> 511
+// large scripted 1: submitted 515 -> 518
+// large scripted 3: submitted 592 -> 599
+// large scripted 4: submitted 530 -> 533
+// large scripted 6: submitted 437 -> 445
+// large scripted 8: submitted 435 -> 436
+// large scripted 9: submitted 514 -> 519
+// large scripted 10: submitted 578 -> 582
+// large diplomat 1: submitted 522 -> 527
+// large diplomat 3: submitted 575 -> 580
+// large diplomat 4: submitted 536 -> 539
+// large diplomat 6: submitted 574 -> 583
+// large diplomat 7: submitted 605 -> 610
+// large diplomat 8: submitted 578 -> 579
+// large diplomat 9: submitted 600 -> 601
+// large diplomat 12: submitted 576 -> 577
+//
 // FR-616 re-measured FR-597 after port fishing changed freight, food supply and subsequent computer Orders.
 // Each row lists the exact changed fields; scores are at turns 15, 25 and 40. The other 45 games matched.
 // standard idle 1: scores [476,717,1108] -> [476,717,1068]
@@ -319,7 +352,9 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // to the computer 189 -> 240.
   // D4 (FR-1014 to FR-1020, Normal's row): delivered 272 -> 277, to the computer 240 -> 245 (standard idle 3 11 -> 14,
   // scripted 5 12 -> 14, diplomat 5 8 -> 9, diplomat 1 14 -> 13).
-  expect(towns).toEqual({ offered: 548, delivered: 277, gamesWithDelivery: 23, computerDelivered: 245 });
+  // D2 (FR-1031 to FR-1035): delivered 277 -> 273, to the computer 245 -> 241 (standard scripted 3 14 -> 10: the computer's
+  // trade with the scripted person changed its freight).
+  expect(towns).toEqual({ offered: 548, delivered: 273, gamesWithDelivery: 23, computerDelivered: 241 });
   // The freight changes alter subsequent plans and available payroll. Each seed above checks zero refused Orders.
   // FR-627 / FR-628: 37,557 -> 37,522 accepted computer Orders; Task 60 per-offer cars (large diplomat 8): 37,522 -> 37,526.
   // FR-688 / FR-689: conquered land feeds the computer's freight and later Orders: 37,526 -> 37,717.
@@ -327,7 +362,10 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // D4 (FR-1014 to FR-1020): 38,470 -> 38,602: +1 in most games (the guard Order alone), -7 to +16 where the war fleet,
   // the guard and the General change the plan. FR-1023 (no war fleet the treasury cannot pay the army beside): 38,602 ->
   // 38,597 (standard idle 11 540 -> 536, its computer's score 926 -> 941; standard diplomat 11 548 -> 547).
-  expect(sum(g => g.submitted)).toBe(38_597);
-  // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-992, FR-993): 51 -> 19 (none in an idle game).
-  expect(sum(g => g.noPay)).toBe(19);
+  // D2 (FR-1031 to FR-1035): 38,597 -> 38,737: the computer's surplus offers to the scripted and diplomat persons (27 rows,
+  // -31 to +65, listed at the top of this file); the idle games unchanged.
+  expect(sum(g => g.submitted)).toBe(38_737);
+  // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-992, FR-993): 51 -> 19 (none in an idle game); D2: 19 -> 16
+  // (standard scripted 3 3 -> 0).
+  expect(sum(g => g.noPay)).toBe(16);
 });

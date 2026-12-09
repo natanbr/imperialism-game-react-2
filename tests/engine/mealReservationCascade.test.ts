@@ -1,4 +1,8 @@
-// FR-652 known costs accepted by the owner 2026-11-29 ("Accept and merge"): multi-turn divergence (cash and rail timing). A later food-rail cash fix (BACKLOG T-002) turns the Steel-bid pins into regressions.
+// FR-652 known costs accepted by the owner 2026-11-29 ("Accept and merge"): multi-turn divergence (cash and rail timing).
+// D2 (FR-1035, BACKLOG T-002's follow-up fix, 2026-12-09): the computer's trade bids now keep the price of a food rail above the
+// upkeep reserve, so the two Steel-bid cases are regressions: the computer plays the control (no Steel bid, the rail built,
+// all seven fed). Re-recorded on purpose; the old pins are quoted in each test and reproduced with the knob off. The Gold case
+// (finding 2) has no trade bid and stays an accepted known cost.
 //
 // Codex task 73 (PR 62 at d236473 against base 0751455) found two constructed two-turn cases where the computer's meal
 // reservation (FR-652) leaves a worker unfed that the planner of base 0751455 feeds, because the reservation changes the
@@ -27,6 +31,7 @@ import { describe, expect, it } from 'vitest';
 import { GOLD_CASH_PER_UNIT } from '@/definisions/cashValues';
 import { computerOrders } from '@/engine/ai/players';
 import { scriptedPlayer, upkeepReserve } from '@/engine/ai/scriptedPlayer';
+import { COMPUTER_SETTINGS } from '@/engine/ai/computerSettings';
 import { marketOf } from '@/engine/market/market';
 import { newGame } from '@/engine/newGame';
 import { tryApplyOrder } from '@/engine/orders/apply';
@@ -204,7 +209,7 @@ const meal = (fed: number, sick: number, starved: number): Meal => ({ fed, sick,
 
 // ---- the Steel bid ------------------------------------------------------------------------------------------------------
 
-describe('FR-652 known cost (accepted 2026-11-29): a Steel bid spends the cash for a rail that would deliver food, turn 6 (Codex task 73, finding 1)', () => {
+describe('FR-652 FR-1035 was a known cost (accepted 2026-11-29), now a regression (D2): a Steel bid spent the cash for a rail that would deliver food, turn 6 (Codex task 73, finding 1)', () => {
   const run = once(() => {
     const start = steelStart(3);
     return {
@@ -220,7 +225,9 @@ describe('FR-652 known cost (accepted 2026-11-29): a Steel bid spends the cash f
     expect(workersOf(start)).toBe(7);
     expect(nationOf(start, N1).transportCapacity).toBe(3);
     expect(scriptedPlayer(deepFreeze(start), N1)).toEqual(plan(start));
-    expect(plan(start).filter(o => o.kind === 'buyCommodity')).toEqual([{ kind: 'buyCommodity', nationId: N1, commodity: MaterialType.Steel, amount: 1 }]);
+    // D2 (FR-1035): the computer's plan is now the control's (was: the control's plus a bid for 1 Steel)
+    expect(plan(start).filter(o => o.kind === 'buyCommodity')).toEqual([]);
+    expect(plan(start)).toEqual(control.orders);
     expect(control.orders.some(o => o.kind === 'buyCommodity')).toBe(false);
     expect(control.orders).toContainEqual(RAIL);
     expect(BASE_STEEL_3_T6).toContainEqual(RAIL);
@@ -233,14 +240,29 @@ describe('FR-652 known cost (accepted 2026-11-29): a Steel bid spends the cash f
     } satisfies Turn);
   });
 
-  it('the computer sells 1 Timber and bids for 1 Steel; the bid leaves $3,502 against a $3,500 reserve, so no rail: 1 Fish and 2 Timber arrive, 5 fed, 0 sick, TWO starved', () => {
+  // Re-recorded by D2 (FR-1035, T-002): was 'sells 1 Timber and bids for 1 Steel; the bid leaves $3,502 against a $3,500
+  // reserve, so no rail: 1 Fish and 2 Timber arrive, 5 fed, 0 sick, TWO starved'
+  it('FR-1035 regression: the computer keeps the $100 for the food rail, bids for no Steel, builds the rail and feeds all seven (7 fed, 0 sick, 0 starved)', () => {
     const { computer } = run();
     expect(computer.turn).toEqual({
-      opening: 3800, afterOrders: 3502, reserve: 3500, trade: ['sell 1 timber', 'buy 1 steel'], rail: false, floor: 1,
-      cargo: { fish: 1, timber: 2 }, meal: meal(5, 0, 2), migrants: 0,
+      opening: 3800, afterOrders: 3600, reserve: 3500, trade: ['sell 1 timber'], rail: true, floor: 3,
+      cargo: { grain: 1, fruit: 1, fish: 1 }, meal: meal(7, 0, 0), migrants: 0,
     } satisfies Turn);
-    // $2 above the reserve: the $100 rail would take the cash below it, which FR-213 forbids
-    expect(computer.turn.afterOrders - computer.turn.reserve).toBe(2);
+  });
+
+  it('FR-1035 with the knob off (the computer before D2) the old cost comes back: the Steel bid leaves $3,502 against $3,500, no rail, TWO starved', () => {
+    const { start } = run();
+    const row = COMPUTER_SETTINGS.normal as { trade: typeof COMPUTER_SETTINGS.normal.trade };
+    const saved = row.trade;
+    row.trade = { ...saved, keepFoodRail: false };
+    try {
+      expect(playTurn(start, plan(start)).turn).toEqual({
+        opening: 3800, afterOrders: 3502, reserve: 3500, trade: ['sell 1 timber', 'buy 1 steel'], rail: false, floor: 1,
+        cargo: { fish: 1, timber: 2 }, meal: meal(5, 0, 2), migrants: 0,
+      } satisfies Turn);
+    } finally {
+      row.trade = saved;
+    }
   });
 
   it('control: the computer\'s own plan with only the Steel bid vetoed sells 1 Timber, builds the rail and feeds all seven (7 fed, 0 sick, 0 starved)', () => {
@@ -251,7 +273,7 @@ describe('FR-652 known cost (accepted 2026-11-29): a Steel bid spends the cash f
   });
 });
 
-describe('FR-652 known cost (accepted 2026-11-29): the same bid with 7 Grain in stock starves nobody on turn 6 and FOUR workers on turn 7 (Codex task 73, finding 1, delayed variant)', () => {
+describe('FR-652 FR-1035 was a known cost (accepted 2026-11-29), now a regression (D2): the same bid with 7 Grain in stock starved FOUR workers on turn 7 (Codex task 73, finding 1, delayed variant)', () => {
   const run = once(() => {
     const start = steelStart(7);
     const base6 = playTurn(start, BASE_STEEL_7_T6);
@@ -265,16 +287,19 @@ describe('FR-652 known cost (accepted 2026-11-29): the same bid with 7 Grain in 
     };
   });
 
-  it('turn 6: both sides feed 6 fed, 1 sick, 0 starved, but base built the rail (and sold 2 Timber) and the computer, which bid for Steel, did not', () => {
+  // Re-recorded by D2 (FR-1035): the computer was 'afterOrders 3502, trade sell 1 timber + buy 1 steel, rail false, floor 1,
+  // cargo fish 1 + timber 2, 6 fed, 1 sick'; it now plays the control's turn
+  it('FR-1035 turn 6: base built the rail (and sold 2 Timber); the computer now bids for no Steel and builds it too, as the control (7 fed)', () => {
     const { base6, computer6 } = run();
     expect(base6.turn).toEqual({
       opening: 3800, afterOrders: 3600, reserve: 3500, trade: ['sell 2 timber'], rail: true, floor: undefined,
       cargo: { grain: 1, fruit: 2 }, meal: meal(6, 1, 0), migrants: 0,
     } satisfies Turn);
     expect(computer6.turn).toEqual({
-      opening: 3800, afterOrders: 3502, reserve: 3500, trade: ['sell 1 timber', 'buy 1 steel'], rail: false, floor: 1,
-      cargo: { fish: 1, timber: 2 }, meal: meal(6, 1, 0), migrants: 0,
+      opening: 3800, afterOrders: 3600, reserve: 3500, trade: ['sell 1 timber'], rail: true, floor: 3,
+      cargo: { grain: 1, fruit: 1, fish: 1 }, meal: meal(7, 0, 0), migrants: 0,
     } satisfies Turn);
+    expect(computer6.turn).toEqual(run().control6.turn);
   });
 
   it('premise: all seven workers are alive at the start of turn 7 on both sides and on the control', () => {
@@ -283,15 +308,17 @@ describe('FR-652 known cost (accepted 2026-11-29): the same bid with 7 Grain in 
     for (const side of [base6, computer6, control6]) expect(side.next.turn).toBe(7);
   });
 
-  it('turn 7: base, with its rail in service, brings 1 Grain and 2 Fruit (6 fed, 1 sick, 0 starved); the computer brings 1 Fish and 2 Timber (3 fed, 0 sick, 4 STARVED)', () => {
+  // Re-recorded by D2 (FR-1035): the computer was 'opening 3652, afterOrders 3452, cargo fish 1 + timber 2, 3 fed, 0 sick, 4
+  // STARVED'; with its rail built on turn 6 it plays the control's turn 7
+  it('FR-1035 turn 7: base, with its rail in service, brings 1 Grain and 2 Fruit (6 fed, 1 sick); the computer, its rail built on turn 6, feeds all seven (7 fed, 0 sick, 0 starved)', () => {
     const { base7, computer7 } = run();
     expect(base7.turn).toEqual({
       opening: 4000, afterOrders: 3400, reserve: 3400, trade: ['buy 1 steel'], rail: false, floor: undefined,
       cargo: { grain: 1, fruit: 2 }, meal: meal(6, 1, 0), migrants: 0,
     } satisfies Turn);
     expect(computer7.turn).toEqual({
-      opening: 3652, afterOrders: 3452, reserve: 3400, trade: [], rail: false, floor: 1,
-      cargo: { fish: 1, timber: 2 }, meal: meal(3, 0, 4), migrants: 0,
+      opening: 3750, afterOrders: 3450, reserve: 3400, trade: [], rail: false, floor: 3,
+      cargo: { fruit: 2, fish: 1 }, meal: meal(7, 0, 0), migrants: 0,
     } satisfies Turn);
   });
 

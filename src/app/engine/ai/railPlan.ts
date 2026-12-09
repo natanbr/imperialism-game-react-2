@@ -172,6 +172,26 @@ export function nextRailSections(state: GameState, nationId: string): RailSectio
 }
 
 /**
+ * FR-1035 (D2, T-002): the price of the rail section the engineer tries first (`nextRailSections`' first) when it joins a
+ * built depot that gathers raw food (on its tile or a neighbour, FR-040's grain, fruit, livestock or fish); 0 when there
+ * is none or the first section joins a depot that gathers no food. The section's job and price go on its `toTileId`
+ * (FR-029, FR-138).
+ */
+export function foodRailCost(state: GameState, nationId: string): number {
+  const first = nextRailSections(state, nationId)[0];
+  if (!first) return 0;
+  const component = capitalComponent(state, nationId);
+  const depot = unjoinedDepots(state, nationId, component).find(({ path, missing }) => path && missing.length > 0)?.tile;
+  if (!depot) return 0;
+  const gathers = [depot, ...getAdjacentTiles(state.map, depot.x, depot.y)];
+  if (!gathers.some((t) => t.resource && FOOD.has(t.resource.type))) return 0;
+  const tile = state.map.tiles.flat().find((t) => t.id === first.toTileId);
+  return tile ? constructionCost("rail", tile.terrain) : 0;
+}
+
+const FOOD: ReadonlySet<string> = new Set([ResourceType.Grain, ResourceType.Fruit, ResourceType.Livestock, ResourceType.Fish]);
+
+/**
  * FR-459: the tile ids the engineer's rail still needs, kept free of the other civilians' jobs until the rail joins:
  * every built depot not joined to the capital, and on its shortest path both ends of each missing section outside the
  * capital's component (a section's job goes on one of them, FR-138). One job on a tile refuses the section on it
