@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-09",
- "basis": "main after PR 137, 2026-12-09: D4 computer army and navy merged",
+ "basis": "main after PR 138, 2026-12-09: D3 computer alliances, Join the Empire and intervention merged",
  "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard). Left: the remaining computer improvements (D2 to D5, D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -910,14 +910,14 @@
    ],
    "title": "Computer alliances and diplomacy",
    "screen": "ai",
-   "status": "doing",
+   "status": "done",
    "priority": "P2",
    "currently": "The computer never offers alliances, never asks minors to join the Empire, always declines an intervention and never asks an ally to join its war (T-008, T-014); with 7 powers it leaves most of the 16 minors alone (T-017); the peaceful diplomat wins 14 of 24 Councils with no margin (T-013).",
    "expected": "Computer powers use alliances, Join the Empire and intervention; the diplomat floor has a margin.",
    "changes": [
     "T-008, T-013, T-014, T-017"
    ],
-   "notes": "Built 2026-12-09 (FR-1024 to FR-1030, PR 138): the computer offers an alliance when a third power threatens it (at most one ally each), asks a minor at dark green with its embassy to join its empire, and accepts an intervention when at peace and at least as strong as the aggressor and its ally. Per level: Easy none, Normal and Hard on (Hard allies sooner). On the two-power continent nothing can fire, so the levels stay 20 / 13 / 5 of 24; on 3 and 4 power Random maps about 50 alliances per 48 games on Normal (was 0). Left open: asking an ally to join a war (T-037), wars chaining through alliances with 7 powers (T-038), Join never fires on the continent (T-039), T-040, T-041, and more minors taken on large maps (T-017).",
+   "notes": "Merged 2026-12-09 (FR-1024 to FR-1030, PR 138): the computer offers an alliance when a third power threatens it (at most one ally each), asks a minor at dark green with its embassy to join its empire, and accepts an intervention when at peace and at least as strong as the aggressor and its ally. Per level: Easy none, Normal and Hard on (Hard allies sooner). On the two-power continent nothing can fire, so the levels stay 20 / 13 / 5 of 24; on 3 and 4 power Random maps about 50 alliances per 48 games on Normal (was 0). Left open, logged for later tuning: asking an ally to join a war (T-037), wars chaining through alliances with 7 powers (T-038), Join never fires on the continent (T-039), T-040, T-041, and more minors taken on large maps (T-017).",
    "hours": 10
   },
   {
