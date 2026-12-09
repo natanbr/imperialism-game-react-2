@@ -1,5 +1,5 @@
 "use client";
-import React, { useId } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { WarehouseCommodities } from "@/types/Resource";
 import { InkPicture } from "../art/ArtPicture";
 import { LABOUR_ART, goodsArt } from "../art/inkArt";
@@ -86,10 +86,19 @@ interface AmountRowProps {
   testId: string;
   picture: string;
   name: string;
+  /** The amount the engine holds now (what is made, or ordered). */
   value: number;
   max: number;
   step?: number;
-  onChange: (value: number) => void;
+  /** Sends the product's order with a new amount; the row shows `value` again once the engine has answered. */
+  onChange: (value: number) => unknown;
+  /**
+   * The standing order, when it can exceed `value` (an order the stock cannot fill). While it does, the slider stays
+   * enabled and a small Clear icon (`clearLabel`) sends 0, so an order that makes nothing never blocks the building.
+   */
+  order?: number;
+  /** The Clear icon's accessible name; "Clear <name> order" by default. */
+  clearLabel?: string;
   /** Beside the name, small: "3 in service". */
   aside?: React.ReactNode;
   /** Under the row: why less is made than ordered. */
@@ -98,12 +107,47 @@ interface AmountRowProps {
 
 /**
  * FR-1043: one product: its picture, its name and a draggable amount from 0 to the most that can be ordered, with the
- * amount beside it. Every change sends the product's order with the new amount (the caller's `onChange`).
+ * amount beside it. While the slider is dragged the amount is only shown; it is sent once, on release (pointer up,
+ * touch end, the input's change, a key up or leaving the slider), so a drag is one order. A refused order leaves the
+ * engine's amount, and the slider snaps back to it.
  */
-export const AmountRow: React.FC<AmountRowProps> = ({ testId, picture, name, value, max, step = 1, onChange, aside, note }) => {
+export const AmountRow: React.FC<AmountRowProps> = ({ testId, picture, name, value, max, step = 1, onChange, order, clearLabel, aside, note }) => {
   const id = useId();
-  const top = Math.max(max, value);
-  const fill = top > 0 ? `${(value / top) * 100}%` : "0%";
+  const input = useRef<HTMLInputElement>(null);
+  /** The amount shown while dragging; null when the row shows the engine's. */
+  const [draft, setDraft] = useState<number | null>(null);
+  // The latest props for the native listener and the release handlers, which may run before the next render
+  const latest = useRef({ value, onChange });
+  useLayoutEffect(() => {
+    latest.current = { value, onChange };
+  });
+  /** The last amount sent, from the value it was sent against: a release seen twice (change, then pointer up) sends once. */
+  const sent = useRef<{ from: number; to: number } | null>(null);
+
+  const commit = useCallback(() => {
+    const el = input.current;
+    if (!el) return;
+    const next = Number(el.value);
+    const { value: now, onChange: send } = latest.current;
+    setDraft(null);
+    if (next === now) return;
+    if (sent.current && sent.current.from === now && sent.current.to === next) return;
+    sent.current = { from: now, to: next };
+    send(next);
+  }, []);
+
+  // The input's native change event fires on release (and per key); React's onChange fires on every step of a drag
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.addEventListener("change", commit);
+    return () => el.removeEventListener("change", commit);
+  }, [commit]);
+
+  const shown = draft ?? value;
+  const top = Math.max(max, value, shown);
+  const fill = top > 0 ? `${(shown / top) * 100}%` : "0%";
+  const clearable = order !== undefined && order > value;
   return (
     <div className={styles.amountRow} data-testid={testId}>
       <label className={styles.amountName} htmlFor={id}>
@@ -113,6 +157,7 @@ export const AmountRow: React.FC<AmountRowProps> = ({ testId, picture, name, val
       </label>
       <span className={styles.amountBound} aria-hidden="true">0</span>
       <input
+        ref={input}
         id={id}
         type="range"
         className={styles.slider}
@@ -120,17 +165,36 @@ export const AmountRow: React.FC<AmountRowProps> = ({ testId, picture, name, val
         min={0}
         max={top}
         step={step}
-        value={value}
-        disabled={top <= 0}
+        value={shown}
+        disabled={top <= 0 && !clearable}
         aria-label={`${name} amount`}
-        aria-valuetext={`${value} of ${top}`}
+        aria-valuetext={`${shown} of ${top}`}
         onChange={(event) => {
-          const next = Number(event.target.value);
-          if (next !== value) onChange(next);
+          // The release's change event is the native listener's; here only the steps of a drag
+          if (event.nativeEvent.type === "change") return;
+          setDraft(Number(event.target.value));
         }}
+        onPointerUp={commit}
+        onTouchEnd={commit}
+        onKeyUp={commit}
+        onBlur={commit}
       />
       <span className={styles.amountBound} aria-hidden="true">{top}</span>
-      <output className={styles.amountValue} htmlFor={id} data-testid={`${testId}-value`}>{value}</output>
+      <output className={styles.amountValue} htmlFor={id} data-testid={`${testId}-value`}>{shown}</output>
+      {clearable && (
+        <button
+          type="button"
+          className={styles.amountClear}
+          aria-label={clearLabel ?? `Clear ${name} order`}
+          title={`${clearLabel ?? `Clear ${name} order`} (${order} ordered)`}
+          data-testid={`${testId}-clear`}
+          onClick={() => onChange(0)}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+      )}
       {note && <p className={styles.amountNote}>{note}</p>}
     </div>
   );

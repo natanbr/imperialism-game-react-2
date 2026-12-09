@@ -535,10 +535,10 @@
   padding: 0 6px;
 }
 
-/* FR-1043: one product: picture and name, then 0, the slider, its top, and the amount */
+/* FR-1043: one product: picture and name, then 0, the slider, its top, the amount and the room for the Clear icon */
 .amountRow {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(140px, 1.4fr) auto 2.5em;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(140px, 1.4fr) auto 2.5em 28px;
   align-items: center;
   gap: 4px 10px;
   padding: 8px 0;
@@ -638,6 +638,31 @@
   font-size: 20px;
   font-weight: 600;
   text-align: right;
+}
+
+/* FR-1043: clears a standing order the stock cannot fill (the order is more than is made) */
+.amountClear {
+  grid-column: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-warn);
+  cursor: pointer;
+}
+
+.amountClear:hover {
+  background: var(--color-border);
+}
+
+.amountClear:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .amountNote {

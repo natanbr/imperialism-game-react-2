@@ -83,3 +83,35 @@ textile-mill, lumber-mill, food-processing, power-plant, railyard, trade-school,
   Transport section keep them). G11 may move transport orders to a Transport Office.
 - Not done here (G3 to G6): the Shipyard, University and Trade School layouts; the Shipyard's h4 headings and Task
   Force boxes stay until G3.
+
+## Review fixes (review of ce08dfb)
+
+Size S/M (one component, three findings). Findings and fixes:
+
+1. **A standing order that makes nothing could not be cancelled.** With an order but no stock (or a refinery waiting
+   for oil) `planned` and `max` are 0, so the slider was disabled at 0 and the stale order kept holding the capacity
+   `validateSetProduction` counts for the sibling output (the old − button sent `max(0, planned - batch)`). Now
+   `AmountRow` takes the standing `order`: while it is more than is made the slider stays enabled and a small Clear
+   icon ("Clear <product> order") sends amount 0.
+2. **The Power Plant likewise**: Fuel ordered but none in stock (`view.fuel > view.burned`) shows "Clear Fuel order",
+   sending `setPowerPlant` fuel 0.
+3. **Order flooding**: each step of a drag was an accepted order (ordersThisTurn, orderLog, the HUD counter). The row
+   now keeps a local draft while dragging (React's onChange, the input events) and sends once on release: the input's
+   native `change` event, pointer up, touch end, key up or blur, deduplicated (a release seen twice sends once). Arrow
+   keys still send per key (the browser fires change per key). The Railyard's one order is the released value less the
+   cars ordered. After any commit the draft is dropped, so a refused order snaps the slider back to the engine's value.
+
+FR-1043 and FR-1044 rows carry the new wording (no new ids).
+
+Red first (`npx vitest run tests/ui/cityPopups.test.tsx`): "Tests 5 failed | 17 passed (22)": the stale slider
+"expected true to be false" (disabled), the drag "expected [ …(2) ] to deeply equal []" (an order per step), the
+refusal "expected '2' to be '0'" (no local draft).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Clear a stale order; Clear Fuel order; one order per drag; Railyard delta on release; snap back on refusal | `npx vitest run tests/ui/cityPopups.test.tsx` | "Tests 22 passed (22)" |
+| UI suite | `npx vitest run tests/ui` | "Test Files 119 passed (119), Tests 1797 passed (1797)" |
+| Full unit suite | `timeout 1500 npm test` | "Test Files 288 passed (288), Tests 5692 passed (5692)" |
+| Types | `npx tsc --noEmit` | no output, exit 0 |
+| Lint | `npm run lint` | no findings |
+| In the app: no order while dragging, one on release, one per arrow key | `npx playwright test -c pw.local.config.ts e2e/g1-city-popups.spec.ts e2e/m18-capital.spec.ts e2e/tutorial*.spec.ts` | "17 passed (46.0s)" |

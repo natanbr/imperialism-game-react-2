@@ -9,6 +9,7 @@ import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
 import { buildingLevel, equationText, railyardView, recipeEquations } from '@/components/city/buildingPopup';
+import { validateSetProduction } from '@/engine/orders/industryOrders';
 import CapitalModal from '@/components/CapitalModal';
 import { useGameStore } from '@/store/rootStore';
 import { GoodsType, MaterialType } from '@/types/Resource';
@@ -229,6 +230,88 @@ describe('FR-1043 one draggable amount per product', () => {
     expect(slider.max).toBe('1');
     fireEvent.change(slider, { target: { value: '1' } });
     expect(orders).toEqual([{ kind: 'setPowerPlant', nationId: N1, fuel: 1 }]);
+  });
+});
+
+describe('FR-1043 review fixes: a standing order that makes nothing can be cleared; a drag sends one order', () => {
+  it('FR-1043 a standing order with no stock keeps its slider enabled and a "Clear <product> order" icon that sends 0; the capacity it held is free for the sibling', () => {
+    const stale = setWarehouse(setBuilding(game(), N1, 'metalWorks', { capacity: 2, orders: { [GoodsType.Hardware]: 2 } }), N1, { steel: 0 });
+    const { orders, dialog } = openPopup('metalWorks', stale);
+    const row = within(dialog()).getByTestId('output-hardware');
+    expect((within(row).getByRole('slider', { name: 'Hardware amount' }) as HTMLInputElement).disabled).toBe(false);
+    // The sibling has no order of its own: no clear icon there
+    expect(within(dialog()).queryByRole('button', { name: 'Clear Armaments order' })).toBeNull();
+    // Once steel arrives the stale order would still hold the capacity
+    const withSteel = (state: GameState) => nationOf(setWarehouse(state, N1, { steel: 4 }), N1);
+    const armaments = { kind: 'setProduction', nationId: N1, building: 'metalWorks', output: GoodsType.Armaments, amount: 2 } as const;
+    expect(validateSetProduction(withSteel(stale), armaments, false)).toMatchObject({ ok: false, reason: 'limit-reached' });
+    fireEvent.click(within(row).getByRole('button', { name: 'Clear Hardware order' }));
+    expect(orders).toEqual([{ kind: 'setProduction', nationId: N1, building: 'metalWorks', output: GoodsType.Hardware, amount: 0 }]);
+    const after = store().game;
+    expect(nationOf(after, N1).industry.buildings.metalWorks!.orders[GoodsType.Hardware] ?? 0).toBe(0);
+    expect(validateSetProduction(withSteel(after), armaments, false).ok).toBe(true);
+    expect(within(dialog()).queryByRole('button', { name: 'Clear Hardware order' })).toBeNull();
+  });
+
+  it('FR-1043 the Power Plant: Fuel ordered with none in stock shows "Clear Fuel order", which sends fuel 0', () => {
+    const built = setWarehouse(withOil(game()), N1, { fuel: 0 });
+    nationOf(built, N1).industry.powerPlant = { capacity: 2, pendingCapacity: 0, fuel: 2 };
+    const { orders, dialog } = openPopup('powerPlant', built);
+    expect((within(dialog()).getByRole('slider', { name: 'Fuel burned amount' }) as HTMLInputElement).disabled).toBe(false);
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Clear Fuel order' }));
+    expect(orders).toEqual([{ kind: 'setPowerPlant', nationId: N1, fuel: 0 }]);
+    expect(nationOf(store().game, N1).industry.powerPlant!.fuel).toBe(0);
+    expect(within(dialog()).queryByRole('button', { name: 'Clear Fuel order' })).toBeNull();
+  });
+
+  it('FR-1043 a drag from 0 to N shows the amount while dragging and sends exactly one order on release; the engine holds N', () => {
+    const state = setWarehouse(setBuilding(game(), N1, 'metalWorks', { capacity: 2, orders: {} }), N1, { steel: 10 });
+    const { orders, dialog } = openPopup('metalWorks', state);
+    const slider = () => within(dialog()).getByRole('slider', { name: 'Hardware amount' }) as HTMLInputElement;
+    const before = store().ordersThisTurn.length;
+    fireEvent.pointerDown(slider());
+    fireEvent.input(slider(), { target: { value: '1' } });
+    fireEvent.input(slider(), { target: { value: '2' } });
+    expect(orders).toEqual([]);
+    expect(within(dialog()).getByTestId('output-hardware-value').textContent).toBe('2');
+    fireEvent.pointerUp(slider());
+    fireEvent.change(slider(), { target: { value: '2' } });
+    expect(orders).toEqual([{ kind: 'setProduction', nationId: N1, building: 'metalWorks', output: GoodsType.Hardware, amount: 2 }]);
+    expect(store().ordersThisTurn.length - before).toBe(1);
+    expect(nationOf(store().game, N1).industry.buildings.metalWorks!.orders[GoodsType.Hardware]).toBe(2);
+    expect(slider().value).toBe('2');
+  });
+
+  it('FR-1044 a Railyard drag sends one changeTransportCapacity of the released value less the cars ordered', () => {
+    const state = setWarehouse(game(), N1, { lumber: 3, steel: 5 });
+    const max = railyardView(state, nationOf(state, N1)).max;
+    expect(max).toBeGreaterThanOrEqual(2);
+    const { orders, dialog } = openPopup('railyard', state);
+    const slider = () => within(dialog()).getByRole('slider', { name: 'Freight cars amount' }) as HTMLInputElement;
+    for (let v = 1; v <= max; v++) fireEvent.input(slider(), { target: { value: String(v) } });
+    expect(orders).toEqual([]);
+    fireEvent.touchEnd(slider());
+    expect(orders).toEqual([{ kind: 'changeTransportCapacity', nationId: N1, delta: max }]);
+    expect(railyardView(store().game, nationOf(store().game, N1)).ordered).toBe(max);
+    // Keys commit on keyup, once
+    fireEvent.keyDown(slider(), { key: 'ArrowLeft' });
+    fireEvent.input(slider(), { target: { value: String(max - 1) } });
+    fireEvent.keyUp(slider(), { key: 'ArrowLeft' });
+    expect(orders.slice(1)).toEqual([{ kind: 'changeTransportCapacity', nationId: N1, delta: -1 }]);
+  });
+
+  it('FR-1043 an order the engine refuses snaps the slider back to the engine\'s value', () => {
+    const built = setWarehouse(withOil(game()), N1, { fuel: 2 });
+    nationOf(built, N1).industry.powerPlant = { capacity: 2, pendingCapacity: 0, fuel: 2 };
+    const { dialog } = openPopup('powerPlant', built);
+    act(() => useGameStore.setState({ submitOrder: (() => ({ ok: false, reason: 'insufficient-labour' })) as never }));
+    const slider = () => within(dialog()).getByRole('slider', { name: 'Fuel burned amount' }) as HTMLInputElement;
+    expect(slider().value).toBe('2');
+    fireEvent.input(slider(), { target: { value: '0' } });
+    expect(within(dialog()).getByTestId('output-power-value').textContent).toBe('0');
+    fireEvent.pointerUp(slider());
+    expect(slider().value).toBe('2');
+    expect(within(dialog()).getByTestId('output-power-value').textContent).toBe('2');
   });
 });
 

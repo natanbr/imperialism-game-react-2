@@ -4,6 +4,7 @@
 // Screenshots go to the test's output folder (testInfo.outputPath), or SCREENSHOT_DIR when set: g1-<building>.png (the
 // page) and g1-<building>-popup.png (the popup alone).
 import type { TestInfo } from '@playwright/test';
+import { SAVE_KEY } from '../src/app/store/persistence';
 import { expect, startSeededGame, test, type Page } from './seededGame';
 
 const shotPath = (testInfo: TestInfo, name: string) => (process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name));
@@ -28,6 +29,10 @@ async function openCity(page: Page) {
   await expect(scene).toBeVisible();
   await expect.poll(() => scene.locator('img').evaluateAll((imgs) => imgs.filter((i) => !(i as HTMLImageElement).complete || (i as HTMLImageElement).naturalWidth === 0).length)).toBe(0);
 }
+
+/** The orders sent this turn, as the autosave holds them. */
+const ordersThisTurn = (page: Page) =>
+  page.evaluate((key) => (JSON.parse(localStorage.getItem(key) ?? '{}').ordersThisTurn ?? []) as { kind: string; amount?: number }[], SAVE_KEY);
 
 const POPUPS: [string, string, string][] = [
   ['metalWorks', 'Metal works', 'metal-works'],
@@ -95,17 +100,25 @@ test.describe('FR-1038 to FR-1045 the City popups at 1440x900', () => {
     await expect(value).toHaveText('0');
     const max = Number(await slider.getAttribute('max'));
     expect(max).toBeGreaterThan(0);
-    // Dragged with the pointer to its right end
+    // Dragged with the pointer to its right end: the amount shows while dragging, and one order goes on release
+    const sent = (await ordersThisTurn(page)).length;
     const box = (await slider.boundingBox())!;
     await page.mouse.move(box.x + 4, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 8 });
+    await expect(value).toHaveText(String(max));
+    expect((await ordersThisTurn(page)).length, 'no order while dragging').toBe(sent);
     await page.mouse.up();
     await expect(value).toHaveText(String(max));
-    // Stepped with the keys
+    await expect.poll(async () => (await ordersThisTurn(page)).slice(sent)).toEqual([expect.objectContaining({ kind: 'setProduction', amount: max })]);
+    // Stepped with the keys: one order per key
     await slider.focus();
     await page.keyboard.press('ArrowLeft');
     await expect(value).toHaveText(String(max - 1));
+    await expect.poll(async () => (await ordersThisTurn(page)).slice(sent)).toEqual([
+      expect.objectContaining({ kind: 'setProduction', amount: max }),
+      expect.objectContaining({ kind: 'setProduction', amount: max - 1 }),
+    ]);
     // The order is the game's: it is still there after the popup closes and opens again
     await page.keyboard.press('Escape');
     await page.getByTestId('city-metalWorks').click();

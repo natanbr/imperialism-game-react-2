@@ -113,6 +113,7 @@ const ProductionBody: React.FC<{ card: BuildingCardView; nationId: string; submi
           value={out.planned}
           max={out.max}
           step={out.batch}
+          order={out.order}
           onChange={(amount) => submitOrder({ kind: "setProduction", nationId, building, output: out.output, amount })}
           note={
             out.short && (
@@ -142,6 +143,8 @@ const PowerPlantBody: React.FC<{ game: GameState; nation: Nation; submitOrder: S
           name="Fuel burned"
           value={view.burned}
           max={Math.max(view.burned, Math.min(view.capacity, view.fuelInStock))}
+          order={view.fuel}
+          clearLabel="Clear Fuel order"
           onChange={(fuel) => submitOrder({ kind: "setPowerPlant", nationId: nation.id, fuel })}
           note={
             (view.fuel > view.burned || view.power > 0) && (
