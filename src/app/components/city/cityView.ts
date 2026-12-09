@@ -14,18 +14,19 @@ export type CapitalSectionId = "industry" | "tradeSchool" | "transport" | "unive
 /** A building that opens its own popup (FR-729): a production building, the Power Plant, or one of the Capital's offices. */
 export type CityBuildingId = BuildingType | "powerPlant" | "tradeSchool" | "railyard" | "university" | "shipyard";
 
-/** What a plot's click opens: the Capitol the whole Capital, every other building its own popup or screen (FR-729). */
+/**
+ * What a plot's click opens: every building its own popup or screen (FR-729); the Foreign Office Diplomacy (FR-1048). The
+ * whole Capital opens from the top bar, the Board of Trade from the City HUD's button (FR-1047, FR-1050).
+ */
 export type CityTarget =
-  | { kind: "capital" }
   | { kind: "building"; building: CityBuildingId }
   | { kind: "warehouse" }
   | { kind: "armoury" }
-  | { kind: "market" }
   | { kind: "diplomacy" };
 
 export interface CityPlot {
-  /** The plot's id: an `IndustryType`, or "boardOfTrade" and "foreignOffice", the two offices. */
-  id: IndustryType | "boardOfTrade" | "foreignOffice";
+  /** The plot's id: an `IndustryType` but the Capitol (FR-1047), or "foreignOffice". */
+  id: Exclude<IndustryType, "capitol"> | "foreignOffice";
   /** The visible name, which is also the button's accessible name. */
   name: string;
   /** One short line under the name: what the building does or its size. */
@@ -57,7 +58,7 @@ function productionPlot(state: GameState, nation: Nation, building: BuildingType
   };
 }
 
-const building = (id: IndustryType, name: string, note: string, target: CityTarget, emptyReason: string | null = null): CityPlot => ({
+const building = (id: Exclude<IndustryType, "capitol">, name: string, note: string, target: CityTarget, emptyReason: string | null = null): CityPlot => ({
   id,
   name,
   note,
@@ -65,17 +66,10 @@ const building = (id: IndustryType, name: string, note: string, target: CityTarg
   emptyReason,
 });
 
-const office = (id: "boardOfTrade" | "foreignOffice", name: string, note: string, target: CityTarget): CityPlot => ({
-  id,
-  name,
-  note,
-  target,
-  emptyReason: null,
-});
-
 /**
- * Every plot of the City, in reading order (the Tab order): the government quarter, the industry, then the railyard and the
- * shipyard on the waterfront. A building the nation has not built is an empty lot with its reason; the Armoury is one on a
+ * Every plot of the City, in reading order (the Tab order): the government quarter left to right (the Armoury, the
+ * Capitol's two halves, FR-1048, the University) and the Warehouse, the industry, then the railyard and the shipyard on
+ * the waterfront. A building the nation has not built is an empty lot with its reason; the Armoury is one on a
  * world with no provinces (no regiments there, FR-212); the Refinery and the Power Plant before Oil Drilling (FR-683, FR-687).
  */
 export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
@@ -85,10 +79,6 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
   const plantSize = (plant?.capacity ?? 0) + (plant?.pendingCapacity ?? 0);
   const plantOpen = plant !== undefined || oilDrilling;
   return [
-    building("university", "University", "Train civilians", { kind: "building", building: "university" }),
-    building("tradeSchool", "Trade School", "Workers and migrants", { kind: "building", building: "tradeSchool" }),
-    building("capitol", "Capitol", "Industry and labour", { kind: "capital" }),
-    building("warehouse", "Warehouse", "What we hold", { kind: "warehouse" }),
     building(
       "armoury",
       "Armoury",
@@ -96,6 +86,10 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
       { kind: "armoury" },
       hasProvinces ? null : "No army on this map"
     ),
+    building("tradeSchool", "Trade School", "Workers and migrants", { kind: "building", building: "tradeSchool" }),
+    { id: "foreignOffice", name: "Foreign Office", note: "Diplomacy", target: { kind: "diplomacy" }, emptyReason: null },
+    building("university", "University", "Train civilians", { kind: "building", building: "university" }),
+    building("warehouse", "Warehouse", "What we hold", { kind: "warehouse" }),
     productionPlot(state, nation, "steelMill"),
     productionPlot(state, nation, "lumberMill"),
     productionPlot(state, nation, "textileMill"),
@@ -111,8 +105,6 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
     productionPlot(state, nation, "metalWorks"),
     productionPlot(state, nation, "furnitureFactory"),
     productionPlot(state, nation, "clothingFactory"),
-    office("boardOfTrade", "Board of Trade", "Buy and sell", { kind: "market" }),
-    office("foreignOffice", "Foreign Office", "Diplomacy", { kind: "diplomacy" }),
     building("railyard", "Railyard", "Freight cars", { kind: "building", building: "railyard" }),
     building("shipyard", "Shipyard", "Build ships", { kind: "building", building: "shipyard" }),
   ];

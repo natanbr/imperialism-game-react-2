@@ -47,7 +47,7 @@ export interface CityLayer {
   readonly zIndex: number;
   /** Its patches are overlays/<id>-l1.png to overlays/<id>-l<maxLevel>.png. */
   readonly maxLevel: number;
-  /** The City plots it shows (the manifest's runtimeIds), in cityPlots order; none for the incoming train. */
+  /** The City plots it shows (the manifest's runtimeIds but for FR-1048 and FR-1049), in cityPlots order; none for the train. */
   readonly plots: readonly CityPlot["id"][];
   /** The picture's outline in the patch's own px (the manifest's hitPolygon): the mouse's click area (FR-962). */
   readonly hit: readonly (readonly [number, number])[];
@@ -56,7 +56,9 @@ export interface CityLayer {
 /** The manifest's 16 layers, in its order. */
 export const CITY_LAYERS: readonly CityLayer[] = [
   {
-    id: "capitol", x: 364, y: 0, width: 395, height: 199, zIndex: 10, maxLevel: 1, plots: ["capitol", "boardOfTrade", "foreignOffice"],
+    // FR-1048 (owner 2026-12-09): the Capitol's picture is the Trade School's left half and the Foreign Office's right half
+    // (the manifest's runtimeIds: capitol, boardOfTrade, foreignOffice)
+    id: "capitol", x: 364, y: 0, width: 395, height: 199, zIndex: 10, maxLevel: 1, plots: ["tradeSchool", "foreignOffice"],
     hit: [[0, 38], [151, 32], [184, 0], [220, 0], [250, 37], [383, 37], [395, 102], [389, 169], [357, 187], [260, 190], [257, 199], [161, 199], [158, 190], [25, 184], [1, 165]],
   },
   {
@@ -64,7 +66,8 @@ export const CITY_LAYERS: readonly CityLayer[] = [
     hit: [[0, 232], [5, 201], [43, 59], [84, 50], [97, 42], [198, 42], [209, 61], [266, 41], [292, 17], [305, 0], [321, 30], [348, 48], [359, 95], [366, 124], [353, 164], [327, 207], [289, 238], [251, 262], [142, 264], [132, 250], [0, 250]],
   },
   {
-    id: "training-campus", x: 775, y: 56, width: 370, height: 270, zIndex: 30, maxLevel: 1, plots: ["university", "tradeSchool"],
+    // FR-1049: the University alone (the manifest's runtimeIds: university, tradeSchool; the Trade School moved to the Capitol)
+    id: "training-campus", x: 775, y: 56, width: 370, height: 270, zIndex: 30, maxLevel: 1, plots: ["university"],
     hit: [[0, 36], [169, 31], [196, 4], [220, 0], [238, 66], [275, 60], [295, 60], [303, 80], [342, 94], [348, 208], [370, 246], [343, 265], [147, 270], [121, 245], [64, 212], [0, 184]],
   },
   {
@@ -176,33 +179,63 @@ export const LAYER_OF: Readonly<Record<CityPlot["id"], CityLayer>> = Object.from
   CITY_LAYERS.flatMap((layer) => layer.plots.map((plot) => [plot, layer]))
 ) as Record<CityPlot["id"], CityLayer>;
 
-/** Source px between the label centres of a layer with several plots: the widest pair at 1280 x 720 (FR-961). */
-const LABEL_SPACING = 200;
 /** Source px from the layer's bottom edge up to its labels' bottom. */
 const LABEL_LIFT = 8;
 
 /**
- * The left-to-right order of a layer's labels: its plots' order, but the Capitol's in the middle, under the dome, between
- * its two offices (owner's call 2026-12-08). Only where they stand: the reading and Tab order stays cityPlots'.
+ * FR-1047: a plot has a label on the scene when it is alone on its layer; the Capitol's two halves (FR-1048) have none,
+ * their pictures are their controls.
  */
-const LABEL_ORDER: Partial<Record<CityLayerId, readonly CityPlot["id"][]>> = { capitol: ["boardOfTrade", "capitol", "foreignOffice"] };
-export const labelOrder = (layer: CityLayer): readonly CityPlot["id"][] => LABEL_ORDER[layer.id] ?? layer.plots;
+export const labelledPlot = (plot: CityPlot["id"]): boolean => LAYER_OF[plot].plots.length === 1;
 
-/**
- * FR-961: where a plot's label stands, its bottom centre in source px: centred near the bottom of its layer's box; a
- * layer's several plots side by side across it (`labelOrder`), at least LABEL_SPACING apart (the Capitol's three labels
- * are wider together than its 395 px box at 1280 x 720).
- */
+/** FR-961: where a plot's label stands, its bottom centre in source px: centred near the bottom of its layer's box. */
 export function labelAnchor(plot: CityPlot["id"]): { x: number; y: number } {
   const layer = LAYER_OF[plot];
-  const n = layer.plots.length;
-  const spacing = Math.max(layer.width / n, LABEL_SPACING);
-  const i = labelOrder(layer).indexOf(plot);
-  return { x: layer.x + layer.width / 2 + (i - (n - 1) / 2) * spacing, y: layer.y + layer.height - LABEL_LIFT };
+  return { x: layer.x + layer.width / 2, y: layer.y + layer.height - LABEL_LIFT };
+}
+
+/** A box on the canvas, in source px from its top left. */
+export interface CityBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** One plot's share of a layer with several (FR-1048): its box on the canvas and its outline in the box's own px. */
+export interface CityArea extends CityBox {
+  readonly plot: CityPlot["id"];
+  readonly hit: readonly (readonly [number, number])[];
+}
+
+/** The part of a polygon on one side of the vertical line x = cut (Sutherland-Hodgman against one edge). */
+function clipAtX(poly: readonly (readonly [number, number])[], cut: number, keepLeft: boolean): [number, number][] {
+  const inside = ([x]: readonly [number, number]) => (keepLeft ? x <= cut : x >= cut);
+  const out: [number, number][] = [];
+  poly.forEach((p, i) => {
+    const q = poly[(i + 1) % poly.length];
+    if (inside(p)) out.push([p[0], p[1]]);
+    if (inside(p) !== inside(q)) out.push([cut, p[1] + ((cut - p[0]) * (q[1] - p[1])) / (q[0] - p[0])]);
+  });
+  return out;
+}
+
+/**
+ * FR-1048: the Capitol's two click areas, its box and outline cut at the middle: the left half its first plot's (the Trade
+ * School), the right half its second's (the Foreign Office). Each outline is in its half's own px.
+ */
+export function capitolHalves(): CityArea[] {
+  const layer = CITY_LAYERS.find((l) => l.id === "capitol")!;
+  const mid = layer.width / 2;
+  const [left, right] = layer.plots;
+  return [
+    { plot: left, x: layer.x, y: layer.y, width: mid, height: layer.height, hit: clipAtX(layer.hit, mid, true) },
+    { plot: right, x: layer.x + mid, y: layer.y, width: mid, height: layer.height, hit: clipAtX(layer.hit, mid, false).map(([x, y]) => [x - mid, y] as [number, number]) },
+  ];
 }
 
 /** A box on the canvas in percent of it, for CSS left/top/width/height. */
-export const percentBox = (layer: CityLayer) => ({
+export const percentBox = (layer: CityBox) => ({
   left: `${(layer.x / CITY_CANVAS.width) * 100}%`,
   top: `${(layer.y / CITY_CANVAS.height) * 100}%`,
   width: `${(layer.width / CITY_CANVAS.width) * 100}%`,
@@ -213,4 +246,11 @@ export const percentBox = (layer: CityLayer) => ({
 export const hitClipPath = (layer: CityLayer): string =>
   `polygon(${layer.hit.map(([x, y]) => `${round((x / layer.width) * 100)}% ${round((y / layer.height) * 100)}%`).join(", ")})`;
 
+/** FR-1048: an area's outline as a CSS clip-path, in percent of its box. */
+export const areaClipPath = (area: CityArea): string =>
+  `polygon(${area.hit.map(([x, y]) => `${round((x / area.width) * 100)}% ${round((y / area.height) * 100)}%`).join(", ")})`;
+
 const round = (n: number) => Math.round(n * 100) / 100;
+
+/** FR-1052: every picture of the City, the base first, then each layer's patches in the manifest's order. */
+export const allCityArt = (): string[] => [CITY_BASE_ART, ...CITY_LAYERS.flatMap((l) => Array.from({ length: l.maxLevel }, (_, i) => layerArt(l, i + 1)))];

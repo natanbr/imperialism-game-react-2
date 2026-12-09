@@ -152,6 +152,8 @@ async function openCityScene(page: Page) {
   const scene = page.getByTestId('city-scene');
   await expect(scene).toBeVisible();
   await expect.poll(() => scene.locator('img').evaluateAll((imgs) => imgs.filter((i) => !(i as HTMLImageElement).complete || (i as HTMLImageElement).naturalWidth === 0).length)).toBe(0);
+  // FR-1053: shown once its pictures are decoded
+  await expect(scene).toHaveAttribute('data-art-ready', 'true');
   return scene;
 }
 
@@ -260,9 +262,9 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [1024, 76
       expect(Math.abs(hud.left - scene.right)).toBeLessThanOrEqual(1);
       expect(Math.abs(hud.top - scene.top)).toBeLessThanOrEqual(1);
       expect(Math.abs(hud.height - scene.height)).toBeLessThanOrEqual(1);
-      // Nothing else in the popup: its border, the title bar, the scene and the strip
-      expect(Math.abs(popup.width - (scene.width + hud.width + 2))).toBeLessThanOrEqual(1);
-      expect(Math.abs(popup.height - (title.height + scene.height + 2))).toBeLessThanOrEqual(1);
+      // Nothing else in the popup: its border (FR-1046: the 7 px brick frame), the title bar, the scene and the strip
+      expect(Math.abs(popup.width - (scene.width + hud.width + 14))).toBeLessThanOrEqual(1);
+      expect(Math.abs(popup.height - (title.height + scene.height + 14))).toBeLessThanOrEqual(1);
       expect(Math.abs(title.bottom - scene.top)).toBeLessThanOrEqual(1);
       // Inside the area with its 12 px margins, and as large as it allows along one side
       expect(popup.left).toBeGreaterThanOrEqual(area.left + 11.5);
@@ -282,7 +284,7 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [1024, 76
 test.describe('FR-980 FR-981 the City popup at 1280x720: its keys, its focus and the ways to the screens the HUD buttons opened', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test('FR-980 the × ("Back to map"), Escape and "c" close it and the focus comes back; FR-981 the Capitol, the Board of Trade, the Foreign Office, the Railyard and the top bar open the screens the HUD buttons opened', async ({ page }) => {
+  test('FR-980 the × ("Back to map"), Escape and "c" close it and the focus comes back; FR-1050 the HUD\'s orders buttons, the Foreign Office, the Railyard and the top bar open their screens', async ({ page }) => {
     await startSeededGame(page);
     const cityButton = page.locator('[data-tutorial="city"]');
     const popup = page.getByTestId('city-popup');
@@ -302,14 +304,22 @@ test.describe('FR-980 FR-981 the City popup at 1280x720: its keys, its focus and
     await page.keyboard.press('c');
     await expect(popup).toHaveCount(0);
 
-    // The HUD is icons and numbers, without buttons; the screens are the buildings' and the top bar's
+    // Re-recorded by FR-1050: the HUD's three orders buttons, then the Foreign Office (the Capitol's right half) and the
+    // Railyard; the whole Capital from the top bar (FR-1047)
     await page.keyboard.press('c');
     const hud = page.getByTestId('city-hud');
-    await expect(hud.getByRole('button')).toHaveCount(0);
+    await expect(hud.getByRole('button')).toHaveCount(3);
     await expect(hud.getByRole('img', { name: 'Livestock or fish' })).toBeVisible();
-    const screens: [string, string | RegExp][] = [['city-capitol', /^Capital/], ['city-boardOfTrade', 'Board of Trade'], ['city-foreignOffice', /^Diplomacy/], ['city-railyard', 'Railyard']];
-    for (const [label, dialog] of screens) {
-      await page.getByTestId(label).click();
+    const screens: [() => ReturnType<Page['getByTestId']>, string | RegExp, string][] = [
+      [() => hud.getByRole('button', { name: 'Transport orders' }), 'Transportation of Commodities', 'transport'],
+      [() => hud.getByRole('button', { name: 'Board of Trade orders' }), 'Board of Trade', 'board'],
+      [() => hud.getByRole('button', { name: 'Diplomacy orders' }), /^Diplomacy/, 'diplomacy'],
+      [() => page.getByTestId('city-foreignOffice'), /^Diplomacy/, 'foreign office'],
+      [() => page.getByTestId('city-railyard'), 'Railyard', 'railyard'],
+      [() => page.getByRole('button', { name: 'Open Capital' }), /^Capital/, 'capital'],
+    ];
+    for (const [control, dialog, label] of screens) {
+      await control().click();
       await expect(page.getByRole('dialog', { name: dialog }), label).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog'), label).toHaveCount(0);

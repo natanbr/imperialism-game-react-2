@@ -1197,7 +1197,7 @@
     "University and Armory clickable",
     "Same brick border as the HUD"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g8 (FR-1046 to FR-1049, docs/journal/task-G8.md): the City popup is framed in the top bar's brick (7 px) with its title on the ribbon and a brick band before the HUD strip; no Board of Trade, Trade School, Foreign Office or Capitol label; the left building is the Armoury alone; the Capitol's picture is two buttons cut at its middle (left Trade School popup, right Foreign Office = Diplomacy); University and Armoury pictures open them. Judgement: the whole Capital now opens from the top bar's Open Capital (the Capitol no longer does).",
    "hours": 4
   },
   {
@@ -1216,7 +1216,7 @@
    "changes": [
     "Three icon buttons in the City HUD"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g8 (FR-1050): the City HUD strip starts with three icon buttons, Transport orders, Board of Trade orders and Diplomacy orders, with the top bar's pictures and tooltips, opening the same screens.",
    "hours": 2
   },
   {
@@ -1237,7 +1237,7 @@
     "Remove the hover colour effect",
     "Preload and keep City art in memory"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g8 (FR-1051 to FR-1054): no hover tint (pointer cursor and focus outline kept); every City picture is fetched and decoded once from the first input after the map shows and kept in memory, and the City shows only when its pictures are decoded (5 s ceiling); FR-339's first paint unchanged. Animations: the shipped development set has none (manifest: 'Static tier review only; animation assets and runtime integration are not included'), so nothing plays; the art needed is in docs/art/missing-art.md section 11.",
    "hours": 5,
    "bugs": [
     "B-U13",
