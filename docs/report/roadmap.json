@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-08",
- "basis": "main after PR 135, 2026-12-09: D5 research gates built behind a switch",
+ "basis": "main after PR 136, 2026-12-09: D7 living minor markets built behind a switch",
  "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard). Left: the remaining computer improvements (D2 to D5, D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -1012,7 +1012,7 @@
    ],
    "title": "Living minor markets",
    "screen": "trade",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "currently": "Minor nations' supply, demand and prices never change (card Q128).",
    "expected": "Minors grow, change what they sell and want, and their prices move, as in the original.",
@@ -1022,7 +1022,7 @@
     "Board shows it",
     "Tune per level"
    ],
-   "notes": "Moves balance, so it lands with the tuning.",
+   "notes": "Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
    "hours": 12,
    "decision": "Q-02"
   },
@@ -1233,7 +1233,9 @@
     }
    ],
    "suggestion": "Build with the tuning (D7).",
-   "objection": "It is the largest single change to trade left (12 hours)."
+   "objection": "It is the largest single change to trade left (12 hours).",
+   "status": "answered",
+   "answer": "Build with the tuning (D7): taken with my suggestion on 2026-12-09; built behind a switch, card Q-22 asks to turn it on."
   },
   {
    "id": "Q-03",
@@ -1771,6 +1773,37 @@
    ],
    "suggestion": "Turn on; check margin at turn 40.",
    "objection": "Inventions count in score: a fairer scoreboard, but the score formula is the project's own (Q11)."
+  },
+  {
+   "id": "Q-22",
+   "title": "Turn on living minor markets for new games?",
+   "screen": "Board of Trade",
+   "task": "D7",
+   "card": "T-031, FR-247, FR-1011",
+   "now": "Built but off. With it on, the levels play 19 / 13 / 7 of 24 and every check of the computer holds. One check misses: FR-247 says the frozen test player (an old scripted stand-in for you, not the computer) never loses a regiment for want of pay; with living markets it does in 6 of 72 test games (2 without).",
+   "expected": "Minor nations' markets grow and their prices move, as in the original.",
+   "options": [
+    {
+     "label": "Turn on; check the computer only",
+     "text": "FR-247's pay check counts the computer's nation only, as FR-929 already does.",
+     "pros": "Original's living markets now",
+     "cons": "The test stand-in's own pay trouble is no longer checked"
+    },
+    {
+     "label": "Turn on; fix the test player first",
+     "text": "Give the frozen test player crunch sales first; moves the diplomat results, a few hours.",
+     "pros": "Keeps the check whole",
+     "cons": "Re-tunes the levels"
+    },
+    {
+     "label": "Keep it off",
+     "text": "Markets stay fixed.",
+     "pros": "No change",
+     "cons": "Late-game trade stays flat"
+    }
+   ],
+   "suggestion": "Turn on; check the computer only.",
+   "objection": "Fix the test player first: keeps every check whole at the cost of a re-tune."
   }
  ],
  "bugs": [

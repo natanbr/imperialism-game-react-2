@@ -152,3 +152,13 @@ level rows); with `lateStanding` forced empty, `npx vitest run tests/engine/scri
 
 Not run here: Playwright and `npm run test:perf` (the orchestrator's integration gate; the perf limits with the marker on
 are not measured, T-031).
+
+## Integration gate (2026-12-09, orchestrator, after review fixes 985eb0c)
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Unit suite | `npm test` | `Test Files  284 passed (284)`, `Tests  5606 passed (5606)` |
+| Types, lint | `npx tsc --noEmit`, `npx eslint . --ignore-pattern '.claude/**'` | exit 0 |
+| Build | `npm run build` | exit 0 |
+| e2e | `npx playwright test -c pw.local.config.ts --workers=2` | `230 passed (6.3m)` |
+| Perf | `npm run test:perf` | `Tests  4 passed (4)` |
