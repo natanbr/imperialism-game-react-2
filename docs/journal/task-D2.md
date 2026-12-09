@@ -200,3 +200,13 @@ keeps it (finding 1). Logged on T-042.
 | Review fixes covered | `npx vitest run tests/engine/computerEconomy.test.ts` | `Tests 18 passed (18)` |
 | Review fixes: levels and pins | first full `timeout 1500 npm test` after the fixes | `Tests 2 failed \| 5668 passed (5670)` (Hard 894 -> 893, large diplomat 8 579 -> 578; both re-recorded) |
 | Review fixes: gate | `npx tsc --noEmit`; `npm run lint`; `timeout 1500 npm test` | exit 0; 0 problems; `Test Files 287 passed (287)`, `Tests 5670 passed (5670)` |
+
+### Integration gate (branch claude/project-thread-2v2yv6 at main 230f7f9 + D2 c00ef5c)
+
+| Check | Result |
+|---|---|
+| `npm test` (wt-d2, after review fixes) | Test Files 287 passed (287), Tests 5670 passed (5670) |
+| `npx tsc --noEmit`, `npm run lint` | exit 0, 0 problems |
+| `npm run build` | exit 0 |
+| Playwright (local browser recipe, 2 workers) | 229 passed, 1 failed: FR-268 news list bottom 605 vs 604.5 (half-pixel layout under load); alone `--repeat-each=3`: 6 passed |
+| `npm run test:perf` | Test Files 4 passed (4), Tests 4 passed (4) |

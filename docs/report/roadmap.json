@@ -897,7 +897,7 @@
     "T-002 (with the food-rail cash fix), T-009, T-012, T-015 from docs/ai-tuning/BACKLOG.md",
     "Measure against the protected results"
    ],
-   "notes": "Level targets met (2026-12-08, tuning passes 1 and 2, FR-940 to FR-948, FR-985 to FR-996): on the app's land the peaceful diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard (targets 20 / 12 / 5); every protected floor now holds on the app's land, with no unsound games. Still open in this task: the area items logged in BACKLOG (see T-004, T-008, T-009, T-012, T-014, T-016, T-026 to T-028).",
+   "notes": "Built 2026-12-09 (FR-1031 to FR-1037, PR 139): computer Great Powers sell steel and raw inputs they hold beyond next turn's use to a power that bid for them, and bid for what another power left unsold (0 to 314 units on 144 three- and four-power Random games); the computer counts and fuels a Power Plant it has; trade bids keep money for a food rail (the Codex task 73 Steel case no longer starves workers). On for Easy, Normal and Hard; the frozen yardstick is unchanged. Levels stay 20 / 13 / 5 of 24. Left open: building a Power Plant (no computer reaches Oil Drilling by turn 40, T-043), T-042, T-044, T-045.",
    "hours": 12,
    "decision": "Q-10"
   },
