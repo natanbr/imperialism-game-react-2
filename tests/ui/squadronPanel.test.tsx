@@ -96,4 +96,41 @@ describe('FR-1062 our squadron selected on the map shows its Fleet operations th
     expect(text(panel())).toContain('At home berth: 1 Frigate. These ships join the squadron when it returns.');
     expect(within(panel()).getByRole('button', { name: 'Return to berth' })).toBeTruthy();
   });
+
+  it('FR-1062 the home squadron names another squadron\'s pending order and refuses Sail while that one is at sea', () => {
+    const base = withOurSquadron();
+    const approach = homeApproach(base, N2)!;
+    const away = { ...base.fleets[0], name: 'First squadron', location: approach.seaId, approach } as GameState['fleets'][number];
+    const home = { ...newHomeSquadron(base.nations[0], [ship(3)]), name: 'Second squadron' };
+    useGameStore.setState({ game: { ...base, fleets: [away, home] } });
+    act(() => useGameStore.getState().submitOrder({ kind: 'setFleetMission', nationId: N1, fleetId: away.id, mission: 'return' }));
+    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ fleetId: away.id, mission: 'return' });
+    render(<MapView />);
+    act(() => useGameStore.getState().selectFleet(home.id));
+    expect(text(within(panel()).getByTestId('other-pending'))).toBe('Orders pending for First squadron: select it to change them.');
+    expect(within(panel()).queryByRole('button', { name: 'Cancel fleet order' })).toBeNull();
+    const sail = within(panel()).getByRole('button', { name: 'Sail' }) as HTMLButtonElement;
+    expect(sail.disabled).toBe(true);
+    const reason = document.getElementById(sail.getAttribute('aria-describedby') ?? '');
+    expect(text(reason!)).toBe(`Only one squadron can be at sea: First squadron is off ${capitalProvinceOf(base, N2)!.name}. Return it to berth first.`);
+    // the squadron away has its own pending line, not the note
+    act(() => useGameStore.getState().selectFleet(away.id));
+    expect(within(panel()).queryByTestId('other-pending')).toBeNull();
+    expect(text(panel())).toContain('Return to berth at End Turn.');
+  });
+
+  it('FR-1062 Escape in the Destination coast field closes the panel; Close and Escape put focus back on the squadron\'s map mark', () => {
+    render(<MapView />);
+    act(() => fireEvent.click(ours()));
+    const coast = within(panel()).getByLabelText('Destination coast');
+    coast.focus();
+    act(() => { fireEvent.keyDown(coast, { key: 'Escape' }); });
+    expect(screen.queryByRole('region', { name: 'Fleet operations' })).toBeNull();
+    expect(useGameStore.getState().fleetSelection).toBeNull();
+    expect(document.activeElement).toBe(ours());
+    act(() => fireEvent.click(ours()));
+    act(() => fireEvent.click(within(panel()).getByRole('button', { name: 'Close Fleet operations' })));
+    expect(screen.queryByRole('region', { name: 'Fleet operations' })).toBeNull();
+    expect(document.activeElement).toBe(ours());
+  });
 });

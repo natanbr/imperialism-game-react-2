@@ -55,11 +55,18 @@ async function startShipyardGame(page: Page) {
  */
 function fleetOnMap(page: Page) {
   const operations = page.getByRole('region', { name: 'Fleet operations' });
-  const mark = page.getByTestId('squadrons').getByRole('button', { name: /Select it to sail$/ });
+  const marks = page.getByTestId('squadrons').getByRole('button', { name: /Select it to sail$/ });
+  // review fix: the mark of one squadron, by its fleet id, so a second squadron of ours never makes it ambiguous
+  let fleetId: string | null = null;
   return {
     operations,
     open: async () => {
-      await mark.click();
+      if (!fleetId) {
+        await expect(marks).toHaveCount(1);
+        fleetId = await marks.getAttribute('data-fleet-id');
+        expect(fleetId).toBeTruthy();
+      }
+      await page.getByTestId('squadrons').locator(`button[data-fleet-id="${fleetId}"]`).click();
       await expect(operations).toBeVisible();
     },
     close: async () => {

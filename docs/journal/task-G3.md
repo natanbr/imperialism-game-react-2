@@ -86,3 +86,32 @@ it moved to the top right with the ribbon's ink, and the e2e now checks it leave
 - Ship sentences are ours, from rules 06 and 08 (the original's flavour text is not recorded).
 - The Capital's Shipyard section keeps its rows (like G4's Trade School and University); only Fleet operations left it.
 - Commissioning a warship is in the Shipyard; everything else a squadron does is on the map.
+
+## Review fixes
+
+Size S each; one round on the review of 3788f11.
+
+1. Regression: the closed-ports notice and "Sighted squadrons" had moved inside the selected squadron's panel, so a
+   nation without warships lost them. `seaWatch(game, nationId)` and the read-only `SeaWatch` block are exported from
+   `navy/SquadronPanel.tsx`; the panel, the Capital's Shipyard (under the fleet-on-map line) and the City's Shipyard
+   popup (a strip under the unit grid) use it, shown only when there is something to show (FR-1063 wording).
+2. The home squadron's panel now says "Orders pending for <name>: select it to change them." when the nation's pending
+   fleet order is another squadron's, and its Sail is refused "Only one squadron can be at sea: <name> is off <coast>.
+   Return it to berth first." (`FleetButton`'s `oneAtSea`) instead of "Choose a different coast." (FR-1062 wording).
+3. Escape inside the panel (its Destination coast select too) closes it (`onKeyDown` on the section, stopped there);
+   Close and Escape put focus back on the squadron's map mark.
+4. `tests/ui/shipyardGrid.test.tsx`: explicit fixtures with `provinces: []` and with provinces, no `if`.
+5. Same file: a pending Clipper without Streamlined Hulls keeps its tile, "+" refused "Needs Streamlined Hulls".
+6. `e2e/m17-sea-war.spec.ts` `fleetOnMap`: requires one mark on first open, then clicks the mark by its `data-fleet-id`.
+
+Red first: `npx vitest run tests/ui/shipyardGrid.test.tsx` "Tests 1 failed | 12 passed (13)" (Unable to find
+`closed-ports`); `npx vitest run tests/ui/squadronPanel.test.tsx` "Tests 2 failed | 4 passed (6)" (no `other-pending`;
+the panel still open after Escape in the select). Items 4 and 5 change tests only and passed at once.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Types | `npx tsc --noEmit` | no output, exit 0 |
+| Lint | `npm run lint` | no findings |
+| UI tests | `npx vitest run tests/ui` | "Test Files 123 passed (123)", "Tests 1842 passed (1842)" |
+| Full unit suite | `timeout 1500 npm test` | "Test Files 292 passed (292)", "Tests 5737 passed (5737)" |
+| e2e | `PLAYWRIGHT_BROWSERS_PATH=/home/user/pwb PORT=3129 npx playwright test -c pw.local.config.ts --workers=2 --trace off e2e/g3-shipyard.spec.ts e2e/m17-sea-war.spec.ts e2e/sea-map.spec.ts e2e/b1-port-blockade.spec.ts e2e/m18-capital.spec.ts` | "19 passed (53.3s)" |

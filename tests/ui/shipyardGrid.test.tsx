@@ -12,7 +12,10 @@ import CapitalModal from '@/components/CapitalModal';
 import { newGame } from '@/engine/newGame';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
-import { game, N1, nationOf, setTechnologies, setWarehouse } from '../engine/fixtures';
+import { homeApproach, withFleets } from '@/engine/navy/fleets';
+import { owns } from '@/engine/orders/queries';
+import { game, N1, N2, nationOf, setPair, setTechnologies, setWarehouse } from '../engine/fixtures';
+import { frigate } from '../engine/blockadeFixture';
 import { text } from './domText';
 
 const store = () => useGameStore.getState();
@@ -43,10 +46,12 @@ describe('FR-1061 the Shipyard on the unit grid', () => {
     expect(tiles().getByRole('button', { name: 'Clipper' })).toBeTruthy();
   });
 
-  it('FR-1061 no warships where the world has no provinces (as before)', () => {
-    const view = shipyardGrid(game(), nationOf(game(), N1));
-    if (game().provinces.length === 0) expect(view.items.map(i => i.key)).toEqual(['trader', 'indiaman']);
-    else expect(view.items.map(i => i.key)).toContain('frigate');
+  it('FR-1061 no warships where the world has no provinces (as before); the warships where it has them', () => {
+    const bare: GameState = { ...game(), provinces: [] };
+    expect(shipyardGrid(bare, nationOf(bare, N1)).items.map(i => i.key)).toEqual(['trader', 'indiaman']);
+    const provinces = continent();
+    expect(provinces.provinces.length).toBeGreaterThan(0);
+    expect(shipyardGrid(provinces, nationOf(provinces, N1)).items.map(i => i.key)).toEqual(['trader', 'indiaman', 'frigate', 'shipOfTheLine']);
   });
 
   it('FR-1061 a merchant ship\'s info: name, "Merchant ship", Cargo and Firepower, what it does, lumber and fabric as "N (M)", "Building: 0"', () => {
@@ -102,6 +107,19 @@ describe('FR-1061 the Shipyard on the unit grid', () => {
     expect(reasonOf(frigate)).toBe('Needs 2 armaments (0 on hand), 5 lumber (3 on hand)');
   });
 
+  it('FR-1061 a Clipper still ordered without Streamlined Hulls keeps its tile, its "+" refused "Needs Streamlined Hulls"', () => {
+    const base = setWarehouse(continent(), N1, { lumber: 20, fabric: 10 });
+    expect(owns(base, N1, 'streamlinedHulls')).toBe(false);
+    const state = { ...base, nations: base.nations.map(n => n.id === N1 ? { ...n, merchantMarine: { ...n.merchantMarine, pendingShips: { clipper: 1 } } } : n) };
+    openShipyard(state);
+    const tile = within(screen.getByTestId('tile-clipper'));
+    expect(text(tile.getByTestId('count-clipper'))).toBe('1');
+    const more = tile.getByRole('button', { name: 'Build one more Clipper' }) as HTMLButtonElement;
+    expect(more.disabled).toBe(true);
+    expect(reasonOf(more)).toBe('Needs Streamlined Hulls');
+    expect((tile.getByRole('button', { name: 'Build one less Clipper' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('FR-1061 "−" is checked by the engine too: without a home berth (no capital) a warship order is refused both ways', () => {
     const base = setWarehouse(continent(), N1, { armaments: 5, lumber: 10, fabric: 4 });
     const pending = { ...base, nations: base.nations.map(n => n.id === N1 ? { ...n, pendingWarships: { frigate: 1 } } : n) };
@@ -121,6 +139,45 @@ describe('FR-1061 the Shipyard on the unit grid', () => {
     expect(within(dialog()).queryByRole('region', { name: 'Fleet operations' })).toBeNull();
     expect(within(dialog()).queryByLabelText('Destination coast')).toBeNull();
     expect(text(dialog())).not.toMatch(/Treasury|Cash|Labour/);
+  });
+});
+
+/** Testland at war with Valdoria, with no squadron of its own; Valdoria's Frigate blockades Testland's home port. */
+function blockadedWithoutFleet(): GameState {
+  const s = setPair(continent(), N1, N2, { war: { since: 1, aggressors: [N2] } });
+  return withFleets(s, [frigate(N2, homeApproach(s, N1)!)]);
+}
+
+describe('FR-1063 closed ports and sighted squadrons stay in the Shipyard without a squadron of ours', () => {
+  it('FR-1063 the Capital\'s Shipyard section and the City\'s Shipyard popup say our ports are closed and name the blockader', () => {
+    const state = blockadedWithoutFleet();
+    expect(state.fleets.filter(f => f.ownerNationId === N1)).toEqual([]);
+    const port = state.provinces.find(p => p.id === homeApproach(state, N1)!.provinceId)!.name;
+    const notice = `${port} · Ports closed to embarkation and sea freight.`;
+    const sighting = `Valdoria off ${port} · 3 firepower`;
+
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, isCapitalOpen: true, capitalAt: { section: 'shipyard' } });
+    const capital = render(<CapitalModal />);
+    const yard = within(screen.getByRole('region', { name: 'Shipyard' }));
+    expect(text(yard.getByTestId('closed-ports'))).toBe(notice);
+    expect(yard.getByRole('list', { name: 'Sighted squadrons' }).querySelectorAll('li')).toHaveLength(1);
+    expect(text(yard.getByRole('list', { name: 'Sighted squadrons' }))).toBe(sighting);
+    capital.unmount();
+
+    const { dialog } = openShipyard(state);
+    expect(text(within(dialog()).getByTestId('closed-ports'))).toBe(notice);
+    expect(text(within(dialog()).getByRole('list', { name: 'Sighted squadrons' }))).toBe(sighting);
+  });
+
+  it('FR-1063 neither shows when no port is closed and no rival squadron is out', () => {
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: continent(), activeNationId: N1, isCapitalOpen: true, capitalAt: { section: 'shipyard' } });
+    const capital = render(<CapitalModal />);
+    expect(screen.queryByTestId('closed-ports')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Sighted squadrons' })).toBeNull();
+    capital.unmount();
+    const { dialog } = openShipyard(continent());
+    expect(within(dialog()).queryByTestId('closed-ports')).toBeNull();
+    expect(within(dialog()).queryByRole('list', { name: 'Sighted squadrons' })).toBeNull();
   });
 });
 

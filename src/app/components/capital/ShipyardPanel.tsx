@@ -8,6 +8,7 @@ import { InkPicture } from "../art/ArtPicture";
 import { buildingArt, shipArt } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
 import { Stepper } from "../market/Stepper";
+import { SeaWatch } from "../navy/SquadronPanel";
 import styles from "./Capital.module.css";
 
 interface Props {
@@ -84,6 +85,8 @@ export function ShipyardPanel({ game, nation, submitOrder }: Props) {
           </ul>
           {/* FR-1063: the fleet left the Shipyard for the map */}
           <p className={styles.note} data-testid="fleet-on-map">Squadrons are commanded on the map: click yours there to give it orders.</p>
+          {/* FR-1063 (review fix): closed ports and sighted squadrons, with or without a squadron of ours */}
+          <SeaWatch game={game} nationId={nation.id} />
         </>
       )}
     </section>

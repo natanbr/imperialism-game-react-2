@@ -12,6 +12,7 @@ import { BUILDING_TEXT } from "../gameText";
 import { powerPlantView, productionCards, type BuildingCardView, type ExpansionView } from "../capital/capitalView";
 import { BuildingBanner, type BannerUpgrade } from "./BuildingBanner";
 import { AmountRow, Equation } from "./BuildingPopupParts";
+import { SeaWatch } from "../navy/SquadronPanel";
 import { UnitGrid } from "./UnitGrid";
 import { shipyardGrid, tradeSchoolGrid, universityGrid } from "./unitGrid";
 import { FREIGHT_CAR_EQUATION, POWER_PLANT_EQUATION, buildingLevel, equationText, railyardView, recipeEquations } from "./buildingPopup";
@@ -223,7 +224,13 @@ const BuildingDialog: React.FC<{ id: CityBuildingId }> = ({ id }) => {
       case "university":
         return <UnitGrid view={universityGrid(game, nation)} submitOrder={submitOrder} />;
       case "shipyard":
-        return <UnitGrid view={shipyardGrid(game, nation)} submitOrder={submitOrder} />;
+        // FR-1063 (review fix): under the grid, our closed ports and the rivals' squadrons sighted, read only
+        return (
+          <>
+            <UnitGrid view={shipyardGrid(game, nation)} submitOrder={submitOrder} />
+            <SeaWatch game={game} nationId={nation.id} className={styles.seaWatch} />
+          </>
+        );
       default: {
         const card = productionCards(game, nation).find((c) => c.building === id);
         return card ? <ProductionBody card={card} nationId={nation.id} submitOrder={submitOrder} /> : <p className={styles.unbuilt}>Not built.</p>;
