@@ -22,6 +22,16 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-041 A person's alliance proposal can give a computer a second ally in the End Turn it pairs with another (2026-12-09, review of D3, FR-1024, FR-166)
+
+- The one-alliance-each limit of FR-1024 is a planning rule: a computer with an ally, or with its own alliance proposal
+  awaiting a person's answer, offers none (review of D3). The answer to an alliance a person proposes to a computer is
+  `acceptsAlliance`, read at resolution, which checks the relation level only; when a person proposes to a computer in
+  the same End Turn that this computer and another one agree their mutual offers, both alliances can take effect.
+- Not measured in play: no sim policy proposes alliances (the 48-game 3/4-power sweeps of Normal and Hard never show a
+  nation with two allies). Changing `acceptsAlliance` moves resolution, so it would need a game marker (FR-1028) or the
+  `computerDiplomacy` marker already there, to keep old saves replaying (FR-1030).
+
 ### T-040 A 4-power war with allies can leave the attacker short of pay on the last turn (2026-12-09, roadmap D3, FR-1024, FR-743)
 
 - Measured (Hard, Random Large, 4 Great Powers, idle person, seed 2): Valdoria (nation-2) and Corvenia (nation-3) ally on

@@ -6,6 +6,7 @@ import type { CountryId, NationId, ProvinceId } from "@/types/Common";
 import type { War } from "@/types/Diplomacy";
 import type { GameState } from "@/types/GameState";
 import { computerSettings } from "../ai/computerSettings";
+import { coalitionStrength } from "../ai/scriptedAlliances";
 import { pairKey, relationLevel, relationOf } from "./relations";
 import { militaryStrength, warBetween } from "./queries";
 import { provinceById } from "../world/provinces";
@@ -99,7 +100,8 @@ export function acceptsPeace(state: GameState, answererId: NationId, proposerId:
  * FR-1027 (D3): in a game begun with D3's answers (`computerDiplomacy`, FR-1028; read while the turn resolves, so an older
  * save resolves its turns as before, FR-1030) it accepts on a level whose `overtures.interveneStrength` is finite, at war
  * with no country, not allied with the aggressor, and with its strength (FR-204) at least that many times the
- * aggressor's (Normal and Hard 1: as strong).
+ * aggressor's coalition's (`coalitionStrength`: its allies would be owed its defence, FR-743; Normal and Hard 1: as
+ * strong). The diplomacy phase lets it accept no second intervention, nor one while it owes a war, in one phase.
  */
 export function acceptsIntervention(state: GameState, nationId: NationId, _minorId: CountryId, aggressorId: NationId): boolean {
   if (state.computerDiplomacy !== true) return false;
@@ -108,5 +110,5 @@ export function acceptsIntervention(state: GameState, nationId: NationId, _minor
   if (relationOf(state, nationId, aggressorId)?.alliance) return false;
   const countries = [...state.nations.map((n) => n.id), ...state.minorNations.map((m) => m.id)];
   if (countries.some((id) => id !== nationId && warBetween(state, nationId, id) !== undefined)) return false;
-  return militaryStrength(state, nationId) >= interveneStrength * militaryStrength(state, aggressorId);
+  return militaryStrength(state, nationId) >= interveneStrength * coalitionStrength(state, aggressorId);
 }

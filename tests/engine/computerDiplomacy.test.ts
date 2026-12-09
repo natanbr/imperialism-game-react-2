@@ -8,7 +8,9 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
-import { allianceOffer, commonThreat, joinEmpireOrders } from '@/engine/ai/scriptedAlliances';
+import { allianceOffer, coalitionStrength, commonThreat, joinEmpireOrders } from '@/engine/ai/scriptedAlliances';
+import { capitalProvinceOf } from '@/engine/army/armies';
+import { isFallen } from '@/engine/army/conquest';
 import { BEFORE_TUNING, COMPUTER_SETTINGS, computerSettings } from '@/engine/ai/computerSettings';
 import { acceptsIntervention } from '@/engine/diplomacy/scriptedAnswers';
 import { militaryStrength } from '@/engine/diplomacy/queries';
@@ -22,18 +24,25 @@ import { transferProvince } from '@/engine/world/provinces';
 import { replaySession } from '@/store/sessionReplay';
 import { readSave, saveOf, serializeSave } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
-import { CURRENT_LAND_EDITION } from '@/types/World';
 import type { Order } from '@/engine/orders/Order';
 import type { Difficulty, GameState } from '@/types/GameState';
 import type { PairDiplomacy } from '@/types/Diplomacy';
 import { deepFreeze, N1, N2, setPair } from './fixtures';
-import { addRegiments, ARVELIA, ARVELIA_P, NE2, NW1, SE2, SW1 } from './armyFixtures';
+import { addRegiments, ARVELIA, ARVELIA_P, NE2, NW1, SE2, SUNDMARK, SW1 } from './armyFixtures';
 
 const N3 = 'nation-3';
 const N4 = 'nation-4';
 const at = (s: GameState, difficulty: Difficulty): GameState => ({ ...s, difficulty });
 const pair = (s: GameState, a: string, b: string): PairDiplomacy => s.diplomacy[pairKey(a, b)];
 const marked = (s: GameState): GameState => ({ ...s, computerDiplomacy: true });
+
+/** The new power's capital (FR-223) on the province's seat tile, so it does not count as fallen (`isFallen`). */
+function capitalIn(s: GameState, nationId: string, provinceId: string): GameState {
+  const cityId = `capital-${nationId.replace('nation-', '')}`;
+  const seat = s.provinces.find(p => p.id === provinceId)!.seatTileId;
+  const map = { ...s.map, tiles: s.map.tiles.map(row => row.map(t => (t.id === seat ? { ...t, cityId } : t))) };
+  return { ...s, map, nations: s.nations.map(n => (n.id === nationId ? { ...n, cities: [cityId] } : n)) };
+}
 
 /**
  * The continent with a third Great Power, Carthia (scripted, a copy of Valdoria), holding Valdoria North-East, with the
@@ -50,8 +59,27 @@ function threePowers(difficulty: Difficulty = 'normal', controller: 'human' | 's
   for (const m of s.minorNations) diplomacy[pairKey(N3, m.id)] = { ...s.diplomacy[pairKey(N2, m.id)] };
   const three = transferProvince(transferProvince({ ...s, nations: [...s.nations, { ...valdoria, id: N3, name: 'Carthia', colorSlot: 3, controller }], diplomacy }, NE2, N3), ARVELIA_P, N1);
   const armies = three.armies.map(a => (a.provinceId === NE2 && a.ownerId === N2 ? { ...a, ownerId: N3 } : a));
-  return at(addRegiments({ ...three, armies }, N1, SW1, Array(6).fill('regulars')), difficulty);
+  return at(addRegiments(capitalIn({ ...three, armies }, N3, NE2), N1, SW1, Array(6).fill('regulars')), difficulty);
 }
+
+/**
+ * The continent with Carthia (scripted, no army of its own) holding Valdoria North-East and Sundmark holding Testland
+ * North-West, so Testland and Valdoria (strength 36 each) can both march on Arvelia and on Sundmark; `regulars` more
+ * Regulars (10 strength each) for Carthia, with pacts with both minors. Carthia is the one asked to intervene.
+ */
+function guardian(regulars: number): GameState {
+  const s = newGame({ seed: 1, world: 'continent' });
+  const valdoria = s.nations.find(n => n.id === N2)!;
+  const diplomacy = { ...s.diplomacy };
+  const gp = s.diplomacy[pairKey(N1, N2)];
+  diplomacy[pairKey(N1, N3)] = { ...gp };
+  diplomacy[pairKey(N2, N3)] = { ...gp };
+  for (const m of s.minorNations) diplomacy[pairKey(N3, m.id)] = { ...s.diplomacy[pairKey(N2, m.id)], consulates: [N3], embassies: [N3], pact: true, points: 50 };
+  const three = transferProvince(transferProvince({ ...s, nations: [...s.nations, { ...valdoria, id: N3, name: 'Carthia', colorSlot: 3, controller: 'scripted' }], diplomacy }, NE2, N3), NW1, SUNDMARK);
+  const armies = three.armies.map(a => (a.provinceId === NE2 && a.ownerId === N2 ? { ...a, ownerId: N3 } : a));
+  return marked(addRegiments(capitalIn({ ...three, armies }, N3, NE2), N3, NE2, Array(regulars).fill('regulars')));
+}
+const war = (s: GameState, nationId: string, targetId: string): GameState => addIntent(s, { kind: 'war', nationId, targetId, cost: 0 });
 
 const alliance = (nationId: string, targetId: string): Order => ({ kind: 'proposeOverture', nationId, overture: 'alliance', targetId });
 
@@ -95,7 +123,7 @@ describe('FR-1024 FR-1025 an alliance offered against a common threat', () => {
     for (const n of three.nations) diplomacy[pairKey(n.id, N4)] = { ...three.diplomacy[pairKey(N2, N3)] };
     for (const m of three.minorNations) diplomacy[pairKey(N4, m.id)] = { ...three.diplomacy[pairKey(N3, m.id)] };
     const carthia = three.nations.find(n => n.id === N3)!;
-    const s = transferProvince({ ...three, nations: [...three.nations, { ...carthia, id: N4, name: 'Ruthia', colorSlot: 4 }], diplomacy }, SE2, N4);
+    const s = capitalIn(transferProvince({ ...three, nations: [...three.nations, { ...carthia, id: N4, name: 'Ruthia', colorSlot: 4 }], diplomacy }, SE2, N4), N4, SE2);
     expect(commonThreat(s, N4, N2)).toBe(N1);
     expect([allianceOffer(s, N2), allianceOffer(s, N3), allianceOffer(s, N4)]).toEqual([alliance(N2, N3), alliance(N3, N2), undefined]);
     const orders = Object.fromEntries([N2, N3, N4].map(id => [id, scriptedPlayer(s, id)]));
@@ -119,28 +147,33 @@ describe('FR-1024 FR-1025 an alliance offered against a common threat', () => {
 
   it('FR-1029 Easy offers no alliance, nor does a person\'s nation the script plans (BEFORE_TUNING)', () => {
     expect(allianceOffer(threePowers('easy'), N2)).toBeUndefined();
-    expect(allianceOffer({ ...threePowers('normal', 'human'), turn: 6 }, N2)).toEqual(alliance(N2, N3));
+    expect(allianceOffer({ ...threePowers('normal', 'human'), turn: 5 }, N2)).toEqual(alliance(N2, N3));
     expect(computerSettings(threePowers('normal', 'human'), N3)).toBe(BEFORE_TUNING);
     expect(allianceOffer(threePowers('normal', 'human'), N3)).toBeUndefined();
   });
 
-  it('FR-1025 to a person\'s Great Power the offer is a proposal, made once every `diplomacy.offerAgainTurns` turns (Normal 6)', () => {
+  it('FR-1025 to a person\'s Great Power the offer is a proposal, made once every `diplomacy.offerAgainTurns` turns (Normal 6), each computer on its own turn', () => {
     // Carthia (scripted) is now the strongest; Testland is a person's
     let s = addRegiments(threePowers(), N3, NE2, Array(12).fill('regulars'));
     s = { ...s, armies: s.armies.filter(a => !(a.ownerId === N1 && a.provinceId === SW1)) };
     expect(commonThreat(s, N2, N1)).toBe(N3);
-    expect(allianceOffer({ ...s, turn: 5 }, N2)).toBeUndefined();
-    expect(allianceOffer({ ...s, turn: 6 }, N2)).toEqual(alliance(N2, N1));
-    const { state, events } = phase(addIntent({ ...s, turn: 6 }, { kind: 'alliance', nationId: N2, targetId: N1, cost: 0 }));
+    // Staggered per computer (FR-1025): Valdoria, second of three nations, on the turns where turn + 1 divides by 6
+    expect(allianceOffer({ ...s, turn: 4 }, N2)).toBeUndefined();
+    expect(allianceOffer({ ...s, turn: 6 }, N2)).toBeUndefined();
+    expect(allianceOffer({ ...s, turn: 5 }, N2)).toEqual(alliance(N2, N1));
+    expect(allianceOffer({ ...s, turn: 11 }, N2)).toEqual(alliance(N2, N1));
+    const { state, events } = phase(addIntent({ ...s, turn: 5 }, { kind: 'alliance', nationId: N2, targetId: N1, cost: 0 }));
     expect(state.proposals).toContainEqual(expect.objectContaining({ fromId: N2, toId: N1, kind: 'alliance' }));
     expect(events).toContainEqual(expect.objectContaining({ type: 'proposal-received', nationId: N1, fromId: N2, kind: 'alliance' }));
   });
 
   it('FR-1024 a scripted power it would not be wanted by gets no offer: none while that power is not threatened by the same rival', () => {
-    // Carthia is now stronger than Testland: Testland threatens Valdoria only
-    const s = addRegiments(threePowers(), N3, NE2, Array(12).fill('regulars'));
+    // Carthia is now stronger than Testland: Testland threatens Valdoria only, so on its offer turn (5, FR-1025's stagger)
+    // Valdoria turns to the person's Testland, against Carthia, and not to Carthia
+    const s = { ...addRegiments(threePowers(), N3, NE2, Array(12).fill('regulars')), turn: 5 };
     expect(commonThreat(s, N2, N3)).toBeUndefined();
-    expect(allianceOffer(s, N2)).not.toEqual(alliance(N2, N3));
+    expect(commonThreat(s, N2, N1)).toBe(N3);
+    expect(allianceOffer(s, N2)).toEqual(alliance(N2, N1));
   });
 });
 
@@ -231,19 +264,107 @@ describe('FR-1029 D3\'s knobs per level', () => {
 });
 
 describe('FR-1030 a save made before D3 replays unchanged', () => {
-  it('FR-1030 a Normal game begun before D3 (no marker) replays from its order log to the same state under D3\'s row', () => {
-    const store = createGameStore({ game: newGame({ seed: 2, world: 'continent', landEdition: CURRENT_LAND_EDITION }) });
-    for (let i = 0; i < 12; i++) store.getState().advanceTurn();
-    const old = store.getState();
-    expect(old.game.computerDiplomacy).toBeUndefined();
-    const slot = readSave({ getItem: () => serializeSave(saveOf(old)) });
-    if (slot.kind !== 'usable') throw new Error('the save must load');
-    expect(replaySession(slot.save)).toEqual(old.game);
-  }, 20_000);
+  it('FR-1030 with three powers the same turn resolves as before D3 without the marker and with D3\'s answer with it', () => {
+    // Testland invades Arvelia, Carthia's pact partner; Carthia, at peace, outweighs Testland (50 to 36)
+    const s = war(guardian(5), N1, ARVELIA);
+    expect(militaryStrength(s, N3)).toBeGreaterThan(militaryStrength(s, N1));
+    const before = phase({ ...s, computerDiplomacy: undefined }).state;
+    expect(before.minorNations.find(m => m.id === ARVELIA)!.colonyOf).toBeUndefined();
+    expect(pair(before, N1, N3).war).toBeUndefined();
+    const after = phase(s).state;
+    expect(after.minorNations.find(m => m.id === ARVELIA)!.colonyOf).toBe(N3);
+    expect(pair(after, N1, N3).war).toEqual({ aggressors: [N3], since: 2 });
+  });
 });
 
-// Keeps the helper honest: an order the planner returns is valid in sequence (FR-016)
-it('FR-1024 FR-1026 every overture the planner returns is accepted when applied', () => {
+// Keeps the helper honest: the planner proposes an overture, and every order it returns is accepted in sequence (FR-016)
+it('FR-1024 FR-1026 every order the planner returns is accepted when applied in sequence, an alliance offer among them', () => {
   const s = threePowers();
-  for (const order of scriptedPlayer(s, N2)) expect(tryApplyOrder(s, order).result.ok || order.kind !== 'proposeOverture').toBe(true);
+  const orders = scriptedPlayer(s, N2);
+  expect(orders.some(o => o.kind === 'proposeOverture')).toBe(true);
+  let state = s;
+  for (const order of orders) {
+    const { state: next, result } = tryApplyOrder(state, order);
+    expect(result).toEqual({ ok: true });
+    state = next;
+  }
+});
+
+describe('D3 review: one alliance each, one intervention at a time, the aggressor\'s coalition, fallen powers', () => {
+  /** Four powers: Testland the person's, Valdoria and Carthia scripted, Ruthia (scripted) the strongest, on Valdoria's border. */
+  function fourPowers(): GameState {
+    const three = threePowers();
+    const diplomacy = { ...three.diplomacy };
+    for (const n of three.nations) diplomacy[pairKey(n.id, N4)] = { ...three.diplomacy[pairKey(N2, N3)] };
+    for (const m of three.minorNations) diplomacy[pairKey(N4, m.id)] = { ...three.diplomacy[pairKey(N3, m.id)] };
+    const carthia = three.nations.find(n => n.id === N3)!;
+    const s = capitalIn(transferProvince({ ...three, nations: [...three.nations, { ...carthia, id: N4, name: 'Ruthia', colorSlot: 4 }], diplomacy }, SE2, N4), N4, SE2);
+    return addRegiments(s, N4, SE2, Array(30).fill('regulars'));
+  }
+  const alliesOf = (s: GameState, id: string) => s.nations.filter(n => n.id !== id && pair(s, id, n.id)?.alliance).map(n => n.id);
+
+  it('FR-1024 FR-1025 no nation ends with two allies: offers to the person are staggered and a computer with one pending makes no other', () => {
+    // Valdoria and Carthia below level 4 with each other: each turns to the person's Testland against Ruthia
+    let s = setPair(fourPowers(), N2, N3, { points: 39 });
+    expect(commonThreat(s, N2, N1)).toBe(N4);
+    expect(commonThreat(s, N3, N1)).toBe(N4);
+    let offered = false;
+    let offersInOneTurn = 0;
+    for (let turn = s.turn; turn <= 13; turn++) {
+      // The person accepts every alliance proposed to it
+      const answers: Order[] = (s.proposals ?? []).filter(p => p.kind === 'alliance' && p.toId === N1)
+        .map(p => ({ kind: 'answerProposal', nationId: N1, proposalId: p.id, accept: true }));
+      const orders = Object.fromEntries([N2, N3, N4].map(id => [id, scriptedPlayer(s, id)]));
+      s = resolveTurn(s, { ...orders, [N1]: answers }, s.seed).state;
+      const toPerson = (s.proposals ?? []).filter(p => p.kind === 'alliance' && p.toId === N1).length;
+      offersInOneTurn = Math.max(offersInOneTurn, toPerson);
+      // Once the person is asked, Valdoria and Carthia warm to each other: they would pair up next turn
+      if (toPerson > 0 && !offered) {
+        offered = true;
+        s = setPair(s, N2, N3, { points: 45 });
+      }
+      for (const n of s.nations) expect(alliesOf(s, n.id).length, `${n.id} on turn ${s.turn}`).toBeLessThanOrEqual(1);
+    }
+    expect(offered).toBe(true);
+    expect(offersInOneTurn).toBe(1);
+    expect(alliesOf(s, N1)).toHaveLength(1);
+  });
+
+  it('FR-1027 a computer accepts at most one intervention in a phase: two invaders hit two of its pact partners in one turn', () => {
+    // Testland invades Sundmark and Valdoria Arvelia; Carthia (100) outweighs each alone and is at peace before the phase
+    const s = war(war(guardian(10), N1, SUNDMARK), N2, ARVELIA);
+    expect(acceptsIntervention(s, N3, SUNDMARK, N1)).toBe(true);
+    expect(acceptsIntervention(s, N3, ARVELIA, N2)).toBe(true);
+    const { state, events } = phase(s);
+    expect(pair(state, N1, SUNDMARK).war).toBeDefined();
+    expect(pair(state, N2, ARVELIA).war).toBeDefined();
+    expect(events.filter(e => e.type === 'minor-colonised' && e.how === 'intervention')).toHaveLength(1);
+    expect([pair(state, N1, N3).war, pair(state, N2, N3).war].filter(w => w !== undefined)).toHaveLength(1);
+  });
+
+  it('FR-1027 the strength compared is the aggressor\'s coalition: its ally would be owed its defence (FR-743)', () => {
+    // Testland (36) allied with Valdoria (36): Carthia at 40 outweighs Testland alone, not the two
+    const allied = (regulars: number) => setPair(guardian(regulars), N1, N2, { alliance: true });
+    expect(militaryStrength(allied(4), N3)).toBeGreaterThanOrEqual(militaryStrength(allied(4), N1));
+    expect(coalitionStrength(allied(4), N1)).toBe(72);
+    expect(acceptsIntervention(allied(4), N3, ARVELIA, N1)).toBe(false);
+    expect(acceptsIntervention(allied(8), N3, ARVELIA, N1)).toBe(true);
+    expect(acceptsIntervention(guardian(4), N3, ARVELIA, N1)).toBe(true);
+  });
+
+  it('FR-1024 a fallen Great Power is neither a threat nor a partner', () => {
+    const s = threePowers();
+    const capital = capitalProvinceOf(s, N1)!.id;
+    // Testland's capital taken by Carthia: Testland, fallen, no longer threatens Valdoria and Carthia
+    const fallen = transferProvince(s, capital, N3);
+    expect(isFallen(fallen, N1)).toBe(true);
+    expect(commonThreat(fallen, N2, N3)).toBeUndefined();
+    // Carthia the strongest: on its offer turn Valdoria asks the person's Testland, but not once Testland has fallen
+    const strongCarthia = { ...addRegiments(s, N3, NE2, Array(30).fill('regulars')), turn: 5 };
+    expect(allianceOffer(strongCarthia, N2)).toEqual(alliance(N2, N1));
+    const testlandFallen = transferProvince(strongCarthia, capital, N2);
+    expect(isFallen(testlandFallen, N1)).toBe(true);
+    expect(commonThreat(testlandFallen, N2, N1)).toBe(N3);
+    expect(allianceOffer(testlandFallen, N2)).toBeUndefined();
+  });
 });

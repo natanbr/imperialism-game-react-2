@@ -1,6 +1,6 @@
 # Task D3: computer alliances and diplomacy (2026-12-09, branch `wt-d3`)
 
-Size: L (roadmap D3; BACKLOG T-008, T-014, T-017; FR-1024 to FR-1030; BACKLOG T-037 to T-040 new).
+Size: L (roadmap D3; BACKLOG T-008, T-014, T-017; FR-1024 to FR-1030; BACKLOG T-037 to T-041 new).
 Branch `wt-d3` from `40cc3e7` (D4 integrated).
 
 Owner targets: the peaceful diplomat wins about 20 / 12 / 5 of 24 on Easy / Normal / Hard (FR-995 bands 18 to 22,
@@ -14,8 +14,9 @@ logged in BACKLOG with its numbers.
   power, allied with neither, is at war with one of them or borders one of them with a coalition stronger than each
   (`ai/scriptedAlliances.ts`). Between two computers the offer is mutual (each one's first computer partner is the
   other), so both offers meet and agree in one End Turn (FR-166) and the resolution-time answer `acceptsAlliance` is
-  untouched; a person gets a proposal once every `offerAgainTurns` turns. Normal: 51 alliances in 48 games on 3/4-power
-  Random maps (was 0), Hard 43.
+  untouched (each plans on its own view, so such an offer can still be refused); a person gets a proposal once every
+  `offerAgainTurns` turns, each computer on its own turn (review fixes). Normal: 50 alliances in 48 games on 3/4-power
+  Random maps (was 0; 51 before the review fixes), Hard 43.
 - **Join the Empire (T-008, FR-1026):** Normal and Hard ask a free minor where they hold an embassy at dark green to join.
   Fires on Random maps (Hard: 7 joins in 48 games); never on the continent (no embassy at dark green there, T-039).
 - **Intervention (T-008, FR-1027, FR-1028):** in a game begun with D3's answers (`GameState.computerDiplomacy`, set by New
@@ -119,3 +120,64 @@ Minors colonised do not move (24): T-017's minors stay open.
 |---|---|---|
 | FR-1024 to FR-1030 covered | `npx vitest run tests/engine/computerDiplomacy.test.ts` | `Tests 17 passed (17)` |
 | Levels unchanged (20 / 13 / 5, 0 unsound) | `npx vitest run tests/engine/sim/difficultyLevels.test.ts` | `Tests 9 passed (9)` |
+| Review fixes: regressions red, then green | `npx vitest run tests/engine/computerDiplomacy.test.ts` | before the fix `Tests 7 failed \| 14 passed (21)`; after `Tests 21 passed (21)` |
+| Review fixes: levels unchanged (20 / 13 / 5) | `npx vitest run tests/engine/sim/difficultyLevels.test.ts` | `Tests 9 passed (9)` |
+| Review fixes: gate | `npx tsc --noEmit`; `npm run lint`; `timeout 1500 npm test` | exit 0; 0 problems; `Test Files 286 passed (286)`, `Tests 5651 passed (5651)` |
+
+## Review fixes (2026-12-09)
+
+Review findings on `87498a1`, each with a regression test in `tests/engine/computerDiplomacy.test.ts` written first
+(against the D3 source: `Tests 7 failed | 14 passed (21)`; the failures were the two-allies run, the second
+intervention, the aggressor alone, a fallen threat, and the three tests of the new offer turns).
+
+1. **One alliance each broke** (FR-1024, FR-1025). `partners` treated a computer as free while its own alliance proposal
+   to a person was pending; the person accepted next turn while the computer had meanwhile allied another computer.
+   And every computer asked the person on the same turns, so a person could accept several in one turn. Now `partners`
+   is empty while the nation's own alliance proposal awaits an answer, skips any Great Power with an alliance proposal
+   pending by or to it, and each computer asks a person only on its own turn: `(turn + its place among the nations)`
+   divisible by `max(offerAgainTurns, number of Great Powers)` (`personTurn`). Regression: 4 powers, the person accepting
+   every alliance proposed to it, Valdoria and Carthia warming to each other once the person is asked: under D3 Testland
+   ended with two allies on turn 8; now at most one proposal a turn and no nation ever has two allies.
+2. **Two interventions in one phase** (FR-1027). `acceptsIntervention` checks "at war with no one" on the view, but a war
+   owed earlier in the same `dutiesOf` round is only in `owed`. `dutiesOf` now lets a computer accept only when it owes no
+   war in that round (an intervention or an ally's defence). Regression: Testland invades Sundmark and Valdoria Arvelia,
+   both Carthia's pact partners, in one turn: Carthia took both under D3, now one.
+3. **The aggressor's coalition** (FR-1027): the strength compared is `coalitionStrength(aggressor)` (its ally would be owed
+   its defence, FR-743). Regression: Carthia at 40 against Testland 36 allied with Valdoria 36 declines, at 80 accepts.
+4. **Fallen Great Powers** (FR-223) are no longer threats in `commonThreat` nor partners in `partners`; a fallen computer
+   offers none. Regression: Testland's capital taken: no common threat; a fallen person gets no offer. The test fixtures
+   now give Carthia and Ruthia a capital of their own (`capitalIn`), since a copy of Valdoria's cities made them "fallen".
+5. **Offers between computers are not always mutual in effect**: the comment of `allianceOffer`, FR-1024 and
+   ARCHITECTURE no longer claim that no offer between two computers is refused (each computer plans on its own view).
+   No two-pass planner. In the sweeps below no such offer was refused (0 `overture-refused` between computers).
+6. **Tests**: FR-1030 now shows D3 acting (three powers: the same plea declined without the marker, accepted with it);
+   the planner test applies the orders in sequence and asserts an alliance offer is among them; the FR-1024 "not
+   wanted" test sets Valdoria's offer turn and asserts it turns to the person, not to Carthia.
+
+Open: a person's own alliance proposal answered by `acceptsAlliance` in the End Turn its computer pairs with another
+(T-041, not seen in the sims).
+
+### Per level after the review fixes
+
+Easy 20, Normal 13, Hard 5 of 24, 0 unsound, the pinned records unchanged (`difficultyLevels.test.ts` `Tests 9 passed (9)`):
+the continent has two Great Powers, so none of the changes can act there.
+
+### Random maps after the review fixes (same sweep: seeds 1 to 4, idle, scripted and diplomat person, 12 games a row)
+
+Measured with one script on the D3 commit and on the fixes (the D3 run reproduces the tables above exactly). Only these
+cells moved; alliances, wars, minors colonised, joins, interventions, person wins and unsound are otherwise equal.
+
+| Level, powers, size | alliances | broken | offers to the person | GP wars | games with a nation holding two allies |
+|---|---|---|---|---|---|
+| Normal 3 standard | 11 -> 11 | 0 -> 0 | 10 -> 11 | 11 -> 11 | 0 -> 0 |
+| Normal 3 large | 12 -> 12 | 0 -> 0 | 20 -> 19 | 12 -> 12 | 0 -> 0 |
+| Normal 4 standard | 12 -> 12 | 3 -> 3 | 30 -> 25 | 23 -> 23 | 0 -> 0 |
+| Normal 4 large | 16 -> 15 | 6 -> 5 | 31 -> 28 | 22 -> 21 | 0 -> 0 |
+| Hard 3 standard | 8 -> 8 | 0 -> 0 | 3 -> 3 | 4 -> 4 | 0 -> 0 |
+| Hard 3 large | 6 -> 6 | 1 -> 1 | 12 -> 8 | 10 -> 10 | 0 -> 0 |
+| Hard 4 standard | 13 -> 13 | 4 -> 4 | 17 -> 15 | 20 -> 20 | 0 -> 0 |
+| Hard 4 large | 16 -> 16 | 4 -> 4 | 24 -> 23 | 24 -> 24 | 0 -> 0 |
+
+Totals: Normal 51 -> 50 alliances, Hard 43 -> 43; joins 7 and interventions 2 on Hard unchanged; unsound Normal 29,
+Hard 18 unchanged. The 7-power row (T-017) was not re-run. No pin re-recorded.
+
