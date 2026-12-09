@@ -246,17 +246,27 @@ export interface PolicyButtonsView {
 
 /**
  * FR-1073: each toggle sends `setTradePolicy` at once and keeps the other parts of the policy in force (`row.policy`: this
- * turn's order, else the standing one). A subsidy step or the boycott leaves the colony boycott out of the order, so the
- * engine keeps the one in force (FR-750); "Total boycott" sets or lifts the boycott and the colony boycott together.
+ * turn's order, else the standing one). A toggle that brings back the standing policy while this turn holds a trade
+ * policy order sends `withdrawOverture` ("trade-policy") instead, so no order repeats the policy in force. A subsidy step
+ * or the boycott leaves the colony boycott out of the order, so the engine keeps the one in force (FR-750); "Total
+ * boycott" sets or lifts the boycott and the colony boycott together.
  */
 export function policyButtons(state: GameState, nationId: NationId, row: Pick<CountryRowView, "id" | "policy">): PolicyButtonsView {
   const { id, policy } = row;
+  const standing = policyOf(state, nationId, id, []);
+  const orderedNow = state.intents.some((i) => i.nationId === nationId && i.kind === "trade-policy" && i.targetId === id);
+  // A toggle that brings back the standing policy takes this turn's order back instead of ordering the same policy again
+  const toggle = (subsidyPercent: 0 | SubsidyPercent, boycott: boolean, colonyBoycott?: boolean): ControlView => {
+    const colony = colonyBoycott ?? policy.colonyBoycott;
+    const back = orderedNow && subsidyPercent === standing.subsidyPercent && boycott === standing.boycott && colony === standing.colonyBoycott;
+    return back ? control(state, "Set policy", { kind: "withdrawOverture", nationId, overture: "trade-policy", targetId: id }) : policyControl(state, nationId, id, subsidyPercent, boycott, colonyBoycott);
+  };
   const steps = SUBSIDY_OPTIONS.map(({ value }) => {
     const label = value === 0 ? "No subsidy" : `Subsidy ${value}%`;
     // FR-237: the steps share the short name "Subsidy" in a refusal line
-    return { ...policyControl(state, nationId, id, value, policy.boycott), label, name: value === 0 ? label : "Subsidy", value, pressed: value === policy.subsidyPercent, help: subsidyHelp(state, id, value) };
+    return { ...toggle(value, policy.boycott), label, name: value === 0 ? label : "Subsidy", value, pressed: value === policy.subsidyPercent, help: subsidyHelp(state, id, value) };
   });
-  const boycott = { ...policyControl(state, nationId, id, policy.subsidyPercent, !policy.boycott), label: "Boycott", name: "Boycott", pressed: policy.boycott, help: boycottHelp(state, id) };
+  const boycott = { ...toggle(policy.subsidyPercent, !policy.boycott), label: "Boycott", name: "Boycott", pressed: policy.boycott, help: boycottHelp(state, id) };
   if (policy.colonyBoycott === undefined) return { steps, boycott };
   const colony = policy.colonyBoycott;
   const total = policy.boycott && colony;
@@ -264,14 +274,14 @@ export function policyButtons(state: GameState, nationId: NationId, row: Pick<Co
     steps,
     boycott,
     colonyBoycott: {
-      ...policyControl(state, nationId, id, policy.subsidyPercent, policy.boycott, !colony),
+      ...toggle(policy.subsidyPercent, policy.boycott, !colony),
       label: "Colony boycott",
       name: "Colony boycott",
       pressed: colony,
       help: colonyBoycottHelp(state, id),
     },
     totalBoycott: {
-      ...policyControl(state, nationId, id, policy.subsidyPercent, !total, !total),
+      ...toggle(policy.subsidyPercent, !total, !total),
       label: "Total boycott",
       name: "Total boycott",
       pressed: total,

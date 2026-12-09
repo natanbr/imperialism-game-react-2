@@ -97,7 +97,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
             <g
               key={id}
               data-annotation-for={id}
-              className={selectable ? styles.annotationButton : styles.annotation}
+              className={selectable ? styles.annotationButton : undefined}
               onClick={
                 selectable
                   ? () => {

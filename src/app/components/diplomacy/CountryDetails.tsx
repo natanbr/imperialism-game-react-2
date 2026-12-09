@@ -28,6 +28,7 @@ import { DIPLOMACY_ART, goodsArt } from "../art/inkArt";
 import { commodityName, money } from "../gameText";
 import type { WarehouseCommodities } from "@/types/Resource";
 import { countryInfo, mapKey, screenLabel, type DiplomacyScreen, type TradeEffect } from "./worldMapView";
+import { settledIndustryPlacing } from "../market/diplomaticMapView";
 
 type Submit = (order: Order) => ValidationResult;
 
@@ -303,13 +304,18 @@ const EFFECT_ART: Record<TradeEffect["kind"], string | undefined> = {
   favoured: undefined,
 };
 
-/** FR-1070: the Information screen's band. */
-const InfoBand: React.FC<FormProps & { history?: readonly RankRecord[]; abroad?: React.ReactNode }> = ({ row, state, nationId, abroad }) => {
+/**
+ * FR-1070: the Information screen's band. A Great Power's Industry fact adds FR-651's settled placing ("capacity 9, 1st of
+ * 2") once a turn is ranked; in the same line, so the band keeps its height.
+ */
+const InfoBand: React.FC<FormProps & { history?: readonly RankRecord[]; abroad?: React.ReactNode }> = ({ row, state, nationId, history, abroad }) => {
   const info = countryInfo(state, nationId, row);
   const strengthId = useId();
   const statusId = useId();
   const tradeId = useId();
-  const facts = info.military ? [row.strength[0], { term: "Military", value: info.military }, ...row.strength.slice(1)] : row.strength;
+  const placing = row.kind === "Great Power" ? settledIndustryPlacing(state, history, row.id) : undefined;
+  const strength = row.strength.map((f) => (placing && f.term === "Industry" ? { ...f, value: `${f.value}, ${placing}` } : f));
+  const facts = info.military ? [strength[0], { term: "Military", value: info.military }, ...strength.slice(1)] : strength;
   return (
     <>
       <div className={band.infoGrid}>
@@ -492,7 +498,11 @@ const GrantsBand: React.FC<FormProps> = ({ row, state, nationId, submitOrder }) 
                       submitOrder={submitOrder}
                       reasonId={reasons.idOf(b)}
                       onHint={() => setHint(b)}
-                      onClick={() => setAsking((open) => (open?.label === b.label ? undefined : b))}
+                      onClick={() => {
+                        // FR-422: a grant that asks nothing is ordered at once, as the old Grant form did
+                        if (grantAsk(state, nationId, row.id, b.amount, b.locked) === undefined) submitOrder(b.order);
+                        else setAsking((open) => (open?.label === b.label ? undefined : b));
+                      }}
                       expanded={asking?.label === b.label}
                       buttonRef={(el) => {
                         if (el) refs.current.set(b.label, el);
@@ -582,7 +592,10 @@ const PoliciesBand: React.FC<FormProps> = ({ row, state, nationId, submitOrder }
                   onMouseLeave={() => setHint(undefined)}
                   onFocus={() => setHint(step.value)}
                   onBlur={() => setHint(undefined)}
-                  onClick={() => submitOrder(step.order)}
+                  onClick={() => {
+                    // the step in force: nothing to order
+                    if (!step.pressed) submitOrder(step.order);
+                  }}
                 >
                   {step.value === 0 ? "None" : `${step.value}%`}
                 </button>

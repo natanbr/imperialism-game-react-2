@@ -76,22 +76,22 @@ function colonyWords(game: GameState, viewer: string, id: string): string | unde
 /** The status words and badges of the Diplomatic overtures map (FR-1069). */
 function overturesOf(game: GameState, viewer: string, id: string): { words: string[]; badges: MapBadge[] } {
   const colony = colonyWords(game, viewer, id);
-  if (colony) return { words: [colony], badges: [badge("empire", colony === "our colony" ? "Our colony" : colony)] };
   const pair = relationOf(game, viewer, id);
-  if (!pair) return { words: ["No relations"], badges: [] };
   const badges: MapBadge[] = [];
   const offices: string[] = [];
-  if (pair.consulates.includes(viewer)) offices.push("Consulate");
-  if (pair.embassies.includes(viewer)) offices.push("Embassy");
-  if (pair.embassies.includes(viewer)) badges.push(badge("embassy", "Our embassy"));
-  else if (pair.consulates.includes(viewer)) badges.push(badge("consulate", "Our consulate"));
+  if (pair?.consulates.includes(viewer)) offices.push("Consulate");
+  if (pair?.embassies.includes(viewer)) offices.push("Embassy");
+  const office = pair?.embassies.includes(viewer) ? badge("embassy", "Our embassy") : pair?.consulates.includes(viewer) ? badge("consulate", "Our consulate") : undefined;
+  const officeWords = offices.length ? [`our offices there: ${offices.join(", ")}`] : [];
+  // A colony shows its empire badge and, beside it, our office there
+  if (colony) return { words: [colony, ...officeWords], badges: [badge("empire", colony === "our colony" ? "Our colony" : colony), ...(office ? [office] : [])] };
+  if (!pair) return { words: ["No relations"], badges: [] };
+  if (office) badges.push(office);
   const status = pair.war ? "War" : pair.alliance ? "Alliance" : pair.pact ? "Pact" : "Peace";
   if (pair.war) badges.push(badge("war", `At war since turn ${pair.war.since}`));
   else if (pair.alliance) badges.push(badge("alliance", "Alliance"));
   else if (pair.pact) badges.push(badge("pact", "Pact"));
-  const words = [status];
-  if (offices.length) words.push(`our offices there: ${offices.join(", ")}`);
-  return { words, badges };
+  return { words: [status, ...officeWords], badges };
 }
 
 /** The words and badges of the Foreign grants map (FR-1069): the relation, our embassy, a standing grant. */

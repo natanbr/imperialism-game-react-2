@@ -35,6 +35,8 @@ interface Props {
 export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }) => {
   const refs = useRef(new Map<DiplomacyScreen, HTMLButtonElement>());
   const onKeyDown = (event: React.KeyboardEvent) => {
+    // A key with a modifier belongs to the browser or the system (Alt+Left goes back), never to the tabs
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const at = DIPLOMACY_SCREENS.findIndex((s) => s.id === screen);
     const n = DIPLOMACY_SCREENS.length;
     const targets: Record<string, number> = { ArrowRight: (at + 1) % n, ArrowLeft: (at - 1 + n) % n, Home: 0, End: n - 1 };

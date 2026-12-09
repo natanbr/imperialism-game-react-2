@@ -24,9 +24,9 @@ const start = (): GameState => newGame({ seed: 1, world: 'continent' });
 
 let submitted: Order[] = [];
 
-function open(state: GameState = start()) {
+function open(state: GameState = start(), extra: Partial<ReturnType<typeof useGameStore.getState>> = {}) {
   submitted = [];
-  useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, isDiplomacyOpen: true });
+  useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, isDiplomacyOpen: true, ...extra });
   const submitOrder = useGameStore.getState().submitOrder;
   useGameStore.setState({
     submitOrder: (order: Order) => {
@@ -101,6 +101,20 @@ describe('FR-1067 four screens as file-card tabs', () => {
     expect(within(screens()).getAllByRole('tab').map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
   });
 
+  it('an arrow key with Alt, Ctrl, Meta or Shift is left alone: no choice, no preventDefault', () => {
+    open();
+    const first = screenTab('Information');
+    first.focus();
+    for (const mod of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+      for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+        // fireEvent returns false when a handler called preventDefault
+        expect(fireEvent.keyDown(first, { key, [mod]: true })).toBe(true);
+        expect(screenTab('Information').getAttribute('aria-selected')).toBe('true');
+      }
+    }
+    expect(document.activeElement).toBe(first);
+  });
+
   it('the chosen screen outlives a close', () => {
     open();
     choose('Trade policies');
@@ -166,6 +180,18 @@ describe('FR-1069 information on the map', () => {
     expect(pact?.textContent).toBe('Pact');
   });
 
+  it('a colony shows our consulate or embassy there beside its empire badge', () => {
+    let s = setPair(start(), N1, SUNDMARK, { consulates: [N1] });
+    s = setPair(s, N1, ARVELIA, { consulates: [N1], embassies: [N1] });
+    s = { ...s, minorNations: s.minorNations.map((m) => (m.id === SUNDMARK ? { ...m, colonyOf: N2 } : m.id === ARVELIA ? { ...m, colonyOf: N1 } : m)) };
+    open(s);
+    choose('Diplomatic overtures');
+    expect(badges(SUNDMARK)).toEqual(['empire', 'consulate']);
+    expect(badges(ARVELIA)).toEqual(['empire', 'embassy']);
+    expect(land(SUNDMARK).getAttribute('aria-label')).toBe('Sundmark, Colony of Valdoria, our offices there: Consulate');
+    expect(land(ARVELIA).getAttribute('aria-label')).toBe('Arvelia, our colony, our offices there: Consulate, Embassy');
+  });
+
   it('Foreign grants: relationship colours, our embassy and a standing grant', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1], lockedGrants: { [N1]: 3000 } }));
     choose('Foreign grants');
@@ -207,6 +233,18 @@ describe('FR-1070 the Information band', () => {
     expect(panel.getAllByTestId('treaty').map(text)).toEqual(['Consulate since the start', 'Embassy since the start']);
   });
 
+  it("a Great Power's Industry fact adds its placing for the last settled turn (FR-651); a minor's facts have none", () => {
+    const s = { ...start(), turn: 2 };
+    open(s, { rankHistory: [{ turn: 1, places: { industry: [{ nationId: N1, place: 1 }, { nationId: N2, place: 2 }] } }] });
+    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?capacity \d+, 2nd of 2$/));
+    expect(within(band('Arvelia')).getAllByTestId('fact').map(text).some((f) => f.startsWith('Industry'))).toBe(false);
+  });
+
+  it('before the first ranking the Industry fact is the capacity alone', () => {
+    open();
+    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?capacity \d+$/));
+  });
+
   it("a minor shows its major exports as pictures (its land offer, largest first, at most four) and the favoured trading nation", () => {
     const s = setPair(start(), N1, ARVELIA, { consulates: [N1], subsidies: { [N1]: 10 }, boycotts: [N1] });
     open(s);
@@ -219,11 +257,10 @@ describe('FR-1070 the Information band', () => {
     const effects = panel.getAllByTestId('effect').map(text);
     expect(effects).toContain('Our subsidy 10%');
     expect(effects).toContain('We boycott them');
-    if (marketModeOf(s) === 'partners') {
-      const fav = favouritePartner(s, ARVELIA)!;
-      const name = s.nations.find((n) => n.id === fav)!.name;
-      expect(effects).toContain(`Most favoured trading nation: ${fav === N1 ? 'us' : name}`);
-    }
+    expect(marketModeOf(s)).toBe('partners');
+    const fav = favouritePartner(s, ARVELIA)!;
+    const name = s.nations.find((n) => n.id === fav)!.name;
+    expect(effects).toContain(`Most favoured trading nation: ${fav === N1 ? 'us' : name}`);
     // a Great Power has no exports group
     expect(within(band('Valdoria')).queryByRole('group', { name: 'Major exports' })).toBeNull();
   });
@@ -238,12 +275,10 @@ describe('FR-1070 the Information band', () => {
     const s = start();
     const empty = { ...s, nations: s.nations.map((n) => (n.id === N1 ? { ...n, warehouse: { ...n.warehouse, wool: 0, fish: 0, oil: 0, horses: 0 } } : n)) };
     open(empty);
-    const region = within(dialog()).queryByRole('region', { name: 'Goods from abroad' });
-    if (region) {
-      expect(within(dialog()).getByRole('tabpanel', { name: 'Information' }).contains(region)).toBe(true);
-      choose('Trade policies');
-      expect(within(dialog()).queryByRole('region', { name: 'Goods from abroad' })).toBeNull();
-    }
+    const region = within(dialog()).getByRole('region', { name: 'Goods from abroad' });
+    expect(within(dialog()).getByRole('tabpanel', { name: 'Information' }).contains(region)).toBe(true);
+    choose('Trade policies');
+    expect(within(dialog()).queryByRole('region', { name: 'Goods from abroad' })).toBeNull();
   });
 });
 
@@ -348,6 +383,39 @@ describe('FR-1073 trade policies with icons first', () => {
     expect(submitted[1]).toEqual({ kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 10, boycott: false });
   });
 
+  it('the step in force sends nothing; going back to the standing policy withdraws this turn\'s order', () => {
+    open(setPair(start(), N1, ARVELIA, { consulates: [N1] }));
+    choose('Trade policies');
+    const group = within(within(band('Arvelia')).getByRole('group', { name: 'Trade policy' }));
+    fireEvent.click(group.getByRole('button', { name: 'No subsidy' }));
+    expect(submitted).toEqual([]);
+    fireEvent.click(group.getByRole('button', { name: 'Subsidy 10%' }));
+    fireEvent.click(group.getByRole('button', { name: 'Subsidy 10%' }));
+    expect(submitted).toEqual([{ kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 10, boycott: false }]);
+    fireEvent.click(group.getByRole('button', { name: 'No subsidy' }));
+    expect(submitted[1]).toEqual({ kind: 'withdrawOverture', nationId: N1, overture: 'trade-policy', targetId: ARVELIA });
+    expect(group.getByRole('button', { name: 'No subsidy' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(band('Arvelia')).queryByRole('region', { name: 'This turn' })).toBeNull();
+    // the boycott on and off again: the second click withdraws too
+    fireEvent.click(group.getByRole('button', { name: 'Boycott' }));
+    fireEvent.click(group.getByRole('button', { name: 'Boycott' }));
+    expect(submitted.slice(2)).toEqual([
+      { kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 0, boycott: true },
+      { kind: 'withdrawOverture', nationId: N1, overture: 'trade-policy', targetId: ARVELIA },
+    ]);
+    expect(useGameStore.getState().game.intents.filter((i) => i.kind === 'trade-policy')).toEqual([]);
+  });
+
+  it('toward a Great Power, lifting the colony boycott ordered this turn withdraws it', () => {
+    open();
+    choose('Trade policies');
+    const group = within(within(band('Valdoria')).getByRole('group', { name: 'Trade policy' }));
+    fireEvent.click(group.getByRole('button', { name: 'Colony boycott' }));
+    fireEvent.click(group.getByRole('button', { name: 'Colony boycott' }));
+    expect(submitted.at(-1)).toEqual({ kind: 'withdrawOverture', nationId: N1, overture: 'trade-policy', targetId: N2 });
+    expect(group.getByRole('button', { name: 'Colony boycott' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('a subsidy without a consulate is disabled with the reason; the boycott is not', () => {
     open();
     choose('Trade policies');
@@ -367,8 +435,9 @@ describe('FR-1073 trade policies with icons first', () => {
     fireEvent.click(group.getByRole('button', { name: 'Total boycott' }));
     expect(submitted.at(-1)).toEqual({ kind: 'setTradePolicy', nationId: N1, targetId: N2, subsidyPercent: 0, boycott: true, colonyBoycott: true });
     expect(group.getByRole('button', { name: 'Total boycott' }).getAttribute('aria-pressed')).toBe('true');
+    // lifting both brings back the standing policy: this turn's order is withdrawn
     fireEvent.click(group.getByRole('button', { name: 'Total boycott' }));
-    expect(submitted.at(-1)).toEqual({ kind: 'setTradePolicy', nationId: N1, targetId: N2, subsidyPercent: 0, boycott: false, colonyBoycott: false });
+    expect(submitted.at(-1)).toEqual({ kind: 'withdrawOverture', nationId: N1, overture: 'trade-policy', targetId: N2 });
     expect(within(band('Valdoria')).getByTestId('colony-boycott-help')).toBeTruthy();
   });
 

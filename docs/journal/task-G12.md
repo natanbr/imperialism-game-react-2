@@ -102,3 +102,25 @@ our 6-country continent, so it is emptier than the original's Europe.
   updated: Tab from Declare war's answer reaches Withdraw, Shift+Tab the consulate).
 - At 390 px the banner title shrinks to 22 px (with an ellipsis past its room) to keep the × in its row (FR-451); a
   doubled-class selector outranks the dialogs' global banner rule.
+
+## Review fixes
+
+Low-severity review findings, each with a test red first where behaviour changed (`tests/ui/diplomacyG12.test.tsx`,
+new `tests/ui/diplomacyG12GrantNoAsk.test.tsx`):
+
+1. FR-651's industry placing was lost (the `history` prop reached InfoBand unused): a Great Power's Industry fact adds
+   the settled placing, "capacity 9, 2nd of 2" (`settledIndustryPlacing`, new in `market/diplomaticMapView.ts`), and is
+   the capacity alone before the first ranking; a minor has none (FR-1070 wording). A separate "Industry placing" row
+   was tried first: it wrapped to two lines and pushed "Goods from abroad" 3 px past the band (e2e g7-warehouse
+   FR-1066: "Expected: <= 845, Received: 848"), so the placing shares the Industry line.
+2. Trade policy toggles no longer queue no-ops: the pressed subsidy step sends nothing; a toggle that brings back the
+   standing policy while a trade-policy intent exists sends `withdrawOverture {overture: "trade-policy"}`
+   (`policyButtons`), so lifting a Total boycott ordered this turn withdraws it (FR-1073 wording; the FR-1073 Total
+   boycott test now expects the withdraw).
+3. GrantsBand: a grant whose `grantAsk` is undefined (below GRANT_ASK_FROM) is ordered on the click, as the old Grant
+   form did; tested with `grantAsk` stubbed by `vi.mock`, since every FR-170 amount asks today.
+4. DiplomacyWorldMap: the non-selectable annotation group passed the missing `styles.annotation`; now no class.
+5. The test's `if (region)` and `if (marketModeOf(s) === 'partners')` became assertions.
+6. A colony on the Diplomatic overtures map shows our embassy (else consulate) badge beside its empire badge, and its
+   name adds "our offices there: ..." (FR-1069 wording).
+7. ScreenTabs ignores Arrow/Home/End with Alt, Ctrl, Meta or Shift (no choice, no preventDefault).
