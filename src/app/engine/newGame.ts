@@ -52,6 +52,11 @@ export interface NewGameOptions {
    * save from before D7 rebuilds as it began.
    */
   livingMinors?: boolean;
+  /**
+   * D3 (FR-1028): a game begun with D3's computer answers (FR-1027); the state is marked `computerDiplomacy`. Off when
+   * omitted, so every engine baseline and every save from before D3 rebuilds as it began; New game turns it on.
+   */
+  computerDiplomacy?: boolean;
 }
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
@@ -89,7 +94,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const edition: LandEdition = RECORDED_LAND_EDITIONS.includes(landEdition) ? landEdition : 1;
   const built = buildWorld(world, seed, randomMapSize, edition, normalizeGreatPowers(greatPowers), normalizeMinorNations(minorCount));
@@ -122,6 +127,7 @@ export function newGame(options: number | NewGameOptions): GameState {
     difficulty,
     ...(researchGates && { researchGates: true as const }),
     ...(livingMinors && { livingMinors: true as const }),
+    ...(computerDiplomacy && { computerDiplomacy: true as const }),
   });
   const kitted = difficulty === "demo" ? withDemoStart(start) : start;
   const levelled = levelStart ? withLevelStart(kitted) : kitted;

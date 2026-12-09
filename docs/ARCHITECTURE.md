@@ -136,6 +136,9 @@ src/app/
     ai/warFleet.ts         D4 (FR-1014, FR-1015): warshipsWanted, warshipsHeld, warshipShortfall: the Frigates the
                            computer wants beyond coastal defence (a war fleet, the contest of a hostile squadron);
                            economy.ts orders them (planWarships) and its run makes their materials (FR-1016)
+    ai/scriptedAlliances.ts D3 (FR-1024 to FR-1026): commonThreat, allianceOffer, joinEmpireOrders, planOvertures:
+                           the computer's alliance offer against a common threat (one alliance each) and its
+                           Join the Empire request; planned by scriptedPlayer.ts after its peace offers
     ai/scriptedTechnology.ts D5 (FR-1000, FR-1001): planTechnology, the computer's invention purchase by value
                            (inventionValues, wantedInvention, researchSaving); a no-op in a game without the
                            research rules marker
@@ -1050,6 +1053,11 @@ Rows FR-918 to FR-929, FR-940 to FR-948, FR-985 to FR-996 and FR-1014 to FR-1023
   at the recruit floor and pays the army's upkeep for every turn left, FR-1023) and `navy.repairBelowHull` (a worn blockader comes home, navalDefence.ts `blockadeOrder`); all
   off in `BEFORE_TUNING`. They are read only while the computer plans at End Turn, so old saves replay unchanged
   (FR-1022).
+- **D3's knobs (FR-1024 to FR-1029), the `overtures` group:** `threatAllianceLevel` (it offers an alliance against a
+  common threat from that relation level, `ai/scriptedAlliances.ts`; between two computers both offers meet in one End
+  Turn, FR-166, so the resolution-time answer `acceptsAlliance` is unchanged), `joinEmpire` (Join the Empire at dark
+  green with its embassy) and `interveneStrength` (`acceptsIntervention`, behind the `computerDiplomacy` marker); all
+  off in `BEFORE_TUNING` and on Easy.
 - **How systems read it:** each computer rule calls `computerSettings(state)` at the point of use and takes the field it
   needs (`computerSettings(state).war.attackRatio`). The level is `GameState.difficulty`, saved with the game and set at
   New game, so the read is pure and per game: no global, no store, no context. A state without the field, or with a
@@ -1075,6 +1083,10 @@ Rows FR-918 to FR-929, FR-940 to FR-948, FR-985 to FR-996 and FR-1014 to FR-1023
   A third, `GameState.livingMinors` (D7, FR-1005, the living minor markets above): `withLevelStart` reads the row's
   `livingStart` in such a game (FR-1013; `researchStart` wins under both), and `greatPowerTradeCaps` adds the late
   standing steel bid (`lateStanding`, FR-1012).
+  A fourth, `GameState.computerDiplomacy` (D3, FR-1028), is the one the store does set (`createGameSlice`'s first game and
+  `startNewGame`; the sim harness follows): an answer read while a turn resolves (`acceptsIntervention`, FR-1027) reads
+  the level's `overtures.interveneStrength` only in a game marked with it, so a save from before D3 resolves its turns
+  as it did (FR-1030). Planning-time knobs need no marker (the computer's Orders are replayed from the log).
 - **New game:** `NEW_GAME_DIFFICULTIES` (`components/HUD/hudView.ts`) lists the offered levels (Easy, Normal, Hard,
   Demo). `newGame` saves the level; Demo changes the human's start (`withDemoStart`, FR-561, FR-679), and with
   `levelStart` (the store passes it; engine baselines do not) each computer nation gets its row's `start` (FR-944) and

@@ -141,6 +141,25 @@ export interface ComputerSettings {
     /** After a peace offer that did not end the war it proposes again only this many turns later. */
     offerAgainTurns: number;
   }>;
+  /**
+   * D3 (FR-1024 to FR-1030; BACKLOG T-008, T-014): the overtures it makes on its own beyond peace (scriptedAlliances.ts) and
+   * its answer to an intervention plea (scriptedAnswers.ts `acceptsIntervention`).
+   */
+  readonly overtures: Readonly<{
+    /**
+     * FR-1024: it offers an alliance to a Great Power at this relation level (0 to 8) or higher against a common threat
+     * (`commonThreat`), and offers it only where it is wanted back; Infinity: never.
+     */
+    threatAllianceLevel: number;
+    /** FR-1026: it asks a free minor where it holds an embassy at dark green (FR-740) to join its empire. */
+    joinEmpire: boolean;
+    /**
+     * FR-1027: it takes its invaded pact partner under its protection (FR-742) when at war with no one and its strength
+     * (FR-204) is at least this many times the aggressor's, in a game begun with D3's answers (`computerDiplomacy`,
+     * FR-1028); Infinity: never (it declines, as before D3).
+     */
+    interveneStrength: number;
+  }>;
   /** How hard it courts minors before a Council (scriptedInfluence.ts, FR-490, FR-542). */
   readonly influence: Readonly<{
     grant: GrantAmount;
@@ -242,6 +261,8 @@ export const BEFORE_TUNING: ComputerSettings = {
   // FR-1017)
   navy: { defensiveFrigates: 1, warFrigates: 0, contestFrigates: 0, repairBelowHull: 0 },
   diplomacy: SCRIPTED_DIPLOMACY,
+  // D3 (FR-1024 to FR-1029): no alliance offer, no Join the Empire, every intervention plea declined (FR-742 as built)
+  overtures: { threatAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity },
   influence: SCRIPTED_INFLUENCE,
   trade: {
     // FR-493 (a): two pairs, the 4 holds of FR-063
@@ -290,6 +311,9 @@ const NORMAL: ComputerSettings = {
   // D4 (FR-1014, FR-1015, FR-1017): a war fleet of 1 at war while its army wants no arms, up to 2 against a squadron
   // on its approach, a worn blockader home below half its hull: the diplomat still wins 13 of 24
   navy: { ...BEFORE_TUNING.navy, warFrigates: 1, contestFrigates: 2, repairBelowHull: 0.5 },
+  // D3 (FR-1024 to FR-1029): an alliance against a common threat from level 4 (the Great Powers' start), Join the
+  // Empire at dark green, an intervention when as strong as the aggressor
+  overtures: { threatAllianceLevel: 4, joinEmpire: true, interveneStrength: 1 },
   technology: COMPUTER_RESEARCH,
 };
 
@@ -334,6 +358,8 @@ const HARD: ComputerSettings = {
   // on its approach: the diplomat wins 5 of 24 (was 6; docs/journal/task-D4.md)
   navy: { defensiveFrigates: 2, warFrigates: 1, contestFrigates: 3, repairBelowHull: 0.5 },
   diplomacy: { ...BEFORE_TUNING.diplomacy, allianceLevel: 7, peaceAfterTurns: 8, offerAgainTurns: 8 },
+  // D3 (FR-1024 to FR-1029): allies more readily than Normal (from level 3), Join the Empire, an intervention when as strong
+  overtures: { threatAllianceLevel: 3, joinEmpire: true, interveneStrength: 1 },
   // FR-941, FR-942: contests the Council: courts a minor where the rival leads by up to 15 points (from 25), outbids it
   // by 3, may hold three embassies and pushes for the last meeting from 14 turns before it (grants up to $10,000)
   influence: {

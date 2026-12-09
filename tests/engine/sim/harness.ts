@@ -164,6 +164,8 @@ export interface RunOptions {
    * the switch (docs/journal/task-D7.md, BACKLOG T-031).
    */
   livingMinors?: boolean;
+  /** D3 (FR-1028): a game begun with D3's computer answers (FR-1027); on when omitted, as the app begins every game. */
+  computerDiplomacy?: boolean;
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
   human: HumanName | HumanPolicy;
   /** Turns to play at most (default 40, the game's limit). */
@@ -179,11 +181,11 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
   const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),
-    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart, researchGates, livingMinors });
+    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart, researchGates, livingMinors, computerDiplomacy });
   let state = start;
   let lastTrade: Record<string, TradeOrders> = {};
   const records: TurnRecord[] = [];

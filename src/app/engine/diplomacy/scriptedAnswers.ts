@@ -6,7 +6,7 @@ import type { CountryId, NationId, ProvinceId } from "@/types/Common";
 import type { War } from "@/types/Diplomacy";
 import type { GameState } from "@/types/GameState";
 import { computerSettings } from "../ai/computerSettings";
-import { pairKey, relationLevel } from "./relations";
+import { pairKey, relationLevel, relationOf } from "./relations";
 import { militaryStrength, warBetween } from "./queries";
 import { provinceById } from "../world/provinces";
 
@@ -95,8 +95,18 @@ export function acceptsPeace(state: GameState, answererId: NationId, proposerId:
 
 /**
  * FR-742: whether a scripted Great Power takes an invaded pact partner under its protection (declaring war on the aggressor).
- * No Imp1 rule is visible (rules 10 has no observation of AI intervention), and computer behaviour waits for the
- * difficulty levels (owner 2026-11-30, CLAUDE.md): it always declines, so no computer plan changes. Logged in
- * docs/ai-tuning/BACKLOG.md.
+ * No Imp1 rule is visible (rules 10 has no observation of AI intervention). Before D3 it always declined (BACKLOG T-008).
+ * FR-1027 (D3): in a game begun with D3's answers (`computerDiplomacy`, FR-1028; read while the turn resolves, so an older
+ * save resolves its turns as before, FR-1030) it accepts on a level whose `overtures.interveneStrength` is finite, at war
+ * with no country, not allied with the aggressor, and with its strength (FR-204) at least that many times the
+ * aggressor's (Normal and Hard 1: as strong).
  */
-export const acceptsIntervention: (state: GameState, nationId: NationId, minorId: CountryId, aggressorId: NationId) => boolean = () => false;
+export function acceptsIntervention(state: GameState, nationId: NationId, _minorId: CountryId, aggressorId: NationId): boolean {
+  if (state.computerDiplomacy !== true) return false;
+  const { interveneStrength } = computerSettings(state, nationId).overtures;
+  if (!Number.isFinite(interveneStrength)) return false;
+  if (relationOf(state, nationId, aggressorId)?.alliance) return false;
+  const countries = [...state.nations.map((n) => n.id), ...state.minorNations.map((m) => m.id)];
+  if (countries.some((id) => id !== nationId && warBetween(state, nationId, id) !== undefined)) return false;
+  return militaryStrength(state, nationId) >= interveneStrength * militaryStrength(state, aggressorId);
+}
