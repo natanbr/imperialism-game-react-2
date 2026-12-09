@@ -113,3 +113,40 @@ test.describe('FR-1064 to FR-1066 the Warehouse and the goods from abroad at 144
     expect(errors).toEqual([]);
   });
 });
+
+// Review fix (FR-1066): the dialog has a fixed height and hides overflow, so "Goods from abroad" is capped and scrolls
+// inside, and on a phone or in a short window the panes drop their 210 px floor: the list and the details stay inside.
+// 390x640 and 1280x560 are the short windows that clipped the details before the fix (details bottom 668 and 581 px
+// against dialog bottoms of 632 and 528 px).
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }, { width: 390, height: 640 }, { width: 1280, height: 560 }]) {
+  test.describe(`FR-1066 the Foreign Office's panes fit at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test(`FR-1066 the tablist and the details end inside the dialog at ${viewport.width}x${viewport.height}; the notes are capped and keyboard-scrollable`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (err) => errors.push(err.message));
+      await startSeededGame(page, (game) => {
+        const nation = game.nations[0];
+        nation.technologies = (nation.technologies ?? []).filter((t) => t !== 'oilDrilling');
+      });
+      await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: /Diplomacy/ });
+      await expect(dialog).toBeVisible();
+      const abroad = dialog.getByRole('region', { name: 'Goods from abroad' });
+      await expect(abroad).toBeVisible();
+      await expect(abroad.getByTestId(/^supply-/).first()).toBeVisible();
+      await expect(abroad).toHaveAttribute('tabindex', '0');
+      const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
+      const [d, notes, list, details] = await Promise.all([
+        box(dialog), box(abroad), box(dialog.getByRole('tablist')), box(dialog.getByRole('tabpanel')),
+      ]);
+      for (const [name, b] of [['tablist', list], ['details', details]] as const) {
+        expect(b.height, name).toBeGreaterThan(0);
+        expect(b.y + b.height, name).toBeLessThanOrEqual(d.y + d.height + 1);
+      }
+      const fontSize = await abroad.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      expect(notes.height).toBeLessThanOrEqual(4.5 * fontSize + 1);
+      expect(errors).toEqual([]);
+    });
+  });
+}

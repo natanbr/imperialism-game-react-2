@@ -69,6 +69,10 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const foreignOffice = page.getByRole('dialog', { name: /Diplomacy/ });
       await expect(foreignOffice).toBeVisible();
       await expect(foreignOffice.getByTestId('supply-wool')).toHaveCount(0);
+      // ...while the region stands and lists other goods, so the absence is the Wool note's, not the region's
+      const abroad = foreignOffice.getByRole('region', { name: 'Goods from abroad' });
+      await expect(abroad).toBeVisible();
+      await expect(abroad.getByTestId(/^supply-(?!wool$)/).first()).toBeVisible();
       await page.keyboard.press('Escape');
 
       const bookButton = page.getByRole('button', { name: 'Deal Book', exact: true });

@@ -59,6 +59,10 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const diplomacy = page.getByRole('dialog', { name: /Diplomacy/ });
       await expect(diplomacy).toBeVisible();
       await expect(diplomacy.getByTestId('supply-fish')).toHaveCount(0);
+      // ...while the region stands and lists other goods, so the absence is the Fish note's, not the region's
+      const abroad = diplomacy.getByRole('region', { name: 'Goods from abroad' });
+      await expect(abroad).toBeVisible();
+      await expect(abroad.getByTestId(/^supply-(?!fish$)/).first()).toBeVisible();
     });
 
     test('FR-580 FR-586 a miner on a discovered mountain deposit sees the required technology', async ({ page }, info) => {

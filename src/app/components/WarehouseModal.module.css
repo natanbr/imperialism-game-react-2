@@ -67,11 +67,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.sectionOil .stage:empty,
-.sectionHorses .stage:empty {
-  display: none;
-}
-
 /* A good: the 48 px picture, its name small at the top right of it, the count large under the name */
 .item {
   display: grid;

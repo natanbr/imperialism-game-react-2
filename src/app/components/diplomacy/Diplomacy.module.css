@@ -593,7 +593,9 @@
     flex-basis: 100%;
   }
 
+  /* FR-1066: on a phone the panes take what is left; their 210 px floor clipped them under the map and the notes */
   .panes {
+    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
   }
@@ -606,10 +608,21 @@
   }
 }
 
+/* FR-1066: in a short window the map is down to its floor before the panes' 210 px fit; the panes then take what is
+   left instead of running past the dialog's bottom, where it hides them */
+@media (max-height: 679.98px) {
+  .panes {
+    min-height: 0;
+  }
+}
+
 /* FR-1066 (G7): "Goods from abroad", the Warehouse's old source notes, on one compact line between the map and the panes
-   (wrapping when they do not fit); it never grows past its content, and the panes keep at least 210 px (FR-751) */
+   (wrapping when they do not fit); capped at about three lines, scrolling inside past that (it is focusable, so the keyboard
+   scrolls it too), so the panes keep their room in the fixed-height dialog (FR-751) */
 .goodsAbroad {
   flex: none;
+  max-height: 4.5em;
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -618,6 +631,11 @@
   padding: 3px 0;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
+}
+
+.goodsAbroad:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 .goodsAbroadTitle {

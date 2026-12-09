@@ -92,6 +92,7 @@ describe('FR-1065 the goods in sections by production chain, like the original',
     expect(text(screen.getByTestId('stock-ironOre'))).toBe('Iron Ore 3');
     expect(text(screen.getByTestId('stock-furniture'))).toBe('Furniture 1');
     expect(text(screen.getByTestId('stock-wool'))).toBe('Wool 0');
+    for (const row of rows) expect(text(row)).not.toMatch(/[a-z][A-Z]/); // no camelCase key on screen
   });
 
   it('FR-1065 each commodity: its goods picture at 48 px (decorative, not on the text line), the name small beside it, the count prominent', () => {
@@ -151,15 +152,21 @@ describe('FR-1066 the source notes in the Foreign Office (Diplomacy)', () => {
       expect(supply(key), key).toBe(`${name} ${held} held No known local source · ${source}`);
       expect(screen.getByTestId(`supply-${key}`).querySelector('img')?.getAttribute('data-art'), key).toBe(artFileOf(goodsArt(key as WarehouseCommodities)));
     }
-    // FR-616: the coastal capital fishes, so Fish has no note
+    // FR-616: the coastal capital fishes, so Fish has no note, while the region still lists the others
     expect(screen.queryByTestId('supply-fish')).toBeNull();
+    expect(within(region).getAllByTestId(/^supply-/).map((row) => row.getAttribute('data-testid'))).toEqual(['supply-wool', 'supply-oil', 'supply-fuel', 'supply-horses']);
   });
 
   it('FR-1066 FR-563 FR-644 the continent\'s notes: Wool from another power; the notes follow the map and the active nation', () => {
-    show(newGame({ seed: 1, world: 'random' }), { isDiplomacyOpen: true });
+    show(newGame({ seed: 1, world: 'continent' }), { isDiplomacyOpen: true });
+    const continent = render(<DiplomacyModal />);
+    expect(abroad()).toBeTruthy();
+    expect(supply('wool')).toMatch(/^Wool \d+ held/);
+    expect(supply('wool')).toContain('No known local source · Another power may sell this');
+    // Horses have a known local source on the continent: no Horses note
+    expect(screen.queryByTestId('supply-horses')).toBeNull();
+    continent.unmount();
     render(<DiplomacyModal />);
-    expect(supply('horses')).toContain('No known local source');
-    expect(supply('horses')).toMatch(/^Horses \d+ held/);
     const oil = { type: ResourceType.Oil, level: 1 };
     const hidden = setTile(game(), T.orchard1, { resource: { ...oil, discovered: false } });
     act(() => show(hidden, { isDiplomacyOpen: true }));

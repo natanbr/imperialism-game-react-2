@@ -14,7 +14,7 @@ import styles from "./Diplomacy.module.css";
 export const GoodsAbroad: React.FC<{ notes: readonly GoodsAbroadNote[] }> = ({ notes }) => {
   if (!notes.length) return null;
   return (
-    <section className={styles.goodsAbroad} aria-label="Goods from abroad">
+    <section className={styles.goodsAbroad} aria-label="Goods from abroad" tabIndex={0}>
       <h3 className={styles.goodsAbroadTitle}>Goods from abroad</h3>
       <ul className={styles.goodsAbroadList}>
         {notes.map(({ key, held, note }) => (

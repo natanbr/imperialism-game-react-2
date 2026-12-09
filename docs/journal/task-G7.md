@@ -78,3 +78,39 @@ with the two-line "Goods from abroad"; fixed as in the Objection.
   file-card tabs, and the line can become part of its Trade Policies screen then.
 - The 48 px pale goods (wool, paper, canned food, fish) have no backing field, as in the City popups' equations; they
   read on the cream at 48 px.
+
+## Review fixes (review of eaf50d4)
+
+1. **Layout.** `.panes { min-height: 210px }` plus a wrapping, `flex: none` "Goods from abroad" ran the country panes
+   past the bottom of the fixed-height Diplomacy dialog, where `overflow: hidden` hid them. Fix: `.goodsAbroad` capped at
+   `max-height: 4.5em` with `overflow-y: auto`, and made focusable (`tabIndex={0}`, a focus ring, the existing
+   `aria-label`) so the keyboard scrolls it. `.panes { min-height: 0 }` in the narrow (< 600 px) query and in a new
+   `max-height: 679.98px` query. The 210 px floor (FR-751) now holds only in wide windows at least 680 px high.
+   Measured on the old CSS (temporary probe spec, deleted): details bottom 668 vs dialog bottom 632 at 390x640, and 581
+   vs 528 at 1280x560. At 390x844 and 1280x720 the panes fitted in this state, but the notes were 90 px high at 390x844.
+   After the fix every probed size fits: 390x640 (620 vs 632), 1280x680, 1280x600 and 1280x560 (512 vs 528).
+   New e2e cases in `e2e/g7-warehouse.spec.ts` at 390x844, 1280x720, 390x640 and 1280x560 check that the tablist and the
+   details end inside the dialog and that the notes are at most 4.5em high and focusable. Run on the old CSS, 3 of the
+   4 fail ("Received: 668.375", "Received: 580.796875", notes "Received: 90"); 1280x720 passes either way.
+2. **Weak negatives.** `e2e/m18d-terrain.spec.ts` (no Fish note) and `e2e/m18f-credit.spec.ts` (no Wool note) now also
+   check that the "Goods from abroad" region is visible and lists another `supply-*` row. In
+   `tests/ui/warehousePopup.test.tsx` the no-Fish case also checks that the region lists exactly Wool, Oil, Fuel and
+   Horses.
+3. **The continent test.** It now loads `newGame({ seed: 1, world: 'continent' })` with Diplomacy open. It checks that
+   Wool reads "No known local source · Another power may sell this" and that there is no Horses row. The old "no
+   camelCase key on screen" check runs again over every Warehouse stock row.
+4. **Accessibility.** Each stage `<ul>` is labelled "Resources", "Materials" or "Finished goods". An empty stage
+   renders nothing. Empty stages are always a band's last ones (Food and Oil have no goods; Horses has no materials or
+   goods), so the columns stay aligned. The `.stage:empty` rule was dropped.
+5. **Dead code.** `COMMODITY_GROUPS`, its private `NEVER_STORED`, and their test in `tests/ui/gameText.test.ts` were
+   removed. Nothing else used them. `tests/ui/warehousePopup.test.tsx` already covers "21 goods, no gold or gems".
+
+FR-1065 and FR-1066 wording updated (stage labels; the cap and the short-window panes). No new ids.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Types | `npx tsc --noEmit` | no output, exit 0 |
+| Lint | `npm run lint` | no findings, exit 0 |
+| UI unit tests | `npx vitest run tests/ui` | "Test Files 124 passed (124), Tests 1845 passed (1845)" |
+| Full unit suite | `timeout 1500 npm test` | "Test Files 293 passed (293), Tests 5740 passed (5740)" (one fewer: the COMMODITY_GROUPS test) |
+| e2e | `PLAYWRIGHT_BROWSERS_PATH=/home/user/pwb PORT=3133 npx playwright test -c pw.local.config.ts --workers=2 --trace off e2e/g7-warehouse.spec.ts e2e/diplomacy-map.spec.ts e2e/m18d-terrain.spec.ts e2e/m18f-credit.spec.ts e2e/m12-dialogs.spec.ts e2e/m6-diplomacy.spec.ts` | "25 passed (59.6s)" |

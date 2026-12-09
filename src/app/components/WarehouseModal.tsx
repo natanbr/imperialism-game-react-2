@@ -23,11 +23,17 @@ const Item: React.FC<{ commodity: WarehouseCommodities; stock: Stock }> = ({ com
   </li>
 );
 
-const Stage: React.FC<{ stage: "resources" | "materials" | "goods"; items: readonly WarehouseCommodities[]; stock: Stock }> = ({ stage, items, stock }) => (
-  <ul className={`${styles.stage} ${styles[stage]}`} data-stage={stage}>
-    {items.map((commodity) => <Item key={commodity} commodity={commodity} stock={stock} />)}
-  </ul>
-);
+const STAGE_LABELS = { resources: "Resources", materials: "Materials", goods: "Finished goods" } as const;
+
+/** One stage of a chain, labelled for assistive tech; an empty stage renders nothing (it is always a band's last). */
+const Stage: React.FC<{ stage: keyof typeof STAGE_LABELS; items: readonly WarehouseCommodities[]; stock: Stock }> = ({ stage, items, stock }) => {
+  if (!items.length) return null;
+  return (
+    <ul className={`${styles.stage} ${styles[stage]}`} data-stage={stage} aria-label={STAGE_LABELS[stage]}>
+      {items.map((commodity) => <Item key={commodity} commodity={commodity} stock={stock} />)}
+    </ul>
+  );
+};
 
 /** The Warehouse's content; mounted only while it is open. */
 const Warehouse: React.FC = () => {
