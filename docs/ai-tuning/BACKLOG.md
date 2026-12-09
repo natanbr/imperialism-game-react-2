@@ -22,6 +22,92 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-030 The research rules switch: measured with the marker on, not ready to flip (2026-12-08, roadmap D5, FR-997 to FR-1004)
+
+- **Built behind the marker (`GameState.researchGates`):** gates on every level (FR-997), no hill and mountain rail gifts
+  for anyone (FR-998), Demo free to develop (FR-999), the computer's buyer by value (FR-1000) with per-level knobs
+  (FR-1001), Hard's research start (FR-1004). The app's New game and the sim harness leave the marker off (FR-1003)
+  while two floors miss with it on: FR-528 (T-029) and FR-597's idle no-pay row on Large Random maps (below; 1
+  regiment since review round 1, was 5). To flip,
+  pass `researchGates: true` in `store/gameSlice.ts` (both `newGame` calls), make it the harness default
+  (`tests/engine/sim/harness.ts`), play FR-125's games with it (`tests/engine/scriptedGame.ts`) and re-record the pins
+  below.
+- **Measured with the marker on** (the app's land, edition 5, level start; 24 diplomat seeds per level; M13's 24 idle,
+  12 aggressor, 24 trader, 24 follower seeds; the knobs as committed; review round 1, 2026-12-09, with a purchase that
+  keeps the army's pay for the turns left; the first commit's numbers in brackets):
+  - Diplomat wins (FR-995 bands): Easy 21 [19] (18 to 22; owner about 20), Normal 11 [13] (10 to 14; about 12), Hard 3
+    [6] (3 to 7, at its floor; about 5); Easy > Normal > Hard; FR-929's unsound events 0, 0, 0; FR-993 (Normal, idle
+    human: war and the Council on turn 40 in 8 of 8, 0 unsound) holds; FR-994 (`m14Acceptance`, Normal) passes.
+    Without the marker: 20, 13, 6.
+  - M13 (bar): FR-484 12 / 12 / 12 of 12; FR-485 24 (20); FR-486 20 [16] (16); FR-487 war 24 (22), capital 24 (22);
+    FR-488 20 [21] (18); FR-489 24 / 24 / 24; FR-493 24 (18); FR-497 0 / 0 / 0; FR-538 24 / 24; FR-539 Board 18 [19]
+    (18, at the bar), sold 24; FR-541 24; FR-542 (i) 22 (18); FR-546 23 [19] (13; pinned 20 without the marker).
+  - FR-928 (Testland as a computer, idle Valdoria, 8 seeds): wins every Council on turn 40, sound; mean score 1,060
+    [1,075] to Valdoria's 1,038 in its seat (1,212 to 1,175 without the marker).
+  - FR-125 / FR-528: unchanged, lowest 1.23 (T-029): two-islands has no armies, so the pay check never applies.
+  - The soundness test (`scriptedTechnology.test.ts`, FR-1000 FR-497): idle games seeds 1 to 4, no order of the
+    computer refused, no invariant broken, its treasury never below 0; inventions bought 3, 2, 1, 3 [4, 4, 3, 4], so
+    its bar is at least 1 a game and 8 in all (was 3 a game).
+  - **Miss, FR-597 idle no-pay (0): 1 [5].** Large Random idle seed 1 loses 1 regiment on turn 19; seeds 2 and 5 [2 and
+    3 regiments] now 0; none on Standard; refused orders and violations 0 in all 72 games. Other groups (no floor,
+    T-027): Large scripted 9 (seed 1: 4, the human's on turns 19 to 21; seed 2: 5, the human's on turn 30), the rest 0.
+    Cause of the first commit's miss (corrected): not too little kept by the purchase: Normal's `cashKept` $1,000
+    applied (seed 2 held $2,977 after Square-Set Timbering). The economy then spends down to its own floor (two
+    turns' pay, `spendsTheUpkeep`) while the gated nation's income is near zero, and Normal sells nothing in a crunch
+    before its last 16 turns (`cashCrunch`, FR-987); the $1,500 price only got it there sooner. Fix (committed):
+    `planTechnology` never buys into `cashCrunch`'s test (treasury after the price below upkeep x (turns left + 1)),
+    whatever the level's `crunchSales`. What is left: seed 1 now buys nothing before turn 27 (the check refuses
+    Square-Set Timbering on turn 5, $4,269 - $1,500 < $3,600) and its economy alone runs the treasury down (turn 9
+    training and a construction, $3,721 -> $371; $70 on turn 19 with $100 a turn of upkeep); with the purchase it had
+    the mines' income and never went below $211. No purchase rule clears both seed 1 and seed 2 (each made the same
+    turn-5 purchase). **Next:** the economy's own spending on a gated, low-income start (training, construction,
+    expansions down to two turns' pay) should keep the army's pay to the end, as `cashCrunch` does; measured on the
+    Large idle seeds, and on unmarked games, since the economy plays both.
+  - FR-1000 (b)'s rail value counts the depot site's whole gain (Compound Steam Engine on continent seed 1: 17-4's 10
+    units), not its gain over the best site open without the invention (17-5's 8): it overvalues a rail invention when
+    an almost-as-good site is open already. Not changed (a tuning item); measured: Compound Steam Engine bought in 1 to
+    3 of 24 diplomat games.
+  - The wall-clock limits with the marker (harness default forced on for the run, then reverted): `npm run
+    test:perf` 4 files, 4 tests passed; FR-481 idle seed 1 0.8 s, `computerOrders` p95 34.1 ms, max 35.8 ms; FR-497
+    p95 19.4 ms, max 35.2 ms over 3,180 turns of 84 games (100 ms required); FR-849 p95 345 ms (builds its own
+    unmarked game); FR-570 new turn 27 to 28 ms.
+  - Pins that move when the switch flips (exact records, not floors): the D1 level records (`difficultyLevels`: idle
+    scores lower, e.g. Normal seed 1 1,120 -> 1,039; Testland seed 1 1,166 -> 1,045), FR-546's recorded 20 -> 23, the
+    Random map records (`randomMaps`: scores, town deliveries, submitted orders, the no-pay total 19 -> 10), FR-125's
+    recorded scores, and every save pin built through the store's New game.
+- **How the buyer was chosen** (Normal, 24 diplomat seeds): saving for the invention (training and bids keep its
+  price) 16 wins for the diplomat; saving and the grants kept 24; neither 13. Without the first embassy kept from a
+  purchase, M13's FR-542 (i) fell to 1 of 24, FR-546 to 4 and FR-486 to 7; with it but without the campaign's recruit
+  kept, FR-487 (war) fell to 16, FR-488 to 7, FR-486 to 15 and FR-489 (peace) to 23. Easy with Normal's buyer 22, with
+  8 turns and no $1,000 kept 19. Hard's research start, over the buyer's iterations: 12 points 0 to 2, 10 points 2 to
+  3, 9 points 3 to 8, 8 points 6 to 7; with the committed buyer 8 points 6, 9 points and $1,000 6.
+
+### T-029 FR-528: the scripted player's margin under the research rules (2026-12-08, roadmap D5, FR-125, FR-528)
+
+- **What:** FR-528 asks FR-125's margin (nation 2 at least 1.5 times the frozen M4 player at turns 15, 25 and 40,
+  two-islands, seeds 1 to 4) with the gates on both players. On the app's land (edition 5) with FR-1000's buyer on
+  Normal it misses at turns 15 and 25 on every seed: scripted / M4 (ratio)
+  - seed 1: 647/468 (1.38), 820/626 (1.31), 1263/794 (1.59)
+  - seed 2: 643/466 (1.38), 772/626 (1.23), 1239/795 (1.56)
+  - seed 3: 648/472 (1.37), 823/638 (1.29), 1233/801 (1.54)
+  - seed 4: 647/458 (1.41), 784/611 (1.28), 1174/776 (1.51)
+  Without the marker (pinned): 702/446 (1.57), 932/573, 1454/758; 691/445 (1.55), 928/586, 1391/761; 703/452, 938/577,
+  1390/754; 702/436, 949/539, 1478/713.
+- **Cause:** both sides. The gates take away levels the score counts (grain L2 waits for Steel and Iron Plows, cotton,
+  wool and livestock L1 for Cotton Gin and Feed Grasses), and an invention's price leaves the treasury without adding a
+  point (FR-067: cash, capacity and levels only). The frozen M4 player, which never buys, banks the cash it can no longer
+  spend on levels and scores more than before (turn 15 446 -> 468, turn 25 573 -> 626, turn 40 758 -> 794; it ends with
+  about $28,000 instead of $800).
+- **Review round 1 (2026-12-09):** a purchase now keeps the army's pay for the turns left (T-030); on two-islands there
+  is no army, so the numbers above are re-measured unchanged (lowest 1.23, seed 2 turn 25).
+- **Bound:** no buyer knob reaches the bar at turn 15. Probe (FR-125's games, Normal's `technology` patched): buys
+  nothing (`paybackTurns` 0) 1.36 to 1.40 at turn 15, 1.27 to 1.42 at turn 25; 6 turns lowest 1.23; 20 turns lowest
+  1.27; saving for it lowest 1.19.
+- **For Nathan:** FR-528 says the gates park when it fails. Options: (a) keep the switch off (today); (b) count owned
+  inventions in the score at their price (FR-067 is the project's own formula, Q11), so research is not a pure loss on
+  the scoreboard; (c) restate FR-528 for the research rules (a margin or checkpoint the gated game can show), as FR-545
+  was restated per level. Each is the owner's call; the bar is not lowered here.
+
 ### T-028 Normal attacks an idle human later than Easy (2026-12-08, tuning 2, FR-926, FR-995)
 
 - **What:** FR-926's idle ordering (Easy's first war on the idle human later on average than Normal's) does not hold on
@@ -257,7 +343,7 @@ the commands, and every number that moved. Newest first.
   FR-545) hold on Normal only, so decide with the owner whether Easy and Hard get floors of their own. Every row change moves its FR-927 pin on purpose.
 - Review 2026-12-07: Hard still scores x1.5 and Easy x0.75 (`DIFFICULTY_MULTIPLIER`, definisions/scoreSheet.ts) while their computers are untuned first cuts; owner card Q-15 on the roadmap asks whether to score them x1 until D2 to D7. The recruit check's `treasuryFloor` in `wantedRegiment` (scriptedArmy.ts) is covered per level only by the Easy sim pin; add a unit case when D4 tunes the army.
 
-### T-019 Hills and mountains apart: the computer keeps the hill and mountain rail gifts (2026-12-04, FR-690 to FR-692)
+### T-019 Hills and mountains apart: the computer keeps the hill and mountain rail gifts (2026-12-04, FR-690 to FR-692) — ENDED 2026-12-08 for a game begun under the research rules (D5, FR-998); live when FR-1003's switch flips (T-029, T-030)
 - **Built (land edition 3, the app's start):** a three-mountain range and two bare hills on each Great Power island
   (FR-690), mountains for every second mineral hill of a Random province, and the human starts without Compound Steam
   Engine and Dynamite (FR-691). **The computer keeps both** (Q131's NR-015 gifts): it buys no technology (rules 09; the
@@ -490,7 +576,7 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
 - **D6 (2026-12-07): not done there.** Listed in roadmap D6's changes, but it is a reward rule, not land: it needs a rules
   revision (old saves replay), it moves the edition 1 baselines (FR-545 measured 13/24 with it, below the floor of 14),
   and D6's rule is to report a floor that would drop rather than lower it. Left for the tuning phase with T-021.
-### T-005 Research gates on every development level (2026-11-30, review round 2)
+### T-005 Research gates on every development level (2026-11-30, review round 2) — BUILT 2026-12-08 behind the research rules marker (D5, FR-997); live when FR-1003's switch flips (T-029, T-030)
 - **Owner's ask:** farmers and the other developers may not raise level 2 or 3 until the invention is owned (rules 02 §3).
   Today `requiredDevelopmentTechnology` (`src/app/definisions/developmentTechnology.ts`) gates only mountains, wool and
   oil; the full table is `rulesDevelopmentTechnology` in the same file. Tile Info already shows each level's invention

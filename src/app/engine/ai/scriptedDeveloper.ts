@@ -1,7 +1,6 @@
 // M18j (FR-638, FR-640): the scripted Great Power's Developer, and its Miner and Driller on the land it holds. Pure reads
 // of what its own human could see (FR-497): its embassies and relation points, its cash and civilians, the public map
 // with resources and holdings, the board prices and the turn limit. Never another nation's intents, workers or cash.
-import { requiredDevelopmentTechnology } from "@/definisions/developmentTechnology";
 import { FIXED_OUTPUT_TERRAINS } from "@/definisions/terrainDefinitions";
 import { WorkerLevelDurationsTurns } from "@/definisions/workerDurations";
 import { DEVELOPMENT_COST } from "@/definisions/workPrices";
@@ -13,7 +12,7 @@ import { WorkerStatus, WorkerType, type Worker } from "@/types/Workers";
 import { yieldAtLevel, yieldOf } from "../map/mapHelpers";
 import { diplomacyAfterThisTurn } from "../market/partners";
 import type { Order } from "../orders/Order";
-import { DEVELOPMENT_TERRAINS, owns, treasuryOf, workersOf, type WorkerLocation } from "../orders/queries";
+import { DEVELOPMENT_TERRAINS, neededDevelopmentTechnology, owns, treasuryOf, workersOf, type WorkerLocation } from "../orders/queries";
 import { heldTilesOf, landPrice, landSiteRefusal, minorLandOf, overseasBarrier } from "../overseas/holdings";
 import { overseasAmount, overseasShare, overseasUnits, overseasUnitValue, type OverseasCommodity } from "../overseas/profit";
 import { cashReserve, turnsAfter } from "./economy";
@@ -27,7 +26,7 @@ const OVERSEAS_IMPROVERS: readonly WorkerType[] = [WorkerType.Miner, WorkerType.
 function canRaise(state: GameState, nationId: NationId, type: WorkerType, tile: Tile, level: number): boolean {
   if (!OVERSEAS_IMPROVERS.includes(type) || !DEVELOPMENT_TERRAINS[type]?.includes(tile.terrain)) return false;
   if (FIXED_OUTPUT_TERRAINS.includes(tile.terrain)) return false;
-  const techId = requiredDevelopmentTechnology(tile, level);
+  const techId = neededDevelopmentTechnology(state, tile, level);
   return !techId || owns(state, nationId, techId);
 }
 

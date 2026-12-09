@@ -154,6 +154,11 @@ export interface RunOptions {
    * when omitted, as the app starts every game; false plays a game begun before tuning 1.
    */
   levelStart?: boolean;
+  /**
+   * D5 (FR-997, FR-1003): a game begun under the research rules; off when omitted, as the app begins every game until
+   * the switch (FR-1003; docs/journal/task-D5.md).
+   */
+  researchGates?: boolean;
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
   human: HumanName | HumanPolicy;
   /** Turns to play at most (default 40, the game's limit). */
@@ -169,11 +174,11 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
   const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),
-    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart });
+    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart, researchGates });
   let state = start;
   let lastTrade: Record<string, TradeOrders> = {};
   const records: TurnRecord[] = [];

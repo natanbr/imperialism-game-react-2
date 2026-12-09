@@ -19,6 +19,14 @@ import { SCRIPTED_WAR } from "@/definisions/combatRules";
 import { SCRIPTED_GARRISON } from "@/definisions/regiments";
 import { SCRIPTED_DIPLOMACY, SCRIPTED_INFLUENCE } from "@/definisions/diplomacyRules";
 
+/** FR-944: a level's start advantages for each computer nation (newGame.ts `withLevelStart`). */
+export type LevelStart = Readonly<{
+  /** Relation points with every minor nation on top of the start's (FR-151). */
+  minorRelations: number;
+  /** Cash on top of the start's treasury. */
+  cash: number;
+}>;
+
 /** The knobs of one level, read only (a level is chosen at New game). Every field is read by a computer system. */
 export interface ComputerSettings {
   /** How and when it fights (scriptedWar.ts, FR-228, FR-274, FR-488, FR-538). */
@@ -148,11 +156,28 @@ export interface ComputerSettings {
    * FR-944: its start advantages (newGame.ts, games begun with `levelStart`), the original's way of setting a level
    * (rules 01 section 3: the levels change only starting advantages).
    */
-  readonly start: Readonly<{
-    /** Relation points with every minor nation on top of the start's (FR-151). */
-    minorRelations: number;
-    /** Cash on top of the start's treasury. */
-    cash: number;
+  readonly start: LevelStart;
+  /**
+   * FR-1004: its start advantages in a game begun under the research rules (`researchGates`, FR-997); `start` stays the
+   * one a game begun before D5 rebuilds with (sessionReplay.ts), so an old save replays unchanged.
+   */
+  readonly researchStart: LevelStart;
+  /**
+   * D5 (FR-1000, FR-1001; Q-08, FR-547's value rule): how it buys inventions under the research rules
+   * (scriptedTechnology.ts). Read only in a game begun under them (`researchGates`), so an older game plans as before.
+   */
+  readonly technology: Readonly<{
+    /** It buys an invention that repays its price within this many turns, at $100 a unit a turn of what it adds. */
+    paybackTurns: number;
+    /** The treasury after the purchase keeps at least this much, as well as its reserves. */
+    cashKept: number;
+    /** Training keeps the wanted invention's price (`researchSaving`), so the purchase is not spent on experts. */
+    saving: boolean;
+    /**
+     * Research waits for the Council: a purchase keeps the embassy it saves for (FR-542) or the grants still to give
+     * before the next meeting (FR-490), and no saving for an invention is made meanwhile.
+     */
+    councilFirst: boolean;
   }>;
   /** How eagerly it adds workers (economy.ts, FR-486). */
   readonly workforce: Readonly<{
@@ -195,8 +220,21 @@ export const BEFORE_TUNING: ComputerSettings = {
   },
   build: { minDepotGain: 2 },
   start: { minorRelations: 0, cash: 0 },
+  researchStart: { minorRelations: 0, cash: 0 },
+  // FR-1001: the yardstick's buyer (a person's nation the script plans, FR-943; the sims' humans): it saves for the
+  // invention it wants and lets the Council's money come first
+  technology: { paybackTurns: 10, cashKept: 1000, saving: true, councilFirst: true },
   workforce: { migrantIdleCapacity: 4 },
 };
+
+/**
+ * FR-1001 (D5): the computer's buyer on Normal and Hard: an invention that repays its price within 10 turns, bought from
+ * the cash above the larger of its reserves and $1,000. It saves nothing for it (`saving`), and keeps only the first embassy and the
+ * campaign's recruit from it (`councilFirst` off: not the grants). Measured on the app's land under the research rules
+ * against the yardstick's buyer (`BEFORE_TUNING`): saving for the invention cost Normal's computer 3 Councils (diplomat
+ * wins 13 -> 16 of 24); saving and keeping the grants from it as well, every Council (24 of 24; docs/journal/task-D5.md).
+ */
+const COMPUTER_RESEARCH: ComputerSettings["technology"] = { paybackTurns: 10, cashKept: 1000, saving: false, councilFirst: false };
 
 /**
  * Normal (tuning 2, FR-985 to FR-991, FR-993; BACKLOG T-023): measured on the app's land (edition 5, FR-992) the
@@ -215,6 +253,7 @@ const NORMAL: ComputerSettings = {
     keepNeededOnly: true, campaignSaving: true,
   },
   garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2000, endgameCrunchTurns: 16 },
+  technology: COMPUTER_RESEARCH,
 };
 
 /**
@@ -229,6 +268,9 @@ const EASY: ComputerSettings = {
   war: { ...BEFORE_TUNING.war, fromTurn: 12, attackRatio: 1.75, greatPowerFromTurn: 25, greatPowerPeaceTurns: 12 },
   garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2750, crunchSales: true },
   diplomacy: { ...BEFORE_TUNING.diplomacy, allianceLevel: 5, peaceAfterTurns: 4, offerAgainTurns: 4 },
+  // FR-1001 (D5): under the research rules it buys only an invention that repays within 8 turns, down to its reserves:
+  // the diplomat wins 19 of 24 (22 with Normal's buyer; owner: about 20)
+  technology: { ...COMPUTER_RESEARCH, paybackTurns: 8, cashKept: 0 },
 };
 
 /**
@@ -255,6 +297,10 @@ const HARD: ComputerSettings = {
   },
   // FR-944 (rules 01 section 3: Hard gives the computer the human's Introductory advantages, better minor relations)
   start: { minorRelations: 12, cash: 0 },
+  // FR-1004 (D5): under the research rules the human's trade with the minors grows slower (its levels wait for their
+  // inventions), so 12 points won nearly every Council (diplomat 0 to 2 of 24); 8 points: 6 of 24 (owner: about 5)
+  researchStart: { minorRelations: 8, cash: 0 },
+  technology: COMPUTER_RESEARCH,
 };
 
 /** FR-918: the one table of computer settings, a row for every level. */
