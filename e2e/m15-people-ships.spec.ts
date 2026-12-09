@@ -95,8 +95,12 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await expect(yard.getByTestId('shipyard-stock')).toContainText('4 lumber, 2 fabric');
   await screenshot(page, 'shipyard');
   await capital.getByRole('button', { name: 'Armoury' }).click();
-  const hussars = page.getByRole('article', { name: 'Hussars' });
-  await expect(hussars).toContainText('Horses: 4 in warehouse, +1 a turn');
+  // G4 (FR-1057): the Hussars' info panel: horses "1 (4)" and the supply "+1 a turn"
+  const armouryDialog = page.getByRole('dialog', { name: 'Armoury' });
+  await armouryDialog.getByRole('button', { name: 'Hussars', exact: true }).click();
+  const hussars = armouryDialog.getByTestId('unit-info');
+  await expect(hussars.getByTestId('input-amount').nth(2)).toHaveText('1 (4)');
+  await expect(hussars).toContainText('Horses: +1 a turn');
   await screenshot(page, 'armoury');
   await page.keyboard.press('Escape');
   await capital.getByRole('button', { name: 'Close capital' }).click();
@@ -147,7 +151,9 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await page.keyboard.press('Escape');
   await openCapital(page);
   await capital.getByRole('button', { name: 'Armoury' }).click();
-  await expect(hussars).toContainText('Horses: 6 in warehouse, +1 a turn');
+  await armouryDialog.getByRole('button', { name: 'Hussars', exact: true }).click();
+  await expect(hussars.getByTestId('input-amount').nth(2)).toHaveText('1 (6)');
+  await expect(hussars).toContainText('Horses: +1 a turn');
   await page.keyboard.press('Escape');
   await capital.getByRole('button', { name: 'Trade', exact: true }).click();
   // Re-recorded by M18c FR-573: old "Holds: 10 (1 Trader, 2 Indiamen)"

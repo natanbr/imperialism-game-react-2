@@ -1,8 +1,8 @@
 import { test, expect, startSeededGame } from './seededGame';
 
 // FR-862, FR-864 (roadmap B3) in the running app: a game whose Testland owns Machine Guns, Internal Combustion and Large
-// Artillery, with armaments and Fuel in its warehouse. The Armoury shows the seven era-3 cards; Armor costs 4 fuel and
-// lists a Fuel line under At hand; recruiting one reserves its 4 fuel.
+// Artillery, with armaments and Fuel in its warehouse. The Armoury shows the seven era-3 tiles; Armor costs 4 Fuel, shown
+// once as "4 (6)" (FR-1056); recruiting one takes its 4 Fuel: "4 (2)" and "Training: 1".
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -18,14 +18,18 @@ test('FR-862 FR-864 the Armoury offers the era-3 regiments and their Fuel', asyn
   await capital.getByRole('button', { name: 'Armoury' }).click();
   const armoury = page.getByRole('dialog', { name: 'Armoury' });
   await expect(armoury).toBeVisible();
-  await expect(armoury.getByRole('article')).toHaveCount(7);
+  const tiles = armoury.getByRole('list', { name: 'Regiments' });
+  await expect(tiles.getByRole('listitem')).toHaveCount(7);
   for (const name of ['Rangers', 'Infantry', 'Machine Gunners', 'Mech. Infantry', 'Armor', 'Mech. Artillery', 'Railroad Guns']) {
-    await expect(armoury.getByRole('article', { name, exact: true })).toBeVisible();
+    await expect(tiles.getByRole('button', { name, exact: true })).toBeVisible();
   }
-  const armor = armoury.getByRole('article', { name: 'Armor', exact: true });
-  await expect(armor.getByRole('list', { name: 'Cost' }).getByRole('listitem')).toHaveText(['1 trained worker', '10 armaments', '4 fuel', '$9,000']);
-  await expect(armor.getByRole('list', { name: 'At hand' })).toContainText('Fuel: 6 in warehouse');
-  await armor.getByRole('button', { name: 'Recruit one more Armor' }).click();
-  await expect(armor.getByTestId('count')).toHaveText('1');
-  await expect(armor.getByRole('list', { name: 'At hand' })).toContainText('Fuel: 6 in warehouse, 4 reserved by this order');
+  await tiles.getByRole('button', { name: 'Armor', exact: true }).click();
+  const info = armoury.getByTestId('unit-info');
+  await expect(info.getByRole('list', { name: 'Cost' }).getByRole('listitem').nth(2)).toHaveAttribute('title', 'Fuel: 4 needed, 6 left');
+  await expect(info.getByTestId('input-amount')).toHaveText([/^1 \(\d+\)$/, '10 (12)', '4 (6)']);
+  await expect(info.getByTestId('unit-price')).toHaveText('$9,000');
+  await tiles.getByRole('button', { name: 'Recruit one more Armor' }).click();
+  await expect(tiles.getByTestId('count-armor')).toHaveText('1');
+  await expect(info.getByTestId('input-amount').nth(2)).toHaveText('4 (2)');
+  await expect(info.getByTestId('unit-ordered')).toHaveText('Training: 1');
 });

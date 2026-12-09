@@ -9,12 +9,12 @@ import { MaterialType } from "@/types/Resource";
 import { Modal } from "../Modal";
 import { LABOUR_ART, buildingArt, goodsArt } from "../art/inkArt";
 import { BUILDING_TEXT } from "../gameText";
-import { labourView, powerPlantView, productionCards, tradeSchoolCosts, type BuildingCardView, type ExpansionView } from "../capital/capitalView";
-import { TradeSchoolPanel } from "../capital/LabourPanel";
-import { UniversityPanel } from "../capital/UniversityPanel";
+import { powerPlantView, productionCards, type BuildingCardView, type ExpansionView } from "../capital/capitalView";
 import { ShipyardPanel } from "../capital/ShipyardPanel";
 import { BuildingBanner, type BannerUpgrade } from "./BuildingBanner";
 import { AmountRow, Equation } from "./BuildingPopupParts";
+import { UnitGrid } from "./UnitGrid";
+import { tradeSchoolGrid, universityGrid } from "./unitGrid";
 import { FREIGHT_CAR_EQUATION, POWER_PLANT_EQUATION, buildingLevel, equationText, railyardView, recipeEquations } from "./buildingPopup";
 import type { CityBuildingId } from "./cityView";
 import capital from "../capital/Capital.module.css";
@@ -35,6 +35,9 @@ function cityBuildingName(id: CityBuildingId): string {
 
 /** The production popups and the Power Plant get a narrow popup; the order panels (school, university, shipyard) a wider one. */
 const isWide = (id: CityBuildingId): boolean => id === "tradeSchool" || id === "university" || id === "shipyard";
+
+/** FR-1055: the unit grid's popups: the grid fills the body, edge to edge, as in the Armoury. */
+const isUnitGrid = (id: CityBuildingId): boolean => id === "tradeSchool" || id === "university";
 
 type Submit = (order: Order) => ValidationResult;
 
@@ -190,9 +193,10 @@ const RailyardBody: React.FC<{ game: GameState; nation: Nation; submitOrder: Sub
 /**
  * FR-729, FR-1038 to FR-1045 (roadmap G1, G2): a City building opens its own popup, one style for all: the shared banner
  * (picture, title, level, Upgrade icon, Close), then, for a production building, the Power Plant and the Railyard, the
- * recipe equation in large pictures and one draggable amount per product; the Trade School, University and Shipyard keep
- * their panels under the banner, without a frame of their own. No labour bar (the City HUD shows labour). The Capitol still
- * opens the whole Capital, which keeps its cards. Mounted only while open.
+ * recipe equation in large pictures and one draggable amount per product; the Trade School and University show the
+ * Armoury's unit grid (FR-1058, FR-1059); the Shipyard keeps its panel under the banner, without a frame of its own. No
+ * labour bar (the City HUD shows labour). The Capitol still opens the whole Capital, which keeps its cards. Mounted only
+ * while open.
  */
 export const CityBuildingModal: React.FC = () => {
   const id = useGameStore((s) => s.cityBuilding);
@@ -214,11 +218,11 @@ const BuildingDialog: React.FC<{ id: CityBuildingId }> = ({ id }) => {
       case "powerPlant":
         return <PowerPlantBody game={game} nation={nation} submitOrder={submitOrder} />;
       case "tradeSchool":
-        return <TradeSchoolPanel view={labourView(game, nation)} costs={tradeSchoolCosts(nation)} nationId={nation.id} submitOrder={submitOrder} bare />;
+        return <UnitGrid view={tradeSchoolGrid(game, nation)} submitOrder={submitOrder} />;
       case "railyard":
         return <RailyardBody game={game} nation={nation} submitOrder={submitOrder} />;
       case "university":
-        return <UniversityPanel game={game} nation={nation} submitOrder={submitOrder} bare />;
+        return <UnitGrid view={universityGrid(game, nation)} submitOrder={submitOrder} />;
       case "shipyard":
         return <ShipyardPanel game={game} nation={nation} submitOrder={submitOrder} bare />;
       default: {
@@ -231,7 +235,7 @@ const BuildingDialog: React.FC<{ id: CityBuildingId }> = ({ id }) => {
   return (
     <Modal titleId={titleId} onClose={close} overlayClassName={capital.overlay} className={`${styles.buildingDialog} ${isWide(id) ? "" : styles.buildingDialogNarrow}`}>
       <BuildingBanner titleId={titleId} name={name} art={buildingArt(id)} onClose={close} {...banner} />
-      <div className={styles.buildingBody} data-testid="city-building-body">
+      <div className={`${styles.buildingBody} ${isUnitGrid(id) ? styles.buildingBodyFlush : ""}`} data-testid="city-building-body">
         {body()}
       </div>
     </Modal>

@@ -103,11 +103,12 @@ test('FR-333 FR-331 FR-332 FR-565 the Capital dialog: card heads with their buil
   }
   await shot(page, 'm11-lists-capital.png');
 
-  // The Armoury over the capital: the regiments' pictures, then the grades', armaments' and horses' pictures
+  // The Armoury over the capital (G4, FR-1055): the banner's armory, 7 tiles' regiments, the selected Skirmishers' picture
+  // and its two cost inputs' (untrained worker, armaments)
   await capital.getByRole('button', { name: 'Armoury', exact: true }).click();
   const armoury = page.getByRole('dialog', { name: 'Armoury' });
   await expect(armoury).toBeVisible();
-  await expectLoaded(armoury, 7 * 4);
+  await expectLoaded(armoury, 1 + 7 + 1 + 2);
   await armoury.getByRole('button', { name: 'Close Armoury' }).click();
   await expect(armoury).toHaveCount(0);
   await capital.getByRole('button', { name: 'Close capital' }).click();

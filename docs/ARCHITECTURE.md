@@ -186,7 +186,8 @@ src/app/
     army/                  M8: armyView.ts (the map markers by seat tile, the march arrows in map pixels,
                            the Army screen's rows and its
                            March / Disband controls with their refusal text; no React), armouryView.ts
-                           (the Armoury's cards, no React), Army.module.css (ArmyModal, ArmouryModal);
+                           (the Armoury's regiments, no React; rendered by city/UnitGrid), Army.module.css
+                           (ArmyModal, ArmouryModal);
                            the markers themselves are Tile/TileArmy.tsx
   hooks/                   React hooks; tileClickOrders.ts (what a tile click asks for, its status text, its spend
                            question and the cursor table `clickCursors`, no React); useMapKeyboard.ts (M12:
@@ -360,6 +361,10 @@ only (FR-018).
   (`capitolHalves`: Trade School, Foreign Office; FR-1048). `cityArtPreload.ts` fetches and decodes every City picture
   once from the first input on the map and keeps them; the scene shows when what it draws is decoded (FR-1052,
   FR-1053). `CityHud.tsx` is the City's right-hand strip (the three orders buttons, FR-1050; labour and food, read-only).
+  The Armoury, the University popup and the Trade School popup share one layout (G4 to G6, FR-1055 to FR-1059):
+  `city/unitGrid.ts` (no React) builds per item its picture, stats, cost inputs as "need (left)", price, the count
+  ordered and the Orders of its "+" and "−" (validated, with the refusal in words); `city/UnitGrid.tsx` renders the info
+  panel and the tiles and sends those Orders. The Capital's Trade School and University sections keep their panels.
   While the City shows,
   `page.tsx` makes the map and the pane `inert` and the map's keys and Ctrl+wheel do nothing.
 - **Council screens** (UI, M10, FR-297 to FR-301): `components/council/councilView.ts` words one `council-met` event (the

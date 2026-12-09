@@ -1116,7 +1116,7 @@
     "Merged cost and available, training label",
     "Drop the cash line"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g4 (2026-12-09, FR-1055 to FR-1057): the Armoury has the City popups' banner and frame, an info panel (name, category, Firepower/Move/Range/Entrench, cost as 48 px pictures with \"N (M)\" = needed (left after this turn's orders), the price and \"Training: N\") and a grid of 80 px regiment tiles with - count +; no cash line. Journal docs/journal/task-G4.md; screenshots /home/user/g4shots/.",
    "hours": 5
   },
   {
@@ -1135,7 +1135,7 @@
    "changes": [
     "University on the Armory layout"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g4 (FR-1058): the City's University popup is the Armoury's unit grid: a tile per civilian, what it does, paper and expert worker as \"N (M)\", the fee, \"Training: N\". The Capital's University section keeps its rows. Journal docs/journal/task-G4.md.",
    "hours": 3
   },
   {
@@ -1154,7 +1154,7 @@
    "changes": [
     "Trade School on the Armory layout"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g4 (FR-1059): the City's Trade School popup is the unit grid: Trained worker, Expert worker, Migrant tiles; worker, paper or goods as \"N (M)\", the price, \"Training\"/\"Arriving: N\"; \"+\" now disabled with the engine's reason. The Capital's Trade School section keeps its rows. Journal docs/journal/task-G4.md.",
    "hours": 2.5
   },
   {
