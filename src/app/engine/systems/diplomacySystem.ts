@@ -177,7 +177,9 @@ function intervene(w: Work, nationId: NationId, minorId: CountryId, aggressorId:
 
 /**
  * FR-742, FR-743: the duties the wars declared in this phase raise. A Great Power with a pact with an invaded minor is
- * offered the intervention (a human answers next turn; a computer by `acceptsIntervention`); a Great Power allied with an
+ * offered the intervention (a human answers next turn; a computer by `acceptsIntervention`, and not while it already owes
+ * a war from this round: an intervention it took or an ally's defence; the view does not hold those wars yet, FR-1027);
+ * a Great Power allied with an
  * attacked Great Power must defend it (a human answers next turn; a computer always does). Wars between a Great Power and a
  * minor ask no ally (v1.0 readme [07:W3]).
  */
@@ -188,7 +190,7 @@ function dutiesOf(w: Work, declared: readonly Declaration[], owed: Declaration[]
       if (isMinor(w, targetId)) {
         if (!interventionOpen(w, other, targetId, aggressorId) || declared.some((d) => d.nationId === other && d.targetId === targetId)) continue;
         if (isHuman(w, other)) propose(w, targetId, other, "intervention", aggressorId);
-        else if (acceptsIntervention(view(w), other, targetId, aggressorId)) intervene(w, other, targetId, aggressorId, owed);
+        else if (!owed.some((d) => d.nationId === other) && acceptsIntervention(view(w), other, targetId, aggressorId)) intervene(w, other, targetId, aggressorId, owed);
       } else if (isGreatPower(w, targetId) && defenceOpen(w, other, targetId, aggressorId)) {
         if (isHuman(w, other)) propose(w, targetId, other, "defence", aggressorId);
         else owed.push({ nationId: other, targetId: aggressorId });

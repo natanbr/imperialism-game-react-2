@@ -22,6 +22,61 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-041 A person's alliance proposal can give a computer a second ally in the End Turn it pairs with another (2026-12-09, review of D3, FR-1024, FR-166)
+
+- The one-alliance-each limit of FR-1024 is a planning rule: a computer with an ally, or with its own alliance proposal
+  awaiting a person's answer, offers none (review of D3). The answer to an alliance a person proposes to a computer is
+  `acceptsAlliance`, read at resolution, which checks the relation level only; when a person proposes to a computer in
+  the same End Turn that this computer and another one agree their mutual offers, both alliances can take effect.
+- Not measured in play: no sim policy proposes alliances (the 48-game 3/4-power sweeps of Normal and Hard never show a
+  nation with two allies). Changing `acceptsAlliance` moves resolution, so it would need a game marker (FR-1028) or the
+  `computerDiplomacy` marker already there, to keep old saves replaying (FR-1030).
+
+### T-040 A 4-power war with allies can leave the attacker short of pay on the last turn (2026-12-09, roadmap D3, FR-1024, FR-743)
+
+- Measured (Hard, Random Large, 4 Great Powers, idle person, seed 2): Valdoria (nation-2) and Corvenia (nation-3) ally on
+  turn 20 against Estmoor (nation-4); Estmoor declares war on Valdoria on turn 24 and Corvenia defends it (FR-743);
+  on turn 40 Estmoor has $19 and disbands 3 regiments for want of pay. Without D3 that game is sound. Over the 48-game
+  3/4-power sweep a level the unsound count is unchanged (Normal 29, Hard 18; most are the frozen scripted person's own).
+- Not protected (FR-597 and FR-1023 are two-power rows). Where to look: `planWarDeclaration` on a Great Power could count
+  the target's allies' strength (`coalitionStrength`, scriptedAlliances.ts) before it declares, and FR-1023's
+  every-turn-left pay check could apply to the war's upkeep.
+
+### T-039 The computer never asks a minor to join on the continent: no embassy at dark green (2026-12-09, roadmap D3, FR-1026)
+
+- FR-1026 is built and fires on Random maps (Hard, 3-power Large: 6 joins in 12 games), but on the two-power continent no
+  computer holds an embassy in a minor at 80 points: its embassy goes to a Council candidate in the 25 to 49 band
+  (FR-542), never past 66 points in the diplomat sims. On Hard its points with its border minor reach 80 to 89 by turns
+  20 to 24 (the +12 start and trade), with a consulate but no embassy, and its campaign takes that minor (a colony by
+  turn 26 to 28) anyway.
+- Tried (not kept): a knob that buys the consulate, then the embassy, in the minor with the most points from 70, 75 or 80
+  points while the treasury keeps the recruit floor: Hard's 24 diplomat games did not move, because its treasury on
+  turns 12 to 28 is $200 to $2,800 (seeds 1 and 2), below the $5,000 embassy plus the $2,000 floor.
+- Where to look: join the border minor instead of conquering it when it is at dark green (cheaper than a war, keeps its
+  land developed, FR-689), which needs the embassy saved for like FR-542's.
+
+### T-038 With 7 Great Powers alliances triple the wars between Great Powers (2026-12-09, roadmap D3, FR-1024, FR-743)
+
+- Measured (Normal, Random Large, 7 powers, 16 minors, idle and scripted person, seeds 1 to 3, 6 games): alliances 0 ->
+  36, broken 18, wars between Great Powers 16 -> 47, minors colonised 24 -> 24, unsound 7 -> 7, the person wins 0 of 6.
+  With several partners each (an earlier cut) one war on turn 30 became fourteen declarations and the wars rose to 78,
+  so FR-1024 allows one alliance each; with pairs it is still a chain: FR-743 treats an owed defence war as a
+  declaration, so it obliges the target's own ally, and so on through every pair (seed 2: 2 > 7, 6 > 2, 4 > 6, 7 > 4 ...
+  on one turn). The wars are short (peace within about 2 turns, which breaks the alliances by separate peace, and the
+  pairs form again the next turn).
+- Rule question for the owner: should an owed war raise further duties (rules 07 section 5: "if two allied Great Powers
+  are at war with a third, the allies must be at war too"), and should a computer re-ally the turn after a separate
+  peace broke the alliance? The 3/4-power maps move little (wars between Great Powers +0 to +5 in 12 games).
+
+### T-037 The computer never asks its ally to join a war it starts (2026-12-09, roadmap D3, rules 07 section 5)
+
+- Rules 07 section 5: "Ally is the aggressor and asks you to join: refusal only ends the alliance, no penalty" [M p81,
+  p84]. The engine has no such request: FR-743 obliges only the defence of an attacked ally (a "defence" proposal or a
+  computer's owed war). Building it needs a new proposal kind ("join"), its Accept Offer text and answer for a person,
+  the computer's answer (join when at peace and as strong as the target, else decline and end the alliance) and the
+  break without penalty. Not built in D3: the computer allies only against a common threat (FR-1024), so its ally's
+  wars are mostly that threat's, which FR-743 already brings both into when the threat attacks.
+
 ### T-036 The war fleet waits for the army, so it sails late (2026-12-09, roadmap D4, FR-1014, FR-1023; the aggressor's lost pay fixed)
 
 - **Measured** (the app's game, no marker): with FR-1014's gates (no war fleet while its army wants arms or its
@@ -504,7 +559,13 @@ blockading, and any relief sortie sinks it at the first hit. Not tuned in B1.
   relieve it in turns; either moves the FR-674 behaviour. No protected sim floor moved with wear on (computer blockades
   happen only after a human squadron, T-004).
 
-### T-017 The computer with 7 Great Powers and 16 minors: few minors taken, no alliances, the human never wins (2026-12-04, roadmap B2, FR-840 to FR-849)
+### T-017 The computer with 7 Great Powers and 16 minors: few minors taken, no alliances, the human never wins (2026-12-04, roadmap B2, FR-840 to FR-849) — alliances DONE 2026-12-09 (D3, FR-1024); the minors and the Council open
+
+- **D3 (2026-12-09):** the powers now ally (36 alliances in 6 games, T-038 for the wars they bring). Minors colonised
+  are unchanged (24 in 6 games, at most 5 of 16 a game): the campaign takes one bordering minor at a time and only at
+  peace with every country (`campaignTarget`), so more wars between Great Powers do not free it; an earlier `war.fromTurn`
+  alone would start the first minor sooner but not run two at once. Not tuned: a campaign on a second minor while the
+  first war lasts, or a level knob for maps with more than 8 minors, are for the tuning phase.
 
 - What changed: a Large Random map may now hold up to 7 Great Powers (Rosvenia, Aldmere, Kalderon scripted like the
   others) and 16 minors on a 64 x 40 map. The default stays 2 and 4, so no protected row moved. Not tuned.
@@ -559,7 +620,13 @@ The computer never sets a regiment to defend, so its play and every protected re
   so the computer may plan a depot next to a former capital that already collects there.
 - Measure: `npx vitest run tests/engine/sim/randomMaps.test.ts tests/engine/continentScore.test.ts tests/engine/sim/m14Acceptance.test.ts`.
 
-### T-014 The computer with 3 or 4 Great Powers: no alliances, few wars between computers, early Councils on Large (2026-12-02, FR-800 to FR-807)
+### T-014 The computer with 3 or 4 Great Powers: no alliances, few wars between computers, early Councils on Large (2026-12-02, FR-800 to FR-807) — alliances DONE 2026-12-09 (D3, FR-1024, FR-1025)
+
+- **D3 (2026-12-09):** on Normal and Hard the computer offers an alliance against a common threat (FR-1024; a person
+  gets a proposal once every `diplomacy.offerAgainTurns` turns, FR-1025). Same 48 games a level as below: Normal
+  alliances 0 -> 51, Hard 0 -> 43; wars between Great Powers Normal 58 -> 68, Hard 53 -> 58; the person wins Normal
+  3 -> 4, Hard 7 -> 7; unsound unchanged. Table in docs/journal/task-D3.md. Still open: which rival to arm against with
+  several, and the Council share with 3 or more powers.
 
 - What changed: the Random map may start with 3 or 4 Great Powers (Corvenia and Estmoor are scripted like Valdoria). The
   default stays 2, so no protected row moved. The scripted player was written for one rival and was not tuned for more.
@@ -655,7 +722,12 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
   other Great Power bid for it last turn; let it bid for a good the other one left unsold when its own mill is idle;
   measure with the random-map sweep (`tests/engine/sim/randomMaps.test.ts`) and the FR-545 and FR-125 bars.
 
-### T-008 The computer and the new diplomacy (2026-12-01, alliances and Join the Empire, FR-740 to FR-745)
+### T-008 The computer and the new diplomacy (2026-12-01, alliances and Join the Empire, FR-740 to FR-745) — DONE 2026-12-09 (D3, FR-1024 to FR-1030) but the ally's war (T-037)
+
+- **D3 (2026-12-09):** on Normal and Hard the computer asks a minor at dark green where it holds an embassy to join
+  (FR-1026; on the continent it never holds one there, T-039) and, in a game begun with D3's answers
+  (`computerDiplomacy`, FR-1028), accepts an intervention at peace and at least as strong as the aggressor (FR-1027);
+  it offers alliances when threatened (FR-1024). Easy keeps all three off. Asking an ally to join its war is T-037.
 - **Built for the human only, by default:** the scripted Great Power never requests Join the Empire (FR-740), always
   declines an intervention offer for its pact partners (`acceptsIntervention` in
   `src/app/engine/diplomacy/scriptedAnswers.ts` returns false, FR-742), and never asks an ally to join a war it starts.

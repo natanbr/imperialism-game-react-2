@@ -67,6 +67,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       // D4 (FR-1014, FR-1015, FR-1017): no war fleet, and a worn blockader stays
       navy: { defensiveFrigates: 1, warFrigates: 0, contestFrigates: 0, repairBelowHull: 0 },
       diplomacy: { allianceLevel: 6, peaceAfterTurns: 6, quietTurns: 3, offerAgainTurns: 6 },
+      // D3 (FR-1024 to FR-1029): no alliance offer, no Join the Empire, every intervention declined
+      overtures: { threatAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity },
       influence: { grant: 1000, grantTurns: 4, fromPoints: 40, toPoints: 49, embassyFromPoints: 25, rivalLead: 0, outbid: 0, embassies: 1, finalTurns: 0, finalGrant: 1000 },
       trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7 },
       build: { minDepotGain: 2 },
@@ -103,6 +105,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       // home below half its hull, a General to the front, the capital keep on guard
       'navy.warFrigates': 1, 'navy.contestFrigates': 2, 'navy.repairBelowHull': 0.5, 'war.generalToFront': true,
       'garrison.guardCapital': true,
+      // D3 (FR-1029): an alliance against a common threat from level 4, Join the Empire, an intervention when as strong
+      'overtures.threatAllianceLevel': 4, 'overtures.joinEmpire': true, 'overtures.interveneStrength': 1,
     });
     // Its start gives nothing, so a Normal game is not marked levelStart (FR-944), and its answers are as before (FR-996)
     expect(COMPUTER_SETTINGS.normal.start).toBe(BEFORE_TUNING.start);
@@ -139,6 +143,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       // General to the front, the capital keep on guard
       'navy.warFrigates': 1, 'navy.contestFrigates': 3, 'navy.repairBelowHull': 0.5, 'war.generalToFront': true,
       'garrison.guardCapital': true,
+      // D3 (FR-1029): an alliance against a common threat from level 3, Join the Empire, an intervention when as strong
+      'overtures.threatAllianceLevel': 3, 'overtures.joinEmpire': true, 'overtures.interveneStrength': 1,
     });
   });
 

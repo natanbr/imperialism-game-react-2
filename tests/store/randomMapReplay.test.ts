@@ -19,7 +19,8 @@ it('FR-588 NR-038 passes Random size and seed through store creation and session
   const options = { seed: 0, world: 'random', randomMapSize: 'large' } as const;
   const store = createGameStore(options);
   // FR-809: the app starts Random maps on its land edition too (2: named provinces; 3, FR-690: and mountains).
-  const expected = newGame({ ...options, landEdition: CURRENT_LAND_EDITION });
+  // D3 (FR-1028): and with D3's computer answers
+  const expected = newGame({ ...options, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true });
   expect(store.getState().game).toEqual(expected);
   store.getState().startNewGame({ seed: 42 });
   store.getState().startNewGame(options);
@@ -46,7 +47,8 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     // FR-690 re-recorded: the app now starts on land edition 3 (hills and mountains, the human without hill rail), 8d465be2… -> 77600402….
     // FR-875 re-recorded: the app now starts on land edition 4 (longer and more rivers), 77600402… -> a29645a4….
     // FR-930 to FR-933 re-recorded: the app now starts on land edition 5 (full terrain, gems, town seats), a29645a4… -> ed5324a2….
-    app: 'ed5324a2f5689a69a8bffee00a13756588545b4433492043e993c8a60dda0645',
+    // D3 (FR-1028) re-recorded: the app's game is now marked `computerDiplomacy` (D3's computer answers), ed5324a2… -> 85b906bc….
+    app: '85b906bcc6d32e81de42b66dfbb4ba2fc30ec691af7d54b9c8d38bf2b35752e0',
     appEdition4: 'a29645a441e97e9ccf7a15e8eed3b6d489d32f6002414b10702c5f250f91ada4',
     appEdition3: '7760040299952a342611592f6d5731e299813367a823ee693d50fb1530b97953',
     appEdition2: '8d465be253b6abebc15e61f3eebeb0fc54eef462f2aaad054ad9bae26d8df767',
