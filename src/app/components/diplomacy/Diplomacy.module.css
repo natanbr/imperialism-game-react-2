@@ -187,7 +187,8 @@
 
 .panes {
   flex: 1;
-  min-height: 0;
+  /* FR-1066: the panes keep room under the map and "Goods from abroad"; the map (min 200 px) gives way first */
+  min-height: 210px;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   gap: 12px;
@@ -603,4 +604,59 @@
     justify-items: start;
     gap: 2px;
   }
+}
+
+/* FR-1066 (G7): "Goods from abroad", the Warehouse's old source notes, on one compact line between the map and the panes
+   (wrapping when they do not fit); it never grows past its content, and the panes keep at least 210 px (FR-751) */
+.goodsAbroad {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  margin: 0 0 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.goodsAbroadTitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.goodsAbroadList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+}
+
+.goodsAbroadItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+}
+
+.goodsAbroadPicture {
+  flex: none;
+}
+
+.goodsAbroadName {
+  font-weight: 700;
+}
+
+.goodsAbroadHeld {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.goodsAbroadNote {
+  line-height: 1.3;
 }

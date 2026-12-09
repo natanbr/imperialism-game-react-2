@@ -88,7 +88,7 @@ test('FR-053 order canned food in the capital, end turns until it is made, see i
 
   await page.getByRole('button', { name: /Open Warehouse/ }).click();
   await expect(cannedFood).toHaveText(/Canned Food\s*10/);
-  await page.getByRole('button', { name: 'Close warehouse' }).click();
+  await page.getByRole('button', { name: 'Close Warehouse' }).click();
 
   await page.getByRole('button', { name: /Open Capital/ }).click();
   const food = page.getByTestId('building-foodProcessing');

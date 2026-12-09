@@ -14,6 +14,8 @@ import { TradePolicyMap } from "./market/TradePolicyMap";
 import { tradePolicyMapView } from "./market/tradePolicyMapView";
 import { diplomaticCountries, homeInformation, type InformationMode } from "./market/diplomaticMapView";
 import { DiplomaticMapKey } from "./market/DiplomaticMapInfo";
+import { GoodsAbroad } from "./diplomacy/GoodsAbroad";
+import { goodsAbroadNotes } from "./goodsSources";
 
 const MAP_MODES: readonly InformationMode[] = ["Political status", "Relationships", "Information"];
 
@@ -26,6 +28,8 @@ const MAP_MODES: readonly InformationMode[] = ["Political status", "Relationship
  * The world map above the panes (FR-751, as the original's Diplomacy screen): the Board of Trade's diplomatic map in
  * its Political status, Relationships or Information mode. A click on a country selects it in the list, and the list's
  * selection is outlined on the map (FR-752). The mode, like the selection, outlives a close.
+ *
+ * Between the map and the panes, "Goods from abroad" (FR-1066, G7): the source notes that left the Warehouse.
  */
 export const DiplomacyModal: React.FC = () => {
   const isOpen = useGameStore((s) => s.isDiplomacyOpen);
@@ -49,6 +53,8 @@ export const DiplomacyModal: React.FC = () => {
     () => (isOpen && nation && mapMode === "Information" ? homeInformation(game, nation.id, rankHistory) : undefined),
     [isOpen, game, nation, mapMode, rankHistory],
   );
+
+  const abroad = useMemo(() => (isOpen && nation ? goodsAbroadNotes(game, nation) : []), [isOpen, game, nation]);
 
   if (!isOpen) return null;
   const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
@@ -100,6 +106,8 @@ export const DiplomacyModal: React.FC = () => {
           </div>
         </section>
       )}
+
+      <GoodsAbroad notes={abroad} />
 
       {nation && selected && (
         <div className={styles.panes}>

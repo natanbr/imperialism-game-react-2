@@ -106,7 +106,7 @@ function tabCycle(dialog: HTMLElement): HTMLElement[] {
 /** `fr`: the requirements the row's tests cover, named in their titles. */
 const HUD_DIALOGS: { name: string; opener: RegExp; close: string; fr: string }[] = [
   { name: 'Diplomacy — Testland', opener: /^Diplomacy$/, close: 'Close diplomacy', fr: 'FR-236' },
-  { name: 'Warehouse — Testland', opener: /Open Warehouse/, close: 'Close warehouse', fr: 'FR-236' },
+  { name: 'Warehouse', opener: /Open Warehouse/, close: 'Close Warehouse', fr: 'FR-236 FR-1064' },
   { name: 'Capital — Testland', opener: /Open Capital/, close: 'Close capital', fr: 'FR-236' },
   // FR-250 (FR-236's list with the M7 dialogs): the continent's market is "partners", so its market dialog is the Board of
   // Trade (two-islands keeps the World market: tests/ui/boardOfTrade.test.tsx); FR-195 adds the Deal Book

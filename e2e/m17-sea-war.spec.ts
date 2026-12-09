@@ -286,7 +286,7 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   const checkCotton = async (count: number) => {
     await capital.getByRole('button', { name: 'Warehouse', exact: true }).click();
     await expect(warehouse.getByTestId('stock-cotton')).toHaveText(`Cotton${count}`);
-    await warehouse.getByRole('button', { name: 'Close warehouse' }).click();
+    await warehouse.getByRole('button', { name: 'Close Warehouse' }).click();
   };
   await openCapital.click();
   await checkCotton(0);

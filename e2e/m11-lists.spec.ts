@@ -209,8 +209,9 @@ test('FR-331 FR-334 the Board of Trade, the Warehouse and the Transport popup: e
   await expect(warehouse).toBeVisible();
   await expect(warehouse.locator('[data-testid^="stock-"] img[data-art]')).toHaveCount(21);
   await expectLoaded(warehouse, 22);
-  await expectBacked(warehouse, 21);
-  await warehouse.getByRole('button', { name: 'Close warehouse' }).click();
+  // FR-1065 (G7): the Warehouse's pictures are 48 px, no longer on the text line (FR-331's inline picture there replaced)
+  expect([...new Set(await warehouse.locator('[data-testid^="stock-"] img[data-art]').evaluateAll((imgs) => imgs.map((img) => img.getBoundingClientRect().width)))]).toEqual([48]);
+  await warehouse.getByRole('button', { name: 'Close Warehouse' }).click();
   await expect(warehouse).toHaveCount(0);
 
   await page.getByRole('button', { name: /Transportation of Commodities/ }).click();
@@ -282,8 +283,8 @@ test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 
   expect([...new Set(wide.map((b) => b.icon.join('x')))]).toEqual(['20x20']);
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  // A title's icon box: the Board of Trade's interface icon (FR-664, was a Game Icon) and the Warehouse's picture are both
-  // 1.25em of their title's font
+  // A title's icon box: the Board of Trade's interface icon (FR-664, was a Game Icon) is 1.25em of its title's font; the
+  // Warehouse's picture is the City popups' banner's 48 px picture now (FR-1064)
   const titleBox = (dialog: Locator) =>
     dialog.getByRole('heading', { level: 2 }).or(dialog.getByRole('heading', { level: 3 })).first().evaluate((h) => {
       const icon = h.firstElementChild!.getBoundingClientRect();
@@ -294,8 +295,8 @@ test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 
   expect(await titleBox(board)).toEqual({ em: 1.25, tag: 'img' });
   await board.getByRole('button', { name: 'Close Board of Trade' }).click();
   await page.getByRole('button', { name: /Open Warehouse/ }).click();
-  const warehouse = page.getByRole('dialog', { name: /Warehouse/ });
-  expect(await titleBox(warehouse)).toEqual({ em: 1.25, tag: 'img' });
-  await warehouse.getByRole('button', { name: 'Close warehouse' }).click();
+  const warehouse = page.getByRole('dialog', { name: 'Warehouse' });
+  expect(await warehouse.getByTestId('popup-banner').locator('img[data-art]').evaluate((img) => [img.getAttribute('data-art'), img.getBoundingClientRect().width])).toEqual(['buildings/warehouse.png', 48]);
+  await warehouse.getByRole('button', { name: 'Close Warehouse' }).click();
   expect(errors).toEqual([]);
 });

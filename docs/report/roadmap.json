@@ -1174,7 +1174,7 @@
     "Warehouse grid with large icons",
     "Move sale/war information to the Foreign Office"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g7 (FR-1064 to FR-1066, journal docs/journal/task-G7.md): the Warehouse is a City popup with the shared banner and the original's layout, six bands by production chain (Cloth, Wood, Metal, Food, then Oil and Horses side by side), resources left, materials middle, finished goods right, each good a 48 px picture, its name small beside it and its count large; no card, cash or labour. The source notes (Wool, Fish, Oil, Fuel, Horses: a consulate to open, war or a boycott in the way, who may sell) moved to the Diplomacy screen as \"Goods from abroad\" between the world map and the country panes, same words, with the stock held. The top bar's and the Capital's Warehouse buttons open the same new popup.",
    "hours": 3
   },
   {

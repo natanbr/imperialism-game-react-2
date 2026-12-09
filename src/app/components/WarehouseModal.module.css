@@ -1,4 +1,6 @@
-/* WarehouseModal: the nation's stock by commodity group (tokens in styles/tokens.css). */
+/* The Warehouse (FR-1064, FR-1065; original `07`): the City popups' frame and banner (city/City.module.css), then the
+   goods in bands by production chain: resources at the left (two columns), materials in the middle, finished goods at
+   the right; Oil and Horses share the last band. No card: the bands are divided by a rule. Tokens only (FR-086). */
 
 .overlay {
   position: absolute;
@@ -10,81 +12,107 @@
   z-index: 70;
 }
 
-.modal {
-  width: 560px;
-  max-width: calc(100vw - 32px);
-  max-height: 80vh;
-  overflow-y: auto;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-dialog);
-  padding: var(--spacing-lg);
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--spacing-md);
-}
-
-.header h3 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.closeButton {
-  background: var(--color-bg-button);
-  color: var(--color-text-primary);
-  border: none;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.closeButton:hover {
-  background: var(--color-bg-button-hover);
-}
-
-.section {
-  margin-bottom: var(--spacing-lg);
-}
-
-.section h4 {
-  margin: 0 0 var(--spacing-sm);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.grid {
+.body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--spacing-lg);
+  padding: 4px 18px 12px;
+  min-height: 0;
+  overflow: auto;
 }
 
-.itemRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.sourceNote {
+/* One production chain: the full width, four item columns (resources take two) */
+.section {
   grid-column: 1 / -1;
-  color: var(--color-text-muted);
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 10px 0;
+  border-bottom: 2px solid var(--color-border);
+}
+
+/* The original's last band: Oil and Horses side by side, each half the width, their stages in a row */
+.sectionOil,
+.sectionHorses {
+  grid-column: auto;
+  display: flex;
+  gap: 12px;
+  border-bottom: none;
+}
+
+.sectionOil {
+  padding-right: 12px;
+  border-right: 2px solid var(--color-border);
+}
+
+.sectionHorses {
+  padding-left: 12px;
+}
+
+.stage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  align-content: start;
+  gap: 8px 12px;
+}
+
+.resources {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sectionOil .stage,
+.sectionHorses .stage {
+  flex: 0 1 150px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sectionOil .stage:empty,
+.sectionHorses .stage:empty {
+  display: none;
+}
+
+/* A good: the 48 px picture, its name small at the top right of it, the count large under the name */
+.item {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 52px;
+}
+
+.picture {
+  grid-row: 1 / span 2;
+  object-fit: contain;
+}
+
+.name {
+  align-self: end;
   font-size: var(--font-size-sm);
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 500px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.itemAmount {
-  font-variant-numeric: tabular-nums;
+.count {
+  align-self: start;
+  font-size: 22px;
   font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .sectionOil,
+  .sectionHorses {
+    grid-column: 1 / -1;
+    padding: 10px 0;
+    border-right: none;
+  }
 }

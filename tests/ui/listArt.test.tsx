@@ -288,7 +288,7 @@ describe('FR-352 FR-354 FR-349 the QA fix round in the lists, the capital and th
 
     show(continent(), { isWarehouseOpen: true });
     const warehouse = render(<WarehouseModal />);
-    expect(spaceAfterArt(screen.getByRole('dialog', { name: 'Warehouse — Testland' }))).toEqual([]);
+    expect(spaceAfterArt(screen.getByRole('dialog', { name: 'Warehouse' }))).toEqual([]);
     warehouse.unmount();
 
     show(continent());
