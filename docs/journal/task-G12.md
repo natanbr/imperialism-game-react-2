@@ -124,3 +124,13 @@ new `tests/ui/diplomacyG12GrantNoAsk.test.tsx`):
 6. A colony on the Diplomatic overtures map shows our embassy (else consulate) badge beside its empire badge, and its
    name adds "our offices there: ..." (FR-1069 wording).
 7. ScreenTabs ignores Arrow/Home/End with Alt, Ctrl, Meta or Shift (no choice, no preventDefault).
+
+### Integration gate (main after PR 140 + G4-G6 9b6d2a3 + G3 9313114 + G7 8dcc814 + G12 5f4cdc9)
+
+| Check | Result |
+|---|---|
+| `npm test` (wt-g12 after review fixes, same tree) | Test Files 295 passed (295), Tests 5773 passed (5773) |
+| `npx tsc --noEmit`, `npm run lint` | clean |
+| `npm run build` | exit 0 |
+| Playwright, full suite (2 workers) | 251 passed (8.9m) |
+| `npm run test:perf` | Test Files 4 passed (4), Tests 4 passed (4) |
