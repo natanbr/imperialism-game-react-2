@@ -41,6 +41,9 @@ import baseline from './randomMapsBaseline.json';
 // large diplomat 8: submitted 578 -> 579
 // large diplomat 9: submitted 600 -> 601
 // large diplomat 12: submitted 576 -> 577
+// Review of D2 (2026-12-09: surplus offers keep the plan's reserves and the ore its bids pair with, FR-1032 counts only
+// unsold offers, the world pair loop keeps the food rail's floor): large diplomat 8: submitted 579 -> 578 (one offer fewer);
+// every other row unchanged.
 //
 // FR-616 re-measured FR-597 after port fishing changed freight, food supply and subsequent computer Orders.
 // Each row lists the exact changed fields; scores are at turns 15, 25 and 40. The other 45 games matched.
@@ -363,8 +366,8 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // the guard and the General change the plan. FR-1023 (no war fleet the treasury cannot pay the army beside): 38,602 ->
   // 38,597 (standard idle 11 540 -> 536, its computer's score 926 -> 941; standard diplomat 11 548 -> 547).
   // D2 (FR-1031 to FR-1035): 38,597 -> 38,737: the computer's surplus offers to the scripted and diplomat persons (27 rows,
-  // -31 to +65, listed at the top of this file); the idle games unchanged.
-  expect(sum(g => g.submitted)).toBe(38_737);
+  // -31 to +65, listed at the top of this file); the idle games unchanged. Review of D2: 38,737 -> 38,736 (large diplomat 8).
+  expect(sum(g => g.submitted)).toBe(38_736);
   // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-992, FR-993): 51 -> 19 (none in an idle game); D2: 19 -> 16
   // (standard scripted 3 3 -> 0).
   expect(sum(g => g.noPay)).toBe(16);

@@ -125,6 +125,66 @@ the standing bid on its own floor nothing on the continent moves. FR-545, FR-125
 - `tests/engine/scriptedTrade.test.ts`: the caps carry `supply` and `wanted` (empty there).
 - `tests/engine/computerSettings.test.ts`: the new knobs in each row.
 
+## Review fixes (2026-12-09)
+
+Size: S (one fix round on the review of D2; findings 1 to 7). Each finding has a test in
+`tests/engine/computerEconomy.test.ts`, red first: `Tests 5 failed | 13 passed (18)` (the furniture lumber offered: 2,
+expected 0; coal offered 3 with a 2 iron-ore bid, at most 2 expected; a sold offer counted as supply `{ coal: 5 }`; the
+shared caps not frozen; half a pair at $4,400). The rewritten pairing tests were green before the fix by design and were
+checked against a mutant (the pairing term removed from `offerSurplus`): the 4 + 4 test fails, `expected 2 to be +0`.
+
+| # | Finding | Fix | Test |
+|---|---|---|---|
+| 1 | The surplus offer sold lumber and steel the plan keeps | lumber and steel offers capped by `stockAfterCommitments` (the hull, the war fleet's next Frigate, the migrant's furniture, the garrison's armaments) and lumber also by next turn's furniture (2 a furniture factory point, as `planRun` keeps it) | FR-1031 furniture factory of 6: no lumber offered (was 2) |
+| 2 | Coal or iron ore offered while bidding for the other | for coal and iron ore the steel mill keeps `min(capacity, next[other] + this turn's bid for other)` | FR-1031 4 coal, mill of 4, a 2 iron-ore bid: at most 2 coal offered (was 3) |
+| 3 | FR-1032 read rivals' offers as placed | `supply` sums `unsoldOffersOf` (FR-747), what is still buyable (FR-748) | FR-1032 a sold offer is no supply; 2 unsold of 5 give 2 |
+| 4 | The paired-lumber test was vacuous (a pair bid skipped the offer) | the test prices the pair at PAIR_VALUE and makes the steel this turn, so the offer reaches the pairing rule; counterpart 6 lumber, 4 steel: offered, at most 2 | both FR-1031 pairing tests |
+| 5 | Half a pair after the world pair loop | the bids' floor computed once (`bidFloor`) and used by the loop's guard on a level with `trade.keepFoodRail`; `BEFORE_TUNING` keeps the old guard (its research saving can still split a pair: BACKLOG T-045) | FR-1035 no half pair at any treasury from $4,000 to $6,000 (was 1 lumber, 0 steel at $4,400) |
+| 6 | `NONE` caps a shared mutable object | frozen to the leaves | FR-1032 the world market's caps are frozen |
+| 7 | `foodRailCost` ran `unjoinedDepots` twice | one pass (`depotSections`, shared with `nextRailSections`) | FR-1035's cascade tests unchanged |
+
+### Per level (the app's game, 24 diplomat seeds)
+
+| Run | Easy | Normal | Hard | unsound E / N / H |
+|---|---|---|---|---|
+| D2 | 20 | 13 | 5 | 0 / 0 / 0 |
+| **review fixes** | **20** | **13** | **5** | 0 / 0 / 0 |
+
+Only Hard's mean computer score against the diplomat moved: 894 -> 893 (its value before D2); the same winning seeds, idle
+games, FR-928 and FR-1023 rows.
+
+### Random maps, 3 or 4 Great Powers (the same sweep as above, 144 games), D2 -> review fixes
+
+The D2 column was re-run from `42e405d`'s planner and equals the table above exactly.
+
+| Level, powers, size | C-C units (games) | C->P | refused | no-pay | person wins | computers' score |
+|---|---|---|---|---|---|---|
+| Easy 3 standard | 12 (6) -> 6 (6) | 4 -> 0 | 0 | 0 -> 0 | 2 -> 1 | 23,912 -> 23,944 |
+| Easy 3 large | 19 (9) -> 14 (5) | 2 -> 0 | 0 | 0 -> 0 | 1 -> 1 | 28,650 -> 28,520 |
+| Easy 4 standard | 25 (10) -> 24 (10) | 1 -> 1 | 0 | 0 -> 0 | 0 -> 0 | 32,155 -> 32,087 |
+| Easy 4 large | 25 (10) -> 17 (10) | 0 -> 0 | 0 | 0 -> 0 | 0 -> 0 | 36,121 -> 36,493 |
+| Normal 3 standard | 26 (10) -> 24 (10) | 3 -> 0 | 0 | 4 -> 4 | 2 -> 2 | 22,557 -> 22,216 |
+| Normal 3 large | 45 (12) -> 35 (12) | 4 -> 2 | 0 | 2 -> 2 | 1 -> 1 | 27,075 -> 27,116 |
+| Normal 4 standard | 76 (12) -> 73 (12) | 2 -> 1 | 0 | 12 -> 11 | 0 -> 0 | 28,666 -> 28,013 |
+| Normal 4 large | 67 (12) -> 59 (12) | 8 -> 9 | 0 | 1 -> 6 | 1 -> 0 | 29,989 -> 30,566 |
+| Hard 3 standard | 19 (8) -> 8 (6) | 2 -> 0 | 0 | 0 -> 0 | 3 -> 4 | 19,828 -> 20,055 |
+| Hard 3 large | 26 (8) -> 5 (3) | 1 -> 0 | 0 | 0 -> 0 | 1 -> 1 | 25,338 -> 25,633 |
+| Hard 4 standard | 26 (11) -> 23 (9) | 1 -> 1 | 0 | 0 -> 0 | 0 -> 0 | 25,696 -> 26,296 |
+| Hard 4 large | 35 (11) -> 26 (8) | 2 -> 1 | 0 | 25 -> 23 | 2 -> 2 | 27,817 -> 28,933 |
+
+Totals: C-C units 401 -> 314 in 119 -> 103 of 144 games (Easy 81 -> 61, Normal 214 -> 191, Hard 106 -> 62; by commodity
+steel 324 -> 304, lumber 65 -> 0, coal 9 -> 8, iron ore 2 -> 2, timber 1 -> 0); C->P 30 -> 15; computers' no-pay 44 -> 46
+(Easy 0 -> 0, Normal 19 -> 23, Hard 25 -> 23); person wins 13 -> 12; computers' score per level Easy 120,838 -> 121,044,
+Normal 108,287 -> 107,911, Hard 98,679 -> 100,917 (before D2: 120,237 / 109,975 / 100,112); lowest computer treasury 3
+(unchanged); no order refused; no computer worker starved or fell sick. No lumber is sold any more: next turn's furniture
+keeps it (finding 1). Logged on T-042.
+
+### Pins re-recorded (intended: the offers keep the plan's reserves)
+
+- `tests/engine/sim/difficultyLevels.test.ts`: Hard's mean computer score 894 -> 893.
+- `tests/engine/sim/randomMapsBaseline.json`: large diplomat 8 submitted 579 -> 578; FR-628's total 38,737 -> 38,736
+  (comments in `randomMaps.test.ts`). No other row moved.
+
 ## Evidence
 
 | Claim | Command | Result (quoted) |
@@ -136,3 +196,7 @@ the standing bid on its own floor nothing on the continent moves. FR-545, FR-125
 | M13 floors (FR-539 back at 18 of 24) | `npx vitest run tests/engine/sim/m13Acceptance.test.ts tests/engine/sim/difficultyLevels.test.ts` | `Tests 1 failed \| 50 passed (51)` (only the Hard mean-score pin, re-recorded), then green in the full run |
 | FR-597 re-recorded | `npx vitest run tests/engine/sim/randomMaps.test.ts` | `Tests 73 passed (73)` |
 | Gate | `npx tsc --noEmit`; `npm run lint`; `timeout 1500 npm test` | exit 0; 0 problems; `Test Files 287 passed (287)`, `Tests 5664 passed (5664)` |
+| Review fixes red first | `npx vitest run tests/engine/computerEconomy.test.ts` (before the fixes) | `Tests 5 failed \| 13 passed (18)` |
+| Review fixes covered | `npx vitest run tests/engine/computerEconomy.test.ts` | `Tests 18 passed (18)` |
+| Review fixes: levels and pins | first full `timeout 1500 npm test` after the fixes | `Tests 2 failed \| 5668 passed (5670)` (Hard 894 -> 893, large diplomat 8 579 -> 578; both re-recorded) |
+| Review fixes: gate | `npx tsc --noEmit`; `npm run lint`; `timeout 1500 npm test` | exit 0; 0 problems; `Test Files 287 passed (287)`, `Tests 5670 passed (5670)` |

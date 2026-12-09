@@ -22,6 +22,18 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-045 BEFORE_TUNING's world-market pair loop can buy half a pair while it saves for research (2026-12-09, review of D2, FR-128, FR-1001)
+
+- In "world", after the first bid, `planTrade` bids for whole pairs while the treasury less the recruit floor
+  (`cashReserve`) holds a pair's price, but each bid keeps `cashReserve` plus the wanted invention's price
+  (`researchSaving`, FR-1001) as its floor. When the invention's price sits between the two, the lumber bid is placed
+  and the steel bid refused: half a pair. The review of D2 put the bids' own floor in that guard on every level (with
+  `trade.keepFoodRail`, where the food rail's floor caused the same half pair: FR-1035's test sees it at $4,400 to
+  $5,000 before the fix); the levels save for no invention (`technology.saving` false), so on them the guard is exact.
+  `BEFORE_TUNING` (the frozen yardstick, FR-943) saves for research and keeps the old guard, so the sims' scripted
+  person does not move. It acts only in a game begun under the research rules (`researchGates`) in the world market.
+  Fix it with the next yardstick change (one line: the guard reads `bidFloor` on every row).
+
 ### T-044 The food-rail floor (FR-1035) acts only in constructed cases; the Gold case stays open (2026-12-09, roadmap D2, FR-1035, FR-652)
 
 - In the 144-game Random sweep of D2 (3 or 4 Great Powers, Easy, Normal, Hard) and on the continent the floor never
@@ -47,6 +59,10 @@ the commands, and every number that moved. Newest first.
   119,694 / 110,575 / 100,153, no-pay 1 / 22 / 18; (b) the steel or lumber the other mill makes next turn counted before
   any surplus: units 6 / 69 / 4, score 118,105 / 110,647 / 99,521, no-pay 0 / 37 / 18. Small changes move these totals
   by 1 to 2%, so the score is within the sweep's noise; (b) raised Normal's no-pay disbands. Revisit with more seeds.
+- Review of D2 (2026-12-09; offers keep the plan's reserves and next turn's furniture lumber, the ore its bids pair with;
+  FR-1032 counts only unsold offers): units 81 / 214 / 106 -> 61 / 191 / 62 (lumber 65 -> 0, steel 324 -> 304), score
+  121,044 / 107,911 / 100,917, no-pay 0 / 23 / 23, person wins 2 / 3 / 7. Hard's score is back above before D2;
+  Normal's stays about 2% under (docs/journal/task-D2.md, "Review fixes").
 
 ### T-041 A person's alliance proposal can give a computer a second ally in the End Turn it pairs with another (2026-12-09, review of D3, FR-1024, FR-166)
 

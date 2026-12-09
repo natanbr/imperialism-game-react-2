@@ -10,7 +10,7 @@ import type { TradeAmounts, TradeCommodity } from "@/types/Market";
 import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import { SCORE_WEIGHTS } from "@/definisions/scoreWeights";
 import { marketOf, priceOf } from "../market/market";
-import { lastTradeOrdersOf, marketModeOf, tradeBarrier, tradeOrdersTwoTurnsAgoOf } from "../market/partners";
+import { lastTradeOrdersOf, marketModeOf, tradeBarrier, tradeOrdersTwoTurnsAgoOf, unsoldOffersOf } from "../market/partners";
 import { turnLimitOf } from "../turn/gameOver";
 import { computerSettings } from "./computerSettings";
 import { livesMinors } from "../market/minorMarkets";
@@ -41,8 +41,9 @@ export interface GreatPowerTradeCaps {
    */
   lateStanding: TradeAmounts;
   /**
-   * FR-1032 (D2, T-009): the raw inputs (`RAW_INPUTS`) the Great Powers it may trade with offered last turn (FR-491; an
-   * offer left unsold stays buyable, FR-748), which its bids for its mills' inputs may take on top of the minors' offers.
+   * FR-1032 (D2, T-009): the raw inputs (`RAW_INPUTS`) the Great Powers it may trade with offered last turn and nobody
+   * bought (FR-747's `unsoldOffers`; such an offer stays buyable, FR-748), which its bids for its mills' inputs may take on
+   * top of the minors' offers.
    * Empty on a level without `trade.rivalSupply`.
    */
   supply: TradeAmounts;
@@ -65,7 +66,11 @@ const RAW_INPUTS: readonly TradeCommodity[] = [ResourceType.Timber, ResourceType
 /** FR-1031: what it may offer another Great Power that bid for it: the pair's materials and the mills' raw inputs. */
 const SURPLUS: readonly TradeCommodity[] = [MaterialType.Lumber, MaterialType.Steel, ...RAW_INPUTS];
 
-const NONE: GreatPowerTradeCaps = { buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {}, supply: {}, wanted: {} };
+// Shared by every call without trade caps: frozen to the leaves (D2 review), so no caller can change the next one's.
+const NONE: GreatPowerTradeCaps = Object.freeze({
+  buy: Object.freeze({}), sell: Object.freeze({}), offeredLastTurn: Object.freeze([]) as unknown as TradeCommodity[], standing: Object.freeze({}),
+  lateStanding: Object.freeze({}), supply: Object.freeze({}), wanted: Object.freeze({}),
+});
 
 /** The goods it offers in "partners" (FR-245 (c)); FR-493 (b) raises only their caps. */
 const GOODS: readonly TradeCommodity[] = [GoodsType.Clothing, GoodsType.Furniture, GoodsType.Hardware];
@@ -119,16 +124,30 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
       return (own.buy[c] ?? 0) > 0 && traded && (theirs.buy[c] ?? 0) === 0;
     })
   );
-  const supply = rivalSupply ? summed(state, rivals, RAW_INPUTS, "sell") : {};
-  const wanted = surplusOffers ? summed(state, rivals, SURPLUS, "buy") : {};
+  const supply = rivalSupply ? unsold(state, rivals) : {};
+  const wanted = surplusOffers ? summed(state, rivals, SURPLUS) : {};
   return { buy, sell: rivalBids(state, rivals), offeredLastTurn, standing, lateStanding, supply, wanted };
 }
 
-/** FR-1031, FR-1032: the units of each commodity the rivals offered (`sell`) or bid for (`buy`) last turn (FR-491). */
-function summed(state: GameState, rivals: readonly NationId[], commodities: readonly TradeCommodity[], side: "buy" | "sell"): TradeAmounts {
+/** FR-1031: the units of each commodity the rivals bid for last turn (FR-491). */
+function summed(state: GameState, rivals: readonly NationId[], commodities: readonly TradeCommodity[]): TradeAmounts {
   const amounts: TradeAmounts = {};
   for (const commodity of commodities) {
-    const units = rivals.reduce((sum, id) => sum + (lastTradeOrdersOf(state, id)[side][commodity] ?? 0), 0);
+    const units = rivals.reduce((sum, id) => sum + (lastTradeOrdersOf(state, id).buy[commodity] ?? 0), 0);
+    if (units > 0) amounts[commodity] = units;
+  }
+  return amounts;
+}
+
+/**
+ * FR-1032: the units of each raw input (`RAW_INPUTS`) the rivals offered last turn that nobody bought (FR-747's
+ * `unsoldOffersOf`), the part of their offers still buyable this turn (FR-748). D2 review: not their offers as placed
+ * (`lastOrders`), whose sold units are gone.
+ */
+function unsold(state: GameState, rivals: readonly NationId[]): TradeAmounts {
+  const amounts: TradeAmounts = {};
+  for (const commodity of RAW_INPUTS) {
+    const units = rivals.reduce((sum, id) => sum + (unsoldOffersOf(state, id)[commodity] ?? 0), 0);
     if (units > 0) amounts[commodity] = units;
   }
   return amounts;

@@ -8,14 +8,14 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
 import { greatPowerTradeCaps } from '@/engine/ai/scriptedGreatPowerTrade';
-import { planLabour } from '@/engine/ai/economy';
+import { planLabour, stockAfterCommitments } from '@/engine/ai/economy';
 import { BEFORE_TUNING, COMPUTER_SETTINGS, computerSettings } from '@/engine/ai/computerSettings';
 import { labourTotal } from '@/engine/industry/labour';
 import type { Order } from '@/engine/orders/Order';
 import type { GameState } from '@/types/GameState';
 import type { TradeOrders } from '@/types/Market';
 import { MaterialType, ResourceType } from '@/types/Resource';
-import { deepFreeze, emptyWarehouse, N1, N2, nationOf, setBuilding, setIndustry, setTreasury } from './fixtures';
+import { deepFreeze, emptyWarehouse, N1, N2, nationOf, setBuilding, setIndustry, setPair, setTile, setTreasury } from './fixtures';
 
 const continent = (): GameState => newGame({ seed: 1, world: 'continent' });
 /** Last turn's public trade orders (FR-491) of `nationId`. */
@@ -60,10 +60,41 @@ describe('FR-1031 the computer offers its surplus to a Great Power that bid for 
     expect(offers(scriptedPlayer(deepFreeze(lumberRich()), N2), MaterialType.Lumber)).toBe(0);
   });
 
-  it('FR-1031 lumber that pairs with its steel is never offered', () => {
-    const state = withLastOrders(withHolds(setTreasury(emptyWarehouse(continent(), N2, { lumber: 4, steel: 4, timber: 20, grain: 8, fruit: 4, livestock: 4 }), N2, 6000), N2), N1,
-      { buy: { [MaterialType.Lumber]: 2 } });
+  /**
+   * D2 review: Valdoria with `lumber` lumber and the coal and iron ore for `steel` steel made this turn (a steel mill of
+   * `steel`), so next turn's warehouse holds both and the run spends none of the lumber (expansion takes only pairs in
+   * stock); no furniture factory, and the pair priced at $1,000 (PAIR_VALUE), so no pair bid and the offer reaches the
+   * pairing rule. Before the review the 4 + 4 case passed only because a pair bid skipped the offer. Testland bid for 5
+   * lumber last turn.
+   */
+  const pairedStock = (lumber: number, steel: number): GameState => {
+    let s = emptyWarehouse(continent(), N2, { lumber, coal: steel, ironOre: steel, grain: 8, fruit: 4, livestock: 4 });
+    s = setBuilding(setBuilding(s, N2, 'steelMill', { capacity: steel }), N2, 'furnitureFactory', { capacity: 0 });
+    s = withHolds(setTreasury(s, N2, 6000), N2);
+    const priced = { ...s, market: { ...s.market!, prices: { ...s.market!.prices, [MaterialType.Lumber]: 500, [MaterialType.Steel]: 500 } } };
+    return withLastOrders(priced, N1, { buy: { [MaterialType.Lumber]: 5 } });
+  };
+
+  it('FR-1031 lumber that pairs with next turn\'s steel is never offered (4 lumber, 4 steel made, no pair bid)', () => {
+    const orders = scriptedPlayer(deepFreeze(pairedStock(4, 4)), N2);
+    expect(bids(orders, MaterialType.Lumber) + bids(orders, MaterialType.Steel)).toBe(0);
+    expect(offers(orders, MaterialType.Lumber)).toBe(0);
+  });
+
+  it('FR-1031 lumber beyond next turn\'s steel is offered, at most lumber less steel (6 lumber, 4 steel made)', () => {
+    const orders = scriptedPlayer(deepFreeze(pairedStock(6, 4)), N2);
+    expect(bids(orders, MaterialType.Lumber) + bids(orders, MaterialType.Steel)).toBe(0);
+    expect(offers(orders, MaterialType.Lumber)).toBeGreaterThan(0);
+    expect(offers(orders, MaterialType.Lumber)).toBeLessThanOrEqual(6 - 4);
+  });
+
+  it('FR-1031 D2 review: the lumber next turn\'s furniture uses (2 a capacity point) is kept, not offered', () => {
+    // A furniture factory of 6 runs on 12 lumber next turn; before the review all but the hull's lumber was surplus
+    const state = withLastOrders(setBuilding(lumberRich(), N2, 'furnitureFactory', { capacity: 6 }), N1, { buy: { [MaterialType.Lumber]: 2 } });
     expect(offers(scriptedPlayer(deepFreeze(state), N2), MaterialType.Lumber)).toBe(0);
+    // the cap: what the plan's commitments leave (`stockAfterCommitments`), less that furniture lumber
+    const small = withLastOrders(lumberRich(), N1, { buy: { [MaterialType.Lumber]: 12 } });
+    expect(offers(scriptedPlayer(deepFreeze(small), N2), MaterialType.Lumber)).toBeLessThanOrEqual(stockAfterCommitments(small, N2).lumber - 2);
   });
 
   it('FR-1031 FR-943 a person\'s nation the script plans (BEFORE_TUNING) offers no lumber', () => {
@@ -89,19 +120,44 @@ describe('FR-1031 the computer offers its surplus to a Great Power that bid for 
     expect(sold).toBeGreaterThan(0);
     expect(sold).toBeLessThanOrEqual(3);
   });
+
+  it('FR-1031 D2 review: coal for the iron ore it bids for this turn is kept (4 coal, a steel mill of 4)', () => {
+    const state = withLastOrders(setBuilding(withHolds(setTreasury(emptyWarehouse(continent(), N2, { coal: 4, timber: 20, grain: 8, fruit: 4, livestock: 4 }), N2, 6000), N2), N2, 'steelMill', { capacity: 4 }), N1,
+      { buy: { [ResourceType.Coal]: 3 } });
+    const orders = scriptedPlayer(deepFreeze(state), N2);
+    const ore = bids(orders, ResourceType.IronOre);
+    expect(ore).toBeGreaterThan(0);
+    expect(offers(orders, ResourceType.Coal)).toBeLessThanOrEqual(4 - ore);
+  });
 });
 
 describe('FR-1032 the computer buys the raw inputs another Great Power offered last turn', () => {
-  /** Valdoria's steel mill of 8 has iron ore and no coal; Testland offered 5 coal last turn. */
+  /** Testland's offers of last turn that nobody bought (FR-747's `market.unsoldOffers`), buyable this turn (FR-748). */
+  const withUnsold = (state: GameState, nationId: string, unsold: Record<string, number>): GameState => ({
+    ...state, market: { ...state.market!, unsoldOffers: { ...(state.market!.unsoldOffers ?? {}), [nationId]: unsold } },
+  });
+  /** Valdoria's steel mill of 8 has iron ore and no coal; Testland offered 5 coal last turn and none of it sold. */
   const coalShort = (): GameState => {
     const s = setBuilding(emptyWarehouse(continent(), N2, { ironOre: 8, timber: 20, grain: 8, fruit: 4, livestock: 4 }), N2, 'steelMill', { capacity: 8 });
-    return withLastOrders(withHolds(setTreasury(s, N2, 8000), N2), N1, { sell: { [ResourceType.Coal]: 5 } });
+    return withUnsold(withLastOrders(withHolds(setTreasury(s, N2, 8000), N2), N1, { sell: { [ResourceType.Coal]: 5 } }), N1, { [ResourceType.Coal]: 5 });
   };
 
-  it('FR-1032 the caps count Testland\'s offer of last turn as supply; BEFORE_TUNING\'s do not', () => {
+  it('FR-1032 the caps count Testland\'s unsold offer of last turn as supply; BEFORE_TUNING\'s do not', () => {
     const state = coalShort();
     expect(greatPowerTradeCaps(state, N2, {}).supply).toEqual({ [ResourceType.Coal]: 5 });
     expect(greatPowerTradeCaps(asPerson(state, N2), N2, {}).supply).toEqual({});
+  });
+
+  it('FR-1032 D2 review: an offer that sold last turn is not supply, only the unsold units are', () => {
+    const sold = withLastOrders(coalShort(), N1, { sell: { [ResourceType.Coal]: 5 } });
+    expect(greatPowerTradeCaps(withUnsold(sold, N1, {}), N2, {}).supply).toEqual({});
+    expect(greatPowerTradeCaps(withUnsold(sold, N1, { [ResourceType.Coal]: 2 }), N2, {}).supply).toEqual({ [ResourceType.Coal]: 2 });
+  });
+
+  it('FR-1032 D2 review: the caps a world market gets are frozen, so no caller can change the next one', () => {
+    const caps = greatPowerTradeCaps(newGame({ seed: 1, world: 'continent', market: 'world' }), N2, {});
+    expect(caps.supply).toEqual({});
+    for (const part of [caps, ...Object.values(caps)]) expect(Object.isFrozen(part)).toBe(true);
   });
 
   it('FR-1032 Valdoria bids for more coal than with the knob off (the minors\' offer alone), at most Testland\'s 5 more', () => {
@@ -143,5 +199,25 @@ describe('FR-1033 FR-1034 the computer counts and fuels its Power Plant', () => 
     expect(scriptedPlayer(deepFreeze(withPlant(0, 6)), N2).filter(o => o.kind === 'setPowerPlant')).toEqual([]);
     const short = asPerson(withPlant(0, 6, { timber: 40, coal: 20, ironOre: 20 }), N2);
     expect(scriptedPlayer(deepFreeze(short), N2).filter(o => o.kind === 'setPowerPlant')).toEqual([]);
+  });
+});
+
+describe('FR-1035 D2 review: the world market\'s pair bids keep the food rail\'s floor', () => {
+  /**
+   * Continent in the world market, Valdoria at war with Testland by its own choice (its upkeep reserve the whole game's,
+   * $4,000), an empty warehouse (the meal short) and a depot on 14-5's grain off the rail (the section $100): its bids keep
+   * $4,100 against a recruit floor of $2,500.
+   */
+  const railShort = (treasury: number): GameState => {
+    let s = setTile(newGame({ seed: 1, world: 'continent', market: 'world' }), '14-5', { depot: true });
+    s = setPair(s, N1, N2, { war: { since: 1, aggressors: [N2] } });
+    return setTreasury(emptyWarehouse(s, N2, {}), N2, treasury);
+  };
+
+  it('FR-1035 every lumber it bids for has its steel: no half pair at any treasury from $4,000 to $6,000', () => {
+    for (let treasury = 4000; treasury <= 6000; treasury += 100) {
+      const orders = scriptedPlayer(deepFreeze(railShort(treasury)), N2);
+      expect({ treasury, lumber: bids(orders, MaterialType.Lumber) }).toEqual({ treasury, lumber: bids(orders, MaterialType.Steel) });
+    }
   });
 });

@@ -994,7 +994,8 @@ function planTrade(view: () => GameState, nationId: string, propose: Propose): v
     }
   };
   // FR-1001: the mills' bids keep the wanted invention's price too (`researchSaving`)
-  const bid = (commodity: TradeCommodity, units: number, floor = Math.max(cashReserve(start, nationId) + researchSaving(start, nationId), railFloor)): number => {
+  const bidFloor = Math.max(cashReserve(start, nationId) + researchSaving(start, nationId), railFloor);
+  const bid = (commodity: TradeCommodity, units: number, floor = bidFloor): number => {
     const current = tradeOrdersOf(view(), nationId).buy[commodity] ?? 0;
     const cash = nationOf(view(), nationId).treasury - floor;
     // FR-1032: and what another Great Power offered last turn of the mills' raw inputs (`rival.supply`, a level's knob)
@@ -1029,13 +1030,16 @@ function planTrade(view: () => GameState, nationId: string, propose: Propose): v
     }
     for (const [commodity, units] of rivalBids) if (!rival?.offeredLastTurn.includes(commodity)) bid(commodity, units);
   } else if (buying) {
+    const pairFloor = computerSettings(start, nationId).trade.keepFoodRail ? bidFloor : cashReserve(start, nationId);
     const lumber = next[MaterialType.Lumber] ?? 0;
     const steel = next[MaterialType.Steel] ?? 0;
     if (lumber > steel) bid(MaterialType.Steel, lumber - steel);
     else if (steel > lumber) bid(MaterialType.Lumber, steel - lumber);
     for (let guard = 0; guard < 16; guard++) {
       if (tradeCapacityOf(view(), nationId).free < 2) break;
-      if (nationOf(view(), nationId).treasury - cashReserve(start, nationId) < pairPrice) break;
+      // D2 review: the pair's cash is the bids' own floor, so the steel half is not refused for the lumber's (FR-1035's
+      // food rail). Without `trade.keepFoodRail` (BEFORE_TUNING) the recruit floor as before D2 (BACKLOG T-045)
+      if (nationOf(view(), nationId).treasury - pairFloor < pairPrice) break;
       if (bid(MaterialType.Lumber, 1) === 0 || bid(MaterialType.Steel, 1) === 0) break;
     }
   }
@@ -1072,7 +1076,9 @@ function foodRailFloor(state: GameState, nationId: string): number {
  * FR-1031 (D2, T-009): offers another Great Power the lumber, steel and raw inputs it bid for last turn (`wanted`) that the
  * nation holds beyond next turn's use, up to that bid and the holds left free, best price first: lumber or steel beyond
  * the other one of the pair in next turn's warehouse and its own bids for that other one (each such pair becomes capacity,
- * FR-126), less the hull's lumber it saves (FR-539's `shipLumber`); a raw input beyond next turn's run (`nextUseOf`). Not
+ * FR-126), less the hull's lumber it saves (FR-539's `shipLumber`), and at most what the plan's commitments leave
+ * (`stockAfterCommitments`) less next turn's furniture lumber; coal or iron ore beyond the steel mill's use of the other
+ * one next turn and this turn's bid for it; another raw input beyond next turn's run (`nextUseOf`). Not
  * a commodity it bids for itself this turn. Units the run uses this turn are never offered (`leftNow`).
  */
 function offerSurplus(
@@ -1081,15 +1087,27 @@ function offerSurplus(
 ): void {
   const market = marketOf(view());
   const commodities = (Object.keys(wanted) as TradeCommodity[]).sort((a, b) => priceOf(market, b) - priceOf(market, a));
+  const nation = nationOf(view(), nationId);
   for (const commodity of commodities) {
     const placed = tradeOrdersOf(view(), nationId);
     if ((placed.buy[commodity] ?? 0) > 0) continue;
     const free = tradeCapacityOf(view(), nationId).free;
     if (free <= 0) return;
     const pairedWith = commodity === MaterialType.Lumber ? MaterialType.Steel : commodity === MaterialType.Steel ? MaterialType.Lumber : undefined;
-    const beyond = pairedWith
-      ? (next[commodity] ?? 0) - (next[pairedWith] ?? 0) - (placed.buy[pairedWith] ?? 0) - (commodity === MaterialType.Lumber ? shipLumber : 0)
-      : (next[commodity] ?? 0) - (keep[commodity] ?? 0);
+    const ore = commodity === ResourceType.Coal ? ResourceType.IronOre : commodity === ResourceType.IronOre ? ResourceType.Coal : undefined;
+    let beyond: number;
+    if (pairedWith) {
+      // D2 review: and never what the plan keeps (`stockAfterCommitments`: the hull, the war fleet's next Frigate, the
+      // migrant's furniture, the garrison's armaments), nor next turn's furniture lumber (2 a point, as `planRun` keeps it)
+      const committed = stockAfterCommitments(view(), nationId);
+      const kept = commodity === MaterialType.Lumber ? committed.lumber - 2 * capacityOf(nation, "furnitureFactory") : committed.steel;
+      beyond = Math.min(kept, (next[commodity] ?? 0) - (next[pairedWith] ?? 0) - (placed.buy[pairedWith] ?? 0) - (commodity === MaterialType.Lumber ? shipLumber : 0));
+    } else if (ore && turnsAfter(view()) > 0) {
+      // D2 review: coal and iron ore pair in the steel mill with the other one next turn and with its own bid this turn
+      beyond = (next[commodity] ?? 0) - Math.min(capacityOf(nation, "steelMill"), (next[ore] ?? 0) + (placed.buy[ore] ?? 0));
+    } else {
+      beyond = (next[commodity] ?? 0) - (keep[commodity] ?? 0);
+    }
     const offered = placed.sell[commodity] ?? 0;
     const more = Math.min(free, (wanted[commodity] ?? 0) - offered, Math.floor(Math.min(leftNow[commodity] ?? 0, beyond)) - offered);
     for (let n = more; n > 0; n--) if (propose({ kind: "sellCommodity", nationId, commodity, amount: offered + n })) break;
