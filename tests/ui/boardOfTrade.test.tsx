@@ -350,6 +350,20 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     expect(text(within(within(dialog()).getByTestId('board-details')).getByTestId('board-explanation'))).toBe(`${NOTE_START}: ${FAVOURITES_SEED_1}`);
   });
 
+  it('FR-1010 with living minors the Details tell each minor\'s market against 1815, in id order; a game begun before D7 shows no such line', () => {
+    const grown = (s: GameState): GameState => ({ ...s, livingMinors: true, minorNations: s.minorNations.map(m => (m.id === ARVELIA ? { ...m, growth: 40 } : m.id === PELLIS ? { ...m, growth: 250 } : m)) });
+    openBoard(grown(start()));
+    openTab('Board');
+    expect(text(within(within(dialog()).getByTestId('board-details')).getByTestId('minor-markets'))).toBe(
+      'Minor markets against 1815 (they grow with time, trade and developed land): Arvelia 120%, Sundmark 100%, Lorran 100% and Pellis 200%.'
+    );
+    const testland = start().nations.find(n => n.id === N1)!;
+    expect(boardView(start(), testland).minorMarketsText).toBeUndefined();
+    expect(boardView({ ...start(), livingMinors: true }, testland).minorMarketsText).toBe(
+      'Minor markets against 1815 (they grow with time, trade and developed land): Arvelia 100%, Sundmark 100%, Lorran 100% and Pellis 100%.'
+    );
+  });
+
   // Re-recorded by M18c FR-573: old "Cash: $10,000", "Holds: 4 of 4 free", "Buying: 0 of 4"; now the bar's five figures
   // (M18c review round: "Cash" -> "Cash before purchases", apart from the top bar's cash)
   it('FR-194 FR-573 the cash before purchases, what is committed, the buying power, "Holds: 0 of 4 used (1 Indiaman)" and "Buying 0 of 4 commodities"', () => {

@@ -44,6 +44,13 @@ export interface GameState {
    * mountains, wool and oil only) and on the engine's own fixtures.
    */
   researchGates?: true;
+  /**
+   * D7 (FR-1005): true on a game begun with living minor markets: each Minor Nation grows (`MinorNation.growth`) with time,
+   * its trade with the Great Powers and their developed land there; its offers and demand grow with it and answer the
+   * board price, and its supply and demand move the price step (FR-1006 to FR-1009). Absent on a game begun before D7 (an
+   * old save, which replays with the fixed minors of FR-183, FR-184 and FR-243) and on the engine's own fixtures.
+   */
+  livingMinors?: true;
 
   /** The Great Powers. Every system and view that iterates nations sees these only (FR-146). */
   nations: Nation[];

@@ -46,6 +46,12 @@ export interface NewGameOptions {
    * `researchGates`. Off when omitted, so every engine baseline and every save from before D5 rebuilds as it began.
    */
   researchGates?: boolean;
+  /**
+   * D7 (FR-1005): living minor markets: each Minor Nation grows and its offers, demand and the prices answer supply and
+   * demand (FR-1006 to FR-1009); the state is marked `livingMinors`. Off when omitted, so every engine baseline and every
+   * save from before D7 rebuilds as it began.
+   */
+  livingMinors?: boolean;
 }
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
@@ -83,7 +89,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const edition: LandEdition = RECORDED_LAND_EDITIONS.includes(landEdition) ? landEdition : 1;
   const built = buildWorld(world, seed, randomMapSize, edition, normalizeGreatPowers(greatPowers), normalizeMinorNations(minorCount));
@@ -115,6 +121,7 @@ export function newGame(options: number | NewGameOptions): GameState {
     market: startMarket(market ?? WORLD_MARKET[world]),
     difficulty,
     ...(researchGates && { researchGates: true as const }),
+    ...(livingMinors && { livingMinors: true as const }),
   });
   const kitted = difficulty === "demo" ? withDemoStart(start) : start;
   const levelled = levelStart ? withLevelStart(kitted) : kitted;
@@ -141,9 +148,10 @@ function withLevelStart(state: GameState): GameState {
   let given = false;
   const nations = state.nations.map((nation) => {
     if (nation.controller !== "scripted") return nation;
-    // FR-1004: a game begun under the research rules takes the level's research start
+    // FR-1004: a game begun under the research rules takes the level's research start; FR-1013: one begun with living
+    // minors (and not under the research rules) its living start
     const settings = computerSettings(state, nation.id);
-    const { minorRelations, cash } = state.researchGates ? settings.researchStart : settings.start;
+    const { minorRelations, cash } = state.researchGates ? settings.researchStart : state.livingMinors ? settings.livingStart : settings.start;
     given ||= (minorRelations !== 0 && state.minorNations.length > 0) || cash !== 0;
     for (const minor of state.minorNations) {
       const key = pairKey(nation.id, minor.id);

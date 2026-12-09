@@ -9,4 +9,9 @@ export interface MinorNation {
   capitalTileId: TileId;
   /** The Great Power whose colony it is: by conquest (M9), by joining or by protection (FR-740, FR-742); absent while independent. */
   colonyOf?: NationId;
+  /**
+   * D7 (FR-1006): its growth points in a game begun with living minor markets (`GameState.livingMinors`), added by each
+   * trade phase; absent is 0 (a new game, and every game begun before D7).
+   */
+  growth?: number;
 }

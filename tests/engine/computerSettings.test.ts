@@ -68,6 +68,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       start: { minorRelations: 0, cash: 0 },
       // D5 (FR-1001, FR-1004): read only in a game begun under the research rules
       researchStart: { minorRelations: 0, cash: 0 },
+      // D7 (FR-1013): read only in a game begun with living minor markets
+      livingStart: { minorRelations: 0, cash: 0 },
       technology: { paybackTurns: 10, cashKept: 1000, saving: true, councilFirst: true },
       workforce: { migrantIdleCapacity: 4 },
     } satisfies ComputerSettings);
@@ -110,6 +112,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'garrison.treasuryFloor': 2750, 'garrison.crunchSales': true,
       'diplomacy.allianceLevel': 5, 'diplomacy.peaceAfterTurns': 4, 'diplomacy.offerAgainTurns': 4,
       'technology.paybackTurns': 8, 'technology.cashKept': 0, 'technology.saving': false, 'technology.councilFirst': false,
+      'livingStart.minorRelations': 4,
     });
     expect(changesFrom(BEFORE_TUNING, 'hard')).toEqual({
       'war.greatPowerFromTurn': 16, 'war.greatPowerPeaceTurns': 8,
@@ -119,6 +122,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'influence.fromPoints': 25, 'influence.rivalLead': 15, 'influence.outbid': 3, 'influence.embassies': 3, 'influence.finalTurns': 14, 'influence.finalGrant': 10000,
       'start.minorRelations': 12,
       'researchStart.minorRelations': 8,
+      'livingStart.minorRelations': 17,
       'technology.saving': false, 'technology.councilFirst': false,
     });
   });

@@ -25,7 +25,7 @@ Source tags in this file: `[06:W31]` means tag `[W31]` in the Sources list at th
 | D6 | partly | capital falls: fleet is disbanded (not sunk), production stops, land units fight on | [08:W24] [08:W28] |
 | F4 | leaning to "garrisons attack" | LP and guide v1.02 against the manual; play test still pending | [08:W24] [08:W28] |
 | A1 | narrowed | start prices of all 15 commodities (canned food $100), series 1815-1875, horses $30 from 1853 (floor 10% of start [?]); formula still open | [06:W30] [06:W31] [06:W32] |
-| A2, C5 | narrowed | offers 1-6 units per seller; player sold 1-5 units of a good per Minor Nation per turn; demand per turn not measurable | [06:W33] [06:W37] [06:W38] |
+| A2, C5 | narrowed | offers 1-6 units per seller; player sold 1-5 units of a good per Minor Nation per turn; demand per turn not measurable (D7 inferred growth and price answers: C6) | [06:W33] [06:W37] [06:W38] |
 | A3 | narrowed | each seller ranks all bidders by flags; ties follow a fixed Great Power order; weights and the text-vs-flag conflict open (H4) | [06:W38] |
 | A6 | narrowed | LP start board: cash 9,900, 4 holds, 9-item warehouse, credit 200, upkeep 100 (difficulty unknown) | [01:W24] |
 | A7 | narrowed | score screen has 9 categories, subtotal, difficulty multiplier and total (6,982 example); weights open | [01:W21] |
@@ -77,7 +77,8 @@ Source tags in this file: `[06:W31]` means tag `[W31]` in the Sources list at th
 | C2 (narrowed) | Join-empire acceptance rule (dark green plus what?), the "too far under the sway of another power" refusal | colony timing | Forum; Play log |
 | C3 (narrowed) | Developer unlock threshold (seen at about relationship level 7); overseas profit share by level | overseas income | Play log |
 | C4 (closed for price) | Subsidy effect numbers for Imperialism 1 (wiki values are from Imperialism II) | competition for markets | Play log |
-| C5 (narrowed) | Whether Minor Nations' purchase power grows with the year | late-game selling | Play log |
+| C5 (narrowed) | Whether Minor Nations' purchase power grows with the year. **Used** (D7, 2026-12-09, inferred, C6): it grows with the turn, the trade the Great Powers do with it and the land they develop there, not with the year alone | late-game selling | Play log |
+| C6 (inferred 2026-12-09, FR-1006 to FR-1009, FR-1012, FR-1013, roadmap D7, owner decision Q-02) | Living minor markets: how fast a Minor Nation grows and how its offers, demand and the prices answer (rules 06 section 4: demand above supply raises a price, minors offer more after a high price; rules 07 section 3: offers follow their land; A1, A2, C5 give no formula). Remake, all inferred: growth 1 point a turn, 1 a unit dealt with a Great Power, 1 a unit a turn of land a Great Power developed there; the market is 1 + min(growth, 200) / 200 times its 1815 size (at most twice); the land offer times P / P0 and the demand for goods times P0 / P, each kept between 0.5 and 1.5, rounded to whole units; the price step adds the unrounded units wanted beyond 1815's 2 minus those offered beyond the land count (FR-243's 0.5% a unit, capped 3%); the computer's start with living minors Easy 4 and Hard 17 relation points with every minor (measured to the owner's bands, not from the game) | late-game trade, every balance result | Play log of a minor's offer sheet over 40 turns; save diffs |
 
 ## D. Military (later)
 

@@ -37,7 +37,8 @@ const PartnerList: React.FC<{ label: "Sellers" | "Buyers"; partners: PartnerView
  * duration first, FR-251's favourites, FR-253's goods the minors buy), the first-sale help (FR-434), and per commodity
  * each seller and buyer with its units and barrier (FR-251, FR-254), the subsidy deal prices (FR-394), what a purchase or
  * a sale may meet while its "+" is open ("money back if Valdoria does not sell", a minor that favours another Great Power,
- * FR-252, FR-494) and the other Great Powers' last-turn trades (FR-494).
+ * FR-252, FR-494) and the other Great Powers' last-turn trades (FR-494). FR-1010: with living minors, how far each minor's
+ * market has grown since 1815.
  */
 export const BoardDetails: React.FC<{ view: BoardView }> = ({ view }) => {
   const headingId = useId();
@@ -64,6 +65,13 @@ export const BoardDetails: React.FC<{ view: BoardView }> = ({ view }) => {
     {view.firstSaleText && (
       <p className={styles.boardNote} data-testid="first-sale">
         {view.firstSaleText}
+      </p>
+    )}
+
+    {/* FR-1010: how far each minor's market has grown since 1815 (a game begun with living minors) */}
+    {view.minorMarketsText && (
+      <p className={styles.boardNote} data-testid="minor-markets">
+        {view.minorMarketsText}
       </p>
     )}
 

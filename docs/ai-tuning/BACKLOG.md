@@ -22,6 +22,65 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-031 The living minor markets switch: measured with the marker on, one bound missed (2026-12-09, roadmap D7, Q-02, FR-1005 to FR-1013)
+
+- **Built behind the marker (`GameState.livingMinors`):** each minor grows by 1 a turn, 1 a unit traded with a Great
+  Power and 1 a unit a turn of developed land held there, its market `1 + min(growth, 200) / 200` times its 1815 size
+  (FR-1006); its land offer and its demand for goods grow with it and answer the board price (P / P0 and P0 / P within
+  0.5 to 1.5, FR-1007, FR-1008); its supply and demand join the price step as unrounded units (FR-1009); the Board's
+  Details give each minor's market in percent (FR-1010); the computer's late standing steel bid (FR-1012); each level's
+  `livingStart` (Easy 4 points, Hard 17, Normal none; FR-1013). Every number is inferred (gaps C6). The app's New game
+  and the sim harness leave the marker off (FR-1011) while FR-247's no-pay bound misses with it on (below). To flip,
+  pass `livingMinors: true` in `store/gameSlice.ts` (both `newGame` calls), make it the harness default
+  (`tests/engine/sim/harness.ts`), play FR-247's games with it (`tests/engine/v2Trade40.test.ts`) and re-record the pins
+  below.
+- **Measured with the marker on** (the app's land, edition 5, level start; harness default flipped for the run, then
+  reverted; the runs in `docs/journal/task-D7.md`):
+  - Diplomat wins (FR-995 bands): Easy 19 (18 to 22; owner about 20), Normal 13 (10 to 14; about 12), Hard 7 (3 to 7,
+    **at its top**: no margin; about 5); Easy > Normal > Hard; FR-929's unsound events 0, 0, 0; FR-993 (Normal, idle
+    human: war and the Council on turn 40 in 8 of 8, 0 unsound) holds; FR-994 (`m14Acceptance`, Normal) passes.
+    Without the marker: 20, 13, 6.
+  - M13 (bar): FR-484 12 / 12 / 12 of 12; FR-485 24 (20); FR-486 21 (16); FR-487 war 24 (22), capital 24 (22); FR-488
+    19 (18); FR-489 24 / 24 / 24; FR-493 24 (18); FR-497 0 / 0 / 0; FR-538 24 / 24; FR-539 Board 24 (18; was 18 at the
+    bar, T-026), sold 24; FR-541 24; FR-542 (i) 24 (18); FR-546 21 (13; pinned 20 without the marker).
+  - FR-928 (Testland as a computer, idle Valdoria, 8 seeds): wins every Council on turn 40, 0 unsound; mean score 1,199
+    to Valdoria's 1,137 in its seat (1,212 to 1,175 without the marker).
+  - FR-597 (72 Random games): refused 0, violations 0, idle no-pay 0 (Standard and Large); other groups (no floor,
+    T-027): Standard scripted 6, diplomat 5, Large scripted 3, diplomat 3 (without: 6, 3, 4, 6).
+  - FR-125: unchanged (its games play the "world" market and two-islands, where no minor trades).
+  - **Miss, FR-247 (`v2Trade40.test.ts`, both nations scripted, seeds 1 to 4): "no regiment lost for want of pay" and
+    "4 arms in each capital province".** Testland, a person's nation planned by the frozen script (FR-943,
+    `BEFORE_TUNING`), loses 6 regiments on seeds 1 and 3 (capital arms 0); Valdoria, the computer, none. Over 72 such
+    games (seeds 1 to 72): Testland loses pay in 6 with the marker (seeds 1, 3, 10, 28, 52, 57; 30 regiments) and in 2
+    without (26, 29; 12 regiments); Valdoria in none either way. The late bid is not the cause (the same 3 of seeds 1 to
+    24 with it off). Cause (seed 1): a spending turn (three developments and an overture, turns 24 and 25: $7,095 ->
+    $1,776) leaves Testland below `cashReserve`; from turn 26 it places no bid and makes no goods, turns its own timber,
+    coal and iron into lumber + steel and expands a building every turn (FR-128's pairs), while its army's $175 a turn
+    drains the rest ($96 on turn 35; 4, 1 and 1 regiments disbanded on turns 36 to 38). The planner has no crunch sales
+    for a person's nation (T-024); living markets only change which games reach that state.
+  - The other FR-247 bounds hold with the marker: consulates by turn 5, deals with minors, no price at a bound at turn
+    40, Valdoria's treasury never below 0, no order refused, no invariant broken.
+- **For Nathan:** (a) count FR-247's no-pay bound for the computer's nation only, as FR-945 and FR-995 count FR-929
+  (T-024: the frozen policy's own disbands are its policy's); (b) cure the frozen policy's economy (FR-940's crunch
+  sales for a person's nation planned by the script), which moves every FR-545 and FR-995 measure; (c) keep the switch
+  off (today). The bar is not lowered here.
+- **Pins that move when the switch flips** (exact records, not floors; from the full run with the app and the harness
+  flipped): the D1 level records (`difficultyLevels`: Normal's wins [1, 2, 5, 6, 8, 9, 10, 12, 15, 17, 20, 21, 22] ->
+  [1, 3, 4, 5, 6, 8, 9, 13, 15, 16, 20, 21, 23], mean computer score 1,106 -> 1,107; Easy 20 -> 19 wins, mean 1,069 ->
+  1,183; Hard [2, 3, 6, 10, 11, 22] -> [4, 8, 14, 16, 17, 20, 22], mean 916 -> 924, and against the idle human seeds 1,
+  5 and 6 never go to war (the Council is won first, seed 1 on turn 20); every idle record; Testland's records, means
+  1,212 / 1,175 -> 1,199 / 1,137), FR-546's recorded 20 -> 21, the Random map records (`randomMaps`, all 72), FR-481's
+  stories (`harness.test.ts`: the store-built game builds its start without the marker, so it must add it; the
+  scripted human's game, first province taken on turn 18 -> 22; idle seed 1's war on Testland turn 31 -> 30 and its
+  workers at turn 40, expert 5 -> 6, trained 2 -> 1; the trader human's wartime bids refused 0 -> 3, `sellers-barred`,
+  the sim policy's own), FR-247's baseline, the app's Hard start 42 -> 47 points (`computerSettings.test.ts`) and
+  every save pin built through the store's New game (`gameStore`, `computerNations`, `persistence`,
+  `randomMapReplay`).
+- **Also measured:** with the marker on and no level's living start, the peaceful diplomat wins Easy 23 of 24, Hard 8
+  (12 points): living markets carry its trade and its grants; Normal's living start has a cliff (3 points 17 wins, 4
+  points 7), so Normal keeps none. Hard's 17 points: 15 -> 9, 16 to 18 -> 7, 19 -> 3, 20 -> 0. Not measured: D5's and
+  D7's markers together; the wall-clock limits (`npm run test:perf`) with the marker.
+
 ### T-030 The research rules switch: measured with the marker on, not ready to flip (2026-12-08, roadmap D5, FR-997 to FR-1004)
 
 - **Built behind the marker (`GameState.researchGates`):** gates on every level (FR-997), no hill and mountain rail gifts
