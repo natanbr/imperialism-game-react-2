@@ -949,3 +949,11 @@
   flex: none;
   height: 28px;
 }
+
+/* FR-1063 (review fix): the Shipyard's closed ports and sighted squadrons, a read-only strip under the unit grid */
+.seaWatch {
+  flex: none;
+  padding: 8px 16px 10px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+}

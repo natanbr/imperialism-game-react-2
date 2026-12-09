@@ -1,7 +1,8 @@
-// FR-1055 to FR-1059 (roadmap G4, G5, G6): the data of the one unit grid the Armoury, the University and the Trade School
-// share: per item its picture, stats, cost inputs as "need (left)", price, the count ordered this turn and the Orders its
+// FR-1055 to FR-1059, FR-1061 (roadmap G3 to G6): the data of the one unit grid the Armoury, the University, the Trade School
+// and the Shipyard share: per item its picture, stats, cost inputs as "need (left)", price, the count ordered this turn and the Orders its
 // "+" and "−" send. No React, no store: `UnitGrid.tsx` renders it and submits the Orders; the engine judges them.
 import { MIGRANT_COST, LABOUR_PER_WORKER, TRAINED_TO, TRAINING_COST } from "@/definisions/ResourceConversions";
+import { SHIPS, SHIP_TYPES, WARSHIPS, WARSHIP_TYPES, type MerchantShipType, type WarshipType } from "@/definisions/ships";
 import { technologyById } from "@/definisions/technologies";
 import { UNIVERSITY_FEES, UNIVERSITY_PAPER_COST, type UniversityCivilian } from "@/definisions/universityFees";
 import { freeWorkersOf, migrantCap, validateOrder, type Order, type ValidationResult } from "@/engine";
@@ -14,7 +15,7 @@ import type { WorkerGrade } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
 import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { WorkerType } from "@/types/Workers";
-import { civilianArt, goodsArt, gradeArt, regimentArt } from "../art/inkArt";
+import { civilianArt, goodsArt, gradeArt, regimentArt, shipArt } from "../art/inkArt";
 import type { ArmouryCardView, ArmouryInput } from "../army/armouryView";
 import { commodityName, fundsNeededText, money, REFUSAL_TEXT } from "../gameText";
 
@@ -303,4 +304,111 @@ export function tradeSchoolGrid(game: GameState, nation: Nation): UnitGridView {
     less: { label: "Cancel a migrant", ...(recruits > 0 ? { order: { kind: "recruitWorkers", nationId, delta: -1 } } : { refusal: NONE_ORDERED }) },
   };
   return { label: "Workers", items: [...trainingItems, migrant] };
+}
+
+// --- the Shipyard (FR-1061) ------------------------------------------------------------------
+
+/** A warship's class (rules 08 section 6): fast ships escort, intercept and blockade; battleships rule a sea zone. */
+const WARSHIP_CLASS: Record<WarshipType, "fast" | "battle"> = { frigate: "fast", shipOfTheLine: "battle" };
+
+const WARSHIP_TEXT: Record<WarshipType, string> = {
+  frigate: "A fast ship: it escorts, intercepts enemy merchants and blockades ports.",
+  shipOfTheLine: "A battleship: slower, but it carries the heaviest guns and the thickest hull.",
+};
+
+const SHIP_MATERIALS = [
+  { key: MaterialType.Lumber, name: "lumber" },
+  { key: MaterialType.Fabric, name: "fabric" },
+] as const;
+
+/** FR-1061: a refused `setShipyard` in words: the materials short ("Needs 4 lumber (3 on hand)"), the invention, the berth. */
+function shipyardRefusal(result: Extract<ValidationResult, { ok: false }>, missing: string[]): string {
+  if (result.reason === "insufficient-resources" && missing.length > 0) return `Needs ${missing.join(", ")}`;
+  if (result.reason === "missing-technology") return `Needs ${technologyById(result.techId)!.name}`;
+  if (result.reason === "invalid-site") return "No home berth: the capital has no coast";
+  return sentence(REFUSAL_TEXT[result.reason]);
+}
+
+/**
+ * FR-1061 (roadmap G3, the original Shipyard): one tile per ship the Shipyard builds: the merchant ships (the Clipper only
+ * with Streamlined Hulls, or one ordered), then the warships where the world has provinces (as the old panel). Ships cost
+ * materials only, taken from the warehouse when ordered, so "left" is the warehouse. "+" and "−" send `setShipyard` one
+ * up or down, each checked with `validateOrder`.
+ */
+export function shipyardGrid(game: GameState, nation: Nation): UnitGridView {
+  const stock = nation.warehouse as Partial<Record<WarehouseCommodities, number>>;
+  const have = (key: WarehouseCommodities) => stock[key] ?? 0;
+  const item = (
+    ship: MerchantShipType | WarshipType,
+    name: string,
+    count: number,
+    cost: { key: WarehouseCommodities; label: string; name: string; need: number }[],
+    rest: Pick<UnitGridItem, "subtitle" | "stats" | "description">
+  ): UnitGridItem => {
+    const order = (n: number): Order => ({ kind: "setShipyard", nationId: nation.id, ship, count: n });
+    const missing = cost.filter((c) => have(c.key) < c.need).map((c) => `${c.need} ${c.name} (${have(c.key)} on hand)`);
+    const action = (n: number, label: string, zero?: string): UnitAction => {
+      if (zero) return { label, refusal: zero };
+      const result = validateOrder(game, order(n));
+      return { label, ...(result.ok ? { order: order(n) } : { refusal: shipyardRefusal(result, missing) }) };
+    };
+    return {
+      key: ship,
+      name,
+      picture: shipArt(ship),
+      ...rest,
+      inputs: cost.map((c) => ({ key: c.key, label: c.label, picture: goodsArt(c.key), need: c.need, left: have(c.key) })),
+      ordered: count,
+      orderedLabel: "Building",
+      notes: [],
+      verb: "build",
+      more: action(count + 1, `Build one more ${name}`),
+      less: action(count - 1, `Build one less ${name}`, count === 0 ? NONE_ORDERED : undefined),
+    };
+  };
+  const materials = (def: { lumber: number; fabric: number }) =>
+    SHIP_MATERIALS.map((m) => ({ key: m.key, label: sentence(m.name), name: m.name, need: def[m.name] }));
+
+  const merchants = SHIP_TYPES.flatMap((ship) => {
+    const def = SHIPS[ship];
+    const count = nation.merchantMarine.pendingShips?.[ship] ?? 0;
+    if (def.requiredTechnology && !owns(game, nation.id, def.requiredTechnology) && count === 0) return [];
+    return [
+      item(ship, def.name, count, materials(def), {
+        subtitle: "Merchant ship",
+        stats: [
+          { label: "Cargo", value: `${def.holds} holds` },
+          { label: "Firepower", value: "0" },
+          { label: "Ready", value: "Next turn" },
+        ],
+        description: `Adds ${def.holds} cargo holds to the merchant marine, carrying goods overseas from next turn. It carries no guns.`,
+      }),
+    ];
+  });
+  const warships =
+    game.provinces.length === 0
+      ? []
+      : WARSHIP_TYPES.map((ship) => {
+          const def = WARSHIPS[ship];
+          return item(
+            ship,
+            def.name,
+            nation.pendingWarships?.[ship] ?? 0,
+            [{ key: GoodsType.Armaments, label: "Armaments", name: "armaments", need: def.armaments }, ...materials(def)],
+            {
+              subtitle: `Warship, ${WARSHIP_CLASS[ship]}`,
+              stats: [
+                { label: "Firepower", value: `${def.firepower}` },
+                { label: "Range", value: `${def.range}` },
+                { label: "Armour", value: `${def.armour}` },
+                { label: "Hull", value: `${def.hull}` },
+                { label: "Speed", value: `${def.battleMove}` },
+                { label: "Sea speed", value: `${def.speed} zones` },
+                { label: "Landing force", value: `${def.armaments}` },
+              ],
+              description: `${WARSHIP_TEXT[ship]} It joins the home squadron at the capital's berth next turn; its ${def.armaments} armaments carry a landing force of size ${def.armaments}.`,
+            }
+          );
+        });
+  return { label: "Ships", items: [...merchants, ...warships] };
 }
