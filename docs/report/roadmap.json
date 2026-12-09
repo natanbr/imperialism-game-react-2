@@ -1094,7 +1094,7 @@
     "Info panel of the chosen ship",
     "Move fleet operations out (map handles them)"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g3 (2026-12-09, FR-1061 to FR-1063): the City Shipyard popup is the shared unit grid (ship tiles with − count +, info panel with stats from SHIPS/WARSHIPS, cost as 48 px pictures with N (M), Building: N; arrows checked by validateOrder); Fleet operations moved from the Shipyard to the map: selecting our squadron shows its panel at the map's top right (Task Force Report, destination and voyage length, Sail, landing site, Return, Cancel, relief sortie, closed ports, sightings); the Capital's Shipyard keeps its rows without the fleet. Journal docs/journal/task-G3.md.",
    "hours": 5
   },
   {

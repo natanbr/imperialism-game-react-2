@@ -105,9 +105,9 @@ export function transportText(state: GameState, nationId: string): string {
     const bound = underway.voyage?.to ? nameOf(state, underway.voyage.to.provinceId) : "the home berth";
     return `${rail} Sea: the squadron is at sea, bound for ${bound}, arriving in ${n} ${n === 1 ? "turn" : "turns"}.`;
   }
-  if (!fleet?.approach) return `${rail} Sea: sail a squadron to a coast from Capital → Shipyard.`;
+  if (!fleet?.approach) return `${rail} Sea: select a squadron on the map and click a coast.`;
   const coast = nameOf(state, fleet.approach.provinceId);
-  const site = fleet.siteSinceTurn === undefined ? "set a landing site in Capital → Shipyard first" : fleet.contested
+  const site = fleet.siteSinceTurn === undefined ? "set a landing site from the squadron on the map first" : fleet.contested
     ? "the landing site is contested" : `usable from turn ${firstLandingTurn(fleet.siteSinceTurn)}`;
   return `${rail} Sea: ${bookedArms(state, nationId, "sea")} of ${fleetArms(fleet)} ARMS to ${coast}, ${site}.`;
 }

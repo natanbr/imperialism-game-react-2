@@ -73,7 +73,7 @@ test.describe('FR-1038 to FR-1045 the City popups at 1440x900', () => {
         [...body.querySelectorAll('*')].filter((el) => {
           const s = getComputedStyle(el);
           return ['Top', 'Right', 'Bottom', 'Left'].every((side) => parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0 && s.getPropertyValue(`border-${side.toLowerCase()}-style`) !== 'none')
-            && !['INPUT', 'BUTTON', 'SELECT', 'TEXTAREA'].includes(el.tagName) && !el.closest('button, [data-testid="equation"], [aria-label="Fleet operations"]');
+            && !['INPUT', 'BUTTON', 'SELECT', 'TEXTAREA'].includes(el.tagName) && !el.closest('button, [data-testid="equation"]');
         }).map((el) => `${el.tagName}.${el.className}`));
       expect(framed, id).toEqual([]);
       await page.keyboard.press('Escape');

@@ -124,11 +124,10 @@ describe('FR-697 squadrons on the map', () => {
     // FR-890: selected on the map; no Capital opens
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(ours.getAttribute('aria-pressed')).toBe('true');
-    // FR-699: the Shipyard's Task Force Report (from the City's Capitol) still names the sea
-    act(() => useGameStore.getState().openShipyard());
-    const dialog = screen.getByRole('dialog', { name: /^Capital/ });
+    // FR-699, FR-1062: the Task Force Report in the squadron's Fleet operations on the map (no longer the Shipyard's) names the sea
+    const panel = screen.getByRole('region', { name: 'Fleet operations' });
     const sea = squadronSea(useGameStore.getState().game, useGameStore.getState().game.fleets[0])!;
-    expect(within(dialog).getByRole('region', { name: 'Task Force Report' }).textContent).toContain(`Force currently located at the home berth, in the ${sea}.`);
+    expect(within(panel).getByRole('region', { name: 'Task Force Report' }).textContent).toContain(`Force currently located at the home berth, in the ${sea}.`);
     // The Capital button still opens on Industry
     act(() => useGameStore.getState().closeCapital());
     act(() => useGameStore.getState().openCapital());

@@ -9,7 +9,7 @@ import { MARKS_ATLAS } from '@/components/art/inkArt';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { TileInfoPanel } from '@/components/TileInfoPanel';
-import { FleetPanel } from '@/components/capital/FleetPanel';
+import { SquadronPanel } from '@/components/navy/SquadronPanel';
 import { newsLines, otherNationEventText } from '@/components/gameText';
 import { homeApproach, withFleets } from '@/engine/navy/fleets';
 import type { GameEvent, Order } from '@/engine';
@@ -104,20 +104,20 @@ describe('FR-827 the News says what the blockade took', () => {
   });
 });
 
-describe('FR-829 the relief sortie in the Fleet panel', () => {
+describe('FR-829 FR-1062 the relief sortie in the squadron\'s Fleet operations on the map', () => {
   it('with our squadron at the berth, "Relief sortie to Testland South-East" submits the sortie; the pending line says so', () => {
     const base = blockadedPort();
     const berth: Fleet = { ...frigate(N1, homeApproach(base, N1)!), id: 'fleet-home', location: 'berth' };
     delete berth.approach;
     const game = withFleets(base, [...base.fleets, berth]);
     const orders: Order[] = [];
-    const { unmount } = render(<FleetPanel game={game} nation={game.nations[0]} submitOrder={o => orders.push(o)} />);
+    const { unmount } = render(<SquadronPanel game={game} nation={game.nations[0]} fleet={berth} submitOrder={o => orders.push(o)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Relief sortie to Testland South-East' }));
     expect(orders).toEqual([{ kind: 'setFleetMission', nationId: N1, fleetId: 'fleet-home', mission: 'sortie', provinceId: 'province-nation-1-se' }]);
     unmount();
     const pending = { ...game, intents: [...game.intents, { id: 'i-1', kind: 'fleet-mission' as const, nationId: N1, turn: game.turn, fleetId: 'fleet-home',
       mission: 'sortie' as const, provinceId: 'province-nation-1-se' }] };
-    render(<FleetPanel game={pending} nation={pending.nations[0]} submitOrder={() => {}} />);
+    render(<SquadronPanel game={pending} nation={pending.nations[0]} fleet={berth} submitOrder={() => {}} />);
     expect(screen.getByText('Relief sortie against the blockade off Testland South-East at End Turn.')).toBeTruthy();
   });
 
@@ -133,7 +133,7 @@ describe('FR-829 the relief sortie in the Fleet panel', () => {
     const { container, unmount } = render(<MapView />);
     expect(within(tileEl(container, '8-7')).getByTestId('port-lighthouse').getAttribute('data-port-state')).toBe('open');
     unmount();
-    render(<FleetPanel game={game} nation={game.nations[0]} submitOrder={() => {}} />);
+    render(<SquadronPanel game={game} nation={game.nations[0]} fleet={berth} submitOrder={() => {}} />);
     expect(screen.queryByRole('button', { name: /Relief sortie/ })).toBeNull();
   });
 
@@ -142,7 +142,7 @@ describe('FR-829 the relief sortie in the Fleet panel', () => {
     const berth: Fleet = { ...frigate(N1, homeApproach(base, N1)!), id: 'fleet-home', location: 'berth' };
     delete berth.approach;
     const game = withFleets(base, [berth]);
-    render(<FleetPanel game={game} nation={game.nations[0]} submitOrder={() => {}} />);
+    render(<SquadronPanel game={game} nation={game.nations[0]} fleet={berth} submitOrder={() => {}} />);
     expect(screen.queryByRole('button', { name: /Relief sortie/ })).toBeNull();
   });
 });

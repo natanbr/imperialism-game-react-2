@@ -49,6 +49,26 @@ async function startShipyardGame(page: Page) {
   for (let turn = 2; turn <= 6; turn++) await advance(page, turn);
 }
 
+/**
+ * FR-1062: our squadron's Fleet operations are on the map now (they left the Shipyard): a click on its mark selects it and
+ * opens them; its Close drops the selection.
+ */
+function fleetOnMap(page: Page) {
+  const operations = page.getByRole('region', { name: 'Fleet operations' });
+  const mark = page.getByTestId('squadrons').getByRole('button', { name: /Select it to sail$/ });
+  return {
+    operations,
+    open: async () => {
+      await mark.click();
+      await expect(operations).toBeVisible();
+    },
+    close: async () => {
+      await operations.getByRole('button', { name: 'Close Fleet operations' }).click();
+      await expect(operations).toBeHidden();
+    },
+  };
+}
+
 /** FR-773: picks the squadron's coast, the "March to" entry that ends "(by sea)". */
 async function chooseBySea(army: Locator) {
   const select = army.getByRole('combobox', { name: 'March to' });
@@ -64,7 +84,8 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   const closeCapital = capital.getByRole('button', { name: 'Close capital' });
   const yard = capital.getByRole('region', { name: 'Shipyard' });
-  const operations = yard.getByRole('region', { name: 'Fleet operations' });
+  const fleet = fleetOnMap(page);
+  const operations = fleet.operations;
   // FR-565: the Capital shows one section at a time and opens on Industry
   const openShipyard = () => capital.getByRole('navigation', { name: 'Capital sections' }).getByRole('button', { name: 'Shipyard', exact: true }).click();
   const openDiplomacy = page.getByRole('button', { name: 'Diplomacy', exact: true });
@@ -99,28 +120,26 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await sundmark.getByRole('group', { name: 'Confirm war on Sundmark' }).getByRole('button', { name: 'Declare war' }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
-  await openCapital.click();
-  await openShipyard();
+  // FR-1062: the squadron is commanded on the map, not in the Shipyard
+  await fleet.open();
   await expect(operations).toContainText('Home berth');
   await expect(operations).toContainText('5 ARMS');
   await operations.getByLabel('Destination coast').selectOption({ label: 'Sundmark' });
   await operations.getByRole('button', { name: 'Sail', exact: true }).click();
   // FR-780, FR-785: the Ship-of-the-Line (2 sea zones a turn) needs two turns to reach Sundmark
   await expect(operations).toContainText('Sail to Sundmark at End Turn. It arrives in 2 turns.');
-  await closeCapital.click();
+  await fleet.close();
   await advance(page, 8);
-  await openCapital.click();
-  await openShipyard();
+  await fleet.open();
   await expect(operations).toContainText('At sea, bound for Sundmark, arrives in 1 turn');
-  await closeCapital.click();
+  await fleet.close();
   await advance(page, 9);
 
-  await openCapital.click();
-  await openShipyard();
+  await fleet.open();
   await expect(operations).toContainText('Off Sundmark');
   await operations.getByRole('button', { name: 'Set landing site' }).click();
   await expect(operations).toContainText('Usable on turn 10.');
-  await closeCapital.click();
+  await fleet.close();
   await advance(page, 10);
 
   const origin = page.getByRole('button', { name: /Testland army: force size 4, 3 regiments/ });
@@ -253,9 +272,9 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   const openCapital = page.getByRole('button', { name: /Open Capital/ });
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   const closeCapital = capital.getByRole('button', { name: 'Close capital' });
-  const operations = capital.getByRole('region', { name: 'Fleet operations' });
-  // FR-565: the Capital shows one section at a time and opens on Industry
-  const openShipyard = () => capital.getByRole('navigation', { name: 'Capital sections' }).getByRole('button', { name: 'Shipyard', exact: true }).click();
+  // FR-1062: the squadron (the Frigate back at the berth with the relief Ship-of-the-Line) is commanded on the map
+  const fleet = fleetOnMap(page);
+  const operations = fleet.operations;
   const warehouse = page.getByRole('dialog', { name: /^Warehouse/ });
   const checkCotton = async (count: number) => {
     await capital.getByRole('button', { name: 'Warehouse', exact: true }).click();
@@ -264,7 +283,8 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   };
   await openCapital.click();
   await checkCotton(0);
-  await openShipyard();
+  await closeCapital.click();
+  await fleet.open();
   await expect(operations).toContainText('Ports closed to embarkation and sea freight.');
   await expect(operations).toContainText('9 firepower');
   await operations.getByLabel('Destination coast').selectOption({ label: 'Sundmark' });
@@ -273,15 +293,16 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
     await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m17-blockade.png` });
   }
   await operations.getByRole('button', { name: 'Sail', exact: true }).click();
-  await closeCapital.click();
+  await fleet.close();
   // FR-780: the relief Ship-of-the-Line takes two turns to reach Sundmark
   await advance(page, 6);
   await advance(page, 7);
   await expect(news).toContainText("Valdoria's survivors returned to berth.");
-  await openCapital.click();
-  await openShipyard();
+  await fleet.open();
   await expect(operations).toContainText('Off Sundmark');
   await expect(operations).not.toContainText('Ports closed');
+  await fleet.close();
+  await openCapital.click();
   await checkCotton(3);
 });
 

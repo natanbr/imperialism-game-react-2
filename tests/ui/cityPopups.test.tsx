@@ -343,13 +343,10 @@ describe('FR-1044 the Railyard: the equation and the number of freight cars (G2)
   });
 });
 
-describe('FR-1045 the Shipyard under the banner, otherwise unchanged (the Trade School and University: FR-1058, FR-1059)', () => {
-  it('FR-1045 FR-1058 FR-1059 the Shipyard keeps its stepper panel; the Trade School and University show the unit grid', () => {
-    let { view, dialog } = openPopup('shipyard');
-    expect(within(dialog()).getByTestId('shipyard-stock')).toBeTruthy();
-    view.unmount();
-    for (const id of ['tradeSchool', 'university'] as const) {
-      ({ view, dialog } = openPopup(id));
+describe('FR-1058 FR-1059 FR-1061 the order panels are the unit grid (FR-1045 replaced for all three)', () => {
+  it('FR-1058 FR-1059 FR-1061 the Trade School, University and Shipyard show the unit grid', () => {
+    for (const id of ['tradeSchool', 'university', 'shipyard'] as const) {
+      const { view, dialog } = openPopup(id);
       expect(within(dialog()).getByTestId('unit-grid')).toBeTruthy();
       view.unmount();
     }

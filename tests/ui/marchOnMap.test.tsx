@@ -125,7 +125,7 @@ describe('FR-773 rail deployment is a way of going, not a panel', () => {
     expect(screen.getByRole('button', { name: 'Deploy by rail' })).toBeTruthy();
     expect(screen.queryByText(/^Rail deployment/)).toBeNull();
     expect(screen.queryByText(/^Sea deployment/)).toBeNull();
-    expect(text(screen.getByTestId('transport-line'))).toBe('Rail: 0 of 3 ARMS used this turn. Sea: sail a squadron to a coast from Capital → Shipyard.');
+    expect(text(screen.getByTestId('transport-line'))).toBe('Rail: 0 of 3 ARMS used this turn. Sea: select a squadron on the map and click a coast.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Deploy by rail' }));
     expect(pendingMarches()).toEqual([expect.objectContaining({ toProvinceId: SE1, via: 'rail' })]);

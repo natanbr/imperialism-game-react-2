@@ -8,25 +8,26 @@ import { InkPicture } from "../art/ArtPicture";
 import { buildingArt, shipArt } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
 import { Stepper } from "../market/Stepper";
-import { FleetPanel } from "./FleetPanel";
 import styles from "./Capital.module.css";
 
 interface Props {
   game: GameState;
   nation: Nation;
   submitOrder: (order: Order) => void;
-  /** FR-1045: in a City popup, under its banner, without its own frame and heading. */
-  bare?: boolean;
 }
 
-export function ShipyardPanel({ game, nation, submitOrder, bare = false }: Props) {
+/**
+ * The Capital's Shipyard section (FR-515, FR-525, FR-556): a stepper row per ship. The City's Shipyard popup is the unit
+ * grid (FR-1061); squadrons are commanded on the map (FR-1062), so no Fleet operations here (FR-1063).
+ */
+export function ShipyardPanel({ game, nation, submitOrder }: Props) {
   const lumber = nation.warehouse[MaterialType.Lumber] ?? 0;
   const fabric = nation.warehouse[MaterialType.Fabric] ?? 0;
   const armaments = nation.warehouse[GoodsType.Armaments] ?? 0;
   const hasProvinces = game.provinces.length > 0;
   return (
-    <section className={bare ? styles.bare : styles.panel} aria-label="Shipyard">
-      {!bare && <h3 className={styles.panelTitle}><InkPicture src={buildingArt("shipyard")} alt="" inline className={styles.buildingPicture} />Shipyard</h3>}
+    <section className={styles.panel} aria-label="Shipyard">
+      <h3 className={styles.panelTitle}><InkPicture src={buildingArt("shipyard")} alt="" inline className={styles.buildingPicture} />Shipyard</h3>
       <span className={styles.note} data-testid="shipyard-stock">In warehouse: {lumber} lumber, {fabric} fabric</span>
       <ul className={styles.orderRows}>
         {SHIP_TYPES.map(ship => {
@@ -81,7 +82,8 @@ export function ShipyardPanel({ game, nation, submitOrder, bare = false }: Props
               );
             })}
           </ul>
-          <FleetPanel game={game} nation={nation} submitOrder={submitOrder} />
+          {/* FR-1063: the fleet left the Shipyard for the map */}
+          <p className={styles.note} data-testid="fleet-on-map">Squadrons are commanded on the map: click yours there to give it orders.</p>
         </>
       )}
     </section>
