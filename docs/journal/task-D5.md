@@ -11,7 +11,8 @@ saves replay unchanged. Gates are rules for everyone; only the computer's buyer 
 
 The rules, the buyer and its knobs are built and tested behind a game marker; **the app does not set the marker yet**.
 With it on, two floors miss: FR-528 (FR-125's 1.5 margin with the gates on both players; lowest 1.23) and FR-597's idle
-no-pay row on two Large Random maps. FR-528's own rule says the gates park for Nathan's decision when it fails, so
+no-pay row on Large Random maps (review round 1: a purchase no longer takes the army's pay, which cleared seeds 2 and
+5; seed 1 now loses 1 regiment, with no purchase before turn 27). FR-528's own rule says the gates park for Nathan's decision when it fails, so
 FR-1003 (the switch in the store and the harness) is held: BACKLOG T-029 (FR-528, with options) and T-030 (every
 number with the marker on, the miss on Random, the pins that move when it flips). Unmarked games play as before: no
 pin moved in this task.
@@ -43,7 +44,9 @@ pin moved in this task.
   (its cash reaches it first), then the quickest. One a turn, planned before the economy, none while one is pending.
 - Kept after the price: max(`technology.cashKept`, reserve), the reserve being the upkeep reserve with an army (not the
   recruit floor) or `cashReserve`, plus the first embassy's $5,000 while saved for (FR-542) and, on Normal, the
-  campaign's next recruit (FR-988).
+  campaign's next recruit (FR-988). And never into the economy's crunch test (review round 1, FR-497): the treasury
+  after the price keeps the army's upkeep for every turn left, this one included (`cashCrunch`'s test, whatever the
+  level's `crunchSales`).
 - Knobs: Normal and Hard `{ paybackTurns: 10, cashKept: 1000, saving: false, councilFirst: false }`; Easy 8 turns,
   $0; `BEFORE_TUNING` (the sims' frozen humans, FR-943) 10 turns, $1,000, saving and Council first. Hard's
   `researchStart` 8 relation points (12 under `start`).
@@ -53,11 +56,17 @@ pin moved in this task.
 
 ## Per level with the marker on (the app's game: edition 5, level start, 24 diplomat seeds)
 
-| Level | diplomat wins without the marker | with it | owner | band (FR-995) | computer unsound |
-|---|---|---|---|---|---|
-| Easy | 20 | 19 | about 20 | 18 to 22 | 0 |
-| Normal | 13 | 13 | about 12 | 10 to 14 | 0 |
-| Hard | 6 | 6 | about 5 | 3 to 7 | 0 |
+| Level | diplomat wins without the marker | with it (first commit) | with it, purchases keep the army's pay (review round 1) | owner | band (FR-995) | computer unsound |
+|---|---|---|---|---|---|---|
+| Easy | 20 | 19 | 21 (seeds 1-5, 7-11, 13-17, 19-24) | about 20 | 18 to 22 | 0 |
+| Normal | 13 | 13 | 11 (seeds 3, 4, 7-11, 16, 17, 19, 24) | about 12 | 10 to 14 | 0 |
+| Hard | 6 | 6 | 3 (seeds 5, 7, 12; at the band's floor) | about 5 | 3 to 7 | 0 |
+
+Review round 1, the rest of D1's records with the marker on: Easy > Normal > Hard holds; the computer's mean score
+against the diplomat Easy 975, Normal 940, Hard 827 (without the marker 1,069, 1,106, 916); FR-993 Normal against the
+idle human, 8 games: a war on it and the Council won on turn 40 in every game, 0 unsound; FR-928 Testland as a computer
+against an idle Valdoria: every Council won by Testland on turn 40, 0 unsound, mean 1,060 to Valdoria's 1,038 in its
+seat (1,212 to 1,175 without the marker); FR-994 (`m14Acceptance`) passes.
 
 How the knobs were chosen (each row 24 diplomat games per level; the steps of the buyer as it was built):
 
@@ -95,8 +104,16 @@ How the knobs were chosen (each row 24 diplomat games per level; the steps of th
 | FR-597 Random refused / violations / idle no-pay (0) | 0 / 0 / 0 | | | 0 / 0 / **5** (Large seeds 2, 5) |
 | FR-125 / FR-528 lowest ratio (1.5) | 1.55 | **1.23** | **1.23** | **1.23** (seed 2, turn 25) |
 
+Review round 1 (a purchase keeps the army's pay for the turns left; the same games, harness default flipped for the
+run): FR-484 12 / 12 / 12; FR-485 24; FR-486 20; FR-487 war 24, capital 24; FR-488 20; FR-489 24 / 24 / 24; FR-493 24;
+FR-497 0 / 0 / 0; FR-538 24 / 24; FR-539 Board 18 (at the bar), sold 24; FR-541 24; FR-542 (i) 22; FR-546 23 (pinned 20
+without the marker); FR-125 / FR-528 unchanged, lowest **1.23** (two-islands has no armies, so the new check never
+applies); FR-597 refused 0, violations 0, idle no-pay **1** (below).
+
 FR-274's own acceptance (`scriptedWar.test.ts`) builds its games with `newGame` directly and was not run with the
-marker; FR-1003's test checks its treasury floor in four idle games with the marker (lowest at or above $0).
+marker; the soundness test (`scriptedTechnology.test.ts`, FR-1000 FR-497) checks its treasury floor in four idle games
+with the marker (lowest at or above $0) and the inventions bought: 3, 2, 1, 3 on seeds 1 to 4 since a purchase keeps the
+army's pay (4, 4, 3, 4 before; seeds 5 to 8: 1, 4, 3, 3), so its bar is now at least 1 a game and 8 in all (was 3 a game).
 
 ## FR-528 (FR-125 with the gates on both players)
 
@@ -117,16 +134,30 @@ the options for Nathan are in BACKLOG T-029.
 
 ## FR-597 with the marker on (Large Random, idle)
 
-Seeds 2 and 5 lose 2 and 3 of Valdoria's regiments for want of pay (turns 13, 19 to 21). Seed 2 buys Square-Set
-Timbering on turn 5 ($4,477 -> $2,977) and its economy spends down to $39 by turn 12 (without the marker $241, and it
-survives); seed 5 buys Cotton Gin on turn 2 and Square-Set Timbering on turn 5 and reaches $14 on turn 20. Keeping the
-depot's six payrolls for a purchase (`upkeepReserve(..., "depot")`) changed nothing (no partners market there). The
-fix belongs before the switch (T-030).
+First commit: seeds 2 and 5 lost 2 and 3 of Valdoria's regiments for want of pay (turns 13, 19 to 21). Seed 2 bought
+Square-Set Timbering on turn 5 ($4,477 -> $2,977) and its economy spent down to $39 by turn 12 (without the marker $241,
+and it survives); seed 5 bought Cotton Gin on turn 2 and Square-Set Timbering on turn 5 and reached $14 on turn 20.
+
+Cause (corrected in review round 1; the first write-up blamed the purchase keeping too little): Normal's `cashKept`
+$1,000 did apply (seed 2 held $2,977 after its purchase). The economy then spends down to its own floor (the upkeep
+reserve, two turns' pay: `spendsTheUpkeep`) while the gated nation's income is near zero, and Normal sells nothing in a
+crunch before its last 16 turns (`cashCrunch`, FR-987); the price only gets it there sooner. Fix: `planTechnology` never
+buys into the crunch test (`after < upkeep x (turns left + 1)`), whatever the level's `crunchSales`.
+
+Measured with the fix (FR-597's 72 games, exact `randomMaps.test.ts` setup, harness default flipped for the run):
+refused 0 and violations 0 in every group; idle no-pay Standard 0, **Large 1** (seed 1, 1 regiment on turn 19; seeds 2
+and 5 now 0). Seed 1 buys nothing before turn 27 now: the check refuses Square-Set Timbering on turn 5 ($4,269 - $1,500
+< $3,600), and its economy alone runs the treasury down (turn 9 training and a construction, $3,721 -> $371; $70 on turn
+19 with $100 a turn of upkeep). Before the fix it bought Square-Set Timbering on turn 5 and its mines' income carried it
+(lowest $211, no disband). So the last miss is the economy spending to its floor on a gated, low-income start, not the
+buyer: no purchase rule clears both seed 1 (needs the early mine invention) and seed 2 (lost pay after the same
+purchase). Logged in T-030. The other groups (no floor, T-027): Standard scripted 0, Standard diplomat 0, Large scripted
+9 (seed 1: 4, the human's on turns 19 to 21; seed 2: 5, the human's on turn 30), Large diplomat 0.
 
 ## Pins moved (old -> new)
 
 None: no game the tests play sets the marker except the new tests'. The pins that move when FR-1003's switch flips are
-listed in BACKLOG T-030 (the D1 level records, FR-546's recorded 20 -> 19, the Random map records, FR-125's scores,
+listed in BACKLOG T-030 (the D1 level records, FR-546's recorded 20 -> 23, the Random map records, FR-125's scores,
 the store-built save pins). FR-464's golden and FR-215's seams stay unmarked for good.
 
 ## Evidence
@@ -144,3 +175,16 @@ the store-built save pins). FR-464's golden and FR-215's seams stay unmarked for
 | Lint | `npx eslint . --ignore-pattern '.claude/**'` | exit 0, no output |
 | Types | `npx tsc --noEmit` | exit 0, no output |
 | Build (turbopack root set for the run, reverted) | `npm run build` | `✓ Compiled successfully in 7.1s`, `✓ Generating static pages (5/5)` |
+
+Review round 1 (2026-12-09: a purchase keeps the army's pay; the soundness test's bar; FR-679 under the marker):
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-1000 FR-497 the pay check, FR-999 FR-679 | `npx vitest run tests/engine/scriptedTechnology.test.ts tests/engine/researchGates.test.ts` | `Tests  18 passed (18)` |
+| With the marker on (harness default and FR-125's start flipped for the run, then reverted) | `npx vitest run` difficultyLevels, m13Acceptance, m14Acceptance, randomMaps, scriptedScore | `D5LEVEL easy {"wins":21,...,"unsound":0`, `normal {"wins":11`, `hard {"wins":3`; M13 every asserted row `meets` but FR-546's exact pin (`expected 23 to be 20`); `"size":"large","policy":"idle",...,"noPay":1`; `D5FR528 ... low 1.233`; `m14Acceptance.test.ts (6 tests)` passed |
+| Wall-clock limits with the marker (harness default flipped, reverted) | `npm run test:perf` | `Test Files  4 passed (4)`; `FR-497 computerOrders p95 19.4 ms and max 35.2 ms over 3180 turns of 84 games` |
+| Unmarked games unchanged | `npm test` | `Test Files  283 passed (283)`, `Tests  5586 passed (5586)` (223.8 s) |
+| Docs read by tests, touched tests | `npx vitest run` m13Acceptance, difficultyLevels, harness, nationFlag, palette, researchGates, scriptedTechnology, computerSettings, debugTools | `Test Files  9 passed (9)`, `Tests  173 passed (173)` |
+| Lint | `npx eslint . --ignore-pattern '.claude/**'` | exit 0, no output |
+| Types | `npx tsc --noEmit` | exit 0, no output |
+| Build (turbopack root set for the run, reverted) | `npm run build` | `✓ Compiled successfully in 5.8s`, `✓ Generating static pages (5/5)` |
