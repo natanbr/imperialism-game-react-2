@@ -22,19 +22,24 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
-### T-036 The war fleet waits for the army, so it sails late; one aggressor game still loses pay (2026-12-09, roadmap D4, FR-1014)
+### T-036 The war fleet waits for the army, so it sails late (2026-12-09, roadmap D4, FR-1014, FR-1023; the aggressor's lost pay fixed)
 
 - **Measured** (the app's game, no marker): with FR-1014's gates (no war fleet while its army wants arms or its
   treasury is below the recruit floor) the computer adds a Frigate in 0 of 24 Normal and 2 of 24 Hard diplomat games
-  (commissioned on turns 32 and 33), 1 of 24 idle games on each, 1 of 12 Hard aggressor games (turn 35). Without the
+  (commissioned on turns 32 and 33), 1 of 24 idle games on each, 1 of 12 Hard aggressor games (seed 8, turn 35; 0 with FR-1023, below). Without the
   gates it built more and lost pay: aggressor seed 7 on Normal 4 regiments and seed 6 on Hard 5, both on turn 17.
-- **Still open:** aggressor seed 11 on Normal (not a protected floor: FR-497 counts idle games, 0 of 24) loses 5
-  regiments for want of pay on turn 17; before D4 none of the 12 did, and with `navy.warFrigates` 0 it keeps them.
-  Its war fleet is wanted on turns 6 and 7 (the human declared; no arms wanted yet), its run makes 2 steel and 1
-  armament instead of a clothing sale (turn 7 treasury $2,469 -> $1,518), the campaign's Cuirassiers come a turn
-  earlier with those armaments, and no Frigate is built. From turn 14 recruits, developments and workers take it from
-  $4,205 to $206 on turn 15 while its income falls below its upkeep; two turns of upkeep (FR-213 (a)) do not carry 10
-  regiments through turns 16 and 17 (-$175, -$25). With either marker on, 0 of 12 lose pay.
+- **Fixed (FR-1023, same day):** aggressor seed 11 on Normal lost 5 regiments for want of pay on turn 17 (before D4
+  none of the 12 did; with `navy.warFrigates` 0 it kept them). Its war fleet was wanted on turns 6 and 7 (the human
+  declared; no arms wanted yet), its run made 2 steel and 1 armament instead of a clothing sale (treasury after
+  turn 7 $2,469 -> $1,518), the campaign's Cuirassiers came a turn earlier with those armaments, and no Frigate was
+  built. From turn 14 recruits, developments and workers took it from $4,205 to $206 on turn 15 while its income fell below its
+  upkeep; two turns of upkeep (FR-213 (a)) did not carry 10 regiments through turns 16 and 17. Now the war fleet is
+  wanted only while the treasury also pays the army's upkeep for every turn left (`upkeepOf` x (turns left + 1), as
+  D5's invention purchase): seed 11 no longer wants it on turn 6 ($2,835 against $3,500), its treasury after turn 7
+  is $2,469 and it keeps its regiments. Aggressor games lose no regiment for want of pay on any level (0 of 12 on Easy,
+  Normal and Hard, with and without either marker), guarded by `difficultyLevels.test.ts` FR-1023. The diplomat's wins
+  and means are unchanged (20 / 13 / 5; with D5's marker 21 / 14 / 3, D7's 19 / 13 / 3) and every protected floor holds
+  as before; four pins moved (FR-247 seed 4, FR-597 standard seed 11 idle and diplomat, the T40 historical save).
 - For the tuning phase: a war fleet only from a turn of the war, or its materials bought rather than made; and the
   upkeep reserve in a war the human declared (FR-488 keeps every turn left only in a war of choice).
 

@@ -66,7 +66,8 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // D4 (FR-1019, FR-1022): the turns after the load plan with Normal's D4 row; the saved turns replay unchanged. On the
     // first, turn 10, the capital keep is set to defend (one more Order, and the stance on 3 regiments): T11 111690 ->
     // 111984, replay overhead 2370 -> 2455. T40 207464 -> 207787, replay overhead 10958 (unchanged).
-    expect(raw.length).toBe(turn === 40 ? 207787 : 111984);
+    // FR-1023 (no war fleet the treasury cannot pay the army beside): T40 207787 -> 207673.
+    expect(raw.length).toBe(turn === 40 ? 207673 : 111984);
     expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2455);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');

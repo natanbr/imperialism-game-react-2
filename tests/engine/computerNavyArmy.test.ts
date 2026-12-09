@@ -12,7 +12,7 @@ import { blockadeOrder } from '@/engine/ai/navalDefence';
 import { armamentsWanted, armsWanted } from '@/engine/ai/scriptedArmy';
 import { bestRegiments, campaignRegimentsOf, capitalKeep, hasRecruitFor, planGeneral, threatRegimentsOf } from '@/engine/ai/scriptedWar';
 import { WAR_FLEET_MIN_TURNS, warshipsHeld, warshipsWanted } from '@/engine/ai/warFleet';
-import { capitalProvinceOf } from '@/engine/army/armies';
+import { capitalProvinceOf, upkeepOf } from '@/engine/army/armies';
 import { homeApproach, withFleets } from '@/engine/navy/fleets';
 import { applyTurnOrders, resolveTurn } from '@/engine/turn/resolveTurn';
 import { turnLimitOf } from '@/engine/turn/gameOver';
@@ -79,7 +79,8 @@ describe('FR-1014 the war fleet: Frigates beyond coastal defence while at war wi
     // Valdoria holds Testland South-East, taken in the war with an army there that no neighbour threatens. In a war
     // Testland declared it still wants its Frigate; in one it declared itself that is its aim, held: it offers peace
     // (FR-489), its campaign is over, and no Frigate
-    const holding = addRegiments(transferProvince(clearArmy(s, N1, SE1), SE1, N2), N2, SE1, Array(12).fill('cuirassiers'));
+    // (a treasury that pays the larger army to the last turn, FR-1023)
+    const holding = setTreasury(addRegiments(transferProvince(clearArmy(s, N1, SE1), SE1, N2), N2, SE1, Array(12).fill('cuirassiers')), N2, 50_000);
     const taken = (aggressor: string) => setPair(holding, N1, N2,
       { war: { aggressors: [aggressor], since: 1, captures: [{ provinceId: SE1, fromId: N1, toId: N2, turn: 3 }] } });
     expect(warshipsWanted(taken(N1), N2)).toBe(1);
@@ -97,11 +98,32 @@ describe('FR-1014 the war fleet: Frigates beyond coastal defence while at war wi
     const threatened = addRegiments(s, N1, ARVELIA_P, Array(12).fill('cuirassiers'));
     expect(armsWanted(threatened, N2)).toBe(true);
     expect(warshipsWanted(threatened, N2)).toBe(0);
-    // Normal's recruit floor (`garrison.treasuryFloor`, $2,000): at it a Frigate, a dollar below none
+    // Normal's recruit floor (`garrison.treasuryFloor`, $2,000): at it a Frigate, a dollar below none (on turn 30, when
+    // the army's pay for the turns left, $100 x 11, is below the floor: FR-1023)
+    const late = { ...s, turn: 30 };
     const floor = computerSettings(s, N2).garrison.treasuryFloor;
     expect(floor).toBe(2000);
-    expect(warshipsWanted(setTreasury(s, N2, floor), N2)).toBe(1);
-    expect(warshipsWanted(setTreasury(s, N2, floor - 1), N2)).toBe(0);
+    expect(upkeepOf(late, N2) * (turnLimitOf(late) - late.turn + 1)).toBeLessThan(floor);
+    expect(warshipsWanted(setTreasury(late, N2, floor), N2)).toBe(1);
+    expect(warshipsWanted(setTreasury(late, N2, floor - 1), N2)).toBe(0);
+  });
+
+  it('FR-1023 none while its treasury does not pay its army to the last turn (its upkeep x the turns left, this one included)', () => {
+    // Turn 4 of 40: Valdoria's $100 a turn for 37 turns is $3,700, above the $2,000 floor. Aggressor seed 11 on Normal
+    // wanted its Frigate on turn 6 with $2,835 and lost 5 regiments for want of pay on turn 17 (docs/journal/task-D4.md)
+    const s = atWar();
+    const pay = upkeepOf(s, N2) * (turnLimitOf(s) - s.turn + 1);
+    expect(pay).toBe(3700);
+    expect(warshipsWanted(setTreasury(s, N2, pay), N2)).toBe(1);
+    expect(warshipsWanted(setTreasury(s, N2, pay - 1), N2)).toBe(0);
+    expect(frigates(scriptedPlayer(setTreasury(s, N2, pay - 1), N2))).toEqual([]);
+    // A larger army asks for more: 4 Cuirassiers more in its capital, and the same treasury no longer pays them
+    const larger = addRegiments(setTreasury(s, N2, pay), N2, capitalProvinceOf(s, N2)!.id, Array(4).fill('cuirassiers'));
+    expect(upkeepOf(larger, N2)).toBeGreaterThan(upkeepOf(s, N2));
+    expect(warshipsWanted(larger, N2)).toBe(0);
+    expect(warshipsWanted(setTreasury(larger, N2, upkeepOf(larger, N2) * (turnLimitOf(s) - s.turn + 1)), N2)).toBe(1);
+    // FR-1015's contest is not held back: a hostile squadron off its coast is answered whatever the treasury
+    expect(warshipsWanted(withFleets(setTreasury(s, N2, pay - 1), [squadron(s, N1, 1, N2)]), N2)).toBe(2);
   });
 
   it('FR-1014 it orders the Frigates still wanted, after the warships it holds afloat and on its slips', () => {

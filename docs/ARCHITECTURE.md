@@ -1031,7 +1031,7 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
 
 ## D1: difficulty levels that change the computer
 
-Rows FR-918 to FR-929, FR-940 to FR-948, FR-985 to FR-996 and FR-1014 to FR-1022 (`docs/requirements.md`), tuning items in
+Rows FR-918 to FR-929, FR-940 to FR-948, FR-985 to FR-996 and FR-1014 to FR-1023 (`docs/requirements.md`), tuning items in
 `docs/ai-tuning/BACKLOG.md` T-020 to T-028 and T-032 to T-036.
 
 - **Where the table lives:** `src/app/engine/ai/computerSettings.ts`, pure data in the headless engine. `ComputerSettings`
@@ -1047,7 +1047,7 @@ Rows FR-918 to FR-929, FR-940 to FR-948, FR-985 to FR-996 and FR-1014 to FR-1022
 - **D4's knobs (FR-1014 to FR-1021):** `war.generalToFront` (its General goes to the attack's province, `planGeneral`),
   `garrison.guardCapital` (the capital keep set to defend as the turn's last Order, `planGuard`), `navy.warFrigates`,
   `navy.contestFrigates` (the war fleet, `ai/warFleet.ts`: wanted only while the army wants no arms and the treasury is
-  at the recruit floor) and `navy.repairBelowHull` (a worn blockader comes home, navalDefence.ts `blockadeOrder`); all
+  at the recruit floor and pays the army's upkeep for every turn left, FR-1023) and `navy.repairBelowHull` (a worn blockader comes home, navalDefence.ts `blockadeOrder`); all
   off in `BEFORE_TUNING`. They are read only while the computer plans at End Turn, so old saves replay unchanged
   (FR-1022).
 - **How systems read it:** each computer rule calls `computerSettings(state)` at the point of use and takes the field it

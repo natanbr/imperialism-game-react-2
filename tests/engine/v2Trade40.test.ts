@@ -231,7 +231,8 @@ const BASELINE = [
   // FR-688 / FR-689 (rules "conquest"): conquered minor land ships through its former capital at level 0. minorDeals [71,  75] -> [65,  71], minorPurchases [41,  43] -> [33,  42], treasury [4491,  1461] -> [8032,  1596], capitalArms [4,  4] -> [5,  4].
   // Tuning 2 (FR-992 the app's land, FR-993 Normal's row for Valdoria; Testland, a person's nation, plays BEFORE_TUNING, FR-943): minorDeals [65, 71] -> [82, 90], minorPurchases [33, 42] -> [49, 55], treasury [8032, 1596] -> [4143, 8861].
   // D4 (FR-1014 to FR-1020, Normal's row for Valdoria; Testland plays BEFORE_TUNING, all D4 knobs off): minorDeals [82, 90] -> [75, 100], minorPurchases [49, 55] -> [40, 65], treasury [4143, 8861] -> [10918, 5847].
-  { seed: 4, minorDeals: [75, 100], minorPurchases: [40, 65], minorsDealt: [4, 4], treasury: [10918, 5847], noPay: [0, 0], capitalArms: [5, 4] },
+  // FR-1023 (no war fleet the treasury cannot pay the army beside): minorDeals [75, 100] -> [80, 99], minorPurchases [40, 65] -> [44, 63], treasury [10918, 5847] -> [11009, 6964].
+  { seed: 4, minorDeals: [80, 99], minorPurchases: [44, 63], minorsDealt: [4, 4], treasury: [11009, 6964], noPay: [0, 0], capitalArms: [5, 4] },
 ];
 
 /** The force size (FR-204) of the nation's army in its capital province at turn 40. */

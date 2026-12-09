@@ -7,6 +7,7 @@ import type { GameState } from "@/types/GameState";
 import type { NationId } from "@/types/Common";
 import { warActive } from "../diplomacy/queries";
 import { warAimHeld } from "../diplomacy/scriptedAnswers";
+import { upkeepOf } from "../army/armies";
 import { fleetFirepower, homeApproach } from "../navy/fleets";
 import { nationById } from "../orders/queries";
 import { turnLimitOf } from "../turn/gameOver";
@@ -38,7 +39,7 @@ const wantedCache = new WeakMap<GameState, Map<NationId, number>>();
  * last `WAR_FLEET_MIN_TURNS` turns. FR-1014: `navy.warFrigates` while at active war with a Great Power whose home
  * approach lies on its own sea (one its squadron can blockade, FR-672), unless it holds that war's aim (FR-489), its
  * army wants arms (`armsWanted`: FR-213's threat, FR-274's campaign recruit) or its treasury is below the level's
- * recruit floor. FR-1015: up to `navy.contestFrigates`, one
+ * recruit floor or its army's pay for the turns left (FR-1023, `fundsAFleet`). FR-1015: up to `navy.contestFrigates`, one
  * Frigate more than the firepower of the strongest squadron of a country at active war with it standing off a coast of
  * its sea (Frigate firepower 3: a squadron of 3 asks for 2). The larger of the two.
  */
@@ -55,9 +56,15 @@ export function warshipsWanted(state: GameState, nationId: NationId): number {
 /**
  * FR-1014: the treasury is at the level's recruit floor (`garrison.treasuryFloor`, Normal $2,000) or above: below it the
  * Frigate's run (its armaments, lumber and fabric) would cost the goods whose sales pay the army (see `measureWanted`).
+ * FR-1023: and it pays the army's upkeep for every turn left, this one included (`upkeepOf` x (turns left + 1), as D5's
+ * invention purchase checks, FR-497). With the floor alone aggressor seed 11 on Normal wanted its Frigate on turns 6 and
+ * 7 ($2,835 against $3,500 of pay), its run made steel and an armament instead of a clothing sale, its campaign
+ * recruited a turn earlier with them, and two turns of reserve did not carry 10 regiments through turns 16 and 17
+ * (5 lost for want of pay; docs/journal/task-D4.md, BACKLOG T-036).
  */
 const fundsAFleet = (state: GameState, nationId: NationId): boolean =>
-  (nationById(state, nationId)?.treasury ?? 0) >= computerSettings(state, nationId).garrison.treasuryFloor;
+  (nationById(state, nationId)?.treasury ?? 0) >= Math.max(computerSettings(state, nationId).garrison.treasuryFloor,
+    upkeepOf(state, nationId) * (Math.max(0, turnLimitOf(state) - state.turn) + 1));
 
 function measureWanted(state: GameState, nationId: NationId): number {
   const { warFrigates, contestFrigates } = computerSettings(state, nationId).navy;

@@ -1,6 +1,6 @@
 # Task D4: computer army and navy (2026-12-09, branch `wt-d4`)
 
-Size: L (roadmap D4; BACKLOG T-004, T-007, T-010, T-016, T-018; FR-1014 to FR-1022; BACKLOG T-032 to T-036 new).
+Size: L (roadmap D4; BACKLOG T-004, T-007, T-010, T-016, T-018; FR-1014 to FR-1023; BACKLOG T-032 to T-036 new).
 Branch `wt-d4` from `7c81f74` (main with D5 and D7 behind their markers).
 
 Owner targets: the peaceful diplomat wins about 20 / 12 / 5 of 24 on Easy / Normal / Hard (FR-995 bands 18 to 22,
@@ -12,8 +12,8 @@ the difficulty phase, so anything that cannot hold the floors is logged in BACKL
 - **War fleet (T-004, FR-1014 to FR-1016):** on Normal (1) and Hard (1), at active war with a Great Power whose home
   approach is on its own sea, the computer wants Frigates beyond FR-557's coastal defence, keeps their lumber, fabric
   and armaments from expansion and makes them in its run, and orders them (`ai/warFleet.ts`, `planWarships`). It does
-  so only while its army wants no arms and its treasury is at the level's recruit floor ($2,000): without those gates
-  aggressor games lost regiments for want of pay. Against a hostile squadron off its coast it wants one Frigate more
+  so only while its army wants no arms and its treasury is at the level's recruit floor ($2,000) and pays the army's
+  upkeep for every turn left (FR-1023): without those gates aggressor games lost regiments for want of pay. Against a hostile squadron off its coast it wants one Frigate more
   than that squadron's firepower (Normal up to 2, Hard 3), and an idle squadron joins its blockade.
 - **Worn blockader home (T-018, FR-1017):** below half its hull a deployed squadron returns to be repaired (every
   level but `BEFORE_TUNING`).
@@ -28,9 +28,10 @@ the difficulty phase, so anything that cannot hold the floors is logged in BACKL
   1,106 unchanged), Hard 6 -> 5; 0 unsound on every level; every protected floor holds. With D5's marker 21 / 14 / 3
   (before 21 / 11 / 3), with D7's 19 / 13 / 3 (before 19 / 13 / 7): inside the bands, Normal at the top with D5's and
   Hard at the floor with D7's, both the war fleet's (T-035, T-032).
-- **Not met / open:** the war fleet sails late and seldom (0 of 24 Normal, 2 of 24 Hard diplomat games); aggressor seed
-  11 on Normal loses 5 regiments for want of pay on turn 17 (not a protected floor; T-036); no Generals (T-033); no
-  military inventions or upgrades (T-034).
+- **Aggressor pay (FR-1023, follow-up below):** no aggressor game loses a regiment for want of pay on any level (was:
+  seed 11 on Normal, 5 regiments on turn 17); a new protected check in `difficultyLevels.test.ts`.
+- **Not met / open:** the war fleet sails late and seldom (0 of 24 Normal, 2 of 24 Hard diplomat games; T-036); no
+  Generals (T-033); no military inventions or upgrades (T-034).
 
 ## Plan-lite
 
@@ -116,12 +117,13 @@ The war fleet in the sims (no marker): a Frigate added in 0 of 24 Normal and 2 o
 The marker columns are from `npx vitest run tests/engine/sim` with the harness default flipped for the run, then
 reverted; FR-125, FR-247 and FR-274 build their games outside the harness.
 
-## Aggressor games (not a protected floor; FR-497 counts the idle games)
+## Aggressor games (FR-497 counts the idle games; protected by FR-1023 since the follow-up)
 
 12 aggressor seeds a level, Valdoria's no-pay disbands: before D4 0 / 0 / 0. D4 candidates: with the war fleet always
 on, Normal seed 7 lost 4 regiments and Hard seed 6 lost 5, both on turn 17; the intermediate gates (a threat, then the
-treasury floor) moved the loss to Normal seed 11 (5 regiments, turn 17); with "no arms wanted" added (committed), still
-seed 11 on Normal only (Easy 0, Hard 0). With either marker on, 0 of 12 on Normal. Seed 11's trace (T-036): its war fleet is
+treasury floor) moved the loss to Normal seed 11 (5 regiments, turn 17); with "no arms wanted" added (commit 3b93bc5), still
+seed 11 on Normal only (Easy 0, Hard 0). With either marker on, 0 of 12 on Normal. Fixed by FR-1023 (below): 0 on
+every level, with and without either marker. Seed 11's trace (T-036): its war fleet is
 wanted on turns 6 and 7, the run makes 2 steel and an armament instead of a clothing sale (turn 7 treasury $2,469
 without the fleet, $1,518 with it), the campaign's Cuirassiers come a turn earlier with those armaments, no Frigate is
 ever built; from turn 14 recruits, developments and workers take $4,205 to $206 while income falls below upkeep, and
@@ -180,3 +182,73 @@ tests/engine/computerNavyArmy.test.ts` gave `Failed Tests 17` (e.g. `expected [ 
 | Build (turbopack root set for the run, reverted) | `npm run build` | `✓ Compiled successfully in 9.7s`, `✓ Generating static pages (5/5)` |
 
 Not run here: Playwright and `npm run test:perf` (the orchestrator's integration gate).
+
+## Follow-up: the war fleet keeps the army paid (FR-1023, 2026-12-09)
+
+Size: M (T-036's lost pay; FR-1023 new).
+
+- Change: `warFleet.ts` `fundsAFleet`: the war fleet (FR-1014) is wanted only while the treasury is at the larger of the
+  recruit floor and the army's upkeep for every turn left, this one included (`upkeepOf` x (turns left + 1), as D5's
+  invention purchase checks). FR-1015's contest is not held back. The army's campaign recruit already stops the fleet
+  (`armsWanted`, FR-1014), so no separate campaign-strength gate was added.
+- Consumers: `warshipsWanted` -> `warshipShortfall` -> economy.ts `planRun`, `stockAfterCommitments`, `planWarships`;
+  the computer at End Turn only (FR-1022).
+- Tests: `computerNavyArmy.test.ts` FR-1023 (at the pay a Frigate, a dollar below none, a larger army asks for more, a
+  hostile squadron still answered; the FR-1014 floor case moved to turn 30, where the pay is below the floor);
+  `difficultyLevels.test.ts` FR-1023 (12 aggressor games a level, Easy, Normal, Hard: no no-pay disband of Valdoria's).
+- Verify: the touched tests, `npm test`, eslint, tsc, build; the per-level probe and `tests/engine/sim` with each
+  marker's harness default flipped for the run.
+- Objection: the pay rule is strict early in a war (turn 6: 35 turns of pay), so a war fleet is all but never wanted
+  in the first half of a long war; measured, it costs no diplomat game and no floor, and the fleet was rare anyway.
+
+Seed 11 (Normal, aggressor) with the rule: the fleet is no longer wanted on turn 6 ($2,835 against $100 x 35 =
+$3,500); on turn 7 ($4,031 against $3,400) it is, but the run makes nothing for it and no Frigate is ordered; the
+treasury after turn 7 is $2,469 (as with `warFrigates` 0, was $1,518) and no regiment is lost.
+
+| Run (24 diplomat seeds; 12 aggressor seeds) | Easy | Normal | Hard | aggressor no-pay E / N / H |
+|---|---|---|---|---|
+| D4 (3b93bc5) | 20 | 13 | 5 | 0 / 5 regiments (seed 11, turn 17) / 0 |
+| **FR-1023** | **20** (same seeds, mean 1,069) | **13** (same seeds, mean 1,106) | **5** [3, 6, 10, 11, 22] (mean 893) | **0 / 0 / 0** |
+| FR-1023, `researchGates` on | 21 (mean 975) | 14 [2, 3, 6, 7, 8, 9, 10, 11, 16, 17, 18, 19, 23, 24] (923) | 3 [5, 7, 12] (821) | 0 / 0 / 0 |
+| FR-1023, `livingMinors` on | 19 (1,183) | 13 (1,092) | 3 [14, 20, 22] (923) | 0 / 0 / 0 |
+
+Every per-level number equals D4's (0 unsound on every level). The war fleet (a Frigate ordered while short, no
+marker): Normal diplomat 0, aggressor 0, idle 1 of 24 (seed 10, turn 33); Hard diplomat 2 (seeds 5 and 7, turns 33 and
+32), aggressor 0 (was 1: seed 8, turn 35), idle 1 (seed 1, turn 33).
+
+Protected floors: every row of the D4 table above holds with the same numbers, without a marker (`npm test`:
+FR-484 12 / 12 / 12, FR-485 22, FR-486 17, FR-487 22 / 23, FR-488 19, FR-489 24 / 24 / 24, FR-493 24, FR-497 0 / 0 / 0,
+FR-538 24 / 24, FR-539 18 / 24, FR-541 24, FR-542 (i) 22, FR-546 20, FR-545 / FR-994 13, FR-928 and FR-929 pinned and
+passing, FR-125 lowest 1.55, FR-247 no-pay [0, 0] in every seed, FR-274 lowest treasuries 99, 981, 484, 853), with
+`researchGates` (`Tests  81 failed | 124 passed (205)`: the same exact records as D4's column; every M13 row `meets`
+with D4's numbers, FR-546 23; FR-1023 and FR-929 pass; FR-597 every group `rejected 0, violations 0`, Large idle no-pay
+1 as before) and with `livingMinors` (`Tests  82 failed | 123 passed (205)`, the same as D4's column; FR-546 22; FR-597
+idle no-pay 0). The 3 more passing tests in each are FR-1023's.
+
+Pins moved (old -> new):
+
+- `v2Trade40.test.ts` (FR-247) seed 4: minorDeals [75, 100] -> [80, 99], minorPurchases [40, 65] -> [44, 63], treasury
+  [10918, 5847] -> [11009, 6964]; no-pay [0, 0] and capital arms unchanged.
+- `randomMaps.test.ts` / `randomMapsBaseline.json` (FR-597): standard idle seed 11 submitted 540 -> 536, its computer's
+  score 926 -> 941; standard diplomat seed 11 submitted 548 -> 547; the total 38,602 -> 38,597; every group still 0
+  refused, 0 violations, idle no-pay 0.
+- `historicalSaveSize.test.ts`: T40 207787 -> 207673 (replay overhead 10958 unchanged); T11 unchanged.
+- No D1 pin (`difficultyLevels.test.ts`), FR-260 digest, FR-481 story or M13/M14 record moved.
+
+Red before green: with `warFleet.ts` stashed, `npx vitest run tests/engine/computerNavyArmy.test.ts` gave
+`Tests  1 failed | 18 passed (19)` (FR-1023: `expected 1 to be +0`). The sim check's red is the D4 commit's own record:
+seed 11 on Normal, 5 regiments on turn 17 (probe at 3b93bc5: `[[17,"nation-2"]]`).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-1023 (unit), FR-1014 to FR-1020, FR-1022 | `npx vitest run tests/engine/computerNavyArmy.test.ts` | `Tests  19 passed (19)` |
+| FR-1023 (12 aggressor games a level), D1 pins unchanged | `npm test` (difficultyLevels.test.ts) | `✓ tests/engine/sim/difficultyLevels.test.ts (9 tests) 78173ms` |
+| Pins re-recorded | `npm test` | `✓ tests/engine/v2Trade40.test.ts (9 tests)`, `✓ tests/engine/sim/randomMaps.test.ts (73 tests)`, `✓ tests/store/historicalSaveSize.test.ts (18 tests)` |
+| M13 floors (no marker) | `npm test` (m13Acceptance.test.ts) | every row `meets` with D4's numbers; `FR-497 rejected orders of Valdoria 0 (required 0), invariant breaks 0 (required 0), no-pay disbands in idle games 0 (required 0)` |
+| FR-125, FR-274 | `npm test` | `FR-125 seed 2: t15 691/445 (1.55)` (the lowest); `FR-274 per seed (declared, colonised, lowest treasury, no-pay disbands): [[1,21,22,99,0],[2,21,26,981,0],[3,20,22,484,0],[4,22,24,853,0]]` |
+| With each marker (harness default flipped for the run, reverted) | `npx vitest run tests/engine/sim` | `researchGates`: `Tests  81 failed \| 124 passed (205)`; `livingMinors`: `Tests  82 failed \| 123 passed (205)` (exact records only, as D4's columns; FR-1023 passes in both) |
+| Per level and aggressor no-pay with and without each marker | probe (not committed) | `AGG easy nopay []`, `AGG normal nopay []`, `AGG hard nopay []` in each run; `DIP ... wins 20 / 13 / 5`, gates `21 / 14 / 3`, living `19 / 13 / 3`, `unsound 0` each |
+| Gate: unit suite | `npm test` | `Test Files  285 passed (285)`, `Tests  5629 passed (5629)`, `Duration  222.04s` |
+| Lint | `npx eslint . --ignore-pattern '.claude/**'` | exit 0, no output |
+| Types | `npx tsc --noEmit` | exit 0, no output |
+| Build (turbopack root set for the run, reverted) | `npm run build` | `✓ Compiled successfully in 5.7s`, `✓ Generating static pages (5/5)` |

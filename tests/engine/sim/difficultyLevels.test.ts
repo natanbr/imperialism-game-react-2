@@ -155,6 +155,27 @@ describe('FR-926 FR-945 the protected results of each level (continent, 24 diplo
   }, 3 * MEASURE_MS);
 });
 
+// D4 review (FR-1023, BACKLOG T-036): the aggressor human (FR-481) declares war on the computer on turn 5 with 10
+// regiments in Arvelia; FR-497 counts the idle games only, so nothing guarded these. With D4's war fleet wanted on turns
+// 6 and 7, seed 11 on Normal lost 5 regiments for want of pay on turn 17 (none before D4).
+const AGGRESSOR_SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
+describe('FR-1023 the computer keeps its army paid against the aggressor human (12 games a level, the app\'s game)', () => {
+  for (const level of ['easy', 'normal', 'hard'] as const) {
+    it(`FR-1023 ${level}: no regiment of the computer's disbanded for want of pay in any aggressor game`, async () => {
+      const lost: { seed: number; turn: number; regiments: number }[] = [];
+      for (const seed of AGGRESSOR_SEEDS) {
+        const game = runGame({ seed, human: atNormal(POLICIES.aggressor), difficulty: level, checkInvariants: false, ...APP_GAME });
+        for (const t of game.turns) {
+          const regiments = t.disbands.filter(d => d.reason === 'no-pay' && d.nationId === VALDORIA).reduce((n, d) => n + d.count, 0);
+          if (regiments > 0) lost.push({ seed, turn: t.turn, regiments });
+        }
+        await yieldToRunner();
+      }
+      expect(lost).toEqual([]);
+    }, MEASURE_MS);
+  }
+});
+
 describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Valdoria)', () => {
   // Re-recorded by tuning 2 (FR-992, FR-995): on the app's game (was the original land: Testland's mean 1,197 to
   // Valdoria's 1,132), still every Council won by the computer's seat

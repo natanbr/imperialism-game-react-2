@@ -325,8 +325,9 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // FR-688 / FR-689: conquered land feeds the computer's freight and later Orders: 37,526 -> 37,717.
   // Tuning 2 (FR-992, FR-993): 37,717 -> 38,470.
   // D4 (FR-1014 to FR-1020): 38,470 -> 38,602: +1 in most games (the guard Order alone), -7 to +16 where the war fleet,
-  // the guard and the General change the plan.
-  expect(sum(g => g.submitted)).toBe(38_602);
+  // the guard and the General change the plan. FR-1023 (no war fleet the treasury cannot pay the army beside): 38,602 ->
+  // 38,597 (standard idle 11 540 -> 536, its computer's score 926 -> 941; standard diplomat 11 548 -> 547).
+  expect(sum(g => g.submitted)).toBe(38_597);
   // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-992, FR-993): 51 -> 19 (none in an idle game).
   expect(sum(g => g.noPay)).toBe(19);
 });
