@@ -159,17 +159,41 @@ function unjoinedDepots(state: GameState, nationId: string, component: Set<strin
 export function nextRailSections(state: GameState, nationId: string): RailSection[] {
   const component = capitalComponent(state, nationId);
   if (component.size === 0) return [];
+  return unjoinedDepots(state, nationId, component).flatMap((depot) => depotSections(state, depot));
+}
+
+/** An unjoined depot's sections to try (`nextRailSections`): the first missing one from the capital's end, then from the depot's. */
+function depotSections(state: GameState, { path, missing }: UnjoinedDepot): RailSection[] {
+  if (!path || missing.length === 0) return [];
   const id = (k: string) => tileAtKey(state, k).id;
-  const sections: RailSection[] = [];
-  for (const { path, missing } of unjoinedDepots(state, nationId, component)) {
-    if (!path || missing.length === 0) continue;
-    const last = missing[missing.length - 1];
-    sections.push({ fromTileId: id(path[last + 1]), toTileId: id(path[last]) });
-    const first = missing[0];
-    if (first !== last) sections.push({ fromTileId: id(path[first]), toTileId: id(path[first + 1]) });
-  }
+  const last = missing[missing.length - 1];
+  const sections: RailSection[] = [{ fromTileId: id(path[last + 1]), toTileId: id(path[last]) }];
+  const first = missing[0];
+  if (first !== last) sections.push({ fromTileId: id(path[first]), toTileId: id(path[first + 1]) });
   return sections;
 }
+
+/**
+ * FR-1035 (D2, T-002): the price of the rail section the engineer tries first (`nextRailSections`' first) when it joins a
+ * built depot that gathers raw food (on its tile or a neighbour, FR-040's grain, fruit, livestock or fish); 0 when there
+ * is none or the first section joins a depot that gathers no food. The section's job and price go on its `toTileId`
+ * (FR-029, FR-138). One pass over the unjoined depots (D2 review).
+ */
+export function foodRailCost(state: GameState, nationId: string): number {
+  const component = capitalComponent(state, nationId);
+  if (component.size === 0) return 0;
+  for (const depot of unjoinedDepots(state, nationId, component)) {
+    const first = depotSections(state, depot)[0];
+    if (!first) continue;
+    const gathers = [depot.tile, ...getAdjacentTiles(state.map, depot.tile.x, depot.tile.y)];
+    if (!gathers.some((t) => t.resource && FOOD.has(t.resource.type))) return 0;
+    const tile = state.map.tiles.flat().find((t) => t.id === first.toTileId);
+    return tile ? constructionCost("rail", tile.terrain) : 0;
+  }
+  return 0;
+}
+
+const FOOD: ReadonlySet<string> = new Set([ResourceType.Grain, ResourceType.Fruit, ResourceType.Livestock, ResourceType.Fish]);
 
 /**
  * FR-459: the tile ids the engineer's rail still needs, kept free of the other civilians' jobs until the rail joins:

@@ -70,7 +70,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       // D3 (FR-1024 to FR-1029): no alliance offer, no Join the Empire, every intervention declined
       overtures: { threatAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity },
       influence: { grant: 1000, grantTurns: 4, fromPoints: 40, toPoints: 49, embassyFromPoints: 25, rivalLead: 0, outbid: 0, embassies: 1, finalTurns: 0, finalGrant: 1000 },
-      trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7 },
+      // D2 (FR-1031, FR-1032, FR-1035): no surplus offer, no rival supply, no food rail kept from the bids
+      trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7, surplusOffers: false, rivalSupply: false, keepFoodRail: false },
       build: { minDepotGain: 2 },
       start: { minorRelations: 0, cash: 0 },
       // D5 (FR-1001, FR-1004): read only in a game begun under the research rules
@@ -78,7 +79,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       // D7 (FR-1013): read only in a game begun with living minor markets
       livingStart: { minorRelations: 0, cash: 0 },
       technology: { paybackTurns: 10, cashKept: 1000, saving: true, councilFirst: true },
-      workforce: { migrantIdleCapacity: 4 },
+      // D2 (FR-1033, FR-1034): the Power Plant's labour left out of the plan
+      workforce: { migrantIdleCapacity: 4, powerPlant: false },
     } satisfies ComputerSettings);
     // The rule constants the screens and older tests quote are that row's
     const { threatRegiments, campaignRegiments, ...warNumbers } = SCRIPTED_WAR;
@@ -107,6 +109,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'garrison.guardCapital': true,
       // D3 (FR-1029): an alliance against a common threat from level 4, Join the Empire, an intervention when as strong
       'overtures.threatAllianceLevel': 4, 'overtures.joinEmpire': true, 'overtures.interveneStrength': 1,
+      // D2 (FR-1036): surplus offers, rival supply, the food rail kept, the Power Plant counted and fuelled
+      'trade.surplusOffers': true, 'trade.rivalSupply': true, 'trade.keepFoodRail': true, 'workforce.powerPlant': true,
     });
     // Its start gives nothing, so a Normal game is not marked levelStart (FR-944), and its answers are as before (FR-996)
     expect(COMPUTER_SETTINGS.normal.start).toBe(BEFORE_TUNING.start);
@@ -128,6 +132,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'livingStart.minorRelations': 4,
       // D4 (FR-1021): no war fleet (with one Easy's diplomat won 21 of 24); a worn blockader home, a General, a guard
       'navy.repairBelowHull': 0.5, 'war.generalToFront': true, 'garrison.guardCapital': true,
+      // D2 (FR-1036): surplus offers, rival supply, the food rail kept, the Power Plant counted and fuelled
+      'trade.surplusOffers': true, 'trade.rivalSupply': true, 'trade.keepFoodRail': true, 'workforce.powerPlant': true,
     });
     expect(changesFrom(BEFORE_TUNING, 'hard')).toEqual({
       'war.greatPowerFromTurn': 16, 'war.greatPowerPeaceTurns': 8,
@@ -145,6 +151,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'garrison.guardCapital': true,
       // D3 (FR-1029): an alliance against a common threat from level 3, Join the Empire, an intervention when as strong
       'overtures.threatAllianceLevel': 3, 'overtures.joinEmpire': true, 'overtures.interveneStrength': 1,
+      // D2 (FR-1036): surplus offers, rival supply, the food rail kept, the Power Plant counted and fuelled
+      'trade.surplusOffers': true, 'trade.rivalSupply': true, 'trade.keepFoodRail': true, 'workforce.powerPlant': true,
     });
   });
 

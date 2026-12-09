@@ -116,8 +116,10 @@ src/app/
                            planFinalTransport (a rail finished this turn joins a hub before logistics)
     ai/economy.ts          the scripted player's economy: transport, training, cars, expansion, run, trade;
                            M12: priorityPlan, collectedAtLogistics, planFinalTransport (the transport plan
-                           under exact amounts, FR-389, FR-405)
-    ai/railPlan.ts         read-only rail and tile planning: depot sites, rail paths, tilesByReach
+                           under exact amounts, FR-389, FR-405); D2: planLabour and planPowerPlant (the Power
+                           Plant's labour and fuel, FR-1033, FR-1034), offerSurplus (FR-1031), foodRailFloor (FR-1035)
+    ai/railPlan.ts         read-only rail and tile planning: depot sites, rail paths, tilesByReach; D2:
+                           foodRailCost, the price of the first rail section when it joins a food depot (FR-1035)
     ai/players.ts          PLAYERS (controller -> Player) and computerOrders(state) (FR-099)
     ai/diplomacy.ts        the scripted player's peace offers when losing a war (FR-174, FR-408) and, M13, once
                            it holds the province its war on a Great Power was for (FR-489)
@@ -129,7 +131,8 @@ src/app/
     ai/scriptedInfluence.ts M13 (FR-490, FR-542): embassy saving, pacts and grants before a Council. The
                            one engine/ai file that reads the council code (FR-302 narrowed)
     ai/scriptedGreatPowerTrade.ts M13 (FR-493): greatPowerTradeCaps, the bids and offers toward the other
-                           Great Power from last turn's public orders (FR-491)
+                           Great Power from last turn's public orders (FR-491); D2: `supply` (their offered raw
+                           inputs, FR-1032) and `wanted` (their bids, which its surplus answers, FR-1031)
     ai/computerSettings.ts D1 (FR-918, FR-919): COMPUTER_SETTINGS, the computer's knobs, one row per difficulty
                            level, and computerSettings(state), the row of the game's level (Normal for an old
                            save); every other engine/ai file and diplomacy/scriptedAnswers.ts read their knobs there
@@ -1022,7 +1025,11 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
   the trade phase moves `lastOrders` to `market.ordersTwoTurnsAgo`, read by `tradeOrdersTwoTurnsAgoOf`; without it the
   computer's answer and the person's offer stayed one turn apart). The Board of Trade shows last turn's line ("Valdoria
   bid for 2 last turn"). From turn 7, FR-539 gives one steel bid priority over mill inputs when an eligible human
-  rival can trade and the expansion plan needs steel. The bid preserves the upkeep reserve.
+  rival can trade and the expansion plan needs steel. The bid preserves the upkeep reserve. D2 (FR-1031, FR-1032), on a
+  level with the knobs: the caps' `wanted` holds the lumber, steel and raw inputs the other powers bid for last turn,
+  and `planTrade` ends with `offerSurplus`, which offers what the nation holds of them beyond next turn's use into the
+  holds nothing else took (so no earlier order moves); the caps' `supply` adds the other powers' offered raw inputs of
+  last turn to the caps of the mills' input bids. Both work between two computers, which before D2 never traded.
 - **Fair play** (FR-497): `diplomacyAfterThisTurn(state, viewerId)` is the FR-246 forecast as one nation sees it: only
   that nation's intents of this turn run through `diplomacySystem`, so neither the Board nor the scripted player sees
   another nation's war, boycott or consulate before it resolves. `tradeBarrier`'s fourth argument names the viewer.
