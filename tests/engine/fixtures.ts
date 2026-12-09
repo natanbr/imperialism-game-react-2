@@ -278,9 +278,15 @@ export function worldViolations(state: GameState, start: GameState, previous: Ga
       if (byId.get(id)?.provinceId !== p.id) problems.push(`province ${p.id} lists ${id}, which names ${byId.get(id)?.provinceId}`);
     }
   }
-  // M9 conquest, FR-740, FR-742: colonyOf and the province owners may change, nothing else of them
-  const withoutColony = (s: GameState) => s.minorNations.map(m => ({ ...m, colonyOf: undefined }));
+  // M9 conquest, FR-740, FR-742: colonyOf and the province owners may change, nothing else of them; D7 (FR-1006): in a game
+  // begun with living minors their growth too, which never falls; in any other game no minor has any
+  const withoutColony = (s: GameState) => s.minorNations.map(m => ({ ...m, colonyOf: undefined, growth: undefined }));
   if (canonical(withoutColony(state)) !== canonical(withoutColony(start))) problems.push('minorNations changed');
+  for (const m of state.minorNations) {
+    const before = previous.minorNations.find(p => p.id === m.id)?.growth ?? 0;
+    if (state.livingMinors !== true && m.growth !== undefined) problems.push(`minor ${m.id} grew (${m.growth}) in a game without living minors`);
+    else if ((m.growth ?? 0) < before) problems.push(`minor ${m.id} growth fell from ${before} to ${m.growth ?? 0}`);
+  }
   for (const m of state.minorNations) {
     if (m.colonyOf === undefined) continue;
     const capital = state.provinces.find(p => p.tileIds.includes(m.capitalTileId));

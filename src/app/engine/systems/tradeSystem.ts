@@ -5,11 +5,13 @@
 // every deal has a counterparty (market/settlePartners.ts) and the price moves with the Great Powers' deals. In both, the
 // holders of Minor Nation land then receive their overseas profit (FR-636, overseas/profit.ts).
 import type { GameState } from "@/types/GameState";
-import type { NationId } from "@/types/Common";
+import type { MinorNationId, NationId } from "@/types/Common";
 import type { TradeAmounts, TradeOrders } from "@/types/Market";
 import { TRADE_COMMODITIES } from "@/definisions/marketPrices";
 import { marketOf, nextPrices, priceOf, recordHolds, unitsOf } from "../market/market";
-import { marketModeOf } from "../market/partners";
+import { marketModeOf, minorMarketPressure } from "../market/partners";
+import { livesMinors, withMinorGrowth } from "../market/minorMarkets";
+import { isMinorNation } from "../world/countries";
 import { settlePartnerTrade, type Interception, type Interceptor } from "../market/settlePartners";
 import { exposureOf } from "../navy/interception";
 import { CAPTURE_CHANCE, LOOT_SHARE } from "../navy/ports";
@@ -60,6 +62,9 @@ function payOverseasProfits(board: GameState, traded: GameState, ctx: TurnContex
  * between two Great Powers nets out, and the minors' fixed offers and demand alone move no price. FR-491: the orders
  * the deals start from are kept in `lastOrders` (the settlement clears `orders`); FR-541: last turn's record moves to
  * `ordersTwoTurnsAgo`. FR-747, FR-748 (M18t): the unsold offers are recorded in `unsoldOffers` and are buyable next turn.
+ * FR-1006, FR-1009 (D7): in a game begun with living minors the price step adds the minors' market pressure of the board
+ * the deals started from (`minorMarketPressure`), and each minor then grows by the turn, the units it dealt with the Great
+ * Powers in this phase and the developed land there (`withMinorGrowth`), which its offers and demand read next turn.
  */
 function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   const lastOrders = publicOrders(state);
@@ -67,11 +72,24 @@ function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   // FR-747, FR-748 (M18t): last turn's unsold offers stay buyable this turn, and this turn's are recorded for the next
   const m18t = settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "m18t");
   const standing = m18t ? marketOf(state).unsoldOffers : undefined;
-  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, ctx.emit, interceptor(state, ctx), standing);
+  const living = livesMinors(state);
+  const pressure = living ? minorMarketPressure(state) : undefined;
+  // FR-1006: the units each minor sold to or bought from a Great Power, from the phase's deals
+  const traded = new Map<MinorNationId, number>();
+  const emit: TurnContext["emit"] = living
+    ? (event, finalize) => {
+      if ((event.type === "goods-sold" || event.type === "goods-bought") && event.counterpartyId && isMinorNation(state, event.counterpartyId)) {
+        traded.set(event.counterpartyId, (traded.get(event.counterpartyId) ?? 0) + event.amount);
+      }
+      ctx.emit(event, finalize);
+    }
+    : ctx.emit;
+  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, emit, interceptor(state, ctx), standing);
   const market = { ...marketOf(settled) };
   delete market.unsoldOffers;
   const unsoldOffers = m18t && Object.keys(unsold).length > 0 ? { unsoldOffers: unsold } : {};
-  return { ...settled, market: { ...market, prices: nextPrices(market.prices, sold, bought, ctx.rng), lastOrders, ordersTwoTurnsAgo, ...unsoldOffers } };
+  const grown = living ? withMinorGrowth(settled, traded) : settled;
+  return { ...grown, market: { ...market, prices: nextPrices(market.prices, sold, bought, ctx.rng, pressure), lastOrders, ordersTwoTurnsAgo, ...unsoldOffers } };
 }
 
 /**

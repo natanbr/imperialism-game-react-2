@@ -69,6 +69,8 @@ export function replaySession(session: GameSession): GameState {
     levelStart: game.levelStart === true,
     // FR-1002: the research rules only for a game begun under them (none before D5)
     researchGates: game.researchGates === true,
+    // FR-1005: living minor markets only for a game begun with them (none before D7)
+    livingMinors: game.livingMinors === true,
     // FR-808, FR-847: a Random game with 3 to 7 Great Powers or more than 4 minors rebuilds with as many
     ...(game.worldId === "random" && game.nations.length > 2 && { greatPowers: normalizeGreatPowers(game.nations.length) }),
     ...(game.worldId === "random" && game.minorNations.length > 4 && { minorNations: normalizeMinorNations(game.minorNations.length) }),

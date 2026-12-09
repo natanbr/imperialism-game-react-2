@@ -82,17 +82,20 @@ const clamp = (n: number, low: number, high: number): number => Math.min(high, M
  * all nations push the price by PRICE_PUSH_PER_UNIT each, at most PRICE_PUSH_CAP; the result is
  * rounded to whole dollars and kept between PRICE_FLOOR and PRICE_CEILING times the start price.
  * Every commodity draws every turn, so the same seed gives the same prices whoever traded.
+ * FR-1009 (D7): `pressure` (the minors' market in a game begun with living minors, `minorMarketPressure`) adds its units,
+ * not rounded, to the net units before the push; absent, as in every game begun before D7, it adds none.
  */
 export function nextPrices(
   prices: Readonly<Partial<Record<TradeCommodity, number>>>,
   sold: TradeAmounts,
   bought: TradeAmounts,
-  rng: Rng
+  rng: Rng,
+  pressure: TradeAmounts = {}
 ): Record<TradeCommodity, number> {
   const next = {} as Record<TradeCommodity, number>;
   for (const commodity of TRADE_COMMODITIES) {
     const drift = (rng.next() * 2 - 1) * PRICE_DRIFT;
-    const net = (bought[commodity] ?? 0) - (sold[commodity] ?? 0);
+    const net = (bought[commodity] ?? 0) - (sold[commodity] ?? 0) + (pressure[commodity] ?? 0);
     const push = clamp(net * PRICE_PUSH_PER_UNIT, -PRICE_PUSH_CAP, PRICE_PUSH_CAP);
     const start = START_PRICES[commodity];
     const price = prices[commodity] ?? start;

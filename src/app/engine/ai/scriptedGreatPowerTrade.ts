@@ -13,6 +13,7 @@ import { marketOf, priceOf } from "../market/market";
 import { lastTradeOrdersOf, marketModeOf, tradeBarrier, tradeOrdersTwoTurnsAgoOf } from "../market/partners";
 import { turnLimitOf } from "../turn/gameOver";
 import { computerSettings } from "./computerSettings";
+import { livesMinors } from "../market/minorMarkets";
 
 /** What the nation may trade with another Great Power this turn, beyond what the minors it may trade with offer and want. */
 export interface GreatPowerTradeCaps {
@@ -33,6 +34,12 @@ export interface GreatPowerTradeCaps {
    * Board shows "Valdoria bid for 1 last turn" on the Steel row and may offer steel (FR-494, FR-540).
    */
   standing: TradeAmounts;
+  /**
+   * FR-1012 (D7): in a game begun with living minors, the standing bid on the turns `standing` is empty because next turn's
+   * stock does not pair with steel, while a pair is worth buying: `planTrade` places it last, only into a hold nothing else
+   * took, so it moves none of its other orders (unanswered, it is refunded in the trade phase).
+   */
+  lateStanding: TradeAmounts;
 }
 
 // FR-493 (a), FR-539: at most `trade.rivalPairBid` lumber and as many steel a turn (Normal 2: two pairs, the 4 holds of
@@ -58,12 +65,12 @@ const PAIR_VALUE = SCORE_WEIGHTS.pointsPerCapacity * SCORE_WEIGHTS.dollarsPerPoi
  * are not read (FR-497).
  */
 export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: Readonly<Record<string, number>>, shipLumber = 0): GreatPowerTradeCaps {
-  if (marketModeOf(state) !== "partners") return { buy: {}, sell: {}, offeredLastTurn: [], standing: {} };
+  if (marketModeOf(state) !== "partners") return { buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {} };
   const rivals = state.nations
     .map((n) => n.id)
     .filter((id) => id !== nationId && tradeBarrier(state, nationId, id) === undefined)
     .sort();
-  if (rivals.length === 0) return { buy: {}, sell: {}, offeredLastTurn: [], standing: {} };
+  if (rivals.length === 0) return { buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {} };
   // A partner can answer our published bid one turn later. Lumber earmarked for a hull cannot
   // also expand a mill, so include that need while a recent public offer identifies a supplier.
   const supplier = shipLumber > 0 && rivals.some(id =>
@@ -77,6 +84,11 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
   const { rivalStandingBid, rivalStandingFromTurn } = computerSettings(state, nationId).trade;
   const standing: TradeAmounts =
     toPerson && state.turn >= rivalStandingFromTurn && steel > 0 ? { [MaterialType.Steel]: Math.min(rivalStandingBid, steel) } : {};
+  // FR-1012 (D7): measured with living minors, FR-539 (Board) fell from 18 to 15 of 24 games on the same mean (9.1 bids
+  // of the 13 turns from turn 7): the stock-paired bid is a coin flip at the row's bar (T-026)
+  const lateStanding: TradeAmounts =
+    livesMinors(state) && toPerson && state.turn >= rivalStandingFromTurn && steel === 0 && rivalStandingBid > 0 && pairWorthBuying(state)
+      ? { [MaterialType.Steel]: rivalStandingBid } : {};
   const own = lastTradeOrdersOf(state, nationId);
   const offeredLastTurn = (Object.keys(buy) as TradeCommodity[]).filter((c) =>
     rivals.some((id) => {
@@ -89,7 +101,7 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
       return (own.buy[c] ?? 0) > 0 && traded && (theirs.buy[c] ?? 0) === 0;
     })
   );
-  return { buy, sell: rivalBids(state, rivals), offeredLastTurn, standing };
+  return { buy, sell: rivalBids(state, rivals), offeredLastTurn, standing, lateStanding };
 }
 
 /**
@@ -97,10 +109,15 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
  * follows, the side that pairs next turn's stock first (steel for lumber over steel, and the other way round), then
  * whole pairs, at most the level's `trade.rivalPairBid` of each. Cash, holds and the reserve are `planTrade`'s `bid` limits.
  */
-function pairBids(state: GameState, nationId: NationId, next: Readonly<Record<string, number>>): TradeAmounts {
-  if (turnLimitOf(state) - state.turn <= 0) return {};
+/** FR-493 (a): a turn follows and a lumber + steel pair costs less than PAIR_VALUE. */
+function pairWorthBuying(state: GameState): boolean {
+  if (turnLimitOf(state) - state.turn <= 0) return false;
   const market = marketOf(state);
-  if (priceOf(market, MaterialType.Lumber) + priceOf(market, MaterialType.Steel) >= PAIR_VALUE) return {};
+  return priceOf(market, MaterialType.Lumber) + priceOf(market, MaterialType.Steel) < PAIR_VALUE;
+}
+
+function pairBids(state: GameState, nationId: NationId, next: Readonly<Record<string, number>>): TradeAmounts {
+  if (!pairWorthBuying(state)) return {};
   const lumber = next[MaterialType.Lumber] ?? 0;
   const steel = next[MaterialType.Steel] ?? 0;
   const { rivalPairBid } = computerSettings(state, nationId).trade;

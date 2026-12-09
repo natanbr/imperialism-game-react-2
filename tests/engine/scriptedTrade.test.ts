@@ -11,10 +11,10 @@ import type { Order } from '@/engine/orders/Order';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { pairKey } from '@/engine/diplomacy/relations';
 import { minorOffers } from '@/engine/market/partners';
-import { marketOf, priceOf, tradeOrdersOf } from '@/engine/market/market';
+import { marketOf, priceOf, tradeCapacityOf, tradeOrdersOf } from '@/engine/market/market';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import { greatPowerTradeCaps } from '@/engine/ai/scriptedGreatPowerTrade';
-import { cashReserve } from '@/engine/ai/economy';
+import { cashReserve, planEconomy } from '@/engine/ai/economy';
 import { upkeepReserve } from '@/engine/ai/scriptedArmy';
 import { turnLimitOf } from '@/engine/turn/gameOver';
 import type { GameState } from '@/types/GameState';
@@ -325,7 +325,7 @@ describe('FR-493 (a) the computer bids for lumber and steel toward the other Gre
     expect(greatPowerTradeCaps(withPrices(holdsFree(), { lumber: 500, steel: 499 }), N2, next).buy).toEqual({ lumber: 2, steel: 2 });
     // Re-recorded by M13 T-15 (FR-493 (a)): was `{ buy: {}, sell: {} }`; the caps now also carry `offeredLastTurn`; and by the
     // M13 close round (FR-539): they also carry `standing`, empty here
-    expect(greatPowerTradeCaps(newGame({ seed: 1, world: 'continent', market: 'world' }), N2, next)).toEqual({ buy: {}, sell: {}, offeredLastTurn: [], standing: {} });
+    expect(greatPowerTradeCaps(newGame({ seed: 1, world: 'continent', market: 'world' }), N2, next)).toEqual({ buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {} });
   });
 
   // M13 T-15: measured in the `trader` sims, the bids above came after the mills' inputs and found the 4 holds taken on most
@@ -491,6 +491,41 @@ describe('FR-539 the standing steel bid toward a Great Power a person plays', ()
     expect(finalBids(scriptedPlayer(scriptedRival(setTreasury(s, N2, cashReserve(s, N2) - 1)), N2))).toEqual({});
   });
 
+  // D7 (FR-1012): with living minors the stock-paired standing bid missed FR-539 (Board) on 6 of 24 games (18 -> 15, the
+  // same mean of 9.1 steel bids in turns 7 to 19); the late one bids on the turns the stock pairs without steel
+  const living = (s: GameState): GameState => ({ ...s, livingMinors: true });
+  it('FR-1012 greatPowerTradeCaps.lateStanding: with living minors, 1 steel from turn 7 while the pairs need no steel; none without them, while `standing` bids, on turn 6, on the last turn, while a pair costs PAIR_VALUE or more, or toward a computer Great Power', () => {
+    const s7 = atTurn(holdsFree(), 7);
+    const noSteel = { lumber: 0, steel: 3 };
+    expect(greatPowerTradeCaps(living(s7), N2, noSteel)).toMatchObject({ buy: { lumber: 2 }, standing: {}, lateStanding: { steel: 1 } });
+    expect(greatPowerTradeCaps(s7, N2, noSteel).lateStanding).toEqual({});
+    expect(greatPowerTradeCaps(living(s7), N2, { lumber: 1, steel: 1 })).toMatchObject({ standing: { steel: 1 }, lateStanding: {} });
+    expect(greatPowerTradeCaps(living(atTurn(holdsFree(), 6)), N2, noSteel).lateStanding).toEqual({});
+    expect(greatPowerTradeCaps(living(atTurn(holdsFree(), turnLimitOf(continent()))), N2, noSteel).lateStanding).toEqual({});
+    expect(greatPowerTradeCaps(living(withPrices(s7, { lumber: 500, steel: 500 })), N2, noSteel).lateStanding).toEqual({});
+    expect(greatPowerTradeCaps(living(scriptedRival(s7)), N2, noSteel).lateStanding).toEqual({});
+  });
+
+  it('FR-1012 the late standing bid comes last, after the pair bids, with its price above upkeepReserve; a game begun before D7 places none', () => {
+    const s = atTurn(emptyWarehouse(continent(), N2, { timber: 99, coal: 99, ironOre: 99, cotton: 99, wool: 99, steel: 6 }), 7);
+    expect(bids(scriptedPlayer(living(s), N2))).toEqual([['lumber', 2], ['steel', 1]]);
+    expect(bids(scriptedPlayer(s, N2))).toEqual([['lumber', 2]]);
+    const price = priceOf(marketOf(s), MaterialType.Steel);
+    const floor = upkeepReserve(s, N2);
+    expect(finalBids(scriptedPlayer(setTreasury(living(s), N2, floor + price), N2))).toEqual({ steel: 1 });
+    expect(finalBids(scriptedPlayer(setTreasury(living(s), N2, floor + price - 1), N2))).toEqual({});
+    // only into a free hold: with all 4 holds taken by bids placed earlier (4 coal), no steel bid
+    const consul = setPair(living(s), N2, 'minor-1', { consulates: [N2] });
+    const taken = tryApplyOrder(consul, { kind: 'buyCommodity', nationId: N2, commodity: 'coal', amount: 4 } as Order);
+    expect(taken.result).toEqual({ ok: true });
+    expect(tradeCapacityOf(taken.state, N2).free).toBe(0);
+    expect(finalBids(scriptedPlayer(taken.state, N2))).toEqual({});
+    // the cap itself, not only the order check that would refuse it: nothing is even proposed for steel
+    const proposed: Order[] = [];
+    planEconomy(() => taken.state, N2, order => { proposed.push(order); return false; });
+    expect(bids(proposed).filter(([commodity]) => commodity === 'steel')).toEqual([]);
+  });
+
   it('FR-539 FR-516 End Turn, continent seed 1: Valdoria buys the steel offered in response to its first public steel bid after building an Indiaman', () => {
     let s = continent();
     const steelBids: number[] = [];
@@ -539,7 +574,7 @@ describe('FR-493 (b) its offers of goods count the other Great Power\'s bid of l
     const boycott = tryApplyOrder(bidLastTurn, { kind: 'setTradePolicy', nationId: N2, targetId: N1, subsidyPercent: 0, boycott: true } as Order);
     expect(boycott.result).toEqual({ ok: true });
     // M13 close round (FR-539): the caps also carry `standing`, empty under the boycott (was `{ buy: {}, sell: {}, offeredLastTurn: [] }`)
-    expect(greatPowerTradeCaps(boycott.state, N2, {})).toEqual({ buy: {}, sell: {}, offeredLastTurn: [], standing: {} });
+    expect(greatPowerTradeCaps(boycott.state, N2, {})).toEqual({ buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {} });
     // Testland's own boycott of Valdoria ordered this turn is Testland's order: it is not read (FR-497)
     const theirs = tryApplyOrder(bidLastTurn, { kind: 'setTradePolicy', nationId: N1, targetId: N2, subsidyPercent: 0, boycott: true } as Order);
     expect(theirs.result).toEqual({ ok: true });

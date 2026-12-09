@@ -139,8 +139,10 @@ src/app/
     market/                market.ts (the world market, nextPrices), partners.ts (M7 reads: marketModeOf,
                            minorOffers, minorDemand, partnerTieOrder (M12), partnerRanking, favouritePartner, tradeBarrier,
                            settledTradeBarrier, diplomacyAfterThisTurn, boardOfTrade; M13: lastTradeOrdersOf,
-                           bidSellersOf), settlePartners.ts (the "partners" deals; `dealPrice`, FR-189), dealBook.ts
-                           (FR-244 data)
+                           bidSellersOf; D7: minorMarketPressure), settlePartners.ts (the "partners" deals;
+                           `dealPrice`, FR-189), dealBook.ts (FR-244 data), minorMarkets.ts (D7, FR-1005 to FR-1010:
+                           livesMinors, growthFactor, the price answers, withMinorGrowth; numbers in
+                           definisions/minorMarkets.ts)
   store/
     rootStore.ts           createGameStore(options) and the app's useGameStore
     gameSlice.ts           game, activeNationId, lastRejection, eventLog, orderLog, submitOrder,
@@ -642,6 +644,15 @@ saves without the reason retain their historic result.
   the Great Powers bought minus those they sold (FR-243), the same draws as "world": the minors' fixed
   offers and demand alone move nothing. `boardOfTrade` and `dealBook` (`engine/market/dealBook.ts`)
   are the screens' data; `components/market/dealBookView.ts` writes the ledger lines.
+- **Living minor markets (D7, FR-1005 to FR-1013):** behind the start marker `GameState.livingMinors` (set by
+  `newGame({ livingMinors: true })`, passed back by `sessionReplay.ts` and kept by `readSave` only when `true`). Each
+  minor carries `growth` points (`MinorNation.growth`, absent is 0), added by `partnersTrade` after the settlement
+  (`withMinorGrowth`: the turn, the units the phase's deals moved with it, the developed land held there); `minorOffers`
+  and `minorDemand` scale FR-183's land count and FR-184's 2 by `growthFactor` and the board price's answer
+  (`engine/market/minorMarkets.ts`, numbers in `definisions/minorMarkets.ts`), and `nextPrices` takes the minors'
+  `minorMarketPressure` of the board the deals started from as extra unrounded units (same draws). Without the marker
+  every read gives the fixed minors and no growth is added, so an old save and every engine baseline replay unchanged.
+  The store does not set it yet (FR-1011, BACKLOG T-031).
 - Before End Turn, the Board of Trade and the scripted player ask `tradeBarrier`, which runs
   `diplomacySystem` on the state (events dropped, cached per state object in a WeakMap) and reads the
   result: what the trade phase will find after this turn's diplomacy phase (FR-246).
@@ -1050,6 +1061,9 @@ Rows FR-918 to FR-929, FR-940 to FR-948 and FR-985 to FR-996 (`docs/requirements
   the validator, the scripted developer, the buyer and Tile Info; with the marker the start also drops the hill and
   mountain rail inventions for every nation (FR-998) and Demo starts with free development (FR-999), and `withLevelStart`
   reads the row's `researchStart` instead of `start` (FR-1004). The store does not set it yet (FR-1003, BACKLOG T-030).
+  A third, `GameState.livingMinors` (D7, FR-1005, the living minor markets above): `withLevelStart` reads the row's
+  `livingStart` in such a game (FR-1013; `researchStart` wins under both), and `greatPowerTradeCaps` adds the late
+  standing steel bid (`lateStanding`, FR-1012).
 - **New game:** `NEW_GAME_DIFFICULTIES` (`components/HUD/hudView.ts`) lists the offered levels (Easy, Normal, Hard,
   Demo). `newGame` saves the level; Demo changes the human's start (`withDemoStart`, FR-561, FR-679), and with
   `levelStart` (the store passes it; engine baselines do not) each computer nation gets its row's `start` (FR-944) and
@@ -1057,7 +1071,8 @@ Rows FR-918 to FR-929, FR-940 to FR-948 and FR-985 to FR-996 (`docs/requirements
 - **Adding a knob:** add the field to `ComputerSettings` and to `BEFORE_TUNING` with the value that keeps today's play
   (off), read it through `computerSettings(state, nationId)` in the system, and give a level a value only with a
   measurement (the level's pin in `tests/engine/sim/difficultyLevels.test.ts` moves on purpose, with its BACKLOG entry).
-  The sim harness takes `difficulty`, `playAs`, `landEdition` and `levelStart`, and since tuning 2 (FR-992) plays the
+  The sim harness takes `difficulty`, `playAs`, `landEdition`, `levelStart`, `researchGates` and `livingMinors` (both
+  off by default, as the store), and since tuning 2 (FR-992) plays the
   app's game by default (`CURRENT_LAND_EDITION` with the level's start); the protected sims run there. Only the replay
   pins of old saves (the FR-464 two-islands golden, FR-215's frozen M4 seams, the save and replay tests) build edition 1.
 

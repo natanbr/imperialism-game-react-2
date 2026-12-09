@@ -100,6 +100,8 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
     if (parsed.game.levelStart !== undefined && parsed.game.levelStart !== true) delete parsed.game.levelStart;
     // FR-1002: only `true` marks a game begun under the research rules
     if (parsed.game.researchGates !== undefined && parsed.game.researchGates !== true) delete parsed.game.researchGates;
+    // FR-1005: only `true` marks a game begun with living minor markets
+    if (parsed.game.livingMinors !== undefined && parsed.game.livingMinors !== true) delete parsed.game.livingMinors;
     const shared = parsed.game.technologyState;
     if (shared || !parsed.game.rulesRevision) {
       parsed.replayBoundary ??= { turn: parsed.game.turn, appliedOrders: parsed.ordersThisTurn.length,

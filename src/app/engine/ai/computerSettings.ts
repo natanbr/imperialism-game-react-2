@@ -163,6 +163,12 @@ export interface ComputerSettings {
    */
   readonly researchStart: LevelStart;
   /**
+   * FR-1013 (D7): its start advantages in a game begun with living minor markets (`livingMinors`, FR-1005) and not under
+   * the research rules (whose `researchStart` was measured without them); `start` stays the one a game begun before D7
+   * rebuilds with, so an old save replays unchanged.
+   */
+  readonly livingStart: LevelStart;
+  /**
    * D5 (FR-1000, FR-1001; Q-08, FR-547's value rule): how it buys inventions under the research rules
    * (scriptedTechnology.ts). Read only in a game begun under them (`researchGates`), so an older game plans as before.
    */
@@ -221,6 +227,7 @@ export const BEFORE_TUNING: ComputerSettings = {
   build: { minDepotGain: 2 },
   start: { minorRelations: 0, cash: 0 },
   researchStart: { minorRelations: 0, cash: 0 },
+  livingStart: { minorRelations: 0, cash: 0 },
   // FR-1001: the yardstick's buyer (a person's nation the script plans, FR-943; the sims' humans): it saves for the
   // invention it wants and lets the Council's money come first
   technology: { paybackTurns: 10, cashKept: 1000, saving: true, councilFirst: true },
@@ -271,6 +278,9 @@ const EASY: ComputerSettings = {
   // FR-1001 (D5): under the research rules it buys only an invention that repays within 8 turns, down to its reserves:
   // the diplomat wins 19 of 24 (22 with Normal's buyer; owner: about 20)
   technology: { ...COMPUTER_RESEARCH, paybackTurns: 8, cashKept: 0 },
+  // FR-1013 (D7): with living minors the diplomat's trade grows with its partners and won 23 of 24 Councils; 4 more
+  // relation points with every minor: 19 of 24 (3 points: 23, 5 points: 15; owner: about 20)
+  livingStart: { minorRelations: 4, cash: 0 },
 };
 
 /**
@@ -300,6 +310,9 @@ const HARD: ComputerSettings = {
   // FR-1004 (D5): under the research rules the human's trade with the minors grows slower (its levels wait for their
   // inventions), so 12 points won nearly every Council (diplomat 0 to 2 of 24); 8 points: 6 of 24 (owner: about 5)
   researchStart: { minorRelations: 8, cash: 0 },
+  // FR-1013 (D7): with living minors the diplomat's trade with the minors grows, and 12 points left it 8 of 24 Councils;
+  // 17 points: 7 of 24 (15: 9, 16 to 18: 7, 19: 3, 20: 0; owner: about 5)
+  livingStart: { minorRelations: 17, cash: 0 },
   technology: COMPUTER_RESEARCH,
 };
 

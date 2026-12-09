@@ -958,4 +958,11 @@ function planTrade(view: () => GameState, nationId: string, propose: Propose): v
     }
   }
   offer(-Infinity);
+  // FR-1012 (D7): the late standing bid, last and only into a free hold, from the cash above the upkeep reserve (FR-539's floor)
+  for (const [commodity, units] of Object.entries(rival?.lateStanding ?? {}) as [TradeCommodity, number][]) {
+    const current = tradeOrdersOf(view(), nationId).buy[commodity] ?? 0;
+    const more = Math.min(units - current, tradeCapacityOf(view(), nationId).free);
+    const cash = nationOf(view(), nationId).treasury - upkeepReserve(start, nationId);
+    if (more > 0 && cash >= more * priceOf(market, commodity)) propose({ kind: "buyCommodity", nationId, commodity, amount: current + more });
+  }
 }

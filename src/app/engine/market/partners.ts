@@ -13,6 +13,8 @@ import { intentOrder } from "../turn/intents";
 import { fnv1a32 } from "../rng";
 import { isGreatPower, minorNationById } from "../world/countries";
 import { isTradeCommodity, marketOf, priceOf, tradeOrdersOf } from "./market";
+import { demandResponse, growthFactor, livesMinors, livingUnits, supplyResponse } from "./minorMarkets";
+import { START_PRICES } from "@/definisions/marketPrices";
 import { nationById } from "../orders/queries";
 import { yieldOf } from "../map/mapHelpers";
 
@@ -20,25 +22,44 @@ import { yieldOf } from "../map/mapHelpers";
 export const marketModeOf = (state: GameState): MarketMode => state.market?.mode ?? "world";
 
 /**
- * What the minor offers this turn (FR-183, Q27): for each tradeable resource, one unit per tile of its
- * provinces that holds it (found), at most MINOR_OFFER_CAP; nothing for an unknown id. The
- * stock is endless: units not sold vanish and the same offer comes every turn.
- * FR-635: a tile a Great Power holds (FR-634) leaves that count, and its `yieldOf` units at the held level join the
- * offer outside the cap; a colony offers those developed units, which only its owner may buy (`settledTradeBarrier`).
+ * The minor's land offer of 1815 (FR-183, Q27): for each tradeable resource, one unit per tile of its provinces that holds it
+ * (found), at most MINOR_OFFER_CAP, leaving out the tiles a Great Power holds (FR-634); and, apart, those held tiles'
+ * `yieldOf` units at the held level (FR-635). Empty for an unknown id.
  */
-export function minorOffers(state: GameState, minorId: MinorNationId): TradeAmounts {
-  const minor = minorNationById(state, minorId);
-  // FR-744: a colony offers the raw materials of the land it kept (joined or protected, FR-740, FR-742), to its owner only;
-  // a conquered colony owns no province (FR-224), so its own count is empty
-  if (!minor) return {};
-  const tileIds = new Set(state.provinces.filter((p) => p.ownerId === minorId).flatMap((p) => p.tileIds));
-  const offers: TradeAmounts = {};
+function minorLandOffers(state: GameState, minorId: MinorNationId): { land: TradeAmounts; developed: TradeAmounts } {
+  const land: TradeAmounts = {};
   const developed: TradeAmounts = {};
+  if (!minorNationById(state, minorId)) return { land, developed };
+  const tileIds = new Set(state.provinces.filter((p) => p.ownerId === minorId).flatMap((p) => p.tileIds));
   for (const tile of state.map.tiles.flat()) {
     const resource = tile.resource;
     if (!tileIds.has(tile.id) || !resource || resource.discovered === false || !isTradeCommodity(resource.type)) continue;
     if (state.overseasLand?.[tile.id]) developed[resource.type] = (developed[resource.type] ?? 0) + yieldOf(tile);
-    else offers[resource.type] = Math.min(MINOR_OFFER_CAP, (offers[resource.type] ?? 0) + 1);
+    else land[resource.type] = Math.min(MINOR_OFFER_CAP, (land[resource.type] ?? 0) + 1);
+  }
+  return { land, developed };
+}
+
+/**
+ * What the minor offers this turn (FR-183, Q27): for each tradeable resource, one unit per tile of its provinces that holds it
+ * (found), at most MINOR_OFFER_CAP; nothing for an unknown id. The stock is endless: units not sold vanish and the same
+ * offer comes every turn.
+ * FR-635: a tile a Great Power holds (FR-634) leaves that count, and its `yieldOf` units at the held level join the
+ * offer outside the cap; a colony offers those developed units, which only its owner may buy (`settledTradeBarrier`).
+ * FR-1007 (D7): in a game begun with living minors the land's count is `livingUnits(count, growthFactor, supplyResponse)`:
+ * times the minor's growth and P / P0 at the board price (within bounds), rounded; the developed units stay as they are.
+ */
+export function minorOffers(state: GameState, minorId: MinorNationId): TradeAmounts {
+  // FR-744: a colony offers the raw materials of the land it kept (joined or protected, FR-740, FR-742), to its owner only;
+  // a conquered colony owns no province (FR-224), so its own count is empty
+  const { land, developed } = minorLandOffers(state, minorId);
+  const offers: TradeAmounts = { ...land };
+  if (livesMinors(state)) {
+    const factor = growthFactor(minorNationById(state, minorId));
+    const market = marketOf(state);
+    for (const [commodity, units] of Object.entries(land) as [TradeCommodity, number][]) {
+      offers[commodity] = livingUnits(units, factor, supplyResponse(priceOf(market, commodity), START_PRICES[commodity]));
+    }
   }
   for (const [commodity, units] of Object.entries(developed) as [TradeCommodity, number][]) {
     if (units > 0) offers[commodity] = (offers[commodity] ?? 0) + units;
@@ -49,10 +70,47 @@ export function minorOffers(state: GameState, minorId: MinorNationId): TradeAmou
 /**
  * What the minor bids for this turn (FR-184, Q27): 2 clothing, 2 furniture, 2 hardware; a colony too (FR-224, which
  * replaces FR-249's empty colony demand), and only its owner may fill it (`settledTradeBarrier`); nothing for an
- * unknown id.
+ * unknown id. FR-1008 (D7): in a game begun with living minors each is `livingUnits(2, growthFactor, demandResponse)`:
+ * times the minor's growth and P0 / P at the board price (within bounds), rounded.
  */
 export function minorDemand(state: GameState, minorId: MinorNationId): TradeAmounts {
-  return minorNationById(state, minorId) ? { ...MINOR_DEMAND } : {};
+  const minor = minorNationById(state, minorId);
+  if (!minor) return {};
+  if (!livesMinors(state)) return { ...MINOR_DEMAND };
+  const factor = growthFactor(minor);
+  const market = marketOf(state);
+  const demand: TradeAmounts = {};
+  for (const [commodity, units] of Object.entries(MINOR_DEMAND) as [TradeCommodity, number][]) {
+    demand[commodity] = livingUnits(units, factor, demandResponse(priceOf(market, commodity), START_PRICES[commodity]));
+  }
+  return demand;
+}
+
+/**
+ * FR-1009 (D7): what the minors' market adds to this turn's price step, per commodity, in units (not rounded): the units
+ * they want beyond their 1815 demand at the start price, minus the units they offer beyond their 1815 land offer, both
+ * before rounding (`growthFactor` times the price's answer); the developed land's units (FR-635) are left out. Empty
+ * without living minors, and at the start too (factor 1 at the start price): only the minors' growth and the price's
+ * answer move it.
+ */
+export function minorMarketPressure(state: GameState): TradeAmounts {
+  const pressure: TradeAmounts = {};
+  if (!livesMinors(state)) return pressure;
+  const market = marketOf(state);
+  const add = (commodity: TradeCommodity, units: number) => {
+    if (units !== 0) pressure[commodity] = (pressure[commodity] ?? 0) + units;
+  };
+  for (const minor of [...state.minorNations].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    const factor = growthFactor(minor);
+    const { land } = minorLandOffers(state, minor.id);
+    for (const [commodity, units] of Object.entries(land) as [TradeCommodity, number][]) {
+      add(commodity, -(units * factor * supplyResponse(priceOf(market, commodity), START_PRICES[commodity]) - units));
+    }
+    for (const [commodity, units] of Object.entries(MINOR_DEMAND) as [TradeCommodity, number][]) {
+      add(commodity, units * factor * demandResponse(priceOf(market, commodity), START_PRICES[commodity]) - units);
+    }
+  }
+  return pressure;
 }
 
 /**

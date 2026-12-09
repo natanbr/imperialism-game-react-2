@@ -7,6 +7,7 @@ import {
   buyersOf,
   countryName,
   dealPrice,
+  marketModeOf,
   OVERTURE_COST,
   tradeBarrier,
   tradeCapacityOf,
@@ -21,6 +22,7 @@ import {
   type ValidationResult,
 } from "@/engine";
 import { bidSellersOf, lastTradeOrdersOf, unsoldOffersOf } from "@/engine/market/partners";
+import { livesMinors, marketPercentOf } from "@/engine/market/minorMarkets";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
 import { RECIPES } from "@/definisions/ResourceConversions";
@@ -264,6 +266,12 @@ export interface BoardView {
    * ($500)."; the consulate step only while no minor that buys them may trade with us. Absent when something may be offered.
    */
   firstSaleText?: string;
+  /**
+   * FR-1010 (D7): in a game begun with living minor markets, each minor's market against its 1815 size, in id order:
+   * "Minor markets against 1815 (they grow with time, trade and developed land): Arvelia 120%, Sundmark 100%, Lorran 100%
+   * and Pellis 100%." Absent in a game begun before D7 and without minors.
+   */
+  minorMarketsText?: string;
 }
 
 /** The deal price lines of one row (FR-394): `dealPrice` with our subsidy, a seller's price up and a buyer's down (FR-189). */
@@ -406,6 +414,7 @@ export function boardView(state: GameState, nation: Nation): BoardView {
   for (const p of board.flatMap((r) => [...r.sellers, ...r.buyers])) if (p.favouriteId && !favouriteOf.has(p.minorId)) favouriteOf.set(p.minorId, p.favouriteId);
   const favourites = [...favouriteOf].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([minorId, favouriteId]) => ({ minorId, favouriteId }));
   const firstSaleText = firstSaleLine(board, rows);
+  const minorMarketsText = minorMarketsLine(state, nameOf);
   const committed = rows.reduce((sum, r) => sum + r.bid * r.price, 0);
   const bids = { used: rows.filter((r) => r.bid > 0).length, max: MAX_BUY_BIDS };
   return {
@@ -421,7 +430,16 @@ export function boardView(state: GameState, nation: Nation): BoardView {
     bids,
     favouritesText: favourites.length > 0 ? `${favouritesSentence(favourites, nameOf)}.` : "",
     ...(firstSaleText ? { firstSaleText } : {}),
+    ...(minorMarketsText ? { minorMarketsText } : {}),
   };
+}
+
+/** FR-1010: the minors' market sizes against 1815, in id order; undefined without living minors, without minors or outside the "partners" market. */
+function minorMarketsLine(state: GameState, nameOf: (countryId: string) => string): string | undefined {
+  if (!livesMinors(state) || marketModeOf(state) !== "partners" || state.minorNations.length === 0) return undefined;
+  const minors = [...state.minorNations].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const sizes = minors.map((m) => `${nameOf(m.id)} ${marketPercentOf(m)}%`);
+  return `Minor markets against 1815 (they grow with time, trade and developed land): ${namesText(sizes)}.`;
 }
 
 /** FR-735: a board price's move since the turn before, for the Board's rise and fall mark. */
