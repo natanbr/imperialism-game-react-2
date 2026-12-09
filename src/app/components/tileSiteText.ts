@@ -17,6 +17,7 @@ import {
   findWorker,
   owns,
   isLand,
+  neededDevelopmentTechnology,
   nextResourceLevel,
   railTerrainAllowed,
   tileById,
@@ -26,7 +27,7 @@ import { technologyById } from "@/definisions/technologies";
 import { DEVELOPMENT_COST, PROSPECT_COST, constructionCost } from "@/definisions/workPrices";
 import { EngineerBuildDurationsTurns, ProspectorDiscoveryDurationTurns, WorkerLevelDurationsTurns } from "@/definisions/workerDurations";
 import { FIXED_OUTPUT_TERRAINS, PROSPECTABLE_TERRAIN_TYPES } from "@/definisions/terrainDefinitions";
-import { requiredDevelopmentTechnology, rulesDevelopmentTechnology } from "@/definisions/developmentTechnology";
+import { rulesDevelopmentTechnology } from "@/definisions/developmentTechnology";
 import { developsFree } from "@/engine/orders/debugOrders";
 import type { GameState } from "@/types/GameState";
 import type { DepotNode } from "@/types/Transport";
@@ -114,7 +115,8 @@ export interface DevelopmentStep {
 
 /**
  * FR-682: each level of the player's known, developable resource: reached, or its price and the invention rules 02 §3
- * names, owned or needed (or not yet required, while FR-523 is parked); free on Demo with FR-681 on. Undefined otherwise.
+ * names, owned or needed (or not yet required in a game begun before the research rules, FR-997); free on Demo with
+ * FR-681 on. Undefined otherwise.
  */
 export function developmentSteps(state: GameState, nationId: string, tile: Tile): DevelopmentStep[] | undefined {
   const resource = tile.resource;
@@ -129,7 +131,7 @@ export function developmentSteps(state: GameState, nationId: string, tile: Tile)
     if (!techId) return { level, text: `L${level}: ${price}`, reached: false, met: true };
     const name = technologyById(techId)?.name ?? techId;
     const owned = owns(state, nationId, techId);
-    const enforced = requiredDevelopmentTechnology(tile, level) === techId;
+    const enforced = neededDevelopmentTechnology(state, tile, level) === techId;
     const note = owned ? "owned" : free ? "skipped on Demo" : enforced ? "needed" : "not yet required";
     return { level, text: `L${level}: ${price} · ${name} (${note})`, reached: false, met: owned || free || !enforced };
   });

@@ -133,6 +133,9 @@ src/app/
     ai/computerSettings.ts D1 (FR-918, FR-919): COMPUTER_SETTINGS, the computer's knobs, one row per difficulty
                            level, and computerSettings(state), the row of the game's level (Normal for an old
                            save); every other engine/ai file and diplomacy/scriptedAnswers.ts read their knobs there
+    ai/scriptedTechnology.ts D5 (FR-1000, FR-1001): planTechnology, the computer's invention purchase by value
+                           (inventionValues, wantedInvention, researchSaving); a no-op in a game without the
+                           research rules marker
     market/                market.ts (the world market, nextPrices), partners.ts (M7 reads: marketModeOf,
                            minorOffers, minorDemand, partnerTieOrder (M12), partnerRanking, favouritePartner, tradeBarrier,
                            settledTradeBarrier, diplomacyAfterThisTurn, boardOfTrade; M13: lastTradeOrdersOf,
@@ -1040,6 +1043,13 @@ Rows FR-918 to FR-929, FR-940 to FR-948 and FR-985 to FR-996 (`docs/requirements
   trade or influence knobs can change without moving an old save. What a turn reads while it resolves is the diplomacy
   row (`scriptedAnswers.ts`) and, at the start, the `start` row behind the saved `levelStart` marker (FR-944): change
   those only with a rules revision or a new marker.
+- **The research rules (D5, FR-997 to FR-1004):** a second start marker, `GameState.researchGates`, set by
+  `newGame({ researchGates: true })` and passed back by `sessionReplay.ts` like `levelStart`. `validateOrder` has no
+  turn context, so a rule that changes what an order may do is keyed on a marker of the game, not on
+  `ctx.rulesRevision`. The gate query is `neededDevelopmentTechnology(state, tile, level)` (orders/queries.ts), read by
+  the validator, the scripted developer, the buyer and Tile Info; with the marker the start also drops the hill and
+  mountain rail inventions for every nation (FR-998) and Demo starts with free development (FR-999), and `withLevelStart`
+  reads the row's `researchStart` instead of `start` (FR-1004). The store does not set it yet (FR-1003, BACKLOG T-030).
 - **New game:** `NEW_GAME_DIFFICULTIES` (`components/HUD/hudView.ts`) lists the offered levels (Easy, Normal, Hard,
   Demo). `newGame` saves the level; Demo changes the human's start (`withDemoStart`, FR-561, FR-679), and with
   `levelStart` (the store passes it; engine baselines do not) each computer nation gets its row's `start` (FR-944) and

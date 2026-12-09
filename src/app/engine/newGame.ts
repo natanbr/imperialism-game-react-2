@@ -39,6 +39,13 @@ export interface NewGameOptions {
    * marked `levelStart`; off when omitted, so every engine baseline and every save from before tuning 1 rebuilds as it began.
    */
   levelStart?: boolean;
+  /**
+   * D5 (FR-997 to FR-999): the research rules, as New game in the app begins every game: every development level needs its
+   * invention, every Great Power (the computer's too) starts without the hill and mountain rail inventions on land
+   * edition 3 and later, and on Demo the human develops for free (FR-681's switch on); the state is marked
+   * `researchGates`. Off when omitted, so every engine baseline and every save from before D5 rebuilds as it began.
+   */
+  researchGates?: boolean;
 }
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
@@ -51,11 +58,12 @@ function seatHuman(nations: Nation[], playAs: NationId | undefined): Nation[] {
 /**
  * FR-691 (land edition 3 and later): the human starts without the hill and mountain rail technologies, Compound Steam Engine and
  * Dynamite (rules 04 section 2, rules 09: 1836 and 1871), so rail and depots on hills and rail on mountains wait for the
- * University. The computer keeps NR-015's gifts: it buys no technology yet (docs/ai-tuning/BACKLOG.md T-019).
+ * University. FR-998 (D5, BACKLOG T-019): under the research rules the computer starts without them too and buys them
+ * (scriptedTechnology.ts); a game begun before D5 leaves the computer NR-015's gifts.
  */
 export const HILL_RAIL_TECHNOLOGIES: readonly string[] = ["compoundSteamEngine", "dynamite"];
-function withoutHillRail(nation: Nation): Nation {
-  return nation.controller === "human"
+function withoutHillRail(nation: Nation, everyone: boolean): Nation {
+  return nation.controller === "human" || everyone
     ? { ...nation, technologies: nation.technologies?.filter((id) => !HILL_RAIL_TECHNOLOGIES.includes(id)) }
     : nation;
 }
@@ -75,13 +83,13 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const edition: LandEdition = RECORDED_LAND_EDITIONS.includes(landEdition) ? landEdition : 1;
   const built = buildWorld(world, seed, randomMapSize, edition, normalizeGreatPowers(greatPowers), normalizeMinorNations(minorCount));
   const { map, minorNations, provinces } = built;
   const seated = seatHuman(built.nations, playAs);
-  const nations = edition >= 3 ? seated.map(withoutHillRail) : seated;
+  const nations = edition >= 3 ? seated.map((nation) => withoutHillRail(nation, researchGates)) : seated;
   const start = withStartForces({
     turn: TIME_CONFIG.STARTING_TURN,
     rulesRevision: "m16.1",
@@ -106,9 +114,20 @@ export function newGame(options: number | NewGameOptions): GameState {
     tradeRoutes: [],
     market: startMarket(market ?? WORLD_MARKET[world]),
     difficulty,
+    ...(researchGates && { researchGates: true as const }),
   });
   const kitted = difficulty === "demo" ? withDemoStart(start) : start;
-  return levelStart ? withLevelStart(kitted) : kitted;
+  const levelled = levelStart ? withLevelStart(kitted) : kitted;
+  return researchGates && difficulty === "demo" ? withFreeDevelopment(levelled) : levelled;
+}
+
+/**
+ * FR-999 (owner 2026-12-07: Demo is for play-testing and is not slowed by the research rules): a Demo game begun under
+ * them starts with FR-681's "Free development" on for the human, who may switch it off on the dashboard to try the gates.
+ */
+function withFreeDevelopment(state: GameState): GameState {
+  const human = state.nations.find((n) => n.controller === "human");
+  return human ? { ...state, debug: { ...state.debug, freeDevelopment: [human.id] } } : state;
 }
 
 /**
@@ -122,7 +141,9 @@ function withLevelStart(state: GameState): GameState {
   let given = false;
   const nations = state.nations.map((nation) => {
     if (nation.controller !== "scripted") return nation;
-    const { minorRelations, cash } = computerSettings(state, nation.id).start;
+    // FR-1004: a game begun under the research rules takes the level's research start
+    const settings = computerSettings(state, nation.id);
+    const { minorRelations, cash } = state.researchGates ? settings.researchStart : settings.start;
     given ||= (minorRelations !== 0 && state.minorNations.length > 0) || cash !== 0;
     for (const minor of state.minorNations) {
       const key = pairKey(nation.id, minor.id);

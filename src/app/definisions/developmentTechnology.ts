@@ -1,7 +1,8 @@
 import { ResourceType } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
 
-// Rules 02 §3, in order of target level. FR-523 remains parked on the older development paths.
+// Rules 02 §3, in order of target level. Enforced on every level in a game begun under the research rules (FR-997, D5);
+// an older game keeps FR-523's parked checks.
 type Levels = readonly [string | null, string, string];
 const mine: Levels = [null, "squareSetTimbering", "dynamite"];
 const levelsByResource: Partial<Record<ResourceType, Levels>> = {
@@ -22,10 +23,15 @@ const levelsByResource: Partial<Record<ResourceType, Levels>> = {
 export const rulesDevelopmentTechnology = (tile: Tile, targetLevel: number): string | null =>
   (tile.resource ? levelsByResource[tile.resource.type]?.[targetLevel - 1] : null) ?? null;
 
-/** The invention the engine requires today (FR-523 parked: mountains, wool and oil only). */
-export function requiredDevelopmentTechnology(tile: Tile, targetLevel: number): string | null {
+/**
+ * The invention the engine requires for raising the tile's resource to `targetLevel`. With `everyLevel` (a game begun
+ * under the research rules, `GameState.researchGates`, FR-997) every level of rules 02 section 3; without it the older
+ * checks an old save replays under (FR-523 parked: mountains, wool and oil only).
+ */
+export function requiredDevelopmentTechnology(tile: Tile, targetLevel: number, everyLevel = false): string | null {
   const resource = tile.resource?.type;
   if (!resource) return null;
+  if (everyLevel) return rulesDevelopmentTechnology(tile, targetLevel);
   if (tile.terrain !== TerrainType.Mountains && resource !== ResourceType.Wool && resource !== ResourceType.Oil)
     return null;
   return levelsByResource[resource]?.[targetLevel - 1] ?? null;

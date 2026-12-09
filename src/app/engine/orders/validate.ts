@@ -4,7 +4,6 @@ import type { Tile } from "@/types/Tile";
 import { WorkerStatus, WorkerType, type Worker } from "@/types/Workers";
 import type { ConstructionKind } from "@/types/jobs/ConstructionJob";
 import { DRILLING_TERRAINS, FIXED_OUTPUT_TERRAINS, PROSPECTABLE_TERRAIN_TYPES } from "@/definisions/terrainDefinitions";
-import { requiredDevelopmentTechnology } from "@/definisions/developmentTechnology";
 import { CONSTRUCTION_COST, DEVELOPMENT_COST, PROSPECT_COST, constructionCost } from "@/definisions/workPrices";
 import {
   validateCapacityChange,
@@ -48,6 +47,7 @@ import {
   isConstructionSite,
   isWorkerBusy,
   nationById,
+  neededDevelopmentTechnology,
   nextResourceLevel,
   owns,
   railConstructionStart,
@@ -253,7 +253,7 @@ const checkDevelopment: JobCheck = (state, worker, tile) => {
   if (level > 3) return reject("invalid-target");
   if (hasJob(tile)) return reject("tile-has-job");
   if (developsFree(state, worker.nationId)) return OK;
-  const techId = requiredDevelopmentTechnology(tile, level);
+  const techId = neededDevelopmentTechnology(state, tile, level);
   if (techId && !owns(state, worker.nationId, techId)) return { ok: false, reason: "missing-technology", techId };
   return canAfford(nationById(state, worker.nationId)!, DEVELOPMENT_COST[level as 1 | 2 | 3]);
 };
