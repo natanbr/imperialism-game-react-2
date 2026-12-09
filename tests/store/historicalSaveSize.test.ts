@@ -63,8 +63,12 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // FR-830: the "ports" marker is 3 characters shorter than "conquest" (T11 111693 -> 111690, T40 204558 -> 204555).
     // Tuning 2 (FR-993): the turns played after the load plan with Normal's tuned row; the saved turns replay unchanged
     // (FR-996), so T11 stays at 111690 (+2370). T40 204555 -> 207464, replay overhead 10830 -> 10958.
-    expect(raw.length).toBe(turn === 40 ? 207464 : 111690);
-    expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2370);
+    // D4 (FR-1019, FR-1022): the turns after the load plan with Normal's D4 row; the saved turns replay unchanged. On the
+    // first, turn 10, the capital keep is set to defend (one more Order, and the stance on 3 regiments): T11 111690 ->
+    // 111984, replay overhead 2370 -> 2455. T40 207464 -> 207787, replay overhead 10958 (unchanged).
+    // FR-1023 (no war fleet the treasury cannot pay the army beside): T40 207787 -> 207673.
+    expect(raw.length).toBe(turn === 40 ? 207673 : 111984);
+    expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2455);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
     const roundTrip = read(raw);
@@ -101,8 +105,10 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-735: last turn's prices for the Board's rise and fall marks (+242). 250283 -> 250525.
   // FR-830: the "ports" marker (-3). 250525 -> 250522.
   // Tuning 2 (FR-993): the turns after the load plan with Normal's tuned row. 250522 -> 252520, replay overhead 14080 -> 14063.
-  expect(raw.length).toBe(252520);
-  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14063);
+  // D4 (FR-1014 to FR-1020, FR-1022): the turns after the load plan with Normal's D4 row. 252520 -> 254453, replay
+  // overhead 14063 -> 14134.
+  expect(raw.length).toBe(254453);
+  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14134);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
   store.getState().advanceTurn();
@@ -122,8 +128,9 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-735: last turn's prices for the Board's rise and fall marks, 255638 -> 255880.
   // FR-830: the "ports" marker (-3), 255880 -> 255877.
   // Tuning 2 (FR-993): the turns after the load plan with Normal's tuned row, 255877 -> 253366, replay overhead 14117 -> 14064.
-  expect(finalRaw.length).toBe(253366);
-  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14064);
+  // D4 (FR-1014 to FR-1020, FR-1022): the turns after the load plan with Normal's D4 row, 253366 -> 255143, replay overhead 14064 -> 14080.
+  expect(finalRaw.length).toBe(255143);
+  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14080);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);
 });

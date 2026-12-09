@@ -24,6 +24,12 @@ const armyOrders = (orders: Order[]) => orders.filter(o => ARMY_KINDS.includes(o
 const armamentOrders = (orders: Order[]) => orders.filter(o => o.kind === 'setProduction' && o.output === GoodsType.Armaments);
 const REGULARS_1: Order = { kind: 'setRecruitment', nationId: N2, regiment: 'regulars', count: 1 };
 
+/**
+ * D4 (FR-1014): the level whose computer keeps no war fleet (Easy), for the garrison's armaments alone; at war without a
+ * threat Normal's run also makes its war Frigate's (FR-1016, tests/engine/computerNavyArmy.test.ts). Under a threat it
+ * wants no war fleet, so those tests play Normal as before.
+ */
+const noWarFleet = (s: GameState): GameState => ({ ...s, difficulty: 'easy' });
 /** Testland and Valdoria at war since turn 1 (Testland the aggressor). */
 const war = (s: GameState, a = N1, b = N2): GameState => setPair(s, a, b, { war: { aggressors: [a], since: 1 }, consulates: [], embassies: [] });
 /** At war, with Testland regiments in Arvelia, which borders Valdoria North-West (held by 4 Minutemen: strength 0). */
@@ -88,8 +94,8 @@ describe('FR-213 recruiting under a threat', () => {
     expect(made(setTreasury(threatened(), N2, 2000))).toEqual([1]);
   });
 
-  it('FR-213 without a threat the run makes no armaments', () => {
-    expect(armamentOrders(scriptedPlayer(setBuilding(war(continent()), N2, 'metalWorks', { capacity: 3 }), N2))).toEqual([]);
+  it('FR-213 without a threat the run makes no armaments (D4: on Easy, `noWarFleet`)', () => {
+    expect(armamentOrders(scriptedPlayer(setBuilding(noWarFleet(war(continent())), N2, 'metalWorks', { capacity: 3 }), N2))).toEqual([]);
   });
 
   it('FR-213 (c) under a threat it keeps its 2 armaments: none offered on the world market', () => {
@@ -248,8 +254,9 @@ describe('FR-213 (b) the steel of the garrison\'s armaments', () => {
     const steelAfterExpansion = (s: GameState) =>
       stockOf(scriptedPlayer(s, N2).filter(o => o.kind === 'expandBuilding').reduce(applyOrder, s), N2, 'steel');
 
+    // D4: without a threat on Easy (`noWarFleet`), as Normal at war also keeps its war Frigate's armaments (FR-1016)
     expect(steelAfterExpansion(stocked(threatened()))).toBeGreaterThanOrEqual(4);
-    expect(steelAfterExpansion(stocked(war(continent())))).toBeLessThan(4);
+    expect(steelAfterExpansion(stocked(noWarFleet(war(continent()))))).toBeLessThan(4);
   });
 });
 

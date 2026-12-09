@@ -219,16 +219,20 @@ const BASELINE = [
   // FR-652 (protein reservation, owner decision 2026-11-27): from turn 29 Valdoria's freight Orders carry one Fish car for the meal's missing protein slot. minorDeals [82, 101] -> [77, 114], minorPurchases [46, 62] -> [41, 74], treasury [4475, 2889] -> [5373, 3281], capitalArms [4, 5] -> [4, 6].
   // FR-688 / FR-689 (rules "conquest"): conquered minor land ships through its former capital at level 0. minorDeals [77,  114] -> [78,  107], minorPurchases [41,  74] -> [44,  69], treasury [5373,  3281] -> [2699,  2904].
   // Tuning 2 (FR-992 the app's land, FR-993 Normal's row for Valdoria; Testland, a person's nation, plays BEFORE_TUNING, FR-943): minorDeals [78, 107] -> [101, 96], minorPurchases [44, 69] -> [55, 60], minorsDealt [4, 4] -> [3, 4], treasury [2699, 2904] -> [11884, 9780], capitalArms [4, 6] -> [4, 4].
-  { seed: 2, minorDeals: [101, 96], minorPurchases: [55, 60], minorsDealt: [3, 4], treasury: [11884, 9780], noPay: [0, 0], capitalArms: [4, 4] },
+  // D4 (FR-1014 to FR-1020, Normal's row for Valdoria; Testland plays BEFORE_TUNING, all D4 knobs off): minorDeals [101, 96] -> [102, 97], minorPurchases [55, 60] -> [56, 62], minorsDealt [3, 4] -> [4, 4], treasury [11884, 9780] -> [11706, 9681].
+  { seed: 2, minorDeals: [102, 97], minorPurchases: [56, 62], minorsDealt: [4, 4], treasury: [11706, 9681], noPay: [0, 0], capitalArms: [4, 4] },
   // FR-616: Fish changes cargo, trade and recruitment. minorDeals [91, 104] -> [67, 105], minorPurchases [49, 65] -> [34, 63], treasury [9641, 12437] -> [5941, 19604].
   // FR-688 / FR-689 (rules "conquest"): conquered minor land ships through its former capital at level 0. minorDeals [67,  105] -> [67,  108], minorPurchases [34,  63] -> [34,  70], treasury [5941,  19604] -> [6128,  11964].
   // Tuning 2 (FR-992 the app's land, FR-993 Normal's row for Valdoria; Testland, a person's nation, plays BEFORE_TUNING, FR-943): minorDeals [67, 108] -> [103, 106], minorPurchases [34, 70] -> [51, 69], minorsDealt [4, 4] -> [3, 4], treasury [6128, 11964] -> [19318, 7095].
-  { seed: 3, minorDeals: [103, 106], minorPurchases: [51, 69], minorsDealt: [3, 4], treasury: [19318, 7095], noPay: [0, 0], capitalArms: [4, 4] },
+  // D4 (FR-1014 to FR-1020, Normal's row for Valdoria; Testland plays BEFORE_TUNING, all D4 knobs off): minorDeals [103, 106] -> [103, 108], minorPurchases [51, 69] -> [51, 71], treasury [19318, 7095] -> [19332, 4726].
+  { seed: 3, minorDeals: [103, 108], minorPurchases: [51, 71], minorsDealt: [3, 4], treasury: [19332, 4726], noPay: [0, 0], capitalArms: [4, 4] },
   // FR-616: Fish changes cargo, trade and recruitment. minorDeals [69, 76] -> [68, 70], minorPurchases [41, 44] -> [40, 40], treasury [1742, 2184] -> [3182, 1385], capitalArms [4, 5] -> [4, 4].
   // FR-627 under FR-628: towns ship before automatic freight. minorDeals [68, 70] -> [71, 75], minorPurchases [40, 40] -> [41, 43], treasury [3182, 1385] -> [4491, 1461].
   // FR-688 / FR-689 (rules "conquest"): conquered minor land ships through its former capital at level 0. minorDeals [71,  75] -> [65,  71], minorPurchases [41,  43] -> [33,  42], treasury [4491,  1461] -> [8032,  1596], capitalArms [4,  4] -> [5,  4].
   // Tuning 2 (FR-992 the app's land, FR-993 Normal's row for Valdoria; Testland, a person's nation, plays BEFORE_TUNING, FR-943): minorDeals [65, 71] -> [82, 90], minorPurchases [33, 42] -> [49, 55], treasury [8032, 1596] -> [4143, 8861].
-  { seed: 4, minorDeals: [82, 90], minorPurchases: [49, 55], minorsDealt: [4, 4], treasury: [4143, 8861], noPay: [0, 0], capitalArms: [5, 4] },
+  // D4 (FR-1014 to FR-1020, Normal's row for Valdoria; Testland plays BEFORE_TUNING, all D4 knobs off): minorDeals [82, 90] -> [75, 100], minorPurchases [49, 55] -> [40, 65], treasury [4143, 8861] -> [10918, 5847].
+  // FR-1023 (no war fleet the treasury cannot pay the army beside): minorDeals [75, 100] -> [80, 99], minorPurchases [40, 65] -> [44, 63], treasury [10918, 5847] -> [11009, 6964].
+  { seed: 4, minorDeals: [80, 99], minorPurchases: [44, 63], minorsDealt: [4, 4], treasury: [11009, 6964], noPay: [0, 0], capitalArms: [5, 4] },
 ];
 
 /** The force size (FR-204) of the nation's army in its capital province at turn 40. */

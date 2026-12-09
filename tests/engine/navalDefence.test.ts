@@ -19,10 +19,13 @@ function squadron(s: GameState, owner: string, at?: string): Fleet {
     ...(at ? { approach: homeApproach(s, at)! } : {}),
     ships: [{ id: 'test-' + owner, type: ShipType.Frigate, firepower: 3, range: 5, armour: 10, hull: 35, battleMove: 4, speed: 3, experience: 0 }] };
 }
+// D4 (FR-1014, FR-1015): coastal defence is the same on every level, but at war Normal and Hard first buy their war
+// fleet's Frigates (`navy.warFrigates`, `navy.contestFrigates`; tests/engine/computerNavyArmy.test.ts). These cases are
+// played on Easy, whose computer keeps no war fleet; until D4 they were played on Normal, with the same results.
 function fixture(market?: 'world') {
   const start = setWarehouse(continent(market), N2, { lumber: 50, fabric: 50, armaments: 50 });
   const war = setPair(start, N1, N2, { war: { aggressors: [N1], since: 1 } });
-  const s = { ...war, turn: 4 };
+  const s = { ...war, turn: 4, difficulty: 'easy' as const };
   return { ...s, fleets: [squadron(s, N1, N2)] };
 }
 const frigate: Order = { kind: 'setShipyard', nationId: N2, ship: 'frigate', count: 1 };

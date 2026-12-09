@@ -41,9 +41,9 @@ const exercise = (target: 'Sundmark' | 'Valdoria' | 'neutral coast', fundMerchan
   },
 });
 
-function campaign(seed: number, human: HumanPolicy | 'idle' | 'diplomat', turns: number) {
+function campaign(seed: number, human: HumanPolicy | 'idle' | 'diplomat', turns: number, difficulty?: 'easy' | 'normal') {
   const observed: Record<string, ReturnType<typeof navalTurn>>[] = [];
-  const game = runGame({ seed, human, turns, observe(planned, result, beforeOrders) {
+  const game = runGame({ seed, human, turns, difficulty, observe(planned, result, beforeOrders) {
     observed.push(Object.fromEntries(result.state.nations.map(n => [n.id, navalTurn(planned, result, n.id, beforeOrders)])));
   } });
   expect(observed.map(t => t[COMPUTER_ID].turn)).toEqual(game.turns.map(t => t.turn));
@@ -74,12 +74,15 @@ for (const human of ['idle', 'diplomat'] as const) for (const seed of SEEDS_24) 
   });
 }
 
+// D4 (FR-1014, FR-1015): coastal defence (FR-557) is the same on every level, but at war Normal also builds a war fleet,
+// which changes these exercises (below). They are played on Easy, whose computer keeps no war fleet; every number is the
+// one recorded on Normal before D4.
 it('FR-559 distinguishes a funded landing, a public relief sortie and the same war with no port threat', () => {
   const seed = 1;
-  const island = campaign(seed, exercise('Sundmark'), 5);
-  const reserving = campaign(seed, exercise('Valdoria'), 5);
-  const defended = campaign(seed, exercise('Valdoria', true), 5);
-  const control = campaign(seed, exercise('neutral coast'), 5);
+  const island = campaign(seed, exercise('Sundmark'), 5, 'easy');
+  const reserving = campaign(seed, exercise('Valdoria'), 5, 'easy');
+  const defended = campaign(seed, exercise('Valdoria', true), 5, 'easy');
+  const control = campaign(seed, exercise('neutral coast'), 5, 'easy');
   for (const result of [island, reserving, defended, control]) {
     expect(result.game.turns.flatMap(t => t.humanRefused)).toEqual([]);
     expect(result.game.turns.flatMap(t => t.ordersRejected)).toEqual([]);
@@ -101,4 +104,19 @@ it('FR-559 distinguishes a funded landing, a public relief sortie and the same w
   expect(defended.rows[3].nations[HUMAN_ID]).toMatchObject({ landingEligible: 1, attempts: 1, engagements: 1, landBattles: 0, captured: 0 });
   expect(defended.rows[4].nations[COMPUTER_ID].blockaded).toBe(0);
   expect(control.rows.every(r => r.nations[COMPUTER_ID].threats === 0 && r.nations[COMPUTER_ID].built === 0)).toBe(true);
+});
+
+it('FR-1014 FR-1015 on Normal the same wars build a war fleet: one Frigate that blockades Testland with no port threat, two against the landing squadron', () => {
+  const control = campaign(1, exercise('neutral coast'), 5, 'normal');
+  const defended = campaign(1, exercise('Valdoria', true), 5, 'normal');
+  for (const result of [control, defended]) expect(result.game.turns.flatMap(t => t.ordersRejected)).toEqual([]);
+  const at = (result: typeof control, id: string) => result.rows.map(r => r.nations[id]);
+  // War from turn 2 (Testland's declaration): on turn 3 the war fleet's Frigate (FR-1014), on turn 4 it sails to
+  // Testland's home approach and blockades it on turns 4 and 5 (FR-672); on Easy nothing is built (above)
+  expect(at(control, COMPUTER_ID).map(t => [t.built, t.sailOrders, t.arrived])).toEqual([[0,0,0], [0,0,0], [1,0,0], [0,1,1], [0,0,0]]);
+  expect(at(control, HUMAN_ID).map(t => t.blockaded)).toEqual([0, 0, 0, 1, 1]);
+  // Testland's squadron on its approach (firepower 3): the contest wants 2 (FR-1015), both built on turn 3 where Easy
+  // builds the one relief Frigate (FR-557); they engage the landing squadron on turn 4, and its return on turn 5 is refused
+  expect(at(defended, COMPUTER_ID).map(t => [t.built, t.engagements])).toEqual([[0,0], [0,0], [2,0], [0,1], [0,0]]);
+  expect(defended.game.turns.flatMap(t => t.humanRefused)).toEqual([{ kind: 'setFleetMission', reason: 'invalid-target' }]);
 });

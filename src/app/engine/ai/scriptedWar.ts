@@ -12,7 +12,8 @@ import type { Nation } from "@/types/Nation";
 import type { Province } from "@/types/Province";
 import type { Regiment } from "@/types/Army";
 import type { RegimentType } from "@/types/Unit";
-import { isMilitia, REGIMENTS } from "@/definisions/regiments";
+import type { AttackIntent } from "@/types/Intent";
+import { bestTypeOf, isMilitia, REGIMENTS } from "@/definisions/regiments";
 import { SCRIPTED_WAR } from "@/definisions/combatRules";
 import { computerSettings } from "./computerSettings";
 import { armiesOf, armyAt, capitalProvinceOf, holds, strength, strengthIn, upkeepOf } from "../army/armies";
@@ -22,7 +23,7 @@ import { pairKey } from "../diplomacy/relations";
 import { warAimHeld, warAimProvince, warOfChoice } from "../diplomacy/scriptedAnswers";
 import { nationById } from "../orders/queries";
 import { healthyWorkers } from "../industry/labour";
-import { ResourceType } from "@/types/Resource";
+import { MaterialType, ResourceType } from "@/types/Resource";
 import type { Order } from "../orders/Order";
 import { adjacentProvinces, provincesOf } from "../world/provinces";
 
@@ -33,6 +34,7 @@ const compareIds = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0
 /**
  * FR-228 (a), FR-213: the regiments that stay in the capital province: its non-militia regiments, oldest first, until
  * their ARMS reach 4 (the start army: 1st and 2nd Regulars and 1st Artillery). Empty without the capital province.
+ * FR-1019: those on guard there (`stance` "defend", FR-717) first, so a guard is never counted in the field army.
  */
 export function capitalKeep(state: GameState, nationId: NationId): Set<RegimentId> {
   const keep = new Set<RegimentId>();
@@ -40,13 +42,31 @@ export function capitalKeep(state: GameState, nationId: NationId): Set<RegimentI
   if (!capital || capital.ownerId !== nationId) return keep;
   let arms = 0;
   const { capitalArms } = computerSettings(state, nationId).garrison;
-  for (const r of armyAt(state, nationId, capital.id)?.regiments ?? []) {
+  const regiments = (armyAt(state, nationId, capital.id)?.regiments ?? []).filter((r) => !isMilitia(r.type));
+  for (const r of [...regiments.filter(onGuard), ...regiments.filter((r) => !onGuard(r))]) {
     if (arms >= capitalArms) break;
-    if (isMilitia(r.type)) continue;
     keep.add(r.id);
     arms += REGIMENTS[r.type].stats.armamentsCost;
   }
   return keep;
+}
+
+/** FR-717: a regiment set to defend: on guard where it stands, it neither marches nor disbands. */
+const onGuard = (r: Regiment): boolean => r.stance === "defend";
+
+/**
+ * FR-1019 (D4, T-016): on a level with `garrison.guardCapital`, the regiments of the capital keep (`capitalKeep`) not
+ * yet on guard are set to defend (`setStance`, FR-717): a home guard. Its regiments were never in the field army, so
+ * no march or attack changes; a keep regiment lost is replaced by the next oldest, set to defend in its turn.
+ */
+export function planGuard(view: () => GameState, nationId: NationId, propose: Propose): void {
+  const state = view();
+  if (!computerSettings(state, nationId).garrison.guardCapital) return;
+  const capital = capitalProvinceOf(state, nationId);
+  if (!capital) return;
+  const keep = capitalKeep(state, nationId);
+  const regimentIds = (armyAt(state, nationId, capital.id)?.regiments ?? []).filter((r) => keep.has(r.id) && !onGuard(r)).map((r) => r.id);
+  if (regimentIds.length > 0) propose({ kind: "setStance", nationId, provinceId: capital.id, regimentIds, stance: "defend" });
 }
 
 interface FieldRegiment {
@@ -54,12 +74,15 @@ interface FieldRegiment {
   provinceId: ProvinceId;
 }
 
-/** The regiments beyond the capital keep in the nation's own provinces, provinces in state order, regiments by id. */
+/**
+ * The regiments beyond the capital keep in the nation's own provinces, provinces in state order, regiments by id.
+ * FR-1019 (T-016): never one on guard, whose march would make the whole `moveArmy` order invalid (FR-717).
+ */
 function fieldRegiments(state: GameState, nationId: NationId): FieldRegiment[] {
   const keep = capitalKeep(state, nationId);
   return armiesOf(state, nationId)
     .filter((a) => holds(state, nationId, a.provinceId))
-    .flatMap((a) => a.regiments.filter((r) => !isMilitia(r.type) && !keep.has(r.id)).map((regiment) => ({ regiment, provinceId: a.provinceId })));
+    .flatMap((a) => a.regiments.filter((r) => !isMilitia(r.type) && !keep.has(r.id) && !onGuard(r)).map((regiment) => ({ regiment, provinceId: a.provinceId })));
 }
 
 /** FR-274: the strength (FR-204) of the regiments beyond the capital keep. */
@@ -206,9 +229,12 @@ function keptForCampaignAhead(state: GameState, nationId: NationId): number {
  * and no Cuirassiers could be raised (measured on the continent once depots gathered more: no war by turn 25 on seeds 1 to 4).
  */
 export function workersKeptForCampaign(state: GameState, nationId: NationId, grade: "untrained" | "trained"): number {
-  const def = REGIMENTS[SCRIPTED_WAR.campaignRegiments[0]];
+  const nation = nationById(state, nationId);
+  if (!nation) return 0;
+  // FR-1018: the first regiment of the campaign's list as the nation recruits it (Cuirassiers, or Carbine Cavalry)
+  const def = REGIMENTS[campaignRegimentsOf(nation)[0]];
   if (def.worker !== grade) return 0;
-  const horses = (nationById(state, nationId)?.warehouse as Record<string, number> | undefined)?.[ResourceType.Horses] ?? 0;
+  const horses = (nation.warehouse as Record<string, number>)[ResourceType.Horses] ?? 0;
   const raised = def.horses > 0 ? Math.floor(horses / def.horses) : Infinity;
   // FR-986: a level that keeps recruits for the campaign on a Great Power ahead keeps up to its `war.keepRecruits`
   if (!campaignShort(state, nationId)) return Math.min(raised, keptForCampaignAhead(state, nationId));
@@ -220,12 +246,32 @@ export function workersKeptForCampaign(state: GameState, nationId: NationId, gra
   return Math.min(raised, Math.max(1, missing));
 }
 
-/** FR-482: the nation has what one regiment of the type takes besides cash and armaments: a healthy worker of its grade and its horses. */
+/**
+ * FR-482: the nation has what one regiment of the type takes besides cash and armaments: a healthy worker of its grade
+ * and its horses; FR-1018: and an era-3 type's Fuel (FR-861).
+ */
 export function hasRecruitFor(nation: Nation, regiment: RegimentType): boolean {
   const def = REGIMENTS[regiment];
-  const horses = (nation.warehouse as Record<string, number>)[ResourceType.Horses] ?? 0;
-  return def.worker !== undefined && healthyWorkers(nation.industry, def.worker) > 0 && horses >= def.horses;
+  const stock = nation.warehouse as Record<string, number>;
+  return def.worker !== undefined && healthyWorkers(nation.industry, def.worker) > 0 && (stock[ResourceType.Horses] ?? 0) >= def.horses
+    && (stock[MaterialType.Fuel] ?? 0) >= (def.fuel ?? 0);
 }
+
+/**
+ * FR-1018 (D4, T-007; FR-709, rules 08 section 1: each category holds the best type its technologies unlock, and the
+ * older type can no longer be raised): the list with each regiment replaced by its category's best type for the
+ * nation, in the list's order, a type named twice kept once. A nation with none of the era-2 or era-3 inventions keeps
+ * the era-1 list as it is.
+ */
+export function bestRegiments(list: readonly RegimentType[], nation: Pick<Nation, "technologies">): RegimentType[] {
+  return [...new Set(list.map((type) => bestTypeOf(REGIMENTS[type].category, nation.technologies ?? [])))];
+}
+
+/** FR-1018: the campaign's list (`SCRIPTED_WAR.campaignRegiments`) as the nation recruits it. */
+export const campaignRegimentsOf = (nation: Pick<Nation, "technologies">): RegimentType[] => bestRegiments(SCRIPTED_WAR.campaignRegiments, nation);
+
+/** FR-1018: the threat list (`SCRIPTED_WAR.threatRegiments`) as the nation recruits it. */
+export const threatRegimentsOf = (nation: Pick<Nation, "technologies">): RegimentType[] => bestRegiments(SCRIPTED_WAR.threatRegiments, nation);
 
 /**
  * FR-274, FR-482: the campaign wants one more regiment this turn: its field strength is below twice the target's
@@ -236,7 +282,7 @@ export function hasRecruitFor(nation: Nation, regiment: RegimentType): boolean {
 export function campaignRecruit(state: GameState, nationId: NationId): boolean {
   if (!campaignShort(state, nationId)) return false;
   const nation = nationById(state, nationId)!;
-  return SCRIPTED_WAR.campaignRegiments.some((regiment) => hasRecruitFor(nation, regiment));
+  return campaignRegimentsOf(nation).some((regiment) => hasRecruitFor(nation, regiment));
 }
 
 /**
@@ -367,4 +413,26 @@ export function planWarMoves(view: () => GameState, nationId: NationId, propose:
   // (b) the others march one province toward the staging province
   const staging = stagingProvince(state, nationId, enemies);
   if (staging) marchToward(state, nationId, field, used, staging, propose);
+}
+
+/**
+ * FR-1020 (D4, T-010; FR-714): on a level with `war.generalToFront`, the nation's first General (by id) goes where its
+ * campaign fights: to the province most regiments of this turn's attacks leave from (lowest id on ties), else, at war,
+ * the staging province (FR-228 (b)), at peace the front its army gathers at (FR-538). There he commands the regiments
+ * attacking from it (one more medal each, FR-714). Planned after the attacks, with the human's `moveGeneral` order.
+ */
+export function planGeneral(view: () => GameState, nationId: NationId, propose: Propose): void {
+  const state = view();
+  if (!computerSettings(state, nationId).war.generalToFront) return;
+  const general = [...(nationById(state, nationId)?.generals ?? [])].sort((a, b) => compareIds(a.id, b.id))[0];
+  if (!general || state.provinces.length === 0) return;
+  const leaving = new Map<ProvinceId, number>();
+  for (const intent of state.intents.filter((i): i is AttackIntent => i.kind === "attack" && i.nationId === nationId)) {
+    leaving.set(intent.fromProvinceId, (leaving.get(intent.fromProvinceId) ?? 0) + intent.regimentIds.length);
+  }
+  const [attackFrom] = [...leaving].sort((a, b) => b[1] - a[1] || compareIds(a[0], b[0]));
+  const enemies = enemiesOf(state, nationId);
+  const to = attackFrom?.[0] ?? (enemies.length > 0 ? stagingProvince(state, nationId, enemies) : campaignFront(state, nationId));
+  if (to === undefined || to === general.provinceId) return;
+  propose({ kind: "moveGeneral", nationId, generalId: general.id, provinceId: to });
 }

@@ -155,10 +155,32 @@ describe('FR-926 FR-945 the protected results of each level (continent, 24 diplo
   }, 3 * MEASURE_MS);
 });
 
+// D4 review (FR-1023, BACKLOG T-036): the aggressor human (FR-481) declares war on the computer on turn 5 with 10
+// regiments in Arvelia; FR-497 counts the idle games only, so nothing guarded these. With D4's war fleet wanted on turns
+// 6 and 7, seed 11 on Normal lost 5 regiments for want of pay on turn 17 (none before D4).
+const AGGRESSOR_SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
+describe('FR-1023 the computer keeps its army paid against the aggressor human (12 games a level, the app\'s game)', () => {
+  for (const level of ['easy', 'normal', 'hard'] as const) {
+    it(`FR-1023 ${level}: no regiment of the computer's disbanded for want of pay in any aggressor game`, async () => {
+      const lost: { seed: number; turn: number; regiments: number }[] = [];
+      for (const seed of AGGRESSOR_SEEDS) {
+        const game = runGame({ seed, human: atNormal(POLICIES.aggressor), difficulty: level, checkInvariants: false, ...APP_GAME });
+        for (const t of game.turns) {
+          const regiments = t.disbands.filter(d => d.reason === 'no-pay' && d.nationId === VALDORIA).reduce((n, d) => n + d.count, 0);
+          if (regiments > 0) lost.push({ seed, turn: t.turn, regiments });
+        }
+        await yieldToRunner();
+      }
+      expect(lost).toEqual([]);
+    }, MEASURE_MS);
+  }
+});
+
 describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Valdoria)', () => {
   // Re-recorded by tuning 2 (FR-992, FR-995): on the app's game (was the original land: Testland's mean 1,197 to
   // Valdoria's 1,132), still every Council won by the computer's seat
-  it('FR-928 FR-995 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,212 to 1,175)', async () => {
+  // D4 (2026-12-09): the means 1,212 to 1,175 -> 1,212 to 1,176
+  it('FR-928 FR-995 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,212 to 1,176)', async () => {
     const testland: IdleGame[] = [];
     let unsound = 0;
     for (const seed of IDLE_SEEDS) {
@@ -174,7 +196,7 @@ describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Va
     expect(testland.every(g => g.winner === `${TESTLAND} by council on 40`)).toBe(true);
     expect(valdoria.every(g => g.winner === `${VALDORIA} by council on 40`)).toBe(true);
     const mean = (games: IdleGame[]) => Math.round(games.reduce((n, g) => n + g.score, 0) / games.length);
-    expect([mean(testland), mean(valdoria)]).toEqual([1212, 1175]);
+    expect([mean(testland), mean(valdoria)]).toEqual([1212, 1176]);
   }, MEASURE_MS);
 });
 
@@ -191,11 +213,14 @@ const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComp
   // 9, 10, 11, 12, 13, 14, 16, 20, 21, 22, 23] (16), mean computer score 1047, idle wars [31, 31, 32, 0, 33, 34, 0, 34]
   // (seeds 4 and 7 never at war), scores [1140, 1056, 1075, 1250, 1124, 1150, 1250, 1245], 2 unsound (T-021). Now 13
   // wins; every seed goes to war (seed 6 on turn 40, too late to take a province); 0 unsound.
+  // D4 (FR-1014 to FR-1021; 2026-12-09) moves the idle games only: scores
+  // [1120, 1172, 1167, 1177, 1183, 1151, 1174, 1254] -> [1160, 1144, 1141, 1177, 1164, 1151, 1168, 1303], the same
+  // wars; the diplomat's 13 wins and the mean 1106 unchanged (its war fleet waits while its army wants arms); 0 unsound.
   normal: {
     diplomatWins: [1, 2, 5, 6, 8, 9, 10, 12, 15, 17, 20, 21, 22],
     computerScoreVsDiplomat: 1106,
-    idle: [appRow(1, 31, 1120), appRow(2, 32, 1172), appRow(3, 30, 1167), appRow(4, 36, 1177),
-      appRow(5, 30, 1183), appRow(6, 40, 1151, 40, 0), appRow(7, 30, 1174), appRow(8, 33, 1254)],
+    idle: [appRow(1, 31, 1160), appRow(2, 32, 1144), appRow(3, 30, 1141), appRow(4, 36, 1177),
+      appRow(5, 30, 1164), appRow(6, 40, 1151, 40, 0), appRow(7, 30, 1168), appRow(8, 33, 1303)],
     unsound: 0,
   },
   // FR-940: sells in a cash crunch (was 24 of 24 on this land, with 2 unsound diplomat games)
@@ -208,24 +233,28 @@ const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComp
   },
   // FR-940 to FR-942, FR-944, FR-946 to FR-948: 12 more relation points with every minor; against the idle human it
   // wins 5 of 8 Councils at the turn-30 meeting (was 16 of 24 for the diplomat on this land; 7 before FR-947 and FR-948)
+  // D4 (FR-1014 to FR-1021; 2026-12-09): 6 -> 5 wins (seed 2 now the computer's), mean
+  // computer score 916 -> 893, idle scores [1071, 737, 735, 731, 691, 1073, 1192, 700] -> [1021, 737, 734, 711, 691,
+  // 1073, 1117, 700]; the same wars and Councils; 0 unsound.
   hard: {
-    diplomatWins: [2, 3, 6, 10, 11, 22],
-    computerScoreVsDiplomat: 916,
-    idle: [appRow(1, 32, 1071), appRow(2, 29, 737, 30), appRow(3, 29, 735, 30), appRow(4, 29, 731, 30),
-      appRow(5, 29, 691, 30), appRow(6, 38, 1073), appRow(7, 34, 1192), appRow(8, 29, 700, 30)],
+    diplomatWins: [3, 6, 10, 11, 22],
+    computerScoreVsDiplomat: 893,
+    idle: [appRow(1, 32, 1021), appRow(2, 29, 737, 30), appRow(3, 29, 734, 30), appRow(4, 29, 711, 30),
+      appRow(5, 29, 691, 30), appRow(6, 38, 1073), appRow(7, 34, 1117), appRow(8, 29, 700, 30)],
     unsound: 0,
   },
   // B-A08: Testland's seat played by the computer against an idle Valdoria. Tuning 2 (FR-992): on the app's game, at
   // Normal; was, on the original land before tuning 2, wars [38, 31, 32, 30, 30, 33, 29, 27] and scores [1193, 1165,
-  // 1177, 1127, 1173, 1304, 1225, 1214]
+  // 1177, 1127, 1173, 1304, 1225, 1214]. D4 (2026-12-09): the same wars, scores [1166, 1214, 1140, 1217, 1204, 1242,
+  // 1216, 1296] -> [1148, 1188, 1153, 1217, 1219, 1216, 1212, 1345]
   testlandAsComputer: [
-    idleRow(1, 31, 1166, TESTLAND),
-    idleRow(2, 32, 1214, TESTLAND),
-    idleRow(3, 30, 1140, TESTLAND),
+    idleRow(1, 31, 1148, TESTLAND),
+    idleRow(2, 32, 1188, TESTLAND),
+    idleRow(3, 30, 1153, TESTLAND),
     idleRow(4, 36, 1217, TESTLAND),
-    idleRow(5, 30, 1204, TESTLAND),
-    idleRow(6, 30, 1242, TESTLAND),
-    idleRow(7, 30, 1216, TESTLAND),
-    idleRow(8, 33, 1296, TESTLAND),
+    idleRow(5, 30, 1219, TESTLAND),
+    idleRow(6, 30, 1216, TESTLAND),
+    idleRow(7, 30, 1212, TESTLAND),
+    idleRow(8, 33, 1345, TESTLAND),
   ],
 };

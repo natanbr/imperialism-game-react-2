@@ -13,7 +13,7 @@ import type { Nation } from "@/types/Nation";
 import type { Tile } from "@/types/Tile";
 import type { BuildingType, ProductionOutput } from "@/types/Industry";
 import type { TradeAmounts, TradeCommodity } from "@/types/Market";
-import { SHIPS } from "@/definisions/ships";
+import { SHIPS, WARSHIPS } from "@/definisions/ships";
 import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import type { Order } from "../orders/Order";
 import { nationById } from "../orders/queries";
@@ -37,7 +37,7 @@ import { freightAtLogistics, ownWork } from "../systems/freightForecast";
 import { transportConnectivitySystem } from "../systems/transportConnectivitySystem";
 import { createTurnContext } from "../turn/context";
 import { turnLimitOf } from "../turn/gameOver";
-import { armsWanted, campaignSaving, planGarrison, upkeepReserve } from "./scriptedArmy";
+import { armamentsWanted, campaignSaving, planGarrison, upkeepReserve } from "./scriptedArmy";
 import { researchSaving } from "./scriptedTechnology";
 import { workersKeptForCampaign } from "./scriptedWar";
 import { capitalComponent } from "./railPlan";
@@ -45,6 +45,7 @@ import { upkeepOf } from "../army/armies";
 import { heldTilesOf } from "../overseas/holdings";
 import { WorkerType } from "@/types/Workers";
 import { computerSettings } from "./computerSettings";
+import { WAR_FLEET_SHIP, warshipShortfall } from "./warFleet";
 
 export type Propose = (order: Order) => boolean;
 type Stock = Record<string, number>;
@@ -145,6 +146,8 @@ const capacityOf = (nation: Nation, building: BuildingType): number => {
 export function planEconomy(view: () => GameState, nationId: string, propose: Propose): void {
   const baseFreight = planTransport(view(), nationId, propose);
   clearStandingOrders(view(), nationId, propose);
+  // FR-1014, FR-1015: the war fleet's Frigate before the recruit, from the armaments beyond the garrison's (FR-213)
+  planWarships(view(), nationId, propose);
   planGarrison(view, nationId, propose);
   planTraining(view, nationId, propose);
   if (fullTradePhases(view(), nationId) >= 3) {
@@ -465,8 +468,30 @@ function planTraining(view: () => GameState, nationId: string, propose: Propose)
   }
 }
 
-const garrisonTarget = (state: GameState, nationId: string): number =>
-  armsWanted(state, nationId) ? computerSettings(state, nationId).garrison.armaments : 0;
+/** FR-213, FR-1018: the armaments the garrison keeps while arms are wanted (`armamentsWanted`). */
+const garrisonTarget = (state: GameState, nationId: string): number => armamentsWanted(state, nationId);
+
+/** FR-1016: the next Frigate's materials while the war fleet is short (`warshipShortfall`); undefined otherwise. */
+const warshipMaterials = (state: GameState, nationId: string) =>
+  warshipShortfall(state, nationId) > 0 ? WARSHIPS[WAR_FLEET_SHIP] : undefined;
+
+/**
+ * FR-1014, FR-1015: the Frigates the war fleet still wants, as many as the stock builds once this turn's commitments
+ * are kept (the Indiaman's hull, the migrant's goods, the garrison's armaments), ordered on the turn its run's
+ * materials are in the warehouse (FR-1016). Planned before the garrison's recruit (FR-213), whose armaments it leaves:
+ * FR-1015's contest is not held back by `armsWanted`, so under a land threat with a hostile squadron offshore the
+ * Frigate takes only the armaments beyond the recruit's.
+ */
+export function planWarships(state: GameState, nationId: string, propose: Propose): void {
+  const short = warshipShortfall(state, nationId);
+  if (short <= 0) return;
+  const cost = WARSHIPS[WAR_FLEET_SHIP];
+  const free = stockAfterCommitments(state, nationId, { keepWarship: false });
+  const count = Math.min(short, ...(["lumber", "fabric", "armaments"] as const).map((r) => Math.floor(free[r] / cost[r])));
+  if (count <= 0) return;
+  const pending = nationById(state, nationId)?.pendingWarships?.[WAR_FLEET_SHIP] ?? 0;
+  propose({ kind: "setShipyard", nationId, ship: WAR_FLEET_SHIP, count: pending + count });
+}
 
 /** The armaments the run makes first while arms are wanted (FR-213, FR-274): up to 2 in stock, within the metal works. */
 const garrisonArmaments = (nation: Nation, target: number): number => {
@@ -474,13 +499,19 @@ const garrisonArmaments = (nation: Nation, target: number): number => {
   return Math.max(0, Math.min(short, buildingOf(nation, "metalWorks").capacity));
 };
 
-/** Materials expansion and coastal defence may spend after paid orders, standing production and protected plans. */
-export function stockAfterCommitments(state: GameState, nationId: string) {
+/**
+ * Materials expansion and coastal defence may spend after paid orders, standing production and protected plans.
+ * FR-1016: with `keepWarship` (the default) the war fleet's next Frigate is one of those plans; its own order
+ * (`planWarships`) and the relief of a threatened port (FR-557) spend it. The garrison's armaments (FR-213) are kept
+ * either way.
+ */
+export function stockAfterCommitments(state: GameState, nationId: string, { keepWarship = true }: { keepWarship?: boolean } = {}) {
   const nation = nationOf(state, nationId);
   const { stock, made } = planProduction(nation, { refinesOil: refinesOil(state) });
   const hull = saveShipMaterials(state, nationId) ? SHIPS.indiaman : undefined;
+  const warship = keepWarship ? warshipMaterials(state, nationId) : undefined;
   const migrant = nextMigrantWanted(state, nationId);
-  const arms = garrisonTarget(state, nationId);
+  const arms = garrisonTarget(state, nationId) + (warship?.armaments ?? 0);
   // Scheduled batches have already taken their inputs from stock. Reserve inputs only for the unfilled plan.
   const furniture = migrant && !made.furniture ? RECIPES[GoodsType.Furniture].inputs[0].amount : 0;
   const clothing = migrant && !made.clothing ? RECIPES[GoodsType.Clothing].inputs[0].amount : 0;
@@ -489,8 +520,8 @@ export function stockAfterCommitments(state: GameState, nationId: string) {
   const free = (resource: MaterialType | GoodsType, reserved: number) =>
     Math.max(0, Math.min(nation.warehouse[resource] ?? 0, (stock[resource] ?? 0) - reserved));
   return {
-    lumber: free(MaterialType.Lumber, (hull?.lumber ?? 0) + furniture),
-    fabric: free(MaterialType.Fabric, (hull?.fabric ?? 0) + clothing),
+    lumber: free(MaterialType.Lumber, (hull?.lumber ?? 0) + (warship?.lumber ?? 0) + furniture),
+    fabric: free(MaterialType.Fabric, (hull?.fabric ?? 0) + (warship?.fabric ?? 0) + clothing),
     steel: free(MaterialType.Steel, armsToMake * RECIPES[GoodsType.Armaments].inputs[0].amount),
     armaments: free(GoodsType.Armaments, arms),
   };
@@ -643,6 +674,16 @@ export function planRun(state: GameState, nationId: string, labour = labourTotal
     make(run, GoodsType.Clothing, 1);
     make(run, GoodsType.Furniture, 1);
     make(run, MaterialType.Fabric, RECIPES[GoodsType.Clothing].inputs[0].amount - (stock[MaterialType.Fabric] ?? 0) - (run.made[MaterialType.Fabric] ?? 0));
+  }
+  // FR-1016: then the war fleet's next Frigate: its armaments beside the garrison's, its lumber and fabric kept from
+  // expansion and goods as the Indiaman's are above (after the migrant's goods, FR-485)
+  const warship = warshipMaterials(state, nationId);
+  if (warship) {
+    make(run, GoodsType.Armaments, garrisonArmaments(nation, garrisonTarget(state, nationId) + warship.armaments) - (run.made[GoodsType.Armaments] ?? 0));
+    for (const material of [MaterialType.Lumber, MaterialType.Fabric] as const) {
+      make(run, material, Math.max(0, warship[material] - (stock[material] ?? 0)));
+      stock[material] = Math.max(0, (stock[material] ?? 0) - warship[material]);
+    }
   }
   make(run, MaterialType.Paper, paperWanted(state, nation));
 

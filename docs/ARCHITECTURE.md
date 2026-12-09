@@ -133,6 +133,9 @@ src/app/
     ai/computerSettings.ts D1 (FR-918, FR-919): COMPUTER_SETTINGS, the computer's knobs, one row per difficulty
                            level, and computerSettings(state), the row of the game's level (Normal for an old
                            save); every other engine/ai file and diplomacy/scriptedAnswers.ts read their knobs there
+    ai/warFleet.ts         D4 (FR-1014, FR-1015): warshipsWanted, warshipsHeld, warshipShortfall: the Frigates the
+                           computer wants beyond coastal defence (a war fleet, the contest of a hostile squadron);
+                           economy.ts orders them (planWarships) and its run makes their materials (FR-1016)
     ai/scriptedTechnology.ts D5 (FR-1000, FR-1001): planTechnology, the computer's invention purchase by value
                            (inventionValues, wantedInvention, researchSaving); a no-op in a game without the
                            research rules marker
@@ -1028,8 +1031,8 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
 
 ## D1: difficulty levels that change the computer
 
-Rows FR-918 to FR-929, FR-940 to FR-948 and FR-985 to FR-996 (`docs/requirements.md`), tuning items in
-`docs/ai-tuning/BACKLOG.md` T-020 to T-028.
+Rows FR-918 to FR-929, FR-940 to FR-948, FR-985 to FR-996 and FR-1014 to FR-1023 (`docs/requirements.md`), tuning items in
+`docs/ai-tuning/BACKLOG.md` T-020 to T-028 and T-032 to T-036.
 
 - **Where the table lives:** `src/app/engine/ai/computerSettings.ts`, pure data in the headless engine. `ComputerSettings`
   groups the knobs (war, garrison, navy, diplomacy, influence, trade, build, workforce); `COMPUTER_SETTINGS` has a row
@@ -1038,7 +1041,15 @@ Rows FR-918 to FR-929, FR-940 to FR-948 and FR-985 to FR-996 (`docs/requirements
   and `SCRIPTED_WAR`'s numbers, plus the former local constants of the AI files; every knob added since is off in it.
   Easy, Normal (tuning 2) and Hard spread it and change a few knobs; Introductory shares Easy's row, Nigh on Impossible
   Hard's, Demo Normal's. `SCRIPTED_WAR`'s regiment
-  lists stay rule constants (`campaignRegiments`, `threatRegiments`), not knobs.
+  lists stay rule constants (`campaignRegiments`, `threatRegiments`), not knobs; since D4 (FR-1018) the computer reads
+  them through `threatRegimentsOf` and `campaignRegimentsOf` (scriptedWar.ts), each type replaced by its category's best
+  for the nation's technologies, on every level.
+- **D4's knobs (FR-1014 to FR-1021):** `war.generalToFront` (its General goes to the attack's province, `planGeneral`),
+  `garrison.guardCapital` (the capital keep set to defend as the turn's last Order, `planGuard`), `navy.warFrigates`,
+  `navy.contestFrigates` (the war fleet, `ai/warFleet.ts`: wanted only while the army wants no arms and the treasury is
+  at the recruit floor and pays the army's upkeep for every turn left, FR-1023) and `navy.repairBelowHull` (a worn blockader comes home, navalDefence.ts `blockadeOrder`); all
+  off in `BEFORE_TUNING`. They are read only while the computer plans at End Turn, so old saves replay unchanged
+  (FR-1022).
 - **How systems read it:** each computer rule calls `computerSettings(state)` at the point of use and takes the field it
   needs (`computerSettings(state).war.attackRatio`). The level is `GameState.difficulty`, saved with the game and set at
   New game, so the read is pure and per game: no global, no store, no context. A state without the field, or with a
