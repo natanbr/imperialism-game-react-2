@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-08",
- "basis": "main after PR 134, 2026-12-08: tuning pass 2 (Normal at 13 of 24) on top of PR 133",
+ "basis": "main after PR 135, 2026-12-09: D5 research gates built behind a switch",
  "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard). Left: the remaining computer improvements (D2 to D5, D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -948,7 +948,7 @@
    ],
    "title": "Research gates and computer technology",
    "screen": "tech",
-   "status": "todo",
+   "status": "doing",
    "priority": "P1",
    "currently": "Technology gates only mines from level 2, wool and oil (FR-523 parked); the computer buys no technology because buying made it weaker (Q143), so it keeps Compound Steam Engine and Dynamite as gifts while the human researches them on land edition 3 (T-019).",
    "expected": "Every development level needs its invention, and the computer buys technology at a sensible pace.",
@@ -957,26 +957,26 @@
     "Gates on every level (T-005, the patch is ready)",
     "A computer buyer that does not weaken it (FR-547), then end the hill and mountain rail gifts (T-019)"
    ],
-   "notes": "",
+   "notes": "Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-18) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-18.",
    "decision": "Q-08",
    "subtasks": [
     {
      "id": "D5.1",
-     "title": "Measure technology timing in the original",
+     "title": "Measure technology timing in the original (dropped: value rule chosen, Q-08)",
      "hours": 2,
-     "status": "blocked"
+     "status": "done"
     },
     {
      "id": "D5.2",
      "title": "Gates on every development level",
      "hours": 4,
-     "status": "todo"
+     "status": "done"
     },
     {
      "id": "D5.3",
      "title": "The computer buys technology",
      "hours": 6,
-     "status": "todo"
+     "status": "done"
     }
    ]
   },
@@ -1399,7 +1399,9 @@
     }
    ],
    "suggestion": "Use a value rule, tuned per difficulty level.",
-   "objection": "Without the original's numbers the pace is a guess."
+   "objection": "Without the original's numbers the pace is a guess.",
+   "status": "answered",
+   "answer": "Use a value rule, tuned per difficulty level: taken with my suggestion on 2026-12-08 (built in D5); tell me to change it."
   },
   {
    "id": "Q-09",
@@ -1738,6 +1740,37 @@
    ],
    "suggestion": "Development set: it is the art made for the City, and growth is what the original's City shows.",
    "objection": "Lots version: the City never changes as you build, and two known layout faults come back."
+  },
+  {
+   "id": "Q-18",
+   "title": "Turn on research gates for new games?",
+   "screen": "Technology",
+   "task": "D5",
+   "card": "T-029, T-030, FR-528",
+   "now": "Gates are built but off. With them on, the levels play 21 / 11 / 3 of 24 and every floor holds, except FR-528: the computer's margin over the frozen test player dips to 1.23x at turns 15 and 25 (bar 1.5; 1.51x at turn 40), because research costs cash that earns no points.",
+   "expected": "Every development level needs its invention, as in the original.",
+   "options": [
+    {
+     "label": "Turn on; check margin at turn 40",
+     "text": "FR-528 judged at turn 40.",
+     "pros": "Faithful rules now",
+     "cons": "Early margin dips"
+    },
+    {
+     "label": "Turn on; inventions count in score",
+     "text": "Owned inventions add their price to the score.",
+     "pros": "Research not a scoreboard loss",
+     "cons": "A few more hours; every level re-measured"
+    },
+    {
+     "label": "Keep gates off",
+     "text": "As today.",
+     "pros": "No change",
+     "cons": "Not the original's rules"
+    }
+   ],
+   "suggestion": "Turn on; check margin at turn 40.",
+   "objection": "Inventions count in score: a fairer scoreboard, but the score formula is the project's own (Q11)."
   }
  ],
  "bugs": [

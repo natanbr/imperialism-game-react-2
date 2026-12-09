@@ -188,3 +188,11 @@ Review round 1 (2026-12-09: a purchase keeps the army's pay; the soundness test'
 | Lint | `npx eslint . --ignore-pattern '.claude/**'` | exit 0, no output |
 | Types | `npx tsc --noEmit` | exit 0, no output |
 | Build (turbopack root set for the run, reverted) | `npm run build` | `✓ Compiled successfully in 5.8s`, `✓ Generating static pages (5/5)` |
+
+## Integration gate (2026-12-09, orchestrator, after review round 1)
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Build | `npm run build` | exit 0 |
+| e2e | `npx playwright test -c pw.local.config.ts --workers=2` | `230 passed (6.8m)` |
+| Perf | `npm run test:perf` | `Tests  4 passed (4)` |
