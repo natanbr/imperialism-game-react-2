@@ -11,10 +11,10 @@ import type { Order } from '@/engine/orders/Order';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { pairKey } from '@/engine/diplomacy/relations';
 import { minorOffers } from '@/engine/market/partners';
-import { marketOf, priceOf, tradeOrdersOf } from '@/engine/market/market';
+import { marketOf, priceOf, tradeCapacityOf, tradeOrdersOf } from '@/engine/market/market';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import { greatPowerTradeCaps } from '@/engine/ai/scriptedGreatPowerTrade';
-import { cashReserve } from '@/engine/ai/economy';
+import { cashReserve, planEconomy } from '@/engine/ai/economy';
 import { upkeepReserve } from '@/engine/ai/scriptedArmy';
 import { turnLimitOf } from '@/engine/turn/gameOver';
 import type { GameState } from '@/types/GameState';
@@ -514,6 +514,16 @@ describe('FR-539 the standing steel bid toward a Great Power a person plays', ()
     const floor = upkeepReserve(s, N2);
     expect(finalBids(scriptedPlayer(setTreasury(living(s), N2, floor + price), N2))).toEqual({ steel: 1 });
     expect(finalBids(scriptedPlayer(setTreasury(living(s), N2, floor + price - 1), N2))).toEqual({});
+    // only into a free hold: with all 4 holds taken by bids placed earlier (4 coal), no steel bid
+    const consul = setPair(living(s), N2, 'minor-1', { consulates: [N2] });
+    const taken = tryApplyOrder(consul, { kind: 'buyCommodity', nationId: N2, commodity: 'coal', amount: 4 } as Order);
+    expect(taken.result).toEqual({ ok: true });
+    expect(tradeCapacityOf(taken.state, N2).free).toBe(0);
+    expect(finalBids(scriptedPlayer(taken.state, N2))).toEqual({});
+    // the cap itself, not only the order check that would refuse it: nothing is even proposed for steel
+    const proposed: Order[] = [];
+    planEconomy(() => taken.state, N2, order => { proposed.push(order); return false; });
+    expect(bids(proposed).filter(([commodity]) => commodity === 'steel')).toEqual([]);
   });
 
   it('FR-539 FR-516 End Turn, continent seed 1: Valdoria buys the steel offered in response to its first public steel bid after building an Indiaman', () => {

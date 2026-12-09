@@ -76,6 +76,11 @@ the commands, and every number that moved. Newest first.
   the sim policy's own), FR-247's baseline, the app's Hard start 42 -> 47 points (`computerSettings.test.ts`) and
   every save pin built through the store's New game (`gameStore`, `computerNations`, `persistence`,
   `randomMapReplay`).
+- **Long-run price balance (review; no code change, a balance item):** the pressure is measured against the 1815 size,
+  so at full growth (factor 2) raw materials balance only at P = 0.5 P0 (the price floor) and goods at P = 2 P0. A
+  grown minor pushes raw prices to the floor and goods up whatever the Great Powers trade (in 40 turns Great Power
+  buying offset it, timber 88 to 110); likely source of the grants shift. Options when the switch is tuned: measure the
+  pressure against the grown size, or move the clamp (gaps C6).
 - **Also measured:** with the marker on and no level's living start, the peaceful diplomat wins Easy 23 of 24, Hard 8
   (12 points): living markets carry its trade and its grants; Normal's living start has a cliff (3 points 17 wins, 4
   points 7), so Normal keeps none. Hard's 17 points: 15 -> 9, 16 to 18 -> 7, 19 -> 3, 20 -> 0. Not measured: D5's and

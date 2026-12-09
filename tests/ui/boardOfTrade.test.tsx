@@ -362,6 +362,9 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     expect(boardView({ ...start(), livingMinors: true }, testland).minorMarketsText).toBe(
       'Minor markets against 1815 (they grow with time, trade and developed land): Arvelia 100%, Sundmark 100%, Lorran 100% and Pellis 100%.'
     );
+    // the "world" market has no partners to grow: no line even with the marker
+    const world = newGame({ seed: 1, world: 'continent', market: 'world' });
+    expect(boardView({ ...world, livingMinors: true }, world.nations.find(n => n.id === N1)!).minorMarketsText).toBeUndefined();
   });
 
   // Re-recorded by M18c FR-573: old "Cash: $10,000", "Holds: 4 of 4 free", "Buying: 0 of 4"; now the bar's five figures
