@@ -143,9 +143,9 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
       ['lumberMill', 'Lumber mill', '[data-testid="building-lumberMill"]'],
       ['foodProcessing', 'Food processing', '[data-testid="building-foodProcessing"]'],
       ['powerPlant', 'Power Plant', '[data-testid="power-plant"]'],
-      ['tradeSchool', 'Trade School', 'section[aria-label="Trade School"]'],
+      ['tradeSchool', 'Trade School', '[data-testid="unit-grid"] ul[aria-label="Workers"]'],
       ['railyard', 'Railyard', '[data-testid="freight-cars"]'],
-      ['university', 'University', 'section[aria-label="University"]'],
+      ['university', 'University', '[data-testid="unit-grid"] ul[aria-label="Civilians"]'],
       ['shipyard', 'Shipyard', 'section[aria-label="Shipyard"]'],
     ];
     for (const [id, name, part] of cases) {

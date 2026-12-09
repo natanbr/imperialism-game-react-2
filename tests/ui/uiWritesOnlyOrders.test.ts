@@ -62,12 +62,14 @@ describe('FR-022 the UI changes the game only through submitOrder', () => {
     expect(book.match(/\bsubmitOrder\(order\)/g)).toHaveLength(1);
   });
 
-  it('FR-210 FR-211 FR-212 the army markers, the Army screen and the Armoury are scanned; the two screens send their orders through submitOrder', () => {
+  it('FR-210 FR-211 FR-212 FR-1055 the army markers, the Army screen and the Armoury are scanned; the two screens send their orders through submitOrder', () => {
     const screens = ['src/app/components/Tile/TileArmy.tsx', 'src/app/components/ArmyModal.tsx', 'src/app/components/ArmouryModal.tsx'];
     const scanned = files.map((f) => relative(ROOT, f).replace(/\\/g, '/'));
     expect(screens.filter((f) => !scanned.includes(f))).toEqual([]);
-    const senders = ['src/app/components/ArmyModal.tsx', 'src/app/components/ArmouryModal.tsx'];
+    // FR-1055: the Armoury hands submitOrder to the shared unit grid, which sends each arrow's Order through it
+    const senders = ['src/app/components/ArmyModal.tsx', 'src/app/components/city/UnitGrid.tsx'];
     expect(senders.filter((f) => !/\bsubmitOrder\(/.test(readFileSync(join(ROOT, f), 'utf8')))).toEqual([]);
+    expect(/<UnitGrid view=\{grid\} submitOrder=\{submitOrder\} \/>/.test(readFileSync(join(ROOT, 'src/app/components/ArmouryModal.tsx'), 'utf8'))).toBe(true);
     // A marker only opens the Army screen: it builds no order
     expect(/\bsubmitOrder\b/.test(readFileSync(join(ROOT, 'src/app/components/Tile/TileArmy.tsx'), 'utf8'))).toBe(false);
   });

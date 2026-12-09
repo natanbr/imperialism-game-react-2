@@ -49,8 +49,8 @@ describe('FR-1038 one banner on top of every City building popup', () => {
       expect(banner.querySelector('h2')?.textContent, id).toBe(name);
       expect(banner.querySelector('img[data-art]'), id).not.toBeNull();
       expect(within(banner).getByRole('button', { name: `Close ${name}` }), id).toBeTruthy();
-      // One banner only: no panel or card keeps its own heading under it
-      expect(d.querySelectorAll('h2, h3').length, id).toBe(1);
+      // One banner only: no panel or card keeps its own heading under it (the unit grid's h3 names the selected item, FR-1056)
+      expect([...d.querySelectorAll('h2, h3')].filter((h) => !h.closest('[data-testid="unit-info"]')).length, id).toBe(1);
       view.unmount();
     }
   });
@@ -343,17 +343,15 @@ describe('FR-1044 the Railyard: the equation and the number of freight cars (G2)
   });
 });
 
-describe('FR-1045 the Trade School, University and Shipyard under the banner, otherwise unchanged', () => {
-  it('FR-1045 their controls stay (Train, Recruit, the University and Shipyard steppers) without a frame or heading of their own', () => {
-    let { view, dialog } = openPopup('tradeSchool');
-    expect(within(dialog()).getByRole('button', { name: 'Train an untrained worker' })).toBeTruthy();
-    expect(within(dialog()).getByRole('button', { name: 'Recruit a migrant' })).toBeTruthy();
-    view.unmount();
-    ({ view, dialog } = openPopup('university'));
-    expect(within(dialog()).getByTestId('university-stock')).toBeTruthy();
-    view.unmount();
-    ({ view, dialog } = openPopup('shipyard'));
+describe('FR-1045 the Shipyard under the banner, otherwise unchanged (the Trade School and University: FR-1058, FR-1059)', () => {
+  it('FR-1045 FR-1058 FR-1059 the Shipyard keeps its stepper panel; the Trade School and University show the unit grid', () => {
+    let { view, dialog } = openPopup('shipyard');
     expect(within(dialog()).getByTestId('shipyard-stock')).toBeTruthy();
     view.unmount();
+    for (const id of ['tradeSchool', 'university'] as const) {
+      ({ view, dialog } = openPopup(id));
+      expect(within(dialog()).getByTestId('unit-grid')).toBeTruthy();
+      view.unmount();
+    }
   });
 });

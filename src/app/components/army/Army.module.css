@@ -12,8 +12,7 @@
   z-index: 76;
 }
 
-.dialog,
-.armoury {
+.dialog {
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
   display: flex;
@@ -24,19 +23,10 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-dialog);
   padding: 12px var(--spacing-lg);
-}
-
-.dialog {
   width: 860px;
 }
 
-/* At 1280x720 the widest the window allows (16 px each side), so three cards a row hold each cost on one line (FR-264) */
-.armoury {
-  width: 1248px;
-}
-
-.dialog:focus,
-.armoury:focus {
+.dialog:focus {
   outline: none;
 }
 
@@ -436,146 +426,34 @@
   color: var(--color-text-muted);
 }
 
-/* --- the Armoury (FR-212): the Imp1 grid of unit slots, here one card per recruitable regiment ---------------------- */
+/* --- the Armoury (FR-212, G4 FR-1057): the City popups' frame and banner, then a strip with the note and the upkeep ---- */
 
-/* Three a row (FR-264): a card is wide enough for its cost on one line and most "At hand" lines whole */
-.cards {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 10px;
-  align-content: start;
+.armouryPopup {
+  width: min(900px, 94vw);
 }
 
-.card {
+.armouryStrip {
+  flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px 10px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.cardHead {
-  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 16px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-md);
 }
 
-.card h3 {
+.armouryNote {
   margin: 0;
-  font-size: var(--font-size-lg);
 }
 
-/* FR-272: the regiment's picture before its name, drawn over the card's top padding so the card keeps its height (FR-264) */
-.cardPicture {
-  flex: none;
-  align-self: center;
-  width: 30px;
-  height: 30px;
-  margin: -7px -2px -3px -4px;
-  object-fit: contain;
-  object-position: center bottom;
-}
-
-.cardHead h3 {
-  margin-right: auto;
-}
-
-.category {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  white-space: nowrap;
-}
-
-.stats {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.stats strong {
-  font-weight: 700;
-}
-
-/* FR-421: Move and Range, which combat does not use yet */
-.unusedStats {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+.armouryUpkeep {
   color: var(--color-text-muted);
 }
 
-.items {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: var(--font-size-sm);
-  line-height: 16px;
-}
-
-.itemsLabel {
-  flex: none;
-  width: 48px;
-  color: var(--color-text-muted);
-}
-
-.itemList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.item {
-  white-space: nowrap;
-}
-
-/* "At hand": one line per item, which wraps only between its parts, so an amount is never cut (FR-264) */
-.atHandList {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  gap: 1px;
-}
-
-.part {
-  white-space: nowrap;
-}
-
-/* None of the type ordered and too little left for one: the danger colour, and the word "short" in bold (FR-212, FR-264) */
-.short {
-  color: var(--color-text-danger);
-}
-
-.shortMark {
-  font-weight: 700;
-}
-
-.orderLabel {
-  flex: none;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.order {
-  margin-top: auto;
-  padding-top: 3px;
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 27px;
-  font-size: var(--font-size-sm);
+.armouryPopup .warning {
+  margin: 6px 14px;
 }
 
 /* FR-713: a regiment's medals beside its name */

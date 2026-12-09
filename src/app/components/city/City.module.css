@@ -548,6 +548,12 @@
   overflow: auto;
 }
 
+/* FR-1055: the University's and Trade School's unit grid fills the body edge to edge; the grid scrolls its own parts */
+.buildingBodyFlush {
+  padding: 0;
+  overflow: hidden;
+}
+
 /* FR-1041: no card: the body's parts are rows, divided by a hairline */
 .popupContent {
   display: flex;
