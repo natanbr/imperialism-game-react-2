@@ -103,3 +103,13 @@ scrolls as one there.
 
 Gate after the fixes: `npx tsc --noEmit` exit 0; `npm run lint` no findings; `npx vitest run tests/ui` "Test Files 121
 passed (121), Tests 1823 passed (1823)"; `timeout 1500 npm test` "Test Files 290 passed (290), Tests 5718 passed (5718)".
+
+### Integration gate (branch claude/project-thread-2v2yv6: main after PR 140 + G4-G6 88284b8)
+
+| Check | Result |
+|---|---|
+| `npm test` (wt-g4 after the review fixes, same tree) | Test Files 290 passed (290), Tests 5718 passed (5718) |
+| `npx tsc --noEmit`, `npm run lint` | clean |
+| `npm run build` | exit 0 |
+| Playwright, full suite (2 workers) | 241 passed (8.9m) |
+| `npm run test:perf` | Test Files 4 passed (4), Tests 4 passed (4) |
