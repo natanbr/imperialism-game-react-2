@@ -146,7 +146,7 @@ const capacityOf = (nation: Nation, building: BuildingType): number => {
 export function planEconomy(view: () => GameState, nationId: string, propose: Propose): void {
   const baseFreight = planTransport(view(), nationId, propose);
   clearStandingOrders(view(), nationId, propose);
-  // FR-1014, FR-1015: the war fleet's Frigate before the recruit, which waits a turn for its armaments
+  // FR-1014, FR-1015: the war fleet's Frigate before the recruit, from the armaments beyond the garrison's (FR-213)
   planWarships(view(), nationId, propose);
   planGarrison(view, nationId, propose);
   planTraining(view, nationId, propose);
@@ -477,16 +477,16 @@ const warshipMaterials = (state: GameState, nationId: string) =>
 
 /**
  * FR-1014, FR-1015: the Frigates the war fleet still wants, as many as the stock builds once this turn's commitments
- * are kept (the Indiaman's hull, the migrant's goods), ordered on the turn its run's materials are in the warehouse
- * (FR-1016). Planned before the garrison's recruit (FR-213), whose armaments then wait a turn.
+ * are kept (the Indiaman's hull, the migrant's goods, the garrison's armaments), ordered on the turn its run's
+ * materials are in the warehouse (FR-1016). Planned before the garrison's recruit (FR-213), whose armaments it leaves:
+ * FR-1015's contest is not held back by `armsWanted`, so under a land threat with a hostile squadron offshore the
+ * Frigate takes only the armaments beyond the recruit's.
  */
 export function planWarships(state: GameState, nationId: string, propose: Propose): void {
   const short = warshipShortfall(state, nationId);
   if (short <= 0) return;
   const cost = WARSHIPS[WAR_FLEET_SHIP];
-  const { lumber, fabric } = stockAfterCommitments(state, nationId, false);
-  const armaments = nationOf(state, nationId).warehouse[GoodsType.Armaments] ?? 0;
-  const free = { lumber, fabric, armaments };
+  const free = stockAfterCommitments(state, nationId, { keepWarship: false });
   const count = Math.min(short, ...(["lumber", "fabric", "armaments"] as const).map((r) => Math.floor(free[r] / cost[r])));
   if (count <= 0) return;
   const pending = nationById(state, nationId)?.pendingWarships?.[WAR_FLEET_SHIP] ?? 0;
@@ -502,9 +502,10 @@ const garrisonArmaments = (nation: Nation, target: number): number => {
 /**
  * Materials expansion and coastal defence may spend after paid orders, standing production and protected plans.
  * FR-1016: with `keepWarship` (the default) the war fleet's next Frigate is one of those plans; its own order
- * (`planWarships`) and the relief of a threatened port (FR-557) spend it.
+ * (`planWarships`) and the relief of a threatened port (FR-557) spend it. The garrison's armaments (FR-213) are kept
+ * either way.
  */
-export function stockAfterCommitments(state: GameState, nationId: string, keepWarship = true) {
+export function stockAfterCommitments(state: GameState, nationId: string, { keepWarship = true }: { keepWarship?: boolean } = {}) {
   const nation = nationOf(state, nationId);
   const { stock, made } = planProduction(nation, { refinesOil: refinesOil(state) });
   const hull = saveShipMaterials(state, nationId) ? SHIPS.indiaman : undefined;

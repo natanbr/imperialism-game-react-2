@@ -171,10 +171,30 @@ describe('FR-1016 the war fleet\'s materials: kept from expansion, after the mig
   it('FR-1016 its next Frigate\'s lumber, fabric and armaments are commitments; the order itself and coastal relief may spend them', () => {
     const s = atWar();
     const kept = stockAfterCommitments(s, N2);
-    const spendable = stockAfterCommitments(s, N2, false);
+    const spendable = stockAfterCommitments(s, N2, { keepWarship: false });
     const { lumber, fabric, armaments } = WARSHIPS.frigate;
     expect([spendable.lumber - kept.lumber, spendable.fabric - kept.fabric, spendable.armaments - kept.armaments]).toEqual([lumber, fabric, armaments]);
-    expect(stockAfterCommitments(atWar('easy'), N2)).toEqual(stockAfterCommitments(atWar('easy'), N2, false));
+    expect(stockAfterCommitments(atWar('easy'), N2)).toEqual(stockAfterCommitments(atWar('easy'), N2, { keepWarship: false }));
+  });
+
+  it('FR-1016 FR-213 under a land threat with a hostile squadron offshore the recruit keeps its armaments; the Frigate takes those beyond', () => {
+    // FR-1015's contest is not held back by `armsWanted`: Testland's army in force in Arvelia (a threat, FR-213) and its
+    // Frigate on Valdoria's approach. With only the garrison's armaments in stock no Frigate is ordered and the recruit
+    // is raised; with a Frigate's 2 more, one Frigate and the recruit (review of D4: the Frigate took the recruit's)
+    const ordered = (difficulty: Difficulty, extra: number) => {
+      const base = setTreasury(addRegiments(atWar(difficulty), N1, ARVELIA_P, Array(12).fill('cuirassiers')), N2, 20_000);
+      const s = withFleets(base, [squadron(base, N1, 1, N2)]);
+      expect(armsWanted(s, N2)).toBe(true);
+      expect(warshipsWanted(s, N2)).toBe(2);
+      const stocked = setWarehouse(s, N2, { armaments: armamentsWanted(s, N2) + extra });
+      const orders = scriptedPlayer(stocked, N2);
+      return [frigates(orders).map(o => o.kind === 'setShipyard' && o.count), orders.filter(o => o.kind === 'setRecruitment').length];
+    };
+    for (const level of ['normal', 'hard'] as const) {
+      expect(ordered(level, 0)).toEqual([[], 1]);
+      expect(ordered(level, WARSHIPS.frigate.armaments)).toEqual([[1], 1]);
+      expect(ordered(level, 2 * WARSHIPS.frigate.armaments)).toEqual([[2], 1]);
+    }
   });
 
   it('FR-1016 FR-485 under blockade on Normal it still makes turn five\'s furniture and recruits a migrant on turn six', () => {

@@ -31,7 +31,7 @@ export function coastalDefenceOrder(state: GameState, nationId: NationId): Order
   // FR-920: up to the level's `navy.defensiveFrigates` (Normal 1, Hard 2), as many as the free stock builds; none at 0
   const cost = WARSHIPS.frigate;
   // FR-1016: the war fleet's kept materials go to the relief too
-  const remaining = stockAfterCommitments(state, nationId, false);
+  const remaining = stockAfterCommitments(state, nationId, { keepWarship: false });
   const count = Math.min(computerSettings(state, nationId).navy.defensiveFrigates,
     ...(["lumber", "fabric", "armaments"] as const).map(resource => cost[resource] > 0 ? Math.floor(remaining[resource] / cost[resource]) : Infinity));
   if (count <= 0) return;
@@ -71,6 +71,7 @@ export function blockadeOrder(state: GameState, nationId: NationId): Order | und
       if (worn(state, nationId, deployed)) return home;
       if (!warActive(state, nationId, ownerId) && !contest) return home;
       // FR-1015: on a level that builds a war fleet, an undamaged squadron at the berth joins the one holding the approach
+      // (on purpose only with the war-fleet knobs on: Easy and BEFORE_TUNING keep FR-672's one squadron, their pins)
       const { warFrigates, contestFrigates } = computerSettings(state, nationId).navy;
       const reserve = warFrigates + contestFrigates > 0 ? homeFleet(state, nationId) : undefined;
       return reserve && fitToSail(reserve)
