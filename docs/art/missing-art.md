@@ -329,3 +329,48 @@ is the City view since FR-960; it replaces `city/capital-ground.png` and the two
   handoff's guide, "Centered city development").
 - **Sizes for the warehouse, the railyard (station) and the shipyard.** The game gives them no size, so they always draw
   their largest picture (4, 2 and 2 levels; FR-959's open question). Art exists for every level; a rule is what is missing.
+
+## 10. City building popups (2026-12-09, roadmap G1 and G2, FR-1040, FR-1042): still wanted
+
+Owner 2026-12-09: "The Upgrade button moves into the banner as an icon (art: Nathan generates it, like `02`)"
+(`docs/report/feedback/2026-12-09/02-upgrade-icon-example.png`). Every City building popup's banner has it today as a
+stand-in inline SVG (`UpgradeIcon` in `src/app/components/city/BuildingBanner.tsx`: a sage up arrow over a hammer on a
+round parchment badge). The Railyard's equation borrows the railyard building for its freight car.
+
+| Picture | Canvas | Shown at | Prompt subject |
+|---|---|---|---|
+| `ui/upgrade.png` | 128×128 icon, transparent, centre | 36 px on the dark brown banner (`--chrome-ribbon`), its tooltip "Expand to N: ..." | A small round badge: a bold sage-green up arrow rising over a crossed hammer and trowel, charcoal contours, ivory and ochre wash; reads at 22 px on dark brown, as the price-up mark does on paper. |
+| `goods/freight-car.png` | 128×128 icon, transparent, centre | 52 px in the Railyard's equation and 40 px in its row | One open four-wheeled railway freight wagon in three-quarter view, brick-red sides, charcoal wheels and frame, a little coal heaped in it. |
+
+Wire `ui/upgrade.png` in `BuildingBanner.tsx` (an `InkPicture` in place of `UpgradeIcon`, `UI_ART` in `inkArt.ts`) and
+`goods/freight-car.png` in `CityBuildingModal.tsx`'s `RailyardBody` (in place of `buildingArt("railyard")`).
+
+## 11. City animation (2026-12-09, roadmap G10, B-U15, FR-1054): still wanted
+
+Owner 2026-12-09: "The development art supports animations, but none play in this version." What the repo has:
+
+- `public/assets/city-development/` (the City since FR-960): `base.png`, `manifest.json` and 48 single still patches
+  (`overlays/<site>-l<level>.png`). The manifest's `animation` field says "Static tier review only; animation assets and
+  runtime integration are not included."; no layer has a frame, strip, sprite or animation key, and the train's note
+  says "Do not translate this patch to animate it."
+- The animated demo is not in the repo. `docs/art/handoff-2026-12-07/city-v3-CLAUDE-HANDOFF.md` describes it
+  (`city/animated-demo-2026-12-07-v3/`: `scene-config.js`, `animation.js`, `art/` with cow, soldier, bird and fish strips,
+  122 window masks, smoke, steam, sawdust, crane, stock layers). It is drawn for the **V3 restyled maximum city only**, a
+  different painting from the development set's base and patches, and its own guide says: "Maximum-level registration
+  only ... Do not apply this maximum city's coordinates to lower levels." So none of it can be laid over the set the City
+  draws without new art.
+
+What would make the City move, per site of the development set (1536 x 1024 canvas, the manifest's boxes), all to play as
+CSS steps (`steps(n)` on a horizontal strip, `background-position`) or opacity loops under
+`@media (prefers-reduced-motion: no-preference)`, paused while the City is closed:
+
+| Picture | Canvas | Placed at | Prompt subject |
+|---|---|---|---|
+| `city-development/anim/smoke-strip.png` | 8 frames of 64 x 128, transparent, one row | each working chimney's top, per site and level (a `chimneys` list in the manifest: x, y in canvas px, per level) | A thin grey-white wisp of coal smoke rising and thinning, ink-and-wash, looping (frame 8 runs into frame 1). |
+| `city-development/anim/<site>-l<level>-windows.png` | the patch's own box, transparent | over the patch, same box and z-index + 1 | Only the patch's lit window panes in warm amber, everything else transparent; faded in and out as the building works. One per production site and level (32). |
+| `city-development/anim/train-strip.png` or `train-steam-strip.png` | 6 frames of 96 x 96 | the incoming train's chimney (447, 578) | Engine steam puffs for the standing train (it must not move: the patch is registered). |
+| `city-development/anim/soldiers-strip.png` | 4 frames of 96 x 128 | the army parade ground (the army patch's ranks, positions in the manifest) | The V3 soldier idle strip redrawn to the development set's scale, and the army patch with its painted ranks removed (a clean plate). |
+| `city-development/anim/cows-strip.png` | 4 frames of 128 x 128 | the farm's pen, per farm level | The V3 grazing cow strip at the set's scale, and farm patches with their painted cows removed. |
+
+The manifest would carry the anchors (`animation.layers[]`: site, level, file, frame size, count, period, anchor); FR-1054's
+test fails as soon as the `animation` field changes, to ask for the wiring.

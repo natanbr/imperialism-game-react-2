@@ -200,11 +200,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   closeCity: () => set({ isCityOpen: false }),
   // Each target opens as its top bar or Capital header button does (the same stale-refusal rule, FR-055)
   openCityTarget: (target) => {
-    if (target.kind === "capital") set({ isCapitalOpen: true, capitalOnShipyard: false, capitalAt: { section: "industry" }, lastRejection: null });
-    else if (target.kind === "building") set({ cityBuilding: target.building, lastRejection: null });
+    if (target.kind === "building") set({ cityBuilding: target.building, lastRejection: null });
     else if (target.kind === "warehouse") set({ isWarehouseOpen: true });
     else if (target.kind === "armoury") set({ isArmouryOpen: true, lastRejection: null });
-    else if (target.kind === "market") set({ isMarketOpen: true, lastRejection: null });
     else set({ isDiplomacyOpen: true, lastRejection: null });
   },
   cityBuilding: null,

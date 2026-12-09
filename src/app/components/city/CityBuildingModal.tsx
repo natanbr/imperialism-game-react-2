@@ -1,20 +1,21 @@
 "use client";
-import React, { useId, useMemo, useState } from "react";
+import React, { useId, useMemo } from "react";
+import type { Order, ValidationResult } from "@/engine";
 import { useGameStore } from "@/store/rootStore";
-import { selectActiveNation, selectFoodForecast } from "@/store/selectors";
+import { selectActiveNation } from "@/store/selectors";
+import type { GameState } from "@/types/GameState";
+import type { Nation } from "@/types/Nation";
+import { MaterialType } from "@/types/Resource";
 import { Modal } from "../Modal";
-import TransportAllocationModal from "../TransportAllocationModal";
-import { InkPicture } from "../art/ArtPicture";
-import { buildingArt } from "../art/inkArt";
+import { LABOUR_ART, buildingArt, goodsArt } from "../art/inkArt";
 import { BUILDING_TEXT } from "../gameText";
-import { labourView, powerPlantView, productionCards, tradeSchoolCosts } from "../capital/capitalView";
-import { ProductionCard } from "../capital/ProductionCard";
-import { PowerPlantCard } from "../capital/PowerPlantCard";
-import { LabourBar, TradeSchoolPanel } from "../capital/LabourPanel";
-import { FreightCars } from "../capital/FreightCars";
-import { TownIncome } from "../capital/TownIncome";
+import { labourView, powerPlantView, productionCards, tradeSchoolCosts, type BuildingCardView, type ExpansionView } from "../capital/capitalView";
+import { TradeSchoolPanel } from "../capital/LabourPanel";
 import { UniversityPanel } from "../capital/UniversityPanel";
 import { ShipyardPanel } from "../capital/ShipyardPanel";
+import { BuildingBanner, type BannerUpgrade } from "./BuildingBanner";
+import { AmountRow, Equation } from "./BuildingPopupParts";
+import { FREIGHT_CAR_EQUATION, POWER_PLANT_EQUATION, buildingLevel, equationText, railyardView, recipeEquations } from "./buildingPopup";
 import type { CityBuildingId } from "./cityView";
 import capital from "../capital/Capital.module.css";
 import styles from "./City.module.css";
@@ -32,13 +33,166 @@ function cityBuildingName(id: CityBuildingId): string {
   return id in OFFICE_NAME ? OFFICE_NAME[id as keyof typeof OFFICE_NAME] : BUILDING_TEXT[id as keyof typeof BUILDING_TEXT];
 }
 
-/** The one-card buildings get a narrow popup; the order panels (school, railyard, university, shipyard) a wider one. */
-const isCard = (id: CityBuildingId): boolean => !(id === "tradeSchool" || id === "railyard" || id === "university" || id === "shipyard");
+/** The production popups and the Power Plant get a narrow popup; the order panels (school, university, shipyard) a wider one. */
+const isWide = (id: CityBuildingId): boolean => id === "tradeSchool" || id === "university" || id === "shipyard";
+
+type Submit = (order: Order) => ValidationResult;
+
+/** FR-1040: the tooltip of the Upgrade icon: the next size and what it costs. */
+const upgradeTooltip = (e: ExpansionView) => `Expand to ${e.to}: ${e.lumber} Lumber, ${e.steel} Steel`;
+
+/** What the banner shows for a building, besides its name and picture (FR-1039, FR-1040). */
+interface BannerParts {
+  level?: number | null;
+  levelTitle?: string;
+  upgrade?: BannerUpgrade;
+}
+
+function bannerParts(id: CityBuildingId, game: GameState, nation: Nation, submitOrder: Submit, name: string): BannerParts {
+  const nationId = nation.id;
+  if (id === "powerPlant") {
+    const view = powerPlantView(game, nation);
+    if (!view) return {};
+    const stands = view.capacity > 0 || view.pendingCapacity > 0;
+    return {
+      level: buildingLevel("powerPlant", view.capacity),
+      levelTitle: `Capacity ${view.capacity}`,
+      upgrade: {
+        label: stands ? "Upgrade Power Plant" : "Build Power Plant",
+        tooltip: upgradeTooltip(view.expansion),
+        onClick: () => submitOrder({ kind: "expandPowerPlant", nationId }),
+        onCancel: () => submitOrder({ kind: "expandPowerPlant", nationId, delta: -1 }),
+        pending: view.pendingCapacity,
+        name,
+      },
+    };
+  }
+  const card = productionCards(game, nation).find((c) => c.building === id);
+  if (!card) return {};
+  const { building, expansion } = card;
+  return {
+    level: buildingLevel(building, card.capacity),
+    levelTitle: card.unlimited ? undefined : `Capacity ${card.capacity}`,
+    upgrade: expansion
+      ? {
+          label: `Upgrade ${name}`,
+          tooltip: upgradeTooltip(expansion),
+          onClick: () => submitOrder({ kind: "expandBuilding", nationId, building }),
+          onCancel: () => submitOrder({ kind: "expandBuilding", nationId, building, delta: -1 }),
+          pending: card.pendingCapacity,
+          name,
+        }
+      : undefined,
+  };
+}
+
+/** FR-1042, FR-1043: a production building: its equations, then one draggable amount per product. */
+const ProductionBody: React.FC<{ card: BuildingCardView; nationId: string; submitOrder: Submit }> = ({ card, nationId, submitOrder }) => {
+  const { building } = card;
+  return (
+    <div className={styles.popupContent} data-testid={`building-${building}`}>
+      {recipeEquations(building).map((eq) => {
+        // The stock and shortfall of each input, from the first output it makes (they share the recipe)
+        const first = card.outputs.find((o) => o.output === eq.outputs[0].output);
+        return (
+          <Equation
+            key={eq.outputs[0].output}
+            text={equationText(eq)}
+            labour={eq.labour}
+            inputs={eq.inputs.map((input, i) => ({ ...input, stock: first?.inputs[i]?.stock, missing: first?.inputs[i]?.missing }))}
+            outputs={eq.outputs.map((o) => ({ pictures: [goodsArt(o.output)], amount: o.amount }))}
+          />
+        );
+      })}
+      {card.outputs.map((out) => (
+        <AmountRow
+          key={out.output}
+          testId={`output-${out.output}`}
+          picture={goodsArt(out.output)}
+          name={out.name}
+          value={out.planned}
+          max={out.max}
+          step={out.batch}
+          order={out.order}
+          onChange={(amount) => submitOrder({ kind: "setProduction", nationId, building, output: out.output, amount })}
+          note={
+            out.short && (
+              <span data-testid={`short-${out.output}`}>
+                {out.acceptsInputs ? `Order ${out.order}: only ${out.planned} can be made (short of ${out.short})` : `Order ${out.order}: waiting for an oil supply`}
+              </span>
+            )
+          }
+        />
+      ))}
+    </div>
+  );
+};
+
+/** FR-1042, FR-1043: the Power Plant: 1 Fuel makes labour, and the Fuel it burns this turn. */
+const PowerPlantBody: React.FC<{ game: GameState; nation: Nation; submitOrder: Submit }> = ({ game, nation, submitOrder }) => {
+  const view = powerPlantView(game, nation);
+  if (!view) return <p className={styles.unbuilt}>Needs Oil Drilling.</p>;
+  const fuelStock = { types: [MaterialType.Fuel], amount: POWER_PLANT_EQUATION.fuel, stock: view.fuelInStock, missing: view.fuelInStock < 1 };
+  return (
+    <div className={styles.popupContent} data-testid="power-plant">
+      <Equation text={POWER_PLANT_EQUATION.text} labour={0} inputs={[fuelStock]} outputs={[{ pictures: [LABOUR_ART], amount: POWER_PLANT_EQUATION.labour }]} />
+      {view.capacity > 0 ? (
+        <AmountRow
+          testId="output-power"
+          picture={goodsArt(MaterialType.Fuel)}
+          name="Fuel burned"
+          value={view.burned}
+          max={Math.max(view.burned, Math.min(view.capacity, view.fuelInStock))}
+          order={view.fuel}
+          clearLabel="Clear Fuel order"
+          onChange={(fuel) => submitOrder({ kind: "setPowerPlant", nationId: nation.id, fuel })}
+          note={
+            (view.fuel > view.burned || view.power > 0) && (
+              <>
+                {view.fuel > view.burned && <span data-testid="short-power">{`Order ${view.fuel}: only ${view.burned} Fuel in the warehouse. `}</span>}
+                {view.power > 0 && <span data-testid="power-labour">{`+${view.power} labour this turn`}</span>}
+              </>
+            )
+          }
+        />
+      ) : (
+        <p className={styles.unbuilt}>{view.pendingCapacity > 0 ? "Built at the end of this turn." : "Not built yet: the Build icon above builds it."}</p>
+      )}
+    </div>
+  );
+};
+
+/** FR-1044 (G2): the Railyard: labour, lumber and steel make a freight car, and the cars ordered this turn. */
+const RailyardBody: React.FC<{ game: GameState; nation: Nation; submitOrder: Submit }> = ({ game, nation, submitOrder }) => {
+  const view = railyardView(game, nation);
+  const stock = nation.warehouse as Record<string, number>;
+  const inputs = FREIGHT_CAR_EQUATION.inputs.map((i) => {
+    const held = stock[i.types[0]] ?? 0;
+    return { ...i, stock: held, missing: held < i.amount };
+  });
+  return (
+    <div className={styles.popupContent} data-testid="freight-cars">
+      <Equation text={FREIGHT_CAR_EQUATION.text} labour={FREIGHT_CAR_EQUATION.labour} inputs={inputs} outputs={[{ pictures: [buildingArt("railyard")], amount: 1 }]} />
+      <AmountRow
+        testId="cars"
+        picture={buildingArt("railyard")}
+        name="Freight cars"
+        value={view.ordered}
+        max={view.max}
+        onChange={(cars) => submitOrder({ kind: "changeTransportCapacity", nationId: nation.id, delta: cars - view.ordered })}
+        aside={<span className={styles.amountAside} data-testid="cars-in-service">{`${view.inService} in service`}</span>}
+        note={<span data-testid="cars-ordered">Cars ordered now carry goods from next turn.</span>}
+      />
+    </div>
+  );
+};
 
 /**
- * FR-729: a City building opens its own popup, as in the original game: its production card, the Power Plant's card, or
- * its order panel, alone, with the city's labour bar (FR-566) above it, the same views and orders as the Capital's. The
- * Capitol still opens the whole Capital. Mounted only while open.
+ * FR-729, FR-1038 to FR-1045 (roadmap G1, G2): a City building opens its own popup, one style for all: the shared banner
+ * (picture, title, level, Upgrade icon, Close), then, for a production building, the Power Plant and the Railyard, the
+ * recipe equation in large pictures and one draggable amount per product; the Trade School, University and Shipyard keep
+ * their panels under the banner, without a frame of their own. No labour bar (the City HUD shows labour). The Capitol still
+ * opens the whole Capital, which keeps its cards. Mounted only while open.
  */
 export const CityBuildingModal: React.FC = () => {
   const id = useGameStore((s) => s.cityBuilding);
@@ -50,66 +204,36 @@ const BuildingDialog: React.FC<{ id: CityBuildingId }> = ({ id }) => {
   const submitOrder = useGameStore((s) => s.submitOrder);
   const game = useGameStore((s) => s.game);
   const nation = useGameStore(selectActiveNation);
-  const food = useGameStore(selectFoodForecast);
-  const [isAllocOpen, setAllocOpen] = useState(false);
   const titleId = useId();
-  const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
   const name = cityBuildingName(id);
+  const banner = useMemo(() => (nation ? bannerParts(id, game, nation, submitOrder, name) : {}), [id, game, nation, submitOrder, name]);
 
   const body = (): React.ReactNode => {
-    if (!nation || !labour) return null;
+    if (!nation) return null;
     switch (id) {
-      case "powerPlant": {
-        const view = powerPlantView(game, nation);
-        return view ? <PowerPlantCard view={view} nationId={nation.id} submitOrder={submitOrder} /> : <p className={styles.unbuilt}>Needs Oil Drilling.</p>;
-      }
+      case "powerPlant":
+        return <PowerPlantBody game={game} nation={nation} submitOrder={submitOrder} />;
       case "tradeSchool":
-        return <TradeSchoolPanel view={labour} costs={tradeSchoolCosts(nation)} nationId={nation.id} submitOrder={submitOrder} />;
+        return <TradeSchoolPanel view={labourView(game, nation)} costs={tradeSchoolCosts(nation)} nationId={nation.id} submitOrder={submitOrder} bare />;
       case "railyard":
-        return (
-          <>
-            <FreightCars
-              nationId={nation.id}
-              capacity={nation.transportCapacity ?? 0}
-              carsOrdered={labour.carsOrdered}
-              submitOrder={submitOrder}
-              onOpenAllocations={() => setAllocOpen(true)}
-            />
-            <TownIncome />
-          </>
-        );
+        return <RailyardBody game={game} nation={nation} submitOrder={submitOrder} />;
       case "university":
-        return <UniversityPanel game={game} nation={nation} submitOrder={submitOrder} />;
+        return <UniversityPanel game={game} nation={nation} submitOrder={submitOrder} bare />;
       case "shipyard":
-        return <ShipyardPanel game={game} nation={nation} submitOrder={submitOrder} />;
+        return <ShipyardPanel game={game} nation={nation} submitOrder={submitOrder} bare />;
       default: {
         const card = productionCards(game, nation).find((c) => c.building === id);
-        return card ? <ProductionCard card={card} nationId={nation.id} submitOrder={submitOrder} /> : <p className={styles.unbuilt}>Not built.</p>;
+        return card ? <ProductionBody card={card} nationId={nation.id} submitOrder={submitOrder} /> : <p className={styles.unbuilt}>Not built.</p>;
       }
     }
   };
 
   return (
-    <Modal
-      titleId={titleId}
-      onClose={close}
-      overlayClassName={capital.overlay}
-      className={`${styles.buildingDialog} ${isCard(id) ? styles.buildingDialogNarrow : ""}`}
-    >
-      <header className={capital.header}>
-        <h2 id={titleId} className={capital.title}>
-          <InkPicture src={buildingArt(id)} alt="" inline />
-          {name}
-        </h2>
-        <button className={capital.closeButton} onClick={close} aria-label={`Close ${name}`}>
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
+    <Modal titleId={titleId} onClose={close} overlayClassName={capital.overlay} className={`${styles.buildingDialog} ${isWide(id) ? "" : styles.buildingDialogNarrow}`}>
+      <BuildingBanner titleId={titleId} name={name} art={buildingArt(id)} onClose={close} {...banner} />
       <div className={styles.buildingBody} data-testid="city-building-body">
-        {labour && <LabourBar view={labour} food={food} />}
         {body()}
       </div>
-      {isAllocOpen && <TransportAllocationModal capacity={nation?.transportCapacity ?? 0} onClose={() => setAllocOpen(false)} />}
     </Modal>
   );
 };

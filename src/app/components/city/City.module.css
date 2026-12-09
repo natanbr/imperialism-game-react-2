@@ -6,7 +6,10 @@
      width at the side and its height at the bottom */
   --city-gap: 12px;
   --city-title: 40px;
-  --city-edge: 1px;
+  /* FR-1046: the frame is the theme's material, 7 px as the game dialogs' (globals.css .game-dialog); the band between the
+     scene and the HUD strip is the same material */
+  --city-edge: 7px;
+  --city-band: 7px;
   --city-strip: 76px;
   --city-strip-row: 64px;
   position: absolute;
@@ -33,10 +36,14 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: var(--city-edge) solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-dialog);
+  /* FR-1046: one brick frame with the top bar: its material at the top bar's texture size (TopBar.module.css .bar) shows
+     through the transparent border, the paper inside it; the frame's dark edge outside */
+  border: var(--city-edge) solid transparent;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    var(--chrome-material) 0 0 / var(--chrome-texture-size) border-box var(--chrome-frame);
+  box-shadow: 0 0 0 1px var(--chrome-frame-edge), var(--shadow-dialog);
 }
 
 .titleBar {
@@ -47,8 +54,10 @@
   align-items: center;
   gap: var(--spacing-md);
   padding: 0 4px 0 var(--spacing-lg);
-  background: var(--color-bg-secondary);
-  border-bottom: 1px solid var(--color-border-strong);
+  /* FR-1046: the title on the kit's ribbon, as a game dialog's */
+  background: var(--chrome-ribbon);
+  color: var(--chrome-ribbon-ink);
+  border-bottom: 2px solid var(--chrome-brass);
 }
 
 .title {
@@ -56,6 +65,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
+  font-family: var(--font-heading);
   font-size: var(--font-size-lg);
   font-weight: 600;
   white-space: nowrap;
@@ -69,19 +79,19 @@
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--color-bg-button);
-  color: var(--color-ink);
-  font-size: 20px;
+  background: transparent;
+  color: var(--chrome-ribbon-ink);
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
 .back:hover {
-  background: var(--color-bg-button-hover);
+  background: color-mix(in srgb, var(--chrome-ribbon-ink) 14%, transparent);
 }
 
 .back:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--chrome-brass);
   outline-offset: 1px;
 }
 
@@ -122,14 +132,17 @@
   height: 100%;
 }
 
-/* FR-962: a building's click area, its picture's outline (clip-path, set inline); the label is the accessible control */
+/* FR-962: a building's click area, its picture's outline (clip-path, set inline); the label is the accessible control.
+   FR-1051 (B-U13): no tint under the pointer, only the cursor */
 .hit {
   position: absolute;
   cursor: pointer;
 }
 
-.hit:hover {
-  background: color-mix(in srgb, var(--color-surface-raised) 22%, transparent);
+/* FR-1053: until the base and the drawn patches are decoded, the scene shows nothing of them (no patchy City) */
+.scene[data-art-ready="false"] .layers,
+.scene[data-art-ready="false"] .grid {
+  visibility: hidden;
 }
 
 /* FR-961: the labels over the scene, each with its bottom centre at its anchor (--x, --y in percent of the canvas); the
@@ -195,10 +208,6 @@
   color: var(--color-ink-muted);
 }
 
-.building:hover .plate {
-  background: var(--color-surface);
-}
-
 /* An empty lot: the plate muted, saying why */
 .building[data-empty] {
   cursor: default;
@@ -215,6 +224,37 @@
 
 .building[data-empty] .note {
   display: block;
+}
+
+/* FR-1048: the Capitol's halves: the button is the half's box clipped to its outline, with no label on the scene; a
+   keyboard focus drops the clip so the outline shows round the half */
+.areaPlot {
+  position: absolute;
+  left: var(--left);
+  top: var(--top);
+  width: var(--width);
+  height: var(--height);
+  /* only the clipped button takes the pointer; the rest of the half's box lets clicks through */
+  pointer-events: none;
+}
+
+.areaButton {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: var(--clip);
+}
+
+.areaButton:focus-visible {
+  clip-path: none;
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+
+.areaButton .plate {
+  display: none;
 }
 
 /* FR-961: on a large scene (1300 px wide, so 867 high) the labels grow with it */
@@ -234,8 +274,52 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
-  background: var(--color-surface);
-  border-left: 1px solid var(--color-border-strong);
+  /* FR-1046: the band of the frame's material between the scene and the strip, the paper inside it */
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 0 0 var(--city-band);
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    var(--chrome-material) 0 0 / var(--chrome-texture-size) border-box var(--chrome-frame);
+}
+
+/* FR-1050: the orders buttons, the strip's first group */
+.hudOrders {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--spacing-sm) 2px;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.hudButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  cursor: pointer;
+}
+
+.hudButton:hover {
+  background: var(--color-bg-button-hover);
+}
+
+/* A sheet frame keeps its square box (the trap FR-810 met on the City button: without a height the image took the sheet's
+   width-to-height ratio) */
+.hudButton img {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.hudButton:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 .hudGroup {
@@ -327,8 +411,14 @@
     max-height: none;
     flex-direction: row;
     justify-content: center;
-    border-left: none;
-    border-top: 1px solid var(--color-border-strong);
+    border-width: var(--city-band) 0 0 0;
+  }
+
+  .hudOrders {
+    flex-direction: row;
+    padding: 2px var(--spacing-sm);
+    border-bottom: none;
+    border-right: 1px solid var(--color-border-strong);
   }
 
   .hudGroup {
@@ -343,6 +433,8 @@
 }
 
 /* FR-729: a building's own popup: its card (narrow) or its order panel, the labour bar above */
+/* FR-1038: a City building popup is its banner and its body, nothing around them: no padding, so the banner is flush at
+   the top and the full width */
 .buildingDialog {
   width: min(820px, 94vw);
   max-height: 92vh;
@@ -356,20 +448,327 @@
 }
 
 .buildingDialogNarrow {
-  width: min(460px, 94vw);
+  width: min(700px, 94vw);
+}
+
+/* FR-1038: the one banner of every City building popup, as the owner's sketch draws it: the ribbon's dark brown, the
+   picture, the title in the heading face, the level, then the icons at the right */
+.banner {
+  flex: none;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 8px 6px 14px;
+  background: var(--chrome-ribbon);
+  color: var(--chrome-ribbon-ink);
+  border-bottom: 2px solid var(--chrome-brass);
+}
+
+.bannerPicture {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.bannerTitle {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bannerLevel {
+  flex: none;
+  font-size: var(--font-size-lg);
+}
+
+.bannerPending {
+  flex: none;
+  font-size: var(--font-size-sm);
+  color: var(--chrome-ribbon-muted);
+}
+
+.bannerSpacer {
+  flex: 1;
+}
+
+.bannerUpgrade,
+.bannerIconButton,
+.bannerClose {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--chrome-ribbon-ink);
+  cursor: pointer;
+}
+
+.bannerClose {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.bannerUpgrade:hover,
+.bannerIconButton:hover,
+.bannerClose:hover {
+  background: color-mix(in srgb, var(--chrome-ribbon-ink) 12%, transparent);
+}
+
+.bannerUpgrade:focus-visible,
+.bannerIconButton:focus-visible,
+.bannerClose:focus-visible {
+  outline: 2px solid var(--chrome-ribbon-ink);
+  outline-offset: -2px;
+}
+
+.bannerUpgrade svg {
+  width: 36px;
+  height: 36px;
 }
 
 .buildingBody {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
+  padding: 12px 18px 16px;
   min-height: 0;
   overflow: auto;
 }
 
-.unbuilt {
+/* FR-1041: no card: the body's parts are rows, divided by a hairline */
+.popupContent {
+  display: flex;
+  flex-direction: column;
+}
+
+/* FR-1042: the equation, large pictures in one row */
+.equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.term {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.termPicture {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-border-strong) 35%, transparent);
+}
+
+.term[data-missing="true"] .termPicture {
+  opacity: 0.45;
+}
+
+.termCount {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.termOr,
+.equationOr {
+  font-size: 30px;
+  color: var(--color-ink-muted);
+}
+
+.termStock {
+  position: absolute;
+  right: -2px;
+  bottom: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border-strong);
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  text-align: center;
+}
+
+.term[data-missing="true"] .termStock {
+  color: var(--color-warn);
+  border-color: var(--color-warn);
+}
+
+.equationSign {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.equationArrow {
+  font-size: 40px;
+  line-height: 1;
+  padding: 0 6px;
+}
+
+/* FR-1043: one product: picture and name, then 0, the slider, its top, the amount and the room for the Clear icon */
+.amountRow {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(140px, 1.4fr) auto 2.5em 28px;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.amountRow:last-child {
+  border-bottom: none;
+}
+
+.amountName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.amountName img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.amountAside {
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
+
+.amountBound {
+  font-size: var(--font-size-md);
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+/* The sketch's slider: a thick dark-green track filled to the amount (--fill, set by the row) and a round sage thumb */
+.slider {
+  --track: 10px;
+  width: 100%;
+  height: 28px;
   margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: 5px;
+  background: linear-gradient(to right, var(--color-accent-strong) var(--fill), var(--color-border-strong) var(--fill));
+}
+
+.slider::-moz-range-track {
+  height: var(--track);
+  border-radius: 5px;
+  background: linear-gradient(to right, var(--color-accent-strong) var(--fill), var(--color-border-strong) var(--fill));
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: calc((var(--track) - 26px) / 2);
+  border: 2px solid var(--color-accent-strong);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-accent-strong);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.slider:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.slider:active {
+  cursor: grabbing;
+}
+
+.slider:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.amountValue {
+  font-size: 20px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* FR-1043: clears a standing order the stock cannot fill (the order is more than is made) */
+.amountClear {
+  grid-column: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-warn);
+  cursor: pointer;
+}
+
+.amountClear:hover {
+  background: var(--color-border);
+}
+
+.amountClear:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.amountNote {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+}
+
+/* Less is made than ordered: the warn colour, with the words saying why */
+.amountNote [data-testid^="short-"] {
+  color: var(--color-warn);
+}
+
+.unbuilt {
+  margin: 8px 0 0;
   color: var(--color-ink-muted);
 }
 
@@ -377,6 +776,11 @@
    scrolls as one; under the picture the HUD strip, as a row, then the labels as cards, three a row, in reading order
    (FR-726); the pictures keep their click areas */
 @media (max-width: 900px) {
+  /* FR-1053: the cards under the picture draw no City art, so they show while it decodes */
+  .scene[data-art-ready="false"] .grid {
+    visibility: visible;
+  }
+
   .city {
     display: block;
     overflow-y: auto;
@@ -422,9 +826,13 @@
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    border-left: none;
-    border-top: 1px solid var(--color-border-strong);
+    border-width: var(--city-band) 0 0 0;
     border-bottom: 1px solid var(--color-border-strong);
+  }
+
+  .hudOrders {
+    flex-direction: row;
+    border-bottom: none;
   }
 
   .hudGroup {
@@ -448,9 +856,22 @@
     pointer-events: auto;
   }
 
-  .plot {
+  .plot,
+  .areaPlot {
     position: static;
+    width: auto;
+    height: auto;
     transform: none;
+  }
+
+  /* FR-1048: the Capitol's halves are cards like the labels here */
+  .areaButton {
+    position: static;
+    clip-path: none;
+  }
+
+  .areaButton .plate {
+    display: flex;
   }
 
   .building {

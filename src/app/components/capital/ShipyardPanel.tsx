@@ -15,16 +15,18 @@ interface Props {
   game: GameState;
   nation: Nation;
   submitOrder: (order: Order) => void;
+  /** FR-1045: in a City popup, under its banner, without its own frame and heading. */
+  bare?: boolean;
 }
 
-export function ShipyardPanel({ game, nation, submitOrder }: Props) {
+export function ShipyardPanel({ game, nation, submitOrder, bare = false }: Props) {
   const lumber = nation.warehouse[MaterialType.Lumber] ?? 0;
   const fabric = nation.warehouse[MaterialType.Fabric] ?? 0;
   const armaments = nation.warehouse[GoodsType.Armaments] ?? 0;
   const hasProvinces = game.provinces.length > 0;
   return (
-    <section className={styles.panel} aria-label="Shipyard">
-      <h3 className={styles.panelTitle}><InkPicture src={buildingArt("shipyard")} alt="" inline className={styles.buildingPicture} />Shipyard</h3>
+    <section className={bare ? styles.bare : styles.panel} aria-label="Shipyard">
+      {!bare && <h3 className={styles.panelTitle}><InkPicture src={buildingArt("shipyard")} alt="" inline className={styles.buildingPicture} />Shipyard</h3>}
       <span className={styles.note} data-testid="shipyard-stock">In warehouse: {lumber} lumber, {fabric} fabric</span>
       <ul className={styles.orderRows}>
         {SHIP_TYPES.map(ship => {

@@ -8,7 +8,7 @@ import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityButton, CityView } from '@/components/city/CityView';
 import { cityPlots, type CityPlot } from '@/components/city/cityView';
-import { CITY_BASE_ART, CITY_DEVELOPMENT_BASE, LAYER_OF, cityPatches, hitClipPath, labelAnchor } from '@/components/city/cityDevelopment';
+import { CITY_BASE_ART, CITY_DEVELOPMENT_BASE, LAYER_OF, cityPatches, hitClipPath, labelAnchor, labelledPlot } from '@/components/city/cityDevelopment';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
 import { cityFood } from '@/components/city/cityFood';
 import { BUILDINGS } from '@/definisions/industryBuildings';
@@ -23,10 +23,11 @@ import { text } from './domText';
 
 const ROOT = join(__dirname, '..', '..');
 
+// Re-recorded by FR-1047, FR-1048 (roadmap G8): no Capitol or Board of Trade plot; the Armoury, then the Capitol's halves
 const PLOT_NAMES = [
-  'University', 'Trade School', 'Capitol', 'Warehouse', 'Armoury',
+  'Armoury', 'Trade School', 'Foreign Office', 'University', 'Warehouse',
   'Steel mill', 'Lumber mill', 'Textile mill', 'Food processing', 'Refinery', 'Power Plant',
-  'Metal works', 'Furniture factory', 'Clothing factory', 'Board of Trade', 'Foreign Office',
+  'Metal works', 'Furniture factory', 'Clothing factory',
   'Railyard', 'Shipyard',
 ];
 
@@ -36,7 +37,7 @@ function openCity(state: GameState = game()) {
 }
 
 const plotButton = (id: string) => screen.getByTestId(`city-${id}`) as HTMLButtonElement;
-const nameOf = (button: HTMLElement) => button.querySelector('[class*="name"]')!.textContent;
+const nameOf = (button: HTMLElement) => button.getAttribute('aria-label') ?? button.querySelector('[class*="name"]')!.textContent;
 const withOil = (state: GameState) => setTechnologies(state, N1, ...(nationOf(state, N1).technologies ?? []), 'oilDrilling');
 const store = () => useGameStore.getState();
 
@@ -135,7 +136,8 @@ describe('FR-726 the City shows the capital as its buildings', () => {
 
 describe('FR-727 FR-729 a building opens its own popup', () => {
   // Nathan 2026-12-02: "when clicking on the build inside the city it should open the inner popup"
-  it('FR-729 each building opens its own popup over the City, with only its card or panel and the labour bar', () => {
+  // Re-recorded by FR-1041 (roadmap G1): the popup no longer has the labour bar (the City HUD shows labour)
+  it('FR-729 FR-1041 each building opens its own popup over the City, with only its own part and no labour bar', () => {
     const cases: [string, string, string][] = [
       ['steelMill', 'Steel mill', '[data-testid="building-steelMill"]'],
       ['lumberMill', 'Lumber mill', '[data-testid="building-lumberMill"]'],
@@ -160,7 +162,7 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
       // Its own card alone: no other building's card, no Capital sections
       expect(dialog.querySelectorAll('[data-testid^="building-"], [data-testid="power-plant"]').length, id).toBe(part.includes('building-') || part.includes('power-plant') ? 1 : 0);
       expect(within(dialog).queryByRole('navigation', { name: 'Capital sections' }), id).toBeNull();
-      expect(within(dialog).getByTestId('labour-panel'), id).toBeTruthy();
+      expect(within(dialog).queryByTestId('labour-panel'), id).toBeNull();
       popup.unmount();
       act(() => store().closeCityBuilding());
       unmount();
@@ -182,32 +184,32 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
     expect(store().isCityOpen).toBe(true);
   });
 
-  it('FR-729 the popup\'s card sends its orders as the Capital\'s does', () => {
+  // Re-recorded by FR-1040: the Expand button is the banner's Upgrade icon
+  it('FR-729 FR-1040 the popup sends its orders as the Capital\'s card does', () => {
     openCity();
     const orders: unknown[] = [];
     act(() => useGameStore.setState({ submitOrder: ((o: unknown) => { orders.push(o); return { ok: true }; }) as never }));
     fireEvent.click(plotButton('lumberMill'));
     render(<CityBuildingModal />);
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Lumber mill' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade Lumber mill' }));
     expect(orders).toHaveLength(1);
     expect(orders[0]).toMatchObject({ nationId: N1 });
   });
 
-  it('FR-727 the Capitol opens the whole Capital on Industry; a new game closes a popup', () => {
+  // Re-recorded by FR-1047: the Capitol is no plot (the top bar's Open Capital opens the whole Capital)
+  it('FR-727 FR-1047 no plot opens the whole Capital; a new game closes a popup', () => {
     openCity();
-    fireEvent.click(plotButton('capitol'));
-    expect(store().isCapitalOpen).toBe(true);
-    expect(store().capitalAt).toEqual({ section: 'industry' });
-    expect(store().cityBuilding).toBeNull();
+    expect(screen.queryByTestId('city-capitol')).toBeNull();
+    expect(cityPlots(game(), nationOf(game(), N1)).some((p) => (p.target.kind as string) === 'capital')).toBe(false);
     act(() => useGameStore.setState({ cityBuilding: 'steelMill' }));
     act(() => store().startNewGame({ seed: 2 }));
     expect(store().cityBuilding).toBeNull();
   });
 
-  it('FR-727 Warehouse, Board of Trade, Foreign Office and (with provinces) Armoury open their dialogs', () => {
-    const cases: [string, 'isWarehouseOpen' | 'isMarketOpen' | 'isDiplomacyOpen' | 'isArmouryOpen'][] = [
+  // Re-recorded by FR-1047: the Board of Trade is the HUD's button (FR-1050), no plot
+  it('FR-727 FR-1047 Warehouse, Foreign Office and (with provinces) Armoury open their dialogs', () => {
+    const cases: [string, 'isWarehouseOpen' | 'isDiplomacyOpen' | 'isArmouryOpen'][] = [
       ['warehouse', 'isWarehouseOpen'],
-      ['boardOfTrade', 'isMarketOpen'],
       ['foreignOffice', 'isDiplomacyOpen'],
       ['armoury', 'isArmouryOpen'],
     ];
@@ -272,9 +274,10 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     expect(text(grain)).toContain('short');
   });
 
-  it('FR-981 no warehouse grid, no Capital, Transport, Trade or Diplomacy button, no word but the pictures\' names; their screens are the buildings\'', () => {
+  // Re-recorded by FR-1050 (owner 2026-12-09): the three orders buttons are back, as icons (cityMapG8.test.tsx)
+  it('FR-981 FR-1050 no warehouse grid, no Capital button, no word but the pictures\' names; the orders buttons are icons', () => {
     openCity(newGame({ seed: 1, world: 'continent' }));
-    expect(within(hud()).queryAllByRole('button')).toHaveLength(0);
+    expect(within(hud()).queryAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Transport orders', 'Board of Trade orders', 'Diplomacy orders']);
     expect(screen.queryByRole('navigation', { name: 'City screens' })).toBeNull();
     expect(within(hud()).queryByRole('heading')).toBeNull();
     for (const c of ['coal', 'ironOre', 'steel', 'lumber', 'armaments']) expect(within(hud()).queryByTestId(`hud-${c}`), c).toBeNull();
@@ -282,15 +285,11 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     const visible = [...hud().querySelectorAll('[class*="hudValue"]')].map((el) => el.textContent).join(' ');
     expect(visible).toMatch(/^[\d/✗ ]+$/);
     // Every picture has a name
-    for (const img of hud().querySelectorAll('img')) expect(img.getAttribute('alt') !== '' || img.closest('[role="img"][aria-label]'), img.getAttribute('src')!).toBeTruthy();
-    // The removed buttons' screens: the Capitol, the Board of Trade and the Foreign Office (the Railyard's freight cars and
-    // the top bar's Transportation of Commodities for transport)
-    const cases: [string, 'isCapitalOpen' | 'isMarketOpen' | 'isDiplomacyOpen'][] = [['capitol', 'isCapitalOpen'], ['boardOfTrade', 'isMarketOpen'], ['foreignOffice', 'isDiplomacyOpen']];
-    for (const [id, flag] of cases) {
-      act(() => useGameStore.setState({ isCapitalOpen: false, isMarketOpen: false, isDiplomacyOpen: false }));
-      fireEvent.click(plotButton(id));
-      expect(store()[flag], id).toBe(true);
-    }
+    for (const img of hud().querySelectorAll('img')) expect(img.getAttribute('alt') !== '' || img.closest('[role="img"][aria-label], button[aria-label]'), img.getAttribute('src')!).toBeTruthy();
+    // The Foreign Office (the Capitol's right half) opens Diplomacy; the Railyard its freight cars
+    act(() => useGameStore.setState({ isDiplomacyOpen: false }));
+    fireEvent.click(plotButton('foreignOffice'));
+    expect(store().isDiplomacyOpen).toBe(true);
     fireEvent.click(plotButton('railyard'));
     expect(store().cityBuilding).toBe('railyard');
   });
@@ -298,7 +297,8 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
   it('FR-980 FR-981 the strip stands flush at the scene\'s right, as tall as it; a row under it on an area nearer square than 7:5 (CSS)', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
     expect(css).toMatch(/\.body \{[^}]*display: flex;/);
-    expect(css).toMatch(/\.hud \{[^}]*flex: none;[^}]*width: var\(--city-strip\);[^}]*max-height: var\(--city-scene-h\);[^}]*border-left:/);
+    // FR-1046: the strip's left edge is the frame's material band
+    expect(css).toMatch(/\.hud \{[^}]*flex: none;[^}]*width: var\(--city-strip\);[^}]*max-height: var\(--city-scene-h\);[^}]*border-width: 0 0 0 var\(--city-band\);/);
     expect(css).toMatch(/@container city-area \(aspect-ratio < 7 \/ 5\)[\s\S]*\.body \{[^}]*flex-direction: column;/);
     expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.body \{[^}]*flex-direction: column;/);
   });
@@ -351,9 +351,10 @@ describe('FR-960 to FR-963 the City draws the development set', () => {
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 
-  it('FR-961 each label stands at its anchor near the bottom of its layer (the plots\' order, names and targets unchanged)', () => {
+  // FR-1047: the Capitol's halves have no label (cityMapG8.test.tsx places them)
+  it('FR-961 FR-1047 each label stands at its anchor near the bottom of its layer', () => {
     openCity();
-    for (const plot of cityPlots(game(), nationOf(game(), N1))) {
+    for (const plot of cityPlots(game(), nationOf(game(), N1)).filter((p) => labelledPlot(p.id))) {
       const li = plotButton(plot.id).closest('li')!;
       const at = labelAnchor(plot.id);
       expect([li.style.getPropertyValue('--x'), li.style.getPropertyValue('--y')], plot.id).toEqual([`${(at.x / 1536) * 100}%`, `${(at.y / 1024) * 100}%`]);
@@ -367,8 +368,9 @@ describe('FR-960 to FR-963 the City draws the development set', () => {
     const hits = [...screen.getByTestId('city-scene').querySelectorAll<HTMLElement>('[data-hit]')];
     const open = cityPlots(state, nationOf(state, N1)).filter((p) => p.emptyReason === null && LAYER_OF[p.id].plots.length === 1);
     expect(hits.map((h) => h.getAttribute('data-hit'))).toEqual(open.map((p) => p.id));
-    // Not the Capitol's three nor the campus's two (several plots on one layer), not the Armoury here (no army)
-    for (const id of ['capitol', 'boardOfTrade', 'foreignOffice', 'university', 'tradeSchool', 'armoury']) expect(hits.map((h) => h.dataset.hit), id).not.toContain(id);
+    // Not the Capitol's halves (their own buttons, FR-1048), not the Armoury here (no army); the University since FR-1049
+    for (const id of ['foreignOffice', 'tradeSchool', 'armoury']) expect(hits.map((h) => h.dataset.hit), id).not.toContain(id);
+    expect(hits.map((h) => h.dataset.hit)).toContain('university');
     for (const hit of hits) {
       const layer = LAYER_OF[hit.dataset.hit as CityPlot['id']];
       expect(hit.tabIndex).toBe(-1);
@@ -402,7 +404,7 @@ describe('FR-960 to FR-963 the City draws the development set', () => {
     expect(css).toMatch(/\.grid \{[^}]*z-index: 1;[^}]*pointer-events: none;/);
     expect(css).toMatch(/\.plot \{[^}]*left: var\(--x\);[^}]*top: var\(--y\);[^}]*transform: translate\(-50%, -100%\);[^}]*pointer-events: auto;/);
     const cards = css.slice(css.indexOf('@media (max-width: 900px) {'), css.indexOf('@media (max-width: 480px) {'));
-    for (const rule of [/\.scene \{[^}]*display: contents;/, /\.layers \{[^}]*position: relative;[^}]*aspect-ratio: 3 \/ 2;/, /\.hud \{[^}]*order: 1;/, /\.grid \{[^}]*order: 2;[^}]*position: static;[^}]*display: grid;/, /\.plot \{[^}]*position: static;/]) {
+    for (const rule of [/\.scene \{[^}]*display: contents;/, /\.layers \{[^}]*position: relative;[^}]*aspect-ratio: 3 \/ 2;/, /\.hud \{[^}]*order: 1;/, /\.grid \{[^}]*order: 2;[^}]*position: static;[^}]*display: grid;/, /\.plot,\s*\.areaPlot \{[^}]*position: static;/]) {
       expect(cards, String(rule)).toMatch(rule);
     }
     // No size cap from the sprite plots survives (review of FR-955: the Capitol's 160 px leaked into the scene)

@@ -18,14 +18,16 @@ interface Props {
   game: GameState;
   nation: Nation;
   submitOrder: (order: Order) => void;
+  /** FR-1045: in a City popup, under its banner, without its own frame and heading. */
+  bare?: boolean;
 }
 
-export function UniversityPanel({ game, nation, submitOrder }: Props) {
+export function UniversityPanel({ game, nation, submitOrder, bare = false }: Props) {
   const paper = nation.warehouse[MaterialType.Paper] ?? 0;
   const experts = freeWorkersOf(nation, "expert", refinesOil(game));
   return (
-    <section className={styles.panel} aria-label="University">
-      <h3 className={styles.panelTitle}><InkPicture src={buildingArt("university")} alt="" inline className={styles.buildingPicture} />University</h3>
+    <section className={bare ? styles.bare : styles.panel} aria-label="University">
+      {!bare && <h3 className={styles.panelTitle}><InkPicture src={buildingArt("university")} alt="" inline className={styles.buildingPicture} />University</h3>}
       <span className={styles.note} data-testid="university-stock">{money(nation.treasury)}{hasOpenCredit(nation) && ` · ${money(buyingPower(nation))} buying power`} · {paper} paper · {experts} free expert {experts === 1 ? "worker" : "workers"}</span>
       <ul className={styles.orderRows}>
         {/* FR-683: the Driller's row waits for Oil Drilling (or a Driller already ordered) */}

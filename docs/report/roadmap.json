@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-09",
  "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
- "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard). Left: the remaining computer improvements (D2 to D5, D7), then the parked battle redesign (E).",
+ "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -364,6 +364,12 @@
    "name": "Difficulty levels and computer tuning",
    "when": "After A to C",
    "note": "D1 first (the levels themselves), then D2 to D7 in parallel. All of the logged tuning backlog (T-001 to T-019) lands here, as you asked on 2026-11-30."
+  },
+  {
+   "id": "G",
+   "name": "Your City and Diplomacy screen feedback (2026-12-09)",
+   "when": "Now, one task at a time",
+   "note": "From your play-test notes and screenshots (docs/report/feedback/2026-12-09). G1 sets the shared popup style the others reuse."
   },
   {
    "id": "E",
@@ -1025,6 +1031,261 @@
    "notes": "Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
    "hours": 12,
    "decision": "Q-02"
+  },
+  {
+   "id": "G1",
+   "group": "G",
+   "labels": [
+    "City",
+    "Popups"
+   ],
+   "title": "One popup style for every City building",
+   "screen": "city",
+   "status": "done",
+   "priority": "P1",
+   "currently": "Each building popup has its own header with a margin above it, inner cards, a Labour/Food card, small icons and an Upgrade text button.",
+   "expected": "One banner on top (icon, title, level, upgrade icon, close) in every popup; no inner cards; the recipe equation in large icons on top; a draggable amount per product below; no Labour or Food rows.",
+   "changes": [
+    "Shared popup frame and banner",
+    "Recipe equation row with large icons",
+    "Product amount sliders",
+    "Remove Labour/Food cards",
+    "Upgrade icon in the banner (art from you)",
+    "Move every production popup onto it"
+   ],
+   "notes": "Built on wt-g1 (FR-1038 to FR-1045, docs/journal/task-G1.md): one banner (picture, title, Level N, Upgrade icon with its cost, close) flush on every City building popup; no labour bar or cards; the recipe equation from RECIPES in 52 px pictures and one slider per product (same Orders as before). Upgrade badge art is a stand-in SVG (missing-art section 10). Trade School, University and Shipyard only moved under the banner (G3 to G6). See docs/report/feedback/2026-12-09/README.md.",
+   "hours": 8
+  },
+  {
+   "id": "G2",
+   "group": "G",
+   "labels": [
+    "City",
+    "Railyard"
+   ],
+   "title": "Railyard: equation and one slider",
+   "screen": "city",
+   "status": "done",
+   "priority": "P1",
+   "currently": "The Railyard popup shows a labour row and extra panels.",
+   "expected": "Only the equation on top and the draggable number of freight cars, like the original.",
+   "changes": [
+    "Railyard on the G1 frame",
+    "Drop the labour row"
+   ],
+   "notes": "Built on wt-g1 with G1 (FR-1044): the Railyard is the banner, the freight-car equation (2 labour + 1 lumber + 1 steel) and one Freight cars slider; Transportation of Commodities stays in the top bar and Town income in the Capital's Transport section. Freight-car picture is a stand-in (missing-art section 10).",
+   "hours": 1.5
+  },
+  {
+   "id": "G3",
+   "group": "G",
+   "labels": [
+    "City",
+    "Shipyard"
+   ],
+   "title": "Shipyard like the original",
+   "screen": "navy",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "The Shipyard popup lists ships as rows and also holds fleet operations.",
+   "expected": "A grid of ship pictures with counters and an info panel (stats, cost, available), like the original; fleets are run on the map only.",
+   "changes": [
+    "Ship grid with + / - counters",
+    "Info panel of the chosen ship",
+    "Move fleet operations out (map handles them)"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "hours": 5
+  },
+  {
+   "id": "G4",
+   "group": "G",
+   "labels": [
+    "City",
+    "Armory"
+   ],
+   "title": "Armory like the original",
+   "screen": "army",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "The Armory shows the current cash and repeats cost and available.",
+   "expected": "Click a unit to see its info panel; + and - to add or remove; counts shown once as 1 (2) with a 'training: 2' label next to the price; no cash line.",
+   "changes": [
+    "Unit grid with + / - counters",
+    "Info panel",
+    "Merged cost and available, training label",
+    "Drop the cash line"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "hours": 5
+  },
+  {
+   "id": "G5",
+   "group": "G",
+   "labels": [
+    "City",
+    "University"
+   ],
+   "title": "University in the Armory style",
+   "screen": "city",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "The University uses small icons and its own layout.",
+   "expected": "Large icons, an info panel, counts, prices and + / - buttons, like the Armory.",
+   "changes": [
+    "University on the Armory layout"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "hours": 3
+  },
+  {
+   "id": "G6",
+   "group": "G",
+   "labels": [
+    "City",
+    "Trade School"
+   ],
+   "title": "Trade School in the Armory style",
+   "screen": "city",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "The Trade School has its own layout.",
+   "expected": "The same layout as the Armory and University (not the original's).",
+   "changes": [
+    "Trade School on the Armory layout"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "hours": 2.5
+  },
+  {
+   "id": "G7",
+   "group": "G",
+   "labels": [
+    "City",
+    "Warehouse"
+   ],
+   "title": "Warehouse: big icons; sale and war info to the Foreign Office",
+   "screen": "city",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "The Warehouse lists goods with small icons and also shows selling and war information.",
+   "expected": "Each good: large icon, small name, count, like the original; the selling and war information moves to the Foreign Office.",
+   "changes": [
+    "Warehouse grid with large icons",
+    "Move sale/war information to the Foreign Office"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "hours": 3
+  },
+  {
+   "id": "G8",
+   "group": "G",
+   "labels": [
+    "City",
+    "Map"
+   ],
+   "title": "City map: buildings and brick border",
+   "screen": "city",
+   "status": "done",
+   "priority": "P1",
+   "currently": "The City map labels Board of Trade, Trade School and Foreign Office; the Capitol is one building; the HUD and map borders differ.",
+   "expected": "No such labels; left building is the Armory only; the Capitol's left half opens the Trade School and its right half opens Diplomacy (Foreign Office); University and Armory are clickable; one brick border.",
+   "changes": [
+    "Remove the three labels",
+    "Armory only on the left building",
+    "Split the Capitol into Trade School / Foreign Office halves",
+    "University and Armory clickable",
+    "Same brick border as the HUD"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g8 (FR-1046 to FR-1049, docs/journal/task-G8.md): the City popup is framed in the top bar's brick (7 px) with its title on the ribbon and a brick band before the HUD strip; no Board of Trade, Trade School, Foreign Office or Capitol label; the left building is the Armoury alone; the Capitol's picture is two buttons cut at its middle (left Trade School popup, right Foreign Office = Diplomacy); University and Armoury pictures open them. Judgement: the whole Capital now opens from the top bar's Open Capital (the Capitol no longer does).",
+   "hours": 4
+  },
+  {
+   "id": "G9",
+   "group": "G",
+   "labels": [
+    "City",
+    "HUD"
+   ],
+   "title": "City HUD: orders buttons",
+   "screen": "city",
+   "status": "done",
+   "priority": "P1",
+   "currently": "The City HUD has no shortcuts to the orders screens.",
+   "expected": "Icon buttons at the top for Transport Orders, Board of Trade orders and Diplomacy orders.",
+   "changes": [
+    "Three icon buttons in the City HUD"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g8 (FR-1050): the City HUD strip starts with three icon buttons, Transport orders, Board of Trade orders and Diplomacy orders, with the top bar's pictures and tooltips, opening the same screens.",
+   "hours": 2
+  },
+  {
+   "id": "G10",
+   "group": "G",
+   "labels": [
+    "City",
+    "Art"
+   ],
+   "title": "City: animations, no hover tint, fast loading",
+   "screen": "city",
+   "status": "blocked",
+   "priority": "P1",
+   "currently": "The development art supports animations but none play; hovering a building tints it oddly; the City loads as patchy images.",
+   "expected": "Animations play; no hover tint; all City art is preloaded before the first visit and kept in memory.",
+   "changes": [
+    "Play the art's animations",
+    "Remove the hover colour effect",
+    "Preload and keep City art in memory"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g8 (FR-1051 to FR-1054): no hover tint (pointer cursor and focus outline kept); every City picture is fetched and decoded once from the first input after the map shows and kept in memory, and the City shows only when its pictures are decoded (5 s ceiling); FR-339's first paint unchanged. Animations: the shipped development set has none (manifest: 'Static tier review only; animation assets and runtime integration are not included'), so nothing plays; the art needed is in docs/art/missing-art.md section 11. Built 2026-12-09 (FR-1051 to FR-1054, PR 140): no hover tint; all City art preloaded after your first input and decoded before the City shows. Animations: the City art in the repo has no animation frames (its manifest says animation assets are not included), so nothing can play yet; the art needed is listed in docs/art/missing-art.md section 11. Waiting on that art.",
+   "hours": 5,
+   "bugs": [
+    "B-U13",
+    "B-U14",
+    "B-U15"
+   ]
+  },
+  {
+   "id": "G11",
+   "group": "G",
+   "labels": [
+    "City",
+    "Transport"
+   ],
+   "title": "Idea: Transport Office and Railyard apart",
+   "screen": "city",
+   "status": "todo",
+   "priority": "P3",
+   "currently": "One railyard building opens the Railyard.",
+   "expected": "Today's railyard building becomes the Transport Office (opens Transport Orders); the Railyard opens from the train.",
+   "changes": [
+    "Try it and show you",
+    "Keep it if you like it"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "hours": 2
+  },
+  {
+   "id": "G12",
+   "group": "G",
+   "labels": [
+    "Diplomacy",
+    "Map"
+   ],
+   "title": "Diplomacy like the original",
+   "screen": "diplomacy",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "Diplomacy switches maps with a dropdown, puts information in panels, and its map is plainer than the original's.",
+   "expected": "Countries in clear flag colours; map types as file-card tabs; icon buttons first and information mainly on the map: Info (names, minor exports and effects, the country's status, relationships and trade policies), Overtures, Foreign grants, Trade policies.",
+   "changes": [
+    "Flag-colour country map",
+    "File-card tabs",
+    "Info map with minor exports",
+    "Overtures, Grants and Trade policies screens on the map"
+   ],
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "hours": 12
   },
   {
    "id": "E1",
@@ -2058,6 +2319,42 @@
    "found": "Gate 72",
    "task": "",
    "note": ""
+  },
+  {
+   "id": "B-U13",
+   "source": "user",
+   "title": "Hovering a City building tints it oddly",
+   "screen": "city",
+   "status": "fixed",
+   "hours": 0.5,
+   "fixWhen": "G10",
+   "found": "Your 2026-12-09 play-test",
+   "task": "G10",
+   "note": "Remove the hover effect."
+  },
+  {
+   "id": "B-U14",
+   "source": "user",
+   "title": "The City loads as patchy images",
+   "screen": "city",
+   "status": "fixed",
+   "hours": 2,
+   "fixWhen": "G10",
+   "found": "Your 2026-12-09 play-test",
+   "task": "G10",
+   "note": "Preload all City art and keep it in memory."
+  },
+  {
+   "id": "B-U15",
+   "source": "user",
+   "title": "City art animations do not play",
+   "screen": "city",
+   "status": "open",
+   "hours": 2,
+   "fixWhen": "G10",
+   "found": "Your 2026-12-09 play-test",
+   "task": "G10",
+   "note": "The City art has no animation frames yet; needs the animation art (missing-art.md section 11)."
   }
  ]
 }

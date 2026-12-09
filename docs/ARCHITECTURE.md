@@ -352,12 +352,15 @@ only (FR-018).
   fought (`battleQueue`, `battlesFoughtBy`); a battle's news line (`newsItems` in `gameText.ts`) opens its replay.
 - **City view** (UI, FR-726 to FR-730): `components/city/cityView.ts` lists the capital's plots from the game (the same
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
-  while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog: the whole Capital for the Capitol,
-  or `CityBuildingModal.tsx` on the store's `cityBuilding`, which reuses the Capital's card and panel components for that
-  one building. The scene (FR-958 to FR-963) is `cityDevelopment.ts`: the development set's base and one registered
-  patch per site at the building's size (`layerLevel`: built capacity on its ladder), each label on its layer and each
-  single-building picture a click area clipped to its outline. `CityHud.tsx` is the City's right-hand panel (labour,
-  food, stock; read-only). While the City shows,
+  while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog (Warehouse, Armoury, Diplomacy for
+  the Foreign Office) or `CityBuildingModal.tsx` on the store's `cityBuilding`; the whole Capital opens from the top bar
+  (FR-1047). The scene (FR-958 to FR-963) is `cityDevelopment.ts`: the development set's base and one registered
+  patch per site at the building's size (`layerLevel`: built capacity on its ladder), each lone plot's label on its layer
+  and its picture a click area clipped to its outline; the Capitol's picture is two buttons, its outline cut at the middle
+  (`capitolHalves`: Trade School, Foreign Office; FR-1048). `cityArtPreload.ts` fetches and decodes every City picture
+  once from the first input on the map and keeps them; the scene shows when what it draws is decoded (FR-1052,
+  FR-1053). `CityHud.tsx` is the City's right-hand strip (the three orders buttons, FR-1050; labour and food, read-only).
+  While the City shows,
   `page.tsx` makes the map and the pane `inert` and the map's keys and Ctrl+wheel do nothing.
 - **Council screens** (UI, M10, FR-297 to FR-301): `components/council/councilView.ts` words one `council-met` event (the
   table's cells and the provinces behind them, the abstentions and their reasons, the result) from the event alone, the

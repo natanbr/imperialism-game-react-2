@@ -187,6 +187,17 @@
   gap: 8px;
 }
 
+/* FR-1045: a panel in a City popup, under the popup's banner: no frame of its own, and no divider right under the banner */
+.bare {
+  display: grid;
+  gap: 8px;
+}
+
+.bare > .schoolAction:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
 .panelTitle {
   margin: 0 0 8px;
   font-size: 16px;

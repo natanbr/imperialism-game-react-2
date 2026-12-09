@@ -1503,6 +1503,27 @@ img[data-art-anchor="bottom-center"] {
   outline-offset: 2px;
 }
 
+/* FR-1038: a City building popup's banner is the ribbon as a whole (City.module.css .banner): its title and its close
+   sit on it without a ribbon, an underline or a frame of their own */
+[role="dialog"][aria-modal="true"].game-dialog [data-popup-banner] h2[id] {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border-bottom: none;
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+[role="dialog"][aria-modal="true"].game-dialog [data-popup-banner] button[aria-label^="Close"] {
+  background: transparent;
+  border: none;
+}
+
+[role="dialog"][aria-modal="true"].game-dialog [data-popup-banner] button[aria-label^="Close"]:hover {
+  background: color-mix(in srgb, var(--chrome-ribbon-ink) 12%, transparent);
+}
+
 /* A narrow or short window (390 px phones, a 640 x 360 window) has no room for the 7 px frame around the box or a 44 px
    title row: the frame becomes a 4 px outline in the frame colour, and the title and close button a 32 px row
    (FR-427's 340 px Diplomacy details, FR-404's Stats panel) */

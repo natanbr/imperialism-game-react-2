@@ -6,11 +6,25 @@ import { UiIcon } from "../art/ArtPicture";
 import { CAPITOL_ART } from "../art/inkArt";
 import { isDialogOpen, isField } from "@/hooks/useMapKeyboard";
 import { cityPlots, type CityPlot } from "./cityView";
-import { CITY_BASE_ART, CITY_CANVAS, LAYER_OF, cityPatches, hitClipPath, labelAnchor, percentBox, type CityPatch } from "./cityDevelopment";
+import {
+  CITY_BASE_ART,
+  CITY_CANVAS,
+  LAYER_OF,
+  areaClipPath,
+  capitolHalves,
+  cityPatches,
+  hitClipPath,
+  labelAnchor,
+  labelledPlot,
+  percentBox,
+  type CityArea,
+  type CityPatch,
+} from "./cityDevelopment";
+import { useCityArtPreload, useCityArtReady } from "./cityArtPreload";
 import { CityHud } from "./CityHud";
 import styles from "./City.module.css";
 
-/** FR-961: a plot's label, the accessible control, standing near the bottom of its layer (`labelAnchor`). */
+/** FR-961: a plot's label, the accessible control, standing near the bottom of its layer (`labelAnchor`), FR-1047. */
 const Plot = React.forwardRef<HTMLButtonElement, { plot: CityPlot; onOpen: (plot: CityPlot) => void }>(({ plot, onOpen }, ref) => {
   const empty = plot.emptyReason !== null;
   const at = labelAnchor(plot.id);
@@ -37,6 +51,33 @@ const Plot = React.forwardRef<HTMLButtonElement, { plot: CityPlot; onOpen: (plot
 });
 Plot.displayName = "Plot";
 
+/**
+ * FR-1048: a plot with no label (the Capitol's halves): the button is its picture's area, clipped to its outline (--clip),
+ * named by the plot, its tooltip "Open <name>". In the narrow layout it is a card like the labels (City.module.css).
+ */
+const AreaPlot: React.FC<{ plot: CityPlot; area: CityArea; onOpen: (plot: CityPlot) => void }> = ({ plot, area, onOpen }) => {
+  // Custom properties, not left/top/width/height, so the narrow layout's cards can drop the box (City.module.css)
+  const box = percentBox(area);
+  const place = { "--left": box.left, "--top": box.top, "--width": box.width, "--height": box.height, "--clip": areaClipPath(area) } as React.CSSProperties;
+  return (
+    <li className={styles.areaPlot} style={place} data-plot={plot.id} data-area={plot.id}>
+      <button
+        type="button"
+        className={`${styles.building} ${styles.areaButton}`}
+        data-testid={`city-${plot.id}`}
+        aria-label={plot.name}
+        title={`Open ${plot.name}`}
+        onClick={() => onOpen(plot)}
+      >
+        <span className={styles.plate} aria-hidden="true">
+          <span className={styles.name}>{plot.name}</span>
+          <span className={styles.note}>{plot.note}</span>
+        </span>
+      </button>
+    </li>
+  );
+};
+
 /** FR-960: one patch at its registered box and z-index on the canvas, scaled with the scene. */
 const Patch: React.FC<{ patch: CityPatch }> = ({ patch: { layer, level, src } }) => (
   // eslint-disable-next-line @next/next/no-img-element
@@ -58,6 +99,8 @@ const Patch: React.FC<{ patch: CityPatch }> = ({ patch: { layer, level, src } })
  */
 export const CityButton: React.FC = () => {
   const openCity = useGameStore((s) => s.openCity);
+  // FR-1052: the City's art is fetched and decoded from the first input on the map, so its first visit paints whole
+  useCityArtPreload();
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isField(e.target) || isDialogOpen()) return;
@@ -84,7 +127,8 @@ export const CityButton: React.FC = () => {
  * the map under the top bar (FR-980); each building's label is a button that opens its screen over it (FR-727, FR-729),
  * and its picture opens it for the mouse (FR-962). Not a dialog (no dialog role, so "c" and Escape stay its keys): dialogs
  * open over it and give it back when they close. Its × ("Back to map"), the key "c" and Escape (with no dialog open) return
- * to the map. Mounted only while open, so its pictures load only then (the first-paint budget, FR-339).
+ * to the map. Mounted only while open; its pictures are preloaded from the map's first input (FR-1052), never in the first
+ * paint (FR-339), and it shows them once decoded (FR-1053).
  */
 export const CityView: React.FC = () => {
   const isOpen = useGameStore((s) => s.isCityOpen);
@@ -100,6 +144,10 @@ const CityScene: React.FC = () => {
   const back = useRef<HTMLButtonElement>(null);
   const plots = useMemo(() => (nation ? cityPlots(game, nation) : []), [game, nation]);
   const patches = useMemo(() => (nation ? cityPatches(nation, plots) : []), [nation, plots]);
+  // FR-1053: the scene shows when its base and patches are decoded, never a half-painted City
+  const art = useMemo(() => [CITY_BASE_ART, ...patches.map((p) => p.src)], [patches]);
+  const artReady = useCityArtReady(art);
+  const areas = useMemo(() => new Map(capitolHalves().map((a) => [a.plot, a])), []);
   const labels = useRef<Partial<Record<CityPlot["id"], HTMLButtonElement | null>>>({});
   const open = (plot: CityPlot) => openCityTarget(plot.target);
   // A click on a picture hands the focus to its label first, so a dialog gives it back to the accessible control
@@ -107,8 +155,8 @@ const CityScene: React.FC = () => {
     labels.current[plot.id]?.focus();
     open(plot);
   };
-  // FR-962: an open plot alone on its layer is also its picture's click area
-  const clickable = plots.filter((p) => p.emptyReason === null && LAYER_OF[p.id].plots.length === 1);
+  // FR-962, FR-1049: an open plot alone on its layer is also its picture's click area (the Capitol's halves are their own)
+  const clickable = plots.filter((p) => p.emptyReason === null && labelledPlot(p.id));
 
   // The focus comes in on open, so the keyboard starts in the City, and goes back where it was on close (as a dialog's).
   // Trap (e2e FR-980): the commit that opens the City makes the map's wrapper inert, and the browser moves the focus off the
@@ -147,7 +195,7 @@ const CityScene: React.FC = () => {
         </header>
         <div className={styles.body}>
           {/* FR-960: the base, each building's patch at its size and the click areas, then the labels in reading order */}
-          <div className={styles.scene} data-testid="city-scene">
+          <div className={styles.scene} data-testid="city-scene" data-art-ready={artReady}>
             <div className={styles.layers} aria-hidden="true">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className={styles.base} src={CITY_BASE_ART} alt="" decoding="async" draggable={false} data-testid="city-base" />
@@ -167,16 +215,21 @@ const CityScene: React.FC = () => {
               ))}
             </div>
             <ul className={styles.grid} aria-label="Buildings">
-              {plots.map((plot) => (
-                <Plot
-                  key={plot.id}
-                  ref={(button) => {
-                    labels.current[plot.id] = button;
-                  }}
-                  plot={plot}
-                  onOpen={open}
-                />
-              ))}
+              {plots.map((plot) => {
+                const area = areas.get(plot.id);
+                return area ? (
+                  <AreaPlot key={plot.id} plot={plot} area={area} onOpen={open} />
+                ) : (
+                  <Plot
+                    key={plot.id}
+                    ref={(button) => {
+                      labels.current[plot.id] = button;
+                    }}
+                    plot={plot}
+                    onOpen={open}
+                  />
+                );
+              })}
             </ul>
           </div>
           <CityHud />

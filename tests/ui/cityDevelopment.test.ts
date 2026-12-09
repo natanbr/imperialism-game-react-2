@@ -15,7 +15,7 @@ import {
   cityPatches,
   hitClipPath,
   labelAnchor,
-  labelOrder,
+  labelledPlot,
   layerArt,
   layerLevel,
   stepsReached,
@@ -53,6 +53,8 @@ const manifest = JSON.parse(readFileSync(join(SET, 'manifest.json'), 'utf8')) as
   layers: ManifestLayer[];
 };
 
+/** The plots that differ from the manifest's runtimeIds since G8. */
+const G8_PLOTS: Record<string, string[]> = { capitol: ['tradeSchool', 'foreignOffice'], 'training-campus': ['university'] };
 const layer = (id: string): CityLayer => CITY_LAYERS.find((l) => l.id === id)!;
 const withOil = (state: GameState) => setTechnologies(state, N1, ...(nationOf(state, N1).technologies ?? []), 'oilDrilling');
 const withPlant = (state: GameState, capacity: number, pendingCapacity = 0) => setIndustry(state, N1, { powerPlant: { capacity, pendingCapacity, fuel: 0 } });
@@ -80,7 +82,8 @@ describe('FR-958 the development set is shipped as delivered and the table copie
       expect({ x: l.x, y: l.y, width: l.width, height: l.height, zIndex: l.zIndex, maxLevel: l.maxLevel }, m.id).toEqual({
         x: m.x, y: m.y, width: m.width, height: m.height, zIndex: m.zIndex, maxLevel: m.maxLevel,
       });
-      expect([...l.plots], m.id).toEqual(m.runtimeIds);
+      // FR-1048, FR-1049 (owner 2026-12-09): the Capitol is the Trade School and the Foreign Office, the campus the University
+      expect([...l.plots], m.id).toEqual(G8_PLOTS[m.id] ?? m.runtimeIds);
       expect(l.hit.map((p) => [...p]), m.id).toEqual(m.hitPolygon);
       expect(m.anchor, m.id).toBe('top-left');
       // Every box lies on the canvas
@@ -106,8 +109,9 @@ describe('FR-958 the development set is shipped as delivered and the table copie
     expect(readdirSync(SET).sort()).toEqual(['base.png', 'manifest.json', 'overlays']);
   });
 
-  it('FR-958 the 18 City plots each belong to exactly one layer; the incoming train is decoration', () => {
+  it('FR-958 FR-1047 the 16 City plots each belong to exactly one layer; the incoming train is decoration', () => {
     const ids = cityPlots(game(), nationOf(game(), N1)).map((p) => p.id);
+    expect(ids).toHaveLength(16);
     const owned = CITY_LAYERS.flatMap((l) => l.plots);
     expect([...owned].sort()).toEqual([...ids].sort());
     for (const id of ids) expect(LAYER_OF[id].plots, id).toContain(id);
@@ -215,25 +219,18 @@ describe('FR-959 each building draws its current size', () => {
 });
 
 describe('FR-961 FR-962 the labels and the click areas', () => {
-  it('FR-961 each label stands near the bottom of its layer, centred; a layer\'s several labels side by side, the Capitol\'s under its dome', () => {
+  // Re-recorded by FR-1047: a label only where a plot is alone on its layer; the Capitol's halves have none
+  it('FR-961 FR-1047 each label stands near the bottom of its layer, centred; only a layer\'s lone plot has one', () => {
     for (const l of CITY_LAYERS) {
-      expect([...labelOrder(l)].sort(), l.id).toEqual([...l.plots].sort());
-      labelOrder(l).forEach((plot, i, order) => {
+      for (const plot of l.plots) {
+        expect(labelledPlot(plot), plot).toBe(l.plots.length === 1);
         const at = labelAnchor(plot);
         expect(at.y, plot).toBe(l.y + l.height - 8);
-        expect(at.x > 0 && at.x < CITY_CANVAS.width, plot).toBe(true);
-        if (l.plots.length === 1) expect(at.x, plot).toBe(l.x + l.width / 2);
-        if (i > 0) expect(at.x - labelAnchor(order[i - 1]).x, plot).toBeGreaterThanOrEqual(200);
-      });
-      const xs = labelOrder(l).map((p) => labelAnchor(p).x);
-      if (xs.length > 1) expect((xs[0] + xs[xs.length - 1]) / 2, l.id).toBeCloseTo(l.x + l.width / 2, 6);
+        expect(at.x, plot).toBe(l.x + l.width / 2);
+      }
     }
-    // Left to right: Board of Trade, Capitol (at the layer's centre, under the dome), Foreign Office; the campus in its
-    // plots' order. The layers' plots keep the manifest's order, and the Tab order stays cityPlots' (cityView.test.tsx).
-    expect(labelOrder(layer('capitol'))).toEqual(['boardOfTrade', 'capitol', 'foreignOffice']);
-    expect(labelAnchor('capitol').x).toBe(layer('capitol').x + layer('capitol').width / 2);
-    expect(labelOrder(layer('training-campus'))).toEqual(['university', 'tradeSchool']);
-    expect(layer('capitol').plots).toEqual(['capitol', 'boardOfTrade', 'foreignOffice']);
+    expect(layer('capitol').plots).toEqual(['tradeSchool', 'foreignOffice']);
+    expect(layer('training-campus').plots).toEqual(['university']);
   });
 
   it('FR-962 a click area is the layer\'s outline as a clip-path in percent of its box', () => {
