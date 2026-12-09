@@ -22,6 +22,48 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-045 BEFORE_TUNING's world-market pair loop can buy half a pair while it saves for research (2026-12-09, review of D2, FR-128, FR-1001)
+
+- In "world", after the first bid, `planTrade` bids for whole pairs while the treasury less the recruit floor
+  (`cashReserve`) holds a pair's price, but each bid keeps `cashReserve` plus the wanted invention's price
+  (`researchSaving`, FR-1001) as its floor. When the invention's price sits between the two, the lumber bid is placed
+  and the steel bid refused: half a pair. The review of D2 put the bids' own floor in that guard on every level (with
+  `trade.keepFoodRail`, where the food rail's floor caused the same half pair: FR-1035's test sees it at $4,400 to
+  $5,000 before the fix); the levels save for no invention (`technology.saving` false), so on them the guard is exact.
+  `BEFORE_TUNING` (the frozen yardstick, FR-943) saves for research and keeps the old guard, so the sims' scripted
+  person does not move. It acts only in a game begun under the research rules (`researchGates`) in the world market.
+  Fix it with the next yardstick change (one line: the guard reads `bidFloor` on every row).
+
+### T-044 The food-rail floor (FR-1035) acts only in constructed cases; the Gold case stays open (2026-12-09, roadmap D2, FR-1035, FR-652)
+
+- In the 144-game Random sweep of D2 (3 or 4 Great Powers, Easy, Normal, Hard) and on the continent the floor never
+  changed an Order: every result equals the run without it, and no computer worker starved or fell sick in those games.
+  It answers Codex task 73's Steel case and its delayed variant (now regressions), not the Gold case (no trade bid: the
+  reserved Fish takes a $200 Gold car and the next turn opens below the rail's reserve). That needs a different fix, for
+  example counting the reserved food's lost sale against next turn's rail; measure it in aggregate first.
+
+### T-043 The computer never builds a Power Plant: it never owns Oil Drilling (2026-12-09, roadmap D2, FR-1033, FR-1034, FR-685)
+
+- Measured (D2): on the continent, 24 diplomat games a level, with and without the research rules, no computer owns Oil
+  Drilling ($25,000, FR-1000's payback never picks it), a Power Plant or any Fuel by turn 40 (72 computers each way). Its
+  treasury stays under about $4,000. So D2 counts and fuels a plant it has (FR-1033, FR-1034) and builds none; building
+  one also needs a refinery and drillers. Revisit with a longer game or a research start that includes Oil Drilling.
+
+### T-042 Surplus steel sold between computers: more trade, a little less score on Normal and Hard (2026-12-09, roadmap D2, FR-1031)
+
+- Random maps, 3 or 4 Great Powers, 48 games a level, the computers' total score at the end, before D2 -> D2: Easy
+  120,237 -> 120,838, Normal 109,975 -> 108,287, Hard 100,112 -> 98,679; computers' no-pay disbands 1 / 22 / 23 ->
+  0 / 19 / 25; person wins 4 / 4 / 7 -> 3 / 4 / 6. Most units sold are steel (computers hold steel beyond lumber and
+  their lumber bids, and every computer bids for steel).
+- Measured and not kept: (a) no steel offered (lumber and raw only): units 81 / 214 / 106 -> 23 / 47 / 33, score
+  119,694 / 110,575 / 100,153, no-pay 1 / 22 / 18; (b) the steel or lumber the other mill makes next turn counted before
+  any surplus: units 6 / 69 / 4, score 118,105 / 110,647 / 99,521, no-pay 0 / 37 / 18. Small changes move these totals
+  by 1 to 2%, so the score is within the sweep's noise; (b) raised Normal's no-pay disbands. Revisit with more seeds.
+- Review of D2 (2026-12-09; offers keep the plan's reserves and next turn's furniture lumber, the ore its bids pair with;
+  FR-1032 counts only unsold offers): units 81 / 214 / 106 -> 61 / 191 / 62 (lumber 65 -> 0, steel 324 -> 304), score
+  121,044 / 107,911 / 100,917, no-pay 0 / 23 / 23, person wins 2 / 3 / 7. Hard's score is back above before D2;
+  Normal's stays about 2% under (docs/journal/task-D2.md, "Review fixes").
+
 ### T-041 A person's alliance proposal can give a computer a second ally in the End Turn it pairs with another (2026-12-09, review of D3, FR-1024, FR-166)
 
 - The one-alliance-each limit of FR-1024 is a planning rule: a computer with an ally, or with its own alliance proposal
@@ -664,7 +706,14 @@ The computer never sets a regiment to defend, so its play and every protected re
   `tests/engine/sim/m13Acceptance.test.ts`.
 - FR-760 (decline an early election, human only) does not move it: the sims never issue the order.
 
-### T-012 The computer ignores Power Plant labour (2026-12-02, Power Plant, FR-685 to FR-687)
+### T-012 The computer ignores Power Plant labour (2026-12-02, Power Plant, FR-685 to FR-687) — DONE 2026-12-09 (D2, FR-1033, FR-1034) but building a plant (T-043)
+
+- **D2 (2026-12-09):** on every level (knob `workforce.powerPlant`, off in `BEFORE_TUNING`) the computer's plan counts
+  the plant's labour, 1 per Fuel the standing order burns from the stock (`planLabour` in `engine/ai/economy.ts`: the run,
+  the pairs the labour allows, the paper for training), and with a plant in service it burns the Fuel its run is short of
+  labour for, up to the plant's capacity (`planPowerPlant`, FR-1034). It does not build one: in 40 turns no computer owns
+  Oil Drilling ($25,000), a plant or any Fuel on any level, with or without the research rules (24 diplomat games a
+  level, 72 computers each way; T-043). No sim result moved.
 
 The computer's economy plan (`engine/ai/economy.ts`) budgets labour from `labourTotal(industry)`, which leaves out
 the labour a Power Plant adds (1 per Fuel burned, gaps A9). The computer never builds or fuels a plant today, so
@@ -712,7 +761,16 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
 - **Ideas for the tuning phase:** thresholds per difficulty; let a computer that plans a campaign move its General to the
   attack's staging province; check FR-488/489 captures once the computer's armies grow.
 
-### T-009 Trade between two computer Great Powers never settles (2026-12-01, FR-746 to FR-749)
+### T-009 Trade between two computer Great Powers never settles (2026-12-01, FR-746 to FR-749) — DONE 2026-12-09 (D2, FR-1031, FR-1032)
+
+- **D2 (2026-12-09):** on every level (knobs `trade.surplusOffers`, `trade.rivalSupply`, off in `BEFORE_TUNING`) a
+  computer offers the lumber, steel and raw inputs it holds beyond next turn's use to a Great Power that bid for them
+  last turn, last and only into a free hold (FR-1031), and its bids for its mills' raw inputs may take what another Great
+  Power offered last turn (FR-1032). Random maps with 3 or 4 Great Powers (seeds 1 to 4, idle, scripted and diplomat
+  person, 48 games a level): units sold between two computers Easy 0 -> 81 (35 games), Normal 0 -> 214 (46), Hard
+  0 -> 106 (38); mostly steel. No order refused, no computer treasury below 0, no computer starves; the continent bands
+  hold (20 / 13 / 5). The computers' total score moves within the sweep's noise (Easy +0.5%, Normal and Hard -1.5%;
+  T-042). Details in `docs/journal/task-D2.md`.
 - **What happens:** in "partners" the scripted Great Power offers only clothing, furniture and hardware (FR-245 (c)) and
   bids toward the other Great Power only for lumber and steel (FR-493 (a), `src/app/engine/ai/scriptedGreatPowerTrade.ts`).
   Two scripted powers therefore never meet: Task 33 measured 0 of 24 random-map games with any trade between them.
@@ -825,7 +883,15 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
 ### T-003 Interception odds are inferred (2026-11-29, M18r)
 - Merchants intercepted at sea: 1/2, or 1/4 when escorted (FR-667 to FR-671). No source; the owner may revise.
 
-### T-002 The computer's freight meal reservation, known costs and a follow-up fix (2026-11-28/29, M18m, PR 62)
+### T-002 The computer's freight meal reservation, known costs and a follow-up fix (2026-11-28/29, M18m, PR 62) — follow-up fix DONE 2026-12-09 (D2, FR-1035); the Gold case stays an accepted known cost (T-044)
+
+- **D2 (2026-12-09):** on every level (knob `trade.keepFoodRail`, off in `BEFORE_TUNING`) the computer's trade bids
+  keep the upkeep reserve plus the price of the engineer's first rail section when it joins a depot gathering food, an
+  engineer is free and the meal is short of the warehouse. The Steel-bid pins in
+  `tests/engine/mealReservationCascade.test.ts` are regressions now (the computer plays the control: rail built, all
+  seven fed on turns 6 and 7; with the knob off the old two starved come back). FR-539's standing steel bid keeps its
+  old floor: with the rail's price added its Board row fell 18 -> 17 of 24, below its bar. FR-545, FR-125 and the FR-260
+  digests did not move (full `npm test`); in the 144-game Random sweep the floor never acted (T-044).
 - FR-652: the computer reserves freight cars for a worker meal. Accepted known costs (pinned): the Frigate food-mix death
   (1 starved, base 0), an edited save's due job naming a rival's farmer, two constructed two-turn cases (a Steel bid and a
   $200 Gold shortfall). Details in `docs/journal/task-m18m.md`. FR-545 floor lowered 15 to 14 by the owner.

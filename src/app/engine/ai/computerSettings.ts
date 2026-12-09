@@ -190,6 +190,21 @@ export interface ComputerSettings {
     rivalStandingBid: number;
     /** ...from this turn. */
     rivalStandingFromTurn: number;
+    /**
+     * FR-1031 (D2, T-009): it offers lumber, steel and its mills' raw inputs that it holds beyond next turn's use to a
+     * Great Power that bid for them last turn (FR-491), up to that bid, last and only into a hold nothing else took.
+     */
+    surplusOffers: boolean;
+    /**
+     * FR-1032 (D2, T-009): its bids for its mills' raw inputs (FR-245 (b)) may take what another Great Power offered last
+     * turn (FR-491; still buyable if unsold, FR-748) on top of what the minors offer.
+     */
+    rivalSupply: boolean;
+    /**
+     * FR-1035 (D2, T-002 follow-up): while a rail section that joins a depot gathering food is open to an available
+     * engineer and the meal is short, its trade bids keep that section's price above the upkeep reserve.
+     */
+    keepFoodRail: boolean;
   }>;
   /** How it builds (railPlan.ts, FR-122, FR-456). */
   readonly build: Readonly<{
@@ -233,6 +248,11 @@ export interface ComputerSettings {
   readonly workforce: Readonly<{
     /** The capacity points its run leaves idle for want of labour that call for a migrant. */
     migrantIdleCapacity: number;
+    /**
+     * FR-1033, FR-1034 (D2, T-012): its plan counts the labour its Power Plant adds (1 per Fuel burned, FR-686) and, with a
+     * plant in service, burns the Fuel in stock its run's labour is short of.
+     */
+    powerPlant: boolean;
   }>;
 }
 
@@ -271,6 +291,10 @@ export const BEFORE_TUNING: ComputerSettings = {
     rivalStandingBid: 1,
     // FR-539, card Q136 (b): turns 1 to 6 stay as they were, so M12's continent pin (turn 6) does not move
     rivalStandingFromTurn: 7,
+    // D2 (FR-1031, FR-1032, FR-1035): the trade between Great Powers and the food rail as before D2
+    surplusOffers: false,
+    rivalSupply: false,
+    keepFoodRail: false,
   },
   build: { minDepotGain: 2 },
   start: { minorRelations: 0, cash: 0 },
@@ -279,8 +303,19 @@ export const BEFORE_TUNING: ComputerSettings = {
   // FR-1001: the yardstick's buyer (a person's nation the script plans, FR-943; the sims' humans): it saves for the
   // invention it wants and lets the Council's money come first
   technology: { paybackTurns: 10, cashKept: 1000, saving: true, councilFirst: true },
-  workforce: { migrantIdleCapacity: 4 },
+  // D2 (FR-1033, FR-1034): the plant's labour left out of the plan, as before D2
+  workforce: { migrantIdleCapacity: 4, powerPlant: false },
 };
+
+/**
+ * D2 (FR-1031 to FR-1035; BACKLOG T-009, T-012, T-002): the computer's economy and trade on every level: it offers its
+ * surplus to a Great Power that asked for it and buys a Great Power's offered raw inputs, keeps the price of a food rail
+ * from its bids, and counts and fuels a Power Plant. Measured in docs/journal/task-D2.md.
+ */
+const D2_TRADE: Pick<ComputerSettings["trade"], "surplusOffers" | "rivalSupply" | "keepFoodRail"> = {
+  surplusOffers: true, rivalSupply: true, keepFoodRail: true,
+};
+const D2_WORKFORCE: ComputerSettings["workforce"] = { ...BEFORE_TUNING.workforce, powerPlant: true };
 
 /**
  * FR-1001 (D5): the computer's buyer on Normal and Hard: an invention that repays its price within 10 turns, bought from
@@ -315,6 +350,8 @@ const NORMAL: ComputerSettings = {
   // Empire at dark green, an intervention when as strong as the aggressor
   overtures: { threatAllianceLevel: 4, joinEmpire: true, interveneStrength: 1 },
   technology: COMPUTER_RESEARCH,
+  trade: { ...BEFORE_TUNING.trade, ...D2_TRADE },
+  workforce: D2_WORKFORCE,
 };
 
 /**
@@ -337,6 +374,8 @@ const EASY: ComputerSettings = {
   // FR-1013 (D7): with living minors the diplomat's trade grows with its partners and won 23 of 24 Councils; 4 more
   // relation points with every minor: 19 of 24 (3 points: 23, 5 points: 15; owner: about 20)
   livingStart: { minorRelations: 4, cash: 0 },
+  trade: { ...BEFORE_TUNING.trade, ...D2_TRADE },
+  workforce: D2_WORKFORCE,
 };
 
 /**
@@ -374,6 +413,8 @@ const HARD: ComputerSettings = {
   // 17 points: 7 of 24 (15: 9, 16 to 18: 7, 19: 3, 20: 0; owner: about 5)
   livingStart: { minorRelations: 17, cash: 0 },
   technology: COMPUTER_RESEARCH,
+  trade: { ...BEFORE_TUNING.trade, ...D2_TRADE },
+  workforce: D2_WORKFORCE,
 };
 
 /** FR-918: the one table of computer settings, a row for every level. */

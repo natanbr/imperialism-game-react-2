@@ -236,6 +236,9 @@ const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComp
   // D4 (FR-1014 to FR-1021; 2026-12-09): 6 -> 5 wins (seed 2 now the computer's), mean
   // computer score 916 -> 893, idle scores [1071, 737, 735, 731, 691, 1073, 1192, 700] -> [1021, 737, 734, 711, 691,
   // 1073, 1117, 700]; the same wars and Councils; 0 unsound.
+  // D2 (FR-1031 to FR-1036; 2026-12-09): mean computer score 893 -> 894 (the computer's surplus offers and rival supply
+  // change a few games' trade); the same wins, idle games and soundness. Review of D2 (2026-12-09: the surplus offers keep
+  // the plan's reserves, FR-1032 counts only unsold offers): 894 -> 893, as before D2; the same wins, idle games, soundness.
   hard: {
     diplomatWins: [3, 6, 10, 11, 22],
     computerScoreVsDiplomat: 893,

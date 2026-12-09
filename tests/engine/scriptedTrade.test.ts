@@ -325,7 +325,8 @@ describe('FR-493 (a) the computer bids for lumber and steel toward the other Gre
     expect(greatPowerTradeCaps(withPrices(holdsFree(), { lumber: 500, steel: 499 }), N2, next).buy).toEqual({ lumber: 2, steel: 2 });
     // Re-recorded by M13 T-15 (FR-493 (a)): was `{ buy: {}, sell: {} }`; the caps now also carry `offeredLastTurn`; and by the
     // M13 close round (FR-539): they also carry `standing`, empty here
-    expect(greatPowerTradeCaps(newGame({ seed: 1, world: 'continent', market: 'world' }), N2, next)).toEqual({ buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {} });
+    // D2 (FR-1031, FR-1032): they also carry `supply` and `wanted`, empty here
+    expect(greatPowerTradeCaps(newGame({ seed: 1, world: 'continent', market: 'world' }), N2, next)).toEqual({ buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {}, supply: {}, wanted: {} });
   });
 
   // M13 T-15: measured in the `trader` sims, the bids above came after the mills' inputs and found the 4 holds taken on most
@@ -574,7 +575,7 @@ describe('FR-493 (b) its offers of goods count the other Great Power\'s bid of l
     const boycott = tryApplyOrder(bidLastTurn, { kind: 'setTradePolicy', nationId: N2, targetId: N1, subsidyPercent: 0, boycott: true } as Order);
     expect(boycott.result).toEqual({ ok: true });
     // M13 close round (FR-539): the caps also carry `standing`, empty under the boycott (was `{ buy: {}, sell: {}, offeredLastTurn: [] }`)
-    expect(greatPowerTradeCaps(boycott.state, N2, {})).toEqual({ buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {} });
+    expect(greatPowerTradeCaps(boycott.state, N2, {})).toEqual({ buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {}, supply: {}, wanted: {} });
     // Testland's own boycott of Valdoria ordered this turn is Testland's order: it is not read (FR-497)
     const theirs = tryApplyOrder(bidLastTurn, { kind: 'setTradePolicy', nationId: N1, targetId: N2, subsidyPercent: 0, boycott: true } as Order);
     expect(theirs.result).toEqual({ ok: true });

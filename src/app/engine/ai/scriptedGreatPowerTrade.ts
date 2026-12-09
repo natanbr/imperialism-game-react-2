@@ -7,10 +7,10 @@
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { TradeAmounts, TradeCommodity } from "@/types/Market";
-import { GoodsType, MaterialType } from "@/types/Resource";
+import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import { SCORE_WEIGHTS } from "@/definisions/scoreWeights";
 import { marketOf, priceOf } from "../market/market";
-import { lastTradeOrdersOf, marketModeOf, tradeBarrier, tradeOrdersTwoTurnsAgoOf } from "../market/partners";
+import { lastTradeOrdersOf, marketModeOf, tradeBarrier, tradeOrdersTwoTurnsAgoOf, unsoldOffersOf } from "../market/partners";
 import { turnLimitOf } from "../turn/gameOver";
 import { computerSettings } from "./computerSettings";
 import { livesMinors } from "../market/minorMarkets";
@@ -40,6 +40,18 @@ export interface GreatPowerTradeCaps {
    * took, so it moves none of its other orders (unanswered, it is refunded in the trade phase).
    */
   lateStanding: TradeAmounts;
+  /**
+   * FR-1032 (D2, T-009): the raw inputs (`RAW_INPUTS`) the Great Powers it may trade with offered last turn and nobody
+   * bought (FR-747's `unsoldOffers`; such an offer stays buyable, FR-748), which its bids for its mills' inputs may take on
+   * top of the minors' offers.
+   * Empty on a level without `trade.rivalSupply`.
+   */
+  supply: TradeAmounts;
+  /**
+   * FR-1031 (D2, T-009): the lumber, steel and raw inputs (`SURPLUS`) the Great Powers it may trade with bid for last turn
+   * (FR-491): `planTrade` offers its own beyond next turn's use, up to these. Empty on a level without `trade.surplusOffers`.
+   */
+  wanted: TradeAmounts;
 }
 
 // FR-493 (a), FR-539: at most `trade.rivalPairBid` lumber and as many steel a turn (Normal 2: two pairs, the 4 holds of
@@ -48,6 +60,17 @@ export interface GreatPowerTradeCaps {
 // already works for a person who answers the Board, FR-541) from turn `trade.rivalStandingFromTurn` (Normal 7: turns 1 to
 // 6 stay as they were, so M12's continent pin of turn 6 in tests/engine/scriptedScore.test.ts does not move). Each is the
 // level's (engine/ai/computerSettings.ts, FR-920).
+
+/** FR-1032: the mills' raw inputs (FR-245 (b)) it may buy from another Great Power's offer of last turn. */
+const RAW_INPUTS: readonly TradeCommodity[] = [ResourceType.Timber, ResourceType.Coal, ResourceType.IronOre, ResourceType.Cotton, ResourceType.Wool];
+/** FR-1031: what it may offer another Great Power that bid for it: the pair's materials and the mills' raw inputs. */
+const SURPLUS: readonly TradeCommodity[] = [MaterialType.Lumber, MaterialType.Steel, ...RAW_INPUTS];
+
+// Shared by every call without trade caps: frozen to the leaves (D2 review), so no caller can change the next one's.
+const NONE: GreatPowerTradeCaps = Object.freeze({
+  buy: Object.freeze({}), sell: Object.freeze({}), offeredLastTurn: Object.freeze([]) as unknown as TradeCommodity[], standing: Object.freeze({}),
+  lateStanding: Object.freeze({}), supply: Object.freeze({}), wanted: Object.freeze({}),
+});
 
 /** The goods it offers in "partners" (FR-245 (c)); FR-493 (b) raises only their caps. */
 const GOODS: readonly TradeCommodity[] = [GoodsType.Clothing, GoodsType.Furniture, GoodsType.Hardware];
@@ -65,12 +88,12 @@ const PAIR_VALUE = SCORE_WEIGHTS.pointsPerCapacity * SCORE_WEIGHTS.dollarsPerPoi
  * are not read (FR-497).
  */
 export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: Readonly<Record<string, number>>, shipLumber = 0): GreatPowerTradeCaps {
-  if (marketModeOf(state) !== "partners") return { buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {} };
+  if (marketModeOf(state) !== "partners") return NONE;
   const rivals = state.nations
     .map((n) => n.id)
     .filter((id) => id !== nationId && tradeBarrier(state, nationId, id) === undefined)
     .sort();
-  if (rivals.length === 0) return { buy: {}, sell: {}, offeredLastTurn: [], standing: {}, lateStanding: {} };
+  if (rivals.length === 0) return NONE;
   // A partner can answer our published bid one turn later. Lumber earmarked for a hull cannot
   // also expand a mill, so include that need while a recent public offer identifies a supplier.
   const supplier = shipLumber > 0 && rivals.some(id =>
@@ -81,7 +104,7 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
   // standing bid toward it would only take a hold. Who plays a nation is public, as the Diplomacy screen's answers use it.
   const toPerson = rivals.some((id) => state.nations.find((n) => n.id === id)?.controller === "human");
   const steel = buy[MaterialType.Steel] ?? 0;
-  const { rivalStandingBid, rivalStandingFromTurn } = computerSettings(state, nationId).trade;
+  const { rivalStandingBid, rivalStandingFromTurn, rivalSupply, surplusOffers } = computerSettings(state, nationId).trade;
   const standing: TradeAmounts =
     toPerson && state.turn >= rivalStandingFromTurn && steel > 0 ? { [MaterialType.Steel]: Math.min(rivalStandingBid, steel) } : {};
   // FR-1012 (D7): measured with living minors, FR-539 (Board) fell from 18 to 15 of 24 games on the same mean (9.1 bids
@@ -101,7 +124,33 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
       return (own.buy[c] ?? 0) > 0 && traded && (theirs.buy[c] ?? 0) === 0;
     })
   );
-  return { buy, sell: rivalBids(state, rivals), offeredLastTurn, standing, lateStanding };
+  const supply = rivalSupply ? unsold(state, rivals) : {};
+  const wanted = surplusOffers ? summed(state, rivals, SURPLUS) : {};
+  return { buy, sell: rivalBids(state, rivals), offeredLastTurn, standing, lateStanding, supply, wanted };
+}
+
+/** FR-1031: the units of each commodity the rivals bid for last turn (FR-491). */
+function summed(state: GameState, rivals: readonly NationId[], commodities: readonly TradeCommodity[]): TradeAmounts {
+  const amounts: TradeAmounts = {};
+  for (const commodity of commodities) {
+    const units = rivals.reduce((sum, id) => sum + (lastTradeOrdersOf(state, id).buy[commodity] ?? 0), 0);
+    if (units > 0) amounts[commodity] = units;
+  }
+  return amounts;
+}
+
+/**
+ * FR-1032: the units of each raw input (`RAW_INPUTS`) the rivals offered last turn that nobody bought (FR-747's
+ * `unsoldOffersOf`), the part of their offers still buyable this turn (FR-748). D2 review: not their offers as placed
+ * (`lastOrders`), whose sold units are gone.
+ */
+function unsold(state: GameState, rivals: readonly NationId[]): TradeAmounts {
+  const amounts: TradeAmounts = {};
+  for (const commodity of RAW_INPUTS) {
+    const units = rivals.reduce((sum, id) => sum + (unsoldOffersOf(state, id)[commodity] ?? 0), 0);
+    if (units > 0) amounts[commodity] = units;
+  }
+  return amounts;
 }
 
 /**
