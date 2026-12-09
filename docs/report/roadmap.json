@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-09",
- "basis": "main after PR 138, 2026-12-09: D3 computer alliances, Join the Empire and intervention merged",
+ "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
  "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard). Left: the remaining computer improvements (D2 to D5, D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -889,7 +889,7 @@
    ],
    "title": "Computer economy and trade",
    "screen": "ai",
-   "status": "doing",
+   "status": "done",
    "priority": "P2",
    "currently": "Two computer powers never trade with each other (T-009); the computer ignores Power Plant labour (T-012); its freight meal reservation has known costs, and an extra trade bid can leave no money for the next turn's food rail (T-002); conquered land feeds its freight (T-015).",
    "expected": "Computer powers trade surplus with each other, use the Power Plant and plan freight well, tuned per level.",
@@ -897,7 +897,7 @@
     "T-002 (with the food-rail cash fix), T-009, T-012, T-015 from docs/ai-tuning/BACKLOG.md",
     "Measure against the protected results"
    ],
-   "notes": "Built 2026-12-09 (FR-1031 to FR-1037, PR 139): computer Great Powers sell steel and raw inputs they hold beyond next turn's use to a power that bid for them, and bid for what another power left unsold (0 to 314 units on 144 three- and four-power Random games); the computer counts and fuels a Power Plant it has; trade bids keep money for a food rail (the Codex task 73 Steel case no longer starves workers). On for Easy, Normal and Hard; the frozen yardstick is unchanged. Levels stay 20 / 13 / 5 of 24. Left open: building a Power Plant (no computer reaches Oil Drilling by turn 40, T-043), T-042, T-044, T-045.",
+   "notes": "Merged 2026-12-09 (FR-1031 to FR-1037, PR 139): computer Great Powers sell steel and raw inputs they hold beyond next turn's use to a power that bid for them, and bid for what another power left unsold (0 to 314 units on 144 three- and four-power Random games); the computer counts and fuels a Power Plant it has; trade bids keep money for a food rail (the Codex task 73 Steel case no longer starves workers). On for Easy, Normal and Hard; the frozen yardstick is unchanged. Levels stay 20 / 13 / 5 of 24. Left open, logged for later tuning: building a Power Plant (no computer reaches Oil Drilling by turn 40, T-043), T-042, T-044, T-045.",
    "hours": 12,
    "decision": "Q-10"
   },
