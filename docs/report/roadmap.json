@@ -2,7 +2,7 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-08",
- "basis": "main after PR 136, 2026-12-09: D7 living minor markets built behind a switch",
+ "basis": "main after PR 137, 2026-12-09: D4 computer army and navy",
  "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard). Left: the remaining computer improvements (D2 to D5, D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
@@ -936,7 +936,7 @@
    "changes": [
     "T-004, T-007, T-010, T-016, T-018"
    ],
-   "notes": "Level targets met (2026-12-08, tuning passes 1 and 2, FR-940 to FR-948, FR-985 to FR-996): on the app's land the peaceful diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard (targets 20 / 12 / 5); every protected floor now holds on the app's land, with no unsound games. Still open in this task: the area items logged in BACKLOG (see T-004, T-008, T-009, T-012, T-014, T-016, T-026 to T-028).",
+   "notes": "Built 2026-12-09 (FR-1014 to FR-1023, PR 137): the computer builds Frigates for a war at sea and against a hostile squadron (never leaving its army unpaid), brings a worn blockader home, puts its capital garrison on guard, recruits the best types its inventions allow and sends its General to the front. Levels stay 20 / 13 / 5 of 24. Still open: the fleet sails late and seldom (T-036), no Generals earned (T-033), no military inventions bought (T-034).",
    "hours": 10
   },
   {
