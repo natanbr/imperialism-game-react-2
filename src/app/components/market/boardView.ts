@@ -7,6 +7,7 @@ import {
   buyersOf,
   countryName,
   dealPrice,
+  marketModeOf,
   OVERTURE_COST,
   tradeBarrier,
   tradeCapacityOf,
@@ -433,9 +434,9 @@ export function boardView(state: GameState, nation: Nation): BoardView {
   };
 }
 
-/** FR-1010: the minors' market sizes against 1815, in id order; undefined without living minors or without minors. */
+/** FR-1010: the minors' market sizes against 1815, in id order; undefined without living minors, without minors or outside the "partners" market. */
 function minorMarketsLine(state: GameState, nameOf: (countryId: string) => string): string | undefined {
-  if (!livesMinors(state) || state.minorNations.length === 0) return undefined;
+  if (!livesMinors(state) || marketModeOf(state) !== "partners" || state.minorNations.length === 0) return undefined;
   const minors = [...state.minorNations].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const sizes = minors.map((m) => `${nameOf(m.id)} ${marketPercentOf(m)}%`);
   return `Minor markets against 1815 (they grow with time, trade and developed land): ${namesText(sizes)}.`;
