@@ -1041,7 +1041,7 @@
    ],
    "title": "One popup style for every City building",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "Each building popup has its own header with a margin above it, inner cards, a Labour/Food card, small icons and an Upgrade text button.",
    "expected": "One banner on top (icon, title, level, upgrade icon, close) in every popup; no inner cards; the recipe equation in large icons on top; a draggable amount per product below; no Labour or Food rows.",
@@ -1065,7 +1065,7 @@
    ],
    "title": "Railyard: equation and one slider",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The Railyard popup shows a labour row and extra panels.",
    "expected": "Only the equation on top and the draggable number of freight cars, like the original.",
@@ -1186,7 +1186,7 @@
    ],
    "title": "City map: buildings and brick border",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The City map labels Board of Trade, Trade School and Foreign Office; the Capitol is one building; the HUD and map borders differ.",
    "expected": "No such labels; left building is the Armory only; the Capitol's left half opens the Trade School and its right half opens Diplomacy (Foreign Office); University and Armory are clickable; one brick border.",
@@ -1209,7 +1209,7 @@
    ],
    "title": "City HUD: orders buttons",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The City HUD has no shortcuts to the orders screens.",
    "expected": "Icon buttons at the top for Transport Orders, Board of Trade orders and Diplomacy orders.",
@@ -1228,7 +1228,7 @@
    ],
    "title": "City: animations, no hover tint, fast loading",
    "screen": "city",
-   "status": "todo",
+   "status": "blocked",
    "priority": "P1",
    "currently": "The development art supports animations but none play; hovering a building tints it oddly; the City loads as patchy images.",
    "expected": "Animations play; no hover tint; all City art is preloaded before the first visit and kept in memory.",
@@ -1237,7 +1237,7 @@
     "Remove the hover colour effect",
     "Preload and keep City art in memory"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g8 (FR-1051 to FR-1054): no hover tint (pointer cursor and focus outline kept); every City picture is fetched and decoded once from the first input after the map shows and kept in memory, and the City shows only when its pictures are decoded (5 s ceiling); FR-339's first paint unchanged. Animations: the shipped development set has none (manifest: 'Static tier review only; animation assets and runtime integration are not included'), so nothing plays; the art needed is in docs/art/missing-art.md section 11.",
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g8 (FR-1051 to FR-1054): no hover tint (pointer cursor and focus outline kept); every City picture is fetched and decoded once from the first input after the map shows and kept in memory, and the City shows only when its pictures are decoded (5 s ceiling); FR-339's first paint unchanged. Animations: the shipped development set has none (manifest: 'Static tier review only; animation assets and runtime integration are not included'), so nothing plays; the art needed is in docs/art/missing-art.md section 11. Built 2026-12-09 (FR-1051 to FR-1054, PR 140): no hover tint; all City art preloaded after your first input and decoded before the City shows. Animations: the City art in the repo has no animation frames (its manifest says animation assets are not included), so nothing can play yet; the art needed is listed in docs/art/missing-art.md section 11. Waiting on that art.",
    "hours": 5,
    "bugs": [
     "B-U13",
@@ -2325,7 +2325,7 @@
    "source": "user",
    "title": "Hovering a City building tints it oddly",
    "screen": "city",
-   "status": "open",
+   "status": "fixed",
    "hours": 0.5,
    "fixWhen": "G10",
    "found": "Your 2026-12-09 play-test",
@@ -2337,7 +2337,7 @@
    "source": "user",
    "title": "The City loads as patchy images",
    "screen": "city",
-   "status": "open",
+   "status": "fixed",
    "hours": 2,
    "fixWhen": "G10",
    "found": "Your 2026-12-09 play-test",
@@ -2354,7 +2354,7 @@
    "fixWhen": "G10",
    "found": "Your 2026-12-09 play-test",
    "task": "G10",
-   "note": ""
+   "note": "The City art has no animation frames yet; needs the animation art (missing-art.md section 11)."
   }
  ]
 }

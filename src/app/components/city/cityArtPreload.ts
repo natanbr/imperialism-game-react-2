@@ -100,20 +100,22 @@ const INPUTS = ["pointermove", "pointerdown", "keydown", "touchstart"] as const;
 export function useCityArtPreload(): void {
   useEffect(() => {
     if (preloadStarted) return;
-    let idle: number | undefined;
+    let cancel: (() => void) | undefined;
     const start = () => {
       for (const type of INPUTS) window.removeEventListener(type, start, true);
       const run = () => preloadAllCityArt();
-      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 1000 });
-      else idle = window.setTimeout(run, 50);
+      if (typeof window.requestIdleCallback === "function") {
+        const id = window.requestIdleCallback(run, { timeout: 1000 });
+        cancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(run, 50);
+        cancel = () => window.clearTimeout(id);
+      }
     };
     for (const type of INPUTS) window.addEventListener(type, start, { capture: true, passive: true });
     return () => {
       for (const type of INPUTS) window.removeEventListener(type, start, true);
-      if (idle !== undefined) {
-        if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
-        window.clearTimeout(idle);
-      }
+      cancel?.();
     };
   }, []);
 }

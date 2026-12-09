@@ -104,3 +104,17 @@ The first phone run of `e2e/g8-city-map.spec.ts` failed for a real bug ("Trade S
   budget exact. In practice the mouse moves before the City is opened.
 - **Animations need art:** see `docs/art/missing-art.md` section 11 (smoke strips, lit-window masks per patch, train
   steam, soldiers and cows at the development set's scale with clean plates, and their anchors in the manifest).
+
+### Integration gate (branch claude/project-thread-2v2yv6: main 58c01e5 + G1/G2 153f1fb + G8-G10 0ccaaa2 + review fixes)
+
+Review fixes (no new FR): the idle preload is cancelled with its own cancel function; only the Capitol halves' clipped
+buttons take the pointer (`.areaPlot` lets clicks through); at 900 px and below the building cards show while the art
+decodes; CapitalModal comment no longer names the Capitol.
+
+| Check | Result |
+|---|---|
+| `npm test` | Test Files 289 passed (289), Tests 5708 passed (5708) |
+| `npx tsc --noEmit`, `npm run lint` | clean |
+| `npm run build` | exit 0 |
+| Playwright, full suite (2 workers) | 239 passed (9.0m); after the review fixes g8, g1, m18-capital: 20 passed |
+| `npm run test:perf` | Test Files 4 passed (4), Tests 4 passed (4) |

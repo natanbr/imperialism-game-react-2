@@ -234,10 +234,12 @@
   top: var(--top);
   width: var(--width);
   height: var(--height);
-  pointer-events: auto;
+  /* only the clipped button takes the pointer; the rest of the half's box lets clicks through */
+  pointer-events: none;
 }
 
 .areaButton {
+  pointer-events: auto;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -774,6 +776,11 @@
    scrolls as one; under the picture the HUD strip, as a row, then the labels as cards, three a row, in reading order
    (FR-726); the pictures keep their click areas */
 @media (max-width: 900px) {
+  /* FR-1053: the cards under the picture draw no City art, so they show while it decodes */
+  .scene[data-art-ready="false"] .grid {
+    visibility: visible;
+  }
+
   .city {
     display: block;
     overflow-y: auto;
