@@ -135,7 +135,8 @@ describe('FR-726 the City shows the capital as its buildings', () => {
 
 describe('FR-727 FR-729 a building opens its own popup', () => {
   // Nathan 2026-12-02: "when clicking on the build inside the city it should open the inner popup"
-  it('FR-729 each building opens its own popup over the City, with only its card or panel and the labour bar', () => {
+  // Re-recorded by FR-1041 (roadmap G1): the popup no longer has the labour bar (the City HUD shows labour)
+  it('FR-729 FR-1041 each building opens its own popup over the City, with only its own part and no labour bar', () => {
     const cases: [string, string, string][] = [
       ['steelMill', 'Steel mill', '[data-testid="building-steelMill"]'],
       ['lumberMill', 'Lumber mill', '[data-testid="building-lumberMill"]'],
@@ -160,7 +161,7 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
       // Its own card alone: no other building's card, no Capital sections
       expect(dialog.querySelectorAll('[data-testid^="building-"], [data-testid="power-plant"]').length, id).toBe(part.includes('building-') || part.includes('power-plant') ? 1 : 0);
       expect(within(dialog).queryByRole('navigation', { name: 'Capital sections' }), id).toBeNull();
-      expect(within(dialog).getByTestId('labour-panel'), id).toBeTruthy();
+      expect(within(dialog).queryByTestId('labour-panel'), id).toBeNull();
       popup.unmount();
       act(() => store().closeCityBuilding());
       unmount();
@@ -182,13 +183,14 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
     expect(store().isCityOpen).toBe(true);
   });
 
-  it('FR-729 the popup\'s card sends its orders as the Capital\'s does', () => {
+  // Re-recorded by FR-1040: the Expand button is the banner's Upgrade icon
+  it('FR-729 FR-1040 the popup sends its orders as the Capital\'s card does', () => {
     openCity();
     const orders: unknown[] = [];
     act(() => useGameStore.setState({ submitOrder: ((o: unknown) => { orders.push(o); return { ok: true }; }) as never }));
     fireEvent.click(plotButton('lumberMill'));
     render(<CityBuildingModal />);
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Lumber mill' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade Lumber mill' }));
     expect(orders).toHaveLength(1);
     expect(orders[0]).toMatchObject({ nationId: N1 });
   });

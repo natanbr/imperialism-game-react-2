@@ -106,7 +106,7 @@ export function tutorialSteps(game: GameState, playerId: string): TutorialStep[]
       id: "production",
       title: "Make goods",
       text: [
-        "Mills turn raw materials into goods with your workers' labour. Use + and − on a card to set how much it makes this turn.",
+        "Mills turn raw materials into goods with your workers' labour. Drag a product's slider to set how much it makes this turn.",
         `The Warehouse shows what you hold. A Demo game starts with ${DEMO_START.stockFloor} of every resource, handy for trying things out. Close the screen when you are done.`,
       ],
       done: (now, start) => start.isCapitalOpen && !now.isCapitalOpen,

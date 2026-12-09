@@ -1053,7 +1053,7 @@
     "Upgrade icon in the banner (art from you)",
     "Move every production popup onto it"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g1 (FR-1038 to FR-1045, docs/journal/task-G1.md): one banner (picture, title, Level N, Upgrade icon with its cost, close) flush on every City building popup; no labour bar or cards; the recipe equation from RECIPES in 52 px pictures and one slider per product (same Orders as before). Upgrade badge art is a stand-in SVG (missing-art section 10). Trade School, University and Shipyard only moved under the banner (G3 to G6). See docs/report/feedback/2026-12-09/README.md.",
    "hours": 8
   },
   {
@@ -1073,7 +1073,7 @@
     "Railyard on the G1 frame",
     "Drop the labour row"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g1 with G1 (FR-1044): the Railyard is the banner, the freight-car equation (2 labour + 1 lumber + 1 steel) and one Freight cars slider; Transportation of Commodities stays in the top bar and Town income in the Capital's Transport section. Freight-car picture is a stand-in (missing-art section 10).",
    "hours": 1.5
   },
   {

@@ -329,3 +329,18 @@ is the City view since FR-960; it replaces `city/capital-ground.png` and the two
   handoff's guide, "Centered city development").
 - **Sizes for the warehouse, the railyard (station) and the shipyard.** The game gives them no size, so they always draw
   their largest picture (4, 2 and 2 levels; FR-959's open question). Art exists for every level; a rule is what is missing.
+
+## 10. City building popups (2026-12-09, roadmap G1 and G2, FR-1040, FR-1042): still wanted
+
+Owner 2026-12-09: "The Upgrade button moves into the banner as an icon (art: Nathan generates it, like `02`)"
+(`docs/report/feedback/2026-12-09/02-upgrade-icon-example.png`). Every City building popup's banner has it today as a
+stand-in inline SVG (`UpgradeIcon` in `src/app/components/city/BuildingBanner.tsx`: a sage up arrow over a hammer on a
+round parchment badge). The Railyard's equation borrows the railyard building for its freight car.
+
+| Picture | Canvas | Shown at | Prompt subject |
+|---|---|---|---|
+| `ui/upgrade.png` | 128×128 icon, transparent, centre | 36 px on the dark brown banner (`--chrome-ribbon`), its tooltip "Expand to N: ..." | A small round badge: a bold sage-green up arrow rising over a crossed hammer and trowel, charcoal contours, ivory and ochre wash; reads at 22 px on dark brown, as the price-up mark does on paper. |
+| `goods/freight-car.png` | 128×128 icon, transparent, centre | 52 px in the Railyard's equation and 40 px in its row | One open four-wheeled railway freight wagon in three-quarter view, brick-red sides, charcoal wheels and frame, a little coal heaped in it. |
+
+Wire `ui/upgrade.png` in `BuildingBanner.tsx` (an `InkPicture` in place of `UpgradeIcon`, `UI_ART` in `inkArt.ts`) and
+`goods/freight-car.png` in `CityBuildingModal.tsx`'s `RailyardBody` (in place of `buildingArt("railyard")`).
