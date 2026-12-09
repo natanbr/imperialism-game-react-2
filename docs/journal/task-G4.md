@@ -86,3 +86,20 @@ scrolls as one there.
 - The Capital's Trade School and University sections keep their old rows; only the City's popups use the grid.
 - Regiments have no description sentence: the original's ("These men move rapidly across all terrain ...") describe
   battle rules our battle model does not have (FR-219), so none was invented.
+
+## Review fixes
+
+1. **Armoury "−" checked by the engine (FR-1057).** `validateRecruitment` refuses even lowering while another country
+   holds the capital province, the type is no longer recruitable or the world has no provinces, but "−" was enabled
+   whenever the count was above 0. `armouryView` now also validates `setRecruitment` with `count - 1` when `count > 0` and
+   puts the reason in `lessRefusal` (same words as "+", `moreRefusalText`); `armouryGrid` disables "−" with it as
+   tooltip and description. Red first: "−" was enabled (`expected false to be true`); green after. The reason reads
+   "Not possible on that tile" (REFUSAL_TEXT for `invalid-target`), the same words "+" already shows in that case.
+2. **Migrant refusal names only the short goods (FR-1059).** It listed all three goods; now only those with stock below
+   the need. Red first: `Received "Needs 1 canned food, 1 clothing, 1 furniture"`, expected "Needs 1 clothing, 1 furniture".
+3. **Test names and exact text.** The Armoury test named for Tab/Enter only focuses "+" and clicks it: renamed to what it
+   checks ("the tile's buttons in order are native buttons (select, "−", "+"); a focused "+" clicked orders one"). The
+   University's Rancher refusal is now pinned exactly: "Needs Feed Grasses" (was `/^Needs /`).
+
+Gate after the fixes: `npx tsc --noEmit` exit 0; `npm run lint` no findings; `npx vitest run tests/ui` "Test Files 121
+passed (121), Tests 1823 passed (1823)"; `timeout 1500 npm test` "Test Files 290 passed (290), Tests 5718 passed (5718)".

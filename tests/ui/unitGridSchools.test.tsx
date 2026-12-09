@@ -83,7 +83,7 @@ describe('FR-1058 the University on the unit grid', () => {
     openPopup('university', stocked(0));
     expect(button('Train one more Engineer').disabled).toBe(true);
     expect(button('Train one more Engineer').title).toBe('Needs 2 paper (0)');
-    expect(button('Train one more Rancher').title).toMatch(/^Needs /);
+    expect(button('Train one more Rancher').title).toBe('Needs Feed Grasses');
     select('Engineer');
     expect(text(within(info()).getByTestId('unit-refusal'))).toBe('Cannot train one more: Needs 2 paper (0)');
   });
@@ -149,6 +149,12 @@ describe('FR-1059 the Trade School on the unit grid', () => {
     expect(button('Recruit a migrant').title).toBe('Needs 1 canned food, 1 clothing, 1 furniture');
     select('Trained worker');
     expect(text(within(info()).getByTestId('unit-refusal'))).toBe('Cannot train one more: Not enough paper');
+  });
+
+  it('FR-1059 review fix: the migrant refusal names only the goods that are short', () => {
+    openPopup('tradeSchool', setTreasury(emptyWarehouse(game(), N1, { paper: 5, cannedFood: 3, clothing: 0, furniture: 0 }), N1, 20000));
+    expect(button('Recruit a migrant').disabled).toBe(true);
+    expect(button('Recruit a migrant').title).toBe('Needs 1 clothing, 1 furniture');
   });
 });
 

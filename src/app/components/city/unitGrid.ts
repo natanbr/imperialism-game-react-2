@@ -97,7 +97,7 @@ const armouryPicture = (input: ArmouryInput): string => {
   }
 };
 
-/** FR-1057: the Armoury's regiments (FR-212's view) as unit grid items; "+" and "−" send `setRecruitment` one up or down. */
+/** FR-1057: the Armoury's regiments (FR-212's view) as unit grid items; "+" and "−" send `setRecruitment` one up or down, each disabled with the engine's reason when refused. */
 export function armouryGrid(cards: readonly ArmouryCardView[], nationId: string): UnitGridView {
   return {
     label: "Regiments",
@@ -128,7 +128,11 @@ export function armouryGrid(cards: readonly ArmouryCardView[], nationId: string)
       },
       less: {
         label: `Recruit one less ${card.name}`,
-        ...(card.count > 0 ? { order: { kind: "setRecruitment", nationId, regiment: card.type, count: card.count - 1 } } : { refusal: NONE_ORDERED }),
+        ...(card.count === 0
+          ? { refusal: NONE_ORDERED }
+          : card.lessRefusal
+            ? { refusal: card.lessRefusal }
+            : { order: { kind: "setRecruitment", nationId, regiment: card.type, count: card.count - 1 } }),
       },
     })),
   };
@@ -275,7 +279,10 @@ export function tradeSchoolGrid(game: GameState, nation: Nation): UnitGridView {
     r.reason === "limit-reached"
       ? `No more migrants this turn (${recruits} of ${cap})`
       : r.reason === "insufficient-resources"
-        ? `Needs ${goods.map(([key, n]) => `${n} ${commodityName(key).toLowerCase()}`).join(", ")}`
+        ? `Needs ${goods
+            .filter(([key, n]) => (stock[key] ?? 0) < n)
+            .map(([key, n]) => `${n} ${commodityName(key).toLowerCase()}`)
+            .join(", ")}`
         : sentence(REFUSAL_TEXT[r.reason]);
   const migrant: UnitGridItem = {
     key: "migrant",

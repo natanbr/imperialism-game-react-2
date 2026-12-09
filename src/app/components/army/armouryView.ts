@@ -59,6 +59,11 @@ export interface ArmouryCardView {
   count: number;
   /** Why one more would be refused (validateOrder), in words; absent when "+" is enabled. */
   moreRefusal?: string;
+  /**
+   * Why one less would be refused (validateOrder), in words; absent when "−" is enabled or nothing is ordered. The engine
+   * refuses even lowering when another country holds the capital province or the type is no longer recruitable (FR-200).
+   */
+  lessRefusal?: string;
 }
 
 export interface ArmouryView {
@@ -71,7 +76,7 @@ export interface ArmouryView {
 
 const capitalized = (word: string) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 
-/** "+" disabled (FR-212): the engine's reason, named for the thing that is short. */
+/** "+" or "−" disabled (FR-212): the engine's reason, named for the thing that is short. */
 function moreRefusalText(result: Extract<ValidationResult, { ok: false }>, nation: Nation, type: RegimentType): string {
   const { reason } = result;
   const def = REGIMENTS[type];
@@ -113,6 +118,7 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
       ...(fuel > 0 ? [{ key: "fuel" as const, label: "Fuel", need: fuel, left: stock(MaterialType.Fuel) }] : []),
     ];
     const result = validateOrder(state, { kind: "setRecruitment", nationId: nation.id, regiment: type, count: count + 1 });
+    const less = count > 0 ? validateOrder(state, { kind: "setRecruitment", nationId: nation.id, regiment: type, count: count - 1 }) : undefined;
     return {
       type,
       name: def.name,
@@ -127,6 +133,7 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
       ...(def.horses > 0 ? { horseSupply } : {}),
       count,
       ...(result.ok ? {} : { moreRefusal: moreRefusalText(result, nation, type) }),
+      ...(less && !less.ok ? { lessRefusal: moreRefusalText(less, nation, type) } : {}),
     };
   });
   const forecast = upkeepForecast(state, nation.id);

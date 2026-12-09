@@ -12,6 +12,7 @@ import { ArmouryModal } from '@/components/ArmouryModal';
 import { CapitalModal } from '@/components/CapitalModal';
 import { useGameStore } from '@/store/rootStore';
 import { applyOrder, newGame, resolveTurn, type Order } from '@/engine';
+import { capitalProvinceOf } from '@/engine/army/armies';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
 import { TerrainType } from '@/types/Tile';
@@ -431,7 +432,21 @@ describe('FR-212 FR-200 FR-1055 ordering regiments', () => {
     expect(inputs('Grenadiers')[0]).toBe('Trained worker: 1 needed, 2 left');
   });
 
-  it('FR-1055 the keyboard: Tab reaches each tile\'s select button, "−" and "+"; Enter on "+" orders one', () => {
+  it('FR-200 FR-1057 review fix: with the capital province held by another country "−" is disabled too, the engine\'s reason its tooltip and description', () => {
+    const ordered = applyOrder(armed(2), { kind: 'setRecruitment', nationId: N1, regiment: 'regulars', count: 1 });
+    const capital = capitalProvinceOf(ordered, N1)!;
+    const captured = { ...ordered, provinces: ordered.provinces.map((p) => (p.id === capital.id ? { ...p, ownerId: 'nation-2' } : p)) };
+    openArmoury(captured);
+    expect(count('Regulars')).toBe('1');
+    expect(minus('Regulars').disabled).toBe(true);
+    expect(minus('Regulars').title).toBe('Not possible on that tile');
+    expect(description(minus('Regulars'))).toBe('Not possible on that tile');
+    expect(plus('Regulars').title).toBe('Not possible on that tile');
+    fireEvent.click(minus('Regulars'));
+    expect(submitted).toEqual([]);
+  });
+
+  it('FR-1055 the tile\'s buttons in order are native buttons (select, "−", "+"); a focused "+" clicked orders one', () => {
     openArmoury(armed(1));
     const t = tile('Regulars');
     const buttons = [...t.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
