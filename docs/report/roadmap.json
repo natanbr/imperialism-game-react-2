@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-08",
+ "updated": "2026-12-09",
  "basis": "main after PR 137, 2026-12-09: D4 computer army and navy merged",
  "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard). Left: the remaining computer improvements (D2 to D5, D7), then the parked battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
@@ -917,7 +917,7 @@
    "changes": [
     "T-008, T-013, T-014, T-017"
    ],
-   "notes": "Level targets met (2026-12-08, tuning passes 1 and 2, FR-940 to FR-948, FR-985 to FR-996): on the app's land the peaceful diplomat wins 20 / 13 / 6 of 24 on Easy / Normal / Hard (targets 20 / 12 / 5); every protected floor now holds on the app's land, with no unsound games. Still open in this task: the area items logged in BACKLOG (see T-004, T-008, T-009, T-012, T-014, T-016, T-026 to T-028).",
+   "notes": "Built 2026-12-09 (FR-1024 to FR-1030, PR 138): the computer offers an alliance when a third power threatens it (at most one ally each), asks a minor at dark green with its embassy to join its empire, and accepts an intervention when at peace and at least as strong as the aggressor and its ally. Per level: Easy none, Normal and Hard on (Hard allies sooner). On the two-power continent nothing can fire, so the levels stay 20 / 13 / 5 of 24; on 3 and 4 power Random maps about 50 alliances per 48 games on Normal (was 0). Left open: asking an ally to join a war (T-037), wars chaining through alliances with 7 powers (T-038), Join never fires on the continent (T-039), T-040, T-041, and more minors taken on large maps (T-017).",
    "hours": 10
   },
   {

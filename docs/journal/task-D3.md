@@ -181,3 +181,13 @@ cells moved; alliances, wars, minors colonised, joins, interventions, person win
 Totals: Normal 51 -> 50 alliances, Hard 43 -> 43; joins 7 and interventions 2 on Hard unchanged; unsound Normal 29,
 Hard 18 unchanged. The 7-power row (T-017) was not re-run. No pin re-recorded.
 
+
+### Integration gate (branch claude/project-thread-2v2yv6 at main a355579 + D3 4ffc793)
+
+| Check | Result |
+|---|---|
+| `npm test` (wt-d3, after review fixes) | Test Files 286 passed (286), Tests 5651 passed (5651) |
+| `npx tsc --noEmit`, `npm run lint` | exit 0, 0 problems |
+| `npm run build` | exit 0 |
+| Playwright (local browser recipe, 2 workers) | 230 passed (6.5m) |
+| `npm run test:perf` | Test Files 4 passed (4), Tests 4 passed (4) |
