@@ -1055,7 +1055,8 @@ Rows FR-918 to FR-929, FR-940 to FR-948, FR-985 to FR-996 and FR-1014 to FR-1023
   (FR-1022).
 - **D3's knobs (FR-1024 to FR-1029), the `overtures` group:** `threatAllianceLevel` (it offers an alliance against a
   common threat from that relation level, `ai/scriptedAlliances.ts`; between two computers both offers meet in one End
-  Turn, FR-166, so the resolution-time answer `acceptsAlliance` is unchanged), `joinEmpire` (Join the Empire at dark
+  Turn, FR-166, and the resolution-time answer `acceptsAlliance` is unchanged, so an offer planned on one computer's view
+  can still be refused; a person is asked on each computer's own turn), `joinEmpire` (Join the Empire at dark
   green with its embassy) and `interveneStrength` (`acceptsIntervention`, behind the `computerDiplomacy` marker); all
   off in `BEFORE_TUNING` and on Easy.
 - **How systems read it:** each computer rule calls `computerSettings(state)` at the point of use and takes the field it
