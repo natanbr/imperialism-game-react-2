@@ -51,6 +51,11 @@ export interface GameState {
    * old save, which replays with the fixed minors of FR-183, FR-184 and FR-243) and on the engine's own fixtures.
    */
   livingMinors?: true;
+  /**
+   * D3 (FR-1028): a game begun with D3's computer answers: a scripted Great Power may take an invaded pact partner under
+   * its protection (FR-1027). Absent in a game begun before D3, whose turns resolve as they did (FR-1030).
+   */
+  computerDiplomacy?: true;
 
   /** The Great Powers. Every system and view that iterates nations sees these only (FR-146). */
   nations: Nation[];

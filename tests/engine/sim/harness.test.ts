@@ -82,8 +82,8 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
   it('FR-481 it plays as the store does: orders one by one with submitOrder, then End Turn (computerOrders and resolveTurn)', () => {
     const turns = 12;
     const game = runGame({ seed: 3, human: 'scripted', turns });
-    // Tuning 2 (FR-992): the harness plays the app's land with the level's start, as New game does
-    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true }) });
+    // Tuning 2 (FR-992): the harness plays the app's land with the level's start, as New game does; D3 (FR-1028): and D3's answers
+    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true }) });
     for (let i = 0; i < turns; i++) {
       for (const order of HUMANS.scripted.orders(store.getState().game, { turn: store.getState().game.turn, lastTrade: {} })) {
         expect(store.getState().submitOrder(order)).toEqual({ ok: true });

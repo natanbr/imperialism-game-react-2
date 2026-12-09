@@ -17,6 +17,7 @@ import { upkeepOf } from "../army/armies";
 import { blockadeOrder, coastalDefenceOrder } from "./navalDefence";
 import { planGeneral, planGuard, planWarDeclaration, planWarMoves } from "./scriptedWar";
 import { planTechnology } from "./scriptedTechnology";
+import { planOvertures } from "./scriptedAlliances";
 import { developerOrders, heldTileOrders } from "./scriptedDeveloper";
 import { heldTilesOf } from "../overseas/holdings";
 
@@ -83,6 +84,8 @@ export const scriptedPlayer = (state: GameState, nationId: string, allowOrder?: 
   // Last, and only at war: a peace offer when beaten (FR-408) or holding what it went to war for (FR-489). At peace
   // nothing is added (FR-181).
   for (const order of scriptedDiplomacyOrders(view, nationId)) propose(order);
+  // FR-1024 to FR-1026 (D3): Join the Empire asked of a minor at dark green, an alliance offered against a common threat
+  planOvertures(() => view, nationId, propose);
   const relief = coastalDefenceOrder(view, nationId);
   if (relief) propose(relief);
   // FR-672, FR-673 (M18s): with nothing to relieve, blockade the enemy's home approach, hold it, or come home at peace
