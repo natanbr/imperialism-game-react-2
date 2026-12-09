@@ -15,7 +15,7 @@ import { scriptedDiplomacyOrders } from "./diplomacy";
 import { upkeepReserve } from "./scriptedArmy";
 import { upkeepOf } from "../army/armies";
 import { blockadeOrder, coastalDefenceOrder } from "./navalDefence";
-import { planWarDeclaration, planWarMoves } from "./scriptedWar";
+import { planGeneral, planGuard, planWarDeclaration, planWarMoves } from "./scriptedWar";
 import { planTechnology } from "./scriptedTechnology";
 import { developerOrders, heldTileOrders } from "./scriptedDeveloper";
 import { heldTilesOf } from "../overseas/holdings";
@@ -77,6 +77,8 @@ export const scriptedPlayer = (state: GameState, nationId: string, allowOrder?: 
 
   // At war (or declaring war this turn): the attacks and marches (FR-228, FR-274, FR-489)
   planWarMoves(() => view, nationId, propose);
+  // FR-1020: a General with the attacks or at the front (a level with `war.generalToFront`)
+  planGeneral(() => view, nationId, propose);
 
   // Last, and only at war: a peace offer when beaten (FR-408) or holding what it went to war for (FR-489). At peace
   // nothing is added (FR-181).
@@ -86,6 +88,9 @@ export const scriptedPlayer = (state: GameState, nationId: string, allowOrder?: 
   // FR-672, FR-673 (M18s): with nothing to relieve, blockade the enemy's home approach, hold it, or come home at peace
   const blockade = relief ? undefined : blockadeOrder(view, nationId);
   if (blockade) propose(blockade);
+  // FR-1019: last, its capital keep on guard (a level with `garrison.guardCapital`); a keep regiment never marches, so
+  // no order before it changes
+  planGuard(() => view, nationId, propose);
   return orders;
 };
 

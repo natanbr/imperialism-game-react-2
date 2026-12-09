@@ -213,11 +213,14 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // Tuning 2 (FR-992, FR-993): the games play the app's land (edition 5, the level's start) and Normal's tuned row, so
     // every seed's Orders change. 1: b5801617… → dd674c62…, 2: 1fd2a49e… → 2dc97680…, 3: e6ff9ba5… → e8b16eef…,
     // 4: 630b38d8… → 10fdbf66….
+    // D4 (FR-1014 to FR-1020, Normal's row): the capital keep's guard order on turn 1 (FR-1019) and, at war with Testland,
+    // D4's other plans change every seed's Orders.
+    // 1: dd674c62… → d9f28753…, 2: 2dc97680… → 107e957b…, 3: e8b16eef… → 990d7715…, 4: 10fdbf66… → db2c3e0f….
     expect(SEEDS.map(seed => createHash('sha256').update(JSON.stringify(games.get(seed)!.first.orders)).digest('hex'))).toEqual([
-      'dd674c62a7870fd6f1dc7ecc2cf2fc37b0ba8fc10b5e37d0c2846fef12589b8e',
-      '2dc97680bc304282d344d4d3182d098565d8c2414322a6e033147bcb8a48d3af',
-      'e8b16eeffa216e9f4617c5006c68343a46e348bf6f08e5b8a1d3844873c201f8',
-      '10fdbf6640d54e2e8631dd0e44b756dbb5e2d5b3bf180b92b7d9bf3cbf694cbe',
+      'd9f287537a704aecba2e5963a89334017d60552a725a144fd928a2b81bb5fbfc',
+      '107e957ba141771374be82078e074f7c3e9b9688559a2055e47ca937c719c494',
+      '990d77150d94cd7987070ef71b33ecafddd07d7b747752b21eb1d6cf6318f2fa',
+      'db2c3e0fb19ef9e459e4ab4f7df6611ecc348f047c3de57352c34e3abfc6eeaa',
     ]);
   });
 
@@ -320,7 +323,9 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // Tuning 2 (FR-992 the app's land, FR-993 Normal's row): [1264,1225,1333,1337] -> [1143,1237,1260,1245]. Every seed
     // takes Arvelia before turn 20, declares on Testland from turn 30 (FR-990) and takes Testland North-East before the
     // last meeting, paying $225 a turn to the end.
-    expect(scores('first')).toEqual([1143, 1237, 1260, 1245]);
+    // D4 (FR-1014 to FR-1020, Normal's row) moves the endgame of its war with Testland from turn 30:
+    // [1143,1237,1260,1245] -> [1143,1233,1260,1206], seeds 2 and 4 down, 1 and 3 unchanged.
+    expect(scores('first')).toEqual([1143, 1233, 1260, 1206]);
   });
 
   it('FR-260 FR-215 FR-518 pins the army-less continent and protected two-islands turn-40 scores', () => {

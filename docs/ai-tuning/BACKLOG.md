@@ -22,6 +22,59 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-036 The war fleet waits for the army, so it sails late; one aggressor game still loses pay (2026-12-09, roadmap D4, FR-1014)
+
+- **Measured** (the app's game, no marker): with FR-1014's gates (no war fleet while its army wants arms or its
+  treasury is below the recruit floor) the computer adds a Frigate in 0 of 24 Normal and 2 of 24 Hard diplomat games
+  (commissioned on turns 32 and 33), 1 of 24 idle games on each, 1 of 12 Hard aggressor games (turn 35). Without the
+  gates it built more and lost pay: aggressor seed 7 on Normal 4 regiments and seed 6 on Hard 5, both on turn 17.
+- **Still open:** aggressor seed 11 on Normal (not a protected floor: FR-497 counts idle games, 0 of 24) loses 5
+  regiments for want of pay on turn 17; before D4 none of the 12 did, and with `navy.warFrigates` 0 it keeps them.
+  Its war fleet is wanted on turns 6 and 7 (the human declared; no arms wanted yet), its run makes 2 steel and 1
+  armament instead of a clothing sale (turn 7 treasury $2,469 -> $1,518), the campaign's Cuirassiers come a turn
+  earlier with those armaments, and no Frigate is built. From turn 14 recruits, developments and workers take it from
+  $4,205 to $206 on turn 15 while its income falls below its upkeep; two turns of upkeep (FR-213 (a)) do not carry 10
+  regiments through turns 16 and 17 (-$175, -$25). With either marker on, 0 of 12 lose pay.
+- For the tuning phase: a war fleet only from a turn of the war, or its materials bought rather than made; and the
+  upkeep reserve in a war the human declared (FR-488 keeps every turn left only in a war of choice).
+
+### T-035 Under the research rules Normal's war fleet takes Normal to its band's top (2026-12-09, roadmap D4, FR-1014, FR-1003)
+
+- **Measured** (24 diplomat seeds, the app's game, `researchGates` on, Normal): before D4 11 wins, with D4 14 (band 10
+  to 14, owner: about 12). With `navy.warFrigates` 0 (everything else of D4 kept) 11, the same seeds as before D4: the
+  war fleet's run moves the economy in turns where it is wanted, though a Frigate is built in 1 game only. Easy 21 -> 21,
+  Hard 3 -> 3. An earlier candidate without FR-1014's gates gave 16 (out of band).
+- Not built: the marker is off in the app (FR-1003, T-030). When it flips: re-measure; Normal `warFrigates` 0 is 11.
+- With the marker on every M13 row `meets` (FR-485 24, FR-486 20, FR-487 24 / 24, FR-488 20, FR-489 24 / 24 / 24,
+  FR-538 24 / 24, FR-539 18 / 24, FR-541 24, FR-542 (i) 22, FR-546 23, FR-493 24, FR-497 0 / 0 / 0); `m14Acceptance`
+  passes; FR-929 0 / 0 / 0; FR-597 refused and violations 0, Large idle no-pay 1 (as before D4, T-030).
+
+### T-034 The computer buys no military invention and orders no upgrade (2026-12-09, roadmap D4, FR-1018, FR-710)
+
+- FR-1018 maps its lists to the best types its technologies allow, but it owns none of the military inventions in any
+  sim: D5's buyer (FR-1000) buys only an invention that unlocks a development level or rail. So no era-2 or era-3
+  regiment is ever raised, and no regiment upgraded (FR-710 is never ordered by the computer).
+- For the tuning phase: a military invention's value (its regiments' strength per $), an upgrade rule (`upgradeOf`) and
+  a Fuel supply for era-3 types (4 Fuel a regiment, FR-861; the computer drills no oil for its army).
+
+### T-033 The computer still earns no General (2026-12-09, roadmap D4, FR-1020, FR-713)
+
+- FR-1020 sends a General it holds to the front, but in every D4 sim (24 diplomat games a level, 8 idle, with and
+  without the markers) no computer reached the first General's 20 ARMS of force size (0 Generals awarded). Its armies
+  stay at 4 to 11 ARMS (T-010's probe).
+- For the tuning phase: thresholds per level (rules 10: the computer's Generals), or larger campaign armies on Hard.
+
+### T-032 With the living minors Hard falls to its band's floor (2026-12-09, roadmap D4, FR-1021, FR-1011)
+
+- **Measured** (24 diplomat seeds, the app's game, `livingMinors` on): Hard's diplomat wins 7 -> 3 (band 3 to 7, owner:
+  about 5); with `navy.warFrigates` 0 (all else of D4) 7, the same seeds as before D4. Easy 19 -> 19, Normal 13 -> 13.
+  Without the marker Hard is 6 -> 5 [3, 6, 10, 11, 22] (seed 2 now the computer's), mean computer score 916 -> 893.
+- With the marker every M13 row `meets` (FR-485 24, FR-486 21, FR-487 24 / 24, FR-488 19, FR-489 24 / 24 / 24, FR-538
+  24 / 24, FR-539 24 / 24, FR-541 24, FR-542 (i) 24, FR-546 22, FR-493 24, FR-497 0 / 0 / 0); `m14Acceptance` passes;
+  FR-929 0 / 0 / 0; FR-597 refused, violations and idle no-pay 0.
+- Not built: the marker is off in the app (T-031). When it flips: Hard's `warFrigates` 0, or its `influence.outbid` 2
+  (measured without the marker before FR-1014's gates: outbid 2 gave 4 where 3 gave 3).
+
 ### T-031 The living minor markets switch: measured with the marker on, one bound missed (2026-12-09, roadmap D7, Q-02, FR-1005 to FR-1013)
 
 - **Built behind the marker (`GameState.livingMinors`):** each minor grows by 1 a turn, 1 a unit traded with a Great
@@ -428,7 +481,13 @@ the commands, and every number that moved. Newest first.
 - **For the tuning phase:** a technology buyer for the computer, then drop its two gifts so hills and mountains gate
   everyone; or keep the gifts as an easy-level aid.
 
-### T-018 A computer blockade wears down to 1 hull and stays (2026-12-04, roadmap B1, FR-828, FR-673)
+### T-018 A computer blockade wears down to 1 hull and stays (2026-12-04, roadmap B1, FR-828, FR-673) — DONE 2026-12-09 (D4, FR-1017)
+
+- **Resolved (D4, FR-1017):** below half its hull (`navy.repairBelowHull` 0.5, every level but `BEFORE_TUNING`) a
+  deployed squadron comes home to be repaired, and with a war fleet an undamaged squadron at the berth joins the one
+  holding the approach (FR-1015). Latent in the protected sims: the computer blockades in 2 of 24 Hard diplomat games (none
+  on Easy or Normal) from turns 33 and 34, and the lowest blockading hull before turn 40 is 19 of 35 (19 with the D5 or
+  D7 marker on).
 
 Blockade wear (FR-828, inferred: 2 hull a turn per ship, never below 1, rules revision "ports") is not read by the
 computer: `blockadeOrder` (`src/app/engine/ai/navalDefence.ts`, FR-673) holds a squadron on the enemy approach for as long
@@ -466,7 +525,12 @@ blockading, and any relief sortie sinks it at the first hit. Not tuned in B1.
 - Where to look at the difficulty levels: minor colonisation pace with many minors, alliances, the Council share with 7
   powers (two-thirds of 44), whether 7-power games need a longer turn limit.
 
-### T-016 The computer never uses army stances (2026-12-02, army groups, FR-717)
+### T-016 The computer never uses army stances (2026-12-02, army groups, FR-717) — DONE 2026-12-09 (D4, FR-1019)
+
+- **Resolved (D4, FR-1019):** `fieldRegiments` leaves out a regiment on guard and `capitalKeep` takes guards first (every
+  level); on a level with `garrison.guardCapital` (every level but `BEFORE_TUNING`) the capital keep is set to defend as
+  the turn's last Order. Its play is unchanged (the keep never marched; a stance changes no battle); the extra Order moved
+  the Order pins (FR-260 digests, FR-597 `submitted`, the save sizes).
 
 The computer never sets a regiment to defend, so its play and every protected result are unchanged by FR-717. Latent hazard for the difficulty levels: `fieldRegiments` in `src/app/engine/ai/scriptedWar.ts` does not filter `stance`; if a computer ever drives a nation with guards (a hand-over or a future "computer takes my nation"), one guard in its `moveArmy` list makes the whole order fail validation. Measured: no stance in any computer state today (the only writer is the human's `setStance`). Tuning: filter guards there, and decide whether the computer keeps a home guard.
 
@@ -561,7 +625,11 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
   chaotic, so most changes move a floor on some seed.
 - **For the tuning phase:** give the Great Power islands wool, oil and a mountain, then retune; or per-difficulty maps.
 
-### T-010 The computer earns no Generals and few medals (2026-12-01, military task 3, FR-713 to FR-716)
+### T-010 The computer earns no Generals and few medals (2026-12-01, military task 3, FR-713 to FR-716) — PARTLY DONE 2026-12-09 (D4, FR-1020); the rest in T-033
+
+- **Resolved (D4, FR-1020):** a General the computer holds goes where its campaign fights (the province most of this
+  turn's attackers leave from, else the staging province or the campaign front), every level but `BEFORE_TUNING`.
+  Still open (T-033): it earns none, so the knob moved no result.
 - **Built for every controller:** medals from battles survived (+25% firepower each, initiative within the arm) and a
   General at 20, 75 and 130 ARMS of Force Size, +1 medal to the regiments he commands (`GENERALS`, `MEDALS` in
   `src/app/definisions/combatRules.ts`). No protected result moved (`npm test`: `Tests 4917 passed`).
@@ -610,7 +678,12 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
   - *Rival holdings stay in a joined colony* (FR-637): nothing ends them until the colony boycott Order exists. Done
     2026-12-02: the colony boycott Order (FR-750, commit 9a5a223) ends them.
 
-### T-007 The computer recruits era-1 names only (2026-12-01, FR-708 to FR-712)
+### T-007 The computer recruits era-1 names only (2026-12-01, FR-708 to FR-712) — PARTLY DONE 2026-12-09 (D4, FR-1018); the rest in T-034
+
+- **Resolved (D4, FR-1018):** its threat and campaign lists are read through `bestTypeOf` (`threatRegimentsOf`,
+  `campaignRegimentsOf`) for the recruit, the kept workers and horses, the saving and the run's armaments (an era-3 type's
+  ARMS, Infantry 4, Armor 10), and `hasRecruitFor` checks an era-3 type's Fuel. No pin moved by it: the computer owns no
+  military invention in any sim. Still open (T-034): it buys none, orders no upgrade (FR-710) and plans no Fuel supply.
 - `SCRIPTED_WAR.threatRegiments` and `campaignRegiments` (`src/app/definisions/combatRules.ts`) list era-1 types. A
   nation owning Breech-Loading Rifles (or Bessemer, Rifled Artillery) has those types refused (`invalid-target`, FR-709),
   so the scripted garrison would stop recruiting them. Harmless on main: the computer buys no technology (M16b parked).
@@ -660,7 +733,14 @@ plant needs Oil Drilling and an explicit order, and the computer issues neither.
 - **Ideas for the tuning phase:** buy the Steel and Iron Plows earlier (grain first); per-difficulty gates (Demo and easy
   levels ungated); lower the floors with the owner only per difficulty level.
 
-### T-004 The computer buys warships only for coastal defence (2026-11-30, M18s)
+### T-004 The computer buys warships only for coastal defence (2026-11-30, M18s) — DONE 2026-12-09 (D4, FR-1014 to FR-1016)
+
+- **Resolved (D4):** on Normal and Hard the computer builds a war fleet at war with a Great Power it can blockade
+  (`navy.warFrigates` 1) and enough Frigates to outgun a hostile squadron off its coast (`navy.contestFrigates` 2 and 3),
+  its materials kept from expansion after the migrant's goods (`engine/ai/warFleet.ts`), while its army wants no arms
+  and its treasury is at the recruit floor. Normal's diplomat wins 13 -> 13, Hard's 6 -> 5; Easy has none (with
+  Normal's: 20 -> 21). Every M13 floor and FR-545 (13, band 10 to 14) holds. It sails late and seldom (T-036); with the
+  markers T-032 and T-035.
 - `blockadeOrder` (`src/app/engine/ai/navalDefence.ts`, FR-672 to FR-674) blockades only with a squadron it already has.
   It buys a warship only when threatened (FR-557), so it blockades only after answering a human squadron.
 - A computer that builds a navy to blockade would change its spending, which weakened it in M16b. FR-545 has no margin.

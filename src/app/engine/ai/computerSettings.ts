@@ -77,6 +77,11 @@ export interface ComputerSettings {
      * the campaign's first regiment (scriptedArmy.ts `campaignSaving`), so the recruit is not spent on experts.
      */
     campaignSaving: boolean;
+    /**
+     * FR-1020 (D4, T-010): a General it holds goes with its campaign: to the province most of this turn's attack leaves
+     * from, else to the field army's front or staging province (scriptedWar.ts `planGeneral`), so he commands it (FR-714).
+     */
+    generalToFront: boolean;
   }>;
   /** How hard it recruits and what it keeps for its army (scriptedArmy.ts, economy.ts, scriptedWar.ts, FR-213). */
   readonly garrison: Readonly<{
@@ -99,11 +104,31 @@ export interface ComputerSettings {
      * level without `crunchSales`, so the army is paid to the end without giving up the capacity it grows before (0: never).
      */
     endgameCrunchTurns: number;
+    /**
+     * FR-1019 (D4, T-016): its capital keep (`capitalKeep`, the start army's `capitalArms`) is set to defend
+     * (`setStance`, FR-717): a home guard that never marches (scriptedWar.ts `planGuard`).
+     */
+    guardCapital: boolean;
   }>;
-  /** Its warship purchases (navalDefence.ts, FR-557, Q146). */
+  /** Its warship purchases (navalDefence.ts, FR-557, Q146; D4, FR-1014 to FR-1017). */
   readonly navy: Readonly<{
     /** Frigates it funds when a hostile squadron threatens one of its ports and it has none at sea; 0 never buys. */
     defensiveFrigates: number;
+    /**
+     * FR-1014 (T-004): Frigates it keeps, afloat or on the slips, while at active war with a Great Power whose home
+     * approach lies on its own sea (one it can blockade, FR-672); its run makes their materials (FR-1016). 0: none.
+     */
+    warFrigates: number;
+    /**
+     * FR-1015: the most Frigates it holds to outgun a hostile squadron (at active war with it) standing off a coast of its
+     * sea with at least its own squadrons' firepower; 0: none beyond `defensiveFrigates` and `warFrigates`.
+     */
+    contestFrigates: number;
+    /**
+     * FR-1017 (T-018): a squadron on another country's approach comes home to be repaired (FR-552) once a ship's hull
+     * left is below this share of its hull; 0: it holds on, worn to 1 hull (FR-673, FR-828).
+     */
+    repairBelowHull: number;
   }>;
   /** Its willingness in diplomacy (scriptedAnswers.ts, diplomacy.ts, FR-174, FR-408). */
   readonly diplomacy: Readonly<{
@@ -210,10 +235,12 @@ export const BEFORE_TUNING: ComputerSettings = {
     keepRecruits: 0,
     keepNeededOnly: false,
     campaignSaving: false,
+    generalToFront: false,
   },
-  garrison: { ...SCRIPTED_GARRISON, crunchSales: false, endgameCrunchTurns: 0 },
-  // M17 (FR-557): one Frigate when a port is threatened, the owner's Easy rule (card Q146)
-  navy: { defensiveFrigates: 1 },
+  garrison: { ...SCRIPTED_GARRISON, crunchSales: false, endgameCrunchTurns: 0, guardCapital: false },
+  // M17 (FR-557): one Frigate when a port is threatened, the owner's Easy rule (card Q146); D4's navy off (FR-1014 to
+  // FR-1017)
+  navy: { defensiveFrigates: 1, warFrigates: 0, contestFrigates: 0, repairBelowHull: 0 },
   diplomacy: SCRIPTED_DIPLOMACY,
   influence: SCRIPTED_INFLUENCE,
   trade: {
@@ -257,9 +284,12 @@ const NORMAL: ComputerSettings = {
   ...BEFORE_TUNING,
   war: {
     ...BEFORE_TUNING.war, minorStrengthFactor: 1.5, greatPowerDeclareFromTurn: 30, campaignFirstFromTurn: 18, keepRecruits: 1,
-    keepNeededOnly: true, campaignSaving: true,
+    keepNeededOnly: true, campaignSaving: true, generalToFront: true,
   },
-  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2000, endgameCrunchTurns: 16 },
+  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2000, endgameCrunchTurns: 16, guardCapital: true },
+  // D4 (FR-1014, FR-1015, FR-1017): a war fleet of 1 at war while its army wants no arms, up to 2 against a squadron
+  // on its approach, a worn blockader home below half its hull: the diplomat still wins 13 of 24
+  navy: { ...BEFORE_TUNING.navy, warFrigates: 1, contestFrigates: 2, repairBelowHull: 0.5 },
   technology: COMPUTER_RESEARCH,
 };
 
@@ -272,8 +302,10 @@ const NORMAL: ComputerSettings = {
  */
 const EASY: ComputerSettings = {
   ...BEFORE_TUNING,
-  war: { ...BEFORE_TUNING.war, fromTurn: 12, attackRatio: 1.75, greatPowerFromTurn: 25, greatPowerPeaceTurns: 12 },
-  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2750, crunchSales: true },
+  war: { ...BEFORE_TUNING.war, fromTurn: 12, attackRatio: 1.75, greatPowerFromTurn: 25, greatPowerPeaceTurns: 12, generalToFront: true },
+  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2750, crunchSales: true, guardCapital: true },
+  // D4 (FR-1021): no war fleet (with Normal's the diplomat won 21 of 24, was 20); a worn blockader comes home
+  navy: { ...BEFORE_TUNING.navy, repairBelowHull: 0.5 },
   diplomacy: { ...BEFORE_TUNING.diplomacy, allianceLevel: 5, peaceAfterTurns: 4, offerAgainTurns: 4 },
   // FR-1001 (D5): under the research rules it buys only an invention that repays within 8 turns, down to its reserves:
   // the diplomat wins 19 of 24 (22 with Normal's buyer; owner: about 20)
@@ -295,10 +327,12 @@ const EASY: ComputerSettings = {
  */
 const HARD: ComputerSettings = {
   ...BEFORE_TUNING,
-  war: { ...BEFORE_TUNING.war, greatPowerFromTurn: 16, greatPowerPeaceTurns: 8 },
+  war: { ...BEFORE_TUNING.war, greatPowerFromTurn: 16, greatPowerPeaceTurns: 8, generalToFront: true },
   // Tuning 1: sells its way out of a cash crunch (FR-940); recruits above $2,000 (FR-946)
-  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2000, crunchSales: true },
-  navy: { defensiveFrigates: 2 },
+  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2000, crunchSales: true, guardCapital: true },
+  // D4 (FR-1014, FR-1015, FR-1017): a war fleet of 1 at war while its army wants no arms, up to 3 against a squadron
+  // on its approach: the diplomat wins 5 of 24 (was 6; docs/journal/task-D4.md)
+  navy: { defensiveFrigates: 2, warFrigates: 1, contestFrigates: 3, repairBelowHull: 0.5 },
   diplomacy: { ...BEFORE_TUNING.diplomacy, allianceLevel: 7, peaceAfterTurns: 8, offerAgainTurns: 8 },
   // FR-941, FR-942: contests the Council: courts a minor where the rival leads by up to 15 points (from 25), outbids it
   // by 3, may hold three embassies and pushes for the last meeting from 14 turns before it (grants up to $10,000)

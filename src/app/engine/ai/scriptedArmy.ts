@@ -9,7 +9,6 @@ import type { CountryId, NationId } from "@/types/Common";
 import type { RegimentType } from "@/types/Unit";
 import { GoodsType } from "@/types/Resource";
 import { REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
-import { SCRIPTED_WAR } from "@/definisions/combatRules";
 import { recruitingOf, strengthIn, upkeepOf } from "../army/armies";
 import { warBetween } from "../diplomacy/queries";
 import { warOfChoice } from "../diplomacy/scriptedAnswers";
@@ -17,7 +16,7 @@ import { nationById } from "../orders/queries";
 import { turnLimitOf } from "../turn/gameOver";
 import { adjacentProvinces, provincesOf } from "../world/provinces";
 import type { Order } from "../orders/Order";
-import { campaignRecruit, hasFieldArmy, hasRecruitFor } from "./scriptedWar";
+import { campaignRecruit, campaignRegimentsOf, hasFieldArmy, hasRecruitFor, threatRegimentsOf } from "./scriptedWar";
 import { embassySaving } from "./scriptedInfluence";
 import { computerSettings } from "./computerSettings";
 
@@ -41,6 +40,21 @@ export function armyThreat(state: GameState, nationId: NationId): boolean {
  * (FR-274, FR-488). Then its run makes and keeps the armaments for it (economy.ts) and it recruits `wantedRegiment`.
  */
 export const armsWanted = (state: GameState, nationId: NationId): boolean => armyThreat(state, nationId) || campaignRecruit(state, nationId);
+
+/**
+ * FR-213: the armaments its run makes and keeps while arms are wanted (`armsWanted`): the level's `garrison.armaments`
+ * (2), or (FR-1018) the ARMS of the first regiment of its list it can raise when that takes more (Field Artillery 4,
+ * Armor 10); 0 while none are wanted. Every era-1 type takes 1 or 2, so an era-1 list keeps the level's number.
+ */
+export function armamentsWanted(state: GameState, nationId: NationId): number {
+  const nation = nationById(state, nationId);
+  if (!nation) return 0;
+  const threat = armyThreat(state, nationId);
+  if (!threat && !campaignRecruit(state, nationId)) return 0;
+  const list = threat ? threatRegimentsOf(nation) : campaignRegimentsOf(nation);
+  const first = list.find((regiment) => hasRecruitFor(nation, regiment));
+  return Math.max(computerSettings(state, nationId).garrison.armaments, first ? REGIMENTS[first].stats.armamentsCost : 0);
+}
 
 /** FR-488, FR-489: the nation is at war with a Great Power it declared war on (`warOfChoice`). */
 const inWarOfChoiceWithGreatPower = (state: GameState, nationId: string): boolean =>
@@ -105,7 +119,8 @@ export function wantedRegiment(state: GameState, nationId: NationId): RegimentTy
   const threat = armyThreat(state, nationId);
   if (!threat && !campaignRecruit(state, nationId)) return undefined;
   const armaments = (nation.warehouse as Record<string, number>)[GoodsType.Armaments] ?? 0;
-  const list = threat ? SCRIPTED_WAR.threatRegiments : SCRIPTED_WAR.campaignRegiments;
+  // FR-1018: each type its category's best the nation's technologies unlock (FR-709)
+  const list = threat ? threatRegimentsOf(nation) : campaignRegimentsOf(nation);
   const { treasuryFloor } = computerSettings(state, nationId).garrison;
   // FR-985: from the level's `war.campaignFirstFromTurn` the campaign leaves nothing for the embassy
   const saving = threat || state.turn >= computerSettings(state, nationId).war.campaignFirstFromTurn ? 0 : embassySaving(state, nationId);
@@ -144,6 +159,8 @@ export function planGarrison(view: () => GameState, nationId: NationId, propose:
  */
 export function campaignSaving(state: GameState, nationId: NationId): number {
   const settings = computerSettings(state, nationId);
-  if (!settings.war.campaignSaving || !campaignRecruit(state, nationId)) return 0;
-  return settings.garrison.treasuryFloor + REGIMENTS[SCRIPTED_WAR.campaignRegiments[0]].cash;
+  const nation = nationById(state, nationId);
+  if (!nation || !settings.war.campaignSaving || !campaignRecruit(state, nationId)) return 0;
+  // FR-1018: the first of the campaign's list as the nation recruits it
+  return settings.garrison.treasuryFloor + REGIMENTS[campaignRegimentsOf(nation)[0]].cash;
 }

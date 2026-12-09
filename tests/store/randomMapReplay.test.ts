@@ -8,6 +8,8 @@ import { readSave, saveOf, type SavedGame } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
 import { CURRENT_LAND_EDITION } from '@/types/World';
+import { COMPUTER_SETTINGS, type ComputerSettings } from '@/engine/ai/computerSettings';
+import type { Difficulty } from '@/types/GameState';
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const saved = (store: ReturnType<typeof createGameStore>) => saveOf(store.getState(), new Date(0));
@@ -64,83 +66,100 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
   }
 });
 
+// D4 (FR-1019 to FR-1022): this chain pins the rules revisions on one campaign, so its Normal computer plays the row
+// before D4 (every D4 knob off): D4's guard Order on turn 1 (FR-1019) would change every digest below without any rule
+// changing. D4's own play and its replay are pinned in tests/engine/computerNavyArmy.test.ts (FR-1022).
+function withNormalBeforeD4<T>(fn: () => T): T {
+  const table = COMPUTER_SETTINGS as Record<Difficulty, ComputerSettings>;
+  const d4 = table.normal;
+  table.normal = { ...d4, war: { ...d4.war, generalToFront: false }, garrison: { ...d4.garrison, guardCapital: false },
+    navy: { ...d4.navy, warFrigates: 0, contestFrigates: 0, repairBelowHull: 0 } };
+  try {
+    return fn();
+  } finally {
+    table.normal = d4;
+  }
+}
+
 it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign under current rules, including its meeting at turn 10', () => {
-  const old = createGameStore({ game: newGame({ seed: 7, world: 'continent', turnLimit: 400 }) });
-  for (let turn = 1; turn < 10; turn++) old.getState().advanceTurn();
-  // FR-735: last turn's prices (the Board's rise and fall marks) are session data the pinned save predates
-  const { rankHistory: newHistory, lastTurnPrices: _marks, ...original } = saved(old);
-  expect(_marks).toBeDefined();
-  expect(newHistory?.map(record => record.turn)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  // FR-616: fishing changes freight, stock and later orders. The settled game also records the M18d rules revision.
-  // Turn 10: 544df1968c34056c07e33246c47f5a50d2ed8206ba51d2cfa7b5215831c0aa3a -> e842158982c0889a30494b72cdd0bffcc6f85c2836f2bbb9619a0339fc282b05.
-  // FR-626 / FR-627, seed 7 turn 10: e842158982c0889a30494b72cdd0bffcc6f85c2836f2bbb9619a0339fc282b05 -> 1cd5a212843f098b0fa773e108ac6977e5b5658eceb9496ae066dcb6d799219d.
-  // Only the rules revision changed on these turns. Substituting the M18d marker must recover each old digest exactly.
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18d' } })).toBe('e842158982c0889a30494b72cdd0bffcc6f85c2836f2bbb9619a0339fc282b05');
-  // Chain m18h -> m18i -> m18j, marker only at each step: substituting each older marker recovers its digest exactly.
-  // FR-627 / FR-628: towns-first settlement gets its own revision. T10 M18h -> M18i:
-  // 1cd5a212843f098b0fa773e108ac6977e5b5658eceb9496ae066dcb6d799219d -> f00cd079d245a34de9b82176c1a06086ffbe29d378c0dfa6b99a78b6a1d733da.
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18h' } })).toBe('1cd5a212843f098b0fa773e108ac6977e5b5658eceb9496ae066dcb6d799219d');
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18i' } })).toBe('f00cd079d245a34de9b82176c1a06086ffbe29d378c0dfa6b99a78b6a1d733da');
-  // FR-642 / FR-641, seed 7 turn 10: the settled game records the M18j rules revision; no Developer is granted by then.
-  // T10 M18i -> M18j: f00cd079d245a34de9b82176c1a06086ffbe29d378c0dfa6b99a78b6a1d733da -> 8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348.
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18j' } })).toBe('8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348');
-  // FR-662: T10 M18j -> M18q, only the rules revision changed (no refinery runs in this campaign):
-  // 8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348 -> 57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c.
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18q' } })).toBe('57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c');
-  // FR-671: T10 M18q -> M18r, only the rules revision changed (no blockade in this campaign):
-  // 57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c -> 6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e.
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18r' } })).toBe('6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e');
-  // FR-748: T10 M18r -> M18t, only the rules revision changed (no Great Power offer was left unsold for the other to buy):
-  // 6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e -> 61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc.
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18t' } })).toBe('61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc');
-  // FR-713 / FR-714: T10 M18t -> "medals", only the rules revision changed (no battle and no General by turn 10):
-  // 61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc -> e66acc025a12d5aaa11c54e2fce6e7a2254143828782af139b1258bca7e3c6fa.
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'medals' } })).toBe('e66acc025a12d5aaa11c54e2fce6e7a2254143828782af139b1258bca7e3c6fa');
-  // FR-688 / FR-689: T10 "medals" -> "conquest", only the rules revision changed (no conquest by turn 10):
-  // e66acc025a12d5aaa11c54e2fce6e7a2254143828782af139b1258bca7e3c6fa -> 1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5.
-  expect(digest({ ...original, game: { ...original.game, rulesRevision: 'conquest' } })).toBe('1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5');
-  // FR-830: T10 "conquest" -> "ports", only the rules revision changed (no blockade by turn 10):
-  // 1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5 -> 5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069.
-  expect(digest(original)).toBe('5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069');
-  const slot = read(original);
-  if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
-  const restored = createGameStore({ seed: 1 });
-  restored.getState().restoreGame(slot.save);
-  expect(replaySession(slot.save)).toEqual(slot.save.game);
-  restored.getState().advanceTurn();
-  const { rankHistory: continuedHistory, lastTurnPrices: _afterMarks, ...after } = saved(restored);
-  expect(_afterMarks).toBeDefined(); // FR-735: the marks' prices, as above
-  expect(continuedHistory?.map(record => record.turn)).toEqual([10]);
-  expect(after.eventLog.at(-1)?.events.some(e => e.type === 'council-met')).toBe(true);
-  expect(replaySession(after)).toEqual(after.game);
-  // FR-616, turn 11: 27dc351a2b8b4e08222d5de3d68c11397a9d39b2b94409e771b3f1fb739fd3b2 -> 15436a8c378d346598bda6ca9b41ac8aac1b14d9ec62981ee4638e2f63b8f847.
-  // FR-626 / FR-627, seed 7 turn 11: 15436a8c378d346598bda6ca9b41ac8aac1b14d9ec62981ee4638e2f63b8f847 -> 78f6ae8d549f9361e8c46251b4f5e1a468a00bfc5582132936583218cf602b22.
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18d' } })).toBe('15436a8c378d346598bda6ca9b41ac8aac1b14d9ec62981ee4638e2f63b8f847');
-  // FR-627 / FR-628: T11 M18h -> M18i, again only the settlement revision changed:
-  // 78f6ae8d549f9361e8c46251b4f5e1a468a00bfc5582132936583218cf602b22 -> a7bb70e7c341ce56dbd873ff83b86b11e7c9c359addad6f205cc5131989e91b8.
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18h' } })).toBe('78f6ae8d549f9361e8c46251b4f5e1a468a00bfc5582132936583218cf602b22');
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18i' } })).toBe('a7bb70e7c341ce56dbd873ff83b86b11e7c9c359addad6f205cc5131989e91b8');
-  // FR-642 / FR-641, seed 7 turn 11: T11 M18i -> M18j, only the rules revision changed again:
-  // a7bb70e7c341ce56dbd873ff83b86b11e7c9c359addad6f205cc5131989e91b8 -> 779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce.
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18j' } })).toBe('779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce');
-  // FR-662, seed 7 turn 11: T11 M18j -> M18q, only the rules revision changed again:
-  // 779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce -> d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72.
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18q' } })).toBe('d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72');
-  // FR-671, seed 7 turn 11: T11 M18q -> M18r, only the rules revision changed again:
-  // d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72 -> 4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed.
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18r' } })).toBe('4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed');
-  // FR-748, seed 7 turn 11: T11 M18r -> M18t, only the rules revision changed again:
-  // 4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed -> 25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55.
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18t' } })).toBe('25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55');
-  // FR-713 / FR-714, seed 7 turn 11: T11 M18t -> "medals", only the rules revision changed again:
-  // 25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55 -> d2b791eb4b2c14df0b7b131b92d66d68983d0635994039c8cf14dc104e95ffac.
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'medals' } })).toBe('d2b791eb4b2c14df0b7b131b92d66d68983d0635994039c8cf14dc104e95ffac');
-  // FR-688 / FR-689, seed 7 turn 11: T11 "medals" -> "conquest", only the rules revision changed again:
-  // d2b791eb4b2c14df0b7b131b92d66d68983d0635994039c8cf14dc104e95ffac -> 646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33.
-  expect(digest({ ...after, game: { ...after.game, rulesRevision: 'conquest' } })).toBe('646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33');
-  // FR-830, seed 7 turn 11: T11 "conquest" -> "ports", only the rules revision changed again:
-  // 646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33 -> 2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20.
-  expect(digest(after)).toBe('2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20');
+  withNormalBeforeD4(() => {
+    const old = createGameStore({ game: newGame({ seed: 7, world: 'continent', turnLimit: 400 }) });
+    for (let turn = 1; turn < 10; turn++) old.getState().advanceTurn();
+    // FR-735: last turn's prices (the Board's rise and fall marks) are session data the pinned save predates
+    const { rankHistory: newHistory, lastTurnPrices: _marks, ...original } = saved(old);
+    expect(_marks).toBeDefined();
+    expect(newHistory?.map(record => record.turn)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // FR-616: fishing changes freight, stock and later orders. The settled game also records the M18d rules revision.
+    // Turn 10: 544df1968c34056c07e33246c47f5a50d2ed8206ba51d2cfa7b5215831c0aa3a -> e842158982c0889a30494b72cdd0bffcc6f85c2836f2bbb9619a0339fc282b05.
+    // FR-626 / FR-627, seed 7 turn 10: e842158982c0889a30494b72cdd0bffcc6f85c2836f2bbb9619a0339fc282b05 -> 1cd5a212843f098b0fa773e108ac6977e5b5658eceb9496ae066dcb6d799219d.
+    // Only the rules revision changed on these turns. Substituting the M18d marker must recover each old digest exactly.
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18d' } })).toBe('e842158982c0889a30494b72cdd0bffcc6f85c2836f2bbb9619a0339fc282b05');
+    // Chain m18h -> m18i -> m18j, marker only at each step: substituting each older marker recovers its digest exactly.
+    // FR-627 / FR-628: towns-first settlement gets its own revision. T10 M18h -> M18i:
+    // 1cd5a212843f098b0fa773e108ac6977e5b5658eceb9496ae066dcb6d799219d -> f00cd079d245a34de9b82176c1a06086ffbe29d378c0dfa6b99a78b6a1d733da.
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18h' } })).toBe('1cd5a212843f098b0fa773e108ac6977e5b5658eceb9496ae066dcb6d799219d');
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18i' } })).toBe('f00cd079d245a34de9b82176c1a06086ffbe29d378c0dfa6b99a78b6a1d733da');
+    // FR-642 / FR-641, seed 7 turn 10: the settled game records the M18j rules revision; no Developer is granted by then.
+    // T10 M18i -> M18j: f00cd079d245a34de9b82176c1a06086ffbe29d378c0dfa6b99a78b6a1d733da -> 8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348.
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18j' } })).toBe('8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348');
+    // FR-662: T10 M18j -> M18q, only the rules revision changed (no refinery runs in this campaign):
+    // 8469011799cda7124c22c21b562c3dd4c925392faebceb2e7054e444f3415348 -> 57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c.
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18q' } })).toBe('57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c');
+    // FR-671: T10 M18q -> M18r, only the rules revision changed (no blockade in this campaign):
+    // 57e56403f68df4ee0179b5e84dafaf89ee110ff1ade304f751d9f18a86aebf4c -> 6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e.
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18r' } })).toBe('6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e');
+    // FR-748: T10 M18r -> M18t, only the rules revision changed (no Great Power offer was left unsold for the other to buy):
+    // 6c0e6aa1f62e44b6537a8280025d35fb6d87ec5984cc5ce3ceebeb244ff10e5e -> 61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc.
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'm18t' } })).toBe('61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc');
+    // FR-713 / FR-714: T10 M18t -> "medals", only the rules revision changed (no battle and no General by turn 10):
+    // 61c03f9825565ad452a994ba5586d99f8da3f22b2612a23f3d1593d4a45479cc -> e66acc025a12d5aaa11c54e2fce6e7a2254143828782af139b1258bca7e3c6fa.
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'medals' } })).toBe('e66acc025a12d5aaa11c54e2fce6e7a2254143828782af139b1258bca7e3c6fa');
+    // FR-688 / FR-689: T10 "medals" -> "conquest", only the rules revision changed (no conquest by turn 10):
+    // e66acc025a12d5aaa11c54e2fce6e7a2254143828782af139b1258bca7e3c6fa -> 1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5.
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'conquest' } })).toBe('1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5');
+    // FR-830: T10 "conquest" -> "ports", only the rules revision changed (no blockade by turn 10):
+    // 1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5 -> 5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069.
+    expect(digest(original)).toBe('5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069');
+    const slot = read(original);
+    if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
+    const restored = createGameStore({ seed: 1 });
+    restored.getState().restoreGame(slot.save);
+    expect(replaySession(slot.save)).toEqual(slot.save.game);
+    restored.getState().advanceTurn();
+    const { rankHistory: continuedHistory, lastTurnPrices: _afterMarks, ...after } = saved(restored);
+    expect(_afterMarks).toBeDefined(); // FR-735: the marks' prices, as above
+    expect(continuedHistory?.map(record => record.turn)).toEqual([10]);
+    expect(after.eventLog.at(-1)?.events.some(e => e.type === 'council-met')).toBe(true);
+    expect(replaySession(after)).toEqual(after.game);
+    // FR-616, turn 11: 27dc351a2b8b4e08222d5de3d68c11397a9d39b2b94409e771b3f1fb739fd3b2 -> 15436a8c378d346598bda6ca9b41ac8aac1b14d9ec62981ee4638e2f63b8f847.
+    // FR-626 / FR-627, seed 7 turn 11: 15436a8c378d346598bda6ca9b41ac8aac1b14d9ec62981ee4638e2f63b8f847 -> 78f6ae8d549f9361e8c46251b4f5e1a468a00bfc5582132936583218cf602b22.
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18d' } })).toBe('15436a8c378d346598bda6ca9b41ac8aac1b14d9ec62981ee4638e2f63b8f847');
+    // FR-627 / FR-628: T11 M18h -> M18i, again only the settlement revision changed:
+    // 78f6ae8d549f9361e8c46251b4f5e1a468a00bfc5582132936583218cf602b22 -> a7bb70e7c341ce56dbd873ff83b86b11e7c9c359addad6f205cc5131989e91b8.
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18h' } })).toBe('78f6ae8d549f9361e8c46251b4f5e1a468a00bfc5582132936583218cf602b22');
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18i' } })).toBe('a7bb70e7c341ce56dbd873ff83b86b11e7c9c359addad6f205cc5131989e91b8');
+    // FR-642 / FR-641, seed 7 turn 11: T11 M18i -> M18j, only the rules revision changed again:
+    // a7bb70e7c341ce56dbd873ff83b86b11e7c9c359addad6f205cc5131989e91b8 -> 779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce.
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18j' } })).toBe('779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce');
+    // FR-662, seed 7 turn 11: T11 M18j -> M18q, only the rules revision changed again:
+    // 779c9c01c3e8399f8ad62cb5ae4c6090228e00074c7d19d26e5d8a3b82231fce -> d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72.
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18q' } })).toBe('d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72');
+    // FR-671, seed 7 turn 11: T11 M18q -> M18r, only the rules revision changed again:
+    // d639a324ee51b35d54b365616006e8218bd14d0b74483558f701a06492fe9a72 -> 4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed.
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18r' } })).toBe('4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed');
+    // FR-748, seed 7 turn 11: T11 M18r -> M18t, only the rules revision changed again:
+    // 4663ec3b01e55d40469a16151172ff4b4aac4f12cd845e770fef9ae38fd9caed -> 25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55.
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'm18t' } })).toBe('25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55');
+    // FR-713 / FR-714, seed 7 turn 11: T11 M18t -> "medals", only the rules revision changed again:
+    // 25a15395342da9876884b869bde4a7820341149e30e5cbec25bda623ffd9ab55 -> d2b791eb4b2c14df0b7b131b92d66d68983d0635994039c8cf14dc104e95ffac.
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'medals' } })).toBe('d2b791eb4b2c14df0b7b131b92d66d68983d0635994039c8cf14dc104e95ffac');
+    // FR-688 / FR-689, seed 7 turn 11: T11 "medals" -> "conquest", only the rules revision changed again:
+    // d2b791eb4b2c14df0b7b131b92d66d68983d0635994039c8cf14dc104e95ffac -> 646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33.
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'conquest' } })).toBe('646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33');
+    // FR-830, seed 7 turn 11: T11 "conquest" -> "ports", only the rules revision changed again:
+    // 646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33 -> 2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20.
+    expect(digest(after)).toBe('2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20');
+  });
 });
 
 it('FR-587 FR-616 loads the v1 save written by main, ships its first Fish, saves and replays the continued game', () => {

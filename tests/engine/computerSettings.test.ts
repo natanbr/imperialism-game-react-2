@@ -55,12 +55,17 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
         fromTurn: 10, strengthFactor: 2, minorStrengthFactor: 2, attackRatio: 1.5, greatPowerFromTurn: 20, greatPowerPeaceTurns: 10,
         greatPowerDeclareFromTurn: 0, minorWarUpkeepTurns: 4, campaignFirstFromTurn: Infinity, keepRecruits: 0, keepNeededOnly: false,
         campaignSaving: false,
+        // D4 (FR-1020): no General is sent anywhere
+        generalToFront: false,
       },
       garrison: {
         treasuryFloor: 2500, armaments: 2, upkeepTurns: 2, disruptedTradeUpkeepTurns: 6, endgameTurns: 8, capitalArms: 4, crunchSales: false,
         endgameCrunchTurns: 0,
+        // D4 (FR-1019): no regiment is set to defend
+        guardCapital: false,
       },
-      navy: { defensiveFrigates: 1 },
+      // D4 (FR-1014, FR-1015, FR-1017): no war fleet, and a worn blockader stays
+      navy: { defensiveFrigates: 1, warFrigates: 0, contestFrigates: 0, repairBelowHull: 0 },
       diplomacy: { allianceLevel: 6, peaceAfterTurns: 6, quietTurns: 3, offerAgainTurns: 6 },
       influence: { grant: 1000, grantTurns: 4, fromPoints: 40, toPoints: 49, embassyFromPoints: 25, rivalLead: 0, outbid: 0, embassies: 1, finalTurns: 0, finalGrant: 1000 },
       trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7 },
@@ -79,9 +84,9 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
     // Tuning 2's knobs (FR-985 to FR-991) are off in it: the minor's factor is the Great Power's, no wait, no keeping
     expect(BEFORE_TUNING.war).toEqual({
       ...warNumbers, minorStrengthFactor: 2, greatPowerDeclareFromTurn: 0, campaignFirstFromTurn: Infinity, keepRecruits: 0,
-      keepNeededOnly: false, campaignSaving: false,
+      keepNeededOnly: false, campaignSaving: false, generalToFront: false,
     });
-    expect(BEFORE_TUNING.garrison).toEqual({ ...SCRIPTED_GARRISON, crunchSales: false, endgameCrunchTurns: 0 });
+    expect(BEFORE_TUNING.garrison).toEqual({ ...SCRIPTED_GARRISON, crunchSales: false, endgameCrunchTurns: 0, guardCapital: false });
     expect(BEFORE_TUNING.diplomacy).toBe(SCRIPTED_DIPLOMACY);
     expect(BEFORE_TUNING.influence).toBe(SCRIPTED_INFLUENCE);
   });
@@ -94,6 +99,10 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'garrison.treasuryFloor': 2000, 'garrison.endgameCrunchTurns': 16,
       // D5 (FR-1001): the computer's buyer neither saves for an invention nor keeps the grants from it
       'technology.saving': false, 'technology.councilFirst': false,
+      // D4 (FR-1014 to FR-1021): a war fleet of 1 at war, up to 2 against a squadron on its approach, a worn blockader
+      // home below half its hull, a General to the front, the capital keep on guard
+      'navy.warFrigates': 1, 'navy.contestFrigates': 2, 'navy.repairBelowHull': 0.5, 'war.generalToFront': true,
+      'garrison.guardCapital': true,
     });
     // Its start gives nothing, so a Normal game is not marked levelStart (FR-944), and its answers are as before (FR-996)
     expect(COMPUTER_SETTINGS.normal.start).toBe(BEFORE_TUNING.start);
@@ -113,6 +122,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'diplomacy.allianceLevel': 5, 'diplomacy.peaceAfterTurns': 4, 'diplomacy.offerAgainTurns': 4,
       'technology.paybackTurns': 8, 'technology.cashKept': 0, 'technology.saving': false, 'technology.councilFirst': false,
       'livingStart.minorRelations': 4,
+      // D4 (FR-1021): no war fleet (with one Easy's diplomat won 21 of 24); a worn blockader home, a General, a guard
+      'navy.repairBelowHull': 0.5, 'war.generalToFront': true, 'garrison.guardCapital': true,
     });
     expect(changesFrom(BEFORE_TUNING, 'hard')).toEqual({
       'war.greatPowerFromTurn': 16, 'war.greatPowerPeaceTurns': 8,
@@ -124,6 +135,10 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'researchStart.minorRelations': 8,
       'livingStart.minorRelations': 17,
       'technology.saving': false, 'technology.councilFirst': false,
+      // D4 (FR-1021): a war fleet of 1 at war, up to 3 against a squadron on its approach, a worn blockader home, a
+      // General to the front, the capital keep on guard
+      'navy.warFrigates': 1, 'navy.contestFrigates': 3, 'navy.repairBelowHull': 0.5, 'war.generalToFront': true,
+      'garrison.guardCapital': true,
     });
   });
 
