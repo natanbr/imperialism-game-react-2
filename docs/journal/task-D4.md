@@ -252,3 +252,34 @@ seed 11 on Normal, 5 regiments on turn 17 (probe at 3b93bc5: `[[17,"nation-2"]]`
 | Lint | `npx eslint . --ignore-pattern '.claude/**'` | exit 0, no output |
 | Types | `npx tsc --noEmit` | exit 0, no output |
 | Build (turbopack root set for the run, reverted) | `npm run build` | `✓ Compiled successfully in 5.7s`, `✓ Generating static pages (5/5)` |
+
+## Follow-up: the recruit keeps its armaments (review of D4, 2026-12-09)
+
+Size: S (review should-fix and nits; FR-1016 row extended).
+
+- Change: economy.ts `planWarships` counts its Frigates from `stockAfterCommitments(..., { keepWarship: false })`, so
+  the garrison's armaments (FR-213, `armamentsWanted`) are kept; before, it read the raw warehouse armaments. FR-1015's
+  contest is not gated on `armsWanted`, so under an FR-213 land threat with a hostile squadron offshore a Frigate took
+  the threat recruit's armaments and the recruit waited (Hard wants up to 3 Frigates, each taking 2). Comment in
+  `planEconomy` and the JSDoc of `planWarships` and `stockAfterCommitments` say so.
+- Nits: `stockAfterCommitments`'s third argument is an options object `{ keepWarship }`; `warFleet.ts`'s
+  `wantedCache` is keyed on the state, then the level's row (a row swapped in place, FR-996, is measured again), then
+  the nation; `navalDefence.ts` says the reserve joins only with the war-fleet knobs on, on purpose.
+- Test: `computerNavyArmy.test.ts` FR-1016 FR-213 (land threat + Testland's Frigate on Valdoria's approach, Normal and
+  Hard: with the garrison's armaments only, no Frigate and the recruit; with 2 more, one Frigate and the recruit; with
+  4 more, two). Red with the raw warehouse read restored: `Tests  1 failed | 19 passed (20)`,
+  `expected [ [ 1 ], +0 ] to deeply equal [ [], 1 ]` (the Frigate ordered, no recruit).
+- Pins: none moved. `navalCampaign.test.ts`'s FR-1015 case (2 Frigates on turn 3), the per-level bands (Easy 18-22,
+  Normal 10-14, Hard 3-7) and D1 pins, every M13 floor and FR-1023 pass unchanged: no sim game had a land threat and a
+  hostile squadron offshore at once with armaments short.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-1016 (recruit keeps its armaments), FR-1014 to FR-1023 | `npx vitest run tests/engine/computerNavyArmy.test.ts` | `Tests  20 passed (20)` |
+| FR-1015 in a game, FR-559 | `npm test` | `✓ tests/engine/sim/navalCampaign.test.ts (50 tests) 27569ms` |
+| Bands, D1 pins, FR-1023 | `npm test` | `✓ tests/engine/sim/difficultyLevels.test.ts (9 tests) 74217ms` |
+| M13 floors | `npm test` | `✓ tests/engine/sim/m13Acceptance.test.ts (42 tests) 23306ms`; `FR-497 rejected orders of Valdoria 0 (required 0), invariant breaks 0 (required 0), no-pay disbands in idle games 0 (required 0)` |
+| Gate: unit suite | `npm test` | `Test Files  285 passed (285)`, `Tests  5630 passed (5630)`, `Duration  213.05s` |
+| Lint | `npx eslint . --ignore-pattern '.claude/**'` | exit 0, no output |
+| Types | `npx tsc --noEmit` | exit 0, no output |
+| Build (turbopack root set for the run, reverted) | `npm run build` | `✓ Compiled successfully in 5.6s`, `✓ Generating static pages (5/5)` |

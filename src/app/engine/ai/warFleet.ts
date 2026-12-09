@@ -11,7 +11,7 @@ import { upkeepOf } from "../army/armies";
 import { fleetFirepower, homeApproach } from "../navy/fleets";
 import { nationById } from "../orders/queries";
 import { turnLimitOf } from "../turn/gameOver";
-import { computerSettings } from "./computerSettings";
+import { computerSettings, type ComputerSettings } from "./computerSettings";
 import { armsWanted } from "./scriptedArmy";
 
 /** The ship the war fleet is built of: the start's fast ship, which escorts, intercepts and blockades (rules 08 section 6). */
@@ -31,7 +31,11 @@ export function warshipsHeld(state: GameState, nationId: NationId): number {
   return afloat + WARSHIP_TYPES.reduce((n, type) => n + (pending[type] ?? 0), 0);
 }
 
-const wantedCache = new WeakMap<GameState, Map<NationId, number>>();
+/**
+ * `warshipsWanted` by state, then by the level's row (a test or harness may swap a row in place, FR-996: the same state
+ * read under another row is measured again), then by nation.
+ */
+const wantedCache = new WeakMap<GameState, WeakMap<ComputerSettings, Map<NationId, number>>>();
 
 /**
  * FR-1014, FR-1015: the warships the nation wants afloat or on the slips now, on a level whose `navy` row builds a war
@@ -44,8 +48,11 @@ const wantedCache = new WeakMap<GameState, Map<NationId, number>>();
  * its sea (Frigate firepower 3: a squadron of 3 asks for 2). The larger of the two.
  */
 export function warshipsWanted(state: GameState, nationId: NationId): number {
-  let byNation = wantedCache.get(state);
-  if (!byNation) wantedCache.set(state, (byNation = new Map()));
+  let byRow = wantedCache.get(state);
+  if (!byRow) wantedCache.set(state, (byRow = new WeakMap()));
+  const row = computerSettings(state, nationId);
+  let byNation = byRow.get(row);
+  if (!byNation) byRow.set(row, (byNation = new Map()));
   const cached = byNation.get(nationId);
   if (cached !== undefined) return cached;
   const wanted = measureWanted(state, nationId);
