@@ -156,10 +156,16 @@ const researchReserve = (state: GameState, nationId: string): number =>
  * FR-1000, FR-1001: at most one invention a turn: the wanted one (`wantedInvention`), when the treasury after it keeps the
  * larger of its reserve (`researchReserve`) and the level's `technology.cashKept`. A game begun before D5 buys nothing,
  * so it plans as before.
+ * FR-497: never a purchase that leaves the treasury below its army's upkeep for every turn left, this one included
+ * (economy.ts `cashCrunch`'s test, whatever the level's `garrison.crunchSales`): with near-zero income the economy
+ * spends down to its own floor, and a price taken from that pay leaves regiments unpaid before the last turn.
  */
 export function planTechnology(state: GameState, nationId: string, propose: Propose): void {
   const wanted = wantedInvention(state, nationId);
   if (!wanted || owns(state, nationId, wanted.techId) || !technologyById(wanted.techId)) return;
+  const after = treasuryOf(state, nationId) - wanted.cost;
+  const upkeep = upkeepOf(state, nationId);
+  if (upkeep > 0 && after < upkeep * (turnsAfter(state) + 1)) return;
   const keep = Math.max(researchReserve(state, nationId), computerSettings(state, nationId).technology.cashKept);
-  if (treasuryOf(state, nationId) - wanted.cost >= keep) propose({ kind: "buyTechnology", nationId, techId: wanted.techId });
+  if (after >= keep) propose({ kind: "buyTechnology", nationId, techId: wanted.techId });
 }

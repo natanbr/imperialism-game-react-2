@@ -229,7 +229,7 @@ export const BEFORE_TUNING: ComputerSettings = {
 
 /**
  * FR-1001 (D5): the computer's buyer on Normal and Hard: an invention that repays its price within 10 turns, bought from
- * the cash above its reserves and $1,000. It saves nothing for it (`saving`), and keeps only the first embassy and the
+ * the cash above the larger of its reserves and $1,000. It saves nothing for it (`saving`), and keeps only the first embassy and the
  * campaign's recruit from it (`councilFirst` off: not the grants). Measured on the app's land under the research rules
  * against the yardstick's buyer (`BEFORE_TUNING`): saving for the invention cost Normal's computer 3 Councils (diplomat
  * wins 13 -> 16 of 24); saving and keeping the grants from it as well, every Council (24 of 24; docs/journal/task-D5.md).

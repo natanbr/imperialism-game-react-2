@@ -13,7 +13,7 @@ import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
 import { readSave, saveOf, serializeSave } from '@/store/persistence';
 import type { GameState } from '@/types/GameState';
-import { ResourceType } from '@/types/Resource';
+import { GoodsType, MaterialType, ResourceType } from '@/types/Resource';
 import { TerrainType, type Tile } from '@/types/Tile';
 import { WorkerType } from '@/types/Workers';
 import { game, N1, N2, put, setTechnologies, setTile, T, workerId } from './fixtures';
@@ -86,6 +86,11 @@ describe('FR-999 Demo is not slowed by the research rules', () => {
     expect(demo.debug).toEqual({ freeDevelopment: [N1] });
     expect(developsFree(demo, N1)).toBe(true);
     expect(developsFree(demo, N2)).toBe(false);
+    // FR-679: the marked Demo start still holds 100 of every commodity
+    const warehouse = demo.nations.find(n => n.id === N1)!.warehouse;
+    for (const key of [...Object.values(ResourceType), ...Object.values(MaterialType), ...Object.values(GoodsType)]) {
+      expect(warehouse[key], key).toBeGreaterThanOrEqual(100);
+    }
     expect(newGame({ seed: 1, world: 'continent', landEdition: 5, difficulty: 'normal', researchGates: true }).debug).toBeUndefined();
     expect(newGame({ seed: 1, world: 'continent', landEdition: 5, difficulty: 'demo' }).debug).toBeUndefined();
   });
