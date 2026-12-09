@@ -63,6 +63,8 @@ async function select(page: Page, name: string) {
   await tab(page, name).click();
   await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
 }
+/** G12 (FR-1067): the Diplomacy screen's file card. */
+const showScreen = (page: Page, name: string) => diplomacy(page).getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name }).click();
 
 test.describe('at 1280x720', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
@@ -119,18 +121,24 @@ test.describe('at 1280x720', () => {
 
     await select(page, 'Sundmark');
     const sundmark = country(page, 'Sundmark');
+    // FR-1070: the Information band
+    await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria; a vote needs 50 and more than the rival$/);
+    await expect(sundmark.getByRole('group', { name: 'Strength' }).getByTestId('fact')).toHaveText([/^Provinces\s*\d+$/, /^Military\s*\w+$/, /^Militia\s*\d+ regiments?$/]);
+    // FR-1071: the overtures as tiles, each saying what it does as its tooltip, one line for the tile in focus
+    await showScreen(page, 'Diplomatic overtures');
     await expect(sundmark.getByRole('button', { name: 'Declare war' })).toBeDisabled();
     await expect(sundmark.getByTestId('reason')).toContainText(['Declare war: No army can reach Sundmark over land. Commission a warship at the Shipyard.']);
-    await expect(sundmark.getByTestId('overture-help')).toHaveCount(6); // FR-740: Join the Empire's line too
-    await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria; a vote needs 50 and more than the rival$/);
-    await expect(sundmark.getByRole('group', { name: 'Strength' }).getByTestId('fact')).toHaveText([/^Provinces\s*\d+$/, /^Militia\s*\d+ regiments?$/]);
+    await expect(sundmark.getByRole('group', { name: 'Overtures' }).locator('button[title]')).toHaveCount(6); // FR-740: Join the Empire's too
+    await expect(sundmark.getByTestId('overture-help')).toHaveCount(1);
+    await showScreen(page, 'Information');
 
     // Great Powers start with an embassy in each other (FR-151), so a grant to Valdoria may be ordered: it asks first
     await select(page, 'Valdoria');
     const valdoria = country(page, 'Valdoria');
-    await expect(valdoria.getByRole('group', { name: 'Strength' }).getByTestId('fact').nth(1)).toHaveText(/about equal to ours$/);
+    await expect(valdoria.getByRole('group', { name: 'Strength' }).getByTestId('fact').nth(2)).toHaveText(/about equal to ours$/);
+    await showScreen(page, 'Foreign grants');
     const grant = valdoria.getByRole('group', { name: 'Grant' });
-    await grant.getByRole('button', { name: 'Give', exact: true }).click();
+    await grant.getByRole('button', { name: 'Give $1,000 once', exact: true }).click();
     const ask = grant.getByRole('group', { name: 'Confirm grant to Valdoria' });
     await expect(ask).toBeFocused();
     await expect(ask.getByTestId('grant-question')).toHaveText(/^Give \$1,000 to Valdoria\? The treasury will hold \$[\d,]+ after it\.$/);
@@ -224,7 +232,7 @@ test.describe('at 390x844', () => {
     await expect(diplomacy(page)).toBeVisible();
     await inside(page, 'Diplomacy');
     const list = (await diplomacy(page).getByRole('tablist', { name: 'Countries' }).boundingBox())!;
-    const details = (await diplomacy(page).getByRole('tabpanel').boundingBox())!;
+    const details = (await diplomacy(page).getByRole('tabpanel', { name: 'Valdoria', exact: true }).boundingBox())!;
     expect(details.width).toBeGreaterThanOrEqual(340);
     expect(details.y).toBeGreaterThanOrEqual(list.y + list.height - 1);
     expect(errors).toEqual([]);

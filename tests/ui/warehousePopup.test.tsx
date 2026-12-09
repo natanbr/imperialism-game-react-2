@@ -130,7 +130,7 @@ const supply = (key: string) => text(screen.getByTestId(`supply-${key}`));
 const abroad = () => screen.getByRole('region', { name: 'Goods from abroad' });
 
 describe('FR-1066 the source notes in the Foreign Office (Diplomacy)', () => {
-  it('FR-1066 FR-606 the notes stand between the world map and the country panes, each with the good, its stock and FR-606\'s words', () => {
+  it('FR-1066 FR-1070 FR-606 the notes stand in the Information band, under the world map, each with the good, its stock and FR-606\'s words', () => {
     const islands = newGame({ seed: 1, world: 'two-islands' });
     // Starting Wool, and saved Fish, Oil and Fuel (FR-606), with Oil Drilling
     const state = { ...islands, nations: islands.nations.map(n => n.id === N1 ? {
@@ -140,10 +140,11 @@ describe('FR-1066 the source notes in the Foreign Office (Diplomacy)', () => {
     render(<DiplomacyModal />);
     const region = abroad();
     const dialog = screen.getByRole('dialog', { name: /Diplomacy/ });
-    const map = within(dialog).getByRole('region', { name: 'World map' });
-    // After the map, before the panes
+    const map = within(dialog).getByRole('group', { name: 'Information map' });
+    // After the map, inside the selected country's Information band (FR-1070)
     expect(map.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(region.compareDocumentPosition(within(dialog).getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const band = within(dialog).getAllByRole('tabpanel').find((panel) => panel.dataset.testid?.startsWith('country-'));
+    expect(band?.contains(region)).toBe(true);
     const wool = state.nations[0].warehouse.wool;
     for (const [key, name, held, source] of [
       ['wool', 'Wool', String(wool), 'World market sells this'],

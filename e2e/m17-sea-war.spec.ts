@@ -102,6 +102,8 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   const declare = sundmark.getByRole('button', { name: 'Declare war', exact: true });
 
   await openDiplomacy.click();
+  // G12 (FR-1067): the overtures stand on their own file card
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
   await island.click();
   await expect(declare).toBeDisabled();
   await expect(declare).toHaveAccessibleDescription(/commission.*warship/i);
@@ -122,6 +124,8 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await advance(page, 7);
 
   await openDiplomacy.click();
+  // G12 (FR-1067): the overtures stand on their own file card
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
   await island.click();
   await declare.click();
   await sundmark.getByRole('group', { name: 'Confirm war on Sundmark' }).getByRole('button', { name: 'Declare war' }).click();

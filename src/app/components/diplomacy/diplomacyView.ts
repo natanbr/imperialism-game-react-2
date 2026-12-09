@@ -187,8 +187,9 @@ export function reasonLines(controls: readonly (ControlView | undefined)[]): Rea
   for (const c of controls) {
     if (!c?.refusal) continue;
     const line = lines.find((l) => l.reason === c.refusal);
-    if (line) line.names.push(c.name);
-    else lines.push({ names: [c.name], reason: c.refusal });
+    // Buttons that share a short name (the eight "Give", the six "Subsidy" steps) are named once in their line
+    if (!line) lines.push({ names: [c.name], reason: c.refusal });
+    else if (!line.names.includes(c.name)) line.names.push(c.name);
   }
   return lines;
 }
@@ -207,6 +208,77 @@ export const policyControl = (
   colonyBoycott?: boolean
 ): ControlView =>
   control(state, "Set policy", { kind: "setTradePolicy", nationId, targetId, subsidyPercent, boycott, ...(colonyBoycott === undefined ? {} : { colonyBoycott }) });
+
+/** FR-1072: one Give button of the Foreign grants screen: an amount, once or each turn (a padlock). */
+export interface GrantButtonView extends ControlView {
+  amount: GrantAmount;
+  locked: boolean;
+}
+
+/** FR-1072: the eight Give buttons, two per FR-170 amount: "Give $1,000 once", "Give $1,000 each turn". */
+export const grantButtons = (state: GameState, nationId: NationId, targetId: CountryId): GrantButtonView[] =>
+  GRANT_AMOUNTS.flatMap((amount) =>
+    [false, true].map((locked) => {
+      // FR-237: the eight share the short name "Give", so one refusal reads once ("Give: we need an embassy there first")
+      const label = `Give ${money(amount)} ${locked ? "each turn" : "once"}`;
+      return { ...grantControl(state, nationId, targetId, amount, locked), label, name: "Give", amount, locked };
+    })
+  );
+
+/** FR-1072: "Promised grants": what this turn's grants to every country take from the treasury. */
+export const promisedGrants = (state: GameState, nationId: NationId): number =>
+  state.intents.reduce((sum, i) => (i.nationId === nationId && i.kind === "grant" ? sum + (i as GrantIntent).amount : sum), 0);
+
+/** FR-1073: a trade policy toggle: the order it sends and whether it is the policy in force. */
+export interface PolicyToggleView extends ControlView {
+  pressed: boolean;
+  /** FR-395, FR-416: what it does. */
+  help: string;
+}
+
+/** FR-1073: the Trade policies screen's toggles; the colony and total boycotts only toward another Great Power (FR-750). */
+export interface PolicyButtonsView {
+  steps: (PolicyToggleView & { value: 0 | SubsidyPercent })[];
+  boycott: PolicyToggleView;
+  colonyBoycott?: PolicyToggleView;
+  totalBoycott?: PolicyToggleView;
+}
+
+/**
+ * FR-1073: each toggle sends `setTradePolicy` at once and keeps the other parts of the policy in force (`row.policy`: this
+ * turn's order, else the standing one). A subsidy step or the boycott leaves the colony boycott out of the order, so the
+ * engine keeps the one in force (FR-750); "Total boycott" sets or lifts the boycott and the colony boycott together.
+ */
+export function policyButtons(state: GameState, nationId: NationId, row: Pick<CountryRowView, "id" | "policy">): PolicyButtonsView {
+  const { id, policy } = row;
+  const steps = SUBSIDY_OPTIONS.map(({ value }) => {
+    const label = value === 0 ? "No subsidy" : `Subsidy ${value}%`;
+    // FR-237: the steps share the short name "Subsidy" in a refusal line
+    return { ...policyControl(state, nationId, id, value, policy.boycott), label, name: value === 0 ? label : "Subsidy", value, pressed: value === policy.subsidyPercent, help: subsidyHelp(state, id, value) };
+  });
+  const boycott = { ...policyControl(state, nationId, id, policy.subsidyPercent, !policy.boycott), label: "Boycott", name: "Boycott", pressed: policy.boycott, help: boycottHelp(state, id) };
+  if (policy.colonyBoycott === undefined) return { steps, boycott };
+  const colony = policy.colonyBoycott;
+  const total = policy.boycott && colony;
+  return {
+    steps,
+    boycott,
+    colonyBoycott: {
+      ...policyControl(state, nationId, id, policy.subsidyPercent, policy.boycott, !colony),
+      label: "Colony boycott",
+      name: "Colony boycott",
+      pressed: colony,
+      help: colonyBoycottHelp(state, id),
+    },
+    totalBoycott: {
+      ...policyControl(state, nationId, id, policy.subsidyPercent, !total, !total),
+      label: "Total boycott",
+      name: "Total boycott",
+      pressed: total,
+      help: "Total boycott (free): the boycott and the colony boycott together.",
+    },
+  };
+}
 
 /** The grant amounts and subsidy steps the controls offer, with their display text. */
 export const GRANT_OPTIONS: readonly { value: GrantAmount; text: string }[] = GRANT_AMOUNTS.map((value) => ({ value, text: money(value) }));

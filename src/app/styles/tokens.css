@@ -133,6 +133,22 @@
   --color-relation-6: #8f8f8a;
   --color-relation-7: #8fc27a;
   --color-relation-8: #2f6b2f;
+  /* FR-1068 (G12, the original's Diplomacy maps 08 and 10): each Great Power's clear flag colour on the Diplomacy world map,
+     the bright partner of its --color-nation-<slot> hue, under white lettering with a dark halo; one parchment for every
+     free minor nation, and the ink of the land's edges. */
+  --color-flag-map-1: #d8394f;
+  --color-flag-map-2: #4a8ad6;
+  --color-flag-map-3: #9d7ee0;
+  --color-flag-map-4: #3f4fc0;
+  --color-flag-map-5: #cf5cc9;
+  --color-flag-map-6: #e3862f;
+  --color-flag-map-7: #2fb0d8;
+  --color-map-minor-land: #eddcbc;
+  --color-map-land-edge: #7a4a2e;
+  /* the names' white lettering, its dark halo (also under the selected country's outline) and the land's painted grain */
+  --color-flag-map-lettering: #ffffff;
+  --color-flag-map-ink: #1d140c;
+  --color-flag-map-grain: #000000;
   /* The settled political map (FR-614, FR-615), in the original treaty colours. */
   --color-map-home: #164633;
   --color-map-war: #4f5155;

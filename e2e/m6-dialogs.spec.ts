@@ -118,6 +118,8 @@ test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, T
   await open(page);
   await page.getByRole('button', { name: /^Diplomacy$/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Diplomacy' });
+  // G12 (FR-1067, FR-1071): the overtures stand on their own file card
+  await dialog.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
   await dialog.getByRole('tab', { name: 'Arvelia' }).click();
   const pane = dialog.getByRole('tabpanel', { name: 'Arvelia' });
   const consulate = pane.getByRole('button', { name: 'Consulate ($500)' });
@@ -132,12 +134,13 @@ test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, T
   await expect(consulate).toBeDisabled();
   await page.keyboard.press('Tab');
   await expect(warOverture).toBeFocused();
-  // Shift+Tab reaches Withdraw consulate above; Enter removes it; Tab goes on to Consulate, enabled again
-  await page.keyboard.press('Shift+Tab');
+  // Tab reaches Withdraw consulate, at the band's right after the tiles (FR-1074); Enter removes it; Shift+Tab goes back
+  // to Consulate, enabled again
+  await page.keyboard.press('Tab');
   await expect(withdraw).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(withdraw).toHaveCount(0);
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
   await expect(consulate).toBeFocused();
 
   // F1: from the war question (a focused group), Tab goes to its "Declare war", then "Keep the peace"
@@ -148,9 +151,10 @@ test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, T
   await expect(ask.getByRole('button', { name: 'Declare war' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(ask.getByRole('button', { name: 'Keep the peace' })).toBeFocused();
-  // F3: on the Grant's Amount, outside the question, Escape keeps the peace and the dialog stays
+  // F3: on the next control, outside the question (the last one in the dialog, so Tab wraps to the banner's ×), Escape
+  // keeps the peace and the dialog stays
   await page.keyboard.press('Tab');
-  await expect(pane.getByRole('combobox', { name: 'Amount' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Close diplomacy' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(ask).toHaveCount(0);
   await expect(dialog).toBeVisible();

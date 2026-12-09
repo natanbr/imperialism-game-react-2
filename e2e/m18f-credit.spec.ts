@@ -86,6 +86,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
 
       await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
       const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
+      // G12 (FR-1067): the overtures stand on their own file card
+      await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
       await diplomacy.getByRole('tab', { name: 'Arvelia', exact: true }).click();
       await diplomacy.getByRole('button', { name: 'Consulate ($500)' }).click();
       await page.keyboard.press('Escape');

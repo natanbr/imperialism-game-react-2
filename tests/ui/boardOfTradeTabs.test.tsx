@@ -474,7 +474,7 @@ describe('FR-576 the Trade policies list', () => {
     expect(submitted).toEqual([{ kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 0, boycott: true }]);
   });
 
-  it('FR-576 Diplomacy keeps its own trade policy form (Subsidy, Boycott, Set policy), and it starts at the order the tab sent', () => {
+  it('FR-576 FR-1073 Diplomacy keeps its own trade policy controls (subsidy steps, Boycott), and they start at the order the tab sent', () => {
     const view = openBoard(withConsulate(start(), ARVELIA));
     openList();
     fireEvent.click(step(ARVELIA, '50%'));
@@ -483,11 +483,13 @@ describe('FR-576 the Trade policies list', () => {
     act(() => useGameStore.setState({ isMarketOpen: false, isDiplomacyOpen: true }));
     render(<DiplomacyModal />);
     const diplomacy = screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
+    fireEvent.click(within(within(diplomacy).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name: 'Trade policies' }));
     fireEvent.click(within(within(diplomacy).getByRole('tablist', { name: 'Countries' })).getByRole('tab', { name: 'Arvelia' }));
-    const details = within(within(diplomacy).getByRole('tabpanel', { name: 'Arvelia' }));
-    expect((details.getByRole('combobox', { name: 'Subsidy' }) as HTMLSelectElement).value).toBe('50');
-    expect(details.getByRole('checkbox', { name: 'Boycott' })).toBeTruthy();
-    expect(details.getByRole('button', { name: 'Set policy' })).toBeTruthy();
+    const details = within(within(within(diplomacy).getByRole('tabpanel', { name: 'Arvelia' })).getByRole('group', { name: 'Trade policy' }));
+    expect(details.getByRole('button', { name: 'Subsidy 50%' }).getAttribute('aria-pressed')).toBe('true');
+    expect(details.getByRole('button', { name: 'No subsidy' }).getAttribute('aria-pressed')).toBe('false');
+    expect(details.getByRole('button', { name: 'Boycott' }).getAttribute('aria-pressed')).toBe('false');
+    expect(details.queryByRole('button', { name: 'Set policy' })).toBeNull();
   });
 });
 

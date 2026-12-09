@@ -66,8 +66,9 @@ test('FR-503 FR-507 giving a grant in Diplomacy wins the seventh vote at the fir
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
   await diplomacy.getByRole('tab', { name: 'Pellis', exact: true }).click();
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Foreign grants' }).click();
   const grant = diplomacy.getByRole('tabpanel', { name: 'Pellis' }).getByRole('group', { name: 'Grant', exact: true });
-  await grant.getByRole('button', { name: 'Give', exact: true }).click();
+  await grant.getByRole('button', { name: 'Give $1,000 once', exact: true }).click();
   await grant.getByRole('group', { name: 'Confirm grant to Pellis' }).getByRole('button', { name: 'Give $1,000' }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: /Advance Turn/ }).click();
