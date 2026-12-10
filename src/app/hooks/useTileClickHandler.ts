@@ -7,7 +7,7 @@ import { useGameStore } from '@/store/rootStore';
 import { attackPlanAt } from '@/components/army/attackView';
 import { moveChoice, movedText } from '@/components/army/moveChoice';
 import { selectedRegimentIds } from '@/components/army/armyView';
-import { NO_COAST_TEXT, coastAt } from '@/components/navy/fleetOnMap';
+import { NO_COAST_TEXT, fleetClickOrder, fleetOrderedText, fleetRefusalText } from '@/components/navy/fleetOnMap';
 import { clickStatusText, mayEnterOverseas, moveOrders, notNextToText, spendAskOf, submitFirstAccepted, tileClickOrders } from './tileClickOrders';
 
 /**
@@ -42,20 +42,25 @@ export function useTileClickHandler(
       showMapStatus,
       clearMapStatus,
       fleetSelection,
-      openFleetOrders,
     } = useGameStore.getState();
     clearMapStatus();
     const say = (text: string | undefined) => {
       if (text) showMapStatus(text);
     };
 
-    // FR-891: with a squadron of ours selected (FR-890), a coast or the water beside it asks its Task Force orders there;
-    // any other tile says where ships go, and the squadron stays selected
+    // FR-1093 (replaces FR-891's Task Force orders dialog): with a squadron of ours selected (FR-890), a click on a coast
+    // gives its one Order there (sail and hold; or, arrived, land, blockade or patrol); any other tile says where ships
+    // go, and the squadron stays selected. An accepted Order drops the selection and is said; a refusal is said.
     if (fleetSelection) {
       const fleet = game.fleets.find((f) => f.id === fleetSelection);
-      const coast = fleet ? coastAt(game, tile.id) : undefined;
-      if (fleet && coast) openFleetOrders(fleet.id, coast);
-      else if (fleet) showMapStatus(NO_COAST_TEXT);
+      const order = fleet ? fleetClickOrder(game, fleet, tile) : undefined;
+      if (fleet && order) {
+        const result = submitOrder(order);
+        if (result.ok) {
+          useGameStore.getState().selectFleet(null);
+          showMapStatus(fleetOrderedText(game, fleet, order.mission, order.provinceId));
+        } else showMapStatus(fleetRefusalText(game, fleet, order, result));
+      } else if (fleet) showMapStatus(NO_COAST_TEXT);
       if (fleet) return;
       // A squadron gone since it was selected (sunk, scrapped): the selection goes, and the click is as usual
       useGameStore.getState().selectFleet(null);

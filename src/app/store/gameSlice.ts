@@ -212,7 +212,6 @@ export const createGameSlice =
           attackPlan: null,
           // FR-890: and the squadron's
           fleetSelection: null,
-          fleetTarget: null,
         });
       },
 
@@ -288,7 +287,6 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   armySelection: null,
   attackPlan: null,
   fleetSelection: null,
-  fleetTarget: null,
   battleQueue: [],
   councilShown: null,
   rewardQueue: [],

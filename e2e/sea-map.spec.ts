@@ -52,19 +52,17 @@ test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map an
   }
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/sea-map.png` });
 
-  // FR-890: our squadron is selected on the map (no Capital, no City); FR-891: a click on a capital's coast asks its
-  // Task Force orders there, whose report names the sea (FR-699)
+  // FR-890: our squadron is selected on the map (no Capital, no City); FR-1093 (replaces FR-891's orders dialog): a click
+  // on a capital's coast only sails it there and holds; no dialog, the selection drops and the map line says it
   await ours.click();
   await expect(ours).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('map-status')).toContainText('Testland squadron selected.');
   const capitalTile = page.locator('[data-testid="tile"][data-terrain="capital"]').first();
   await capitalTile.dispatchEvent('click');
-  const orders = page.getByRole('dialog', { name: /^Testland squadron to / });
-  await expect(orders.getByRole('region', { name: 'Task Force Report' })).toContainText(/Force currently located at the home berth, in the [A-Z][a-z]+ (Sea|Ocean|Gulf)\./);
-  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/sea-orders.png` });
-  await orders.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(ours).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('map-status')).toContainText(/^Testland squadron (sails to .* and holds there|holds off .*) at End Turn\.$/);
+  await expect(ours).toHaveAttribute('aria-pressed', 'false');
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/sea-orders.png` });
   expect(errors).toEqual([]);
 });

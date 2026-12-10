@@ -1506,7 +1506,7 @@
    ],
    "title": "[Ships] Move first, then choose the action on arrival",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "A coast click opens the Task Force orders (move, landing site, patrol, blockade) before the ships sail.",
    "expected": "A coast click only moves the squadron. Once it is there: at war, click the province to land (attack), click the port to blockade; at peace, click the province to patrol.",
@@ -1515,7 +1515,7 @@
     "Actions offered by click once arrived",
     "Same engine orders underneath"
    ],
-   "notes": "Your 2026-12-10 list.",
+   "notes": "Your 2026-12-10 list. Built 2026-12-10 (FR-1093): the coast click only moves; once there a click lands/blockades (at war) or patrols; the orders dialog is gone. The map's Fleet operations panel still lists the missions too; say if you want them removed there as well.",
    "hours": 5
   },
   {
