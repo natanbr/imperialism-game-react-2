@@ -167,6 +167,20 @@ describe('FR-1024 FR-1025 an alliance offered against a common threat', () => {
     expect(events).toContainEqual(expect.objectContaining({ type: 'proposal-received', nationId: N1, fromId: N2, kind: 'alliance' }));
   });
 
+  it('FR-1094 Easy asks a person too (card Q-23 "Both"), on its own turn of 4, but never pairs two computers', () => {
+    // Testland, the strongest, threatens Valdoria and Carthia: on Normal the two computers ally; on Easy they do not
+    const pairUp = threePowers();
+    expect([allianceOffer(at(pairUp, 'easy'), N2), allianceOffer(at(pairUp, 'easy'), N3)]).toEqual([undefined, undefined]);
+    // Carthia (scripted) is the strongest; Testland is a person's: Easy offers on the turns where turn + 1 divides by 4
+    let s = addRegiments(threePowers(), N3, NE2, Array(12).fill('regulars'));
+    s = at({ ...s, armies: s.armies.filter(a => !(a.ownerId === N1 && a.provinceId === SW1)) }, 'easy');
+    expect(allianceOffer({ ...s, turn: 2 }, N2)).toBeUndefined();
+    expect(allianceOffer({ ...s, turn: 3 }, N2)).toEqual(alliance(N2, N1));
+    expect(allianceOffer({ ...s, turn: 7 }, N2)).toEqual(alliance(N2, N1));
+    // Below level 4 no offer, as on Normal
+    expect(allianceOffer(setPair({ ...s, turn: 3 }, N2, N1, { points: 39 }), N2)).toBeUndefined();
+  });
+
   it('FR-1024 a scripted power it would not be wanted by gets no offer: none while that power is not threatened by the same rival', () => {
     // Carthia is now stronger than Testland: Testland threatens Valdoria only, so on its offer turn (5, FR-1025's stagger)
     // Valdoria turns to the person's Testland, against Carthia, and not to Carthia
@@ -256,10 +270,10 @@ describe('FR-1027 FR-1028 the intervention for an invaded pact partner', () => {
 
 describe('FR-1029 D3\'s knobs per level', () => {
   it('FR-1029 BEFORE_TUNING and Easy never; Normal level 4, Join, intervention at equal strength; Hard level 3, Join, at equal strength', () => {
-    expect(BEFORE_TUNING.overtures).toEqual({ threatAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity });
-    expect(COMPUTER_SETTINGS.easy.overtures).toEqual(BEFORE_TUNING.overtures);
-    expect(COMPUTER_SETTINGS.normal.overtures).toEqual({ threatAllianceLevel: 4, joinEmpire: true, interveneStrength: 1 });
-    expect(COMPUTER_SETTINGS.hard.overtures).toEqual({ threatAllianceLevel: 3, joinEmpire: true, interveneStrength: 1 });
+    expect(BEFORE_TUNING.overtures).toEqual({ threatAllianceLevel: Infinity, personAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity });
+    expect(COMPUTER_SETTINGS.easy.overtures).toEqual({ ...BEFORE_TUNING.overtures, personAllianceLevel: 4 });
+    expect(COMPUTER_SETTINGS.normal.overtures).toEqual({ threatAllianceLevel: 4, personAllianceLevel: 4, joinEmpire: true, interveneStrength: 1 });
+    expect(COMPUTER_SETTINGS.hard.overtures).toEqual({ threatAllianceLevel: 3, personAllianceLevel: 3, joinEmpire: true, interveneStrength: 1 });
   });
 });
 

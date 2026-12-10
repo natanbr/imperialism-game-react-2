@@ -74,6 +74,10 @@ const AreaPlot: React.FC<{ plot: CityPlot; area: CityArea; onOpen: (plot: CityPl
           <span className={styles.note}>{plot.note}</span>
         </span>
       </button>
+      {/* FR-1090 (owner 2026-12-10, "missing labels for the clickable areas"): the area's name shows on hover and focus */}
+      <span className={`${styles.plate} ${styles.areaLabel}`} aria-hidden="true" data-testid={`city-label-${plot.id}`}>
+        <span className={styles.name}>{plot.name}</span>
+      </span>
     </li>
   );
 };

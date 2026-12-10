@@ -435,3 +435,26 @@ describe('FR-1075 FR-1076 FR-1077 the Transport Office and the Railyard apart', 
     expect(css).toMatch(/\.areaButton:focus-visible \{[^}]*outline: 3px solid var\(--color-accent\);/);
   });
 });
+
+// FR-1090 (owner comment on the preview 2026-12-10, "missing labels for the clickable areas"): the picture areas with no
+// standing label (the Capitol's halves, the train) show their name on hover and keyboard focus; FR-1047 keeps the scene
+// free of standing office labels.
+describe('FR-1090 a picture area shows its name on hover and focus', () => {
+  it('FR-1090 the Trade School, Foreign Office and Railyard areas each carry a hidden name plate outside the clipped button', () => {
+    openCity();
+    for (const id of ['tradeSchool', 'foreignOffice', 'railyard']) {
+      const li = screen.getByTestId(`city-${id}`).closest('li')!;
+      const label = within(li).getByTestId(`city-label-${id}`);
+      expect(label.getAttribute('aria-hidden')).toBe('true');
+      expect(label.closest('button')).toBeNull();
+      expect(label.textContent).toBe(screen.getByTestId(`city-${id}`).getAttribute('aria-label'));
+    }
+  });
+
+  it('FR-1090 the CSS hides the plate until the area is hovered or focused, and the narrow cards never show it', () => {
+    const css = CSS();
+    expect(css).toMatch(/\.areaLabel \{[^}]*position: absolute;[^}]*pointer-events: none;[^}]*visibility: hidden;/);
+    expect(css).toMatch(/\.areaPlot:hover \.areaLabel,\s*\.areaPlot:focus-within \.areaLabel \{\s*visibility: visible;/);
+    expect(css).toMatch(/@media[^{]*900px[\s\S]*\.areaLabel \{\s*display: none;/);
+  });
+});

@@ -681,7 +681,7 @@ export function nextArmyGroup(state: GameState, nationId: string, afterProvinceI
 
 /** FR-719: the map's line once "Next army" selected a group: "Testland South-West: 3 regiments selected. Click where to send them." */
 export const groupSelectedText = (group: ArmyGroup): string =>
-  `${group.provinceName}: ${count(group.regimentIds.length, "regiment")} selected. Click where to send them; Next army for the next, Escape to drop them.`;
+  `${group.provinceName}: ${count(group.regimentIds.length, "regiment")} selected. Click where to send them; Next unit for the next, Escape to drop them.`;
 
 /** FR-719: no free active regiment of ours anywhere. */
 export const NO_ARMY_TEXT = "Every active regiment of ours has its orders this turn.";

@@ -1,0 +1,42 @@
+// FR-1096 (roadmap H1, owner's list 2026-12-10 "a mini map in the game hud for quick navigation") in the running app at
+// 1440x900: the mini map at the HUD's foot, its frame on the visible area, a click and a drag moving the map there.
+// Screenshot: h1-mini-map-1440.png (the test's output folder, or SCREENSHOT_DIR when set).
+import { expect, startSeededGame, test } from './seededGame';
+
+test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+
+test('FR-1096 a click and a drag on the mini map move the main map; the frame follows', async ({ page }, testInfo) => {
+  await startSeededGame(page);
+  const mini = page.getByTestId('mini-map');
+  await expect(mini).toBeVisible();
+  const hud = (await page.locator('.hud-container').boundingBox())!;
+  const box = (await mini.locator('svg').boundingBox())!;
+  // At the HUD's foot, inside it
+  expect(box.y + box.height).toBeGreaterThan(hud.y + hud.height - 40);
+  expect(box.x).toBeGreaterThanOrEqual(hud.x);
+  const scroll = page.getByTestId('map-scroll');
+  const position = () => scroll.evaluate((el) => ({ x: el.scrollLeft, y: el.scrollTop }));
+  const frame = () => page.getByTestId('mini-map-frame').evaluate((el) => ({ x: Number(el.getAttribute('x')), y: Number(el.getAttribute('y')) }));
+
+  // Top left corner: the map scrolls to its origin
+  await page.mouse.click(box.x + 2, box.y + 2);
+  await expect.poll(position).toEqual({ x: 0, y: 0 });
+  await expect.poll(frame).toEqual({ x: 0, y: 0 });
+  // A drag to the bottom right corner: the map follows to its far edges, and the frame with it
+  await page.mouse.move(box.x + 4, box.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height - 2, { steps: 4 });
+  await page.mouse.up();
+  const far = await scroll.evaluate((el) => ({ x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight }));
+  await expect.poll(position).toEqual(far);
+  const end = await frame();
+  expect(end.x + end.y).toBeGreaterThan(0);
+  await mini.screenshot({ path: process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/h1-mini-map-1440.png` : testInfo.outputPath('h1-mini-map-1440.png') });
+});
+
+test('FR-1096 no mini map in a window under 800 px high (the HUD keeps its room, FR-268)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await startSeededGame(page);
+  await expect(page.getByTestId('mini-map')).toBeHidden();
+});

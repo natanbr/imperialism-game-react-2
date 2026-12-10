@@ -98,10 +98,7 @@ export interface OverlaySlice {
   // FR-890: the squadron of ours selected on the map (as in Imp1: click it, then click where it goes), and FR-891 the
   // coast a click sent it to, whose Task Force orders are asked on the map; End Turn and Escape drop them
   fleetSelection: string | null;
-  fleetTarget: { fleetId: string; provinceId: string } | null;
   selectFleet: (fleetId: string | null) => void;
-  openFleetOrders: (fleetId: string, provinceId: string) => void;
-  closeFleetOrders: () => void;
 
   // The Attack screen (FR-230), opened from the Army screen (in its place, FR-279) or from the map
   attackPlan: AttackPlan | null;
@@ -247,11 +244,8 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
 
   // FR-890: one selection on the map at a time: a squadron drops the regiments and the civilian
   fleetSelection: null,
-  fleetTarget: null,
   selectFleet: (fleetId) =>
-    set(fleetId ? { fleetSelection: fleetId, fleetTarget: null, armySelection: null, selectedWorkerId: undefined } : { fleetSelection: null, fleetTarget: null }),
-  openFleetOrders: (fleetId, provinceId) => set({ fleetTarget: { fleetId, provinceId }, lastRejection: null }),
-  closeFleetOrders: () => set({ fleetTarget: null }),
+    set(fleetId ? { fleetSelection: fleetId, armySelection: null, selectedWorkerId: undefined } : { fleetSelection: null }),
 
   // Same stale-refusal rule as the capital (FR-055). One dialog at a time (FR-279): the Attack screen closes the Army
   // screen, and one opened from it gives it back on close (Cancel, Escape, the backdrop, or after Attack) on the same

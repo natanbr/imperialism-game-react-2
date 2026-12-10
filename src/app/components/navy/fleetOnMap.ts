@@ -3,6 +3,8 @@
 // `setFleetMission` Order decides what a squadron may do.
 import { getAdjacentTiles, isOcean } from "@/engine/map/mapHelpers";
 import { provinceById } from "@/engine/world/provinces";
+import { warActive } from "@/engine/diplomacy/queries";
+import type { Order, ValidationResult } from "@/engine/orders/Order";
 import type { GameState } from "@/types/GameState";
 import type { Fleet } from "@/types/Navy";
 import type { Tile } from "@/types/Tile";
@@ -44,9 +46,50 @@ export function fleetName(state: GameState, fleet: Fleet): string {
   return fleet.name || `${state.nations.find((n) => n.id === fleet.ownerNationId)?.name ?? fleet.ownerNationId} squadron`;
 }
 
-/** FR-890: the map's status line while a squadron is selected. */
+/** FR-890, FR-1093: the map's status line while a squadron is selected: what a click does where it is. */
 export const fleetSelectedText = (state: GameState, fleet: Fleet): string =>
-  `${fleetName(state, fleet)} selected. Click a coast or the water beside it to send it there; Escape to drop it.`;
+  fleet.approach && !fleet.voyage
+    ? `${fleetName(state, fleet)} selected. Click another coast to sail there; at this coast click the province to land or patrol, or its port to blockade; Escape to drop it.`
+    : `${fleetName(state, fleet)} selected. Click a coast or the water beside it to send it there; Escape to drop it.`;
+
+type FleetOrder = Extract<Order, { kind: "setFleetMission" }>;
+
+/**
+ * FR-1093 (owner 2026-12-10, roadmap H4: "first it must get to the destination (only move possible); then after it's
+ * there the player clicks on the province to select the type of action"): the one Order a click on `tile` gives the
+ * selected squadron, or undefined when the click reaches no coast. Away from that coast (or still sailing) it sails
+ * there and holds ("move"). Arrived off that coast: at war with the province's owner, a click on its port tile
+ * blockades (a built port or the city) and a click on its other land lands (a landing site, "station"); otherwise a click on its land or port patrols.
+ * A click on the water there leaves it holding ("move"). The engine judges the Order.
+ */
+export function fleetClickOrder(state: GameState, fleet: Fleet, tile: Tile, coastal = coastalProvinceIds(state)): FleetOrder | undefined {
+  const coast = coastOfTile(state, tile, coastal);
+  if (!coast) return undefined;
+  const order = (mission: FleetOrder["mission"]): FleetOrder => ({ kind: "setFleetMission", nationId: fleet.ownerNationId, fleetId: fleet.id, mission, provinceId: coast });
+  const arrived = fleet.approach?.provinceId === coast && !fleet.voyage;
+  if (!arrived || isOcean(tile)) return order("move");
+  const owner = provinceById(state, coast)?.ownerId;
+  const war = !!owner && owner !== fleet.ownerNationId && warActive(state, fleet.ownerNationId, owner);
+  // The dock: a built port, or the city (the capital is a port, as the home berth is)
+  if (war) return order(tile.port || tile.cityId ? "blockade" : "station");
+  return order("patrol");
+}
+
+/** FR-1093: why the engine refused a click's Order, in the map line's words. */
+export function fleetRefusalText(state: GameState, fleet: Fleet, order: FleetOrder, result: Extract<ValidationResult, { ok: false }>): string {
+  const coast = order.provinceId ? provinceById(state, order.provinceId)?.name ?? order.provinceId : "there";
+  const name = fleetName(state, fleet);
+  switch (result.reason) {
+    case "already-in-place":
+      return order.mission === "station" ? `${name} already has a landing site off ${coast}.` : order.mission === "move" ? `${name} is already bound for or holding off ${coast}.` : `${name} already does that off ${coast}.`;
+    case "invalid-site":
+      return `${coast} is on other waters: ${name} cannot sail there.`;
+    case "not-at-war":
+      return `We are not at war with ${coast}'s owner.`;
+    default:
+      return `${name} cannot do that now: another squadron of ours is at sea.`;
+  }
+}
 
 /** FR-891: a click that reaches no coast. */
 export const NO_COAST_TEXT = "Ships sail to a coast: click a coastal province or the water beside it.";

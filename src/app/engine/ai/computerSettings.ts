@@ -151,6 +151,11 @@ export interface ComputerSettings {
      * (`commonThreat`), and offers it only where it is wanted back; Infinity: never.
      */
     threatAllianceLevel: number;
+    /**
+     * FR-1094 (roadmap H2, card Q-23): the same offer to a Great Power a person plays (FR-1025), at this relation level or
+     * higher; Infinity: never. Apart from `threatAllianceLevel` so Easy asks a person without allying computers together.
+     */
+    personAllianceLevel: number;
     /** FR-1026: it asks a free minor where it holds an embassy at dark green (FR-740) to join its empire. */
     joinEmpire: boolean;
     /**
@@ -282,7 +287,7 @@ export const BEFORE_TUNING: ComputerSettings = {
   navy: { defensiveFrigates: 1, warFrigates: 0, contestFrigates: 0, repairBelowHull: 0 },
   diplomacy: SCRIPTED_DIPLOMACY,
   // D3 (FR-1024 to FR-1029): no alliance offer, no Join the Empire, every intervention plea declined (FR-742 as built)
-  overtures: { threatAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity },
+  overtures: { threatAllianceLevel: Infinity, personAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity },
   influence: SCRIPTED_INFLUENCE,
   trade: {
     // FR-493 (a): two pairs, the 4 holds of FR-063
@@ -348,7 +353,7 @@ const NORMAL: ComputerSettings = {
   navy: { ...BEFORE_TUNING.navy, warFrigates: 1, contestFrigates: 2, repairBelowHull: 0.5 },
   // D3 (FR-1024 to FR-1029): an alliance against a common threat from level 4 (the Great Powers' start), Join the
   // Empire at dark green, an intervention when as strong as the aggressor
-  overtures: { threatAllianceLevel: 4, joinEmpire: true, interveneStrength: 1 },
+  overtures: { threatAllianceLevel: 4, personAllianceLevel: 4, joinEmpire: true, interveneStrength: 1 },
   technology: COMPUTER_RESEARCH,
   trade: { ...BEFORE_TUNING.trade, ...D2_TRADE },
   workforce: D2_WORKFORCE,
@@ -374,6 +379,9 @@ const EASY: ComputerSettings = {
   // FR-1013 (D7): with living minors the diplomat's trade grows with its partners and won 23 of 24 Councils; 4 more
   // relation points with every minor: 19 of 24 (3 points: 23, 5 points: 15; owner: about 20)
   livingStart: { minorRelations: 4, cash: 0 },
+  // FR-1094 (roadmap H2, owner's card Q-23 "Both", 2026-12-10): it asks a person for an alliance against a common threat
+  // as Normal does (level 4), but allies with no other computer, so the measured games between computers stay as tuned
+  overtures: { ...BEFORE_TUNING.overtures, personAllianceLevel: 4 },
   trade: { ...BEFORE_TUNING.trade, ...D2_TRADE },
   workforce: D2_WORKFORCE,
 };
@@ -398,7 +406,7 @@ const HARD: ComputerSettings = {
   navy: { defensiveFrigates: 2, warFrigates: 1, contestFrigates: 3, repairBelowHull: 0.5 },
   diplomacy: { ...BEFORE_TUNING.diplomacy, allianceLevel: 7, peaceAfterTurns: 8, offerAgainTurns: 8 },
   // D3 (FR-1024 to FR-1029): allies more readily than Normal (from level 3), Join the Empire, an intervention when as strong
-  overtures: { threatAllianceLevel: 3, joinEmpire: true, interveneStrength: 1 },
+  overtures: { threatAllianceLevel: 3, personAllianceLevel: 3, joinEmpire: true, interveneStrength: 1 },
   // FR-941, FR-942: contests the Council: courts a minor where the rival leads by up to 15 points (from 25), outbids it
   // by 3, may hold three embassies and pushes for the last meeting from 14 turns before it (grants up to $10,000)
   influence: {

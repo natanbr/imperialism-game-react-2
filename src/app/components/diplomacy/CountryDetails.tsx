@@ -690,6 +690,33 @@ const ThisTurn: React.FC<{ row: CountryRowView; submitOrder: Submit }> = ({ row,
     </section>
   );
 
+/**
+ * FR-1095 (roadmap H2, card Q-23 "Both"): Propose alliance, one click from a Great Power chosen on the map, on every screen
+ * but the Diplomatic overtures one (its Alliance tile is there).
+ * It sends FR-178's alliance overture (the Diplomatic overtures screen's Alliance tile); refused, it is disabled with its
+ * refusal beside it. None while the two are allied (the status shows the alliance).
+ */
+const AllianceShortcut: React.FC<{ row: CountryRowView; submitOrder: Submit }> = ({ row, submitOrder }) => {
+  const reasonId = useId();
+  const control = row.overtures.find((c) => c.order.kind === "proposeOverture" && c.order.overture === "alliance");
+  if (row.kind !== "Great Power" || !control || row.brokenByWar === "alliance") return null;
+  return (
+    <span className={band.allianceShortcut}>
+      <ControlButton
+        control={{ ...control, label: "Propose alliance" }}
+        submitOrder={submitOrder}
+        reasonId={reasonId}
+        className={band.allianceButton}
+      />
+      {control.refusal && (
+        <span id={reasonId} className={band.small} data-testid="alliance-shortcut-reason">
+          {control.refusal}
+        </span>
+      )}
+    </span>
+  );
+};
+
 interface CountryDetailsProps {
   row: CountryRowView;
   state: GameState;
@@ -722,6 +749,7 @@ export const CountryDetails: React.FC<CountryDetailsProps> = ({ row, state, nati
           <span id={nameId}>{row.name}</span>
         </h3>
         <span className={band.kind}>{row.kind}</span>
+        {screen !== "overtures" && <AllianceShortcut row={row} submitOrder={submitOrder} />}
         </header>
         {screen === "info" && <InfoBand {...props} history={history} abroad={abroad} />}
         {screen === "overtures" && <OverturesBand {...props} />}

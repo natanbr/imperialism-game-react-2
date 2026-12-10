@@ -32,6 +32,23 @@ async function sceneShot(page: Page) {
 test.describe('FR-1046 to FR-1053 the City at 1440x900', () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
+  // FR-1090 (owner comment 2026-12-10): the picture areas show their name on hover and on keyboard focus, hidden otherwise
+  test('FR-1090 the Trade School, Foreign Office and Railyard areas show their name on hover and focus', async ({ page }, testInfo) => {
+    await startSeededGame(page);
+    await openCity(page);
+    await page.mouse.move(5, 895);
+    for (const id of ['tradeSchool', 'foreignOffice', 'railyard']) await expect(page.getByTestId(`city-label-${id}`)).toBeHidden();
+    await page.getByTestId('city-tradeSchool').hover();
+    await expect(page.getByTestId('city-label-tradeSchool')).toBeVisible();
+    await expect(page.getByTestId('city-label-tradeSchool')).toHaveText('Trade School');
+    await expect(page.getByTestId('city-label-foreignOffice')).toBeHidden();
+    await page.screenshot({ path: shotPath(testInfo, 'g8-city-area-label-1440.png') });
+    await page.mouse.move(5, 895);
+    await page.getByTestId('city-railyard').focus();
+    await expect(page.getByTestId('city-label-railyard')).toBeVisible();
+    await expect(page.getByTestId('city-label-tradeSchool')).toBeHidden();
+  });
+
   test('FR-1046 FR-1047 FR-1048 FR-1049 the brick frame, no office labels, the Capitol\'s halves, the University and the Armoury clickable', async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
@@ -58,7 +75,7 @@ test.describe('FR-1046 to FR-1053 the City at 1440x900', () => {
 
     // FR-1047: no office label on the scene; every visible plate names a building
     const plates = await page.getByRole('list', { name: 'Buildings' }).evaluate((list) =>
-      [...list.querySelectorAll('[class*="plate"]')].filter((p) => (p as HTMLElement).offsetParent !== null && getComputedStyle(p).display !== 'none').map((p) => p.querySelector('[class*="name"]')!.textContent)
+      [...list.querySelectorAll('[class*="plate"]')].filter((p) => (p as HTMLElement).offsetParent !== null && getComputedStyle(p).display !== 'none' && getComputedStyle(p).visibility !== 'hidden').map((p) => p.querySelector('[class*="name"]')!.textContent)
     );
     for (const name of ['Board of Trade', 'Trade School', 'Foreign Office', 'Capitol']) expect(plates, name).not.toContain(name);
     expect(plates).toContain('Armoury');
@@ -100,6 +117,8 @@ test.describe('FR-1046 to FR-1053 the City at 1440x900', () => {
     await startSeededGame(page);
     await openCity(page);
     await page.mouse.move(5, 895);
+    // FR-1090: a picture area's name plate shows on hover by design (its own test); hidden here, so only a tint would differ
+    await page.addStyleTag({ content: '[data-testid^="city-label-"] { visibility: hidden !important; }' });
     const before = await sceneShot(page);
     for (const [x, y] of [[757, 400], [464, 110], [664, 110], [1025, 196], [700, 900]] as const) {
       const p = await at(page, x, y);

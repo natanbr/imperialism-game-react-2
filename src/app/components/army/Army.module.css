@@ -529,6 +529,9 @@
 
 /* FR-719: "Next army" over the map, above the City button (City.module.css .cityButton: bottom 52 px, 44 px high) */
 .nextArmyButton {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
   position: absolute;
   left: 12px;
   bottom: 104px;
@@ -543,6 +546,14 @@
   font-weight: 600;
   box-shadow: var(--shadow-panel);
   cursor: pointer;
+}
+
+/* FR-1092: the next unit's picture before the words */
+.nextUnitPicture {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
 }
 
 .nextArmyButton:hover {

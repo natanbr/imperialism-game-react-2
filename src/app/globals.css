@@ -513,20 +513,6 @@ img[data-art-anchor="bottom-center"] {
   gap: 8px;
 }
 
-/* FR-891: the Task Force orders asked on the map */
-.question-dialog.fleet-orders-dialog {
-  width: 440px;
-}
-
-.fleet-orders-answers {
-  margin-top: 12px;
-  justify-content: flex-end;
-}
-
-.fleet-orders-answers .btn {
-  width: auto;
-}
-
 /* FR-650: the Scouting report's boxed estimate (Imp1 rules 11 section 5.3) */
 .scouting-estimate {
   margin: 0 0 12px;
@@ -1313,6 +1299,43 @@ img[data-art-anchor="bottom-center"] {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* FR-1096: the HUD's mini map at its foot, the whole world in owners' colours with the visible area framed. Its height
+   follows the map's shape up to 160 px; in a window under 800 px high it leaves the room to the HUD's content (at
+   1280x720 Tile Info and the news's 3 lines would no longer fit unscrolled, FR-268). */
+.hud-minimap {
+  flex: none;
+  margin-top: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-sea);
+  line-height: 0;
+}
+
+.hud-minimap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.hud-minimap-sea {
+  fill: var(--color-sea);
+}
+
+.hud-minimap-frame {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2px;
+}
+
+@media (max-height: 799.98px) {
+  .hud-minimap {
+    display: none;
   }
 }
 

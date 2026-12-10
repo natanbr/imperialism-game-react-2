@@ -12,13 +12,14 @@ import { isOcean } from '@/engine/map/mapHelpers';
 import { pendingFleetMission } from '@/engine/navy/fleets';
 import { MapView } from '@/components/MapView';
 import { MOVE_KIND_ART } from '@/components/art/inkArt';
-import { NO_COAST_TEXT, coastAt, coastalProvinceIds, fleetTargetTiles } from '@/components/navy/fleetOnMap';
+import { NO_COAST_TEXT, coastAt, coastalProvinceIds, fleetSelectedText, fleetTargetTiles } from '@/components/navy/fleetOnMap';
 import { cursorArtOf } from '@/hooks/tileCursor';
 import { deselectOneStep } from '@/hooks/useMapKeyboard';
 import { selectClickCursors } from '@/store/selectors';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import type { Ship } from '@/types/Navy';
+import { setPair } from '../engine/fixtures';
 import { text } from './domText';
 import { failOnActWarnings } from './actWarnings';
 
@@ -81,30 +82,39 @@ describe('FR-890 our squadron is selected on the map, not opened in the City or 
   });
 });
 
-describe('FR-891 a click on a coast asks the Task Force orders there, on the map', () => {
+// FR-1093 (owner 2026-12-10, roadmap H4; replaces FR-891's Task Force orders dialog): "first it must get to the
+// destination (only move possible); then after it's there the player clicks on the province to select the type of action:
+// at war a province click lands, a dock click blockades; not at war a province click patrols".
+describe('FR-1093 ships move first, then act by a click on arrival', () => {
   beforeEach(() => useGameStore.setState({ ...useGameStore.getInitialState(), game: withOurSquadron(), activeNationId: N1 }));
 
-  it('FR-891 the rival capital\'s coast: the Task Force Report on the map; Patrol and OK order it, drop the selection and say it', () => {
+  /** Sails our squadron to the rival capital's coast and ends turns until it holds it; returns the state's squadron. */
+  function arrive(patch?: (g: GameState) => GameState) {
+    const game = useGameStore.getState().game;
+    const target = capitalTileOf(game, N2);
+    useGameStore.getState().submitOrder({ kind: 'setFleetMission', nationId: N1, fleetId: game.fleets[0].id, mission: 'move', provinceId: target.provinceId! });
+    for (let i = 0; i < 6 && !useGameStore.getState().game.fleets.some(f => f.ownerNationId === N1 && f.approach && !f.voyage); i++) act(() => useGameStore.getState().advanceTurn());
+    if (patch) act(() => useGameStore.setState({ game: patch(useGameStore.getState().game) }));
+    const away = useGameStore.getState().game.fleets.find(f => f.ownerNationId === N1 && f.approach && !f.voyage)!;
+    expect(away.approach!.provinceId).toBe(target.provinceId);
+    return { away, target, name: game.provinces.find(p => p.id === target.provinceId)!.name };
+  }
+
+  it('FR-1093 away from a coast a click only moves: no dialog, "move" ordered there, the selection dropped and the line says it', () => {
     const game = useGameStore.getState().game;
     const target = capitalTileOf(game, N2);
     render(<MapView />);
     act(() => fireEvent.click(ours()));
     act(() => fireEvent.click(tile(target.id)));
-    const dialog = screen.getByRole('dialog', { name: /^Testland squadron to / });
-    const report = within(dialog).getByRole('region', { name: 'Task Force Report' });
-    expect(report.textContent).toContain('Force currently located at the home berth');
-    expect(within(dialog).getByTestId('fleet-orders-voyage').textContent).toMatch(/^The voyage takes \d turns? at 3 sea zones a turn\.$/);
-    act(() => fireEvent.click(within(report).getByRole('radio', { name: 'Patrol' })));
-    act(() => fireEvent.click(within(report).getByRole('button', { name: 'OK' })));
-    const s = useGameStore.getState();
-    expect(pendingFleetMission(s.game, N1)).toMatchObject({ mission: 'patrol', provinceId: target.provinceId });
-    expect(s.fleetSelection).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
+    const s = useGameStore.getState();
+    expect(pendingFleetMission(s.game, N1)).toMatchObject({ mission: 'move', provinceId: target.provinceId });
+    expect(s.fleetSelection).toBeNull();
     const name = game.provinces.find(p => p.id === target.provinceId)!.name;
-    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron patrols off ${name} at End Turn.`);
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron sails to ${name} and holds there at End Turn.`);
   });
 
-  it('FR-891 a click on our own army chip on a coast is a click on its tile: the orders open, not the Army screen', () => {
+  it('FR-1093 a click on our own army chip on a coast is a click on its tile: the squadron sails there, no Army screen', () => {
     const game = useGameStore.getState().game;
     const capital = capitalTileOf(game, N1);
     render(<MapView />);
@@ -113,68 +123,65 @@ describe('FR-891 a click on a coast asks the Task Force orders there, on the map
     expect(chip).toBeTruthy();
     act(() => fireEvent.click(chip));
     expect(useGameStore.getState().armyProvinceId).toBeNull();
-    expect(screen.getByRole('dialog', { name: `Testland squadron to ${game.provinces.find(p => p.id === capital.provinceId)!.name}` })).toBeTruthy();
+    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'move', provinceId: capital.provinceId });
   });
 
-  it('FR-891 Move at the coast it already holds says it holds there, not that it sails', () => {
-    const game = useGameStore.getState().game;
-    const target = capitalTileOf(game, N2);
-    useGameStore.getState().submitOrder({ kind: 'setFleetMission', nationId: N1, fleetId: game.fleets[0].id, mission: 'patrol', provinceId: target.provinceId! });
-    for (let i = 0; i < 6 && !useGameStore.getState().game.fleets.some(f => f.ownerNationId === N1 && f.approach && !f.voyage); i++) act(() => useGameStore.getState().advanceTurn());
-    const away = useGameStore.getState().game.fleets.find(f => f.ownerNationId === N1 && f.approach && !f.voyage)!;
-    render(<MapView />);
-    act(() => useGameStore.getState().selectFleet(away.id));
-    act(() => fireEvent.click(tile(target.id)));
-    const report = within(screen.getByRole('dialog')).getByRole('region', { name: 'Task Force Report' });
-    act(() => fireEvent.click(within(report).getByRole('radio', { name: 'Move' })));
-    act(() => fireEvent.click(within(report).getByRole('button', { name: 'OK' })));
-    const name = game.provinces.find(p => p.id === target.provinceId)!.name;
-    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron holds off ${name} at End Turn.`);
-  });
-
-  it('FR-891 the water beside a coast goes to that coast; Cancel closes the orders and keeps the squadron selected', () => {
+  it('FR-1093 the water beside a coast sails to that coast', () => {
     const game = useGameStore.getState().game;
     const capital = capitalTileOf(game, N2);
     const water = game.map.tiles.flat().find(t => isOcean(t) && coastAt(game, t.id) === capital.provinceId)!;
-    expect(water).toBeTruthy();
     render(<MapView />);
     act(() => fireEvent.click(ours()));
     act(() => fireEvent.click(tile(water.id)));
-    const dialog = screen.getByRole('dialog', { name: `Testland squadron to ${game.provinces.find(p => p.id === capital.provinceId)!.name}` });
-    act(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' })));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(useGameStore.getState().fleetSelection).toBe(game.fleets[0].id);
-    expect(pendingFleetMission(useGameStore.getState().game, N1)).toBeUndefined();
+    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'move', provinceId: capital.provinceId });
   });
 
-  it('FR-891 open sea far from a coast orders nothing, says where ships go, and keeps the squadron selected', () => {
+  it('FR-1093 arrived and not at war: a click on the province patrols there', () => {
+    const { away, target, name } = arrive();
+    render(<MapView />);
+    act(() => useGameStore.getState().selectFleet(away.id));
+    expect(fleetSelectedText(useGameStore.getState().game, away)).toMatch(/at this coast click the province to land or patrol, or its port to blockade/);
+    act(() => fireEvent.click(tile(target.id)));
+    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'patrol', provinceId: target.provinceId });
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron patrols off ${name} at End Turn.`);
+  });
+
+  it('FR-1093 arrived and at war: a click on the province sets a landing site; a click on its port blockades', () => {
+    const { away, target, name } = arrive((g) => setPair(g, N1, N2, { war: { since: 1, aggressors: [N1] } }));
+    const land = useGameStore.getState().game.map.tiles.flat().find(t => t.provinceId === target.provinceId && !isOcean(t) && !t.port && !t.cityId)!;
+    render(<MapView />);
+    act(() => useGameStore.getState().selectFleet(away.id));
+    act(() => fireEvent.click(tile(land.id)));
+    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'station' });
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron sets a landing site off ${name} at End Turn.`);
+    // the dock: the capital city, a port (as the home berth is)
+    const port = target;
+    act(() => useGameStore.getState().selectFleet(away.id));
+    act(() => fireEvent.click(tile(port.id)));
+    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'blockade', provinceId: target.provinceId });
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron blockades ${name} at End Turn.`);
+  });
+
+  it('FR-1093 open sea far from a coast orders nothing, says where ships go, and keeps the squadron selected', () => {
     const game = useGameStore.getState().game;
     const land = noCoast(game);
-    expect(land).toBeTruthy();
-    expect(coastAt(game, land.id)).toBeUndefined();
     render(<MapView />);
     act(() => fireEvent.click(ours()));
     act(() => fireEvent.click(tile(land.id)));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(text(screen.getByTestId('map-status'))).toBe(NO_COAST_TEXT);
     expect(useGameStore.getState().fleetSelection).toBe(game.fleets[0].id);
-    expect(useGameStore.getState().selectedTileId).toBeUndefined();
   });
 
-  it('FR-891 a squadron off a coast can be sent home from the orders: Return to berth', () => {
-    const game = useGameStore.getState().game;
-    const target = capitalTileOf(game, N2);
-    useGameStore.getState().submitOrder({ kind: 'setFleetMission', nationId: N1, fleetId: game.fleets[0].id, mission: 'move', provinceId: target.provinceId! });
-    // Sail until it holds the coast
-    for (let i = 0; i < 6 && !useGameStore.getState().game.fleets.some(f => f.ownerNationId === N1 && f.approach && !f.voyage); i++) act(() => useGameStore.getState().advanceTurn());
-    const away = useGameStore.getState().game.fleets.find(f => f.ownerNationId === N1 && f.approach && !f.voyage)!;
-    expect(away).toBeTruthy();
+  it('FR-1093 a refused click is said and the squadron stays selected', () => {
+    const { away, target } = arrive();
     render(<MapView />);
     act(() => useGameStore.getState().selectFleet(away.id));
-    act(() => fireEvent.click(tile(capitalTileOf(game, N1).id)));
-    act(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Return to berth' })));
-    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'return' });
-    expect(text(screen.getByTestId('map-status'))).toBe('Testland squadron returns to the home berth at End Turn.');
+    // a water click at the coast it holds: "move" there again is the mission it has already
+    const water = useGameStore.getState().game.map.tiles.flat().find(t => isOcean(t) && coastAt(useGameStore.getState().game, t.id) === target.provinceId)!;
+    act(() => fireEvent.click(tile(water.id)));
+    expect(text(screen.getByTestId('map-status'))).toMatch(/^Testland squadron is already bound for or holding off /);
+    expect(useGameStore.getState().fleetSelection).toBe(away.id);
   });
 });
 
