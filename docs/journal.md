@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Phase C gaps from PR 126 ported to main** on `claude/phase-c-gaps` (2026-12-10, FR-1104 to FR-1106, NR-044, card Q-25): PR 126 (`claude/phase-c-answers`, 2026-12-04) built phase C beside main's PR 130 and is superseded by it; what it had and main lacked is now here, in main's design and numbers. The Scouting Report is exact on the Demo level (the owner's Q-04 answer, "Estimates, for real game, keep for debug mode"); the Foreign Minister's step passes over a rival that may not trade with the minor (Valdoria with no consulate in Arvelia made us pay 75% for nothing); `city/cityView.ts` is `cityLayout.ts` and `city/unitGrid.ts` is `unitGridView.ts`, so `tsc` passes on Windows (NR-044 guards it); the Offer Sheet design is `docs/specs/c9-offer-sheet.md` (task C9, card Q-25). The owner's own 2026-12-04 answers to Q-04, Q-05, Q-06, Q-09, Q-13 and Q-14 now stand on the roadmap; Q-07's (Details stays a tab) differs from what main built and is left for the owner. Not ported: a General in scouting (main counts none on purpose, gaps.md D9). Details and evidence: the 2026-12-10 section below.
 - **Mini map Cartouche look, shared with the Diplomacy map** on `claude/project-thread-cuqora` (2026-12-10, owner asked for 4 looks and picked "D. Cartouche"; then "same item in the political map", FR-1098, FR-1099): the mini map has a "World" ribbon, round smoothed coasts with an ink edge, softened flag colours, capital stars (ours gold), outside the view dimmed and brass corners; the Diplomacy map uses the same filters (`map/politicalLook.tsx`) with its clear colours and a smoothed selection band. Comparison sheet: project files screens/mini-map-looks/. Evidence: `miniMap.test.tsx` (7), `diplomacyG12.test.tsx` FR-1099, `e2e/h1-mini-map.spec.ts`, `e2e/g12-diplomacy.spec.ts`.
 - **Diplomacy by point of view** on `claude/project-thread-2v2yv6` (2026-12-10, owner's play-test notes in docs/report/feedback/2026-12-10-diplomacy/, roadmap I1-I3, FR-1100-1103): tabs Information / Diplomatic / Relationships / Trade; our tab first in the list with the orders; another country's tab shows its side read-only (map, list marks and band measured from it); Great Powers with a full colour border, minors apart; marks beside each flag per tab. Q-24 built on its recommended answer. Next: I4 Military tab. Evidence: `diplomacyPointOfView.test.tsx` (7), re-recorded Diplomacy unit and e2e specs.
 - **No mission radios in Fleet operations** on `claude/project-thread-2v2yv6` (2026-12-10, owner's "no travel type for ships", FR-1097): the Task Force Report on the map keeps its facts and says which map clicks give the orders; Patrol/Blockade/Landing/Move radios and OK removed. Evidence: `taskForceAndDefender.test.tsx` FR-1097.
@@ -87,6 +88,48 @@
 - FR-547 (Q143) is the buyer branch's proposed value rule. Measure technology availability, purchase timing and the value of the first unlocked action in the original game before tuning. See `docs/verify-and-tune.md`.
 - Task 19 passed the load trials and full gate on `claude/perf-tests`. Finish future gates with `npm run test:perf` alone. The measured results and six functional logs are indexed in `.gate/codex/19/summary.md`.
 - To play M17 on continent seed 1, set Armaments and Fabric production to 1. Build a Ship-of-the-Line on turn 6, declare and sail on turn 7, set the site on turn 8, and land the four-ARMS army on turn 9. On turn 10 see the survivors at Sundmark and its colony vote in Council.
+
+## 2026-12-10 Phase C gaps from PR 126 ported to main (FR-1104 to FR-1106, NR-044)
+
+Branch `claude/phase-c-gaps` from `origin/main` `76676ba2`, worktree `.claude/worktrees/imperialism-game-revival-fee36d`.
+PR 126 (`claude/phase-c-answers`, head `1d64e47`) built phase C on 2026-12-04 from the owner's own answers; main built
+its own phase C on 2026-12-07 (PR 130, FR-900 to FR-917) from the cards' suggestions. Main's design and numbers stay;
+PR 126's FR-880 to FR-884 code is not brought back. Gap by gap:
+
+- **Windows file names (NR-044).** `components/city` held `CityView.tsx` beside `cityView.ts` and, since G3 to G6,
+  `UnitGrid.tsx` beside `unitGrid.ts`; on Windows "./CityView" resolves `cityView.ts` first, so `npx tsc --noEmit`
+  failed (TS1149, TS2305; the 2026-12-08 entry saw the first). Re-applied e920bd3 (`cityLayout.ts`) and renamed the
+  unit grid's data `unitGridView.ts`; a tooling test now fails on any such pair.
+- **Demo scouting (FR-1104).** The owner's Q-04 answer: "Estimates, for real game, keep for debug mode". On Demo the
+  estimate is 100 percent; "Exact count on the Demo level." when the helpers alone would not make it exact. NR-041,
+  FR-900 and FR-902 amended; the m18l e2e reads Normal rough and Demo exact (updated, not run here).
+- **Auto-subsidy and trade barriers (FR-1105).** Main had PR 126's bug: `favouriteSubsidyStep` ranked a rival the
+  trade phase skips (no consulate, at war, a boycott). At the start no Great Power holds a consulate in a minor, so
+  Valdoria at 30 points in Arvelia made the button answer 75% though we already deal first at none. Fixed as
+  `settlePartnerTrade` and `scriptedInfluence` already do; only the human's button reads it, so no computer behaviour
+  moves and nothing goes to the tuning backlog.
+- **A General in scouting: not ported.** PR 126's fix (65cd9e6, 4b4803c) corrected where its General bonus counted.
+  Main counts no General at all, on purpose ("A General nearby does not help yet", `task-C2.md`, gaps.md D9), so it
+  cannot have that bug. Rules 08 §8 says a General nearby improves accuracy, so this stays a gap for the owner.
+- **Records.** Q-04, Q-05, Q-06, Q-09, Q-13 and Q-14 on the roadmap now quote the owner's answers of 2026-12-04 (main
+  had them as suggestions taken on 2026-12-07 after four days open; Q-05, Q-06, Q-09 and Q-13 are the options main built). Q-14 was "Both follow the original game for now", so the
+  Offer Sheet is back: `docs/specs/c9-offer-sheet.md` (from PR 126, fitted to main's rows and files; the trade phase it
+  changes is unchanged since then), row FR-1106, task C9 (todo, 10 h), card Q-25 (A2 the original's pause, suggested,
+  or B answers in advance). The requirements' C2 and C8 intros say the same.
+- **Not changed, for the owner.** PR 126 also records Q-07 as "Keep the short line as built; Details stays the Board's
+  second tab" (2026-12-04); main built the suggestion instead (new wording, Details under the Board, no tab: FR-905
+  to FR-907). Its card still reads "Let me choose" until the owner says which stays.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| NR-044 red on main | `npx vitest run tests/tooling/moduleCasing.test.ts` with `cityView.ts` restored | "src\app\components\city: CityView, cityView", "UnitGrid, unitGrid"; 1 failed |
+| FR-1104 red | `npx vitest run tests/engine/scoutingEstimate.test.ts tests/ui/scoutingEstimate.test.tsx` before the change | "Tests 7 failed \| 24 passed (31)" |
+| FR-1105 red | `npx vitest run tests/engine/autoSubsidy.test.ts tests/ui/autoSubsidy.test.tsx` before the fix | "Tests 6 failed \| 23 passed (29)" |
+| types | `npx tsc --noEmit` | exit 0 (was TS1149, TS2305 on Windows) |
+| lint | `npm run lint` | exit 0 |
+| touched files | `npx vitest run` on the 12 touched test files | "Test Files 12 passed (12)", "Tests 186 passed (186)" |
+| tests/ui | `npx vitest run tests/ui` | "Test Files 131 passed (131)", "Tests 1923 passed (1923)" |
+| tests/engine, tests/tooling | `npx vitest run tests/engine tests/tooling` | "Test Files 152 passed (152)", "Tests 3720 passed (3720)" |
 
 ## 2026-12-08 Art handoff 2026-12-07 wired (PR 132, FR-950 to FR-964)
 

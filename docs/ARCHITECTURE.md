@@ -355,7 +355,7 @@ only (FR-018).
   opens the Attack screen (`attackPlanAt`, `hooks/useTileClickHandler.ts`). One dialog at a time (FR-279): the Attack
   screen closes the Army screen, and a plan with `fromArmyScreen` reopens it on close. End Turn queues the battles the player
   fought (`battleQueue`, `battlesFoughtBy`); a battle's news line (`newsItems` in `gameText.ts`) opens its replay.
-- **City view** (UI, FR-726 to FR-730): `components/city/cityView.ts` lists the capital's plots from the game (the same
+- **City view** (UI, FR-726 to FR-730): `components/city/cityLayout.ts` lists the capital's plots from the game (the same
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
   while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog (Warehouse, Armoury, Diplomacy for
   the Foreign Office) or `CityBuildingModal.tsx` on the store's `cityBuilding`; the whole Capital opens from the top bar
@@ -368,7 +368,7 @@ only (FR-018).
   once from the first input on the map and keeps them; the scene shows when what it draws is decoded (FR-1052,
   FR-1053). `CityHud.tsx` is the City's right-hand strip (the three orders buttons, FR-1050; labour and food, read-only).
   The Armoury, the University popup and the Trade School popup share one layout (G4 to G6, FR-1055 to FR-1059):
-  `city/unitGrid.ts` (no React) builds per item its picture, stats, cost inputs as "need (left)", price, the count
+  `city/unitGridView.ts` (no React) builds per item its picture, stats, cost inputs as "need (left)", price, the count
   ordered and the Orders of its "+" and "−" (validated, with the refusal in words); `city/UnitGrid.tsx` renders the info
   panel and the tiles and sends those Orders. The Capital's Trade School and University sections keep their panels.
   While the City shows,
@@ -1138,7 +1138,9 @@ fixture (`testing/mockNation.ts`, helpers in `tests/engine/fixtures.ts`); tests 
 use the 5x5 `initWorld` map and one engine order per old helper call
 (`tests/engine/orders/singleNationOrders.ts`). `invariantViolations` in `tests/engine/fixtures.ts`
 also checks the economy after every headless turn: no negative stock or worker count. The engine
-never imports `src/app/testing` (ESLint rule, FR-043, now FR-080).
+never imports `src/app/testing` (ESLint rule, FR-043, now FR-080). No two modules in one folder may differ only by
+letter case (NR-044, `tests/tooling/moduleCasing.test.ts`): Windows resolves "./CityView" to `cityView.ts` before
+`CityView.tsx`, so a component's data file takes another name (`cityLayout.ts`, `unitGridView.ts`).
 
 ## Not on the engine yet
 
