@@ -1316,6 +1316,42 @@ img[data-art-anchor="bottom-center"] {
   }
 }
 
+/* FR-1096: the HUD's mini map at its foot, the whole world in owners' colours with the visible area framed. Its height
+   follows the map's shape up to 160 px; in a window under 600 px high it leaves the room to the HUD's content. */
+.hud-minimap {
+  flex: none;
+  margin-top: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-sea);
+  line-height: 0;
+}
+
+.hud-minimap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.hud-minimap-sea {
+  fill: var(--color-sea);
+}
+
+.hud-minimap-frame {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2px;
+}
+
+@media (max-height: 599.98px) {
+  .hud-minimap {
+    display: none;
+  }
+}
+
 /* FR-424: the right pane's padding is 8 px in a window under 500 px high (the pane's only window-height rule; the old
    header and button-grid rules left with the top bar, M12b). */
 @media (max-height: 499.98px) {

@@ -4,6 +4,7 @@ import { useGameStore } from "../store/rootStore";
 import { NewsPanel } from "./HUD/index";
 import { Alerts } from "./HUD/Alerts";
 import { ALL_GROUPS_CLOSED, HudGroups, type GroupId, type GroupsOpen } from "./HUD/HudGroups";
+import { MiniMap } from "./HUD/MiniMap";
 
 /**
  * The right pane (M12b, docs/specs/hud.md section 2b), under the top bar: Tile Info first (FR-470; with no tile a
@@ -11,7 +12,7 @@ import { ALL_GROUPS_CLOSED, HudGroups, type GroupId, type GroupsOpen } from "./H
  * bottom (FR-473). No command: Advance Turn and the dialog buttons are the top bar's (card Q113, one Advance Turn on the
  * page). `.hud-content` is the one scroll area with its fade (FR-235). The groups' open state is this
  * component's: the HUD stays mounted for the page's life, so End Turn and New game keep it, a reload closes them, and it
- * is never saved.
+ * is never saved. FR-1096: the mini map at its foot, outside the scroll area, so it is always in sight.
  */
 export const HUD: React.FC = () => {
     const selectedTileId = useGameStore((s) => s.selectedTileId);
@@ -34,6 +35,7 @@ export const HUD: React.FC = () => {
                 <NewsPanel />
                 <HudGroups open={open} onToggle={toggle} />
             </div>
+            <MiniMap />
         </div>
     );
 };
