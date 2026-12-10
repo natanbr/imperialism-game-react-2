@@ -66,7 +66,7 @@ export const MiniMap: React.FC = () => {
         {/* The sea reaches into the letterbox, so a box wider than the map shows water, not a band */}
         <rect className="hud-minimap-sea" x={-size.width} y={-size.height} width={size.width * 3} height={size.height * 3} />
         <path className="hud-minimap-coast" d={extras.land} filter="url(#mini-map-coast)" />
-        {/* Each country smoothed on its own, so the ink edge shows as a fine line where two meet */}
+        {/* Each country smoothed on its own, so two neighbours keep a clean edge instead of blending into each other */}
         {layers.map((layer) => (
           <path key={layer.countryId ?? "unheld"} d={layer.path} style={{ fill: softFlag(layer.fill) }} filter="url(#mini-map-smooth)" data-country={layer.countryId} />
         ))}
