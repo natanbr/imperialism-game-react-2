@@ -3,6 +3,8 @@
 // Trade policies. FR-916: a "Favoured partner: N%" button on a Minor Nation's row sends the existing setTradePolicy
 // order with the smallest step that makes us its favoured trading partner (FR-914, FR-915). FR-917: Ctrl-click on a Minor
 // Nation on the map or on its row's name in the List does the same. Seed 1 continent: Valdoria wins a tie at Arvelia.
+// FR-1105: a rival that may not trade with the minor (FR-185) does not count, as the trade phase passes over it, so
+// Valdoria holds a consulate in Arvelia here unless a test says not.
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MarketModal } from '@/components/MarketModal';
@@ -21,11 +23,13 @@ const N2 = 'nation-2';
 const ARVELIA = 'minor-1';
 const SUNDMARK = 'minor-2';
 
-/** Testland at 30 points with Arvelia, Valdoria at 33: 10% makes us favoured (5% gives 32.5). */
-const start = (consulate = true): GameState => {
+/** Testland at 30 points with Arvelia, Valdoria at 33 with a consulate there: 10% makes us favoured (5% gives 32.5). */
+const start = (consulate = true, rivalConsulate = true): GameState => {
   let s = newGame({ seed: 1, world: 'continent' });
-  s = setPair(s, N1, ARVELIA, { points: 30, ...(consulate ? { consulates: [...s.diplomacy[pairKey(N1, ARVELIA)].consulates, N1].sort() } : {}) });
-  return setPair(s, N2, ARVELIA, { points: 33 });
+  const withConsulate = (nationId: string, has: boolean) =>
+    has ? { consulates: [...s.diplomacy[pairKey(nationId, ARVELIA)].consulates, nationId].sort() } : {};
+  s = setPair(s, N1, ARVELIA, { points: 30, ...withConsulate(N1, consulate) });
+  return setPair(s, N2, ARVELIA, { points: 33, ...withConsulate(N2, rivalConsulate) });
 };
 
 let submitted: Order[] = [];
@@ -158,5 +162,23 @@ describe('FR-917 Ctrl-click a Minor Nation', () => {
     expect(submitted).toEqual([]);
     fireEvent.click(name, { ctrlKey: true });
     expect(submitted).toEqual([subsidy(10)]);
+  });
+});
+
+describe('FR-1105 a rival that may not trade with the minor does not count', () => {
+  it('FR-1105 FR-185 Valdoria at 33 with no consulate in Arvelia (the start state): "Favoured partner: None", and Ctrl-click sends nothing', () => {
+    openBoard(start(true, false));
+    showList();
+    expect(text(minister(ARVELIA)!)).toBe('Favoured partner: None');
+    // None is the policy in force: nothing to send
+    fireEvent.click(minister(ARVELIA)!);
+    fireEvent.click(within(policyRow(ARVELIA)).getByRole('rowheader'), { ctrlKey: true });
+    expect(submitted).toEqual([]);
+  });
+
+  it('FR-1105 FR-185 Valdoria at war with Arvelia: the same', () => {
+    openBoard(setPair(start(), N2, ARVELIA, { war: { aggressors: [N2], since: 1 } }));
+    showList();
+    expect(text(minister(ARVELIA)!)).toBe('Favoured partner: None');
   });
 });
