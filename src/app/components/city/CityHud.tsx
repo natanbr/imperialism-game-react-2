@@ -3,10 +3,12 @@ import React, { useMemo } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
 import type { WorkerGrade } from "@/types/Industry";
+import { LABOUR_PER_WORKER } from "@/definisions/ResourceConversions";
 import { InkPicture, UiIcon } from "../art/ArtPicture";
 import { LABOUR_ART, buildingArt, goodsArt, gradeArt } from "../art/inkArt";
 import { labourView } from "../capital/capitalView";
 import { cityFood } from "./cityFood";
+import { SickIcon } from "./SickIcon";
 import styles from "./City.module.css";
 
 const GRADE_TEXT: Record<WorkerGrade, string> = { untrained: "Untrained workers", trained: "Trained workers", expert: "Expert workers" };
@@ -65,6 +67,9 @@ export const CityHud: React.FC = () => {
   const food = useMemo(() => (nation ? cityFood(nation) : []), [nation]);
   if (!nation || !labour) return null;
   const { total, committed, free, power } = labour.labour;
+  // FR-1091 (owner 2026-12-10): workers sick for want of their food give no labour this turn; the HUD shows how many and what it costs
+  const sick = labour.grades.reduce((n, g) => n + g.sick, 0);
+  const lost = labour.grades.reduce((n, g) => n + g.sick * LABOUR_PER_WORKER[g.grade], 0);
   return (
     <aside className={styles.hud} aria-label="City summary" data-testid="city-hud">
       <OrdersButtons />
@@ -79,10 +84,20 @@ export const CityHud: React.FC = () => {
             <InkPicture src={gradeArt(g.grade)} alt={GRADE_TEXT[g.grade]} size={ICON} />
           </Item>
         ))}
+        {sick > 0 && (
+          <Item
+            testId="hud-sick"
+            short
+            value={`${sick} −${lost}`}
+            sentence={`Sick: ${sick} worker${sick === 1 ? "" : "s"}, ${lost} labour lost this turn (fed only another raw food last turn)`}
+          >
+            <SickIcon size={ICON} />
+          </Item>
+        )}
         <Item
           testId="hud-labour"
           value={`${free}/${total}`}
-          sentence={`Labour: ${free} free of ${total}, ${committed} committed${power ? `, ${power} from power` : ""}`}
+          sentence={`Labour: ${free} free of ${total}, ${committed} committed${power ? `, ${power} from power` : ""}${lost > 0 ? `, ${lost} lost to sickness` : ""}`}
         >
           <InkPicture src={LABOUR_ART} alt="Labour" size={ICON} />
         </Item>

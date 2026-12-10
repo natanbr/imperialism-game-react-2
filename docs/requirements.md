@@ -2292,3 +2292,12 @@ all popups is not aligned, align to the bottom"; "the upgrade icon is not clear"
 | FR-1088 | **The Upgrade icon carries its word (FR-1040).** The banner's Upgrade button SHALL show its icon over the word of its action ("Upgrade", or "Build" before the Power Plant stands), framed in brass, until the owner's PNG replaces the stand-in. | Done |
 | FR-1089 | **Free labour under the recipe's labour (FR-1042).** In each production building's and the Railyard's equation the labour term SHALL show the free labour under its pictures once, as an input shows its stock (✗ and the warn mark when less than one batch needs), its tooltip "N labour (F free)". | Done |
 | FR-1090 | **A picture area's name on hover and focus (amends FR-1048, FR-1076; FR-1047 unchanged).** Owner comment on the preview 2026-12-10: "missing labels for the clickable areas". The City's picture areas with no standing label (the Capitol's Trade School and Foreign Office halves, the train's Railyard) SHALL show their name, in the labels' plate, at the foot of the area while the pointer is over it or it has keyboard focus, and no plate otherwise (FR-1047: no standing office labels); in the narrow layout (900 px and below) the card shows the name already and this plate never shows. | Done |
+
+## Your new features (2026-12-10, roadmap H)
+
+Owner message 2026-12-10 (`docs/report/feedback/2026-12-10/README.md`): mini map, alliance asks, sick workers visible,
+ships move first then act, Next unit with its picture.
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-1091 | **Sick workers in the City HUD (H3).** While any worker is sick (foodSystem.ts: fed only another raw food, no labour this turn), the City HUD SHALL show after the worker grades an item with the sick-worker picture (stand-in `SickIcon` until `worker-icons/sick.png`, missing-art.md section 13), "N −L" (N sick, L the labour they would give: 1, 2 or 4 each) in the warn mark, the sentence "Sick: N workers, L labour lost this turn (fed only another raw food last turn)", and the labour item's sentence SHALL end ", L lost to sickness"; no item while nobody is sick. | Done |

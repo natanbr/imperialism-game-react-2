@@ -16,7 +16,7 @@ import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
 import { MaterialType, ResourceType } from '@/types/Resource';
 import type { GameState } from '@/types/GameState';
-import { game, N1, nationOf, setBuilding, setTechnologies } from '../engine/fixtures';
+import { game, N1, nationOf, setBuilding, setIndustry, setTechnologies } from '../engine/fixtures';
 import { labourView, powerPlantView, productionCards } from '@/components/capital/capitalView';
 import { useMapKeyboard } from '@/hooks/useMapKeyboard';
 import { text } from './domText';
@@ -479,5 +479,29 @@ describe('FR-870 the City\'s pictures load wherever the game is served', () => {
     expect(screen.getByTestId('city-base').tagName).toBe('IMG');
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
     expect(css).not.toMatch(/url\(/);
+  });
+});
+
+// FR-1091 (owner 2026-12-10, roadmap H3): "when there is not enough food workers become sick, new icon needed and losing
+// working power" — the food system already makes them sick (no labour); the HUD now shows the count and the labour lost.
+describe('FR-1091 sick workers in the City HUD', () => {
+  const hud = () => screen.getByRole('complementary', { name: 'City summary' });
+  it('FR-1091 no sick item while nobody is sick', () => {
+    openCity(game());
+    expect(within(hud()).queryByTestId('hud-sick')).toBeNull();
+    expect(within(hud()).getByTestId('hud-labour').getAttribute('title')).not.toMatch(/sickness/);
+  });
+
+  it('FR-1091 1 untrained and 1 expert sick: the sick icon, "2 −5" marked short, the labour lost in both sentences', () => {
+    const state = setIndustry(game(), N1, { sick: { untrained: 1, trained: 0, expert: 1 } });
+    openCity(state);
+    const item = within(hud()).getByTestId('hud-sick');
+    expect(item.querySelector('[data-art="sick-worker-standin"]')).not.toBeNull();
+    expect(item.dataset.short).toBe('true');
+    expect(item.querySelector('[class*="hudValue"]')!.textContent).toBe('✗2 −5');
+    expect(item.getAttribute('title')).toBe('Sick: 2 workers, 5 labour lost this turn (fed only another raw food last turn)');
+    const labour = within(hud()).getByTestId('hud-labour');
+    expect(labour.getAttribute('title')).toMatch(/, 5 lost to sickness$/);
+    expect(labourView(state, nationOf(state, N1)).labour.total).toBe(12 - 5);
   });
 });

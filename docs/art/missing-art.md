@@ -389,3 +389,15 @@ inline SVGs, each marked `data-art`:
 
 Wire them as `InkPicture`s through `DIPLOMACY_ART` in `inkArt.ts` in place of the three components; the colony boycott
 already borrows `diplomacy/empire.png` beside the boycott crate.
+
+## 13. Sick worker and Next unit (2026-12-10, roadmap H3 and H5, FR-1091): still wanted
+
+Owner 2026-12-10: "when there is not enough food workers become sick, new icon needed". The City HUD shows the sick
+count with a stand-in inline SVG (`SickIcon` in `src/app/components/city/SickIcon.tsx`: a worker's bust with a bandage
+and a red cross badge).
+
+| Picture | Canvas | Shown at | Prompt subject |
+|---|---|---|---|
+| `worker-icons/sick.png` | 128×128 icon, transparent, centre | 28 px in the City HUD beside the worker grades, with the count and the labour lost | The pack's worker bust (as `worker-icons/untrained.png`) pale and hunched, a bandage round the head and a small red cross badge at the top right; charcoal contours, ivory wash; reads at 24 px. |
+
+Wire `worker-icons/sick.png` in `CityHud.tsx` (an `InkPicture` in place of `SickIcon`, a `GRADE_ART`-like entry in `inkArt.ts`).

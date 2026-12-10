@@ -372,6 +372,12 @@
    "note": "From your play-test notes and screenshots (docs/report/feedback/2026-12-09). G1 sets the shared popup style the others reuse."
   },
   {
+   "id": "H",
+   "name": "Your new features (2026-12-10)",
+   "when": "Now, one task at a time",
+   "note": "From your 2026-12-10 message (docs/report/feedback/2026-12-10/README.md). Art you will draw is listed in art/missing-art.md."
+  },
+  {
    "id": "E",
    "name": "Battles (parked)",
    "when": "Last, as you asked on 2026-12-02",
@@ -1429,6 +1435,108 @@
     "B-U09",
     "B-U10"
    ]
+  },
+  {
+   "id": "H1",
+   "group": "H",
+   "labels": [
+    "Map",
+    "HUD"
+   ],
+   "title": "[Map] [HUD] Mini map for quick navigation",
+   "screen": "map",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "No mini map: you move the map by edge scrolling and zoom steps.",
+   "expected": "A small whole-world map in the game HUD; the visible area drawn as a frame; click or drag on it to move the main map there.",
+   "changes": [
+    "Mini map in the HUD corner, owners' colours",
+    "Viewport frame that follows the main map",
+    "Click/drag to jump"
+   ],
+   "notes": "Your 2026-12-10 list.",
+   "hours": 4
+  },
+  {
+   "id": "H2",
+   "group": "H",
+   "labels": [
+    "Diplomacy"
+   ],
+   "title": "[Diplomacy] Computer asks you to start an alliance",
+   "screen": "diplomacy",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "You can propose an alliance yourself (Diplomacy, overtures). The computer offers you one only on Normal and Hard (D3, FR-1025); on Easy and the testing level it never asks.",
+   "expected": "Both (your Q-23 answer): the computer offers you alliances on every level, and your own Propose alliance is one clear click from a country on the map.",
+   "changes": [
+    "Computer alliance offers on Easy and testing too",
+    "Propose alliance from the map's country"
+   ],
+   "notes": "Your 2026-12-10 list: \"asking to start alliance\".",
+   "hours": 2
+  },
+  {
+   "id": "H3",
+   "group": "H",
+   "labels": [
+    "City",
+    "Workers"
+   ],
+   "title": "[Workers] Sick workers visible, with their lost labour",
+   "screen": "city",
+   "status": "done",
+   "priority": "P1",
+   "currently": "When raw food runs short workers already fall sick and give no labour, but only a tooltip says so.",
+   "expected": "A sick-worker icon with the count in the City HUD (and Capital labour), the labour they cost shown; news says how many fell sick for want of food.",
+   "changes": [
+    "Sick icon and count in the HUD",
+    "Labour lost to sickness shown",
+    "Stand-in icon until your art (missing-art.md)"
+   ],
+   "notes": "Your 2026-12-10 list. Built 2026-12-10 (FR-1091): HUD sick item with stand-in icon, count and labour lost; labour sentence adds the loss. Art: missing-art.md section 13.",
+   "hours": 2
+  },
+  {
+   "id": "H4",
+   "group": "H",
+   "labels": [
+    "Map",
+    "Ships"
+   ],
+   "title": "[Ships] Move first, then choose the action on arrival",
+   "screen": "map",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "A coast click opens the Task Force orders (move, landing site, patrol, blockade) before the ships sail.",
+   "expected": "A coast click only moves the squadron. Once it is there: at war, click the province to land (attack), click the port to blockade; at peace, click the province to patrol.",
+   "changes": [
+    "Drop the mission choice from the coast click",
+    "Actions offered by click once arrived",
+    "Same engine orders underneath"
+   ],
+   "notes": "Your 2026-12-10 list.",
+   "hours": 5
+  },
+  {
+   "id": "H5",
+   "group": "H",
+   "labels": [
+    "Map",
+    "Units"
+   ],
+   "title": "[Map] Next unit (armies and ships) with its picture",
+   "screen": "map",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "\"Next army\" cycles armies only, text only.",
+   "expected": "\"Next unit\" cycles armies and squadrons with no orders, the button showing the next unit's picture.",
+   "changes": [
+    "Rename and widen to all units",
+    "Next unit's picture in the button"
+   ],
+   "notes": "Your 2026-12-10 list.",
+   "hours": 2
   }
  ],
  "decisions": [
@@ -2065,6 +2173,39 @@
    ],
    "suggestion": "Turn on; check the computer only.",
    "objection": "Fix the test player first: keeps every check whole at the cost of a re-tune."
+  },
+  {
+   "id": "Q-23",
+   "title": "What should \"asking to start alliance\" do?",
+   "screen": "Diplomacy",
+   "task": "H2",
+   "card": "FR-1025, FR-178",
+   "now": "You can propose an alliance in Diplomacy (overtures). The computer offers you one on Normal and Hard only; on the testing level you play it never asks.",
+   "expected": "Your 2026-12-10 note \"asking to start alliance\".",
+   "options": [
+    {
+     "label": "Computer asks on every level",
+     "text": "Easy and testing get Normal's alliance offers to you.",
+     "pros": "You see offers in every game",
+     "cons": "Easy gets a little more diplomatic"
+    },
+    {
+     "label": "A clearer Propose alliance button",
+     "text": "Make your own proposal one obvious click from a country on the map.",
+     "pros": "Your initiative",
+     "cons": "Computer still silent on Easy/testing"
+    },
+    {
+     "label": "Both",
+     "text": "Do both.",
+     "pros": "Covers both readings",
+     "cons": "About 3 hours"
+    }
+   ],
+   "suggestion": "Both.",
+   "objection": "Computer asks on every level only: smaller change if the button is already clear enough.",
+   "answer": "Both (2026-12-10)",
+   "status": "answered"
   }
  ],
  "bugs": [
