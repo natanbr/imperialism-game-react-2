@@ -57,7 +57,8 @@ test.describe('FR-1075 FR-1076 the Transport Office and the Railyard at 1440x900
     expect(await reached(page, await at(page, 530, 562))).toBe('lumberMill');
     const engine = await at(page, 420, 600);
     expect(await page.evaluate(({ x, y }) => getComputedStyle(document.elementFromPoint(x, y)!).cursor, engine)).toBe('pointer');
-    // FR-1051: the pointer on the train changes no pixel of the scene
+    // FR-1051: the pointer on the train changes no pixel of the scene (FR-1090's name plate, shown on hover by design, hidden here)
+    await page.addStyleTag({ content: '[data-testid^="city-label-"] { visibility: hidden !important; }' });
     const before = await page.getByTestId('city-scene').screenshot();
     await page.mouse.move(engine.x, engine.y);
     expect((await page.getByTestId('city-scene').screenshot()).equals(before)).toBe(true);
