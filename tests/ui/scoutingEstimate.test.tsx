@@ -121,3 +121,39 @@ describe('FR-903 the Scouting Report shows the estimate', () => {
     expect(accuracyText({ ...rough, coastal: false }, 'Arvelia', 'Arvelia')).toBe('Rough estimate. A consulate in Arvelia would sharpen it.');
   });
 });
+
+describe('FR-1104 the Scouting Report on the Demo level', () => {
+  const onDemo = (s: GameState): GameState => ({ ...s, difficulty: 'demo' });
+
+  it('FR-1104 our garrison alone reads the exact count, no unknown line, and says it is the Demo level', () => {
+    const game = onDemo(continent());
+    show(game, ARVELIA_FOREST);
+    const dialog = openReport(ARVELIA_TITLE);
+    expect(forcesOf(dialog)).toEqual(['3 Minutemen']);
+    expect(text(dialog)).not.toContain('unknown');
+    const accuracy = 'Exact count on the Demo level.';
+    expect(text(within(dialog).getByTestId('scouting-accuracy'))).toBe(accuracy);
+    expect(description(dialog)).toBe(`Estimated by our garrison in Testland North-East ${accuracy}`);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+    expect(submitted).toEqual([]);
+    expect(useGameStore.getState().game).toBe(game);
+  });
+
+  it('FR-1104 a crowded province lists every type with its true count; the same state on Normal is rough', () => {
+    const view = scoutingView(onDemo(crowded()), N1, ARVELIA_P)!;
+    expect(view.forces).toEqual(['3 Minutemen', '4 Regulars', '2 Hussars', '1 Light Artillery', '1 Artillery']);
+    expect(view.accuracy).toBe('Exact count on the Demo level.');
+    expect(scoutingView(crowded(), N1, ARVELIA_P)!.accuracy).toMatch(/^Rough estimate\./);
+  });
+
+  it('FR-1104 helpers that reach 100 anyway read as on Normal; an empty province reads "No army forces seen."', () => {
+    const sharp = squadronOff(mission(continent(), ARVELIA, true), ARVELIA_P);
+    expect(scoutingView(onDemo(sharp), N1, ARVELIA_P)).toEqual(scoutingView(sharp, N1, ARVELIA_P));
+    expect(scoutingView(onDemo(sharp), N1, ARVELIA_P)!.accuracy).toBe('Exact count, from our embassy in Arvelia and our squadron off Arvelia.');
+    const empty = onDemo(clearArmy(continent(), ARVELIA, ARVELIA_P));
+    show(empty, ARVELIA_FOREST);
+    const dialog = openReport(ARVELIA_TITLE);
+    expect(within(dialog).queryByRole('list', { name: 'Army forces seen' })).toBeNull();
+    expect(text(dialog)).toContain('No army forces seen.');
+  });
+});
