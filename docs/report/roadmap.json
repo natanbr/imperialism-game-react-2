@@ -1515,7 +1515,7 @@
     "Actions offered by click once arrived",
     "Same engine orders underneath"
    ],
-   "notes": "Your 2026-12-10 list. Built 2026-12-10 (FR-1093): the coast click only moves; once there a click lands/blockades (at war) or patrols; the orders dialog is gone. The map's Fleet operations panel still lists the missions too; say if you want them removed there as well.",
+   "notes": "Your 2026-12-10 list. Built 2026-12-10 (FR-1093): the coast click only moves; once there a click lands/blockades (at war) or patrols; the orders dialog is gone. The map's Fleet operations panel still lists the missions too; say if you want them removed there as well. 2026-12-10 follow-up (FR-1097): the Fleet operations panel's mission radios are gone too.",
    "hours": 5
   },
   {
