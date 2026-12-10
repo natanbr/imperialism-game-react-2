@@ -2,7 +2,8 @@
 // ship or neighboring armies"): what a nation's scouts see of another country's province. A read only: no Order, no draw
 // of the game's RNG streams, no state change. `scoutingReport` is the truth the availability rests on (the same regiments
 // as the Attack preview's `defendersOf`, card Q32); what the Scouting Report shows is `scoutingEstimate` (FR-900 to
-// FR-902, roadmap C2, owner decision Q-04): types made out at a chance, the rest a range of units of unknown type.
+// FR-902, roadmap C2, owner decision Q-04): types made out at a chance, the rest a range of units of unknown type; exact
+// on the Demo level (FR-1104).
 import { REGIMENT_TYPES } from "@/definisions/regiments";
 import { GOOD_SCOUTING_PERCENT, SCOUTING_ACCURACY, UNKNOWN_RANGE_WIDTH } from "@/definisions/scoutingRules";
 import type { CountryId, NationId, ProvinceId } from "@/types/Common";
@@ -91,6 +92,8 @@ export interface ScoutingEstimate {
   identified: ScoutedForce[];
   /** The range the regiments not made out lie in (the true number is inside it); { 0, 0 } when exact. */
   unknown: { low: number; high: number };
+  /** FR-1104: set when the Demo level alone makes the count exact (the helpers give less than 100). */
+  demo?: true;
 }
 
 /** The percent and its helpers (FR-900): base, plus our consulate or embassy in the owner, plus our squadron off the province. */
@@ -119,11 +122,16 @@ const estimateRng = (state: GameState, viewerId: NationId, provinceId: ProvinceI
  * province, undefined where `scoutingReport` has no observer. Each regiment (in `defendersOf` order) is made out when its
  * draw is below the percent, so a sharper estimate the same turn makes out a superset; the rest are "unknown type", shown
  * as a range of UNKNOWN_RANGE_WIDTH whose low end is the true number less a drawn 0 to width (never below 0).
+ * FR-1104 (owner, Q-04, 2026-12-04: "Estimates, for real game, keep for debug mode"): the Demo level reads 100 percent,
+ * so every regiment is made out and none is unknown, whatever helps.
  */
 export function scoutingEstimate(state: GameState, viewerId: NationId, provinceId: ProvinceId): ScoutingEstimate | undefined {
   const report = scoutingReport(state, viewerId, provinceId);
   if (!report?.observer) return undefined;
-  const { percent, helpers } = scoutingAccuracy(state, viewerId, report.ownerId, provinceId);
+  const helped = scoutingAccuracy(state, viewerId, report.ownerId, provinceId);
+  const { helpers } = helped;
+  const demo = state.difficulty === "demo" && helped.percent < 100;
+  const percent = demo ? 100 : helped.percent;
   const grade: ScoutingGrade = percent >= 100 ? "exact" : percent >= GOOD_SCOUTING_PERCENT ? "good" : "rough";
   const rng = estimateRng(state, viewerId, provinceId);
   const counts = new Map<RegimentType, number>();
@@ -139,5 +147,8 @@ export function scoutingEstimate(state: GameState, viewerId: NationId, provinceI
     return count ? [{ type, count }] : [];
   });
   const coastal = approachesOf(state, provinceId).length > 0;
-  return { provinceId, ownerId: report.ownerId, observer: report.observer, percent, grade, helpers, coastal, identified, unknown: { low, high: low + width } };
+  return {
+    provinceId, ownerId: report.ownerId, observer: report.observer, percent, grade, helpers, coastal, identified, unknown: { low, high: low + width },
+    ...(demo ? { demo: true as const } : {}),
+  };
 }
