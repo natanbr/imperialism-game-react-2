@@ -119,8 +119,10 @@ test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, T
   await page.getByRole('button', { name: /^Diplomacy$/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Diplomacy' });
   // G12 (FR-1067, FR-1071): the overtures stand on their own file card
-  await dialog.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
-  await dialog.getByRole('tab', { name: 'Arvelia' }).click();
+  await dialog.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
+  // FR-1101: on our side the map picks the country our orders go to; then our list tab, where Tab goes on into the band
+  await dialog.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
+  await dialog.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Testland', exact: true }).click();
   const pane = dialog.getByRole('tabpanel', { name: 'Arvelia' });
   const consulate = pane.getByRole('button', { name: 'Consulate ($500)' });
   const withdraw = pane.getByRole('button', { name: 'Withdraw consulate' });

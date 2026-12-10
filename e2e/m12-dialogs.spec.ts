@@ -59,9 +59,11 @@ async function continueEdited(page: Page, edit: string) {
 const diplomacy = (page: Page) => page.getByRole('dialog', { name: 'Diplomacy' });
 const tab = (page: Page, name: string) => diplomacy(page).getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name, exact: true });
 const country = (page: Page, name: string) => diplomacy(page).getByRole('tabpanel', { name, exact: true });
+/** FR-1101: our orders stand on our own side (the Testland tab); the map picks the country they go to. */
 async function select(page: Page, name: string) {
-  await tab(page, name).click();
-  await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
+  await tab(page, 'Testland').click();
+  await diplomacy(page).getByRole('group', { name: /map$/ }).getByText(name, { exact: true }).click();
+  await expect(country(page, name)).toBeVisible();
 }
 /** G12 (FR-1067): the Diplomacy screen's file card. */
 const showScreen = (page: Page, name: string) => diplomacy(page).getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name }).click();
@@ -125,7 +127,7 @@ test.describe('at 1280x720', () => {
     await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria; a vote needs 50 and more than the rival$/);
     await expect(sundmark.getByRole('group', { name: 'Strength' }).getByTestId('fact')).toHaveText([/^Provinces\s*\d+$/, /^Military\s*\w+$/, /^Militia\s*\d+ regiments?$/]);
     // FR-1071: the overtures as tiles, each saying what it does as its tooltip, one line for the tile in focus
-    await showScreen(page, 'Diplomatic overtures');
+    await showScreen(page, 'Diplomatic');
     await expect(sundmark.getByRole('button', { name: 'Declare war' })).toBeDisabled();
     await expect(sundmark.getByTestId('reason')).toContainText(['Declare war: No army can reach Sundmark over land. Commission a warship at the Shipyard.']);
     await expect(sundmark.getByRole('group', { name: 'Overtures' }).locator('button[title]')).toHaveCount(6); // FR-740: Join the Empire's too
@@ -136,7 +138,7 @@ test.describe('at 1280x720', () => {
     await select(page, 'Valdoria');
     const valdoria = country(page, 'Valdoria');
     await expect(valdoria.getByRole('group', { name: 'Strength' }).getByTestId('fact').nth(2)).toHaveText(/about equal to ours$/);
-    await showScreen(page, 'Foreign grants');
+    await showScreen(page, 'Relationships');
     const grant = valdoria.getByRole('group', { name: 'Grant' });
     await grant.getByRole('button', { name: 'Give $1,000 once', exact: true }).click();
     const ask = grant.getByRole('group', { name: 'Confirm grant to Valdoria' });

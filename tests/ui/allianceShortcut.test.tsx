@@ -57,7 +57,7 @@ describe('FR-1095 Propose alliance from the map', () => {
   it('the Diplomatic overtures screen keeps only its Alliance tile', () => {
     open();
     clickCountry(N2);
-    fireEvent.click(within(within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name: 'Diplomatic overtures' }));
+    fireEvent.click(within(within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name: 'Diplomatic' }));
     expect(shortcut()).toBeNull();
     expect(within(dialog()).getByRole('button', { name: /^Alliance/ })).toBeTruthy();
   });

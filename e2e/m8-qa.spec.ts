@@ -124,7 +124,7 @@ test('FR-269 FR-261 a $10,000 grant leaves less than the army upkeep: the HUD sh
   await expect(dialog).toBeVisible();
   const valdoria = dialog.getByRole('tabpanel', { name: 'Valdoria', exact: true });
   // G12 (FR-1072): the grants on their own file card, one button per amount, once or each turn
-  await dialog.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Foreign grants' }).click();
+  await dialog.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Relationships', exact: true }).click();
   const grant = valdoria.getByRole('group', { name: 'Grant' });
   await grant.getByRole('button', { name: 'Give $10,000 once', exact: true }).click();
   // M12 FR-422: a grant asks once first; "Give $10,000" sends it

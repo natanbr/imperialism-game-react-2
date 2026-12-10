@@ -24,7 +24,7 @@ function open(state: GameState = start()) {
 }
 
 const dialog = () => screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
-const map = () => within(dialog()).getByRole('group', { name: /^(Information|Diplomatic overtures|Foreign grants|Trade policies) map$/ });
+const map = () => within(dialog()).getByRole('group', { name: /^(Information|Diplomatic|Relationships|Trade) map$/ });
 const land = (id: string) => map().querySelector(`[data-country="${id}"]`) as HTMLElement;
 const countries = () => within(dialog()).getByRole('tablist', { name: 'Countries' });
 const selectedCountry = () => within(countries()).getByRole('tab', { selected: true });
@@ -53,30 +53,30 @@ describe('FR-751 the world map in Diplomacy', () => {
     const game = { ...s, minorNations: s.minorNations.map((m) => (m.id === 'minor-2' ? { ...m, colonyOf: 'nation-2' } : m)) };
     open(game);
     expect(map().querySelectorAll('[data-annotation-for]').length).toBe(6);
-    fireEvent.click(screenTab('Diplomatic overtures'));
-    expect(map().getAttribute('aria-label')).toBe('Diplomatic overtures map');
+    fireEvent.click(screenTab('Diplomatic'));
+    expect(map().getAttribute('aria-label')).toBe('Diplomatic map');
     expect(land(ARVELIA).getAttribute('aria-label')).toBe('Arvelia, Peace, our offices there: Consulate, Embassy');
     expect(land('minor-2').getAttribute('aria-label')).toBe('Sundmark, Colony of Valdoria');
   });
 
   it('the map words follow the screen: relations on Foreign grants, the policy on Trade policies', () => {
     open();
-    fireEvent.click(screenTab('Foreign grants'));
-    expect(map().getAttribute('aria-label')).toBe('Foreign grants map');
+    fireEvent.click(screenTab('Relationships'));
+    expect(map().getAttribute('aria-label')).toBe('Relationships map');
     expect(land(ARVELIA).getAttribute('aria-label')).toMatch(/^Arvelia, \w+/);
-    fireEvent.click(screenTab('Trade policies'));
-    expect(map().getAttribute('aria-label')).toBe('Trade policies map');
+    fireEvent.click(screenTab('Trade'));
+    expect(map().getAttribute('aria-label')).toBe('Trade map');
     expect(land(ARVELIA).getAttribute('aria-label')).toBe('Arvelia, no subsidy');
   });
 
   it('keeps the chosen screen after a close', () => {
     open();
-    fireEvent.click(screenTab('Foreign grants'));
+    fireEvent.click(screenTab('Relationships'));
     act(() => useGameStore.setState({ isDiplomacyOpen: false }));
     expect(screen.queryByRole('dialog')).toBeNull();
     act(() => useGameStore.setState({ isDiplomacyOpen: true }));
-    expect(screenTab('Foreign grants').getAttribute('aria-selected')).toBe('true');
-    expect(map().getAttribute('aria-label')).toBe('Foreign grants map');
+    expect(screenTab('Relationships').getAttribute('aria-selected')).toBe('true');
+    expect(map().getAttribute('aria-label')).toBe('Relationships map');
   });
 });
 
@@ -97,12 +97,20 @@ describe('FR-752 the map and the list select together', () => {
     expect(within(dialog()).getByRole('tabpanel', { name: 'Arvelia' })).toBeTruthy();
   });
 
-  it('a country chosen in the list is the one outlined on the map', () => {
+  // Re-recorded by FR-1101 (card Q-24): the country picked on the map for our orders is the one outlined; a list tab shows
+  // that country's own side (its land is then "the country seen", and no country is outlined)
+  it('the country picked on the map for our orders is the one outlined; a list tab shows its own side', () => {
     open();
-    fireEvent.click(within(countries()).getByRole('tab', { name: 'Sundmark' }));
+    fireEvent.click(land('minor-2'));
     expect(land('minor-2').getAttribute('aria-pressed')).toBe('true');
     const outline = map().querySelector('[data-testid="selected-outline"]');
     expect(outline?.getAttribute('d')).toBe(land('minor-2').querySelector('path')?.getAttribute('d'));
+    fireEvent.click(within(countries()).getByRole('tab', { name: 'Sundmark' }));
+    expect(land('minor-2').getAttribute('aria-label')).toBe('Sundmark, the country seen');
+    expect(map().querySelector('[data-testid="selected-outline"]')).toBeNull();
+    // Our own land is a button there: a click goes back to our side
+    fireEvent.click(land(N1));
+    expect(within(countries()).getByRole('tab', { name: 'Testland' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('our own land is Home and not a button', () => {

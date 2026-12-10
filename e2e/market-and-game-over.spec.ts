@@ -47,8 +47,8 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
   // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
-  await diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Pellis', exact: true }).click();
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
+  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Pellis', { exact: true }).click(); // FR-1101: our side acts; the map picks the target
   await diplomacy.getByRole('tabpanel', { name: 'Pellis', exact: true }).getByRole('button', { name: 'Consulate ($500)' }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: /Open Capital/ }).click();

@@ -186,6 +186,61 @@
   font-size: var(--font-size-sm);
 }
 
+/* FR-1102 (roadmap I2): our own country first, set apart; Great Powers in a full border of their colour (inline style);
+   minors plainer, on the parchment; a small heading over each part; the marks of the chosen screen beside each flag */
+.tabUs {
+  border-width: 3px;
+  background: var(--color-bg-you);
+}
+
+.tabPower {
+  border-width: 3px;
+}
+
+.tabMinor {
+  background: var(--color-surface-sunken);
+}
+
+.tabMinor .tabName {
+  font-weight: 500;
+}
+
+.usBadge {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.listHeading {
+  margin: 6px 2px 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.listMarks {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.listMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.listMarkText {
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The swatch is decorative (the text names the level); its border keeps the light swatches visible */
 .swatch {
   display: inline-block;

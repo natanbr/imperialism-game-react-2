@@ -50,8 +50,13 @@ const badges = (id: string) =>
   [...map().querySelectorAll(`[data-annotation-for="${id}"] [data-badge]`)].map((b) => b.getAttribute('data-badge'));
 const countryTab = (name: string) => within(within(dialog()).getByRole('tablist', { name: 'Countries' })).getByRole('tab', { name });
 const band = (name: string) => {
-  const t = countryTab(name);
-  if (t.getAttribute('aria-selected') !== 'true') fireEvent.click(t);
+  const us = within(within(dialog()).getByRole('tablist', { name: 'Countries' })).getByRole('tab', { name: 'Testland' });
+  if (us.getAttribute('aria-selected') !== 'true') fireEvent.click(us);
+  const shown = within(dialog()).queryByRole('tabpanel', { name });
+  if (shown) return shown;
+  // FR-1101 (card Q-24): on our own side a click on the map picks the country our orders go to
+  const map = within(dialog()).getByRole('group', { name: /map$/ });
+  fireEvent.click(within(map).getByRole('button', { name: new RegExp(`^${name},`) }));
   return within(dialog()).getByRole('tabpanel', { name });
 };
 
@@ -64,9 +69,9 @@ describe('FR-1067 four screens as file-card tabs', () => {
     open();
     expect(within(screens()).getAllByRole('tab').map((t) => t.getAttribute('aria-label') ?? text(t))).toEqual([
       'Information',
-      'Diplomatic overtures',
-      'Foreign grants',
-      'Trade policies',
+      'Diplomatic',
+      'Relationships',
+      'Trade',
     ]);
     expect(screenTab('Information').getAttribute('aria-selected')).toBe('true');
     expect(within(dialog()).queryByRole('combobox', { name: 'Map' })).toBeNull();
@@ -80,9 +85,9 @@ describe('FR-1067 four screens as file-card tabs', () => {
 
   it('a click chooses a screen; the map follows', () => {
     open();
-    choose('Foreign grants');
-    expect(screenTab('Foreign grants').getAttribute('aria-selected')).toBe('true');
-    expect(map().getAttribute('aria-label')).toBe('Foreign grants map');
+    choose('Relationships');
+    expect(screenTab('Relationships').getAttribute('aria-selected')).toBe('true');
+    expect(map().getAttribute('aria-label')).toBe('Relationships map');
   });
 
   it('Arrow Right and Left (wrapping), Home and End move the focus and the choice; only the chosen tab is in the Tab order', () => {
@@ -90,14 +95,14 @@ describe('FR-1067 four screens as file-card tabs', () => {
     const first = screenTab('Information');
     first.focus();
     fireEvent.keyDown(first, { key: 'ArrowRight' });
-    expect(screenTab('Diplomatic overtures').getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(screenTab('Diplomatic overtures'));
+    expect(screenTab('Diplomatic').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(screenTab('Diplomatic'));
     fireEvent.keyDown(document.activeElement!, { key: 'End' });
-    expect(screenTab('Trade policies').getAttribute('aria-selected')).toBe('true');
+    expect(screenTab('Trade').getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
     expect(screenTab('Information').getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
-    expect(screenTab('Trade policies').getAttribute('aria-selected')).toBe('true');
+    expect(screenTab('Trade').getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
     expect(screenTab('Information').getAttribute('aria-selected')).toBe('true');
     expect(within(screens()).getAllByRole('tab').map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
@@ -119,10 +124,10 @@ describe('FR-1067 four screens as file-card tabs', () => {
 
   it('the chosen screen outlives a close', () => {
     open();
-    choose('Trade policies');
+    choose('Trade');
     act(() => useGameStore.setState({ isDiplomacyOpen: false }));
     act(() => useGameStore.setState({ isDiplomacyOpen: true }));
-    expect(screenTab('Trade policies').getAttribute('aria-selected')).toBe('true');
+    expect(screenTab('Trade').getAttribute('aria-selected')).toBe('true');
   });
 });
 
@@ -138,10 +143,11 @@ describe('FR-1068 the map in clear flag colours', () => {
     expect(land(ARVELIA).getAttribute('aria-label')).toBe('Arvelia, Minor nation');
     expect(land(N2).getAttribute('aria-label')).toBe('Valdoria, Great Power');
     expect(land(SUNDMARK).getAttribute('aria-label')).toBe('Sundmark, Colony of Valdoria');
-    choose('Trade policies');
+    choose('Trade');
     expect(fillOf(N2)).toBe('var(--color-flag-map-2)');
-    choose('Diplomatic overtures');
-    expect(fillOf(ARVELIA)).toBe('var(--color-map-minor-land)');
+    // FR-1101: Diplomatic is the relation scale from our side, a war in dark grey
+    choose('Diplomatic');
+    expect(fillOf(ARVELIA)).toBe('var(--color-relation-3)');
   });
 
   it('the flag map colours are tokens of every theme, one per Great Power slot', async () => {
@@ -171,8 +177,8 @@ describe('FR-1069 information on the map', () => {
     s = setPair(s, N1, 'minor-3', { consulates: [N1] });
     s = { ...s, minorNations: s.minorNations.map((m) => (m.id === SUNDMARK ? { ...m, colonyOf: N2 } : m)) };
     open(s);
-    choose('Diplomatic overtures');
-    expect(map().getAttribute('aria-label')).toBe('Diplomatic overtures map');
+    choose('Diplomatic');
+    expect(map().getAttribute('aria-label')).toBe('Diplomatic map');
     expect(badges(ARVELIA)).toEqual(['embassy', 'pact']);
     expect(badges('minor-3')).toEqual(['consulate']);
     expect(badges(SUNDMARK)).toEqual(['empire']);
@@ -187,7 +193,7 @@ describe('FR-1069 information on the map', () => {
     s = setPair(s, N1, ARVELIA, { consulates: [N1], embassies: [N1] });
     s = { ...s, minorNations: s.minorNations.map((m) => (m.id === SUNDMARK ? { ...m, colonyOf: N2 } : m.id === ARVELIA ? { ...m, colonyOf: N1 } : m)) };
     open(s);
-    choose('Diplomatic overtures');
+    choose('Diplomatic');
     expect(badges(SUNDMARK)).toEqual(['empire', 'consulate']);
     expect(badges(ARVELIA)).toEqual(['empire', 'embassy']);
     expect(land(SUNDMARK).getAttribute('aria-label')).toBe('Sundmark, Colony of Valdoria, our offices there: Consulate');
@@ -196,7 +202,7 @@ describe('FR-1069 information on the map', () => {
 
   it('Foreign grants: relationship colours, our embassy and a standing grant', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1], lockedGrants: { [N1]: 3000 } }));
-    choose('Foreign grants');
+    choose('Relationships');
     expect(fillOf(N1)).toBe('var(--color-map-home)');
     expect(fillOf(ARVELIA)).toMatch(/^var\(--color-relation-\d\)$/);
     expect(badges(ARVELIA)).toEqual(['embassy', 'grant']);
@@ -208,7 +214,7 @@ describe('FR-1069 information on the map', () => {
     let s = setPair(start(), N1, ARVELIA, { consulates: [N1], subsidies: { [N1]: 25 } });
     s = setPair(s, N1, 'minor-3', { boycotts: [N1] });
     open(s);
-    choose('Trade policies');
+    choose('Trade');
     expect(badges(ARVELIA)).toEqual(['subsidy']);
     expect(map().querySelector(`[data-annotation-for="${ARVELIA}"] [data-badge="subsidy"]`)?.textContent).toContain('25%');
     expect(badges('minor-3')).toEqual(['boycott']);
@@ -279,7 +285,7 @@ describe('FR-1070 the Information band', () => {
     open(empty);
     const region = within(dialog()).getByRole('region', { name: 'Goods from abroad' });
     expect(within(dialog()).getByRole('tabpanel', { name: 'Information' }).contains(region)).toBe(true);
-    choose('Trade policies');
+    choose('Trade');
     expect(within(dialog()).queryByRole('region', { name: 'Goods from abroad' })).toBeNull();
   });
 });
@@ -287,7 +293,7 @@ describe('FR-1070 the Information band', () => {
 describe('FR-1071 diplomatic overtures with icons first', () => {
   it('shows each overture as a picture tile named as before, sending the same order; one help line follows the pointer and the focus', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1] }));
-    choose('Diplomatic overtures');
+    choose('Diplomatic');
     const panel = within(band('Arvelia'));
     const group = within(panel.getByRole('group', { name: 'Overtures' }));
     const tiles = group.getAllByRole('button');
@@ -313,7 +319,7 @@ describe('FR-1071 diplomatic overtures with icons first', () => {
 
   it('Declare war still asks first', () => {
     open();
-    choose('Diplomatic overtures');
+    choose('Diplomatic');
     fireEvent.click(within(band('Arvelia')).getByRole('button', { name: 'Declare war' }));
     expect(within(dialog()).getByRole('group', { name: 'Confirm war on Arvelia' })).toBeTruthy();
     expect(submitted).toEqual([]);
@@ -323,7 +329,7 @@ describe('FR-1071 diplomatic overtures with icons first', () => {
 describe('FR-1072 foreign grants with icons first', () => {
   it('colours by relationship with a Bad-to-Good key; eight Give buttons, once and each turn per amount', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] }));
-    choose('Foreign grants');
+    choose('Relationships');
     const key = within(dialog()).getByRole('group', { name: 'Relationship key' });
     expect(text(key)).toMatch(/^Relationship:.*Bad.*Good$/);
     expect(key.querySelectorAll('[data-testid="relation-key-swatch"]').length).toBe(9);
@@ -349,7 +355,7 @@ describe('FR-1072 foreign grants with icons first', () => {
     let s = setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] });
     s = setTreasury(s, N1, 2000);
     open(s);
-    choose('Foreign grants');
+    choose('Relationships');
     const panel = within(band('Arvelia'));
     const big = panel.getByRole('button', { name: 'Give $3,000 once' }) as HTMLButtonElement;
     expect(big.disabled).toBe(true);
@@ -363,7 +369,7 @@ describe('FR-1072 foreign grants with icons first', () => {
 
   it('Stop grant stays for a standing grant', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1], lockedGrants: { [N1]: 1000 } }));
-    choose('Foreign grants');
+    choose('Relationships');
     fireEvent.click(within(band('Arvelia')).getByRole('button', { name: 'Stop grant' }));
     expect(submitted).toEqual([{ kind: 'withdrawOverture', nationId: N1, overture: 'grant', targetId: ARVELIA }]);
   });
@@ -372,7 +378,7 @@ describe('FR-1072 foreign grants with icons first', () => {
 describe('FR-1073 trade policies with icons first', () => {
   it('a subsidy step sends setTradePolicy at once, keeping the boycott; the step in force is pressed', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1], boycotts: [N1] }));
-    choose('Trade policies');
+    choose('Trade');
     const group = within(within(band('Arvelia')).getByRole('group', { name: 'Trade policy' }));
     const steps = ['No subsidy', 'Subsidy 5%', 'Subsidy 10%', 'Subsidy 25%', 'Subsidy 50%', 'Subsidy 75%', 'Subsidy 100%'];
     expect(steps.map((name) => group.getByRole('button', { name }).getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false', 'false']);
@@ -387,7 +393,7 @@ describe('FR-1073 trade policies with icons first', () => {
 
   it('the step in force sends nothing; going back to the standing policy withdraws this turn\'s order', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1] }));
-    choose('Trade policies');
+    choose('Trade');
     const group = within(within(band('Arvelia')).getByRole('group', { name: 'Trade policy' }));
     fireEvent.click(group.getByRole('button', { name: 'No subsidy' }));
     expect(submitted).toEqual([]);
@@ -410,7 +416,7 @@ describe('FR-1073 trade policies with icons first', () => {
 
   it('toward a Great Power, lifting the colony boycott ordered this turn withdraws it', () => {
     open();
-    choose('Trade policies');
+    choose('Trade');
     const group = within(within(band('Valdoria')).getByRole('group', { name: 'Trade policy' }));
     fireEvent.click(group.getByRole('button', { name: 'Colony boycott' }));
     fireEvent.click(group.getByRole('button', { name: 'Colony boycott' }));
@@ -420,7 +426,7 @@ describe('FR-1073 trade policies with icons first', () => {
 
   it('a subsidy without a consulate is disabled with the reason; the boycott is not', () => {
     open();
-    choose('Trade policies');
+    choose('Trade');
     const panel = within(band('Arvelia'));
     expect((panel.getByRole('button', { name: 'Subsidy 25%' }) as HTMLButtonElement).disabled).toBe(true);
     expect(panel.getAllByTestId('reason').map(text).join(' ')).toMatch(/we need a consulate there first/);
@@ -429,7 +435,7 @@ describe('FR-1073 trade policies with icons first', () => {
 
   it('toward a Great Power: Colony boycott and Total boycott (both together)', () => {
     open();
-    choose('Trade policies');
+    choose('Trade');
     const group = within(within(band('Valdoria')).getByRole('group', { name: 'Trade policy' }));
     fireEvent.click(group.getByRole('button', { name: 'Colony boycott' }));
     expect(submitted.at(-1)).toEqual({ kind: 'setTradePolicy', nationId: N1, targetId: N2, subsidyPercent: 0, boycott: false, colonyBoycott: true });
@@ -445,7 +451,7 @@ describe('FR-1073 trade policies with icons first', () => {
 
   it('says what the chosen step does (FR-395) and what a boycott does (FR-416)', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1] }));
-    choose('Trade policies');
+    choose('Trade');
     const panel = within(band('Arvelia'));
     expect(text(panel.getByTestId('subsidy-help'))).toBe('No subsidy: we trade at the Board price.');
     fireEvent.mouseEnter(panel.getByRole('button', { name: 'Subsidy 25%' }));
@@ -468,6 +474,8 @@ describe('FR-1074 one frame for every screen', () => {
   it('the country list is slim: flag, name, swatch and marks; the kind and treaties are its description', () => {
     open(setPair(start(), N1, ARVELIA, { consulates: [N1] }));
     const t = countryTab('Arvelia');
+    // FR-1102: the swatch and marks follow the chosen screen (none on Information)
+    choose('Diplomatic');
     expect(t.querySelector('[data-testid="relation-swatch"]')).toBeTruthy();
     expect(t.querySelector('[data-testid="nation-flag"], svg')).toBeTruthy();
     const described = (t.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).join(' ');
@@ -478,7 +486,7 @@ describe('FR-1074 one frame for every screen', () => {
   it("an offer and this turn's orders show beside every screen's band", () => {
     const s = tryApplyOrder(setPair(start(), N1, ARVELIA, { consulates: [N1] }), { kind: 'proposeOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }).state;
     open(s);
-    for (const name of ['Information', 'Diplomatic overtures', 'Foreign grants', 'Trade policies']) {
+    for (const name of ['Information', 'Diplomatic', 'Relationships', 'Trade']) {
       choose(name);
       const aside = within(band('Arvelia')).getByRole('region', { name: 'This turn' });
       expect(within(aside).getAllByTestId('ordered').map(text)).toEqual(['Embassy $5,000 Withdraw']);

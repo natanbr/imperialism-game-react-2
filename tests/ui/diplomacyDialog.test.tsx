@@ -89,14 +89,21 @@ const dialog = () => screen.getByRole('dialog', { name: DIPLOMACY });
 // FR-237: the countries are tabs of a list; the selected one's details are its tab panel (were one region per country)
 const countries = () => within(dialog()).getByRole('tablist', { name: 'Countries' });
 const tab = (name: string) => within(countries()).getByRole('tab', { name });
-/** Selects the country in the list (as a click does) and returns its details pane. */
+/**
+ * Picks the country our orders go to and returns its details pane. FR-1101 (card Q-24): our own country's tab shows our
+ * side, where a click on the map picks the country (a list tab shows that country's own side, without orders).
+ */
 const country = (name: string) => {
-  const t = tab(name);
-  if (t.getAttribute('aria-selected') !== 'true') fireEvent.click(t);
+  const us = tab('Testland');
+  if (us.getAttribute('aria-selected') !== 'true') fireEvent.click(us);
+  const panel = within(dialog()).queryByRole('tabpanel', { name });
+  if (panel) return panel;
+  const map = within(dialog()).getByRole('group', { name: /map$/ });
+  fireEvent.click(within(map).getByRole('button', { name: new RegExp(`^${name},`) }));
   return within(dialog()).getByRole('tabpanel', { name });
 };
 // FR-1067: the controls stand on four screens (file-card tabs); a control is looked for on the screen shown, then on the others
-const SCREENS = ['Diplomatic overtures', 'Foreign grants', 'Trade policies', 'Information'];
+const SCREENS = ['Diplomatic', 'Relationships', 'Trade', 'Information'];
 const screens = () => within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' });
 const showScreen = (name: string) => fireEvent.click(within(screens()).getByRole('tab', { name }));
 const button = (countryName: string, name: string | RegExp) => {
@@ -179,11 +186,11 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
     expect(dialog()).toBeTruthy();
   });
 
-  it('FR-177 FR-237 one tab per other country: the other Great Power first, then the minors in id order, each named by kind', () => {
+  // Re-recorded by FR-1102 (roadmap I2): our own country first, then the other Great Power, then the minors
+  it('FR-177 FR-237 FR-1102 our country first, then the other Great Power, then the minors in id order, each named by kind', () => {
     openDiplomacy(start());
 
-    expect(tabNames()).toEqual(['Valdoria', 'Arvelia', 'Sundmark', 'Lorran', 'Pellis']);
-    expect(within(countries()).queryByRole('tab', { name: 'Testland' })).toBeNull();
+    expect(tabNames()).toEqual(['Testland', 'Valdoria', 'Arvelia', 'Sundmark', 'Lorran', 'Pellis']);
     expect(text(within(tab('Valdoria')).getByTestId('country-kind'))).toBe('Great Power');
     for (const name of ['Arvelia', 'Sundmark', 'Lorran', 'Pellis']) {
       expect(text(within(tab(name)).getByTestId('country-kind'))).toBe('Minor nation');
@@ -201,6 +208,9 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
     expect(text(within(tab('Sundmark')).getByTestId('relation'))).toBe('Dark green, level 9 of 9');
     expect(text(within(tab('Lorran')).getByTestId('relation'))).toBe('Dark brown, level 1 of 9');
 
+    // FR-1102: the swatch stands beside the flag on Relationships (and Diplomatic), not on Information
+    expect(within(tab('Arvelia')).queryByTestId('relation-swatch')).toBeNull();
+    showScreen('Relationships');
     const swatch = within(tab('Arvelia')).getByTestId('relation-swatch');
     expect(swatch.getAttribute('aria-hidden')).toBe('true');
     expect(swatch.getAttribute('style')).toContain('var(--color-relation-3)');
@@ -256,7 +266,7 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
 
   it('FR-177 FR-170 the screen says that a grant\'s money goes to no country (review B-R3: a grant buys relations only)', () => {
     openDiplomacy(start());
-    showScreen('Foreign grants');
+    showScreen('Relationships');
     expect(text(dialog())).toContain('A grant improves relations; the money leaves our treasury and no country receives it.');
   });
 
@@ -276,7 +286,7 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
 
 describe('FR-178 the Diplomacy screen: the overtures', () => {
   const overtureButtons = (countryName: string) => {
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     return within(within(country(countryName)).getByRole('group', { name: 'Overtures' }))
       .getAllByRole('button')
       .map((b) => b.getAttribute('aria-label'));
@@ -335,7 +345,7 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
     expect(refused('Lorran', 'Declare war')).toEqual({ disabled: true, description: 'we are already at war with them' });
     expect(refused('Lorran', 'Propose peace')).toEqual({ disabled: false, description: '' });
     // The refusal is shown on the screen too, not only to a screen reader
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     expect(text(country('Arvelia'))).toContain('we need a consulate there first');
   });
 
@@ -351,7 +361,7 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
 
   it('FR-178 FR-170 FR-1072 the grant control: $1,000 to $10,000, once or each turn; Give builds giveGrant', () => {
     openDiplomacy(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] }));
-    showScreen('Foreign grants');
+    showScreen('Relationships');
     const row = within(within(country('Arvelia')).getByRole('group', { name: 'Grant' }));
     expect(row.getAllByTestId('grant-amount').map(text)).toEqual(['$1,000', '$3,000', '$5,000', '$10,000']);
     expect(row.getAllByRole('button').map((b) => b.getAttribute('aria-label')).filter((n) => n?.startsWith('Give')).length).toBe(8);
@@ -419,7 +429,7 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
 
   it('FR-178 FR-171 FR-1073 the trade policy: subsidy none to 100% and Boycott, each sending setTradePolicy at once', () => {
     openDiplomacy(setPair(start(), N1, ARVELIA, { consulates: [N1] }));
-    showScreen('Trade policies');
+    showScreen('Trade');
     const row = within(within(country('Arvelia')).getByRole('group', { name: 'Trade policy' }));
     const steps = ['No subsidy', 'Subsidy 5%', 'Subsidy 10%', 'Subsidy 25%', 'Subsidy 50%', 'Subsidy 75%', 'Subsidy 100%'];
     expect(steps.map((name) => row.getByRole('button', { name }).textContent)).toEqual(['None', '5%', '10%', '25%', '50%', '75%', '100%']);
@@ -523,42 +533,47 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
   // FR-1067: the case is the screen tab's panel; the country's band is the countries list's
   const panels = () => within(dialog()).getAllByRole('tabpanel').filter((p) => p.dataset.testid?.startsWith('country-'));
 
-  it('FR-237 the first country is selected when the screen opens; a click selects another; only its details are shown', () => {
+  // Re-recorded by FR-1101 (card Q-24): our own tab is selected, with our orders toward the first country; another tab
+  // shows that country's side, without orders
+  it('FR-237 FR-1101 our tab is selected when the screen opens, our orders toward the first country; a click shows another side', () => {
     openDiplomacy(start());
     expect(countries().getAttribute('aria-orientation')).toBe('vertical');
-    expect(selected()).toEqual([tab('Valdoria')]);
+    expect(selected()).toEqual([tab('Testland')]);
     expect(panels()).toEqual([within(dialog()).getByRole('tabpanel', { name: 'Valdoria' })]);
     // One set of controls, not one per country (the QA screenshot had five)
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     expect(within(dialog()).getAllByRole('button', { name: 'Consulate ($500)' })).toHaveLength(1);
-    showScreen('Foreign grants');
+    showScreen('Relationships');
     expect(within(dialog()).getAllByRole('button', { name: 'Give $1,000 once' })).toHaveLength(1);
 
     fireEvent.click(tab('Lorran'));
     expect(selected()).toEqual([tab('Lorran')]);
-    expect(panels()).toEqual([within(dialog()).getByRole('tabpanel', { name: 'Lorran' })]);
+    expect(panels()).toEqual([]);
+    const side = within(dialog()).getByRole('tabpanel', { name: 'Lorran' });
+    expect(side.dataset.testid).toBe('subject-minor-3');
+    expect(within(side).queryByRole('button', { name: 'Consulate ($500)' })).toBeNull();
     // Only the selected tab is in the Tab order (the arrow keys move inside the list)
-    expect(within(countries()).getAllByRole('tab').map((t) => t.tabIndex)).toEqual([-1, -1, -1, 0, -1]);
+    expect(within(countries()).getAllByRole('tab').map((t) => t.tabIndex)).toEqual([-1, -1, -1, -1, 0, -1]);
   });
 
   it('FR-237 Arrow Down and Up, Home and End in the list move the focus and the selection', () => {
     openDiplomacy(start());
-    act(() => tab('Valdoria').focus());
+    act(() => tab('Testland').focus());
     const key = (k: string) => fireEvent.keyDown(document.activeElement!, { key: k });
 
     key('ArrowDown');
-    expect([document.activeElement, ...selected()]).toEqual([tab('Arvelia'), tab('Arvelia')]);
+    expect([document.activeElement, ...selected()]).toEqual([tab('Valdoria'), tab('Valdoria')]);
     key('End');
     expect([document.activeElement, ...selected()]).toEqual([tab('Pellis'), tab('Pellis')]);
     key('ArrowDown');
-    expect([document.activeElement, ...selected()]).toEqual([tab('Valdoria'), tab('Valdoria')]);
+    expect([document.activeElement, ...selected()]).toEqual([tab('Testland'), tab('Testland')]);
     key('ArrowUp');
     expect([document.activeElement, ...selected()]).toEqual([tab('Pellis'), tab('Pellis')]);
     key('Home');
-    expect([document.activeElement, ...selected()]).toEqual([tab('Valdoria'), tab('Valdoria')]);
+    expect([document.activeElement, ...selected()]).toEqual([tab('Testland'), tab('Testland')]);
   });
 
-  it('FR-237 the country last selected stays selected when the screen is closed and opened again', () => {
+  it('FR-237 FR-1101 the order target stays when the screen is closed and opened again; another side shown does not (it opens on ours)', () => {
     show(start());
     render(
       <>
@@ -567,10 +582,13 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
       </>
     );
     fireEvent.click(screen.getByRole('button', { name: 'Diplomacy' }));
-    fireEvent.click(tab('Lorran'));
+    country('Lorran');
+    fireEvent.click(tab('Valdoria'));
+    expect(selected()).toEqual([tab('Valdoria')]);
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Close diplomacy' }));
     fireEvent.click(screen.getByRole('button', { name: 'Diplomacy' }));
-    expect(selected()).toEqual([tab('Lorran')]);
+    expect(selected()).toEqual([tab('Testland')]);
+    expect(within(dialog()).getByRole('tabpanel', { name: 'Lorran' })).toBeTruthy();
   });
 
   it('FR-237 a tab says "1 ordered" ("2 ordered") while orders toward the country stand this turn', () => {
@@ -592,7 +610,7 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
 
   it("FR-237 a refusal shows once, in a line under its control group that names the controls, and is each disabled control's description", () => {
     openDiplomacy(setPair(start(), N1, LORRAN, { war: { aggressors: [N1], since: 1 }, points: 0 }));
-    const GROUP_SCREEN: Record<string, string> = { Overtures: 'Diplomatic overtures', Grant: 'Foreign grants', 'Trade policy': 'Trade policies' };
+    const GROUP_SCREEN: Record<string, string> = { Overtures: 'Diplomatic', Grant: 'Relationships', 'Trade policy': 'Trade' };
     const reasons = (countryName: string, group: string) => {
       showScreen(GROUP_SCREEN[group]);
       return within(within(country(countryName)).getByRole('group', { name: group }))
@@ -613,7 +631,7 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
     expect(reasons('Lorran', 'Overtures')).toEqual(['Consulate, Embassy, Pact, Join the Empire: we are at war with them', 'Declare war: we are already at war with them']);
     for (const name of ['Consulate ($500)', 'Embassy ($5,000)', 'Pact']) expect(description(button('Lorran', name))).toBe('we are at war with them');
     // Once per group, not once per button: on each screen its group's line
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     expect(text(country('Lorran')).split('we are at war with them').length - 1).toBe(1);
     expect(reasons('Lorran', 'Trade policy')).toEqual(['Subsidy: we are at war with them']);
   });
@@ -729,7 +747,7 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
 
   it('FR-236 Tab from the war question (a focused group, not a control) goes on to its "Declare war", then "Keep the peace"; Shift+Tab to the control before it (F1)', () => {
     openDiplomacy(start());
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     fireEvent.click(warOverture());
     const ask = question()!;
     expect(document.activeElement).toBe(ask);
@@ -747,7 +765,7 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
 
   it('FR-236 FR-178 while the war question is open, Escape answers it ("Keep the peace") wherever the focus is in the dialog; the dialog stays (F3)', () => {
     openDiplomacy(start());
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     const spots: [string, () => HTMLElement][] = [
       ['the Consulate tile', () => pane().getByRole('button', { name: 'Consulate ($500)' })],
       ['the country tab', () => tab('Arvelia')],
@@ -771,7 +789,7 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
 
   it('FR-236 an order that disables or removes the focused control: Tab and Shift+Tab go on from its place, not from the top of the dialog (F4)', () => {
     openDiplomacy(start());
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     const consulate = () => pane().getByRole('button', { name: 'Consulate ($500)' }) as HTMLButtonElement;
     const withdraw = () => pane().getByRole('button', { name: 'Withdraw consulate' });
 
@@ -794,12 +812,12 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
     key('Tab', true);
     expect(document.activeElement).toBe(consulate());
 
-    // Ordered again: Shift+Tab from the disabled Consulate reaches the control before it, the country's tab
+    // Ordered again: Shift+Tab from the disabled Consulate reaches the control before it, our country's tab (FR-1101)
     focusOn(consulate());
     fireEvent.click(consulate());
     dropFocus();
     key('Tab', true);
-    expect(document.activeElement).toBe(tab('Arvelia'));
+    expect(document.activeElement).toBe(tab('Testland'));
 
     // Withdrawn again from the keyboard's place: Shift+Tab reaches Consulate, enabled again, as before
     focusOn(withdraw());
@@ -813,7 +831,7 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
 
   it('FR-236 a control still holding the focus while disabled (as jsdom and other browsers keep it): Tab goes on to the next control after it (F1)', () => {
     openDiplomacy(start());
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     const consulate = pane().getByRole('button', { name: 'Consulate ($500)' }) as HTMLButtonElement;
     focusOn(consulate);
     fireEvent.click(consulate);
@@ -1152,7 +1170,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
 
   it('FR-395 FR-416 the trade policy says what the chosen step does, and what a boycott does', () => {
     openDiplomacy(setPair(start(), N1, SUNDMARK, { consulates: [N1] }));
-    showScreen('Trade policies');
+    showScreen('Trade');
     const policy = () => within(within(country('Sundmark')).getByRole('group', { name: 'Trade policy' }));
     expect(text(policy().getByTestId('subsidy-help'))).toBe('No subsidy: we trade at the Board price.');
     expect(text(policy().getByTestId('boycott-help'))).toBe('Boycott (free): no trade between us and Sundmark while it stands.');
@@ -1169,7 +1187,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
 
   it('FR-416 FR-1071 each overture says what it does and what it costs, as its tooltip and in the line under the tiles', () => {
     openDiplomacy(start());
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     const help = (name: string) =>
       within(within(country(name)).getByRole('group', { name: 'Overtures' }))
         .getAllByRole('button')
@@ -1199,7 +1217,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
 
   it('FR-416 the grant says what the chosen amount adds, once or each turn', () => {
     openDiplomacy(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] }));
-    showScreen('Foreign grants');
+    showScreen('Relationships');
     const grant = () => within(within(country('Arvelia')).getByRole('group', { name: 'Grant' }));
     expect(text(grant().getByTestId('grant-help'))).toBe('$1,000 once: +2 relation points; needs our embassy.');
     fireEvent.mouseEnter(grant().getByRole('button', { name: 'Give $10,000 each turn' }));
@@ -1336,7 +1354,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     let s = setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] });
     s = setTreasury(s, N1, 50000);
     openDiplomacy(s);
-    showScreen('Foreign grants');
+    showScreen('Relationships');
     const grant = () => within(within(country('Arvelia')).getByRole('group', { name: 'Grant' }));
     const ask = () => grant().queryByRole('group', { name: 'Confirm grant to Arvelia' });
 
@@ -1372,7 +1390,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     expect(due).toBeGreaterThan(40);
     s = setTreasury(s, N1, 3000 + due - 40);
     openDiplomacy(s);
-    showScreen('Foreign grants');
+    showScreen('Relationships');
     const grant = within(within(country('Arvelia')).getByRole('group', { name: 'Grant' }));
     fireEvent.click(grant.getByRole('button', { name: 'Give $3,000 each turn' }));
     const ask = grant.getByRole('group', { name: 'Confirm grant to Arvelia' });

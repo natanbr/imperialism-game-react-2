@@ -25,8 +25,8 @@ test('FR-656 FR-657 a declared war is a headline: the News line opens the Imperi
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: /Diplomacy/ });
   // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
-  await diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Arvelia', exact: true }).click();
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
+  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click(); // FR-1101: our side acts; the map picks the target
   const arvelia = diplomacy.getByRole('tabpanel', { name: 'Arvelia', exact: true });
   await arvelia.getByRole('button', { name: 'Declare war' }).click();
   await arvelia.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
