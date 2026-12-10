@@ -19,7 +19,7 @@ const DIPLOMATIC_ORDER: readonly MapBadge["kind"][] = ["war", "empire", "allianc
  * swatch and a grant; on Trade the subsidy and boycott pictures. Information shows none.
  */
 export function listMarks(country: WorldMapCountry | undefined, screen: DiplomacyScreen, level: number | undefined): { badges: MapBadge[]; swatch?: number } {
-  if (!country || screen === "info") return { badges: [] };
+  if (!country || screen === "info" || screen === "military") return { badges: [] };
   if (screen === "overtures") {
     const top = DIPLOMATIC_ORDER.map((kind) => country.badges.find((b) => b.kind === kind)).find(Boolean);
     return top ? { badges: [top], swatch: top.kind === "war" ? undefined : level } : { badges: [], swatch: level };

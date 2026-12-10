@@ -154,6 +154,9 @@
   /* The settled political map (FR-614, FR-615), in the original treaty colours. */
   --color-map-home: #164633;
   --color-map-war: #4f5155;
+  /* FR-1105: the Military map's columns: ours, and the others' regiments we see */
+  --color-military-ours: #d9a520;
+  --color-military-others: #a8322d;
   --color-map-pact: #8dc8bc;
   --color-map-alliance: #827db2;
   --color-map-empire: #c7a5cf;

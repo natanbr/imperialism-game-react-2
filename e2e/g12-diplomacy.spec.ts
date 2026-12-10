@@ -36,7 +36,7 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     page.on('pageerror', (err) => errors.push(err.message));
     const dialog = await openDiplomacy(page);
     const tabs = dialog.getByRole('tablist', { name: 'Diplomacy screens' });
-    await expect(tabs.getByRole('tab')).toHaveText(SCREENS.map(([, label]) => label));
+    await expect(tabs.getByRole('tab')).toHaveText([...SCREENS.map(([, label]) => label), 'Military']); // FR-1104: the fifth, its own spec
     await expect(dialog.getByTestId('popup-banner').getByRole('heading', { level: 2 })).toHaveText(/^Diplomacy/);
 
     for (const [id, label] of SCREENS) {
@@ -76,6 +76,8 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     await page.keyboard.press('ArrowRight');
     await expect(tabs.getByRole('tab', { name: 'Diplomatic', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('End');
+    await expect(tabs.getByRole('tab', { name: 'Military', exact: true })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
     await expect(tabs.getByRole('tab', { name: 'Trade', exact: true })).toBeFocused();
     // FR-1101: on our own side the map picks the country our orders go to
     await dialog.locator('[data-annotation-for="minor-1"] text').first().click();
