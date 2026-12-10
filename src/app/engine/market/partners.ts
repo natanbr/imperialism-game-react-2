@@ -157,6 +157,8 @@ export const favouritePartner = (state: GameState, minorId: MinorNationId): Nati
  * subsidy set to that step and every other figure as recorded (points, the rivals' subsidies, the FR-401 tie order);
  * 100 when no step does, and for a minor with no relation entry. A subsidy in force larger than needed gives the smaller
  * step. The ranking formula is the remake's (gaps A3), so the step can differ from the original's.
+ * FR-1105: a rival that may not trade with the minor (FR-185) is passed over, as the trade phase passes over it
+ * (`settlePartnerTrade`); our own barrier is the trade policy's refusal (FR-162), not the ranking's.
  */
 export function favouriteSubsidyStep(state: GameState, nationId: NationId, minorId: MinorNationId): 0 | SubsidyPercent {
   const key = pairKey(nationId, minorId);
@@ -168,7 +170,12 @@ export function favouriteSubsidyStep(state: GameState, nationId: NationId, minor
     else subsidies[nationId] = percent;
     return { ...state, diplomacy: { ...state.diplomacy, [key]: { ...entry, subsidies } } };
   };
-  return SUBSIDY_PERCENTS.find((percent) => favouritePartner(withStep(percent), minorId) === nationId) ?? 100;
+  // Our own subsidy moves no barrier, so the rivals barred on `state` stay barred at every step
+  const barred = new Set(
+    state.nations.filter((n) => n.id !== nationId && settledTradeBarrier(state, n.id, minorId) !== undefined).map((n) => n.id)
+  );
+  const dealsFirst = (s: GameState) => partnerRanking(s, minorId).find((id) => !barred.has(id));
+  return SUBSIDY_PERCENTS.find((percent) => dealsFirst(withStep(percent)) === nationId) ?? 100;
 }
 
 /**
