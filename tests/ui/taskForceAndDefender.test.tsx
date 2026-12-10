@@ -43,30 +43,16 @@ describe('FR-706 Task Force Report', () => {
     expect(text(report)).toContain(`Orders Blockade of ${coast}.`);
   });
 
-  it('OK builds the chosen mission at the destination coast; Blockade at the coast it holds is refused with a reason', () => {
-    const game = offValdoria();
-    const coastId = homeApproach(game, N2)!.provinceId;
-    const { orders, report } = renderPanel(game);
-    fireEvent.change(screen.getByLabelText('Destination coast'), { target: { value: coastId } });
-    fireEvent.click(within(report).getByRole('radio', { name: 'Patrol' }));
-    fireEvent.click(within(report).getByRole('button', { name: 'OK' }));
-    expect(orders).toEqual([{ kind: 'setFleetMission', nationId: N1, fleetId: 'fleet-nation-1', mission: 'patrol', provinceId: coastId }]);
-    fireEvent.click(within(report).getByRole('radio', { name: 'Blockade' }));
-    expect(within(report).getByRole('button', { name: 'OK' })).toHaveProperty('disabled', true);
-    expect(text(report)).toContain('The squadron already has these orders here.');
-    fireEvent.click(within(report).getByRole('radio', { name: 'Landing' }));
-    fireEvent.click(within(report).getByRole('button', { name: 'OK' }));
-    expect(orders[1]).toEqual({ kind: 'setFleetMission', nationId: N1, fleetId: 'fleet-nation-1', mission: 'station', provinceId: coastId });
-  });
-
-  it('Landing at another coast asks to move there first', () => {
-    const game = offValdoria();
-    const other = game.provinces.find(p => p.id === 'province-minor-2')!;
-    const { report } = renderPanel(game);
-    fireEvent.change(screen.getByLabelText('Destination coast'), { target: { value: other.id } });
-    fireEvent.click(within(report).getByRole('radio', { name: 'Landing' }));
+  it('FR-1097 no mission to choose: no radios and no OK; the report says the map clicks give the orders', () => {
+    const { report } = renderPanel(offValdoria());
+    expect(within(report).queryAllByRole('radio')).toEqual([]);
     expect(within(report).queryByRole('button', { name: 'OK' })).toBeNull();
-    expect(text(report)).toContain(`Move to ${other.name} first`);
+    expect(text(within(report).getByTestId('task-force-how'))).toContain("its dock to blockade (at war)");
+    // At the home berth: click a coast to sail there
+    const s = atWar();
+    cleanup();
+    const home = renderPanel(withFleets(s, [{ ...frigate(N1, homeApproach(s, N2)!), approach: undefined }]));
+    expect(text(within(home.report).getByTestId('task-force-how'))).toBe('Click a coast on the map to sail there; once there, click its province or dock for the orders.');
   });
 });
 

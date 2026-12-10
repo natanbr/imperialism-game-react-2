@@ -1,6 +1,6 @@
 "use client";
 // FR-706, FR-785, FR-829, FR-1062: a squadron's orders. Moved from the Shipyard's Fleet panel to the map (roadmap G3):
-// the Task Force Report (also asked on a coast click, FR-891) and the Fleet operations of the squadron selected on the map.
+// the Task Force Report and the Fleet operations of the squadron selected on the map.
 import { useId, useState, type KeyboardEvent } from "react";
 import { capitalProvinceOf, provinceById, validateOrder, type Order } from "@/engine";
 import { sortieTargets } from "@/engine/navy/ports";
@@ -61,15 +61,13 @@ export function FleetButton({ game, order, submitOrder, label, oneAtSea }: {
   );
 }
 
-/** FR-706: each Task Force Report mission: its name, what it does, and the pending line. */
+/** FR-706: each fleet mission's pending line. */
 const MISSION_TEXT = {
-  patrol: { label: "Patrol", help: "Guard the coast and intercept enemy merchants anywhere on this sea. Ports stay open.", pending: "Patrol off" },
-  blockade: { label: "Blockade", help: "Close the enemy port to embarkation and sea freight, and catch its merchants.", pending: "Blockade" },
-  landing: { label: "Landing", help: "Hold a landing site here so troops can cross from an open port next turn.", pending: "Landing site at" },
-  move: { label: "Move", help: "Sail to the coast and hold there without closing its ports.", pending: "Move to" },
+  patrol: { pending: "Patrol off" },
+  blockade: { pending: "Blockade" },
+  landing: { pending: "Landing site at" },
+  move: { pending: "Move to" },
 } as const;
-type Mission = keyof typeof MISSION_TEXT;
-const MISSIONS: Mission[] = ["patrol", "blockade", "landing", "move"];
 
 /** FR-785: the coast a squadron under way is bound for, in words ("Arvelia North" or "the home berth"). */
 const boundFor = (game: GameState, fleet: Fleet) =>
@@ -114,25 +112,16 @@ interface ReportProps {
   game: GameState;
   squadron: Fleet;
   coastName?: string;
-  targetId?: string;
-  targetName: string;
-  order: (mission: FleetOrder["mission"], provinceId?: string) => FleetOrder;
-  submitOrder: Props["submitOrder"];
 }
 
 /**
- * Task Force Report (FR-706; Imp1, rules 11 section 5.3): where the force is, its composition and admiral, its orders,
- * and the four missions. Patrol, Blockade and Move take the destination coast (sailing there first when it is another
- * one); Landing is set at the coast the squadron already holds. OK builds the `setFleetMission` Order.
+ * Task Force Report (FR-706; Imp1, rules 11 section 5.3): where the force is, its composition and admiral, and its orders.
+ * FR-1097 (owner 2026-12-10 "we don't need the type of travel type for ships"; replaces FR-706's mission radios and OK):
+ * no mission to choose here. A coast click on the map sends the squadron, and once it is there a click on the province or
+ * its dock lands, blockades or patrols (FR-1093); the report says so.
  */
-export function TaskForceReport({ game, squadron, coastName, targetId, targetName, order, submitOrder }: ReportProps) {
-  const groupId = useId();
-  const [mission, chooseMission] = useState<Mission>("patrol");
+export function TaskForceReport({ game, squadron, coastName }: ReportProps) {
   const sea = squadronSea(game, squadron);
-  const current = squadron.approach?.provinceId;
-  const chosen: FleetOrder | undefined = mission === "landing"
-    ? (current && current === targetId ? order("station", current) : undefined)
-    : order(mission, targetId);
   return (
     <section className={styles.taskForce} aria-label="Task Force Report">
       <h5 className={styles.fleetHeading}>Task Force Report</h5>
@@ -149,19 +138,11 @@ export function TaskForceReport({ game, squadron, coastName, targetId, targetNam
         <dt>Orders</dt>
         <dd>{ordersText(squadron, coastName, game)}</dd>
       </dl>
-      <fieldset className={styles.taskForceMissions} aria-describedby={groupId}>
-        <legend>New orders at {targetName}</legend>
-        {MISSIONS.map(m => (
-          <label key={m} className={styles.taskForceMission}>
-            <input type="radio" name={`${groupId}-mission`} value={m} checked={mission === m} onChange={() => chooseMission(m)} />
-            {MISSION_TEXT[m].label}
-          </label>
-        ))}
-        <p className={styles.note} id={groupId}>{MISSION_TEXT[mission].help}</p>
-      </fieldset>
-      {chosen
-        ? <FleetButton game={game} order={chosen} submitOrder={submitOrder} label="OK" />
-        : <p className={styles.note}>Move to {targetName} first; a landing site is set at the coast the squadron holds.</p>}
+      <p className={styles.note} data-testid="task-force-how">
+        {coastName
+          ? "Click this coast's province to land troops (at war) or patrol (at peace), or its dock to blockade (at war); click another coast to sail there."
+          : "Click a coast on the map to sail there; once there, click its province or dock for the orders."}
+      </p>
     </section>
   );
 }
@@ -305,8 +286,7 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onCl
         {estimate !== undefined && <p className={styles.note} data-testid="voyage-estimate">
           The voyage to {target?.name} takes {turnsText(estimate)} at {squadronSpeed(squadron)} sea zones a turn.
         </p>}
-        <TaskForceReport game={game} squadron={squadron} coastName={coast ? nameOf(coast) : undefined} targetId={target?.id}
-          targetName={target ? target.name : ""} order={order} submitOrder={submitOrder} />
+        <TaskForceReport game={game} squadron={squadron} coastName={coast ? nameOf(coast) : undefined} />
         <div className={styles.fleetActions}>
           <FleetButton game={game} order={order("sail", target?.id)} submitOrder={submitOrder} label="Sail" oneAtSea={oneAtSea} />
           {coast && <FleetButton game={game} order={order("station", coast)} submitOrder={submitOrder} label="Set landing site" />}
