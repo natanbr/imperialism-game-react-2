@@ -378,6 +378,12 @@
    "note": "From your 2026-12-10 message (docs/report/feedback/2026-12-10/README.md). Art you will draw is listed in art/missing-art.md."
   },
   {
+   "id": "I",
+   "name": "Diplomacy by point of view (2026-12-10)",
+   "when": "Now, after group H",
+   "note": "From your 2026-12-10 evening message and two original screenshots (docs/report/feedback/2026-12-10-diplomacy/README.md)."
+  },
+  {
    "id": "E",
    "name": "Battles (parked)",
    "when": "Last, as you asked on 2026-12-02",
@@ -1537,6 +1543,110 @@
    ],
    "notes": "Your 2026-12-10 list. Built 2026-12-10 (FR-1092): armies then idle squadrons, the next unit's picture in the button.",
    "hours": 2
+  },
+  {
+   "id": "I1",
+   "group": "I",
+   "labels": [
+    "Diplomacy",
+    "View"
+   ],
+   "title": "[Diplomacy] [View] Each country's point of view; actions only on ours",
+   "screen": "diplomacy",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "The map and band always show Testland's relations with the selected country, and the band holds the actions for it.",
+   "expected": "Selecting a country shows the world from its side (its relations, its offices, its trade). Actions show only when Testland is selected.",
+   "changes": [
+    "Subject = the selected country",
+    "Map and list colours from the subject's side",
+    "Action band only for our own country (card Q-24 decides how the target is picked)"
+   ],
+   "notes": "Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
+   "hours": 5
+  },
+  {
+   "id": "I2",
+   "group": "I",
+   "labels": [
+    "Diplomacy",
+    "List"
+   ],
+   "title": "[Diplomacy] [List] Flags list: us first, powers, minors, per-tab marks",
+   "screen": "diplomacy",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "A slim list of countries; a relation colour you could not read.",
+   "expected": "Testland first and marked as us; Great Powers with a full colour border; minors set apart. Beside each flag, the selected tab's state toward the subject: Diplomatic (consulate, embassy, pact, joined, war icon), Relationships (relation level, grants given), Trade (subsidy and boycott icons).",
+   "changes": [
+    "Three sections",
+    "Per-tab marks beside flags",
+    "War icon replaces colour"
+   ],
+   "notes": "Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
+   "hours": 4
+  },
+  {
+   "id": "I3",
+   "group": "I",
+   "labels": [
+    "Diplomacy",
+    "Tabs"
+   ],
+   "title": "[Diplomacy] [Tabs] Information, Diplomatic, Relationships, Trade with map overlays",
+   "screen": "diplomacy",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "Tabs: Information, Diplomatic overtures, Foreign grants, Trade policies; overlays from our side only.",
+   "expected": "Information: the map by flag colours. Diplomatic: dark grey for war, a scale for relations, embassy and consulate icons. Relationships (replaces Foreign grants; grants are our action): relation gradient, grants given. Trade: exports, imports, subsidy, boycott, colony boycott and total boycott icons. All from the subject's side.",
+   "changes": [
+    "Rename Foreign grants to Relationships",
+    "Imports added to Trade",
+    "Overlays per tab and subject"
+   ],
+   "notes": "Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
+   "hours": 6
+  },
+  {
+   "id": "I4",
+   "group": "I",
+   "labels": [
+    "Diplomacy",
+    "Military"
+   ],
+   "title": "[Diplomacy] [Military] New Military tab: province map, strength bars, ships",
+   "screen": "diplomacy",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "No such view. Military strength is one word per country.",
+   "expected": "A province map like the original's (owner colours, province borders, ports, ships, sea names) with a bar per province for military strength: ours apart from others', others' only where we know it (a garrison or squadron next to them, a scouting report).",
+   "changes": [
+    "Province map drawing",
+    "Strength bars with what we know",
+    "Ships on the water"
+   ],
+   "notes": "Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
+   "hours": 6
+  },
+  {
+   "id": "I5",
+   "group": "I",
+   "labels": [
+    "Map",
+    "Military"
+   ],
+   "title": "[Map] [Military] The province map as a main-map layer for army moves",
+   "screen": "map",
+   "status": "todo",
+   "priority": "P3",
+   "currently": "The main map shows full terrain art only.",
+   "expected": "A switch on the main map to the plain province map of I4, for moving armies without the detail.",
+   "changes": [
+    "Map layer toggle",
+    "Same drawing as I4"
+   ],
+   "notes": "Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
+   "hours": 4
   }
  ],
  "decisions": [
@@ -2206,6 +2316,38 @@
    "objection": "Computer asks on every level only: smaller change if the button is already clear enough.",
    "answer": "Both (2026-12-10)",
    "status": "answered"
+  },
+  {
+   "id": "Q-24",
+   "title": "With Testland selected, how do you pick the country our actions go to?",
+   "screen": "Diplomacy",
+   "task": "I1",
+   "card": "FR-178, FR-1071",
+   "now": "Today one click selects a country and the band under the map shows our actions toward it.",
+   "expected": "Your 2026-12-10 note: actions only when our own country is selected; other countries show their own point of view.",
+   "options": [
+    {
+     "label": "Flags pick the view, map picks target",
+     "text": "A flag in the list switches the point of view; with ours on, a map click picks the target and the band shows the actions.",
+     "pros": "One click per action, as today",
+     "cons": "Map and list do different things"
+    },
+    {
+     "label": "Every click switches the view",
+     "text": "With Testland selected the band lists every country as a row with its action buttons.",
+     "pros": "One rule for every click",
+     "cons": "A long table of buttons"
+    },
+    {
+     "label": "View first, then Act button",
+     "text": "Any click shows that country's view; an Act on X button goes back to ours with X as the target.",
+     "pros": "Views stay clean",
+     "cons": "Two clicks per action"
+    }
+   ],
+   "suggestion": "Flags pick the view, map picks target.",
+   "objection": "Every click switches the view: simpler if you rarely act.",
+   "status": "open"
   }
  ],
  "bugs": [
