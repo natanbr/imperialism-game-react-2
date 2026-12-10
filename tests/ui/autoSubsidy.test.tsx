@@ -3,7 +3,7 @@
 // Trade policies. FR-916: a "Favoured partner: N%" button on a Minor Nation's row sends the existing setTradePolicy
 // order with the smallest step that makes us its favoured trading partner (FR-914, FR-915). FR-917: Ctrl-click on a Minor
 // Nation on the map or on its row's name in the List does the same. Seed 1 continent: Valdoria wins a tie at Arvelia.
-// FR-1105: a rival that may not trade with the minor (FR-185) does not count, as the trade phase passes over it, so
+// FR-1108: a rival that may not trade with the minor (FR-185) does not count, as the trade phase passes over it, so
 // Valdoria holds a consulate in Arvelia here unless a test says not.
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -165,8 +165,8 @@ describe('FR-917 Ctrl-click a Minor Nation', () => {
   });
 });
 
-describe('FR-1105 a rival that may not trade with the minor does not count', () => {
-  it('FR-1105 FR-185 Valdoria at 33 with no consulate in Arvelia (the start state): "Favoured partner: None", and Ctrl-click sends nothing', () => {
+describe('FR-1108 a rival that may not trade with the minor does not count', () => {
+  it('FR-1108 FR-185 Valdoria at 33 with no consulate in Arvelia (the start state): "Favoured partner: None", and Ctrl-click sends nothing', () => {
     openBoard(start(true, false));
     showList();
     expect(text(minister(ARVELIA)!)).toBe('Favoured partner: None');
@@ -176,7 +176,7 @@ describe('FR-1105 a rival that may not trade with the minor does not count', () 
     expect(submitted).toEqual([]);
   });
 
-  it('FR-1105 FR-185 Valdoria at war with Arvelia: the same', () => {
+  it('FR-1108 FR-185 Valdoria at war with Arvelia: the same', () => {
     openBoard(setPair(start(), N2, ARVELIA, { war: { aggressors: [N2], since: 1 } }));
     showList();
     expect(text(minister(ARVELIA)!)).toBe('Favoured partner: None');

@@ -740,7 +740,7 @@
     "Estimate rule with the seeded RNG",
     "Report shows ranges and 'unknown'"
    ],
-   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32). Exact on the Demo level since 2026-12-10 (FR-1104), your Q-04 answer of 2026-12-04.",
+   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32). Exact on the Demo level since 2026-12-10 (FR-1107), your Q-04 answer of 2026-12-04.",
    "hours": 4,
    "decision": "Q-04"
   },
@@ -870,7 +870,7 @@
     "Send the existing trade-policy Order (no new rule)",
     "Ctrl-click and a button in Trade policies"
    ],
-   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3). Since 2026-12-10 a rival that may not trade with the minor (no consulate, at war, boycotted) is passed over, as the trade phase does (FR-1105). The Offer Sheet is C9.",
+   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3). Since 2026-12-10 a rival that may not trade with the minor (no consulate, at war, boycotted) is passed over, as the trade phase does (FR-1108). The Offer Sheet is C9.",
    "hours": 3,
    "decision": "Q-14"
   },
@@ -886,7 +886,7 @@
    "status": "todo",
    "priority": "P3",
    "currently": "All trade settles at End Turn; no offer stops the turn (archived Q118). Your bid answers every offer in advance.",
-   "expected": "As in the original: a seller's offer to you opens an Offer Sheet (accept, reject or buy part, \"No more offers of Y\") with the Foreign Minister's advice (FR-1106).",
+   "expected": "As in the original: a seller's offer to you opens an Offer Sheet (accept, reject or buy part, \"No more offers of Y\") with the Foreign Minister's advice (FR-1109).",
    "changes": [
     "The design card Q-25 first: A2 (the turn runs again to the next sheet) or B (answers set before End Turn)",
     "Engine: an answerOffer Order; the trade phase stops before the first offer to you with no answer; resolveTurn stays as it is",
@@ -1797,7 +1797,7 @@
    "suggestion": "Fog it like the original, and keep 'a squadron must lie off the province' for ships.",
    "objection": "",
    "status": "answered",
-   "answer": "\"Estimates, for real game, keep for debug mode\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): fogged on every level (PR 130), exact on the Demo level (FR-1104, 2026-12-10)."
+   "answer": "\"Estimates, for real game, keep for debug mode\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): fogged on every level (PR 130), exact on the Demo level (FR-1107, 2026-12-10)."
   },
   {
    "id": "Q-05",
@@ -2377,7 +2377,7 @@
    "title": "Offer Sheet: should the turn stop for each offer, as in the original, or do you answer before End Turn?",
    "screen": "Board of Trade",
    "task": "C9",
-   "card": "FR-1106, docs/specs/c9-offer-sheet.md, archived Q118, Q-14",
+   "card": "FR-1109, docs/specs/c9-offer-sheet.md, archived Q118, Q-14",
    "now": "All trade settles at End Turn: your bid answers every offer in advance, by the same rule as the computer. Your Q-14 answer (2026-12-04) asked for the original's Offer Sheet too; it is designed, not built.",
    "expected": "As in the original: an offer that reaches your bid opens an Offer Sheet (accept, reject or buy part, \"No more offers of Y\") with the Foreign Minister's advice.",
    "options": [

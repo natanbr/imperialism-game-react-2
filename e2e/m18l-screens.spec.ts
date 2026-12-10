@@ -231,7 +231,7 @@ for (const viewport of viewports) {
 
     // Two reads in one test ran into the 30 s limit of a full run, so each read is its own test; the Demo test compares
     // with what the Normal test read. Serial: they run in order in one worker, and a failed Normal read skips the comparison.
-    test.describe('NR-041 FR-1104 Normal and Demo read the same Information; the Scouting report is exact on Demo', () => {
+    test.describe('NR-041 FR-1107 Normal and Demo read the same Information; the Scouting report is exact on Demo', () => {
       test.describe.configure({ mode: 'serial' });
       let normalViews: string[] | undefined;
 
@@ -246,7 +246,7 @@ for (const viewport of viewports) {
         normalViews = views;
       });
 
-      test('NR-041 FR-1104 Demo reads the same Information as Normal and the exact Scouting report; reading saves nothing', async ({ page }) => {
+      test('NR-041 FR-1107 Demo reads the same Information as Normal and the exact Scouting report; reading saves nothing', async ({ page }) => {
         expect(normalViews, 'the Normal test before this one records the texts to compare with').toBeDefined();
         const normal = settledSave();
         const demo: SavedGame = { ...normal, game: { ...normal.game, difficulty: 'demo' } };
@@ -254,7 +254,7 @@ for (const viewport of viewports) {
         const demoBefore = await rawSlot(page);
         expect(JSON.parse(demoBefore!).game.difficulty).toBe('demo');
         const views = await readViews(page);
-        // FR-1104 (owner, Q-04, 2026-12-04: "keep for debug mode"): only the Scouting report differs
+        // FR-1107 (owner, Q-04, 2026-12-04: "keep for debug mode"): only the Scouting report differs
         expect(views[0]).toContain('3 Minutemen');
         expect(views[0]).not.toContain('unknown');
         expect(views[0]).toContain('Estimated by our garrison in Testland North-East');
