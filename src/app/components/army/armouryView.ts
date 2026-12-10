@@ -17,7 +17,9 @@ import type { Nation } from "@/types/Nation";
 import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import { fundsNeededText, REFUSAL_TEXT, upkeepDueText, upkeepWarningText } from "../gameText";
 import { knownFreightPlan } from "@/engine/systems/freightForecast";
-import { refinesOil } from "@/engine/industry/productionPlan";
+import { labourOf, refinesOil } from "@/engine/industry/productionPlan";
+import { healthyWorkers } from "@/engine/industry/labour";
+import { LABOUR_PER_WORKER } from "@/definisions/ResourceConversions";
 import { CATEGORY_TEXT } from "./armyView";
 import { buyingPower } from "@/engine/credit/account";
 
@@ -74,10 +76,21 @@ export interface ArmouryView {
   cards: ArmouryCardView[];
 }
 
+/**
+ * FR-1078: a worker of the grade is there but its whole labour is committed to production, so the engine counts it as not
+ * free. Say how much labour it needs and how much is free, since the City HUD shows the free labour and the worker count;
+ * `fallback` when no healthy worker of the grade is left.
+ */
+export function workerLabourText(nation: Nation, grade: WorkerGrade, oil: boolean, fallback: string): string {
+  if (healthyWorkers(nation.industry, grade) < 1) return fallback;
+  const free = labourOf(nation, oil).free;
+  return `The ${grade} worker needs ${LABOUR_PER_WORKER[grade]} free labour (${free} free): produce less first`;
+}
+
 const capitalized = (word: string) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 
 /** "+" or "−" disabled (FR-212): the engine's reason, named for the thing that is short. */
-function moreRefusalText(result: Extract<ValidationResult, { ok: false }>, nation: Nation, type: RegimentType): string {
+function moreRefusalText(result: Extract<ValidationResult, { ok: false }>, nation: Nation, type: RegimentType, oil: boolean): string {
   const { reason } = result;
   const def = REGIMENTS[type];
   switch (reason) {
@@ -88,7 +101,7 @@ function moreRefusalText(result: Extract<ValidationResult, { ok: false }>, natio
       // FR-864
       return (nation.warehouse[MaterialType.Fuel] ?? 0) < (def.fuel ?? 0) ? "Not enough fuel" : "Not enough horses";
     case "insufficient-labour":
-      return `No free ${def.worker ?? "untrained"} worker`;
+      return workerLabourText(nation, def.worker ?? "untrained", oil, `No free ${def.worker ?? "untrained"} worker`);
     default: {
       const words = REFUSAL_TEXT[reason];
       return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
@@ -132,8 +145,8 @@ export function armouryView(state: GameState, nation: Nation): ArmouryView {
       priceShort: cash < def.cash,
       ...(def.horses > 0 ? { horseSupply } : {}),
       count,
-      ...(result.ok ? {} : { moreRefusal: moreRefusalText(result, nation, type) }),
-      ...(less && !less.ok ? { lessRefusal: moreRefusalText(less, nation, type) } : {}),
+      ...(result.ok ? {} : { moreRefusal: moreRefusalText(result, nation, type, oil) }),
+      ...(less && !less.ok ? { lessRefusal: moreRefusalText(less, nation, type, oil) } : {}),
     };
   });
   const forecast = upkeepForecast(state, nation.id);

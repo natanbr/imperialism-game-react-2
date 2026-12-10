@@ -34,7 +34,7 @@ export function UniversityPanel({ game, nation, submitOrder }: Props) {
           const count = nation.university?.[type] ?? 0;
           const order = (n: number) => ({ kind: "setUniversity", civilianType: type, nationId: nation.id, count: n } as const);
           const result = validateOrder(game, order(count + 1));
-          const reason = result.ok ? undefined : universityRefusal(result, nation, fee);
+          const reason = result.ok ? undefined : universityRefusal(result, nation, fee, refinesOil(game));
           return (
             <li key={type} className={styles.orderRow}>
               <strong><InkPicture src={civilianArt(type)} alt="" inline />{name} <span className={styles.fee}>{money(fee)}</span></strong>

@@ -16,7 +16,7 @@ import type { Nation } from "@/types/Nation";
 import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { WorkerType } from "@/types/Workers";
 import { civilianArt, goodsArt, gradeArt, regimentArt, shipArt } from "../art/inkArt";
-import type { ArmouryCardView, ArmouryInput } from "../army/armouryView";
+import { workerLabourText, type ArmouryCardView, type ArmouryInput } from "../army/armouryView";
 import { commodityName, fundsNeededText, money, REFUSAL_TEXT } from "../gameText";
 
 /** FR-1056: one cost input, shown once as "need (left)"; short when what is left cannot pay one more. */
@@ -153,12 +153,13 @@ const CIVILIAN_TEXT: Record<UniversityCivilian, { worksOn: string; does: string 
 };
 
 /** FR-683, FR-1058: the University's "+" refusal in words. */
-export function universityRefusal(result: Extract<ValidationResult, { ok: false }>, nation: Nation, fee: number): string {
+export function universityRefusal(result: Extract<ValidationResult, { ok: false }>, nation: Nation, fee: number, oil: boolean): string {
   const paper = nation.warehouse[MaterialType.Paper] ?? 0;
   if (result.reason === "insufficient-resources") return `Needs ${UNIVERSITY_PAPER_COST} paper (${paper})`;
   if ("cost" in result) return fundsNeededText(result.cost, result.buyingPower);
   if (result.reason === "insufficient-funds") return `Needs ${money(fee)} (${money(nation.treasury)})`;
   if (result.reason === "missing-technology") return `Needs ${technologyById(result.techId)!.name}`;
+  if (result.reason === "no-expert") return workerLabourText(nation, "expert", oil, REFUSAL_TEXT[result.reason]);
   return REFUSAL_TEXT[result.reason];
 }
 
@@ -201,7 +202,7 @@ export function universityGrid(game: GameState, nation: Nation): UnitGridView {
         orderedLabel: "Training",
         notes: [],
         verb: "train",
-        more: { label: `Train one more ${name}`, ...(result.ok ? { order: order(count + 1) } : { refusal: universityRefusal(result, nation, fee) }) },
+        more: { label: `Train one more ${name}`, ...(result.ok ? { order: order(count + 1) } : { refusal: universityRefusal(result, nation, fee, refinesOil(game)) }) },
         less: { label: `Train one less ${name}`, ...(count > 0 ? { order: order(count - 1) } : { refusal: NONE_ORDERED }) },
       };
     }),

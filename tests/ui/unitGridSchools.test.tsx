@@ -10,7 +10,7 @@ import { freeWorkersOf } from '@/engine';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import type { CityBuildingId } from '@/components/city/cityView';
-import { emptyWarehouse, game, N1, nationOf, setTechnologies, setTreasury } from '../engine/fixtures';
+import { emptyWarehouse, game, N1, nationOf, setIndustry, setTechnologies, setTreasury } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
 
@@ -86,6 +86,20 @@ describe('FR-1058 the University on the unit grid', () => {
     expect(button('Train one more Rancher').title).toBe('Needs Feed Grasses');
     select('Engineer');
     expect(text(within(info()).getByTestId('unit-refusal'))).toBe('Cannot train one more: Needs 2 paper (0)');
+  });
+
+  it('FR-1078 (owner play-test 2026-12-10) an expert whose labour is committed: the refusal names the 4 labour it needs and the free labour', () => {
+    // 1 untrained + 1 expert = 5 labour; 2 paper at the Lumber Mill commit 4, so 1 is free, as the City HUD shows
+    const base = setTreasury(emptyWarehouse(game(), N1, { paper: 5, timber: 10 }), N1, 20000);
+    const state = setIndustry(base, N1, { workers: { untrained: 1, trained: 0, expert: 1 } });
+    openPopup('university', state);
+    expect(button('Train one more Engineer').disabled).toBe(false);
+    act(() => void store().submitOrder({ kind: 'setProduction', nationId: N1, building: 'lumberMill', output: 'paper', amount: 2 } as never));
+    expect(button('Train one more Engineer').disabled).toBe(true);
+    expect(button('Train one more Engineer').title).toBe('The expert worker needs 4 free labour (1 free): produce less first');
+    // no healthy expert at all keeps the old words
+    act(() => useGameStore.setState({ game: setIndustry(store().game!, N1, { workers: { untrained: 1, trained: 0, expert: 0 } }) }));
+    expect(button('Train one more Engineer').title).toBe('No expert worker free');
   });
 
   it('FR-683 FR-1058 the Driller appears with Oil Drilling', () => {
