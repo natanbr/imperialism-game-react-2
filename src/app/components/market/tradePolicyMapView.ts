@@ -13,6 +13,8 @@ interface Land {
 
 export interface TradePolicyMap {
   width: number;
+  /** FR-1099: one tile's width in view units (the smoothed political look scales with it); 0 with no land. */
+  tile: number;
   viewBox: string;
   countries: { id: string; d: string; label: Point; marker: Point }[];
 }
@@ -89,7 +91,7 @@ function buildView(game: GameState, width: number, height: number): TradePolicyM
     }
   }
   const viewBox = `0 0 ${width} ${height}`;
-  if (!lands.size) return { width, viewBox, countries: [] };
+  if (!lands.size) return { width, tile: 0, viewBox, countries: [] };
   const padding = Math.min(LAND_PADDING, width / 4, height / 4);
   const scale = Math.min((width - 2 * padding) / (right - left), (height - 2 * padding) / (bottom - top));
   const project = (p: Point): Point => ({
@@ -112,7 +114,7 @@ function buildView(game: GameState, width: number, height: number): TradePolicyM
       marker: { x: markerX, y: cy + MARKER_BELOW },
     };
   });
-  return { width, viewBox, countries };
+  return { width, tile: TILE_PX * scale, viewBox, countries };
 }
 
 interface CachedMap {

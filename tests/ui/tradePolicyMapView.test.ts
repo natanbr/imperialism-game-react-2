@@ -117,6 +117,6 @@ describe("FR-579 political map geometry", () => {
   it("leaves coast, river and water blank even with a stale tile owner", () => {
     const game = world(["AAA"]);
     game.map.tiles[0].forEach((t, i) => { t.terrain = [TerrainType.Water, TerrainType.Coast, TerrainType.River][i]; });
-    expect(tradePolicyMapView(game, 240, 100)).toEqual({ width: 240, viewBox: "0 0 240 100", countries: [] });
+    expect(tradePolicyMapView(game, 240, 100)).toEqual({ width: 240, tile: 0, viewBox: "0 0 240 100", countries: [] });
   });
 });
