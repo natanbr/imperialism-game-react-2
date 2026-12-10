@@ -7,7 +7,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { ArmyModal } from '@/components/ArmyModal';
 import { MapView } from '@/components/MapView';
 import { NextArmyButton, selectNextArmy } from '@/components/army/NextArmyButton';
-import { NO_ARMY_TEXT, nextArmyGroup } from '@/components/army/armyView';
+import { nextArmyGroup } from '@/components/army/armyView';
+import { NO_UNIT_TEXT } from '@/components/army/nextUnit';
 import { deselectOneStep } from '@/hooks/useMapKeyboard';
 import { useGameStore } from '@/store/rootStore';
 import { tryApplyOrder, type Order } from '@/engine';
@@ -163,7 +164,7 @@ describe('FR-719 Next army selects the next group', () => {
     const order = s.provinces.map((p) => p.id);
     const [first, second] = [SW1, NE1].sort((a, b) => order.indexOf(a) - order.indexOf(b));
     render(<><MapView /><NextArmyButton /></>);
-    const next = screen.getByRole('button', { name: 'Next army' });
+    const next = screen.getByRole('button', { name: /Next unit/ }) // FR-1092: was 'Next army';
     fireEvent.click(next);
     expect(selection()?.provinceId).toBe(first);
     fireEvent.click(next);
@@ -180,7 +181,7 @@ describe('FR-719 Next army selects the next group', () => {
     act(() => selectNextArmy());
     if (selection()?.provinceId !== SW1) act(() => selectNextArmy());
     expect(selection()).toEqual({ provinceId: SW1, regimentIds: ['regiment-1', 'regiment-2'] });
-    expect(text(screen.getByTestId('map-status'))).toBe('Testland South-West: 2 regiments selected. Click where to send them; Next army for the next, Escape to drop them.');
+    expect(text(screen.getByTestId('map-status'))).toBe('Testland South-West: 2 regiments selected. Click where to send them; Next unit for the next, Escape to drop them.');
     expect(document.querySelectorAll('[data-selected="true"]')).toHaveLength(1);
   });
 
@@ -203,7 +204,8 @@ describe('FR-719 Next army selects the next group', () => {
     render(<MapView />);
     act(() => selectNextArmy());
     expect(selection()).toBeNull();
-    expect(text(screen.getByTestId('map-status'))).toBe(NO_ARMY_TEXT);
+    // FR-1092: with no free army the next unit may be a squadron; with none either, the line says so
+    if (useGameStore.getState().fleetSelection === null) expect(text(screen.getByTestId('map-status'))).toBe(NO_UNIT_TEXT);
   });
 
   it('Escape on the map drops the army selection first', () => {

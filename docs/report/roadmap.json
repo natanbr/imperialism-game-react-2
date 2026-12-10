@@ -1527,7 +1527,7 @@
    ],
    "title": "[Map] Next unit (armies and ships) with its picture",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "\"Next army\" cycles armies only, text only.",
    "expected": "\"Next unit\" cycles armies and squadrons with no orders, the button showing the next unit's picture.",
@@ -1535,7 +1535,7 @@
     "Rename and widen to all units",
     "Next unit's picture in the button"
    ],
-   "notes": "Your 2026-12-10 list.",
+   "notes": "Your 2026-12-10 list. Built 2026-12-10 (FR-1092): armies then idle squadrons, the next unit's picture in the button.",
    "hours": 2
   }
  ],
