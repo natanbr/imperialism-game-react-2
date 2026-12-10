@@ -2,7 +2,8 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { mapAreaOf, mapSizePx, type MapArea } from "../camera";
-import { cameraOnMapPoint, miniMapLayers, viewportFrame } from "./miniMapView";
+import { cameraOnMapPoint, miniMapExtras, miniMapLayers, viewportFrame } from "./miniMapView";
+import { LOOKS, MINI_MAP_LOOKS, type MiniMapLook } from "./miniMapLooks";
 
 /**
  * FR-1096 (roadmap H1, owner's list 2026-12-10): the whole world small at the foot of the HUD, the land in its owners'
@@ -20,7 +21,13 @@ export const MiniMap: React.FC = () => {
   const zoom = useGameStore((s) => s.zoom);
   const moveCamera = useGameStore((s) => s.moveCamera);
   const layers = useMemo(() => miniMapLayers({ map, provinces, nations, minorNations }), [map, provinces, nations, minorNations]);
+  const extras = useMemo(() => miniMapExtras({ map, provinces, nations, minorNations }), [map, provinces, nations, minorNations]);
   const size = mapSizePx(map.config);
+  const [look, setLook] = useState<MiniMapLook>("current");
+  useLayoutEffect(() => {
+    const saved = window.localStorage.getItem("imp.minimapStyle") as MiniMapLook | null;
+    if (saved && MINI_MAP_LOOKS.includes(saved)) setLook(saved);
+  }, []);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragging = useRef(false);
   // The map area is the window's, read after the first commit (the server render knows no window, so its HTML has no
@@ -52,7 +59,8 @@ export const MiniMap: React.FC = () => {
   const frame = area && viewportFrame({ x: cameraX, y: cameraY }, zoom, area, map.config);
 
   return (
-    <div className="hud-minimap" data-testid="mini-map">
+    <div className="hud-minimap" data-testid="mini-map" data-look={look}>
+      {look === "cartouche" && <div className="hud-minimap-title">World</div>}
       <svg
         ref={svgRef}
         role="img"
@@ -76,6 +84,8 @@ export const MiniMap: React.FC = () => {
           dragging.current = false;
         }}
       >
+        {look === "current" ? (
+          <>
         <rect className="hud-minimap-sea" x={0} y={0} width={size.width} height={size.height} />
         {layers.map((layer) => (
           <path key={layer.countryId ?? "unheld"} d={layer.path} style={{ fill: layer.fill }} data-country={layer.countryId} />
@@ -91,7 +101,12 @@ export const MiniMap: React.FC = () => {
             vectorEffect="non-scaling-stroke"
           />
         )}
+          </>
+        ) : (
+          React.createElement(LOOKS[look], { layers, extras, size, frame })
+        )}
       </svg>
+      {look === "chart" && <span className="hud-minimap-compass" aria-hidden="true">N</span>}
     </div>
   );
 };
