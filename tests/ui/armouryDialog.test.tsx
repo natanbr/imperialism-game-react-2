@@ -309,11 +309,12 @@ describe('FR-1055 FR-1057 the Armoury: one tile per recruitable regiment', () =>
 
   it('FR-1056 FR-1057 the cost: one 48 px picture per input (grade, armaments, horses) with "need (left)", the price beside "Training: 0"', () => {
     openArmoury(continent());
-    // A new game: 4 untrained and 2 trained workers free, no armaments, 4 horses (FR-203)
-    expect(amounts('Regulars')).toEqual(['1 (4)', '1 (0)']);
-    expect(inputs('Regulars')).toEqual(['Untrained worker: 1 needed, 4 left', 'Armaments: 1 needed, 0 left, short']);
-    expect(amounts('Hussars')).toEqual(['1 (4)', '1 (0)', '1 (4)']);
-    expect(inputs('Artillery')).toEqual(['Trained worker: 1 needed, 2 left', 'Armaments: 2 needed, 0 left, short']);
+    // A new game: 4 untrained and 2 trained workers free, no armaments, 4 horses (FR-203), 12 labour free; FR-1085 the
+    // worker's labour last (an untrained worker 1, a trained one 2)
+    expect(amounts('Regulars')).toEqual(['1 (4)', '1 (0)', '1 (12)']);
+    expect(inputs('Regulars')).toEqual(['Untrained worker: 1 needed, 4 left', 'Armaments: 1 needed, 0 left, short', 'Labour: 1 needed, 12 left']);
+    expect(amounts('Hussars')).toEqual(['1 (4)', '1 (0)', '1 (4)', '1 (12)']);
+    expect(inputs('Artillery')).toEqual(['Trained worker: 1 needed, 2 left', 'Armaments: 2 needed, 0 left, short', 'Labour: 2 needed, 12 left']);
     expect(text(within(info()).getByTestId('unit-price'))).toBe('$1,000');
     expect(text(within(info()).getByTestId('unit-ordered'))).toBe('Training: 0');
     select('Light Artillery');
@@ -322,17 +323,18 @@ describe('FR-1055 FR-1057 the Armoury: one tile per recruitable regiment', () =>
       ['worker-icons/trained.png', '', '48'],
       ['goods/armaments.png', '', '48'],
       ['goods/horses.png', '', '48'],
+      ['worker-icons/labour.png', '', '48'],
     ]);
     // In colour as well: the short input carries its mark
     const marks = within(within(info()).getByRole('list', { name: 'Cost' })).getAllByRole('listitem').map((li) => li.dataset.short ?? null);
-    expect(marks).toEqual([null, 'true', null]);
+    expect(marks).toEqual([null, 'true', null, null]);
   });
 
   it('FR-1056 a short worker, horse or cash is marked; the cash is never written, only the price', () => {
     let s = setWarehouse(continent(), N1, { armaments: 5, horses: 0 });
     s = setIndustry(setTreasury(s, N1, 300), N1, { workers: { ...industryOf(s, N1).workers, trained: 0 } });
     openArmoury(s);
-    expect(inputs('Cuirassiers')).toEqual(['Trained worker: 1 needed, 0 left, short', 'Armaments: 1 needed, 5 left', 'Horses: 1 needed, 0 left, short']);
+    expect(inputs('Cuirassiers').slice(0, 3)).toEqual(['Trained worker: 1 needed, 0 left, short', 'Armaments: 1 needed, 5 left', 'Horses: 1 needed, 0 left, short']);
     expect(within(info()).getByTestId('unit-price').dataset.short).toBe('true');
     expect(text(within(info()).getByTestId('unit-price'))).toBe('$500');
     select('Skirmishers');
@@ -367,7 +369,7 @@ describe('FR-212 FR-200 FR-1055 ordering regiments', () => {
     // At 0 "−" is disabled with its reason
     expect(minus('Regulars').disabled).toBe(true);
     expect(minus('Regulars').title).toBe('None ordered this turn');
-    expect(amounts('Regulars')).toEqual(['1 (4)', '1 (2)']);
+    expect(amounts('Regulars').slice(0, 2)).toEqual(['1 (4)', '1 (2)']);
     select('Skirmishers');
     fireEvent.click(plus('Regulars'));
     expect(submitted).toEqual([{ kind: 'setRecruitment', nationId: N1, regiment: 'regulars', count: 1 }]);
@@ -375,7 +377,7 @@ describe('FR-212 FR-200 FR-1055 ordering regiments', () => {
     expect(count('Regulars')).toBe('1');
     expect(treasury(now(), N1)).toBe(9500);
     expect(stockOf(now(), N1, 'armaments')).toBe(1);
-    expect(amounts('Regulars')).toEqual(['1 (3)', '1 (1)']);
+    expect(amounts('Regulars')).toEqual(['1 (3)', '1 (1)', '1 (11)']); // FR-1085: the recruit's labour left too
     expect(text(within(info()).getByTestId('unit-ordered'))).toBe('Training: 1');
 
     fireEvent.click(minus('Regulars'));
@@ -410,11 +412,13 @@ describe('FR-212 FR-200 FR-1055 ordering regiments', () => {
     expect(plus('Grenadiers').title).toBe('Not enough money');
   });
 
-  it('FR-212 no free worker of the grade: "No free trained worker"', () => {
+  // Re-recorded by FR-1084 (owner bug 2026-12-10): old 'No free trained worker', which read as a contradiction beside the
+  // City HUD's free labour; now the refusal names why
+  it('FR-212 FR-1084 no trained worker at all: "No trained worker"', () => {
     const s = setIndustry(setWarehouse(continent(), N1, { armaments: 5 }), N1, { workers: { ...industryOf(continent(), N1).workers, trained: 0 } });
     openArmoury(s);
     expect(plus('Grenadiers').disabled).toBe(true);
-    expect(plus('Grenadiers').title).toBe('No free trained worker');
+    expect(plus('Grenadiers').title).toBe('No trained worker');
     expect(plus('Regulars').disabled).toBe(false);
   });
 
@@ -425,10 +429,10 @@ describe('FR-212 FR-200 FR-1055 ordering regiments', () => {
     expect(count('Regulars')).toBe('2');
     expect(plus('Regulars').disabled).toBe(true);
     expect(plus('Regulars').title).toBe('Not enough armaments');
-    expect(amounts('Regulars')).toEqual(['1 (2)', '1 (0)']);
+    expect(amounts('Regulars').slice(0, 2)).toEqual(['1 (2)', '1 (0)']);
     expect(text(within(info()).getByTestId('unit-ordered'))).toBe('Training: 2');
     // Another type sees what the Regulars left
-    expect(amounts('Skirmishers')).toEqual(['1 (2)', '1 (0)']);
+    expect(amounts('Skirmishers').slice(0, 2)).toEqual(['1 (2)', '1 (0)']);
     expect(inputs('Grenadiers')[0]).toBe('Trained worker: 1 needed, 2 left');
   });
 

@@ -171,9 +171,11 @@ describe('FR-334 HUD and dialog titles', () => {
     show(continent());
     render(<TransportAllocationModal capacity={4} onClose={() => {}} />);
     const dialog = screen.getByRole('dialog', { name: 'Transportation of Commodities' });
-    const title = within(dialog).getByRole('heading', { level: 3 });
-    expect(art(title)).toEqual(['buildings/railyard.png']);
-    expect(icons(title)).toEqual([]);
+    // Re-recorded by FR-1086: the title is the City banner's h2, the railyard picture the banner's (was inside an h3)
+    const banner = within(dialog).getByTestId('popup-banner');
+    const title = within(banner).getByRole('heading', { level: 2 });
+    expect(art(banner).slice(0, 1)).toEqual(['buildings/railyard.png']);
+    expect(icons(banner)).toEqual([]);
     expect(text(title)).toBe('Transportation of Commodities');
   });
 });

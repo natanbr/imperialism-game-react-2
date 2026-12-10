@@ -8,6 +8,8 @@ import { commodityName } from "./gameText";
 import { Modal } from "./Modal";
 import { InkPicture } from "./art/ArtPicture";
 import { buildingArt, goodsArt } from "./art/inkArt";
+import { BuildingBanner } from "./city/BuildingBanner";
+import cityStyles from "./city/City.module.css";
 
 interface TransportAllocationModalProps {
   capacity: number;
@@ -15,7 +17,9 @@ interface TransportAllocationModalProps {
 }
 
 /** A row: name, slider, amount, and the Auto button of a set commodity (FR-390), which the 3-column CSS grid has no cell for. */
-const ROW_COLUMNS = { gridTemplateColumns: "7.5rem minmax(4rem, 1fr) 4rem 3rem" };
+const ROW_COLUMNS = { gridTemplateColumns: "minmax(7.5rem, 10rem) minmax(4rem, 1fr) 4rem 3rem" };
+/** FR-1086 (owner 2026-12-10): large goods pictures, as in every City popup (FR-1038 style rules). */
+const ROW_ICON = 36;
 const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) => [material, good]));
 
 /**
@@ -45,24 +49,24 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
   }, [allocations]);
 
   return (
-    <Modal titleId={titleId} onClose={onClose} overlayClassName="modal-overlay" className="modal-content">
-        <div className="modal-header">
-          <h3 id={titleId} className="modal-title">
-            <InkPicture src={buildingArt("railyard")} alt="" inline />Transportation of Commodities
-          </h3>
-          <button ref={closeButton} onClick={onClose} className="modal-close-btn" aria-label="Close transport">
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-
-        <div className="modal-info-bar">
-          <strong>Capacity:</strong>
-          <span>{capacity}</span>
-          <strong>Allocated:</strong>
-          <span>{shippedTotal}</span>
-          <strong>Remaining:</strong>
-          <span>{spare}</span>
-        </div>
+    <Modal titleId={titleId} onClose={onClose} overlayClassName="modal-overlay" className={`${cityStyles.buildingDialog} ${cityStyles.transportDialog}`}>
+      {/* FR-1086: the City popups' one banner (FR-1038); the capacity numbers at its right, as the Diplomacy screen's cash */}
+      <BuildingBanner
+        titleId={titleId}
+        name="Transportation of Commodities"
+        art={buildingArt("railyard")}
+        onClose={onClose}
+        closeLabel="Close transport"
+        closeRef={closeButton}
+        extra={
+          <span className={cityStyles.bannerFigures} data-testid="transport-figures">
+            <span>Capacity: <strong>{capacity}</strong></span>
+            <span>Allocated: <strong>{shippedTotal}</strong></span>
+            <span>Remaining: <strong>{spare}</strong></span>
+          </span>
+        }
+      />
+      <div className={`${cityStyles.buildingBody} ${cityStyles.transportBody}`}>
         <p className="tile-note">Goods shipped this turn reach the warehouse after this turn&apos;s production.</p>
         {/* C7 (FR-910, FR-911): the meal floor of the human's freight Order; default off */}
         <div className="transport-feed-first" data-testid="feed-workers-first">
@@ -97,7 +101,7 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
                 return (
                   <div key={key} className="transport-row" data-testid={`transport-row-${key}`} style={ROW_COLUMNS}>
                     <label htmlFor={inputId} className="transport-name" data-testid="name">
-                      <InkPicture src={goodsArt(key)} alt="" inline />{commodityName(key)}
+                      <InkPicture src={goodsArt(key)} alt="" size={ROW_ICON} />{commodityName(key)}
                     </label>
                     <input
                       id={inputId}
@@ -135,6 +139,7 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
             </section>
           ))}
         </div>
+      </div>
     </Modal>
   );
 };

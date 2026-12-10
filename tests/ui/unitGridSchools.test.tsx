@@ -55,8 +55,9 @@ describe('FR-1058 the University on the unit grid', () => {
   it('FR-1056 FR-1058 the Engineer\'s info: picture, "Civilian", what it does, "2 (5)" paper and "1 (N)" expert worker, its fee and "Training: 0"', () => {
     const state = stocked();
     openPopup('university', state);
-    expect(inputs('Engineer')).toEqual(['Paper: 2 needed, 5 left', `Expert worker: 1 needed, ${experts(state)} left`]);
-    expect(amounts()).toEqual(['2 (5)', `1 (${experts(state)})`]);
+    // FR-1085: the expert's 4 labour last, against the free labour (12 in a new game)
+    expect(inputs('Engineer')).toEqual(['Paper: 2 needed, 5 left', `Expert worker: 1 needed, ${experts(state)} left`, 'Labour: 4 needed, 12 left']);
+    expect(amounts()).toEqual(['2 (5)', `1 (${experts(state)})`, '4 (12)']);
     expect(text(within(info()).getByRole('heading', { level: 3 }))).toBe('Engineer');
     expect(text(within(info()).getByTestId('unit-subtitle'))).toBe('Civilian');
     expect(text(within(info()).getByTestId('unit-description'))).toMatch(/rail/i);
@@ -107,12 +108,12 @@ describe('FR-1059 the Trade School on the unit grid', () => {
 
   it('FR-1056 FR-1059 a trained worker: an untrained worker and 1 paper as "1 (4)" and "1 (5)", $100, "Training: 0", Labour 2', () => {
     openPopup('tradeSchool', stocked());
-    expect(inputs('Trained worker')).toEqual(['Untrained worker: 1 needed, 4 left', 'Paper: 1 needed, 5 left']);
+    expect(inputs('Trained worker')).toEqual(['Untrained worker: 1 needed, 4 left', 'Paper: 1 needed, 5 left', 'Labour: 1 needed, 12 left']);
     expect(text(within(info()).getByTestId('unit-price'))).toBe('$100');
     expect(text(within(info()).getByTestId('unit-ordered'))).toBe('Training: 0');
     expect(text(within(info()).getByTestId('unit-stats'))).toMatch(/Labour 2 a turn/);
     expect(text(within(info()).getByTestId('unit-subtitle'))).toBe('From an untrained worker');
-    expect(inputs('Expert worker')).toEqual(['Trained worker: 1 needed, 2 left', 'Paper: 2 needed, 5 left']);
+    expect(inputs('Expert worker')).toEqual(['Trained worker: 1 needed, 2 left', 'Paper: 2 needed, 5 left', 'Labour: 1 needed, 12 left']);
     expect(text(within(info()).getByTestId('unit-price'))).toBe('$1,000');
   });
 
@@ -121,7 +122,7 @@ describe('FR-1059 the Trade School on the unit grid', () => {
     expect(button('Cancel an untrained trainee').disabled).toBe(true);
     fireEvent.click(button('Train an untrained worker'));
     expect(orders).toEqual([{ kind: 'trainWorkers', nationId: N1, from: 'untrained', delta: 1 }]);
-    expect(amounts()).toEqual(['1 (3)', '1 (4)']);
+    expect(amounts()).toEqual(['1 (3)', '1 (4)', '1 (11)']);
     expect(text(within(info()).getByTestId('unit-ordered'))).toBe('Training: 1');
     fireEvent.click(button('Cancel an untrained trainee'));
     expect(orders.at(-1)).toEqual({ kind: 'trainWorkers', nationId: N1, from: 'untrained', delta: -1 });

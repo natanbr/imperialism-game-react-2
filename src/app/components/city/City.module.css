@@ -475,6 +475,14 @@
   object-fit: contain;
 }
 
+/* FR-1087: title, level and pending on one baseline, so "Level N" lines up with the title's foot */
+.bannerHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
 .bannerTitle {
   margin: 0;
   min-width: 0;
@@ -537,8 +545,67 @@
 }
 
 .bannerUpgrade svg {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
+}
+
+/* FR-1088: the Upgrade button is an icon over its word, wider than the square icons beside it */
+.bannerUpgrade {
+  width: auto;
+  height: 52px;
+  min-width: 52px;
+  padding: 2px 6px;
+  gap: 0;
+  border: 1px solid var(--chrome-brass);
+}
+
+.bannerUpgradeCaption {
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* FR-1086: the capacity numbers in the Transport banner */
+.bannerFigures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 16px;
+  min-width: 0;
+  font-size: var(--font-size-md);
+}
+
+.bannerFigures > span {
+  white-space: nowrap;
+}
+
+/* A narrow window: the figures stack, smaller, so the banner never scrolls sideways */
+@media (max-width: 600px) {
+  .bannerFigures {
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: var(--font-size-sm);
+  }
+}
+
+.transportDialog {
+  width: min(1100px, 96vw);
+}
+
+.transportBody {
+  padding: 12px 16px 16px;
+  overflow: auto;
+}
+
+.transportBody :global(.transport-row) {
+  min-height: 48px;
+}
+
+.transportBody :global(.transport-name) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .buildingBody {

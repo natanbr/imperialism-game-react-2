@@ -37,6 +37,8 @@ export interface EquationProps {
   /** The sentence, the equation's accessible name. */
   text: string;
   labour: number;
+  /** FR-1089: the free labour the City HUD shows, under the labour term as each input's stock is under it. */
+  labourFree?: number;
   inputs: readonly (EquationInput & { stock?: number; missing?: boolean })[];
   /** Each output's pictures and its units; outputs are alternatives ("/"). */
   outputs: readonly { pictures: readonly string[]; amount: number }[];
@@ -47,9 +49,21 @@ export interface EquationProps {
  * inputs => outputs. Under each input the stock it is made from (✗ when short of one batch). One image to assistive
  * technology, named by its sentence.
  */
-export const Equation: React.FC<EquationProps> = ({ text, labour, inputs, outputs }) => {
+export const Equation: React.FC<EquationProps> = ({ text, labour, labourFree, inputs, outputs }) => {
   const left: React.ReactNode[] = [];
-  if (labour > 0) left.push(<Term key="labour" pictures={[LABOUR_ART]} amount={labour} title={`${labour} labour`} />);
+  if (labour > 0) {
+    const short = labourFree !== undefined && labourFree < labour;
+    left.push(
+      <Term
+        key="labour"
+        pictures={[LABOUR_ART]}
+        amount={labour}
+        stock={labourFree}
+        missing={short}
+        title={labourFree === undefined ? `${labour} labour` : `${labour} labour (${labourFree} free${short ? ", not enough for one batch" : ""})`}
+      />
+    );
+  }
   for (const input of inputs) {
     const names = input.types.map(commodityName).join(" or ");
     left.push(

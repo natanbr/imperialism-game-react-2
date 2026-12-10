@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-09",
+ "updated": "2026-12-10",
  "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
  "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E).",
  "unit": "hours of agent work: build, tests and review",
@@ -2355,6 +2355,30 @@
    "found": "Your 2026-12-09 play-test",
    "task": "G10",
    "note": "The City art has no animation frames yet; needs the animation art (missing-art.md section 11)."
+  },
+  {
+   "id": "B-U16",
+   "source": "user",
+   "title": "Trade School/Armoury say no free worker while the HUD shows 1 free",
+   "screen": "city",
+   "status": "fixed",
+   "hours": 1,
+   "fixWhen": "now",
+   "found": "Your 2026-12-10 preview comment",
+   "task": "G4",
+   "note": "The HUD counts labour points; a trained worker needs 2 free, an expert 4. Refusals now say so and the cost lists show the labour (FR-1084, FR-1085)."
+  },
+  {
+   "id": "B-U17",
+   "source": "user",
+   "title": "Transport popup off style; Level not aligned; Upgrade icon unclear; labour count missing in recipes",
+   "screen": "city",
+   "status": "fixed",
+   "hours": 2,
+   "fixWhen": "now",
+   "found": "Your 2026-12-10 feedback",
+   "task": "G1",
+   "note": "Transport popup on the City banner with 36 px goods, Level on the title baseline, Upgrade icon with its word, free labour under each recipe's labour (FR-1086 to FR-1089)."
   }
  ]
 }

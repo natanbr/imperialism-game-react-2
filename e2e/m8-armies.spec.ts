@@ -148,7 +148,7 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await armoury.getByRole('button', { name: 'Regulars', exact: true }).click();
   const info = armoury.getByTestId('unit-info');
   await expect(info.getByRole('heading', { level: 3 })).toHaveText('Regulars');
-  await expect(info.getByTestId('input-amount')).toHaveText(['1 (4)', '1 (0)']);
+  await expect(info.getByTestId('input-amount')).toHaveText(['1 (4)', '1 (0)', /^1 \(\d+\)$/]); // FR-1085: the worker's labour last
   await expect(info.getByTestId('unit-price')).toHaveText('$500');
   await expect(info.getByTestId('unit-ordered')).toHaveText('Training: 0');
   await expect(info.getByTestId('unit-refusal')).toHaveText('Cannot recruit one more: Not enough armaments');
