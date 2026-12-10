@@ -16,10 +16,14 @@ import {
   allCityArt,
   areaClipPath,
   capitolHalves,
+  cityAreas,
   cityPatches,
   labelledPlot,
   layerArt,
+  trainArea,
 } from '@/components/city/cityDevelopment';
+import { CityBuildingModal } from '@/components/city/CityBuildingModal';
+import { buildingArt } from '@/components/art/inkArt';
 import { __resetCityArt, cityArtDecoded, preloadCityArt, setCityArtLoader } from '@/components/city/cityArtPreload';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
@@ -160,10 +164,11 @@ describe('FR-1047 FR-1048 FR-1049 the City\'s buildings', () => {
     unmount();
   });
 
-  it('FR-1047 every labelled plot is alone on its layer; the Capitol\'s halves have no label', () => {
+  // Re-recorded by FR-1076 (roadmap G11): the train (the Railyard) is an area with no label too
+  it('FR-1047 FR-1076 every labelled plot is alone on its layer; the Capitol\'s halves and the train have no label', () => {
     const state = newGame({ seed: 1, world: 'continent' });
     for (const plot of cityPlots(state, nationOf(state, N1))) {
-      expect(labelledPlot(plot.id), plot.id).toBe(!['tradeSchool', 'foreignOffice'].includes(plot.id));
+      expect(labelledPlot(plot.id), plot.id).toBe(!['tradeSchool', 'foreignOffice', 'railyard'].includes(plot.id));
     }
   });
 });
@@ -319,5 +324,114 @@ describe('FR-1054 no animation until animated art is delivered', () => {
     expect(CSS()).not.toMatch(/@keyframes|animation:/);
     // The art wanted is asked for
     expect(readFileSync(join(ROOT, 'docs/art/missing-art.md'), 'utf8')).toMatch(/## 11\. City animation/);
+  });
+});
+
+// FR-1075 to FR-1077 (roadmap G11, owner feedback 2026-12-09 "Idea to explore (G11)"): the railyard building is the
+// Transport Office (Transport Orders); the train is the Railyard (freight cars, the G2 popup).
+describe('FR-1075 FR-1076 FR-1077 the Transport Office and the Railyard apart', () => {
+  it('FR-1075 the station\'s picture and label are the Transport Office; they open Transport Orders, as the HUD\'s button does', () => {
+    const state = newGame({ seed: 1, world: 'continent' });
+    const plot = cityPlots(state, nationOf(state, N1)).find((p) => p.id === 'transportOffice')!;
+    expect(plot).toMatchObject({ name: 'Transport Office', note: 'Transport orders', target: { kind: 'transport' }, emptyReason: null });
+    expect(CITY_LAYERS.find((l) => l.id === 'station')!.plots).toEqual(['transportOffice']);
+    expect(labelledPlot('transportOffice')).toBe(true);
+    openCity(state);
+    const label = screen.getByTestId('city-transportOffice');
+    expect(label.querySelector('[class*="name"]')!.textContent).toBe('Transport Office');
+    expect(label.getAttribute('title')).toBe('Open Transport Office');
+    fireEvent.click(label);
+    expect(store().isTransportAllocationOpen).toBe(true);
+    expect(store().cityBuilding).toBeNull();
+    expect(store().isCityOpen).toBe(true);
+    act(() => useGameStore.setState({ isTransportAllocationOpen: false }));
+    // Its picture is a click area too (FR-962), handing the focus to the label
+    const hit = screen.getByTestId('city-scene').querySelector<HTMLElement>('[data-hit="transportOffice"]')!;
+    expect(hit.getAttribute('title')).toBe('Open Transport Office');
+    fireEvent.click(hit);
+    expect(store().isTransportAllocationOpen).toBe(true);
+    expect(document.activeElement).toBe(label);
+    // The station is no longer the Railyard: no Railyard label plate or click area on it
+    expect(screen.getByTestId('city-scene').querySelector('[data-hit="railyard"]')).toBeNull();
+  });
+
+  it('FR-1076 the train is the Railyard\'s area: an outline over the train in the incoming-train patch, its own px', () => {
+    const train = CITY_LAYERS.find((l) => l.id === 'incoming-train')!;
+    expect(train.plots).toEqual(['railyard']);
+    expect(LAYER_OF.railyard).toBe(train);
+    const area = trainArea();
+    expect(area.plot).toBe('railyard');
+    // Its box is the outline's bounds inside the patch's box (a focus outlines the train), the outline in the box's px
+    expect(area.x >= train.x && area.y >= train.y && area.x + area.width <= train.x + train.width && area.y + area.height <= train.y + train.height).toBe(true);
+    expect(area.width).toBeLessThan(train.width);
+    expect(area.hit.length).toBeGreaterThanOrEqual(8);
+    for (const [x, y] of area.hit) expect(x >= 0 && x <= area.width && y >= 0 && y <= area.height, `${x},${y}`).toBe(true);
+    expect(Math.min(...area.hit.map(([x]) => x))).toBe(0);
+    expect(Math.min(...area.hit.map(([, y]) => y))).toBe(0);
+    // The train, not the patch's whole ground: tighter than the manifest's outline (which reaches the lumber mill's yard)
+    expect(area.y).toBeGreaterThan(train.y + Math.min(...train.hit.map(([, y]) => y)) + 20);
+    // On the canvas: the engine's chimney (about 445, 582) and the first wagon (about 80, 635) are inside; the rail ahead
+    // (540, 630) and the lumber mill's yard above the train (400, 550) are not
+    const inside = ([cx, cy]: readonly [number, number]) => {
+      const [px, py] = [cx - area.x, cy - area.y];
+      let ok = false;
+      area.hit.forEach(([x1, y1], i) => {
+        const [x2, y2] = area.hit[(i + 1) % area.hit.length];
+        if (y1 > py !== y2 > py && px < ((x2 - x1) * (py - y1)) / (y2 - y1) + x1) ok = !ok;
+      });
+      return ok;
+    };
+    expect(inside([445, 582])).toBe(true);
+    expect(inside([80, 635])).toBe(true);
+    expect(inside([540, 630])).toBe(false);
+    expect(inside([400, 550])).toBe(false);
+    expect(cityAreas().map((a) => a.plot)).toEqual(['tradeSchool', 'foreignOffice', 'railyard']);
+  });
+
+  it('FR-1076 the Railyard is a button over the train named "Railyard", "Open Railyard" its tooltip, after the Transport Office in the Tab order; it opens the freight cars', () => {
+    openCity();
+    const list = screen.getByRole('list', { name: 'Buildings' });
+    const button = within(list).getByRole('button', { name: 'Railyard' });
+    expect(button).toBe(screen.getByTestId('city-railyard'));
+    expect(button.getAttribute('title')).toBe('Open Railyard');
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+    expect(button.tabIndex).toBe(0);
+    const li = button.closest('li')!;
+    expect(li.getAttribute('data-area')).toBe('railyard');
+    expect(li.style.getPropertyValue('--clip')).toBe(areaClipPath(trainArea()));
+    expect(li.style.getPropertyValue('--top')).toBe(`${(trainArea().y / 1024) * 100}%`);
+    const names = within(list).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.querySelector('[class*="name"]')!.textContent);
+    expect(names.slice(-3)).toEqual(['Transport Office', 'Railyard', 'Shipyard']);
+    fireEvent.click(button);
+    expect(store().cityBuilding).toBe('railyard');
+    expect(store().isTransportAllocationOpen).toBe(false);
+  });
+
+  it('FR-1077 the Railyard popup keeps its name and the railyard picture in its banner; the freight car keeps that picture', () => {
+    openCity();
+    fireEvent.click(screen.getByTestId('city-railyard'));
+    render(<CityBuildingModal />);
+    const dialog = screen.getByRole('dialog', { name: 'Railyard' });
+    const banner = within(dialog).getByTestId('popup-banner');
+    expect(banner.querySelector('h2')!.textContent).toBe('Railyard');
+    const art = buildingArt('railyard');
+    expect(banner.querySelector('img')!.outerHTML).toContain(art.split('/').pop()!.replace(/\?.*$/, ''));
+    expect(within(dialog).getByTestId('freight-cars')).toBeTruthy();
+  });
+
+  it('FR-1077 in the narrow layout both are cards: the Transport Office\'s label and the Railyard\'s plate (CSS and text)', () => {
+    openCity();
+    const office = screen.getByTestId('city-transportOffice');
+    expect(office.textContent).toContain('Transport Office');
+    const railyard = screen.getByTestId('city-railyard');
+    expect(railyard.querySelector('[class*="name"]')!.textContent).toBe('Railyard');
+    expect(railyard.querySelector('[class*="note"]')!.textContent).toBe('Freight cars');
+    const css = CSS();
+    expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.areaButton \{[^}]*clip-path: none;[\s\S]*\.areaButton \.plate \{[^}]*display: flex;/);
+    // FR-1076: a label stands over the picture areas, so the train's area never takes the Transport Office label's click
+    expect(css).toMatch(/\.plot \{[^}]*z-index: 1;/);
+    expect(css).not.toMatch(/\.areaPlot \{[^}]*z-index/);
+    // FR-1051: no tint under the pointer on the train either; a keyboard focus outlines its area
+    expect(css).toMatch(/\.areaButton:focus-visible \{[^}]*outline: 3px solid var\(--color-accent\);/);
   });
 });

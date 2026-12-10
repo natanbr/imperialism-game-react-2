@@ -362,7 +362,9 @@ only (FR-018).
   (FR-1047). The scene (FR-958 to FR-963) is `cityDevelopment.ts`: the development set's base and one registered
   patch per site at the building's size (`layerLevel`: built capacity on its ladder), each lone plot's label on its layer
   and its picture a click area clipped to its outline; the Capitol's picture is two buttons, its outline cut at the middle
-  (`capitolHalves`: Trade School, Foreign Office; FR-1048). `cityArtPreload.ts` fetches and decodes every City picture
+  (`capitolHalves`: Trade School, Foreign Office; FR-1048); the station is the Transport Office (Transport Orders,
+  FR-1075) and the train the Railyard, a button over `TRAIN_OUTLINE` (`trainArea`, FR-1076; `cityAreas` lists the
+  picture-only plots). `cityArtPreload.ts` fetches and decodes every City picture
   once from the first input on the map and keeps them; the scene shows when what it draws is decoded (FR-1052,
   FR-1053). `CityHud.tsx` is the City's right-hand strip (the three orders buttons, FR-1050; labour and food, read-only).
   The Armoury, the University popup and the Trade School popup share one layout (G4 to G6, FR-1055 to FR-1059):

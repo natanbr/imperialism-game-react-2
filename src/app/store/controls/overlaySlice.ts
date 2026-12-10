@@ -198,6 +198,8 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
     if (target.kind === "building") set({ cityBuilding: target.building, lastRejection: null });
     else if (target.kind === "warehouse") set({ isWarehouseOpen: true });
     else if (target.kind === "armoury") set({ isArmouryOpen: true, lastRejection: null });
+    // FR-1075: the Transport Office opens Transport Orders, as the City HUD's and the top bar's buttons do
+    else if (target.kind === "transport") set({ isTransportAllocationOpen: true });
     else set({ isDiplomacyOpen: true, lastRejection: null });
   },
   cityBuilding: null,

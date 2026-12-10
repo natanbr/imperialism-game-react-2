@@ -11,7 +11,7 @@ import {
   CITY_CANVAS,
   LAYER_OF,
   areaClipPath,
-  capitolHalves,
+  cityAreas,
   cityPatches,
   hitClipPath,
   labelAnchor,
@@ -52,8 +52,8 @@ const Plot = React.forwardRef<HTMLButtonElement, { plot: CityPlot; onOpen: (plot
 Plot.displayName = "Plot";
 
 /**
- * FR-1048: a plot with no label (the Capitol's halves): the button is its picture's area, clipped to its outline (--clip),
- * named by the plot, its tooltip "Open <name>". In the narrow layout it is a card like the labels (City.module.css).
+ * FR-1048, FR-1076: a plot with no label (the Capitol's halves, the train): the button is its picture's area, clipped to
+ * its outline (--clip), named by the plot, its tooltip "Open <name>". In the narrow layout it is a card like the labels (City.module.css).
  */
 const AreaPlot: React.FC<{ plot: CityPlot; area: CityArea; onOpen: (plot: CityPlot) => void }> = ({ plot, area, onOpen }) => {
   // Custom properties, not left/top/width/height, so the narrow layout's cards can drop the box (City.module.css)
@@ -147,7 +147,7 @@ const CityScene: React.FC = () => {
   // FR-1053: the scene shows when its base and patches are decoded, never a half-painted City
   const art = useMemo(() => [CITY_BASE_ART, ...patches.map((p) => p.src)], [patches]);
   const artReady = useCityArtReady(art);
-  const areas = useMemo(() => new Map(capitolHalves().map((a) => [a.plot, a])), []);
+  const areas = useMemo(() => new Map(cityAreas().map((a) => [a.plot, a])), []);
   const labels = useRef<Partial<Record<CityPlot["id"], HTMLButtonElement | null>>>({});
   const open = (plot: CityPlot) => openCityTarget(plot.target);
   // A click on a picture hands the focus to its label first, so a dialog gives it back to the accessible control
@@ -155,7 +155,8 @@ const CityScene: React.FC = () => {
     labels.current[plot.id]?.focus();
     open(plot);
   };
-  // FR-962, FR-1049: an open plot alone on its layer is also its picture's click area (the Capitol's halves are their own)
+  // FR-962, FR-1049: an open plot alone on its layer is also its picture's click area (the Capitol's halves and the train,
+  // FR-1048 and FR-1076, are their own)
   const clickable = plots.filter((p) => p.emptyReason === null && labelledPlot(p.id));
 
   // The focus comes in on open, so the keyboard starts in the City, and goes back where it was on close (as a dialog's).

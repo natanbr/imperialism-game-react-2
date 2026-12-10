@@ -24,11 +24,12 @@ import { text } from './domText';
 const ROOT = join(__dirname, '..', '..');
 
 // Re-recorded by FR-1047, FR-1048 (roadmap G8): no Capitol or Board of Trade plot; the Armoury, then the Capitol's halves
+// Re-recorded by FR-1075, FR-1076 (roadmap G11): the station is the Transport Office, the train the Railyard
 const PLOT_NAMES = [
   'Armoury', 'Trade School', 'Foreign Office', 'University', 'Warehouse',
   'Steel mill', 'Lumber mill', 'Textile mill', 'Food processing', 'Refinery', 'Power Plant',
   'Metal works', 'Furniture factory', 'Clothing factory',
-  'Railyard', 'Shipyard',
+  'Transport Office', 'Railyard', 'Shipyard',
 ];
 
 function openCity(state: GameState = game()) {
@@ -293,6 +294,9 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     expect(store().isDiplomacyOpen).toBe(true);
     fireEvent.click(plotButton('railyard'));
     expect(store().cityBuilding).toBe('railyard');
+    // FR-1075: the Transport Office (the station) opens Transport Orders, as the HUD's first button does
+    fireEvent.click(plotButton('transportOffice'));
+    expect(store().isTransportAllocationOpen).toBe(true);
   });
 
   it('FR-980 FR-981 the strip stands flush at the scene\'s right, as tall as it; a row under it on an area nearer square than 7:5 (CSS)', () => {
@@ -367,10 +371,11 @@ describe('FR-960 to FR-963 the City draws the development set', () => {
     const state = withOil(game());
     openCity(state);
     const hits = [...screen.getByTestId('city-scene').querySelectorAll<HTMLElement>('[data-hit]')];
-    const open = cityPlots(state, nationOf(state, N1)).filter((p) => p.emptyReason === null && LAYER_OF[p.id].plots.length === 1);
+    // Re-recorded by FR-1076 (roadmap G11): the train (the Railyard) is its own area button, like the Capitol's halves
+    const open = cityPlots(state, nationOf(state, N1)).filter((p) => p.emptyReason === null && LAYER_OF[p.id].plots.length === 1 && p.id !== 'railyard');
     expect(hits.map((h) => h.getAttribute('data-hit'))).toEqual(open.map((p) => p.id));
     // Not the Capitol's halves (their own buttons, FR-1048), not the Armoury here (no army); the University since FR-1049
-    for (const id of ['foreignOffice', 'tradeSchool', 'armoury']) expect(hits.map((h) => h.dataset.hit), id).not.toContain(id);
+    for (const id of ['foreignOffice', 'tradeSchool', 'armoury', 'railyard']) expect(hits.map((h) => h.dataset.hit), id).not.toContain(id);
     expect(hits.map((h) => h.dataset.hit)).toContain('university');
     for (const hit of hits) {
       const layer = LAYER_OF[hit.dataset.hit as CityPlot['id']];
