@@ -1303,7 +1303,8 @@ img[data-art-anchor="bottom-center"] {
 }
 
 /* FR-1096: the HUD's mini map at its foot, the whole world in owners' colours with the visible area framed. Its height
-   follows the map's shape up to 160 px; in a window under 600 px high it leaves the room to the HUD's content. */
+   follows the map's shape up to 160 px; in a window under 800 px high it leaves the room to the HUD's content (at
+   1280x720 Tile Info and the news's 3 lines would no longer fit unscrolled, FR-268). */
 .hud-minimap {
   flex: none;
   margin-top: 8px;
@@ -1332,7 +1333,7 @@ img[data-art-anchor="bottom-center"] {
   stroke-width: 2px;
 }
 
-@media (max-height: 599.98px) {
+@media (max-height: 799.98px) {
   .hud-minimap {
     display: none;
   }

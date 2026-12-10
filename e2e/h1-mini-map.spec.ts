@@ -35,8 +35,8 @@ test('FR-1096 a click and a drag on the mini map move the main map; the frame fo
   await mini.screenshot({ path: process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/h1-mini-map-1440.png` : testInfo.outputPath('h1-mini-map-1440.png') });
 });
 
-test('FR-1096 no mini map in a window under 600 px high', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 560 });
+test('FR-1096 no mini map in a window under 800 px high (the HUD keeps its room, FR-268)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await startSeededGame(page);
   await expect(page.getByTestId('mini-map')).toBeHidden();
 });

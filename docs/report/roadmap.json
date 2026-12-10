@@ -1454,7 +1454,7 @@
     "Viewport frame that follows the main map",
     "Click/drag to jump"
    ],
-   "notes": "Your 2026-12-10 list. Done 2026-12-10 (FR-1096): at the foot of the right pane, always in sight; hidden in windows under 600 px high.",
+   "notes": "Your 2026-12-10 list. Done 2026-12-10 (FR-1096): at the foot of the right pane, always in sight; hidden in windows under 800 px high (smaller screens keep the HUD room).",
    "hours": 4
   },
   {
