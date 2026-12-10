@@ -1305,32 +1305,89 @@ img[data-art-anchor="bottom-center"] {
 /* FR-1096: the HUD's mini map at its foot, the whole world in owners' colours with the visible area framed. Its height
    follows the map's shape up to 160 px; in a window under 800 px high it leaves the room to the HUD's content (at
    1280x720 Tile Info and the news's 3 lines would no longer fit unscrolled, FR-268). */
+/* FR-1098 (owner's pick 2026-12-10, "Cartouche"): a ribbon titled "World" like the right pane's group headings, the map
+   under it in a dark ribbon frame; outside the visible area dimmed, the frame held by brass corners. */
 .hud-minimap {
+  position: relative;
   flex: none;
   margin-top: 8px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-sea);
+  border: 2px solid var(--chrome-ribbon);
+  background: var(--chrome-ribbon);
+  box-shadow: var(--chrome-shadow);
   line-height: 0;
+}
+
+.hud-minimap-title {
+  padding: 5px 8px 6px;
+  border-bottom: 2px solid var(--chrome-brass);
+  color: var(--chrome-ribbon-ink);
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .hud-minimap svg {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 160px;
+  max-height: 200px;
+}
+
+/* The frame's picture lies over the land's, same box and view, on its own layer so a drag repaints only the frame */
+.hud-minimap-view {
+  position: absolute;
+  left: 0;
+  bottom: 0;
   cursor: pointer;
   touch-action: none;
+  will-change: transform;
 }
 
 .hud-minimap-sea {
   fill: var(--color-sea);
 }
 
+.hud-minimap-coast {
+  fill: var(--chrome-ribbon);
+}
+
+.hud-minimap-capital {
+  fill: var(--chrome-ribbon-ink);
+  stroke: var(--chrome-ribbon);
+  stroke-width: 4px;
+}
+
+.hud-minimap-capital-ours {
+  fill: var(--color-highlight);
+}
+
+.hud-minimap-dim {
+  fill: var(--color-minimap-dim);
+  pointer-events: none;
+}
+
 .hud-minimap-frame {
   fill: none;
-  stroke: var(--color-ink);
-  stroke-width: 2px;
+  stroke: var(--chrome-ribbon-ink);
+  stroke-width: 1px;
+  stroke-opacity: 0.7;
+}
+
+.hud-minimap-corners-ink,
+.hud-minimap-corners {
+  fill: none;
+  stroke-linecap: square;
+}
+
+.hud-minimap-corners-ink {
+  stroke: var(--chrome-frame-edge);
+  stroke-width: 6px;
+}
+
+.hud-minimap-corners {
+  stroke: var(--chrome-brass);
+  stroke-width: 3.5px;
 }
 
 @media (max-height: 799.98px) {
@@ -1634,3 +1691,4 @@ img[data-art-anchor="bottom-center"] {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+

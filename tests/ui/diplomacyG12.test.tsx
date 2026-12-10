@@ -13,6 +13,8 @@ import type { GameState } from '@/types/GameState';
 import { setPair, setTreasury } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { tradePolicyMapView } from '@/components/market/tradePolicyMapView';
+import { SMOOTH_PER_TILE } from '@/components/map/politicalLook';
 
 failOnActWarnings();
 
@@ -483,5 +485,25 @@ describe('FR-1074 one frame for every screen', () => {
     }
     fireEvent.click(within(band('Arvelia')).getByRole('button', { name: 'Withdraw embassy' }));
     expect(submitted).toEqual([{ kind: 'withdrawOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }]);
+  });
+});
+
+describe('FR-1099 the political map in the mini map\'s look', () => {
+  it('each country smoothed on its own over one ink edge, in its clear colour; the selection a smoothed band', () => {
+    open();
+    const svg = map();
+    const ids = (suffix: string) => [...svg.querySelectorAll('filter')].map((f) => f.id).filter((id) => id.endsWith(suffix));
+    for (const suffix of ['-look-smooth', '-look-coast', '-look-ring-under', '-look-ring-over']) expect(ids(suffix)).toHaveLength(1);
+    const path = land(N2).querySelector('path')!;
+    expect(path.getAttribute('filter')).toBe(`url(#${ids('-look-smooth')[0]})`);
+    expect(path.getAttribute('style')).toBeNull();
+    const coast = svg.querySelector(`[filter="url(#${ids('-look-coast')[0]})"]`)!;
+    expect(coast.querySelectorAll('path')).toHaveLength(svg.querySelectorAll('[data-country]').length);
+    fireEvent.click(land(ARVELIA));
+    const outline = svg.querySelector('[data-testid="selected-outline"]')!;
+    expect(outline.getAttribute('filter')).toBe(`url(#${ids('-look-ring-over')[0]})`);
+    // The blur is sized by the tile: the same share of a tile as on the mini map
+    const blur = [...svg.querySelectorAll('filter')].find((f) => f.id === ids('-look-smooth')[0])!.querySelector('feGaussianBlur')!;
+    expect(Number(blur.getAttribute('stdDeviation'))).toBeCloseTo(tradePolicyMapView(useGameStore.getState().game).tile * SMOOTH_PER_TILE, 5);
   });
 });

@@ -1,5 +1,6 @@
 // FR-1096 (roadmap H1, owner's list 2026-12-10 "a mini map in the game hud for quick navigation") in the running app at
 // 1440x900: the mini map at the HUD's foot, its frame on the visible area, a click and a drag moving the map there.
+// FR-1098: the Cartouche look (owner's pick 2026-12-10).
 // Screenshot: h1-mini-map-1440.png (the test's output folder, or SCREENSHOT_DIR when set).
 import { expect, startSeededGame, test } from './seededGame';
 
@@ -10,7 +11,11 @@ test('FR-1096 a click and a drag on the mini map move the main map; the frame fo
   const mini = page.getByTestId('mini-map');
   await expect(mini).toBeVisible();
   const hud = (await page.locator('.hud-container').boundingBox())!;
-  const box = (await mini.locator('svg').boundingBox())!;
+  const box = (await mini.getByRole('img', { name: /^Mini map/ }).boundingBox())!;
+  // FR-1098: the land's picture lies exactly under the frame's, under the "World" ribbon
+  expect(await mini.locator('.hud-minimap-land').boundingBox()).toEqual(box);
+  await expect(mini.locator('.hud-minimap-title')).toHaveText('World');
+  await expect(mini.getByTestId('mini-map-our-capital')).toHaveCount(1);
   // At the HUD's foot, inside it
   expect(box.y + box.height).toBeGreaterThan(hud.y + hud.height - 40);
   expect(box.x).toBeGreaterThanOrEqual(hud.x);

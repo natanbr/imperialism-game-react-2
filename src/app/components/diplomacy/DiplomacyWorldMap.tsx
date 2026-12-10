@@ -3,6 +3,7 @@ import React from "react";
 import { POLICY_MAP_EDGE_CLEARANCE, type TradePolicyMap as MapGeometry } from "../market/tradePolicyMapView";
 import type { WorldMapCountry } from "./worldMapView";
 import styles from "./DiplomacyScreen.module.css";
+import { PoliticalLookFilters } from "../map/politicalLook";
 
 interface Props {
   geometry: MapGeometry;
@@ -22,6 +23,10 @@ const nameWidth = (name: string) => name.length * 19;
 const BADGE = 48;
 
 /**
+ * FR-1099 (owner 2026-12-10, "we should also be using same item in the political map"): drawn in the mini map's look
+ * (map/politicalLook.tsx): round coasts with an ink edge, the selection a smoothed band. The fills stay the clear flag and
+ * relation colours that the map key and the country list show.
+ *
  * FR-1068, FR-1069 (G12): the Diplomacy screen's world map as the original draws it: every country filled in its clear
  * flag colour (or, on Foreign grants, its relation swatch) with a painted grain, its name in white lettering with a dark
  * halo, the screen's small pictures under the name, and the selected country outlined. A click or Enter on a country (or
@@ -31,6 +36,9 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
   const rawId = React.useId();
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
   const grain = `${uid}-grain`;
+  const look = `${uid}-look`;
+  const [, , viewWidth, viewHeight] = geometry.viewBox.split(" ").map(Number);
+  const area = { x: -viewWidth / 4, y: -viewHeight / 4, width: viewWidth * 1.5, height: viewHeight * 1.5 };
   const shapes = countries.flatMap((country) => {
     const land = geometry.countries.find((c) => c.id === country.id);
     return land ? [{ ...country, land }] : [];
@@ -49,6 +57,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
   return (
     <svg className={styles.map} viewBox={geometry.viewBox} role="group" aria-label={`${screenName} map`} preserveAspectRatio="xMidYMid meet">
       <defs>
+        <PoliticalLookFilters id={look} tile={geometry.tile} area={area} />
         {/* The original's painted land: a faint grain over each flat colour, inside the land only */}
         <filter id={grain} x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="noise" />
@@ -62,6 +71,11 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
           </feMerge>
         </filter>
       </defs>
+      <g aria-hidden="true" filter={`url(#${look}-coast)`} className={styles.coast}>
+        {shapes.map(({ id, land }) => (
+          <path key={id} d={land.d} fillRule="evenodd" />
+        ))}
+      </g>
       <g filter={`url(#${grain})`}>
         {shapes.map(({ id, land, fill, label, selectable }) => (
           <g
@@ -78,14 +92,14 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
             onKeyUp={selectable ? keyUp(id) : undefined}
           >
             <title>{label}</title>
-            <path className={styles.land} d={land.d} fill={fill} fillRule="evenodd" />
+            <path className={styles.land} d={land.d} fill={fill} fillRule="evenodd" filter={`url(#${look}-smooth)`} />
           </g>
         ))}
       </g>
       {selected && (
         <g aria-hidden="true" className={styles.selectedOutline}>
-          <path d={selected.land.d} fill="none" className={styles.selectedUnder} />
-          <path d={selected.land.d} fill="none" className={styles.selectedOver} data-testid="selected-outline" />
+          <path d={selected.land.d} fillRule="evenodd" className={styles.selectedUnder} filter={`url(#${look}-ring-under)`} />
+          <path d={selected.land.d} fillRule="evenodd" className={styles.selectedOver} filter={`url(#${look}-ring-over)`} data-testid="selected-outline" />
         </g>
       )}
       <g aria-hidden="true">

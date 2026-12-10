@@ -143,7 +143,7 @@
 
 .land {
   stroke: var(--color-map-land-edge);
-  stroke-width: 1.4px;
+  stroke-width: 1px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
@@ -165,14 +165,18 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* FR-1099: bands just outside the smoothed shape (map/politicalLook.tsx ring filters), dark under, highlight over */
 .selectedUnder {
-  stroke: var(--color-flag-map-ink);
-  stroke-width: 7px;
+  fill: var(--color-flag-map-ink);
 }
 
 .selectedOver {
-  stroke: var(--color-highlight);
-  stroke-width: 3.5px;
+  fill: var(--color-highlight);
+}
+
+/* FR-1099: the land's ink edge under the smoothed countries */
+.coast {
+  fill: var(--color-flag-map-ink);
 }
 
 /* FR-1068: the original's lettering: white, bold, with a dark halo */

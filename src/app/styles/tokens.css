@@ -21,6 +21,8 @@
      both checked in tests/ui/palette.test.ts). */
   --color-land: #f3ecda;
   --color-sea: #d4e4ec;
+  /* FR-1098: the mini map outside the visible area, a brown-black wash */
+  --color-minimap-dim: rgba(43, 36, 29, 0.42);
   --color-ink: #3b3b3b;
   --color-ink-muted: #6a655c;
   --color-line: rgba(59, 59, 59, 0.12);
