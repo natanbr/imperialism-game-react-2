@@ -1,7 +1,7 @@
 "use client";
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGameStore } from "@/store/rootStore";
-import { mapAreaOf, mapSizePx } from "../camera";
+import { mapAreaOf, mapSizePx, type MapArea } from "../camera";
 import { cameraOnMapPoint, miniMapLayers, viewportFrame } from "./miniMapView";
 
 /**
@@ -23,6 +23,15 @@ export const MiniMap: React.FC = () => {
   const size = mapSizePx(map.config);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragging = useRef(false);
+  // The map area is the window's, read after the first commit (the server render knows no window, so its HTML has no
+  // frame and hydrates as it is), and again on a resize
+  const [area, setArea] = useState<MapArea | undefined>(undefined);
+  useLayoutEffect(() => {
+    const read = () => setArea(mapAreaOf(window));
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
 
   const jump = useCallback(
     (clientX: number, clientY: number) => {
@@ -40,7 +49,7 @@ export const MiniMap: React.FC = () => {
   );
 
   if (size.width === 0 || size.height === 0) return null;
-  const frame = typeof window === "undefined" ? undefined : viewportFrame({ x: cameraX, y: cameraY }, zoom, mapAreaOf(window), map.config);
+  const frame = area && viewportFrame({ x: cameraX, y: cameraY }, zoom, area, map.config);
 
   return (
     <div className="hud-minimap" data-testid="mini-map">

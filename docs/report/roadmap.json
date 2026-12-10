@@ -1445,7 +1445,7 @@
    ],
    "title": "[Map] [HUD] Mini map for quick navigation",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "No mini map: you move the map by edge scrolling and zoom steps.",
    "expected": "A small whole-world map in the game HUD; the visible area drawn as a frame; click or drag on it to move the main map there.",
@@ -1454,7 +1454,7 @@
     "Viewport frame that follows the main map",
     "Click/drag to jump"
    ],
-   "notes": "Your 2026-12-10 list.",
+   "notes": "Your 2026-12-10 list. Done 2026-12-10 (FR-1096): at the foot of the right pane, always in sight; hidden in windows under 600 px high.",
    "hours": 4
   },
   {
