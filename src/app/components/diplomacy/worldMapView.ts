@@ -7,24 +7,28 @@ import { FLAG_MAP_COLORS, MAP_MINOR_LAND, relationColor } from "@/styles/theme";
 import type { GameState } from "@/types/GameState";
 import { DIPLOMACY_ART } from "../art/inkArt";
 import { money } from "../gameText";
-import { HOME_FILL, militaryWordOf, UNKNOWN_FILL, type MilitaryWord } from "../market/diplomaticMapView";
+import { HOME_FILL, militaryWordOf, POLITICAL_FILLS, UNKNOWN_FILL, type MilitaryWord } from "../market/diplomaticMapView";
 import type { CountryRowView } from "./diplomacyView";
 
 /** The four screens of the Diplomacy screen (FR-1067), in the original's order. */
 export type DiplomacyScreen = "info" | "overtures" | "grants" | "policies";
 
+/**
+ * FR-1100 (roadmap I3, owner 2026-12-10): Information, Diplomatic, Relationships (Foreign grants before: a grant is our
+ * action there) and Trade, each read from the selected country's side.
+ */
 export const DIPLOMACY_SCREENS: readonly { id: DiplomacyScreen; label: string }[] = [
   { id: "info", label: "Information" },
-  { id: "overtures", label: "Diplomatic overtures" },
-  { id: "grants", label: "Foreign grants" },
-  { id: "policies", label: "Trade policies" },
+  { id: "overtures", label: "Diplomatic" },
+  { id: "grants", label: "Relationships" },
+  { id: "policies", label: "Trade" },
 ];
 
 export const screenLabel = (screen: DiplomacyScreen): string => DIPLOMACY_SCREENS.find((s) => s.id === screen)!.label;
 
 /** A small picture at a country on the map (FR-1069): its words are its tooltip; `text` is drawn beside it ("25%"). */
 export interface MapBadge {
-  kind: "consulate" | "embassy" | "war" | "alliance" | "pact" | "empire" | "grant" | "subsidy" | "boycott" | "colonyBoycott";
+  kind: "consulate" | "embassy" | "war" | "alliance" | "pact" | "empire" | "grant" | "subsidy" | "boycott" | "colonyBoycott" | "theyBoycott";
   art: string;
   title: string;
   text?: string;
@@ -63,26 +67,27 @@ export function flagFill(game: GameState, id: string): string {
 }
 
 const badge = (kind: MapBadge["kind"], title: string, text?: string): MapBadge => {
-  const art = kind === "colonyBoycott" ? DIPLOMACY_ART.boycott : DIPLOMACY_ART[kind];
+  const art = kind === "colonyBoycott" || kind === "theyBoycott" ? DIPLOMACY_ART.boycott : DIPLOMACY_ART[kind];
   return text === undefined ? { kind, art, title } : { kind, art, title, text };
 };
 
-function colonyWords(game: GameState, viewer: string, id: string): string | undefined {
+function colonyWords(game: GameState, viewer: string, id: string, ours = true): string | undefined {
   const ruler = game.minorNations.find((m) => m.id === id)?.colonyOf;
   if (ruler === undefined) return undefined;
-  return ruler === viewer ? "our colony" : `Colony of ${countryName(game, ruler) ?? ruler}`;
+  return ruler === viewer && ours ? "our colony" : `Colony of ${countryName(game, ruler) ?? ruler}`;
 }
 
 /** The status words and badges of the Diplomatic overtures map (FR-1069). */
-function overturesOf(game: GameState, viewer: string, id: string): { words: string[]; badges: MapBadge[] } {
-  const colony = colonyWords(game, viewer, id);
+function overturesOf(game: GameState, viewer: string, id: string, ours = true): { words: string[]; badges: MapBadge[] } {
+  const colony = colonyWords(game, viewer, id, ours);
+  const their = ours ? "Our" : "Their";
   const pair = relationOf(game, viewer, id);
   const badges: MapBadge[] = [];
   const offices: string[] = [];
   if (pair?.consulates.includes(viewer)) offices.push("Consulate");
   if (pair?.embassies.includes(viewer)) offices.push("Embassy");
-  const office = pair?.embassies.includes(viewer) ? badge("embassy", "Our embassy") : pair?.consulates.includes(viewer) ? badge("consulate", "Our consulate") : undefined;
-  const officeWords = offices.length ? [`our offices there: ${offices.join(", ")}`] : [];
+  const office = pair?.embassies.includes(viewer) ? badge("embassy", `${their} embassy`) : pair?.consulates.includes(viewer) ? badge("consulate", `${their} consulate`) : undefined;
+  const officeWords = offices.length ? [`${their.toLowerCase()} offices there: ${offices.join(", ")}`] : [];
   // A colony shows its empire badge and, beside it, our office there
   if (colony) return { words: [colony, ...officeWords], badges: [badge("empire", colony === "our colony" ? "Our colony" : colony), ...(office ? [office] : [])] };
   if (!pair) return { words: ["No relations"], badges: [] };
@@ -111,53 +116,112 @@ function grantsOf(game: GameState, viewer: string, row: CountryRowView): { words
   return { words, badges };
 }
 
-/** The words and badges of the Trade policies map (FR-1069): this turn's policy, else the standing one. */
-function policiesOf(row: CountryRowView): { words: string[]; badges: MapBadge[] } {
-  const { subsidyPercent, boycott, colonyBoycott } = row.policy;
+/**
+ * The words and badges of the Trade map (FR-1069; FR-1101 adds their boycott of the subject): the policy, a total boycott
+ * (a boycott and a colony boycott on the same country, rules 06 section 7.5) named as such.
+ */
+function policiesOf({ policy, theyBoycott, ours = true }: { policy: CountryRowView["policy"]; theyBoycott: boolean; ours?: boolean }): { words: string[]; badges: MapBadge[] } {
+  const { subsidyPercent, boycott, colonyBoycott } = policy;
   const words: string[] = [];
   const badges: MapBadge[] = [];
   if (subsidyPercent > 0) {
     words.push(`subsidy ${subsidyPercent}%`);
-    badges.push(badge("subsidy", `Our subsidy ${subsidyPercent}%`, `${subsidyPercent}%`));
+    badges.push(badge("subsidy", `${ours ? "Our subsidy" : "Subsidy"} ${subsidyPercent}%`, `${subsidyPercent}%`));
   }
-  if (boycott) {
-    words.push("boycott");
-    badges.push(badge("boycott", "We boycott them"));
-  }
-  if (colonyBoycott) {
-    words.push("colony boycott");
-    badges.push(badge("colonyBoycott", "Our colonies boycott them"));
+  if (boycott && colonyBoycott) words.push("total boycott");
+  else if (boycott) words.push("boycott");
+  else if (colonyBoycott) words.push("colony boycott");
+  if (boycott) badges.push(badge("boycott", ours ? "We boycott them" : "Boycott"));
+  if (colonyBoycott) badges.push(badge("colonyBoycott", ours ? "Our colonies boycott them" : "Colony boycott"));
+  if (theyBoycott) {
+    words.push(ours ? "they boycott us" : "they boycott back");
+    badges.push(badge("theyBoycott", ours ? "They boycott us" : "They boycott this country"));
   }
   if (words.length === 0) words.push("no subsidy");
   return { words, badges };
 }
 
+/** The pair's relation swatch, or the unknown fill where the two have no relations (two minors). */
+function relationFill(game: GameState, a: string, b: string): string {
+  const pair = relationOf(game, a, b);
+  return pair ? relationColor(Math.floor(pair.points / 10)) : UNKNOWN_FILL;
+}
+
 /**
- * FR-1068, FR-1069: every country of the map on `screen`, the Great Powers first: its fill (flag colours, or on Foreign
- * grants the relation swatch), its accessible name and its badges. `rows` are the Diplomacy screen's rows (`diplomacyRows`),
- * which give this turn's policy and the relation words.
+ * FR-1101 (roadmap I1, I3): the Diplomatic map's fill from the subject's side: dark grey at war (the political map's war
+ * colour), else the relation swatch's scale; the unknown fill where there are no relations.
  */
-export function worldMapCountries(game: GameState, viewer: string, screen: DiplomacyScreen, rows: readonly CountryRowView[]): WorldMapCountry[] {
+function diplomaticFill(game: GameState, subject: string, id: string): string {
+  return relationOf(game, subject, id)?.war ? POLITICAL_FILLS.War : relationFill(game, subject, id);
+}
+
+/** FR-1101: the standing grant the subject pays, from its side (another country's view shows its own grants only). */
+function standingGrantsOf(game: GameState, subject: string, id: string): { words: string[]; badges: MapBadge[] } {
+  const pair = relationOf(game, subject, id);
+  const level = pair ? Math.floor(pair.points / 10) : undefined;
+  const words = [level === undefined ? "No relations" : `relation level ${level + 1} of 9`];
+  const badges: MapBadge[] = [];
+  if (pair?.embassies.includes(subject)) badges.push(badge("embassy", "Their embassy"));
+  const grant = pair?.lockedGrants[subject];
+  if (grant) {
+    words.push(`grant ${money(grant)} each turn`);
+    badges.push(badge("grant", `Grant ${money(grant)} each turn`));
+  }
+  return { words, badges };
+}
+
+/** FR-1101: the standing trade policy the subject holds toward a country, and that country's boycott of it. */
+function standingPolicyOf(game: GameState, subject: string, id: string): { words: string[]; badges: MapBadge[] } {
+  const pair = relationOf(game, subject, id);
+  const subsidy = pair?.subsidies[subject] ?? 0;
+  return policiesOf({
+    policy: { subsidyPercent: subsidy, boycott: pair?.boycotts.includes(subject) ?? false, colonyBoycott: pair?.colonyBoycotts?.includes(subject) ?? false },
+    theyBoycott: pair?.boycotts.includes(id) ?? false,
+    ours: false,
+  });
+}
+
+/**
+ * FR-1068, FR-1069, FR-1101: every country of the map on `screen` seen from `subject`'s side (FR-1101, roadmap I1: our own
+ * country by default), the Great Powers first: its fill (flag colours on Information and Trade, the relation scale with
+ * war in dark grey on Diplomatic and Relationships), its accessible name and its badges. `rows` are the Diplomacy
+ * screen's rows (`diplomacyRows`): from our side they give this turn's ordered policy and grant. From another country's
+ * side only standing facts show (its orders are its own), and every country but the subject is selectable, ours too.
+ */
+export function worldMapCountries(
+  game: GameState,
+  viewer: string,
+  screen: DiplomacyScreen,
+  rows: readonly CountryRowView[],
+  subject: string = viewer
+): WorldMapCountry[] {
+  const ours = subject === viewer;
   return [...game.nations, ...game.minorNations].map(({ id }) => {
     const name = countryName(game, id) ?? id;
-    const home = id === viewer;
+    const home = id === subject;
     if (home) {
-      return { id, name, home, selectable: false, label: `${name}, Home`, badges: [], fill: screen === "grants" ? HOME_FILL : flagFill(game, id) };
+      const label = ours ? `${name}, Home` : `${name}, the country seen`;
+      return { id, name, home, selectable: false, label, badges: [], fill: screen === "info" || screen === "policies" ? flagFill(game, id) : HOME_FILL };
     }
     const row = rows.find((r) => r.id === id);
     const power = game.nations.some((n) => n.id === id);
     let words: string[];
     let badges: MapBadge[] = [];
     let fill = flagFill(game, id);
-    if (screen === "overtures") ({ words, badges } = overturesOf(game, viewer, id));
-    else if (screen === "grants" && row) {
-      ({ words, badges } = grantsOf(game, viewer, row));
-      fill = row.level === undefined ? UNKNOWN_FILL : relationColor(row.level);
-    } else if (screen === "policies" && row) {
-      const colony = colonyWords(game, viewer, id);
-      ({ words, badges } = colony ? { words: [colony], badges: [] } : policiesOf(row));
-    } else words = [colonyWords(game, viewer, id) ?? (power ? "Great Power" : "Minor nation")];
-    return { id, name, home, selectable: row !== undefined, label: [name, ...words].join(", "), badges, fill };
+    const colony = colonyWords(game, subject, id, ours);
+    if (screen === "overtures") {
+      ({ words, badges } = overturesOf(game, subject, id, ours));
+      fill = diplomaticFill(game, subject, id);
+    } else if (screen === "grants") {
+      ({ words, badges } = ours && row ? grantsOf(game, viewer, row) : standingGrantsOf(game, subject, id));
+      fill = diplomaticFill(game, subject, id);
+    } else if (screen === "policies") {
+      if (colony) ({ words, badges } = { words: [colony], badges: [] });
+      else if (ours && row) ({ words, badges } = policiesOf({ policy: row.policy, theyBoycott: relationOf(game, viewer, id)?.boycotts.includes(id) ?? false }));
+      else ({ words, badges } = standingPolicyOf(game, subject, id));
+    } else words = [colony ?? (power ? "Great Power" : "Minor nation")];
+    const selectable = ours ? row !== undefined : true;
+    return { id, name, home, selectable, label: [name, ...words].join(", "), badges, fill };
   });
 }
 

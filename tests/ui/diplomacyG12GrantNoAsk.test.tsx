@@ -32,9 +32,9 @@ describe('FR-1072 a grant without a question', () => {
     useGameStore.setState({ submitOrder: (order: Order) => (submitted.push(order), submitOrder(order)) });
     render(<DiplomacyModal />);
     const dialog = screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
-    fireEvent.click(within(dialog).getByRole('tab', { name: 'Foreign grants' }));
-    const tab = within(within(dialog).getByRole('tablist', { name: 'Countries' })).getByRole('tab', { name: 'Arvelia' });
-    fireEvent.click(tab);
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Relationships' }));
+    // FR-1101 (card Q-24): on our own side a click on the map picks the country our orders go to
+    fireEvent.click(within(within(dialog).getByRole('group', { name: /map$/ })).getByRole('button', { name: /^Arvelia,/ }));
     const panel = within(within(dialog).getByRole('tabpanel', { name: 'Arvelia' }));
     fireEvent.click(panel.getByRole('button', { name: 'Give $1,000 once' }));
     expect(submitted).toEqual([{ kind: 'giveGrant', nationId: N1, targetId: ARVELIA, amount: 1000, locked: false }]);

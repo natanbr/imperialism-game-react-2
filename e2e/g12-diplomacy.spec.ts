@@ -10,9 +10,9 @@ const shotPath = (testInfo: TestInfo, name: string) => (process.env.SCREENSHOT_D
 
 const SCREENS = [
   ['info', 'Information'],
-  ['overtures', 'Diplomatic overtures'],
-  ['grants', 'Foreign grants'],
-  ['policies', 'Trade policies'],
+  ['overtures', 'Diplomatic'],
+  ['grants', 'Relationships'],
+  ['policies', 'Trade'],
 ] as const;
 
 async function openDiplomacy(page: Page) {
@@ -40,7 +40,7 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     await expect(dialog.getByTestId('popup-banner').getByRole('heading', { level: 2 })).toHaveText(/^Diplomacy/);
 
     for (const [id, label] of SCREENS) {
-      await tabs.getByRole('tab', { name: label }).click();
+      await tabs.getByRole('tab', { name: label, exact: true }).click();
       const map = dialog.getByRole('group', { name: `${label} map` });
       await expect(map).toBeVisible();
       // The name over the land is what a player clicks; it selects as the land does (FR-752)
@@ -59,7 +59,7 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     }
 
     // FR-1069: the map carries each screen's pictures
-    await tabs.getByRole('tab', { name: 'Trade policies' }).click();
+    await tabs.getByRole('tab', { name: 'Trade', exact: true }).click();
     await expect(dialog.locator('[data-annotation-for="minor-1"] [data-badge="subsidy"]')).toContainText('25%');
     await expect(dialog.locator('[data-annotation-for="minor-3"] [data-badge="boycott"]')).toHaveCount(1);
     // FR-1068: Valdoria in its clear flag colour, Arvelia in parchment
@@ -74,10 +74,11 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     const tabs = dialog.getByRole('tablist', { name: 'Diplomacy screens' });
     await tabs.getByRole('tab', { name: 'Information' }).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(tabs.getByRole('tab', { name: 'Diplomatic overtures' })).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs.getByRole('tab', { name: 'Diplomatic', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('End');
-    await expect(tabs.getByRole('tab', { name: 'Trade policies' })).toBeFocused();
-    await dialog.getByRole('tab', { name: 'Arvelia', exact: true }).click();
+    await expect(tabs.getByRole('tab', { name: 'Trade', exact: true })).toBeFocused();
+    // FR-1101: on our own side the map picks the country our orders go to
+    await dialog.locator('[data-annotation-for="minor-1"] text').first().click();
     const panel = dialog.getByRole('tabpanel', { name: 'Arvelia', exact: true });
     await panel.getByRole('button', { name: 'Subsidy 50%', exact: true }).click();
     await expect(panel.getByRole('button', { name: 'Subsidy 50%', exact: true })).toHaveAttribute('aria-pressed', 'true');

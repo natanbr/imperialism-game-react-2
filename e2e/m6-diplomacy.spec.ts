@@ -27,9 +27,11 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'Diplomacy' });
 const tab = (page: Page, name: string) => dialog(page).getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name, exact: true });
 /** The country's details pane (FR-237); select() shows it first. */
 const country = (page: Page, name: string) => dialog(page).getByRole('tabpanel', { name, exact: true });
+/** FR-1101: our orders stand on our own side (the Testland tab); the map picks the country they go to. */
 async function select(page: Page, name: string) {
-  await tab(page, name).click();
-  await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
+  await tab(page, 'Testland').click();
+  await dialog(page).getByRole('group', { name: /map$/ }).getByText(name, { exact: true }).click();
+  await expect(country(page, name)).toBeVisible();
 }
 const treaties = (page: Page, name: string) => tab(page, name).getByTestId('treaty');
 
@@ -37,7 +39,7 @@ async function openDiplomacy(page: Page) {
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   await expect(dialog(page)).toBeVisible();
   // G12 (FR-1067): the overtures stand on their own file card
-  await dialog(page).getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
+  await dialog(page).getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
 }
 
 /** Closes the dialog and ends the turn; waits for the next turn. */
@@ -55,11 +57,11 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   const start = await cash(page);
 
-  // Turn 1: the five countries, Valdoria first; a consulate with Arvelia, paid at once and listed with Withdraw
+  // Turn 1: us first (FR-1102), then the five countries; a consulate with Arvelia, paid at once and listed with Withdraw
   await openDiplomacy(page);
   const countries = dialog(page).getByRole('tablist', { name: 'Countries' }).getByRole('tab');
-  await expect(countries).toHaveCount(5);
-  await expect(countries.first()).toHaveAccessibleName('Valdoria');
+  await expect(countries).toHaveCount(6);
+  await expect(countries.first()).toHaveAccessibleName('Testland');
   await expect(countries.first()).toHaveAttribute('aria-selected', 'true');
   await expect(tab(page, 'Arvelia').getByTestId('relation')).toHaveText('Yellow, level 4 of 9');
   await select(page, 'Arvelia');

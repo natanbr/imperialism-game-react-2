@@ -4,12 +4,47 @@ import type { CountryId } from "@/engine";
 import { relationColor } from "@/styles/theme";
 import { NationFlag } from "../NationFlag";
 import { nationMark } from "../nationMark";
+import { InkPicture } from "../art/ArtPicture";
 import { useGameStore } from "@/store/rootStore";
 import type { CountryRowView } from "./diplomacyView";
+import type { DiplomacyScreen, MapBadge, WorldMapCountry } from "./worldMapView";
 import styles from "./Diplomacy.module.css";
+
+/** FR-1102: the order in which a Diplomatic mark wins: the most advanced state first, war above all (owner 2026-12-10). */
+const DIPLOMATIC_ORDER: readonly MapBadge["kind"][] = ["war", "empire", "alliance", "pact", "embassy", "consulate"];
+
+/**
+ * FR-1102 (roadmap I2): what a flag of the list shows beside it on the chosen screen, toward the country seen: on
+ * Diplomatic its most advanced state's picture (war replaces the colour), else the relation swatch; on Relationships the
+ * swatch and a grant; on Trade the subsidy and boycott pictures. Information shows none.
+ */
+export function listMarks(country: WorldMapCountry | undefined, screen: DiplomacyScreen, level: number | undefined): { badges: MapBadge[]; swatch?: number } {
+  if (!country || screen === "info") return { badges: [] };
+  if (screen === "overtures") {
+    const top = DIPLOMATIC_ORDER.map((kind) => country.badges.find((b) => b.kind === kind)).find(Boolean);
+    return top ? { badges: [top], swatch: top.kind === "war" ? undefined : level } : { badges: [], swatch: level };
+  }
+  if (screen === "grants") return { badges: country.badges.filter((b) => b.kind === "grant"), swatch: level };
+  return { badges: country.badges };
+}
+
+const Marks: React.FC<{ marks: ReturnType<typeof listMarks> }> = ({ marks }) => (
+  <span className={styles.listMarks} data-testid="list-marks">
+    {marks.swatch !== undefined && (
+      <span className={styles.swatch} aria-hidden="true" data-testid="relation-swatch" style={{ background: relationColor(marks.swatch) }} />
+    )}
+    {marks.badges.map((b) => (
+      <span key={b.kind} className={styles.listMark} title={b.title} data-mark={b.kind}>
+        <InkPicture src={b.art} alt={b.title} size={20} />
+        {b.text && <span className={styles.listMarkText}>{b.text}</span>}
+      </span>
+    ))}
+  </span>
+);
 
 interface CountryTabProps {
   row: CountryRowView;
+  marks: ReturnType<typeof listMarks>;
   selected: boolean;
   panelId: string;
   onSelect: () => void;
@@ -22,7 +57,7 @@ interface CountryTabProps {
  * (FR-177, FR-179) and its treaties ("since the start" for the Great Powers' start treaties, FR-240) are the tab's
  * description, read but not drawn: the band under the map shows them.
  */
-const CountryTab: React.FC<CountryTabProps> = ({ row, selected, panelId, onSelect, tabRef }) => {
+const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, onSelect, tabRef }) => {
   const nameId = useId();
   const infoId = useId();
   const markId = useId();
@@ -44,19 +79,18 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, selected, panelId, onSelec
       aria-labelledby={nameId}
       aria-describedby={describedBy}
       tabIndex={selected ? 0 : -1}
-      className={`${styles.tab} ${selected ? styles.tabSelected : ""}`}
+      className={`${styles.tab} ${row.kind === "Great Power" ? styles.tabPower : styles.tabMinor} ${selected ? styles.tabSelected : ""}`}
       onClick={onSelect}
       data-testid={`country-tab-${row.id}`}
-      style={{ borderLeftColor: edge }}
+      // FR-1102: a Great Power's whole border in its colour; a minor's left edge only, as before (FR-564)
+      style={row.kind === "Great Power" ? { borderColor: edge } : { borderLeftColor: edge }}
     >
       <span className={styles.tabTop}>
-        {row.level !== undefined && (
-          <span className={styles.swatch} aria-hidden="true" data-testid="relation-swatch" style={{ background: relationColor(row.level) }} />
-        )}
         <span id={nameId} className={styles.tabName}>
           <NationFlag nationId={row.id} size="large" />
           {row.name}
         </span>
+        <Marks marks={marks} />
         {ordered > 0 && (
           <span id={markId} className={styles.orderedMark} data-testid="ordered-mark" title="Orders toward this country this turn">
             {`${ordered} ordered`}
@@ -94,46 +128,100 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, selected, panelId, onSelec
 
 interface CountryListProps {
   rows: readonly CountryRowView[];
+  /** FR-1102: our own country, first in the list. */
+  us: { id: CountryId; name: string };
+  /** The country whose side the screen shows (FR-1101): the selected tab. */
   selectedId: CountryId;
   panelId: string;
   onSelect: (id: CountryId) => void;
+  /** The map's countries from the selected country's side, for the marks beside each flag (FR-1102). */
+  countries: readonly WorldMapCountry[];
+  screen: DiplomacyScreen;
+  /** The relation level of each country with the country seen (FR-1102's swatch). */
+  levels: Readonly<Record<string, number | undefined>>;
 }
 
 /**
- * The left pane of the Diplomacy screen (FR-237): every other country as a tab of a vertical list named "Countries".
- * Arrow Down and Up (wrapping), Home and End move the focus and the selection; only the selected tab is in the Tab
- * order (roving tabindex), so Tab goes from the list to the details.
+ * The left pane of the Diplomacy screen (FR-237; FR-1102, roadmap I2): our own country first, marked as ours, then the
+ * Great Powers in a full border of their colour, then the minor nations, plainer, each part under a small heading. A tab
+ * selects the country whose side the screen shows (FR-1101). Arrow Down and Up (wrapping), Home and End move the focus and
+ * the selection; only the selected tab is in the Tab order (roving tabindex), so Tab goes from the list to the details.
  */
-export const CountryList: React.FC<CountryListProps> = ({ rows, selectedId, panelId, onSelect }) => {
+export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, panelId, onSelect, countries, screen, levels }) => {
   const tabs = useRef(new Map<CountryId, HTMLButtonElement>());
+  const ids = [us.id, ...rows.map((r) => r.id)];
   const move = (to: number) => {
-    const row = rows[(to + rows.length) % rows.length];
-    onSelect(row.id);
-    tabs.current.get(row.id)?.focus();
+    const id = ids[(to + ids.length) % ids.length];
+    onSelect(id);
+    tabs.current.get(id)?.focus();
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const at = rows.findIndex((r) => r.id === selectedId);
-    const targets: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 };
+    const at = ids.indexOf(selectedId);
+    const targets: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: ids.length - 1 };
     const target = targets[e.key];
     if (target === undefined) return;
     e.preventDefault();
     move(target);
   };
+  const ref = (id: CountryId) => (el: HTMLButtonElement | null) => {
+    if (el) tabs.current.set(id, el);
+    else tabs.current.delete(id);
+  };
+  const marksOf = (id: string) => (id === selectedId ? { badges: [] } : listMarks(countries.find((c) => c.id === id), screen, levels[id]));
+  const powers = rows.filter((r) => r.kind === "Great Power");
+  const minors = rows.filter((r) => r.kind !== "Great Power");
+  const tab = (row: CountryRowView) => (
+    <CountryTab key={row.id} row={row} marks={marksOf(row.id)} selected={row.id === selectedId} panelId={panelId} onSelect={() => onSelect(row.id)} tabRef={ref(row.id)} />
+  );
   return (
     <div role="tablist" aria-label="Countries" aria-orientation="vertical" className={styles.countryList} onKeyDown={onKeyDown}>
-      {rows.map((row) => (
-        <CountryTab
-          key={row.id}
-          row={row}
-          selected={row.id === selectedId}
-          panelId={panelId}
-          onSelect={() => onSelect(row.id)}
-          tabRef={(el) => {
-            if (el) tabs.current.set(row.id, el);
-            else tabs.current.delete(row.id);
-          }}
-        />
-      ))}
+      <UsTab us={us} marks={marksOf(us.id)} selected={selectedId === us.id} panelId={panelId} onSelect={() => onSelect(us.id)} tabRef={ref(us.id)} />
+      {powers.length > 0 && <span role="presentation" className={styles.listHeading}>Great Powers</span>}
+      {powers.map(tab)}
+      {minors.length > 0 && <span role="presentation" className={styles.listHeading}>Minor nations</span>}
+      {minors.map(tab)}
     </div>
+  );
+};
+
+/** FR-1102: our own country's tab, first and set apart: "us" beside the name, our orders shown while it is selected. */
+const UsTab: React.FC<{
+  us: { id: CountryId; name: string };
+  marks: ReturnType<typeof listMarks>;
+  selected: boolean;
+  panelId: string;
+  onSelect: () => void;
+  tabRef: (el: HTMLButtonElement | null) => void;
+}> = ({ us, marks, selected, panelId, onSelect, tabRef }) => {
+  const nameId = useId();
+  const whoId = useId();
+  const nations = useGameStore((s) => s.game.nations);
+  const minorNations = useGameStore((s) => s.game.minorNations);
+  const edge = nationMark({ nations, minorNations }, us.id).colour;
+  return (
+    <button
+      ref={tabRef}
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      aria-controls={selected ? panelId : undefined}
+      aria-labelledby={nameId}
+      aria-describedby={whoId}
+      tabIndex={selected ? 0 : -1}
+      className={`${styles.tab} ${styles.tabUs} ${selected ? styles.tabSelected : ""}`}
+      onClick={onSelect}
+      data-testid={`country-tab-${us.id}`}
+      style={{ borderColor: edge }}
+    >
+      <span className={styles.tabTop}>
+        <span id={nameId} className={styles.tabName}>
+          <NationFlag nationId={us.id} size="large" />
+          {us.name}
+        </span>
+        <span className={styles.usBadge} aria-hidden="true">us</span>
+        <Marks marks={marks} />
+      </span>
+      <span id={whoId} className={styles.srOnly}>Our country: our orders</span>
+    </button>
   );
 };

@@ -114,9 +114,9 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
   // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
   for (const minor of ['Arvelia', 'Sundmark', 'Lorran', 'Pellis']) {
-    await diplomacy.getByRole('tab', { name: minor, exact: true }).click();
+    await diplomacy.getByRole('group', { name: /map$/ }).getByText(minor, { exact: true }).click();
     await diplomacy.getByRole('tabpanel', { name: minor, exact: true }).getByRole('button', { name: 'Consulate ($500)' }).click();
   }
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();

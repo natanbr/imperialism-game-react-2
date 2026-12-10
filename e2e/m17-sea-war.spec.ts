@@ -97,13 +97,13 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   const openShipyard = () => capital.getByRole('navigation', { name: 'Capital sections' }).getByRole('button', { name: 'Shipyard', exact: true }).click();
   const openDiplomacy = page.getByRole('button', { name: 'Diplomacy', exact: true });
   const diplomacy = page.getByRole('dialog', { name: /^Diplomacy/ });
-  const island = diplomacy.getByRole('tab', { name: 'Sundmark', exact: true });
+  const island = diplomacy.getByRole('group', { name: /map$/ }).getByText('Sundmark', { exact: true });
   const sundmark = diplomacy.getByTestId('country-minor-2');
   const declare = sundmark.getByRole('button', { name: 'Declare war', exact: true });
 
   await openDiplomacy.click();
   // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
   await island.click();
   await expect(declare).toBeDisabled();
   await expect(declare).toHaveAccessibleDescription(/commission.*warship/i);
@@ -125,7 +125,7 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
 
   await openDiplomacy.click();
   // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
   await island.click();
   await declare.click();
   await sundmark.getByRole('group', { name: 'Confirm war on Sundmark' }).getByRole('button', { name: 'Declare war' }).click();
@@ -182,8 +182,11 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await survivors.getByRole('button', { name: 'Close army' }).click();
 
   await openDiplomacy.click();
-  await expect(island.getByTestId('treaty').first()).toHaveText('Colony');
-  await island.click();
+  const colonyTab = diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Sundmark', exact: true });
+  await expect(colonyTab.getByTestId('treaty').first()).toHaveText('Colony');
+  // FR-1101: our colony's own side, read-only
+  await colonyTab.click();
+  await expect(diplomacy.getByTestId('subject-minor-2')).toBeVisible();
   if (process.env.SCREENSHOT_DIR) {
     const screenshot = process.env.M17_FRESH_START === '1' ? 'm17-new-game-sundmark-colony' : 'm17-sundmark-colony';
     await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${screenshot}.png` });

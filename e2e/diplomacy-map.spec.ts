@@ -17,16 +17,17 @@ test('FR-751 FR-752 the Diplomacy world map selects a country with a click', asy
   const map = dialog.getByRole('group', { name: 'Information map' });
   await expect(map).toBeVisible();
   const countries = dialog.getByRole('tablist', { name: 'Countries' });
-  await expect(countries.getByRole('tab', { selected: true })).toContainText('Valdoria');
+  // FR-1101: the screen opens on our own side, where the map picks the country our orders go to
+  await expect(countries.getByRole('tab', { selected: true })).toContainText('Testland');
 
   // The name over the land is what a player clicks; it selects as the land does
   await map.getByText('Lorran', { exact: true }).click();
-  await expect(countries.getByRole('tab', { selected: true })).toContainText('Lorran');
   await expect(dialog.getByRole('tabpanel', { name: 'Lorran', exact: true })).toBeVisible();
   await expect(map.locator('[data-country="minor-3"]')).toHaveAttribute('aria-pressed', 'true');
   // A click on the land itself, away from the name, selects too
   await map.locator('[data-country="nation-2"]').click({ position: { x: 40, y: 40 } });
-  await expect(countries.getByRole('tab', { selected: true })).toContainText('Valdoria');
+  await expect(dialog.getByRole('tabpanel', { name: 'Valdoria', exact: true })).toBeVisible();
+  await expect(countries.getByRole('tab', { selected: true })).toContainText('Testland');
 
   const box = await dialog.boundingBox();
   expect(box && box.y >= 0 && box.y + box.height <= 720).toBe(true);

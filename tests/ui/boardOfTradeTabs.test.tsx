@@ -483,8 +483,9 @@ describe('FR-576 the Trade policies list', () => {
     act(() => useGameStore.setState({ isMarketOpen: false, isDiplomacyOpen: true }));
     render(<DiplomacyModal />);
     const diplomacy = screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
-    fireEvent.click(within(within(diplomacy).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name: 'Trade policies' }));
-    fireEvent.click(within(within(diplomacy).getByRole('tablist', { name: 'Countries' })).getByRole('tab', { name: 'Arvelia' }));
+    fireEvent.click(within(within(diplomacy).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name: 'Trade' }));
+    // FR-1100: our own side acts; the target is picked on the map.
+    fireEvent.click(within(within(diplomacy).getByRole('group', { name: /map$/ })).getByRole('button', { name: /^Arvelia,/ }));
     const details = within(within(within(diplomacy).getByRole('tabpanel', { name: 'Arvelia' })).getByRole('group', { name: 'Trade policy' }));
     expect(details.getByRole('button', { name: 'Subsidy 50%' }).getAttribute('aria-pressed')).toBe('true');
     expect(details.getByRole('button', { name: 'No subsidy' }).getAttribute('aria-pressed')).toBe('false');

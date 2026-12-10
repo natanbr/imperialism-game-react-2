@@ -242,7 +242,7 @@ describe('FR-564 every screen shows the same flag for the same nation', () => {
     }
   });
 
-  it("FR-564 Diplomacy: every country card has its large flag and a left edge in its colour; the chosen country's heading its flag", () => {
+  it("FR-564 Diplomacy: every country card has its large flag and its colour (FR-1102: a full border for a Great Power, a left edge for a minor); the chosen country's heading its flag", () => {
     const g = game();
     show(g, { isDiplomacyOpen: true });
     const { container } = render(<DiplomacyModal />);
@@ -250,7 +250,8 @@ describe('FR-564 every screen shows the same flag for the same nation', () => {
       const tab = container.querySelector(`[data-testid="country-tab-${id}"]`) as HTMLElement;
       expect(flagsOf('diplomacy', tab, g).map((f) => f.id)).toEqual([id]);
       expect(tab.querySelector('[data-testid="nation-flag"]')!.classList.contains('nation-flag-large')).toBe(true);
-      expect(tab.style.borderLeftColor).toBe(nationMark(g, id).colour);
+      if (id === N2) expect(tab.style.borderColor).toBe(nationMark(g, id).colour);
+      else expect(tab.style.borderLeftColor).toBe(nationMark(g, id).colour);
     }
     const headed = [...container.querySelectorAll('h3')].filter((h) => flagsIn(h).length > 0);
     expect(headed).toHaveLength(1);

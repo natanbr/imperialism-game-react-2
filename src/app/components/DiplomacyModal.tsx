@@ -1,5 +1,5 @@
 "use client";
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 import type { CountryId } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
@@ -17,6 +17,8 @@ import { BuildingBanner } from "./city/BuildingBanner";
 import { UI_ART } from "./art/inkArt";
 import { DiplomacyWorldMap } from "./diplomacy/DiplomacyWorldMap";
 import { ScreenTabs } from "./diplomacy/ScreenTabs";
+import { SubjectBand } from "./diplomacy/SubjectBand";
+import { relationLevel } from "@/engine";
 import { screenLabel, worldMapCountries, type DiplomacyScreen } from "./diplomacy/worldMapView";
 
 /**
@@ -36,6 +38,12 @@ export const DiplomacyModal: React.FC = () => {
   const nation = useGameStore(selectActiveNation);
   const rankHistory = useGameStore((s) => s.rankHistory);
   const [selectedId, setSelectedId] = useState<CountryId | undefined>(undefined);
+  // FR-1101 (roadmap I1): the country whose side the screen shows; ours (undefined) by default, where our orders are
+  const [subjectChoice, setSubject] = useState<CountryId | undefined>(undefined);
+  // FR-1101: each opening starts on our side
+  useEffect(() => {
+    if (!isOpen) setSubject(undefined);
+  }, [isOpen]);
   const [screen, setScreen] = useState<DiplomacyScreen>("info");
   const titleId = useId();
   const panelId = useId();
@@ -45,11 +53,27 @@ export const DiplomacyModal: React.FC = () => {
 
   const rows = useMemo(() => (isOpen && nation ? diplomacyRows(game, nation.id) : []), [isOpen, game, nation]);
   const geometry = useMemo(() => (isOpen ? tradePolicyMapView(game) : undefined), [isOpen, game]);
-  const countries = useMemo(() => (isOpen && nation ? worldMapCountries(game, nation.id, screen, rows) : []), [isOpen, game, nation, screen, rows]);
+  // A choice from an earlier opening or another game falls back to our side (review: the modal stays mounted)
+  const subject = subjectChoice && rows.some((r) => r.id === subjectChoice) ? subjectChoice : nation?.id;
+  const ours = subject === nation?.id;
+  const countries = useMemo(
+    () => (isOpen && nation && subject ? worldMapCountries(game, nation.id, screen, rows, subject) : []),
+    [isOpen, game, nation, screen, rows, subject]
+  );
+  const levels = useMemo(() => {
+    const out: Record<string, number | undefined> = {};
+    if (isOpen && subject) for (const c of [...game.nations, ...game.minorNations]) out[c.id] = relationLevel(game, subject, c.id);
+    return out;
+  }, [isOpen, game, subject]);
   const abroad = useMemo(() => (isOpen && nation ? goodsAbroadNotes(game, nation) : []), [isOpen, game, nation]);
 
   if (!isOpen) return null;
   const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
+  // FR-1101: a list tab chooses whose side is shown; our own tab brings our orders back
+  const chooseSubject = (id: CountryId) => setSubject(id === nation?.id ? undefined : id);
+  // FR-1101 (card Q-24, recommended answer): on our side a map click picks the country our orders go to; on another
+  // country's side it shows that country's side
+  const mapSelect = (id: string) => (ours ? setSelectedId(id as CountryId) : chooseSubject(id as CountryId));
 
   return (
     <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={screenStyles.dialog}>
@@ -78,14 +102,41 @@ export const DiplomacyModal: React.FC = () => {
                   geometry={geometry}
                   countries={countries}
                   screenName={screenLabel(screen)}
-                  selectedId={selected?.id}
-                  select={(id) => setSelectedId(id as CountryId)}
+                  selectedId={ours ? selected?.id : undefined}
+                  select={mapSelect}
                 />
               </div>
             )}
-            {nation && selected && <CountryList rows={rows} selectedId={selected.id} panelId={panelId} onSelect={setSelectedId} />}
+            {nation && subject && (
+              <CountryList
+                rows={rows}
+                us={{ id: nation.id, name: nation.name }}
+                selectedId={subject}
+                panelId={panelId}
+                onSelect={chooseSubject}
+                countries={countries}
+                screen={screen}
+                levels={levels}
+              />
+            )}
           </div>
-          {nation && selected && (
+          {nation && subject && !ours && (
+            <SubjectBand
+              key={subject}
+              state={game}
+              viewer={nation.id}
+              subject={subject}
+              screen={screen}
+              panelId={panelId}
+              ourName={nation.name}
+              onOurs={() => {
+                setSubject(undefined);
+                // the button leaves with the band: the focus goes to our tab, which now shows our orders
+                requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="country-tab-${nation.id}"]`)?.focus());
+              }}
+            />
+          )}
+          {nation && selected && ours && (
             <CountryDetails
               key={selected.id}
               row={selected}

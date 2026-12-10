@@ -94,12 +94,12 @@ describe('FR-666 the screens', () => {
     // FR-1067: each picture is on its own screen tab
     const showScreen = (name: string) =>
       fireEvent.click(within(within(dialog).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name }));
-    showScreen('Diplomatic overtures');
+    showScreen('Diplomatic');
     const consulate = within(dialog).getAllByRole('button', { name: /^Consulate/ })[0];
     expect(arts(consulate)).toEqual(['diplomacy/consulate.png']);
-    showScreen('Foreign grants');
+    showScreen('Relationships');
     expect(arts(within(dialog).getByRole('group', { name: 'Grant' }))).toContain('diplomacy/grant.png');
-    showScreen('Trade policies');
+    showScreen('Trade');
     const policy = arts(within(dialog).getByRole('group', { name: 'Trade policy' }));
     expect(policy).toContain('diplomacy/subsidy.png');
     expect(policy).toContain('diplomacy/boycott.png');

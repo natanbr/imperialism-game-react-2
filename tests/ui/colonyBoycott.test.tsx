@@ -28,13 +28,18 @@ function openDiplomacy(state: GameState) {
 
 const dialog = () => screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
 const country = (name: string) => {
-  const t = within(within(dialog()).getByRole('tablist', { name: 'Countries' })).getByRole('tab', { name });
-  if (t.getAttribute('aria-selected') !== 'true') fireEvent.click(t);
+  const us = within(within(dialog()).getByRole('tablist', { name: 'Countries' })).getByRole('tab', { name: 'Testland' });
+  if (us.getAttribute('aria-selected') !== 'true') fireEvent.click(us);
+  const shown = within(dialog()).queryByRole('tabpanel', { name });
+  if (shown) return shown;
+  // FR-1101 (card Q-24): on our own side a click on the map picks the country our orders go to
+  const map = within(dialog()).getByRole('group', { name: /map$/ });
+  fireEvent.click(within(map).getByRole('button', { name: new RegExp(`^${name},`) }));
   return within(dialog()).getByRole('tabpanel', { name });
 };
 const policy = (name: string) => {
   const screens = within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' });
-  const tab = within(screens).getByRole('tab', { name: 'Trade policies' });
+  const tab = within(screens).getByRole('tab', { name: 'Trade' });
   if (tab.getAttribute('aria-selected') !== 'true') fireEvent.click(tab);
   return within(within(country(name)).getByRole('group', { name: 'Trade policy' }));
 };
