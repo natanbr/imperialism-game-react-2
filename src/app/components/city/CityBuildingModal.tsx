@@ -1,6 +1,7 @@
 "use client";
 import React, { useId, useMemo } from "react";
 import type { Order, ValidationResult } from "@/engine";
+import { labourOf, refinesOil } from "@/engine/industry/productionPlan";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
 import type { GameState } from "@/types/GameState";
@@ -89,8 +90,11 @@ function bannerParts(id: CityBuildingId, game: GameState, nation: Nation, submit
   };
 }
 
+/** FR-1089: the free labour the City HUD shows ("1/12"), under each equation's labour term. */
+const freeLabour = (game: GameState, nation: Nation): number => Math.max(0, labourOf(nation, refinesOil(game)).free);
+
 /** FR-1042, FR-1043: a production building: its equations, then one draggable amount per product. */
-const ProductionBody: React.FC<{ card: BuildingCardView; nationId: string; submitOrder: Submit }> = ({ card, nationId, submitOrder }) => {
+const ProductionBody: React.FC<{ card: BuildingCardView; nationId: string; labourFree: number; submitOrder: Submit }> = ({ card, nationId, labourFree, submitOrder }) => {
   const { building } = card;
   return (
     <div className={styles.popupContent} data-testid={`building-${building}`}>
@@ -102,6 +106,7 @@ const ProductionBody: React.FC<{ card: BuildingCardView; nationId: string; submi
             key={eq.outputs[0].output}
             text={equationText(eq)}
             labour={eq.labour}
+            labourFree={labourFree}
             inputs={eq.inputs.map((input, i) => ({ ...input, stock: first?.inputs[i]?.stock, missing: first?.inputs[i]?.missing }))}
             outputs={eq.outputs.map((o) => ({ pictures: [goodsArt(o.output)], amount: o.amount }))}
           />
@@ -175,7 +180,7 @@ const RailyardBody: React.FC<{ game: GameState; nation: Nation; submitOrder: Sub
   });
   return (
     <div className={styles.popupContent} data-testid="freight-cars">
-      <Equation text={FREIGHT_CAR_EQUATION.text} labour={FREIGHT_CAR_EQUATION.labour} inputs={inputs} outputs={[{ pictures: [buildingArt("railyard")], amount: 1 }]} />
+      <Equation text={FREIGHT_CAR_EQUATION.text} labour={FREIGHT_CAR_EQUATION.labour} labourFree={freeLabour(game, nation)} inputs={inputs} outputs={[{ pictures: [buildingArt("railyard")], amount: 1 }]} />
       <AmountRow
         testId="cars"
         picture={buildingArt("railyard")}
@@ -233,7 +238,7 @@ const BuildingDialog: React.FC<{ id: CityBuildingId }> = ({ id }) => {
         );
       default: {
         const card = productionCards(game, nation).find((c) => c.building === id);
-        return card ? <ProductionBody card={card} nationId={nation.id} submitOrder={submitOrder} /> : <p className={styles.unbuilt}>Not built.</p>;
+        return card ? <ProductionBody card={card} nationId={nation.id} labourFree={freeLabour(game, nation)} submitOrder={submitOrder} /> : <p className={styles.unbuilt}>Not built.</p>;
       }
     }
   };

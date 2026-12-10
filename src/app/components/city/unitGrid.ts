@@ -15,8 +15,9 @@ import type { WorkerGrade } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
 import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { WorkerType } from "@/types/Workers";
-import { civilianArt, goodsArt, gradeArt, regimentArt, shipArt } from "../art/inkArt";
-import type { ArmouryCardView, ArmouryInput } from "../army/armouryView";
+import { civilianArt, goodsArt, gradeArt, LABOUR_ART, regimentArt, shipArt } from "../art/inkArt";
+import { workerShortText, type ArmouryCardView, type ArmouryInput } from "../army/armouryView";
+import { labourOf } from "@/engine/industry/productionPlan";
 import { commodityName, fundsNeededText, money, REFUSAL_TEXT } from "../gameText";
 
 /** FR-1056: one cost input, shown once as "need (left)"; short when what is left cannot pay one more. */
@@ -89,6 +90,8 @@ const armouryPicture = (input: ArmouryInput): string => {
   switch (input.key) {
     case "worker":
       return gradeArt(input.grade ?? "untrained");
+    case "labour":
+      return LABOUR_ART;
     case "armaments":
       return goodsArt(GoodsType.Armaments);
     case "horses":
@@ -153,7 +156,8 @@ const CIVILIAN_TEXT: Record<UniversityCivilian, { worksOn: string; does: string 
 };
 
 /** FR-683, FR-1058: the University's "+" refusal in words. */
-export function universityRefusal(result: Extract<ValidationResult, { ok: false }>, nation: Nation, fee: number): string {
+export function universityRefusal(result: Extract<ValidationResult, { ok: false }>, nation: Nation, fee: number, oil = false): string {
+  if (result.reason === "no-expert") return workerShortText(nation, "expert", oil); // FR-1084
   const paper = nation.warehouse[MaterialType.Paper] ?? 0;
   if (result.reason === "insufficient-resources") return `Needs ${UNIVERSITY_PAPER_COST} paper (${paper})`;
   if ("cost" in result) return fundsNeededText(result.cost, result.buyingPower);
@@ -172,6 +176,7 @@ export const universityCivilians = (game: GameState, nation: Nation): University
 export function universityGrid(game: GameState, nation: Nation): UnitGridView {
   const paper = nation.warehouse[MaterialType.Paper] ?? 0;
   const experts = freeWorkersOf(nation, "expert", refinesOil(game));
+  const freeLabour = Math.max(0, labourOf(nation, refinesOil(game)).free);
   const cash = buyingPower(nation);
   return {
     label: "Civilians",
@@ -194,6 +199,8 @@ export function universityGrid(game: GameState, nation: Nation): UnitGridView {
         inputs: [
           { key: "paper", label: "Paper", picture: goodsArt(MaterialType.Paper), need: UNIVERSITY_PAPER_COST, left: paper },
           { key: "worker", label: "Expert worker", picture: gradeArt("expert"), need: 1, left: experts },
+          // FR-1085: the expert's labour must be free too
+          { key: "labour", label: "Labour", picture: LABOUR_ART, need: LABOUR_PER_WORKER.expert, left: freeLabour },
         ],
         price: fee,
         priceShort: cash < fee,
@@ -201,7 +208,7 @@ export function universityGrid(game: GameState, nation: Nation): UnitGridView {
         orderedLabel: "Training",
         notes: [],
         verb: "train",
-        more: { label: `Train one more ${name}`, ...(result.ok ? { order: order(count + 1) } : { refusal: universityRefusal(result, nation, fee) }) },
+        more: { label: `Train one more ${name}`, ...(result.ok ? { order: order(count + 1) } : { refusal: universityRefusal(result, nation, fee, refinesOil(game)) }) },
         less: { label: `Train one less ${name}`, ...(count > 0 ? { order: order(count - 1) } : { refusal: NONE_ORDERED }) },
       };
     }),
@@ -218,16 +225,18 @@ const TRAINING = [
 const workerLabel = (grade: WorkerGrade) => `${sentence(grade)} worker`;
 const labourText = (grade: WorkerGrade) => `${LABOUR_PER_WORKER[grade]} a turn`;
 
-function trainingRefusal(result: Extract<ValidationResult, { ok: false }>, from: "untrained" | "trained"): string {
+function trainingRefusal(result: Extract<ValidationResult, { ok: false }>, from: "untrained" | "trained", nation: Nation, oil: boolean): string {
   switch (result.reason) {
     case "invalid-amount":
-      return `No healthy ${from} worker to train`;
+      // FR-1084: say why the HUD's count has none to train (sick or already training)
+      return `${workerShortText(nation, from, oil)} to train`;
     case "insufficient-funds":
       return "cost" in result ? fundsNeededText(result.cost, result.buyingPower) : "Not enough money";
     case "insufficient-resources":
       return "Not enough paper";
     case "insufficient-labour":
-      return "No free labour";
+      // FR-1084: rules 05 section 4, at least 1 labour free to start, in the HUD's terms
+      return `Training needs 1 free labour; ${Math.max(0, labourOf(nation, oil).free)} free`;
     default:
       return sentence(REFUSAL_TEXT[result.reason]);
   }
@@ -240,6 +249,7 @@ export function tradeSchoolGrid(game: GameState, nation: Nation): UnitGridView {
   const paper = stock[MaterialType.Paper] ?? 0;
   const cash = buyingPower(nation);
   const { training, recruits } = nation.industry;
+  const freeLabour = Math.max(0, labourOf(nation, refinesOil(game)).free);
   const trainingItems = TRAINING.map(({ from, article, name, does }): UnitGridItem => {
     const to = TRAINED_TO[from];
     const cost = TRAINING_COST[from];
@@ -258,6 +268,8 @@ export function tradeSchoolGrid(game: GameState, nation: Nation): UnitGridView {
       inputs: [
         { key: "worker", label: workerLabel(from), picture: gradeArt(from), need: 1, left: healthyWorkers(nation.industry, from) },
         { key: "paper", label: "Paper", picture: goodsArt(MaterialType.Paper), need: cost.paper, left: paper },
+        // FR-1085: rules 05 section 4, 1 labour free to start training
+        { key: "labour", label: "Labour", picture: LABOUR_ART, need: 1, left: freeLabour },
       ],
       price: cost.cash,
       priceShort: cash < cost.cash,
@@ -265,7 +277,7 @@ export function tradeSchoolGrid(game: GameState, nation: Nation): UnitGridView {
       orderedLabel: "Training",
       notes: [],
       verb: "train",
-      more: { label: `Train ${article} worker`, ...(result.ok ? { order: more } : { refusal: trainingRefusal(result, from) }) },
+      more: { label: `Train ${article} worker`, ...(result.ok ? { order: more } : { refusal: trainingRefusal(result, from, nation, refinesOil(game)) }) },
       less: {
         label: `Cancel ${article} trainee`,
         ...(training[from] > 0 ? { order: { kind: "trainWorkers", nationId, from, delta: -1 } } : { refusal: NONE_ORDERED }),

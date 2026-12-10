@@ -21,7 +21,7 @@ describe('FR-862 FR-864 the Armoury with the era-3 technologies', () => {
     const view = armouryView(game, game.nations[0]);
     expect(view.cards.map(c => c.name)).toEqual(['Rangers', 'Infantry', 'Machine Gunners', 'Mech. Infantry', 'Armor', 'Mech. Artillery', 'Railroad Guns']);
     const armor = view.cards.find(c => c.type === 'armor')!;
-    expect(armor.inputs.map(i => [i.label, i.need])).toEqual([['Trained worker', 1], ['Armaments', 10], ['Fuel', 4]]);
+    expect(armor.inputs.map(i => [i.label, i.need])).toEqual([['Trained worker', 1], ['Armaments', 10], ['Fuel', 4], ['Labour', 2]]); // FR-1085: the worker's labour last
     expect(armor.price).toBe(9000);
     expect(armor.inputs.find(i => i.key === 'fuel')).toMatchObject({ need: 4, left: 6 });
     expect(armor.entrench).toBe(false);

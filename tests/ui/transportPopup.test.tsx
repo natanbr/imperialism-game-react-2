@@ -150,7 +150,8 @@ describe('FR-141 FR-142 what the popup lists', () => {
 describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY-01, ECONOMY-25)', () => {
   const row = (key: string) => screen.getByTestId(`transport-row-${key}`);
   const plan = () => useGameStore.getState().game.transportAllocationsByNation?.['nation-1'];
-  const infoBar = () => text(dialog().querySelector('.modal-info-bar')!);
+  // FR-1086: the figures moved from the old info bar into the popup banner
+  const infoBar = () => text(within(dialog()).getByTestId('transport-figures'));
 
   // FR-646 replaces FR-390's header sentence (M18k play-test F5): "Allocated" counts every row that ships, set or
   // automatic, and "Remaining" is the capacity left over. Before, a new game read "Allocated: 0 Remaining: 15".

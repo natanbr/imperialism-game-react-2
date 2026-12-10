@@ -32,6 +32,8 @@ interface BuildingBannerProps {
   extra?: React.ReactNode;
   /** The ×'s name, "Close <name>" when absent. */
   closeLabel?: string;
+  /** The ×, for a popup that moves focus back to it. */
+  closeRef?: React.Ref<HTMLButtonElement>;
 }
 
 /**
@@ -60,16 +62,19 @@ const UndoIcon: React.FC = () => (
  * name (the dialog's title), "Level N" where it has one (FR-1039), the Upgrade icon where it can be upgraded (FR-1040) and
  * the Close ×.
  */
-export const BuildingBanner: React.FC<BuildingBannerProps> = ({ titleId, name, art, level, levelTitle, upgrade, onClose, extra, closeLabel }) => (
+export const BuildingBanner: React.FC<BuildingBannerProps> = ({ titleId, name, art, level, levelTitle, upgrade, onClose, extra, closeLabel, closeRef }) => (
   <header className={styles.banner} data-testid="popup-banner" data-popup-banner="">
     <InkPicture src={art} alt="" size={48} className={styles.bannerPicture} />
-    <h2 id={titleId} className={styles.bannerTitle}>{name}</h2>
-    {level != null && (
-      <span className={styles.bannerLevel} data-testid="popup-level" title={levelTitle}>{`Level ${level}`}</span>
-    )}
-    {upgrade && upgrade.pending > 0 && (
-      <span className={styles.bannerPending} data-testid="popup-pending">{`+${upgrade.pending} next turn`}</span>
-    )}
+    {/* FR-1087 (owner 2026-12-10): the level and the pending expansion sit on the title's baseline */}
+    <span className={styles.bannerHeading}>
+      <h2 id={titleId} className={styles.bannerTitle}>{name}</h2>
+      {level != null && (
+        <span className={styles.bannerLevel} data-testid="popup-level" title={levelTitle}>{`Level ${level}`}</span>
+      )}
+      {upgrade && upgrade.pending > 0 && (
+        <span className={styles.bannerPending} data-testid="popup-pending">{`+${upgrade.pending} next turn`}</span>
+      )}
+    </span>
     <span className={styles.bannerSpacer} />
     {extra}
     {upgrade && upgrade.pending > 0 && (
@@ -84,11 +89,13 @@ export const BuildingBanner: React.FC<BuildingBannerProps> = ({ titleId, name, a
       </button>
     )}
     {upgrade && (
+      // FR-1088 (owner 2026-12-10, "the upgrade icon is not clear"): the icon over a one-word caption, Upgrade or Build
       <button type="button" className={styles.bannerUpgrade} aria-label={upgrade.label} title={upgrade.tooltip} onClick={upgrade.onClick}>
         <UpgradeIcon />
+        <span className={styles.bannerUpgradeCaption} aria-hidden="true">{upgrade.label.split(" ")[0]}</span>
       </button>
     )}
-    <button type="button" className={styles.bannerClose} onClick={onClose} aria-label={closeLabel ?? `Close ${name}`}>
+    <button ref={closeRef} type="button" className={styles.bannerClose} onClick={onClose} aria-label={closeLabel ?? `Close ${name}`}>
       <span aria-hidden="true">×</span>
     </button>
   </header>

@@ -112,7 +112,7 @@ describe('FR-513 University orders in the Capital', () => {
     expect(nationOf(now(), N1).treasury).toBe(previousCash - 1000);
     expect(stockOf(now(), N1, 'paper')).toBe(3);
     expect(plus.disabled).toBe(true);
-    expect(document.getElementById(plus.getAttribute('aria-describedby')!)?.textContent).toBe('No expert worker free');
+    expect(document.getElementById(plus.getAttribute('aria-describedby')!)?.textContent).toBe('No expert worker'); // re-recorded by FR-1084: old 'No expert worker free'
     fireEvent.click(university.getByRole('button', { name: 'Train one less Engineer' }));
     expect(nationOf(now(), N1).treasury).toBe(previousCash);
     expect(stockOf(now(), N1, 'paper')).toBe(5);
