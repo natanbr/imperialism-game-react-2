@@ -148,8 +148,18 @@ export function partnerRanking(state: GameState, minorId: MinorNationId): Nation
     .map(({ nationId }) => nationId);
 }
 
-/** The Great Power the minor offers to first and sells to first this turn (FR-187). */
+/**
+ * The first of the minor's `partnerRanking` (FR-187), whether or not it may trade there. The trade phase passes over a
+ * barred one (`firstOpenPartner`); the computer's consulate plan still reads this (BACKLOG T-046).
+ */
 export const favouritePartner = (state: GameState, minorId: MinorNationId): NationId | undefined => partnerRanking(state, minorId)[0];
+
+/**
+ * FR-1110: the Great Power the minor offers to first and sells to first this turn: the first of its `partnerRanking`
+ * that may trade with it (FR-185), as `settlePartnerTrade` deals; undefined when none may.
+ */
+export const firstOpenPartner = (state: GameState, minorId: MinorNationId): NationId | undefined =>
+  partnerRanking(state, minorId).find((id) => settledTradeBarrier(state, id, minorId) === undefined);
 
 /**
  * FR-914 (roadmap C8, Q-14; rules 06 section 5, rules 11 section 3.4: the Foreign Minister's Ctrl-click): the smallest
