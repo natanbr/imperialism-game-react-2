@@ -2379,6 +2379,18 @@
    "found": "Your 2026-12-10 feedback",
    "task": "G1",
    "note": "Transport popup on the City banner with 36 px goods, Level on the title baseline, Upgrade icon with its word, free labour under each recipe's labour (FR-1086 to FR-1089)."
+  },
+  {
+   "id": "B-U18",
+   "source": "user",
+   "title": "City picture areas (Trade School, Foreign Office, Railyard) show no name",
+   "screen": "city",
+   "status": "fixed",
+   "hours": 1,
+   "fixWhen": "now",
+   "found": "Your 2026-12-10 preview comment",
+   "task": "G8",
+   "note": "Each picture area shows its name on hover and keyboard focus; no standing labels (FR-1047 kept). FR-1090."
   }
  ]
 }

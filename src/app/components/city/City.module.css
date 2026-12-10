@@ -259,6 +259,22 @@
   display: none;
 }
 
+/* FR-1090: a picture area's name, shown on hover and keyboard focus at the foot of its box, as the other labels stand */
+.areaLabel {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  z-index: 2;
+  transform: translateX(-50%);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.areaPlot:hover .areaLabel,
+.areaPlot:focus-within .areaLabel {
+  visibility: visible;
+}
+
 /* FR-961: on a large scene (1300 px wide, so 867 high) the labels grow with it */
 @container (min-width: 1300px) {
   .name,
@@ -947,6 +963,11 @@
 
   .areaButton .plate {
     display: flex;
+  }
+
+  /* FR-1090: the card shows its name already */
+  .areaLabel {
+    display: none;
   }
 
   .building {
