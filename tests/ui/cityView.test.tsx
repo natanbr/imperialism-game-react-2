@@ -7,7 +7,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityButton, CityView } from '@/components/city/CityView';
-import { cityPlots, type CityPlot } from '@/components/city/cityView';
+import { cityPlots, type CityPlot } from '@/components/city/cityLayout';
 import { CITY_BASE_ART, CITY_DEVELOPMENT_BASE, LAYER_OF, cityPatches, hitClipPath, labelAnchor, labelledPlot } from '@/components/city/cityDevelopment';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
 import { cityFood } from '@/components/city/cityFood';

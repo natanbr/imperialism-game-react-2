@@ -6,7 +6,7 @@ import { MaterialType } from "@/types/Resource";
 import { InkPicture } from "../art/ArtPicture";
 import { buildingArt, civilianArt } from "../art/inkArt";
 import { money } from "../gameText";
-import { universityCivilians, universityRefusal } from "../city/unitGrid";
+import { universityCivilians, universityRefusal } from "../city/unitGridView";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
 import { refinesOil } from "@/engine/industry/productionPlan";
 import { Stepper } from "../market/Stepper";

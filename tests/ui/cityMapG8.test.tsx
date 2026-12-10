@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityButton, CityView } from '@/components/city/CityView';
-import { cityPlots } from '@/components/city/cityView';
+import { cityPlots } from '@/components/city/cityLayout';
 import {
   CITY_BASE_ART,
   CITY_LAYERS,

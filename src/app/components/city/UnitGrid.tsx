@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import type { Order } from "@/engine";
 import { InkPicture } from "../art/ArtPicture";
 import { money } from "../gameText";
-import type { UnitAction, UnitGridItem, UnitGridView, UnitInput } from "./unitGrid";
+import type { UnitAction, UnitGridItem, UnitGridView, UnitInput } from "./unitGridView";
 import styles from "./UnitGrid.module.css";
 
 const inputWords = (input: UnitInput) => `${input.label}: ${input.need} needed, ${input.left} left${input.left < input.need ? ", short" : ""}`;

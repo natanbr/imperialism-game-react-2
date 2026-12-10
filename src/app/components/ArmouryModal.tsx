@@ -6,7 +6,7 @@ import { armouryView } from "./army/armouryView";
 import { buildingArt } from "./art/inkArt";
 import { BuildingBanner } from "./city/BuildingBanner";
 import { UnitGrid } from "./city/UnitGrid";
-import { armouryGrid } from "./city/unitGrid";
+import { armouryGrid } from "./city/unitGridView";
 import { Modal } from "./Modal";
 import army from "./army/Army.module.css";
 import city from "./city/City.module.css";
