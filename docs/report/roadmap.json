@@ -1254,7 +1254,7 @@
    ],
    "title": "Idea: Transport Office and Railyard apart",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
    "currently": "One railyard building opens the Railyard.",
    "expected": "Today's railyard building becomes the Transport Office (opens Transport Orders); the Railyard opens from the train.",

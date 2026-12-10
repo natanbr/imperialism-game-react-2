@@ -77,3 +77,12 @@ reach the label itself, so a label under an area is still caught).
 - **The HUD's "Transport orders" button stays**, so Transport Orders now has three ways in from the City view (HUD, station, top bar).
 - **Popup art unchanged:** the Railyard banner and the freight car both keep the railyard building picture (G1's
   stand-in, missing-art section 10).
+
+### Integration gate (on PR 141's head 8a2164e + G11 ba3864f)
+
+| Check | Result |
+|---|---|
+| `npm test` | Test Files 295 passed (295), Tests 5778 passed (5778) |
+| `npx tsc --noEmit`, `npm run lint` | clean |
+| `npm run build` | exit 0 |
+| Playwright, full suite in two shards (2 workers) | 127 passed (5.0m) + 126 passed (5.8m) = 253 |
