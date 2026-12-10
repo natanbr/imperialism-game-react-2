@@ -54,7 +54,13 @@ const manifest = JSON.parse(readFileSync(join(SET, 'manifest.json'), 'utf8')) as
 };
 
 /** The plots that differ from the manifest's runtimeIds since G8. */
-const G8_PLOTS: Record<string, string[]> = { capitol: ['tradeSchool', 'foreignOffice'], 'training-campus': ['university'] };
+// FR-1075, FR-1076 (G11): the station carries the Transport Office, the train the Railyard (the manifest: railyard, none)
+const G8_PLOTS: Record<string, string[]> = {
+  capitol: ['tradeSchool', 'foreignOffice'],
+  'training-campus': ['university'],
+  station: ['transportOffice'],
+  'incoming-train': ['railyard'],
+};
 const layer = (id: string): CityLayer => CITY_LAYERS.find((l) => l.id === id)!;
 const withOil = (state: GameState) => setTechnologies(state, N1, ...(nationOf(state, N1).technologies ?? []), 'oilDrilling');
 const withPlant = (state: GameState, capacity: number, pendingCapacity = 0) => setIndustry(state, N1, { powerPlant: { capacity, pendingCapacity, fuel: 0 } });
@@ -109,13 +115,15 @@ describe('FR-958 the development set is shipped as delivered and the table copie
     expect(readdirSync(SET).sort()).toEqual(['base.png', 'manifest.json', 'overlays']);
   });
 
-  it('FR-958 FR-1047 the 16 City plots each belong to exactly one layer; the incoming train is decoration', () => {
+  // Re-recorded by FR-1076 (roadmap G11): 17 plots; the incoming train is the Railyard (was decoration)
+  it('FR-958 FR-1047 FR-1076 the 17 City plots each belong to exactly one layer; the incoming train is the Railyard', () => {
     const ids = cityPlots(game(), nationOf(game(), N1)).map((p) => p.id);
-    expect(ids).toHaveLength(16);
+    expect(ids).toHaveLength(17);
     const owned = CITY_LAYERS.flatMap((l) => l.plots);
     expect([...owned].sort()).toEqual([...ids].sort());
     for (const id of ids) expect(LAYER_OF[id].plots, id).toContain(id);
-    expect(layer('incoming-train').plots).toEqual([]);
+    expect(layer('incoming-train').plots).toEqual(['railyard']);
+    expect(layer('station').plots).toEqual(['transportOffice']);
   });
 
   it('FR-958 the set\'s folder is named by this table only, and kept byte for byte on a CRLF checkout', () => {
@@ -220,10 +228,11 @@ describe('FR-959 each building draws its current size', () => {
 
 describe('FR-961 FR-962 the labels and the click areas', () => {
   // Re-recorded by FR-1047: a label only where a plot is alone on its layer; the Capitol's halves have none
-  it('FR-961 FR-1047 each label stands near the bottom of its layer, centred; only a layer\'s lone plot has one', () => {
+  // Re-recorded by FR-1076 (roadmap G11): the train is the Railyard's lone plot but its picture is its control, no label
+  it('FR-961 FR-1047 FR-1076 each label stands near the bottom of its layer, centred; only a layer\'s lone plot has one, not the train', () => {
     for (const l of CITY_LAYERS) {
       for (const plot of l.plots) {
-        expect(labelledPlot(plot), plot).toBe(l.plots.length === 1);
+        expect(labelledPlot(plot), plot).toBe(l.plots.length === 1 && l.id !== 'incoming-train');
         const at = labelAnchor(plot);
         expect(at.y, plot).toBe(l.y + l.height - 8);
         expect(at.x, plot).toBe(l.x + l.width / 2);

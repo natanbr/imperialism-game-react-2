@@ -1254,7 +1254,7 @@
    ],
    "title": "Idea: Transport Office and Railyard apart",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
    "currently": "One railyard building opens the Railyard.",
    "expected": "Today's railyard building becomes the Transport Office (opens Transport Orders); the Railyard opens from the train.",
@@ -1262,7 +1262,7 @@
     "Try it and show you",
     "Keep it if you like it"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g11 (2026-12-10, FR-1075 to FR-1077): the station is the Transport Office (label and picture open Transport Orders, as the HUD button and the top bar do); the train is the Railyard, a label-less button over the train's traced outline (name Railyard, tooltip Open Railyard, keyboard focus outlines the train, no hover tint) opening the freight cars popup, unchanged; on a phone one card each. Labels now paint over picture areas. Journal docs/journal/task-G11.md; screenshots /home/user/g11shots/. See docs/report/feedback/2026-12-09/README.md.",
    "hours": 2
   },
   {

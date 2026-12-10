@@ -157,14 +157,21 @@ async function openCityScene(page: Page) {
   return scene;
 }
 
+// Re-recorded by FR-1076 (roadmap G11): the labels are compared with each other; a picture area (the Capitol's halves, the
+// train) is its clipped outline, not its box, so instead each label's centre must reach the label itself (above the areas)
 async function labelOverlaps(page: Page) {
   return page.getByRole('list', { name: 'Buildings' }).evaluate((list) => {
     const scene = list.parentElement!.getBoundingClientRect();
-    const boxes = [...list.querySelectorAll('button')].map((b) => ({ id: b.dataset.testid!, r: b.getBoundingClientRect() }));
+    const all = [...list.querySelectorAll('button')].map((b) => ({ b, id: b.dataset.testid!, r: b.getBoundingClientRect(), area: b.closest('[data-area]') !== null }));
     const out: string[] = [];
-    for (const { id, r } of boxes) if (r.left < scene.left - 1 || r.right > scene.right + 1 || r.top < scene.top - 1 || r.bottom > scene.bottom + 1) out.push(`${id} off the scene`);
+    for (const { id, r } of all) if (r.left < scene.left - 1 || r.right > scene.right + 1 || r.top < scene.top - 1 || r.bottom > scene.bottom + 1) out.push(`${id} off the scene`);
+    const boxes = all.filter((x) => !x.area);
     for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
       if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.id} x ${b.id}`);
+    }
+    for (const { b, id, r } of boxes) {
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button');
+      if (top !== b) out.push(`${id} under ${top?.dataset.testid ?? 'nothing'}`);
     }
     return out;
   });
@@ -316,6 +323,8 @@ test.describe('FR-980 FR-981 the City popup at 1280x720: its keys, its focus and
       [() => hud.getByRole('button', { name: 'Diplomacy orders' }), /^Diplomacy/, 'diplomacy'],
       [() => page.getByTestId('city-foreignOffice'), /^Diplomacy/, 'foreign office'],
       [() => page.getByTestId('city-railyard'), 'Railyard', 'railyard'],
+      // FR-1075 (G11): the station is the Transport Office
+      [() => page.getByTestId('city-transportOffice'), 'Transportation of Commodities', 'transport office'],
       [() => page.getByRole('button', { name: 'Open Capital' }), /^Capital/, 'capital'],
     ];
     for (const [control, dialog, label] of screens) {

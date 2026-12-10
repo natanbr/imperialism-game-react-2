@@ -160,6 +160,8 @@
 
 .plot {
   position: absolute;
+  /* FR-1076: a label stands over the picture areas (the train's outline reaches the Transport Office's label) */
+  z-index: 1;
   left: var(--x);
   top: var(--y);
   transform: translate(-50%, -100%);

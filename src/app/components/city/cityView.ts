@@ -15,18 +15,20 @@ export type CapitalSectionId = "industry" | "tradeSchool" | "transport" | "unive
 export type CityBuildingId = BuildingType | "powerPlant" | "tradeSchool" | "railyard" | "university" | "shipyard";
 
 /**
- * What a plot's click opens: every building its own popup or screen (FR-729); the Foreign Office Diplomacy (FR-1048). The
- * whole Capital opens from the top bar, the Board of Trade from the City HUD's button (FR-1047, FR-1050).
+ * What a plot's click opens: every building its own popup or screen (FR-729); the Foreign Office Diplomacy (FR-1048); the
+ * Transport Office Transport Orders (FR-1075). The whole Capital opens from the top bar, the Board of Trade from the City
+ * HUD's button (FR-1047, FR-1050).
  */
 export type CityTarget =
   | { kind: "building"; building: CityBuildingId }
   | { kind: "warehouse" }
   | { kind: "armoury" }
-  | { kind: "diplomacy" };
+  | { kind: "diplomacy" }
+  | { kind: "transport" };
 
 export interface CityPlot {
-  /** The plot's id: an `IndustryType` but the Capitol (FR-1047), or "foreignOffice". */
-  id: Exclude<IndustryType, "capitol"> | "foreignOffice";
+  /** The plot's id: an `IndustryType` but the Capitol (FR-1047), "foreignOffice" or "transportOffice" (FR-1075). */
+  id: Exclude<IndustryType, "capitol"> | "foreignOffice" | "transportOffice";
   /** The visible name, which is also the button's accessible name. */
   name: string;
   /** One short line under the name: what the building does or its size. */
@@ -68,9 +70,10 @@ const building = (id: Exclude<IndustryType, "capitol">, name: string, note: stri
 
 /**
  * Every plot of the City, in reading order (the Tab order): the government quarter left to right (the Armoury, the
- * Capitol's two halves, FR-1048, the University) and the Warehouse, the industry, then the railyard and the shipyard on
- * the waterfront. A building the nation has not built is an empty lot with its reason; the Armoury is one on a
- * world with no provinces (no regiments there, FR-212); the Refinery and the Power Plant before Oil Drilling (FR-683, FR-687).
+ * Capitol's two halves, FR-1048, the University) and the Warehouse, the industry, then the Transport Office (the station,
+ * FR-1075), the Railyard (the train, FR-1076) and the shipyard on the waterfront. A building the nation has not built is an
+ * empty lot with its reason; the Armoury is one on a world with no provinces (no regiments there, FR-212); the Refinery
+ * and the Power Plant before Oil Drilling (FR-683, FR-687).
  */
 export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
   const hasProvinces = state.provinces.length > 0;
@@ -105,6 +108,7 @@ export function cityPlots(state: GameState, nation: Nation): CityPlot[] {
     productionPlot(state, nation, "metalWorks"),
     productionPlot(state, nation, "furnitureFactory"),
     productionPlot(state, nation, "clothingFactory"),
+    { id: "transportOffice", name: "Transport Office", note: "Transport orders", target: { kind: "transport" }, emptyReason: null },
     building("railyard", "Railyard", "Freight cars", { kind: "building", building: "railyard" }),
     building("shipyard", "Shipyard", "Build ships", { kind: "building", building: "shipyard" }),
   ];

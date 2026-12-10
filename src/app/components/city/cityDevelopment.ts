@@ -47,7 +47,7 @@ export interface CityLayer {
   readonly zIndex: number;
   /** Its patches are overlays/<id>-l1.png to overlays/<id>-l<maxLevel>.png. */
   readonly maxLevel: number;
-  /** The City plots it shows (the manifest's runtimeIds but for FR-1048 and FR-1049), in cityPlots order; none for the train. */
+  /** The City plots it shows (the manifest's runtimeIds but for FR-1048, FR-1049, FR-1075 and FR-1076), in cityPlots order. */
   readonly plots: readonly CityPlot["id"][];
   /** The picture's outline in the patch's own px (the manifest's hitPolygon): the mouse's click area (FR-962). */
   readonly hit: readonly (readonly [number, number])[];
@@ -75,7 +75,8 @@ export const CITY_LAYERS: readonly CityLayer[] = [
     hit: [[7, 34], [158, 21], [170, 0], [228, 0], [249, 44], [314, 69], [331, 134], [410, 191], [410, 251], [80, 268], [30, 250], [14, 213], [0, 167]],
   },
   {
-    id: "station", x: 15, y: 377, width: 346, height: 238, zIndex: 50, maxLevel: 2, plots: ["railyard"],
+    // FR-1075 (G11): the station is the Transport Office (the manifest's runtimeIds: railyard; the Railyard is the train)
+    id: "station", x: 15, y: 377, width: 346, height: 238, zIndex: 50, maxLevel: 2, plots: ["transportOffice"],
     hit: [[16, 39], [110, 0], [193, 1], [292, 2], [299, 57], [305, 101], [323, 125], [330, 146], [337, 168], [346, 191], [133, 232], [67, 238], [11, 216], [0, 173]],
   },
   {
@@ -119,7 +120,8 @@ export const CITY_LAYERS: readonly CityLayer[] = [
     hit: [[22, 50], [70, 9], [520, 0], [624, 9], [650, 61], [650, 124], [636, 166], [486, 171], [120, 171], [53, 151], [41, 137], [4, 124], [0, 96], [18, 86]],
   },
   {
-    id: "incoming-train", x: 0, y: 540, width: 580, height: 141, zIndex: 100, maxLevel: 1, plots: [],
+    // FR-1076 (G11): the train is the Railyard (the manifest's runtimeIds: none); its click area is TRAIN_OUTLINE, not this
+    id: "incoming-train", x: 0, y: 540, width: 580, height: 141, zIndex: 100, maxLevel: 1, plots: ["railyard"],
     hit: [[0, 74], [130, 67], [218, 59], [296, 49], [330, 44], [353, 10], [369, 2], [400, 2], [434, 0], [464, 4], [493, 8], [522, 10], [540, 24], [566, 31], [580, 88], [565, 102], [480, 110], [310, 119], [0, 141]],
   },
 ];
@@ -179,14 +181,17 @@ export const LAYER_OF: Readonly<Record<CityPlot["id"], CityLayer>> = Object.from
   CITY_LAYERS.flatMap((layer) => layer.plots.map((plot) => [plot, layer]))
 ) as Record<CityPlot["id"], CityLayer>;
 
+/** FR-1076: the plot the train opens. */
+const TRAIN_PLOT: CityPlot["id"] = "railyard";
+
 /** Source px from the layer's bottom edge up to its labels' bottom. */
 const LABEL_LIFT = 8;
 
 /**
- * FR-1047: a plot has a label on the scene when it is alone on its layer; the Capitol's two halves (FR-1048) have none,
- * their pictures are their controls.
+ * FR-1047: a plot has a label on the scene when it is alone on its layer; the Capitol's two halves (FR-1048) and the train
+ * (the Railyard, FR-1076) have none, their pictures are their controls.
  */
-export const labelledPlot = (plot: CityPlot["id"]): boolean => LAYER_OF[plot].plots.length === 1;
+export const labelledPlot = (plot: CityPlot["id"]): boolean => LAYER_OF[plot].plots.length === 1 && plot !== TRAIN_PLOT;
 
 /** FR-961: where a plot's label stands, its bottom centre in source px: centred near the bottom of its layer's box. */
 export function labelAnchor(plot: CityPlot["id"]): { x: number; y: number } {
@@ -233,6 +238,39 @@ export function capitolHalves(): CityArea[] {
     { plot: right, x: layer.x + mid, y: layer.y, width: mid, height: layer.height, hit: clipAtX(layer.hit, mid, false).map(([x, y]) => [x - mid, y] as [number, number]) },
   ];
 }
+
+/**
+ * FR-1076: the train's outline in the incoming-train patch's own px (580 x 141): the engine, its tender and the three
+ * wagons, traced on overlays/incoming-train-l1.png. Tighter than the manifest's hitPolygon, which takes in the rails' ground
+ * up to the lumber mill's yard and the station's platform; the train's area stands over both (the manifest's note on the
+ * station: the train's mask takes precedence).
+ */
+export const TRAIN_OUTLINE: readonly (readonly [number, number])[] = [
+  [20, 104], [24, 80], [132, 74], [150, 68], [218, 58], [294, 57], [297, 52], [310, 48], [358, 44], [395, 40], [438, 34],
+  [454, 34], [466, 50], [484, 72], [484, 84], [472, 96], [380, 99], [300, 104], [210, 112], [125, 120], [50, 124], [20, 114],
+];
+
+/**
+ * FR-1076: the Railyard's click area: the train outline's bounding box on the canvas (so a keyboard focus outlines the
+ * train, not the patch's whole strip of rails) and the outline in that box's own px.
+ */
+export function trainArea(): CityArea {
+  const layer = CITY_LAYERS.find((l) => l.id === "incoming-train")!;
+  const xs = TRAIN_OUTLINE.map(([x]) => x);
+  const ys = TRAIN_OUTLINE.map(([, y]) => y);
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  return {
+    plot: TRAIN_PLOT,
+    x: layer.x + left,
+    y: layer.y + top,
+    width: Math.max(...xs) - left,
+    height: Math.max(...ys) - top,
+    hit: TRAIN_OUTLINE.map(([x, y]) => [x - left, y - top] as const),
+  };
+}
+
+/** The plots whose control is their picture's area, with no label (FR-1048, FR-1076), in cityPlots order. */
+export const cityAreas = (): CityArea[] => [...capitolHalves(), trainArea()];
 
 /** A box on the canvas in percent of it, for CSS left/top/width/height. */
 export const percentBox = (layer: CityBox) => ({
