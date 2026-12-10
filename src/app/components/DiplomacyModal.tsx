@@ -18,7 +18,10 @@ import { UI_ART } from "./art/inkArt";
 import { DiplomacyWorldMap } from "./diplomacy/DiplomacyWorldMap";
 import { ScreenTabs } from "./diplomacy/ScreenTabs";
 import { SubjectBand } from "./diplomacy/SubjectBand";
-import { relationLevel } from "@/engine";
+import { MilitaryMap } from "./diplomacy/MilitaryMap";
+import { MilitaryBand } from "./diplomacy/MilitaryBand";
+import { militaryMapView } from "./diplomacy/militaryMapView";
+import { countryName, relationLevel } from "@/engine";
 import { screenLabel, worldMapCountries, type DiplomacyScreen } from "./diplomacy/worldMapView";
 
 /**
@@ -42,9 +45,14 @@ export const DiplomacyModal: React.FC = () => {
   const [subjectChoice, setSubject] = useState<CountryId | undefined>(undefined);
   // FR-1101: each opening starts on our side
   useEffect(() => {
-    if (!isOpen) setSubject(undefined);
+    if (!isOpen) {
+      setSubject(undefined);
+      setProvince(undefined);
+    }
   }, [isOpen]);
   const [screen, setScreen] = useState<DiplomacyScreen>("info");
+  // FR-1104: the province shown on the Military map
+  const [province, setProvince] = useState<string | undefined>(undefined);
   const titleId = useId();
   const panelId = useId();
   const caseId = useId();
@@ -65,12 +73,19 @@ export const DiplomacyModal: React.FC = () => {
     if (isOpen && subject) for (const c of [...game.nations, ...game.minorNations]) out[c.id] = relationLevel(game, subject, c.id);
     return out;
   }, [isOpen, game, subject]);
+  const military = useMemo(
+    () => (isOpen && nation && screen === "military" ? militaryMapView(game, nation.id) : undefined),
+    [isOpen, game, nation, screen]
+  );
   const abroad = useMemo(() => (isOpen && nation ? goodsAbroadNotes(game, nation) : []), [isOpen, game, nation]);
 
   if (!isOpen) return null;
   const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
   // FR-1101: a list tab chooses whose side is shown; our own tab brings our orders back
-  const chooseSubject = (id: CountryId) => setSubject(id === nation?.id ? undefined : id);
+  const chooseSubject = (id: CountryId) => {
+    setSubject(id === nation?.id ? undefined : id);
+    setProvince(undefined); // FR-1104: the band lists another country's provinces
+  };
   // FR-1101 (card Q-24, recommended answer): on our side a map click picks the country our orders go to; on another
   // country's side it shows that country's side
   const mapSelect = (id: string) => (ours ? setSelectedId(id as CountryId) : chooseSubject(id as CountryId));
@@ -96,7 +111,12 @@ export const DiplomacyModal: React.FC = () => {
         <ScreenTabs screen={screen} onChoose={setScreen} panelId={caseId} tabId={tabId} />
         <div id={caseId} role="tabpanel" aria-labelledby={tabId(screen)} className={screenStyles.case}>
           <div className={screenStyles.mapRow}>
-            {nation && geometry && (
+            {nation && military && (
+              <div className={screenStyles.mapFrame}>
+                <MilitaryMap view={military} subject={ours ? undefined : subject} selectedProvince={province} select={setProvince} />
+              </div>
+            )}
+            {nation && geometry && !military && (
               <div className={screenStyles.mapFrame}>
                 <DiplomacyWorldMap
                   geometry={geometry}
@@ -120,7 +140,18 @@ export const DiplomacyModal: React.FC = () => {
               />
             )}
           </div>
-          {nation && subject && !ours && (
+          {nation && subject && military && (
+            <MilitaryBand
+              view={military}
+              viewer={nation.id}
+              subject={subject}
+              subjectName={countryName(game, subject) ?? subject}
+              panelId={panelId}
+              selectedProvince={province}
+              select={setProvince}
+            />
+          )}
+          {nation && subject && !ours && !military && (
             <SubjectBand
               key={subject}
               state={game}
@@ -136,7 +167,7 @@ export const DiplomacyModal: React.FC = () => {
               }}
             />
           )}
-          {nation && selected && ours && (
+          {nation && selected && ours && !military && (
             <CountryDetails
               key={selected.id}
               row={selected}

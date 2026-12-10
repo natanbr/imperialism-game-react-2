@@ -758,3 +758,167 @@
     border-left: none;
   }
 }
+
+/* FR-1104 to FR-1106 (roadmap I4): the Military map and its band */
+.militaryMap .province {
+  stroke: color-mix(in srgb, var(--color-flag-map-ink) 45%, transparent);
+  stroke-width: 1.2px;
+  cursor: pointer;
+}
+
+.militaryMap .provinceDim {
+  opacity: 0.45;
+}
+
+.countryBorder {
+  fill: none;
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.provinceSelected {
+  fill: none;
+  stroke: var(--color-flag-map-lettering);
+  stroke-width: 4px;
+  stroke-dasharray: 8 5;
+}
+
+.provinceSeat {
+  fill: var(--color-flag-map-ink);
+}
+
+.columnOurs {
+  fill: var(--color-military-ours);
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 1.5px;
+}
+
+.columnOthers {
+  fill: var(--color-military-others);
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 1.5px;
+}
+
+.columnRange {
+  fill: color-mix(in srgb, var(--color-military-others) 30%, transparent);
+  stroke: var(--color-military-others);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+}
+
+.columnFoot {
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 2px;
+}
+
+.columnCount,
+.columnUnknown {
+  font: bold 24px Georgia, "Times New Roman", serif;
+  fill: var(--color-flag-map-lettering);
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.columnUnknown {
+  font-size: 28px;
+  opacity: 0.8;
+}
+
+.shipOurs,
+.shipOthers {
+  fill: var(--color-surface-raised);
+  stroke-width: 3px;
+}
+
+.shipOurs {
+  stroke: var(--color-military-ours);
+}
+
+.militaryTotals {
+  margin: 4px 0;
+}
+
+.militaryKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.militaryKey li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.keySwatch {
+  display: inline-block;
+  width: 10px;
+  height: 16px;
+}
+
+.keyUnknown {
+  font-weight: 700;
+}
+
+.militaryTable {
+  width: auto;
+  align-self: flex-start;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.militaryTable th,
+.militaryTable td {
+  padding: 1px 24px 1px 0;
+  text-align: left;
+}
+
+.militaryRowButton {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+.militaryRowButton[aria-pressed="true"] {
+  text-decoration: underline solid;
+}
+
+.keySwatch.columnOurs {
+  background: var(--color-military-ours);
+}
+
+.keySwatch.columnOthers {
+  background: var(--color-military-others);
+}
+
+.keySwatch.columnRange {
+  background: color-mix(in srgb, var(--color-military-others) 30%, transparent);
+  border: 1px dashed var(--color-military-others);
+}
+
+.militaryName {
+  font: bold 30px Georgia, "Times New Roman", serif;
+  fill: var(--color-flag-map-lettering);
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  opacity: 0.55;
+}
+
+/* Review: only the provinces take clicks; what is drawn over them lets the pointer through */
+.militaryOverlay {
+  pointer-events: none;
+}

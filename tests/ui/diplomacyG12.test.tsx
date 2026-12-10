@@ -64,7 +64,7 @@ beforeEach(() => {
   useGameStore.setState(useGameStore.getInitialState());
 });
 
-describe('FR-1067 four screens as file-card tabs', () => {
+describe('FR-1067 the screens as file-card tabs (five with FR-1104)', () => {
   it('shows Information, Diplomatic overtures, Foreign grants, Trade policies; Information first; no Map choice', () => {
     open();
     expect(within(screens()).getAllByRole('tab').map((t) => t.getAttribute('aria-label') ?? text(t))).toEqual([
@@ -72,6 +72,7 @@ describe('FR-1067 four screens as file-card tabs', () => {
       'Diplomatic',
       'Relationships',
       'Trade',
+      'Military', // FR-1104
     ]);
     expect(screenTab('Information').getAttribute('aria-selected')).toBe('true');
     expect(within(dialog()).queryByRole('combobox', { name: 'Map' })).toBeNull();
@@ -98,14 +99,14 @@ describe('FR-1067 four screens as file-card tabs', () => {
     expect(screenTab('Diplomatic').getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(screenTab('Diplomatic'));
     fireEvent.keyDown(document.activeElement!, { key: 'End' });
-    expect(screenTab('Trade').getAttribute('aria-selected')).toBe('true');
+    expect(screenTab('Military').getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
     expect(screenTab('Information').getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
-    expect(screenTab('Trade').getAttribute('aria-selected')).toBe('true');
+    expect(screenTab('Military').getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
     expect(screenTab('Information').getAttribute('aria-selected')).toBe('true');
-    expect(within(screens()).getAllByRole('tab').map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
+    expect(within(screens()).getAllByRole('tab').map((t) => t.tabIndex)).toEqual([0, -1, -1, -1, -1]);
   });
 
   it('an arrow key with Alt, Ctrl, Meta or Shift is left alone: no choice, no preventDefault', () => {

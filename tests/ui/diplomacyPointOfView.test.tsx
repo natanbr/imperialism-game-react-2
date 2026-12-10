@@ -47,11 +47,11 @@ function world(): GameState {
 
 beforeEach(() => useGameStore.setState(useGameStore.getInitialState()));
 
-describe('FR-1100 the four tabs', () => {
-  it('Information, Diplomatic, Relationships (was Foreign grants), Trade', () => {
+describe('FR-1100 the tabs', () => {
+  it('Information, Diplomatic, Relationships (was Foreign grants), Trade; then Military (FR-1104)', () => {
     open(start());
     const names = within(within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' })).getAllByRole('tab').map((t) => t.getAttribute('aria-label') ?? text(t));
-    expect(names).toEqual(['Information', 'Diplomatic', 'Relationships', 'Trade']);
+    expect(names).toEqual(['Information', 'Diplomatic', 'Relationships', 'Trade', 'Military']);
   });
 });
 

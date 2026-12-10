@@ -1616,7 +1616,7 @@
    ],
    "title": "[Diplomacy] [Military] New Military tab: province map, strength bars, ships",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "No such view. Military strength is one word per country.",
    "expected": "A province map like the original's (owner colours, province borders, ports, ships, sea names) with a bar per province for military strength: ours apart from others', others' only where we know it (a garrison or squadron next to them, a scouting report).",

@@ -4,7 +4,7 @@ import type { GameState } from "@/types/GameState";
 import { isLandTerrain } from "../map/shoreline";
 import { sidesOf } from "../territoryBorders";
 
-interface Point { x: number; y: number }
+export interface Point { x: number; y: number }
 interface Land {
   centres: Point[];
   // On a brick grid three tiles meet at each vertex, so each boundary vertex has one outgoing edge per owner.
@@ -58,7 +58,31 @@ function centreTile(points: Point[]): Point {
   return points.reduce((best, p) => distance(p) < distance(best) ? p : best);
 }
 
-function buildView(game: GameState, width: number, height: number): TradePolicyMap {
+/** One group of land tiles (a country, or a province for the Military map) traced as closed rings. */
+export interface LandGroup {
+  id: string;
+  /** The ring path in view units. */
+  d: string;
+  /** The group's centre tile in view units (an owned tile, never the sea). */
+  centre: Point;
+}
+
+export interface LandGroups {
+  width: number;
+  height: number;
+  tile: number;
+  viewBox: string;
+  groups: LandGroup[];
+  /** From the main map's pixels (TILE_PX a tile) to view units. */
+  project: (p: Point) => Point;
+}
+
+/**
+ * FR-1104: every land tile that belongs to a country, grouped by `groupOf` (the country for the political maps, the
+ * province for the Military map) and fitted to `width` x `height`. The fit is over all countries' land whatever the
+ * grouping, so a country map and a province map of the same game share one projection.
+ */
+export function landGroups(game: GameState, width: number, height: number, groupOf: (tile: GameState["map"]["tiles"][number][number], owner: string) => string | undefined): LandGroups {
   const { map } = game;
   const owners = map.tiles.map((row) => row.map((t) => isLandTerrain(t.terrain) ? countryOfTile(game, t) : undefined));
   const lands = new Map<string, Land>();
@@ -68,20 +92,22 @@ function buildView(game: GameState, width: number, height: number): TradePolicyM
     for (const tile of row) {
       const owner = owners[tile.y][tile.x];
       if (!owner) continue;
-      let land = lands.get(owner);
-      if (!land) {
-        land = { centres: [], next: new Map() };
-        lands.set(owner, land);
-      }
       const x = tile.x * TILE_PX + (tile.y % 2) * half;
       const y = tile.y * TILE_PX;
-      land.centres.push({ x: x + half, y: y + half });
       left = Math.min(left, x);
       right = Math.max(right, x + TILE_PX);
       top = Math.min(top, y);
       bottom = Math.max(bottom, y + TILE_PX);
+      const key = groupOf(tile, owner);
+      if (key === undefined) continue;
+      let land = lands.get(key);
+      if (!land) {
+        land = { centres: [], next: new Map() };
+        lands.set(key, land);
+      }
+      land.centres.push({ x: x + half, y: y + half });
       for (const { x1, y1, x2, y2, neighbour } of sidesOf(map, tile, TILE_PX)) {
-        if (neighbour && owners[neighbour.y][neighbour.x] === owner) continue;
+        if (neighbour && owners[neighbour.y][neighbour.x] !== undefined && groupOf(map.tiles[neighbour.y][neighbour.x], owners[neighbour.y][neighbour.x]!) === key) continue;
         // Trace clockwise: reverse the left and bottom sides as supplied by the main map.
         const reverse = (x1 === x2 && x1 === x) || (y1 === y2 && y1 > y);
         const from = reverse ? { x: x2, y: y2 } : { x: x1, y: y1 };
@@ -91,30 +117,39 @@ function buildView(game: GameState, width: number, height: number): TradePolicyM
     }
   }
   const viewBox = `0 0 ${width} ${height}`;
-  if (!lands.size) return { width, tile: 0, viewBox, countries: [] };
+  if (!lands.size) return { width, height, tile: 0, viewBox, groups: [], project: (p) => p };
   const padding = Math.min(LAND_PADDING, width / 4, height / 4);
   const scale = Math.min((width - 2 * padding) / (right - left), (height - 2 * padding) / (bottom - top));
   const project = (p: Point): Point => ({
     x: (p.x - (left + right) / 2) * scale + width / 2,
     y: (p.y - (top + bottom) / 2) * scale + height / 2,
   });
+  const groups = Array.from(lands, ([id, land]) => ({
+    id,
+    d: outline(land.next, project),
+    centre: project(centreTile(land.centres)),
+  }));
+  return { width, height, tile: TILE_PX * scale, viewBox, groups, project };
+}
+
+function buildView(game: GameState, width: number, height: number): TradePolicyMap {
+  const { tile, viewBox, groups } = landGroups(game, width, height, (_tile, owner) => owner);
   const above = LABEL_ABOVE + LABEL_HALF_HEIGHT;
   const below = MARKER_BELOW + MARKER_RADIUS;
   const verticalClearance = Math.max(0, Math.min(POLICY_MAP_EDGE_CLEARANCE, (height - above - below) / 2));
-  const countries = Array.from(lands, ([id, land]) => {
-    const centre = project(centreTile(land.centres));
+  const countries = groups.map(({ id, d, centre }) => {
     // Move the pair together at an edge so clamping cannot close the gap.
     const cy = Math.min(height - verticalClearance - below, Math.max(verticalClearance + above, centre.y));
     const markerX = Math.min(width - POLICY_MAP_EDGE_CLEARANCE - MARKER_RADIUS,
       Math.max(POLICY_MAP_EDGE_CLEARANCE + MARKER_RADIUS, centre.x));
     return {
       id,
-      d: outline(land.next, project),
+      d,
       label: { x: centre.x, y: cy - LABEL_ABOVE },
       marker: { x: markerX, y: cy + MARKER_BELOW },
     };
   });
-  return { width, tile: TILE_PX * scale, viewBox, countries };
+  return { width, tile, viewBox, countries };
 }
 
 interface CachedMap {
