@@ -11,7 +11,7 @@ import { HOME_FILL, militaryWordOf, POLITICAL_FILLS, UNKNOWN_FILL, type Military
 import type { CountryRowView } from "./diplomacyView";
 
 /** The four screens of the Diplomacy screen (FR-1067), in the original's order. */
-export type DiplomacyScreen = "info" | "overtures" | "grants" | "policies";
+export type DiplomacyScreen = "info" | "overtures" | "grants" | "policies" | "military";
 
 /**
  * FR-1100 (roadmap I3, owner 2026-12-10): Information, Diplomatic, Relationships (Foreign grants before: a grant is our
@@ -22,6 +22,8 @@ export const DIPLOMACY_SCREENS: readonly { id: DiplomacyScreen; label: string }[
   { id: "overtures", label: "Diplomatic" },
   { id: "grants", label: "Relationships" },
   { id: "policies", label: "Trade" },
+  // FR-1104 (roadmap I4, owner 2026-12-10): not in the original; provinces, regiments and squadrons
+  { id: "military", label: "Military" },
 ];
 
 export const screenLabel = (screen: DiplomacyScreen): string => DIPLOMACY_SCREENS.find((s) => s.id === screen)!.label;

@@ -1,0 +1,159 @@
+// FR-1104 to FR-1106 (roadmap I4, owner 2026-12-10: "show all provinces and a column representing military power,
+// differentiate between my military and enemy (if we know the enemy power ...) the location of the ships"): the
+// Diplomacy screen's Military map, a read of the state only. Like the original's province map: every province in its
+// owner's colour, its edge drawn, the countries' borders stronger, and at each province our regiments and the others'
+// as two columns, the squadrons on the water.
+import { scoutingEstimate } from "@/engine/army/scouting";
+import { countryName } from "@/engine";
+import type { CountryId, NationId } from "@/types/Common";
+import type { Army } from "@/types/Army";
+import type { GameState } from "@/types/GameState";
+import { landGroups, type LandGroups, type Point } from "../market/tradePolicyMapView";
+import { squadronMarks, tileCentrePx } from "../navy/squadronView";
+import { flagFill } from "./worldMapView";
+
+/**
+ * What we know of the regiments not ours in a province (FR-1105). In our own land every foreign regiment is in sight
+ * (exact). In another country's province we know what our scouts make out (FR-900, `scoutingEstimate`): exact, or a
+ * range; without a garrison, army or squadron of ours beside it we know nothing (unknown).
+ */
+export type OthersForce =
+  | { kind: "none" }
+  | { kind: "exact"; count: number }
+  | { kind: "estimate"; low: number; high: number }
+  | { kind: "unknown" };
+
+export interface MilitaryProvinceView {
+  id: string;
+  name: string;
+  ownerId: CountryId;
+  ownerName: string;
+  fill: string;
+  d: string;
+  /** Where the columns stand: the province's seat (its city) in view units. */
+  seat: Point;
+  /** Our regiments in the province (FR-1105). */
+  ours: number;
+  others: OthersForce;
+  /** The words a screen reader hears and the tooltip shows. */
+  label: string;
+}
+
+export interface MilitaryShipView {
+  fleetId: string;
+  own: boolean;
+  ships: number;
+  art: string;
+  colour: string;
+  x: number;
+  y: number;
+  label: string;
+}
+
+export interface MilitaryMapView {
+  viewBox: string;
+  width: number;
+  /** One tile's width in view units. */
+  tile: number;
+  provinces: MilitaryProvinceView[];
+  /** The countries' outlines, drawn over the provinces as their borders. */
+  borders: { id: string; d: string }[];
+  /** Each country's name at its middle, faint under the columns as in the original. */
+  countries: { id: string; name: string; centre: Point }[];
+  ships: MilitaryShipView[];
+  /** The regiment count the tallest column stands for (at least 1). */
+  top: number;
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+export function othersWords(others: OthersForce): string {
+  switch (others.kind) {
+    case "none":
+      return "no others seen";
+    case "exact":
+      return `${plural(others.count, "other regiment")}`;
+    case "estimate":
+      return others.low === others.high ? `${plural(others.low, "other regiment")}` : `${others.low} to ${others.high} other regiments`;
+    case "unknown":
+      return "not scouted: no garrison, army or squadron of ours beside it";
+  }
+}
+
+/** FR-1105: what the viewer knows of the regiments not its own in the province. */
+function othersIn(game: GameState, viewer: NationId, provinceId: string, ownerId: CountryId, armies: readonly Army[]): OthersForce {
+  if (ownerId === viewer) {
+    const count = armies.filter((a) => a.ownerId !== viewer).reduce((n, a) => n + a.regiments.length, 0);
+    return count ? { kind: "exact", count } : { kind: "none" };
+  }
+  const estimate = scoutingEstimate(game, viewer, provinceId);
+  if (!estimate) return { kind: "unknown" };
+  const seen = estimate.identified.reduce((n, f) => n + f.count, 0);
+  if (estimate.grade === "exact") return seen ? { kind: "exact", count: seen } : { kind: "none" };
+  const low = seen + estimate.unknown.low;
+  return { kind: "estimate", low, high: seen + estimate.unknown.high };
+}
+
+interface CachedGeometry {
+  provinces: GameState["provinces"];
+  width: number;
+  height: number;
+  byProvince: LandGroups;
+  byCountry: LandGroups;
+}
+const geometryCache = new WeakMap<GameState["map"]["tiles"], CachedGeometry>();
+
+/** The province and country drawings change only with the tiles or a province changing hands: kept per tile map. */
+function geometryOf(game: GameState, width: number, height: number) {
+  const hit = geometryCache.get(game.map.tiles);
+  if (hit && hit.provinces === game.provinces && hit.width === width && hit.height === height) return hit;
+  const made = {
+    provinces: game.provinces,
+    width,
+    height,
+    byProvince: landGroups(game, width, height, (tile) => tile.provinceId),
+    byCountry: landGroups(game, width, height, (_tile, owner) => owner),
+  };
+  geometryCache.set(game.map.tiles, made);
+  return made;
+}
+
+/** FR-1104 to FR-1106: the Military map from the viewer's side, in the same 1000 x 640 view as the world map. */
+export function militaryMapView(game: GameState, viewer: NationId, width = 1000, height = 640): MilitaryMapView {
+  const { byProvince, byCountry } = geometryOf(game, width, height);
+  const tiles = new Map(game.map.tiles.flat().map((t) => [t.id, t]));
+  const provinceById = new Map(game.provinces.map((p) => [p.id, p]));
+  const armiesAt = new Map<string, Army[]>();
+  for (const army of game.armies) armiesAt.set(army.provinceId, [...(armiesAt.get(army.provinceId) ?? []), army]);
+  const provinces = byProvince.groups.flatMap((group): MilitaryProvinceView[] => {
+    const province = provinceById.get(group.id);
+    if (!province) return [];
+    const seatTile = tiles.get(province.seatTileId);
+    const seat = seatTile ? byProvince.project(tileCentrePx(seatTile)) : group.centre;
+    const here = armiesAt.get(province.id) ?? [];
+    const ours = here.filter((a) => a.ownerId === viewer).reduce((n, a) => n + a.regiments.length, 0);
+    const others = othersIn(game, viewer, province.id, province.ownerId, here);
+    const ownerName = countryName(game, province.ownerId) ?? province.ownerId;
+    const mine = province.ownerId === viewer;
+    const label = `${province.name}, ${mine ? "ours" : ownerName}: ${ours ? plural(ours, "regiment") + " of ours" : "none of ours"}, ${othersWords(others)}`;
+    return [{ id: province.id, name: province.name, ownerId: province.ownerId, ownerName, fill: flagFill(game, province.ownerId), d: group.d, seat, ours, others, label }];
+  });
+  const ships = squadronMarks(game, viewer).map((m): MilitaryShipView => {
+    const at = byProvince.project({ x: m.x, y: m.y });
+    return { fleetId: m.fleetId, own: m.own, ships: m.ships, art: m.art, colour: m.colour, x: at.x, y: at.y, label: m.label };
+  });
+  const counts = provinces.flatMap((p) => [p.ours, p.others.kind === "exact" ? p.others.count : p.others.kind === "estimate" ? p.others.high : 0]);
+  return {
+    viewBox: byProvince.viewBox,
+    width,
+    tile: byProvince.tile,
+    provinces,
+    borders: byCountry.groups.map(({ id, d }) => ({ id, d })),
+    // A one-province country's name would sit on its columns: its provinces' tooltips name it instead
+    countries: byCountry.groups
+      .filter(({ id }) => provinces.filter((p) => p.ownerId === id).length > 1)
+      .map(({ id, centre }) => ({ id, name: countryName(game, id) ?? id, centre })),
+    ships,
+    top: Math.max(1, ...counts),
+  };
+}

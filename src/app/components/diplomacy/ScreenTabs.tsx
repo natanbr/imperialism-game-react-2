@@ -18,6 +18,7 @@ const TAB_ART: Record<Exclude<DiplomacyScreen, "info">, string> = {
   overtures: DIPLOMACY_ART.pact,
   grants: DIPLOMACY_ART.grant,
   policies: DIPLOMACY_ART.subsidy,
+  military: DIPLOMACY_ART.war,
 };
 
 interface Props {
@@ -29,7 +30,7 @@ interface Props {
 }
 
 /**
- * FR-1067: the four screens as file cards standing on the map's case, the chosen one joined to it. A tab list: Arrow Left and
+ * FR-1067: the screens (five since FR-1104) as file cards standing on the map's case, the chosen one joined to it. A tab list: Arrow Left and
  * Right (wrapping), Home and End move the focus and the choice; only the chosen card is in the Tab order.
  */
 export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }) => {
