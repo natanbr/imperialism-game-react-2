@@ -6,6 +6,7 @@ import { pendingFleetMission } from "@/engine/navy/fleets";
 import type { GameState } from "@/types/GameState";
 import { regimentArt } from "../art/inkArt";
 import { squadronMarks } from "../navy/squadronView";
+import { fleetName } from "../navy/fleetOnMap";
 import { nextArmyGroup, type ArmyGroup } from "./armyView";
 
 export type NextUnit =
@@ -29,7 +30,7 @@ export function idleSquadrons(state: GameState, nationId: string): Extract<NextU
     if (fleet.ownerNationId !== nationId || fleet.ships.length === 0 || fleet.voyage || pending?.fleetId === fleet.id) return [];
     const mark = marks.find((m) => m.fleetId === fleet.id);
     if (!mark) return [];
-    return [{ kind: "squadron" as const, fleetId: fleet.id, name: fleet.name || "Squadron", art: mark.art, tileId: mark.tileId }];
+    return [{ kind: "squadron" as const, fleetId: fleet.id, name: fleetName(state, fleet), art: mark.art, tileId: mark.tileId }];
   });
 }
 
