@@ -28,6 +28,10 @@ interface BuildingBannerProps {
   levelTitle?: string;
   upgrade?: BannerUpgrade;
   onClose: () => void;
+  /** FR-1074: what stands before the icons at the right (the Diplomacy screen's cash). */
+  extra?: React.ReactNode;
+  /** The ×'s name, "Close <name>" when absent. */
+  closeLabel?: string;
 }
 
 /**
@@ -56,7 +60,7 @@ const UndoIcon: React.FC = () => (
  * name (the dialog's title), "Level N" where it has one (FR-1039), the Upgrade icon where it can be upgraded (FR-1040) and
  * the Close ×.
  */
-export const BuildingBanner: React.FC<BuildingBannerProps> = ({ titleId, name, art, level, levelTitle, upgrade, onClose }) => (
+export const BuildingBanner: React.FC<BuildingBannerProps> = ({ titleId, name, art, level, levelTitle, upgrade, onClose, extra, closeLabel }) => (
   <header className={styles.banner} data-testid="popup-banner" data-popup-banner="">
     <InkPicture src={art} alt="" size={48} className={styles.bannerPicture} />
     <h2 id={titleId} className={styles.bannerTitle}>{name}</h2>
@@ -67,6 +71,7 @@ export const BuildingBanner: React.FC<BuildingBannerProps> = ({ titleId, name, a
       <span className={styles.bannerPending} data-testid="popup-pending">{`+${upgrade.pending} next turn`}</span>
     )}
     <span className={styles.bannerSpacer} />
+    {extra}
     {upgrade && upgrade.pending > 0 && (
       <button
         type="button"
@@ -83,7 +88,7 @@ export const BuildingBanner: React.FC<BuildingBannerProps> = ({ titleId, name, a
         <UpgradeIcon />
       </button>
     )}
-    <button type="button" className={styles.bannerClose} onClick={onClose} aria-label={`Close ${name}`}>
+    <button type="button" className={styles.bannerClose} onClick={onClose} aria-label={closeLabel ?? `Close ${name}`}>
       <span aria-hidden="true">×</span>
     </button>
   </header>

@@ -1,6 +1,5 @@
 "use client";
 import React, { useId, useMemo, useState } from "react";
-import { UiIcon } from "./art/ArtPicture";
 import type { CountryId } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
@@ -9,23 +8,25 @@ import { diplomacyRows } from "./diplomacy/diplomacyView";
 import { CountryList } from "./diplomacy/CountryList";
 import { CountryDetails } from "./diplomacy/CountryDetails";
 import styles from "./diplomacy/Diplomacy.module.css";
+import screenStyles from "./diplomacy/DiplomacyScreen.module.css";
 import { Modal } from "./Modal";
-import { TradePolicyMap } from "./market/TradePolicyMap";
 import { tradePolicyMapView } from "./market/tradePolicyMapView";
-import { diplomaticCountries, homeInformation, type InformationMode } from "./market/diplomaticMapView";
-import { DiplomaticMapKey } from "./market/DiplomaticMapInfo";
-
-const MAP_MODES: readonly InformationMode[] = ["Political status", "Relationships", "Information"];
+import { GoodsAbroad } from "./diplomacy/GoodsAbroad";
+import { goodsAbroadNotes } from "./goodsSources";
+import { BuildingBanner } from "./city/BuildingBanner";
+import { UI_ART } from "./art/inkArt";
+import { DiplomacyWorldMap } from "./diplomacy/DiplomacyWorldMap";
+import { ScreenTabs } from "./diplomacy/ScreenTabs";
+import { screenLabel, worldMapCountries, type DiplomacyScreen } from "./diplomacy/worldMapView";
 
 /**
- * The Diplomacy screen (FR-177, FR-178) in two panes (FR-237): on the left every other country, the other Great Power
- * first, with its relation and treaties; on the right the selected country's overtures and controls. The controls send
- * orders through submitOrder; the engine decides, and a refusal shows as a toast (FR-569). The selection outlives a close, so the
- * screen opens again on the country last looked at (the first one the first time).
- *
- * The world map above the panes (FR-751, as the original's Diplomacy screen): the Board of Trade's diplomatic map in
- * its Political status, Relationships or Information mode. A click on a country selects it in the list, and the list's
- * selection is outlined on the map (FR-752). The mode, like the selection, outlives a close.
+ * The Diplomacy screen (FR-177, FR-178) laid out like the original's (G12, FR-1067 to FR-1074): the City popups' banner,
+ * four screens as file-card tabs on a case (Information, Diplomatic overtures, Foreign grants, Trade policies), in the case
+ * the world map in clear flag colours (FR-1068, or relationship colours for grants) with each screen's information on it
+ * (FR-1069) beside the slim countries list (FR-237), and under them the selected country's band: its information or the
+ * screen's icon buttons, with its offers and this turn's orders at the right. The controls send orders through
+ * submitOrder; the engine decides, and a refusal shows as a toast (FR-569). The selection and the screen outlive a close,
+ * so the screen opens again where it was left (the first country the first time).
  */
 export const DiplomacyModal: React.FC = () => {
   const isOpen = useGameStore((s) => s.isDiplomacyOpen);
@@ -35,78 +36,70 @@ export const DiplomacyModal: React.FC = () => {
   const nation = useGameStore(selectActiveNation);
   const rankHistory = useGameStore((s) => s.rankHistory);
   const [selectedId, setSelectedId] = useState<CountryId | undefined>(undefined);
-  const [mapMode, setMapMode] = useState<InformationMode>("Political status");
+  const [screen, setScreen] = useState<DiplomacyScreen>("info");
   const titleId = useId();
   const panelId = useId();
+  const caseId = useId();
+  const tabBase = useId();
+  const tabId = (id: DiplomacyScreen) => `${tabBase}-screen-${id}`;
 
   const rows = useMemo(() => (isOpen && nation ? diplomacyRows(game, nation.id) : []), [isOpen, game, nation]);
   const geometry = useMemo(() => (isOpen ? tradePolicyMapView(game) : undefined), [isOpen, game]);
-  const information = useMemo(
-    () => (isOpen && nation ? diplomaticCountries(game, nation.id, mapMode, rankHistory) : []),
-    [isOpen, game, nation, mapMode, rankHistory],
-  );
-  const home = useMemo(
-    () => (isOpen && nation && mapMode === "Information" ? homeInformation(game, nation.id, rankHistory) : undefined),
-    [isOpen, game, nation, mapMode, rankHistory],
-  );
+  const countries = useMemo(() => (isOpen && nation ? worldMapCountries(game, nation.id, screen, rows) : []), [isOpen, game, nation, screen, rows]);
+  const abroad = useMemo(() => (isOpen && nation ? goodsAbroadNotes(game, nation) : []), [isOpen, game, nation]);
 
   if (!isOpen) return null;
   const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dialog}>
-      <header className={styles.header}>
-        <h2 id={titleId}>
-          <UiIcon name="diplomacy" />Diplomacy — {nation?.name ?? "Unknown"}
-        </h2>
-        {nation && (
-          <span className={styles.cash} data-testid="diplomacy-cash">
-            Cash: <strong>{money(nation.treasury)}</strong>
-          </span>
-        )}
-        <button onClick={close} className={styles.closeButton} aria-label="Close diplomacy">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
+    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={screenStyles.dialog}>
+      <BuildingBanner
+        titleId={titleId}
+        name={`Diplomacy — ${nation?.name ?? "Unknown"}`}
+        art={UI_ART.diplomacy}
+        onClose={close}
+        closeLabel="Close diplomacy"
+        extra={
+          nation && (
+            <span className={screenStyles.cash} data-testid="diplomacy-cash">
+              Cash: <strong>{money(nation.treasury)}</strong>
+            </span>
+          )
+        }
+      />
 
-      <p className={styles.note}>
-        Overtures take effect at End Turn. Until then each one can be withdrawn and its cost comes back. A grant improves
-        relations; the money leaves our treasury and no country receives it.
-      </p>
-
-      {nation && geometry && (
-        <section className={styles.worldMap} aria-label="World map">
-          <div className={styles.mapToolbar}>
-            <label className={styles.mapMode}>
-              Map
-              <select className={styles.select} value={mapMode} onChange={(event) => setMapMode(event.target.value as InformationMode)}>
-                {MAP_MODES.map((mode) => <option key={mode}>{mode}</option>)}
-              </select>
-            </label>
-            <DiplomaticMapKey mode={mapMode} />
+      <div className={screenStyles.body}>
+        <ScreenTabs screen={screen} onChoose={setScreen} panelId={caseId} tabId={tabId} />
+        <div id={caseId} role="tabpanel" aria-labelledby={tabId(screen)} className={screenStyles.case}>
+          <div className={screenStyles.mapRow}>
+            {nation && geometry && (
+              <div className={screenStyles.mapFrame}>
+                <DiplomacyWorldMap
+                  geometry={geometry}
+                  countries={countries}
+                  screenName={screenLabel(screen)}
+                  selectedId={selected?.id}
+                  select={(id) => setSelectedId(id as CountryId)}
+                />
+              </div>
+            )}
+            {nation && selected && <CountryList rows={rows} selectedId={selected.id} panelId={panelId} onSelect={setSelectedId} />}
           </div>
-          <div className={styles.mapFrame}>
-            <TradePolicyMap
-              game={game}
-              geometry={geometry}
-              rows={[]}
-              information={information}
-              homeInformation={home}
-              mode={mapMode}
-              viewerId={nation.id}
-              selectedId={selected?.id}
-              select={(id) => setSelectedId(id as CountryId)}
+          {nation && selected && (
+            <CountryDetails
+              key={selected.id}
+              row={selected}
+              state={game}
+              nationId={nation.id}
+              submitOrder={submitOrder}
+              panelId={panelId}
+              screen={screen}
+              history={rankHistory}
+              abroad={<GoodsAbroad notes={abroad} />}
             />
-          </div>
-        </section>
-      )}
-
-      {nation && selected && (
-        <div className={styles.panes}>
-          <CountryList rows={rows} selectedId={selected.id} panelId={panelId} onSelect={setSelectedId} />
-          <CountryDetails key={selected.id} row={selected} state={game} nationId={nation.id} submitOrder={submitOrder} panelId={panelId} />
+          )}
         </div>
-      )}
+      </div>
     </Modal>
   );
 };

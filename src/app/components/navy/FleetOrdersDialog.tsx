@@ -5,7 +5,7 @@ import { deployedFleet, fleetUnderway } from "@/engine/navy/fleets";
 import { squadronSpeed } from "@/engine/navy/voyages";
 import { useGameStore } from "@/store/rootStore";
 import { Modal } from "../Modal";
-import { FleetButton, TaskForceReport, voyageEstimate } from "../capital/FleetPanel";
+import { FleetButton, TaskForceReport, voyageEstimate } from "./SquadronPanel";
 import { fleetName, fleetOrderedText } from "./fleetOnMap";
 import { turnsText } from "./squadronView";
 

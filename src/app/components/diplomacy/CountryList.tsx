@@ -17,10 +17,10 @@ interface CountryTabProps {
 }
 
 /**
- * One country in the list (FR-237): named after the country, with its kind, the relation (a decorative swatch and the
- * words, FR-177, FR-179), the treaty chips ("since the start" for the Great Powers' start treaties, FR-240) and a
- * marker while orders toward it stand this turn, and one while it has an offer to us unanswered (FR-410). All but the
- * name is the tab's description.
+ * One country in the slim list beside the map (FR-237, FR-1074): its relation swatch, flag and name, a marker while orders
+ * toward it stand this turn and one while it has an offer to us unanswered (FR-410). Its kind, the relation in words
+ * (FR-177, FR-179) and its treaties ("since the start" for the Great Powers' start treaties, FR-240) are the tab's
+ * description, read but not drawn: the band under the map shows them.
  */
 const CountryTab: React.FC<CountryTabProps> = ({ row, selected, panelId, onSelect, tabRef }) => {
   const nameId = useId();
@@ -50,6 +50,9 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, selected, panelId, onSelec
       style={{ borderLeftColor: edge }}
     >
       <span className={styles.tabTop}>
+        {row.level !== undefined && (
+          <span className={styles.swatch} aria-hidden="true" data-testid="relation-swatch" style={{ background: relationColor(row.level) }} />
+        )}
         <span id={nameId} className={styles.tabName}>
           <NationFlag nationId={row.id} size="large" />
           {row.name}
@@ -65,32 +68,25 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, selected, panelId, onSelec
           </span>
         )}
       </span>
-      <span id={infoId} className={styles.tabInfo}>
-        <span className={styles.tabLine}>
-          <span className={styles.kind} data-testid="country-kind">
-            {row.kind}
-          </span>
-          <span className={styles.relation} data-testid="relation">
-            {row.level !== undefined && (
-              <span className={styles.swatch} aria-hidden="true" data-testid="relation-swatch" style={{ background: relationColor(row.level) }} />
-            )}
-            {row.relationText}
-          </span>
-        </span>
-        <span className={styles.treaties}>
-          {row.treaties.length === 0 ? (
-            <span className={styles.treatyNone} data-testid="treaty">
-              No treaties
-            </span>
-          ) : (
-            row.treaties.map((t) => (
-              <span key={t.text} className={`${styles.treaty} ${t.war ? styles.treatyWar : ""}`} title={t.title} data-testid="treaty">
+      {/* FR-1074: the kind, the relation in words and the treaties are the tab's description; the band shows them */}
+      <span id={infoId} className={styles.srOnly}>
+        <span data-testid="country-kind">{row.kind}</span>
+        {", "}
+        <span data-testid="relation">{row.relationText}</span>
+        {", "}
+        {row.treaties.length === 0 ? (
+          <span data-testid="treaty">No treaties</span>
+        ) : (
+          row.treaties.map((t, i) => (
+            <React.Fragment key={t.text}>
+              {i > 0 && ", "}
+              <span data-testid="treaty">
                 {t.text}
-                {t.note && <span className={styles.treatyNote}>{` ${t.note}`}</span>}
+                {t.note && ` ${t.note}`}
               </span>
-            ))
-          )}
-        </span>
+            </React.Fragment>
+          ))
+        )}
       </span>
     </button>
   );

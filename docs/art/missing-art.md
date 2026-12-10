@@ -374,3 +374,18 @@ CSS steps (`steps(n)` on a horizontal strip, `background-position`) or opacity l
 
 The manifest would carry the anchors (`animation.layers[]`: site, level, file, frame size, count, period, anchor); FR-1054's
 test fails as soon as the `animation` field changes, to ask for the wiring.
+
+## 12. Diplomacy screen marks (2026-12-09, roadmap G12, FR-1067, FR-1072, FR-1073): still wanted
+
+The original's Diplomacy screen (owner feedback `08` to `10`) draws an "i" medallion on its Information card, a padlock
+on the "each turn" grants and a ringed crate on the total boycott. The pack has none of them; G12 draws three stand-in
+inline SVGs, each marked `data-art`:
+
+| Picture | Canvas | Shown at | Stand-in today | Prompt subject |
+|---|---|---|---|---|
+| `diplomacy/info.png` | 128×128 icon, transparent, centre | 30 px on the Information file card (`ScreenTabs.tsx`) | `InfoMedallion`: a parchment disc with a blue ring and a blue "i" | A round enamel medallion with a bold lower-case "i" in deep blue on ivory, a thin brass rim; reads at 24 px. |
+| `diplomacy/padlock.png` | 64×64 icon, transparent, centre | 22 px at the corner of each "Give $N each turn" button (`CountryDetails.tsx`, `Padlock`) | a brass padlock, ink outline | A small brass padlock, closed, charcoal contour, ochre wash; reads at 16 px on parchment. |
+| `diplomacy/total-boycott.png` | 128×128 icon, transparent, centre | 48 px in the Trade policies "Total boycott" toggle (`CountryDetails.tsx`, `BoycottMark kind="total"`) | the boycott crate inside a red ring | The boycott crate struck through, inside a heavy red ring with a chain across it; reads at 32 px. |
+
+Wire them as `InkPicture`s through `DIPLOMACY_ART` in `inkArt.ts` in place of the three components; the colony boycott
+already borrows `diplomacy/empire.png` beside the boycott crate.

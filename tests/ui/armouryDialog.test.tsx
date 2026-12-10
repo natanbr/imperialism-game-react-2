@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 // M8 UI half. FR-212 (plan M8; Imp1 Armory, rules 11 section 4): on a world with provinces the capital dialog has an
-// "Armoury" button opening a dialog named "Armoury" with one card per recruitable regiment (7 types, FR-200): the name,
-// Firepower, Move, Range, "Entrench: yes" or "no", the cost (worker grade, arms, horses, cash), what is at hand (free
-// workers of that grade, armaments, horses, cash; a short item marked "short" in text as well as colour), and the count
-// ordered this turn with "−" and "+" (`setRecruitment`), "+" disabled with the refusal text when refused, and the note
-// "New regiments join the army in the capital next turn." Every control sends one order through submitOrder (FR-022).
+// "Armoury" button opening a dialog named "Armoury". G4 (FR-1055 to FR-1057, owner feedback 2026-12-09, the original
+// Armory `05`): the City popups' banner, an info panel for the selected regiment (name, picture, category, Firepower,
+// Move, Range, Entrench, the cost inputs as "need (left)", the price and "Training: N") and a grid of one tile per
+// recruitable regiment (7 types, FR-200) with "−", the count ordered this turn and "+" (`setRecruitment`), "+" disabled
+// with the refusal text when refused, and the note "New regiments join the army in the capital next turn." No cash line.
+// Every control sends one order through submitOrder (FR-022).
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ArmouryModal } from '@/components/ArmouryModal';
 import { CapitalModal } from '@/components/CapitalModal';
 import { useGameStore } from '@/store/rootStore';
 import { applyOrder, newGame, resolveTurn, type Order } from '@/engine';
+import { capitalProvinceOf } from '@/engine/army/armies';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
 import { TerrainType } from '@/types/Tile';
@@ -46,14 +48,27 @@ function openArmoury(state: GameState) {
 }
 
 const armoury = () => screen.getByRole('dialog', { name: 'Armoury' });
-const card = (name: string) => within(armoury()).getByRole('article', { name });
-const part = (name: string, testId: string) => text(within(card(name)).getByTestId(testId));
-/** The items of a card's "Cost" or "At hand" list, as the screen reads them. */
-const items = (name: string, list: 'Cost' | 'At hand') =>
-  within(within(card(name)).getByRole('list', { name: list }))
-    .getAllByRole('listitem')
-    .map((li) => text(li));
-const plus = (name: string) => within(card(name)).getByRole('button', { name: `Recruit one more ${name}` }) as HTMLButtonElement;
+/** The tile of a regiment: its select button's list item (FR-1055). */
+const tile = (name: string) => within(armoury()).getByRole('button', { name }).closest('li')!;
+const select = (name: string) => fireEvent.click(within(armoury()).getByRole('button', { name }));
+const info = () => within(armoury()).getByTestId('unit-info');
+const count = (name: string) => text(within(tile(name)).getByTestId(/^count-/));
+/** FR-1056: the selected regiment's cost inputs as the screen reads them: "<label>: N needed, M left[, short]". */
+const inputs = (name: string) => {
+  select(name);
+  return within(within(info()).getByRole('list', { name: 'Cost' })).getAllByRole('listitem').map((li) => li.getAttribute('title'));
+};
+/** The visible "N (M)" of each input. */
+const amounts = (name: string) => {
+  select(name);
+  return within(within(info()).getByRole('list', { name: 'Cost' })).getAllByTestId('input-amount').map((el) => text(el));
+};
+const notes = (name: string) => {
+  select(name);
+  return within(info()).queryAllByTestId('unit-note').map((el) => text(el));
+};
+const plus = (name: string) => within(tile(name)).getByRole('button', { name: `Recruit one more ${name}` }) as HTMLButtonElement;
+const minus = (name: string) => within(tile(name)).getByRole('button', { name: `Recruit one less ${name}` }) as HTMLButtonElement;
 const description = (el: HTMLElement): string =>
   (el.getAttribute('aria-describedby') ?? '')
     .split(/\s+/)
@@ -75,9 +90,9 @@ it('FR-605 explains borrowing for upkeep in the Armoury before End Turn', () => 
   expect(text(armoury())).not.toMatch(/disband/i);
 });
 
-it('FR-517 shows the horses in stock and the supply from collected ranches', () => {
+it('FR-517 FR-1057 shows the horses in stock, "1 (4)", and the supply from collected ranches', () => {
   openArmoury(armed());
-  expect(items('Hussars', 'At hand')).toContain('Horses: 4 in warehouse, +1 a turn');
+  expect(notes('Hussars')).toContain('Horses: +1 a turn');
 });
 
 it('FR-517 shows zero horse income when freight leaves the ranch output unshipped', () => {
@@ -85,7 +100,8 @@ it('FR-517 shows zero horse income when freight leaves the ranch output unshippe
   openArmoury(state);
   const after = resolveTurn(state, {}).state;
   expect(stockOf(after, N1, 'horses')).toBe(4);
-  expect(items('Hussars', 'At hand')).toContain('Horses: 4 in warehouse, +0 a turn');
+  expect(notes('Hussars')).toContain('Horses: +0 a turn');
+    expect(amounts('Hussars')[2]).toBe('1 (4)');
 });
 
 /**
@@ -114,14 +130,16 @@ it('FR-517 FR-646 a depot of ours finishing before logistics counts in the horse
   // Turn 4: the depot is a turn short, only the capital's ranch ships
   expect([game.turn, tileAt(game, '4-9').constructionJob?.kind]).toEqual([4, 'depot']);
   const view = openArmoury(game);
-  expect(items('Hussars', 'At hand')).toContain('Horses: 7 in warehouse, +1 a turn');
+  expect(notes('Hussars')).toContain('Horses: +1 a turn');
+    expect(amounts('Hussars')[2]).toBe('1 (7)');
   view.unmount();
   game = resolveTurn(game, {}).state;
   expect(stockOf(game, N1, 'horses')).toBe(8);
   // Turn 5: the depot finishes before logistics, so both ranches ship
   expect([game.turn, tileAt(game, '4-9').constructionJob?.kind, tileAt(game, '4-9').depot]).toEqual([5, 'depot', undefined]);
   openArmoury(game);
-  expect(items('Hussars', 'At hand')).toContain('Horses: 8 in warehouse, +2 a turn');
+  expect(notes('Hussars')).toContain('Horses: +2 a turn');
+    expect(amounts('Hussars')[2]).toBe('1 (8)');
   expect(stockOf(resolveTurn(game, {}).state, N1, 'horses')).toBe(10);
 });
 
@@ -133,7 +151,8 @@ it('FR-517 FR-497 the due depot on 4-9 edited to name a rival\'s engineer is not
   const named = setTile(game, '4-9', { constructionJob: { ...job, workerId: rival } });
   for (const edited of [setTile(game, '4-9', { constructionJob: undefined }), named, put(named, rival, '4-9')]) {
     const view = openArmoury(edited);
-    expect(items('Hussars', 'At hand')).toContain('Horses: 8 in warehouse, +1 a turn');
+    expect(notes('Hussars')).toContain('Horses: +1 a turn');
+    expect(amounts('Hussars')[2]).toBe('1 (8)');
     view.unmount();
   }
 });
@@ -143,12 +162,14 @@ it('FR-517 FR-497 the due depot on 4-9 edited to name a rival\'s engineer is not
 it('FR-517 FR-646 accepting the peace of the nation blockading our port at 10-7 counts the ranch it collects: "+2 a turn", what the turn delivers (Codex task 67)', () => {
   const offered = blockadedPortOfferedPeace();
   const view = openArmoury(offered);
-  expect(items('Hussars', 'At hand')).toContain('Horses: 5 in warehouse, +1 a turn');
+  expect(notes('Hussars')).toContain('Horses: +1 a turn');
+    expect(amounts('Hussars')[2]).toBe('1 (5)');
   view.unmount();
   expect(stockOf(resolveTurn(offered, {}).state, N1, 'horses')).toBe(6);
   const answered = applyOrder(offered, { kind: 'answerProposal', nationId: N1, proposalId: 'proposal-1-1', accept: true });
   openArmoury(answered);
-  expect(items('Hussars', 'At hand')).toContain('Horses: 5 in warehouse, +2 a turn');
+  expect(notes('Hussars')).toContain('Horses: +2 a turn');
+    expect(amounts('Hussars')[2]).toBe('1 (5)');
   expect(stockOf(resolveTurn(answered, {}).state, N1, 'horses')).toBe(7);
 });
 
@@ -157,16 +178,16 @@ it('FR-517 FR-646 accepting the peace of the nation blockading our port at 10-7 
 it('FR-517 FR-646 our Frigate sailing into the Ship-of-the-Line blockading 10-7 does not count the ranch it would reach: "+1 a turn", what the turn delivers (Codex task 68)', () => {
   const blockaded = blockadeOfTheLine();
   const view = openArmoury(blockaded);
-  expect(items('Hussars', 'At hand')).toContain('Horses: 4 in warehouse, +1 a turn');
+  expect(notes('Hussars')).toContain('Horses: +1 a turn');
   view.unmount();
   const sortie = applyOrder(blockaded, { kind: 'setFleetMission', nationId: N1, fleetId: fleetOf(N1), mission: 'sail', provinceId: SOUTH_EAST });
   expect(deliveredAtLogistics(sortie).horses).toBe(1);
   openArmoury(sortie);
-  expect(items('Hussars', 'At hand')).toContain('Horses: 4 in warehouse, +1 a turn');
+  expect(notes('Hussars')).toContain('Horses: +1 a turn');
 });
 
-describe('FR-212 the Armoury: how it opens', () => {
-  it('FR-212 on the continent the capital dialog has an "Armoury" button; it opens the dialog named "Armoury" over the capital', () => {
+describe('FR-212 FR-1057 the Armoury: how it opens', () => {
+  it('FR-212 FR-1060 on the continent the capital dialog has an "Armoury" button; it opens the dialog named "Armoury" over the capital', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: continent(), activeNationId: N1, isCapitalOpen: true });
     render(
       <>
@@ -182,51 +203,22 @@ describe('FR-212 the Armoury: how it opens', () => {
     expect(screen.getByRole('dialog', { name: /Capital/ })).toBeTruthy();
   });
 
-  it("FR-272 each card shows its regiment's picture from the art pack, decorative (alt \"\": the card's title names it)", () => {
+  it('FR-1057 FR-1038 the City popups\' banner first: the armory picture, the title, Close; no Level or Upgrade', () => {
     openArmoury(continent());
-    const pictures = within(armoury())
-      .getAllByRole('article')
-      .map((article) => {
-        const img = article.querySelector('img')!;
-        return [article.getAttribute('aria-label'), img.getAttribute('src'), img.getAttribute('alt')];
-      });
-    expect(pictures).toEqual([
-      ['Skirmishers', '/assets/ink-and-wash/army/light-infantry.png', ''],
-      ['Regulars', '/assets/ink-and-wash/army/regulars.png', ''],
-      ['Grenadiers', '/assets/ink-and-wash/army/grenadiers.png', ''],
-      ['Hussars', '/assets/ink-and-wash/army/hussars.png', ''],
-      ['Cuirassiers', '/assets/ink-and-wash/army/cuirassiers.png', ''],
-      ['Light Artillery', '/assets/ink-and-wash/army/horse-artillery.png', ''],
-      ['Artillery', '/assets/ink-and-wash/army/heavy-artillery.png', ''],
-    ]);
+    const banner = within(armoury()).getByTestId('popup-banner');
+    expect(armoury().firstElementChild).toBe(banner);
+    expect(banner.querySelector('img')?.getAttribute('data-art')).toBe('buildings/armory.png');
+    expect(text(within(banner).getByRole('heading', { level: 2 }))).toBe('Armoury');
+    expect(within(banner).getByRole('button', { name: 'Close Armoury' })).toBeTruthy();
+    expect(within(banner).queryByTestId('popup-level')).toBeNull();
+    expect(within(banner).queryByRole('button', { name: /Upgrade/ })).toBeNull();
   });
 
-  // M11 FR-331, FR-332, FR-334: the art pack's pictures in the costs and at hand, after the regiment's (each card's first img
-  // stays the regiment's, above), all decorative; the cash has none; the title shows the armory building
-  it("FR-331 FR-332 each cost and at-hand line shows its item's picture: the worker's grade, armaments, horses; cash none", () => {
+  it('FR-1057 FR-1055 no cash line anywhere, no "At hand" list, no article cards', () => {
     openArmoury(continent());
-    const pictures = (name: string, list: 'Cost' | 'At hand') =>
-      within(within(card(name)).getByRole('list', { name: list }))
-        .getAllByRole('listitem')
-        .map((li) => [...li.querySelectorAll('img')].map((img) => `${img.getAttribute('data-art')}|${img.getAttribute('alt')}`));
-    expect(pictures('Regulars', 'Cost')).toEqual([['worker-icons/untrained.png|'], ['goods/armaments.png|'], []]);
-    expect(pictures('Hussars', 'Cost')).toEqual([['worker-icons/untrained.png|'], ['goods/armaments.png|'], ['goods/horses.png|'], []]);
-    expect(pictures('Artillery', 'Cost')).toEqual([['worker-icons/trained.png|'], ['goods/armaments.png|'], []]);
-    expect(pictures('Light Artillery', 'At hand')).toEqual([['worker-icons/trained.png|'], ['goods/armaments.png|'], ['goods/horses.png|'], []]);
-    expect(pictures('Skirmishers', 'At hand')).toEqual([['worker-icons/untrained.png|'], ['goods/armaments.png|'], []]);
-    // No Game Icon is left in a card: the regiment's picture first, then the items' pictures
-    for (const article of within(armoury()).getAllByRole('article')) {
-      expect(article.querySelectorAll('svg[data-icon]'), article.getAttribute('aria-label') ?? '').toHaveLength(0);
-      expect(article.querySelector('img')?.getAttribute('data-art')?.startsWith('army/')).toBe(true);
-    }
-    // The texts are unchanged (FR-264)
-    expect(items('Hussars', 'Cost')).toEqual(['1 untrained worker', '1 armament', '1 horse', '$100']);
-    expect(items('Artillery', 'At hand')).toEqual(['Trained workers: 2 free', 'Armaments: 0 in warehouse (short)', 'Cash: $10,000']);
-    // FR-334: the title's picture is the armory, the name stays "Armoury"
-    const title = within(armoury()).getByRole('heading', { level: 2 });
-    expect(title.firstElementChild?.getAttribute('data-art')).toBe('buildings/armory.png');
-    expect(title.querySelector('svg')).toBeNull();
-    expect(text(title)).toBe('Armoury');
+    expect(within(armoury()).queryByTestId('armoury-cash')).toBeNull();
+    expect(text(armoury())).not.toMatch(/Cash:|\$10,000|At hand/);
+    expect(within(armoury()).queryAllByRole('article')).toHaveLength(0);
   });
 
   it('FR-212 two-islands has no provinces: no Armoury button', () => {
@@ -235,7 +227,7 @@ describe('FR-212 the Armoury: how it opens', () => {
     expect(within(screen.getByRole('dialog', { name: /Capital/ })).queryByRole('button', { name: 'Armoury' })).toBeNull();
   });
 
-  it('FR-212 the close button and Escape close the Armoury only; the capital stays', () => {
+  it('FR-212 FR-1060 the close button and Escape close the Armoury only; the capital stays', () => {
     const first = openArmoury(continent());
     fireEvent.click(within(armoury()).getByRole('button', { name: 'Close Armoury' }));
     expect(useGameStore.getState().isArmouryOpen).toBe(false);
@@ -259,10 +251,12 @@ describe('FR-212 the Armoury: how it opens', () => {
   });
 });
 
-describe('FR-212 the Armoury: one card per recruitable regiment', () => {
-  it('FR-212 7 cards in the FR-199 order, each named by its regiment', () => {
+describe('FR-1055 FR-1057 the Armoury: one tile per recruitable regiment', () => {
+  it('FR-1055 7 tiles in the FR-199 order in the list "Regiments", each a select button with the regiment\'s picture at 80 px', () => {
     openArmoury(continent());
-    expect(within(armoury()).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([
+    const list = within(armoury()).getByRole('list', { name: 'Regiments' });
+    const tiles = within(list).getAllByRole('listitem');
+    expect(tiles.map((li) => li.querySelector('button')!.getAttribute('aria-label'))).toEqual([
       'Skirmishers',
       'Regulars',
       'Grenadiers',
@@ -271,57 +265,79 @@ describe('FR-212 the Armoury: one card per recruitable regiment', () => {
       'Light Artillery',
       'Artillery',
     ]);
-    expect(text(within(card('Regulars')).getByRole('heading', { level: 3 }))).toBe('Regulars');
-  });
-
-  // M18k play-test F7 (FR-647 replaces FR-421's wording): the note names both stats, so it cannot be read as being about
-  // the regiment, Range alone or Entrench.
-  it('FR-212 FR-199 FR-647 the stats: Firepower, Move and Range marked "(neither is used in battle yet)", and "Entrench: yes" or "no"', () => {
-    openArmoury(continent());
-    const NOT_USED = '(neither is used in battle yet)';
-    expect(part('Regulars', 'stats')).toBe(`Firepower 10 Move 4 Range 5 ${NOT_USED} Entrench: yes`);
-    expect(part('Skirmishers', 'stats')).toBe(`Firepower 5 Move 6 Range 5 ${NOT_USED} Entrench: yes`);
-    expect(part('Hussars', 'stats')).toBe(`Firepower 7 Move 11 Range 3 ${NOT_USED} Entrench: no`);
-    expect(part('Artillery', 'stats')).toBe(`Firepower 16 Move 3 Range 11 ${NOT_USED} Entrench: no`);
-    expect(part('Light Artillery', 'stats')).toBe(`Firepower 10 Move 5 Range 9 ${NOT_USED} Entrench: no`);
-  });
-
-  it('FR-421 FR-647 every card marks Move and Range once, as one group with its note (combat ignores both, FR-219)', () => {
-    openArmoury(continent());
-    const cards = within(armoury()).getAllByRole('article');
-    for (const c of cards) {
-      const unused = within(c).getAllByTestId('unused-stats');
-      expect(unused).toHaveLength(1);
-      expect(text(unused[0])).toMatch(/^Move \d+ Range \d+ \(neither is used in battle yet\)$/);
-      expect(text(unused[0])).not.toMatch(/Firepower|Entrench/);
+    expect(tiles.map((li) => li.querySelector('img')!.getAttribute('src'))).toEqual([
+      '/assets/ink-and-wash/army/light-infantry.png',
+      '/assets/ink-and-wash/army/regulars.png',
+      '/assets/ink-and-wash/army/grenadiers.png',
+      '/assets/ink-and-wash/army/hussars.png',
+      '/assets/ink-and-wash/army/cuirassiers.png',
+      '/assets/ink-and-wash/army/horse-artillery.png',
+      '/assets/ink-and-wash/army/heavy-artillery.png',
+    ]);
+    for (const img of tiles.map((li) => li.querySelector('img')!)) {
+      expect(img.getAttribute('alt')).toBe('');
+      expect(img.getAttribute('width')).toBe('80');
     }
   });
 
-  it('FR-212 FR-264 the cost: the worker of its grade, the armaments, the horses when it needs any, the cash; "1 armament", "2 armaments"', () => {
+  it('FR-1055 the first tile is selected on open; a click on another tile selects it (aria-pressed) and its info panel shows', () => {
     openArmoury(continent());
-    expect(items('Regulars', 'Cost')).toEqual(['1 untrained worker', '1 armament', '$500']);
-    expect(items('Hussars', 'Cost')).toEqual(['1 untrained worker', '1 armament', '1 horse', '$100']);
-    expect(items('Artillery', 'Cost')).toEqual(['1 trained worker', '2 armaments', '$1,000']);
-    expect(items('Light Artillery', 'Cost')).toEqual(['1 trained worker', '2 armaments', '1 horse', '$1,000']);
+    const pressed = () => within(armoury()).getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('aria-label'));
+    expect(pressed()).toEqual(['Skirmishers']);
+    expect(text(within(info()).getByRole('heading', { level: 3 }))).toBe('Skirmishers');
+    select('Artillery');
+    expect(pressed()).toEqual(['Artillery']);
+    expect(text(within(info()).getByRole('heading', { level: 3 }))).toBe('Artillery');
+    expect(within(armoury()).getByRole('region', { name: 'Artillery' })).toBe(info());
+    const picture = within(info()).getByTestId('unit-info-picture');
+    expect([picture.getAttribute('data-art'), picture.getAttribute('width')]).toEqual(['army/heavy-artillery.png', '112']);
   });
 
-  it('FR-212 FR-264 at hand: the free workers of its grade, the armaments, the horses, the cash, each named; a short item says "short"', () => {
+  it('FR-1057 FR-199 FR-647 the stats: Firepower, Move and Range muted with the note, Entrench Yes/No; the category under the name', () => {
     openArmoury(continent());
-    // A new game: 4 untrained and 2 trained workers free, no armaments, 4 horses (FR-203), $10,000
-    expect(items('Regulars', 'At hand')).toEqual(['Untrained workers: 4 free', 'Armaments: 0 in warehouse (short)', 'Cash: $10,000']);
-    expect(items('Hussars', 'At hand')).toEqual(['Untrained workers: 4 free', 'Armaments: 0 in warehouse (short)', 'Horses: 4 in warehouse, +1 a turn', 'Cash: $10,000']);
-    expect(items('Artillery', 'At hand')).toEqual(['Trained workers: 2 free', 'Armaments: 0 in warehouse (short)', 'Cash: $10,000']);
-    // In colour as well: the short item carries its mark
-    const short = within(within(card('Regulars')).getByRole('list', { name: 'At hand' })).getAllByRole('listitem');
-    expect(short.map((li) => li.dataset.short)).toEqual([undefined, 'true', undefined]);
+    const stats = (name: string) => {
+      select(name);
+      return [...within(info()).getByTestId('unit-stats').querySelectorAll('div')].map((d) => `${text(d)}${d.dataset.muted ? ' (muted)' : ''}`);
+    };
+    expect(stats('Regulars')).toEqual(['Firepower 10', 'Move 4 (muted)', 'Range 5 (muted)', 'Entrench Yes']);
+    expect(stats('Skirmishers')).toEqual(['Firepower 5', 'Move 6 (muted)', 'Range 5 (muted)', 'Entrench Yes']);
+    expect(stats('Hussars')).toEqual(['Firepower 7', 'Move 11 (muted)', 'Range 3 (muted)', 'Entrench No']);
+    expect(stats('Artillery')).toEqual(['Firepower 16', 'Move 3 (muted)', 'Range 11 (muted)', 'Entrench No']);
+    expect(text(within(info()).getByTestId('unit-stats-note'))).toBe('Move and Range are not used in battle yet.');
+    expect(text(within(info()).getByTestId('unit-subtitle'))).toBe('Heavy Artillery');
   });
 
-  it('FR-212 FR-264 a short worker, horse or cash is marked too', () => {
+  it('FR-1056 FR-1057 the cost: one 48 px picture per input (grade, armaments, horses) with "need (left)", the price beside "Training: 0"', () => {
+    openArmoury(continent());
+    // A new game: 4 untrained and 2 trained workers free, no armaments, 4 horses (FR-203)
+    expect(amounts('Regulars')).toEqual(['1 (4)', '1 (0)']);
+    expect(inputs('Regulars')).toEqual(['Untrained worker: 1 needed, 4 left', 'Armaments: 1 needed, 0 left, short']);
+    expect(amounts('Hussars')).toEqual(['1 (4)', '1 (0)', '1 (4)']);
+    expect(inputs('Artillery')).toEqual(['Trained worker: 1 needed, 2 left', 'Armaments: 2 needed, 0 left, short']);
+    expect(text(within(info()).getByTestId('unit-price'))).toBe('$1,000');
+    expect(text(within(info()).getByTestId('unit-ordered'))).toBe('Training: 0');
+    select('Light Artillery');
+    const pictures = [...within(info()).getByRole('list', { name: 'Cost' }).querySelectorAll('img')];
+    expect(pictures.map((img) => [img.getAttribute('data-art'), img.getAttribute('alt'), img.getAttribute('width')])).toEqual([
+      ['worker-icons/trained.png', '', '48'],
+      ['goods/armaments.png', '', '48'],
+      ['goods/horses.png', '', '48'],
+    ]);
+    // In colour as well: the short input carries its mark
+    const marks = within(within(info()).getByRole('list', { name: 'Cost' })).getAllByRole('listitem').map((li) => li.dataset.short ?? null);
+    expect(marks).toEqual([null, 'true', null]);
+  });
+
+  it('FR-1056 a short worker, horse or cash is marked; the cash is never written, only the price', () => {
     let s = setWarehouse(continent(), N1, { armaments: 5, horses: 0 });
     s = setIndustry(setTreasury(s, N1, 300), N1, { workers: { ...industryOf(s, N1).workers, trained: 0 } });
     openArmoury(s);
-    expect(items('Cuirassiers', 'At hand')).toEqual(['Trained workers: 0 free (short)', 'Armaments: 5 in warehouse', 'Horses: 0 in warehouse, +1 a turn (short)', 'Cash: $300 (short)']);
-    expect(items('Hussars', 'At hand')).toEqual(['Untrained workers: 4 free', 'Armaments: 5 in warehouse', 'Horses: 0 in warehouse, +1 a turn (short)', 'Cash: $300']);
+    expect(inputs('Cuirassiers')).toEqual(['Trained worker: 1 needed, 0 left, short', 'Armaments: 1 needed, 5 left', 'Horses: 1 needed, 0 left, short']);
+    expect(within(info()).getByTestId('unit-price').dataset.short).toBe('true');
+    expect(text(within(info()).getByTestId('unit-price'))).toBe('$500');
+    select('Skirmishers');
+    expect(within(info()).getByTestId('unit-price').dataset.short).toBeUndefined();
+    expect(text(armoury())).not.toMatch(/\$300/);
   });
 
   it('FR-212 the note: "New regiments join the army in the capital next turn."', () => {
@@ -329,9 +345,8 @@ describe('FR-212 the Armoury: one card per recruitable regiment', () => {
     expect(text(within(armoury()).getByTestId('armoury-note'))).toBe('New regiments join the army in the capital next turn.');
   });
 
-  it('FR-261 review F2: the header shows the army upkeep at End Turn beside the cash; no warning while the cash covers it', () => {
+  it('FR-261 the army upkeep at End Turn stays under the banner; no warning while the cash covers it', () => {
     openArmoury(continent());
-    expect(text(within(armoury()).getByTestId('armoury-cash'))).toBe('Cash: $10,000');
     expect(text(within(armoury()).getByTestId('army-upkeep'))).toBe('Army upkeep at End Turn: $100');
     expect(within(armoury()).queryByTestId('army-upkeep-warning')).toBeNull();
   });
@@ -345,37 +360,39 @@ describe('FR-212 the Armoury: one card per recruitable regiment', () => {
   });
 });
 
-describe('FR-212 FR-200 ordering regiments', () => {
-  it('FR-212 "+" sends setRecruitment one up; cash and armaments fall at once; "−" sends it one down and gives them back', () => {
+describe('FR-212 FR-200 FR-1055 ordering regiments', () => {
+  it('FR-1055 FR-1056 "+" sends setRecruitment one up and selects the tile; "1 (2)" turns "1 (1)" and "Training: 1"; "−" sends it one down', () => {
     openArmoury(armed(2));
-    expect(part('Regulars', 'count')).toBe('0');
-    // At 0 there is no "−", only its place (FR-257's rule for steppers)
-    expect(within(card('Regulars')).queryByRole('button', { name: 'Recruit one less Regulars' })).toBeNull();
+    expect(count('Regulars')).toBe('0');
+    // At 0 "−" is disabled with its reason
+    expect(minus('Regulars').disabled).toBe(true);
+    expect(minus('Regulars').title).toBe('None ordered this turn');
+    expect(amounts('Regulars')).toEqual(['1 (4)', '1 (2)']);
+    select('Skirmishers');
     fireEvent.click(plus('Regulars'));
     expect(submitted).toEqual([{ kind: 'setRecruitment', nationId: N1, regiment: 'regulars', count: 1 }]);
-    expect(part('Regulars', 'count')).toBe('1');
+    expect(text(within(info()).getByRole('heading', { level: 3 }))).toBe('Regulars');
+    expect(count('Regulars')).toBe('1');
     expect(treasury(now(), N1)).toBe(9500);
     expect(stockOf(now(), N1, 'armaments')).toBe(1);
-    expect(items('Regulars', 'At hand')).toEqual([
-      'Untrained workers: 4 free, 1 reserved by this order',
-      'Armaments: 2 in warehouse, 1 reserved by this order',
-      'Cash: $10,000, $500 reserved by this order',
-    ]);
-    expect(text(within(armoury()).getByTestId('armoury-cash'))).toBe('Cash: $9,500');
+    expect(amounts('Regulars')).toEqual(['1 (3)', '1 (1)']);
+    expect(text(within(info()).getByTestId('unit-ordered'))).toBe('Training: 1');
 
-    fireEvent.click(within(card('Regulars')).getByRole('button', { name: 'Recruit one less Regulars' }));
+    fireEvent.click(minus('Regulars'));
     expect(submitted.at(-1)).toEqual({ kind: 'setRecruitment', nationId: N1, regiment: 'regulars', count: 0 });
-    expect(part('Regulars', 'count')).toBe('0');
+    expect(count('Regulars')).toBe('0');
     expect(treasury(now(), N1)).toBe(10000);
   });
 
-  it('FR-212 "+" is disabled when validateOrder refuses one more, with the reason beside it and as its description', () => {
+  it('FR-212 FR-1055 "+" is disabled when validateOrder refuses one more, the reason its tooltip and description and in the info panel', () => {
     openArmoury(continent());
     // No armaments in a new game
     for (const name of ['Skirmishers', 'Regulars', 'Grenadiers', 'Hussars', 'Cuirassiers', 'Light Artillery', 'Artillery']) {
       expect(plus(name).disabled, name).toBe(true);
-      expect(part(name, 'count-note'), name).toBe('Not enough armaments');
+      expect(plus(name).title, name).toBe('Not enough armaments');
       expect(description(plus(name)), name).toBe('Not enough armaments');
+      select(name);
+      expect(text(within(info()).getByTestId('unit-refusal')), name).toBe('Cannot recruit one more: Not enough armaments');
     }
   });
 
@@ -383,87 +400,60 @@ describe('FR-212 FR-200 ordering regiments', () => {
     let s = setWarehouse(continent(), N1, { armaments: 5, horses: 0 });
     s = setIndustry(setTreasury(s, N1, 300), N1, { workers: { ...industryOf(s, N1).workers, trained: 0 } });
     openArmoury(s);
-    expect(part('Regulars', 'count-note')).toBe('Not enough money');
+    expect(plus('Regulars').title).toBe('Not enough money');
     // $200 a Skirmisher: within the $300
     expect(plus('Skirmishers').disabled).toBe(false);
-    expect(part('Hussars', 'count-note')).toBe('Not enough horses');
+    select('Skirmishers');
+    expect(within(info()).queryByTestId('unit-refusal')).toBeNull();
+    expect(plus('Hussars').title).toBe('Not enough horses');
     // The engine checks the cash before the stock and the worker (FR-200)
-    expect(part('Grenadiers', 'count-note')).toBe('Not enough money');
+    expect(plus('Grenadiers').title).toBe('Not enough money');
   });
 
   it('FR-212 no free worker of the grade: "No free trained worker"', () => {
     const s = setIndustry(setWarehouse(continent(), N1, { armaments: 5 }), N1, { workers: { ...industryOf(continent(), N1).workers, trained: 0 } });
     openArmoury(s);
     expect(plus('Grenadiers').disabled).toBe(true);
-    expect(part('Grenadiers', 'count-note')).toBe('No free trained worker');
+    expect(plus('Grenadiers').title).toBe('No free trained worker');
     expect(plus('Regulars').disabled).toBe(false);
-    expect(within(card('Regulars')).queryByTestId('count-note')).toBeNull();
   });
 
-  it('FR-212 after 2 Regulars the last armament is gone: every "+" says why', () => {
+  it('FR-212 FR-1056 after 2 Regulars the last armament is gone: "1 (0)", "Training: 2", every "+" says why', () => {
     openArmoury(armed(2));
     fireEvent.click(plus('Regulars'));
     fireEvent.click(plus('Regulars'));
-    expect(part('Regulars', 'count')).toBe('2');
+    expect(count('Regulars')).toBe('2');
     expect(plus('Regulars').disabled).toBe(true);
-    expect(part('Regulars', 'count-note')).toBe('Not enough armaments');
+    expect(plus('Regulars').title).toBe('Not enough armaments');
+    expect(amounts('Regulars')).toEqual(['1 (2)', '1 (0)']);
+    expect(text(within(info()).getByTestId('unit-ordered'))).toBe('Training: 2');
+    // Another type sees what the Regulars left
+    expect(amounts('Skirmishers')).toEqual(['1 (2)', '1 (0)']);
+    expect(inputs('Grenadiers')[0]).toBe('Trained worker: 1 needed, 2 left');
   });
-});
 
-// M8 QA fix round, item 2. FR-264: "At hand" shows each item before this turn's recruit orders and what those orders
-// reserve, so a recruit that worked never reads "short"; "short" marks only what stops a type with none ordered.
-describe('FR-264 the Armoury: what this turn\'s recruits reserve', () => {
-  const atHandShort = (name: string) =>
-    within(within(card(name)).getByRole('list', { name: 'At hand' }))
-      .getAllByRole('listitem')
-      .map((li) => li.dataset.short ?? null);
+  it('FR-200 FR-1057 review fix: with the capital province held by another country "−" is disabled too, the engine\'s reason its tooltip and description', () => {
+    const ordered = applyOrder(armed(2), { kind: 'setRecruitment', nationId: N1, regiment: 'regulars', count: 1 });
+    const capital = capitalProvinceOf(ordered, N1)!;
+    const captured = { ...ordered, provinces: ordered.provinces.map((p) => (p.id === capital.id ? { ...p, ownerId: 'nation-2' } : p)) };
+    openArmoury(captured);
+    expect(count('Regulars')).toBe('1');
+    expect(minus('Regulars').disabled).toBe(true);
+    expect(minus('Regulars').title).toBe('Not possible on that tile');
+    expect(description(minus('Regulars'))).toBe('Not possible on that tile');
+    expect(plus('Regulars').title).toBe('Not possible on that tile');
+    fireEvent.click(minus('Regulars'));
+    expect(submitted).toEqual([]);
+  });
 
-  it('FR-264 the QA case: 1 armament, 1 Regulars ordered: "Armaments: 1 in warehouse, 1 reserved by this order", nothing short on its card', () => {
+  it('FR-1055 the tile\'s buttons in order are native buttons (select, "−", "+"); a focused "+" clicked orders one', () => {
     openArmoury(armed(1));
-    fireEvent.click(plus('Regulars'));
-    expect(part('Regulars', 'count')).toBe('1');
-    expect(items('Regulars', 'At hand')).toEqual([
-      'Untrained workers: 4 free, 1 reserved by this order',
-      'Armaments: 1 in warehouse, 1 reserved by this order',
-      'Cash: $10,000, $500 reserved by this order',
-    ]);
-    expect(atHandShort('Regulars')).toEqual([null, null, null]);
-    expect(within(card('Regulars')).queryByText('(short)')).toBeNull();
-    // The "+" still says what stops the next one
-    expect(plus('Regulars').disabled).toBe(true);
-    expect(part('Regulars', 'count-note')).toBe('Not enough armaments');
-  });
-
-  it('FR-264 another card names what the other recruits reserve, and is short where they leave too little for one', () => {
-    openArmoury(armed(1));
-    fireEvent.click(plus('Regulars'));
-    expect(items('Skirmishers', 'At hand')).toEqual([
-      'Untrained workers: 4 free, 1 reserved by other recruits',
-      'Armaments: 1 in warehouse, 1 reserved by other recruits (short)',
-      'Cash: $10,000, $500 reserved by other recruits',
-    ]);
-    expect(atHandShort('Skirmishers')).toEqual([null, 'true', null]);
-    // Grenadiers take a trained worker: the Regulars' untrained one is not theirs
-    expect(items('Grenadiers', 'At hand')[0]).toBe('Trained workers: 2 free');
-  });
-
-  it('FR-264 orders on two cards: each names its own reservation and the other\'s', () => {
-    openArmoury(armed(3));
-    fireEvent.click(plus('Regulars'));
-    fireEvent.click(plus('Skirmishers'));
-    fireEvent.click(plus('Skirmishers'));
-    expect(items('Skirmishers', 'At hand')).toEqual([
-      'Untrained workers: 4 free, 2 reserved by this order, 1 reserved by other recruits',
-      'Armaments: 3 in warehouse, 2 reserved by this order, 1 reserved by other recruits',
-      'Cash: $10,000, $400 reserved by this order, $500 reserved by other recruits',
-    ]);
-    expect(atHandShort('Skirmishers')).toEqual([null, null, null]);
-    // Hussars, none ordered: no armament left (short); one untrained worker still free (not short)
-    expect(items('Hussars', 'At hand')).toEqual([
-      'Untrained workers: 4 free, 3 reserved by other recruits',
-      'Armaments: 3 in warehouse, 3 reserved by other recruits (short)',
-      'Horses: 4 in warehouse, +1 a turn',
-      'Cash: $10,000, $900 reserved by other recruits',
-    ]);
+    const t = tile('Regulars');
+    const buttons = [...t.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
+    expect(buttons).toEqual(['Regulars', 'Recruit one less Regulars', 'Recruit one more Regulars']);
+    for (const b of t.querySelectorAll('button')) expect(b.tagName).toBe('BUTTON');
+    plus('Regulars').focus();
+    fireEvent.click(document.activeElement!);
+    expect(submitted.at(-1)).toEqual({ kind: 'setRecruitment', nationId: N1, regiment: 'regulars', count: 1 });
   });
 });

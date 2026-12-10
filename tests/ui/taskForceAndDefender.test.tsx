@@ -2,7 +2,7 @@
 // FR-706 (Task Force Report), FR-707 (defender prompt), FR-703 (a patrol's interception reads "patrol").
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { FleetPanel } from '@/components/capital/FleetPanel';
+import { SquadronPanel } from '@/components/navy/SquadronPanel';
 import { DefenderPrompt } from '@/components/DefenderPrompt';
 import { InterceptionsModal } from '@/components/InterceptionsModal';
 import { homeApproach, withFleets } from '@/engine/navy/fleets';
@@ -25,7 +25,9 @@ const offValdoria = (): GameState => { const s = atWar(); return withFleets(s, [
 
 function renderPanel(game: GameState) {
   const orders: Order[] = [];
-  render(<FleetPanel game={game} nation={game.nations[0]} submitOrder={o => orders.push(o)} />);
+  // FR-1062: the Fleet operations of our squadron (selected on the map) hold the report
+  const fleet = game.fleets.find(f => f.ownerNationId === N1)!;
+  render(<SquadronPanel game={game} nation={game.nations[0]} fleet={fleet} submitOrder={o => orders.push(o)} />);
   return { orders, report: screen.getByRole('region', { name: 'Task Force Report' }) };
 }
 

@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
-// FR-048 to FR-050: the warehouse dialog and the HUD show display names, the date and the food warning.
+// FR-048 to FR-050: the HUD shows display names, the date and the food warning.
 import { describe, it, expect } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { WarehouseModal } from '@/components/WarehouseModal';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CouncilProjection, FoodWarning, NewsPanel, NextCouncil, TurnIndicator, UpkeepWarning } from '@/components/HUD/index';
 import { useGameStore } from '@/store/rootStore';
-import { councilVote, newGame, resolveTurn } from '@/engine';
+import { councilVote, resolveTurn } from '@/engine';
 import type { GameState } from '@/types/GameState';
-import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from '@/types/Resource';
+import { MaterialType } from '@/types/Resource';
 import { TileInfoPanel } from '@/components/TileInfoPanel';
-import { artFileOf, goodsArt } from '@/components/art/inkArt';
 import { emptyWarehouse, game, N1, N2, setIndustry, setPair, setTile, setTreasury, T } from '../engine/fixtures';
 import { continent, N3, NE1, SUNDMARK, threePowers } from '../engine/armyFixtures';
 import { transferProvince } from '@/engine/world/provinces';
@@ -29,92 +27,8 @@ function show(state: GameState, ui: Partial<ReturnType<typeof useGameStore.getSt
   useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, ...ui });
 }
 
-describe('FR-050 warehouse dialog', () => {
-  it('FR-606 keeps starting, imported and saved stocks alongside the public source on the active map', () => {
-    const islands = newGame({ seed: 1, world: 'two-islands' });
-    // Keep opening Wool; represent previously received and saved stocks independently of domestic production.
-    const state = { ...islands, nations: islands.nations.map(n => n.id === N1 ? {
-      ...n, technologies: ['oilDrilling' as const], warehouse: { ...n.warehouse, fish: 3, oil: 2, fuel: 1 },
-    } : n) };
-    show(state, { isWarehouseOpen: true });
-    render(<WarehouseModal />);
-    const stock = (key: string) => text(screen.getByTestId(`stock-${key}`));
-    for (const [key, amount, source] of [
-      ['wool', '10', 'World market sells this'],
-      ['oil', '2', 'No known supply'], ['fuel', '1', 'World market sells this'], ['horses', '0', 'World market sells this'],
-    ]) {
-      expect(stock(key), key).toContain(amount);
-      expect(stock(key), key).toContain(`No known local source · ${source}`);
-    }
-    // FR-616: Fish 3 No known local source · No known supply -> Fish 3. The coastal capital now fishes.
-    expect(stock('fish')).toBe('Fish 3');
-    act(() => show(newGame({ seed: 1, world: 'continent' }), { isWarehouseOpen: true }));
-    expect(stock('horses')).toBe('Horses 4');
-    // FR-563: “may offer” → “may sell”, as on the Board.
-    expect(stock('wool')).toContain('No known local source · Another power may sell this');
-    act(() => show(newGame({ seed: 1, world: 'random' }), { isWarehouseOpen: true }));
-    expect(stock('horses')).toContain('No known local source');
-    expect(stock('horses')).toContain('4');
-  });
-
-  it('FR-606 a known productive site can be disconnected; hidden and foreign sites cannot explain our stock', () => {
-    const oil = { type: ResourceType.Oil, level: 1 };
-    const hidden = setTile(game(), T.orchard1, { resource: { ...oil, discovered: false } });
-    show(hidden, { isWarehouseOpen: true });
-    render(<WarehouseModal />);
-    const note = () => text(screen.getByTestId('stock-oil'));
-    expect(note()).toContain('No known local source');
-    const known = setTile(hidden, T.orchard1, { resource: { ...oil, discovered: true } });
-    act(() => show(known, { isWarehouseOpen: true }));
-    expect(note()).toBe('Oil 0');
-    act(() => show(known, { isWarehouseOpen: true, activeNationId: N2 }));
-    expect(note()).toContain('No known local source');
-  });
-
-  it('FR-056 lists every commodity but gold and gems by display name with its stock, grouped as resources, materials and goods', () => {
-    show(emptyWarehouse(game(), N1, { cannedFood: 12, ironOre: 3, furniture: 1 }), { isWarehouseOpen: true });
-    render(<WarehouseModal />);
-
-    const groups = screen.getAllByRole('region').map(r => r.getAttribute('aria-label'));
-    expect(groups).toEqual(['Resources', 'Materials', 'Goods']);
-    const resources = within(screen.getByRole('region', { name: 'Resources' }));
-    const materials = within(screen.getByRole('region', { name: 'Materials' }));
-    const goods = within(screen.getByRole('region', { name: 'Goods' }));
-
-    expect(text(materials.getByTestId('stock-cannedFood'))).toBe('Canned Food 12');
-    expect(text(resources.getByTestId('stock-ironOre'))).toBe('Iron Ore 3');
-    expect(text(goods.getByTestId('stock-furniture'))).toBe('Furniture 1');
-    const rows = screen.getAllByTestId(/^stock-/);
-    // Gold and gems never enter the warehouse (rules 05 section 2).
-    expect(rows).toHaveLength(Object.values(ResourceType).length - 2 + Object.values(MaterialType).length + Object.values(GoodsType).length);
-    expect(screen.queryByTestId('stock-gold')).toBeNull();
-    expect(screen.queryByTestId('stock-gems')).toBeNull();
-    for (const row of rows) expect(text(row)).not.toMatch(/[a-z][A-Z]/); // no camelCase key on screen
-  });
-
-  // M11 FR-331 (Q75): a picture the Warehouse had none of before; FR-334 its title shows the warehouse building
-  it("FR-331 FR-334 each of the 21 rows shows its commodity's goods picture before the name, decorative; the row's text is unchanged", () => {
-    show(emptyWarehouse(game(), N1, { cannedFood: 12, ironOre: 3, furniture: 1 }), { isWarehouseOpen: true });
-    render(<WarehouseModal />);
-    const rows = screen.getAllByTestId(/^stock-/);
-    expect(rows).toHaveLength(21);
-    for (const row of rows) {
-      const key = row.getAttribute('data-testid')!.replace('stock-', '') as WarehouseCommodities;
-      const pictures = [...row.querySelectorAll('img')];
-      expect(pictures.map((img) => img.getAttribute('data-art')), key).toEqual([artFileOf(goodsArt(key))]);
-      expect(pictures[0].getAttribute('alt'), key).toBe('');
-      expect(pictures[0].hasAttribute('data-art-inline'), key).toBe(true);
-    }
-    expect(text(screen.getByTestId('stock-cannedFood'))).toBe('Canned Food 12');
-    expect(screen.getByTestId('stock-cannedFood').querySelector('img')?.getAttribute('data-art')).toBe('goods/canned-food.png');
-    expect(text(screen.getByTestId('stock-ironOre'))).toBe('Iron Ore 3');
-    // The fixture's nation 1 is Britannia
-    const dialog = screen.getByRole('dialog', { name: 'Warehouse — Britannia' });
-    const title = within(dialog).getByRole('heading', { level: 3, name: 'Warehouse — Britannia' });
-    expect(title.firstElementChild?.getAttribute('data-art')).toBe('buildings/warehouse.png');
-    expect(title.querySelector('svg')).toBeNull();
-  });
-});
+// FR-050, FR-056, FR-331, FR-334 and FR-606's Warehouse cases moved to tests/ui/warehousePopup.test.tsx with G7 (FR-1064 to
+// FR-1066): the Warehouse's new layout, and the source notes in the Diplomacy screen.
 
 describe('FR-261 the HUD upkeep warning (M8 review F2)', () => {
   it('FR-261 none while the cash covers the army upkeep, and none on two-islands (no army)', () => {

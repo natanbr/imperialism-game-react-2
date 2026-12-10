@@ -91,17 +91,15 @@ const CostList: React.FC<{ costs: readonly CostView[]; label: string }> = ({ cos
  * The Trade School (FR-047; M18c FR-572 merged the Capitol into it): training (Untrained → Trained, Trained → Expert) and
  * recruiting migrants, each with its grade pictures and, like an industry card, what one more costs against what we hold.
  * Every button sends one order; the engine judges it and a refusal is a toast (FR-569). Its building before its heading
- * (FR-333). `bare` (FR-1045): in a City popup, under its banner, without its own frame and heading.
+ * (FR-333). The Capital's section; the City's Trade School popup is the unit grid (FR-1059).
  */
-export const TradeSchoolPanel: React.FC<OrderPanelProps & { costs: Record<SchoolAction, CostView[]>; bare?: boolean }> = ({ view, nationId, submitOrder, costs, bare = false }) => {
+export const TradeSchoolPanel: React.FC<OrderPanelProps & { costs: Record<SchoolAction, CostView[]> }> = ({ view, nationId, submitOrder, costs }) => {
   const training = (grade: WorkerGrade) => view.grades.find((g) => g.grade === grade)?.training ?? 0;
   return (
-    <section className={bare ? styles.bare : styles.panel} aria-label="Trade School">
-      {!bare && (
-        <h3 className={styles.panelTitle}>
-          <InkPicture src={buildingArt("tradeSchool")} alt="" inline className={styles.buildingPicture} />Trade School
-        </h3>
-      )}
+    <section className={styles.panel} aria-label="Trade School">
+      <h3 className={styles.panelTitle}>
+        <InkPicture src={buildingArt("tradeSchool")} alt="" inline className={styles.buildingPicture} />Trade School
+      </h3>
       {TRAINING.map(({ from, article, to }) => (
         <div key={from} className={styles.schoolAction} data-testid={`school-${from}`}>
           <div className={styles.schoolName}>

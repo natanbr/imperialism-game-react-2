@@ -40,9 +40,11 @@ async function closeBoard(page: Page) {
 }
 
 /** Opens Diplomacy on Arvelia's tab and runs `act` on its panel, then closes the dialog. */
-async function inArvelia(page: Page, act: (panel: ReturnType<Page['getByRole']>) => Promise<void>) {
+async function inArvelia(page: Page, act: (panel: ReturnType<Page['getByRole']>) => Promise<void>, screen = 'Diplomatic overtures') {
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
+  // G12 (FR-1067): the overtures and the trade policies stand on their own file cards
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: screen }).click();
   await diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Arvelia', exact: true }).click();
   await act(diplomacy.getByRole('tabpanel', { name: 'Arvelia', exact: true }));
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
@@ -81,10 +83,8 @@ test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10%
   await closeBoard(page);
 
   // A 10% subsidy toward Arvelia (the consulate is held now): the coal row shows the deal price under the board price
-  await inArvelia(page, async (panel) => {
-    await panel.getByRole('combobox', { name: 'Subsidy' }).selectOption('10');
-    await panel.getByRole('button', { name: 'Set policy' }).click();
-  });
+  // FR-1073: a subsidy step sends its order at once
+  await inArvelia(page, (panel) => panel.getByRole('button', { name: 'Subsidy 10%', exact: true }).click(), 'Trade policies');
   await openBoard(page);
   const price = Number((await row(page, 'coal').getByTestId('price').evaluate((el) => el.firstChild?.textContent ?? '')).replace(/[^\d]/g, ''));
   // Re-targeted by M18c FR-575 and FR-906: the deal price stood under the board price; it is in the row's Notes in the Details

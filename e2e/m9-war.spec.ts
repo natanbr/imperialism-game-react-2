@@ -238,6 +238,8 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: /^Diplomacy/ });
   await expect(diplomacy).toBeVisible();
+  // G12 (FR-1067): the overtures stand on their own file card
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
   await diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Arvelia', exact: true }).click();
   const arvelia = diplomacy.getByRole('tabpanel', { name: 'Arvelia', exact: true });
   await arvelia.getByRole('button', { name: 'Declare war' }).click();

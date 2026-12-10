@@ -11,7 +11,7 @@ import { homeApproach } from '@/engine/navy/fleets';
 import { voyageRoute } from '@/engine/navy/voyages';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { newGame } from '@/engine/newGame';
-import { CapitalModal } from '@/components/CapitalModal';
+import { MapSquadronPanel } from '@/components/navy/SquadronPanel';
 import { MapView } from '@/components/MapView';
 import { squadronMarks, squadronSea } from '@/components/navy/squadronView';
 import { transportText } from '@/components/army/moveChoice';
@@ -68,16 +68,21 @@ describe('FR-784 a squadron at sea on the map', () => {
   });
 });
 
-describe('FR-785 the Fleet panel and Task Force Report', () => {
+/** FR-1062: our squadron selected on the map shows its Fleet operations there (they left the Shipyard). */
+function openFleetOperations() {
+  render(<MapSquadronPanel />);
+  act(() => useGameStore.getState().selectFleet(useGameStore.getState().game.fleets[0].id));
+  return screen.getByRole('region', { name: 'Fleet operations' });
+}
+
+describe('FR-785 FR-1062 the Fleet operations on the map and Task Force Report', () => {
   it('before sailing: the voyage to the chosen coast takes 2 turns at 2 sea zones a turn', () => {
     const game = inPort();
     const target = capitalProvinceOf(game, N2)!;
     const route = voyageRoute(game, game.fleets[0], { provinceId: target.id, seaId: homeApproach(game, N2)!.seaId })!;
     expect(route).toHaveLength(4);
     useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
-    render(<CapitalModal />);
-    act(() => useGameStore.getState().openShipyard());
-    const dialog = screen.getByRole('dialog', { name: /^Capital/ });
+    const dialog = openFleetOperations();
     act(() => fireEvent.change(within(dialog).getByLabelText('Destination coast'), { target: { value: target.id } }));
     expect(within(dialog).getByTestId('voyage-estimate').textContent).toBe(`The voyage to ${target.name} takes 2 turns at 2 sea zones a turn.`);
     act(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Sail' })));
@@ -89,9 +94,7 @@ describe('FR-785 the Fleet panel and Task Force Report', () => {
     const target = capitalProvinceOf(game, N2)!;
     const sea = squadronSea(game, game.fleets[0]);
     useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
-    render(<CapitalModal />);
-    act(() => useGameStore.getState().openShipyard());
-    const dialog = screen.getByRole('dialog', { name: /^Capital/ });
+    const dialog = openFleetOperations();
     const report = within(dialog).getByRole('region', { name: 'Task Force Report' });
     expect(report.textContent).toContain(`Force currently at sea in the ${sea}, bound for ${target.name}; arrives in 1 turn.`);
     expect(report.textContent).toContain(`Sailing to ${target.name}; Hold on arrival.`);
@@ -109,9 +112,7 @@ describe('FR-785 the Fleet panel and Task Force Report', () => {
     const target = capitalProvinceOf(game, N2)!;
     const fleet = { ...game.fleets[0], approach: { provinceId: target.id, seaId: homeApproach(game, N2)!.seaId }, location: homeApproach(game, N2)!.seaId };
     useGameStore.setState({ ...useGameStore.getInitialState(), game: { ...game, fleets: [fleet] }, activeNationId: N1 });
-    render(<CapitalModal />);
-    act(() => useGameStore.getState().openShipyard());
-    const dialog = screen.getByRole('dialog', { name: /^Capital/ });
+    const dialog = openFleetOperations();
     act(() => fireEvent.click(within(dialog).getByRole('button', { name: 'Return to berth' })));
     expect(within(dialog).getByText('Return to berth at End Turn. It arrives in 2 turns.')).toBeTruthy();
   });

@@ -21,7 +21,7 @@ const LORRAN = 'minor-3';
 const PELLIS = 'minor-4';
 
 const start = (): GameState => newGame({ seed: 1, world: 'continent' });
-const note = (s: GameState, good: WarehouseCommodities, screen: 'market' | 'warehouse' = 'market') =>
+const note = (s: GameState, good: WarehouseCommodities, screen: 'market' | 'diplomacy' = 'market') =>
   goodsSourceNotes(s, s.nations.find((n) => n.id === N1)!, screen).get(good);
 const withConsulate = (s: GameState, minorId: string): GameState =>
   setPair(s, N1, minorId, { consulates: [...s.diplomacy[pairKey(N1, minorId)].consulates, N1].sort() });
@@ -53,7 +53,7 @@ const valdoriaColonyHorses = (s: GameState): GameState => {
 };
 /** Every source note on both screens, as the viewer Testland reads them. */
 const allNotes = (s: GameState) =>
-  (['market', 'warehouse'] as const).map((screen) => [...goodsSourceNotes(s, s.nations.find((n) => n.id === N1)!, screen)]);
+  (['market', 'diplomacy'] as const).map((screen) => [...goodsSourceNotes(s, s.nations.find((n) => n.id === N1)!, screen)]);
 const withIntents = (s: GameState, ...intents: Intent[]): GameState => ({ ...s, intents: [...s.intents, ...intents] });
 const war = (nationId: string, targetId: string): Intent => ({ id: `war-${nationId}-${targetId}`, turn: 1, kind: 'war', nationId, targetId, cost: 0 } as Intent);
 const boycott = (nationId: string, targetId: string): Intent =>
@@ -81,9 +81,9 @@ describe('FR-644 the blocked source note names the barrier', () => {
     expect(note(withConsulate(two, SUNDMARK), ResourceType.Horses)).toBeUndefined();
   });
 
-  it('FR-644 the Warehouse keeps its prefix: at war with Valdoria, Wool reads "No known local source · We are at war with every seller"', () => {
-    expect(note(start(), ResourceType.Wool, 'warehouse')).toBe('No known local source · Another power may sell this');
-    expect(note(atWar(start(), N2), ResourceType.Wool, 'warehouse')).toBe('No known local source · We are at war with every seller');
+  it('FR-644 FR-1066 the Foreign Office (was the Warehouse) keeps the prefix: at war with Valdoria, Wool reads "No known local source · We are at war with every seller"', () => {
+    expect(note(start(), ResourceType.Wool, 'diplomacy')).toBe('No known local source · Another power may sell this');
+    expect(note(atWar(start(), N2), ResourceType.Wool, 'diplomacy')).toBe('No known local source · We are at war with every seller');
   });
 
   // M18k review: a colony is listed among the sellers (FR-635) but trades only with its owner ("not-a-partner", FR-224),
@@ -135,12 +135,12 @@ describe('FR-644 the blocked source note names the barrier', () => {
     expect(allNotes(withIntents(start(), war(N2, N1), war(N2, ARVELIA), boycott(N2, ARVELIA)))).toEqual(before);
     // The same intents of our own do reach the forecast, so the checks above can see a leak
     expect(note(withIntents(start(), war(N1, ARVELIA)), ResourceType.Horses)).toBe('We are at war with every seller');
-    expect(note(withIntents(start(), war(N1, N2)), ResourceType.Wool, 'warehouse')).toBe('No known local source · We are at war with every seller');
+    expect(note(withIntents(start(), war(N1, N2)), ResourceType.Wool, 'diplomacy')).toBe('No known local source · We are at war with every seller');
   });
 
   it('FR-644 no note says "potential suppliers" any more', () => {
     for (const s of [start(), atWar(start(), ARVELIA), atWar(start(), N2), sundmarkHorses(start())]) {
-      for (const screen of ['market', 'warehouse'] as const) {
+      for (const screen of ['market', 'diplomacy'] as const) {
         for (const text of goodsSourceNotes(s, s.nations.find((n) => n.id === N1)!, screen).values()) expect(text).not.toContain('potential suppliers');
       }
     }

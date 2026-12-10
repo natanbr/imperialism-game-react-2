@@ -80,8 +80,15 @@ export const relationColor = (level: number): string => RELATION_COLORS[Math.min
 /** The Information map's five Military words, Poor (0) to Awesome (4): --color-military-<step> (FR-651). */
 export const MILITARY_COLORS: readonly string[] = Array.from({ length: 5 }, (_, step) => v(`color-military-${step}`));
 
+/** FR-1068 (G12): each Great Power's clear flag colour on the Diplomacy world map, by palette slot (1 first). */
+export const FLAG_MAP_COLORS: readonly string[] = [1, 2, 3, 4, 5, 6, 7].map((n) => v(`color-flag-map-${n}`));
+
+/** FR-1068: one parchment for every free minor nation on the Diplomacy world map, and the land's edge ink. */
+export const MAP_MINOR_LAND = v("color-map-minor-land");
+export const MAP_LAND_EDGE = v("color-map-land-edge");
+
 /** Every CSS variable this module names, without `var()`. */
 export function themeVariables(): string[] {
-  const all = [...Object.values(THEME), ...NATION_COLORS, ...MINOR_COLORS, ...RELATION_COLORS, ...MILITARY_COLORS];
+  const all = [...Object.values(THEME), ...NATION_COLORS, ...MINOR_COLORS, ...RELATION_COLORS, ...MILITARY_COLORS, ...FLAG_MAP_COLORS, MAP_MINOR_LAND, MAP_LAND_EDGE];
   return all.map((value) => /^var\((--[\w-]+)\)$/.exec(value)![1]);
 }

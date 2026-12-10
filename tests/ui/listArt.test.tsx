@@ -260,19 +260,16 @@ describe('FR-352 FR-354 FR-349 the QA fix round in the lists, the capital and th
     expect(/\.outputName\s*\{[^}]*white-space:\s*nowrap/.test(css)).toBe(true);
   });
 
-  // Review F3 of the QA fix round: the Armoury's "At hand" lines kept their space (6.0 to 6.7 px from picture to name, its
-  // Cost lines 3.4 px)
-  it("FR-354 no space character stands between an inline picture and its label in the Armoury's Cost and At hand lists", () => {
+  // Review F3 of the QA fix round: the Armoury's "At hand" lines kept their space. G4 (FR-1056): the Armoury's cost
+  // pictures stand above their "N (M)", none inline, so none can carry a space
+  it("FR-354 FR-1056 no space character stands after a picture in the Armoury; its cost pictures are 48 px blocks, not inline", () => {
     show(continent(), { isArmouryOpen: true });
     render(<ArmouryModal />);
     const armoury = screen.getByRole('dialog', { name: 'Armoury' });
-    const atHand = within(armoury).getAllByRole('list', { name: 'At hand' });
-    expect(atHand.length).toBeGreaterThan(0);
-    // Each card's "At hand" lines carry pictures (grades, armaments, horses)
-    expect(atHand.flatMap((list) => art(list)).length).toBeGreaterThan(0);
+    const cost = within(armoury).getByRole('list', { name: 'Cost' });
+    expect(art(cost).length).toBeGreaterThan(0);
+    expect(cost.querySelectorAll('img[data-art-inline]')).toHaveLength(0);
     expect(spaceAfterArt(armoury)).toEqual([]);
-    // The texts read as before: "Trained workers: 0 available, ..." starts with its label
-    for (const list of atHand) for (const item of within(list).getAllByRole('listitem')) expect(text(item)).toMatch(/^[A-Z][a-z]+( [a-z]+)*: /);
   });
 
   it('FR-354 no space character stands between an inline picture and its label in the Capital dialog, the Board of Trade, the Warehouse and the Transport popup', () => {
@@ -291,7 +288,7 @@ describe('FR-352 FR-354 FR-349 the QA fix round in the lists, the capital and th
 
     show(continent(), { isWarehouseOpen: true });
     const warehouse = render(<WarehouseModal />);
-    expect(spaceAfterArt(screen.getByRole('dialog', { name: 'Warehouse — Testland' }))).toEqual([]);
+    expect(spaceAfterArt(screen.getByRole('dialog', { name: 'Warehouse' }))).toEqual([]);
     warehouse.unmount();
 
     show(continent());

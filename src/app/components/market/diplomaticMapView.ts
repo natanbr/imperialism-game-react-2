@@ -66,13 +66,19 @@ export interface HomeInformation {
 
 const provinceCount = (game: GameState, countryId: string): number => game.provinces.filter(p => p.ownerId === countryId).length;
 
-/** FR-610's placing for the last settled turn only; an older record would describe another turn. */
-function industryPlacing(game: GameState, history: readonly RankRecord[] | undefined, nationId: string): string {
+/** FR-610's placing for the last settled turn only ("1st of 2"); undefined before the first or without its record. */
+export function settledIndustryPlacing(game: GameState, history: readonly RankRecord[] | undefined, nationId: string): string | undefined {
   const lastTurn = game.gameOver?.turn ?? game.turn - 1;
-  if (lastTurn < 1) return "ranked after the first turn";
+  if (lastTurn < 1) return undefined;
   const places = history?.find(r => r.turn === lastTurn)?.places.industry;
   const place = places?.find(p => p.nationId === nationId)?.place;
-  return places && place !== undefined ? `${ordinal(place)} of ${places.length}` : "unavailable";
+  return places && place !== undefined ? `${ordinal(place)} of ${places.length}` : undefined;
+}
+
+/** FR-610's placing for the last settled turn only; an older record would describe another turn. */
+function industryPlacing(game: GameState, history: readonly RankRecord[] | undefined, nationId: string): string {
+  if ((game.gameOver?.turn ?? game.turn - 1) < 1) return "ranked after the first turn";
+  return settledIndustryPlacing(game, history, nationId) ?? "unavailable";
 }
 
 export const homeInformation = (game: GameState, viewer: string, history?: readonly RankRecord[]): HomeInformation =>

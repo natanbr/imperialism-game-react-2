@@ -59,10 +59,20 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const warehouse = page.getByRole('dialog', { name: /Warehouse/ });
       const wool = warehouse.getByTestId('stock-wool');
       await expect(wool).toContainText('10');
+      await expect(warehouse).not.toContainText(/no known local source/i);
+      await expectFits(warehouse);
+      await page.keyboard.press('Escape');
       // FR-930 re-recorded (land edition 5): each Great Power island has a wool pasture, so Wool has a local source and
       // no source note; old "no known local source ... open a consulate" (FR-563, FR-585, still in tests/ui/goodsSources.test.ts).
-      await expect(wool).not.toContainText(/no known local source/i);
-      await expectFits(warehouse);
+      // FR-1066 (G7): the notes are the Diplomacy screen's now
+      await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
+      const foreignOffice = page.getByRole('dialog', { name: /Diplomacy/ });
+      await expect(foreignOffice).toBeVisible();
+      await expect(foreignOffice.getByTestId('supply-wool')).toHaveCount(0);
+      // ...while the region stands and lists other goods, so the absence is the Wool note's, not the region's
+      const abroad = foreignOffice.getByRole('region', { name: 'Goods from abroad' });
+      await expect(abroad).toBeVisible();
+      await expect(abroad.getByTestId(/^supply-(?!wool$)/).first()).toBeVisible();
       await page.keyboard.press('Escape');
 
       const bookButton = page.getByRole('button', { name: 'Deal Book', exact: true });
@@ -76,6 +86,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
 
       await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
       const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
+      // G12 (FR-1067): the overtures stand on their own file card
+      await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
       await diplomacy.getByRole('tab', { name: 'Arvelia', exact: true }).click();
       await diplomacy.getByRole('button', { name: 'Consulate ($500)' }).click();
       await page.keyboard.press('Escape');

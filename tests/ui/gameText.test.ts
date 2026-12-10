@@ -2,7 +2,7 @@ import { ShipType } from '@/types/Navy';
 // FR-024: display text for the HUD's news and refusals, derived from engine data.
 import { beforeAll, describe, it, expect } from 'vitest';
 import {
-  COMMODITY_GROUPS, COMMODITY_TEXT, commodityName, completedTileIds, dateText, eventText, foodWarningText, newsItems, newsLines, refusalText, REFUSAL_TEXT,
+  COMMODITY_TEXT, commodityName, completedTileIds, dateText, eventText, foodWarningText, newsItems, newsLines, refusalText, REFUSAL_TEXT,
   tilePlaces, upkeepDueText, upkeepWarningText, workerJobLabel,
 } from '@/components/gameText';
 import { countryName, newGame, resolveTurn, tryApplyOrder, upkeepForecast, type GameEvent, type Order, type RejectReason } from '@/engine';
@@ -141,12 +141,6 @@ describe('FR-050 commodity display names', () => {
     expect(eventText({ type: 'resource-discovered', tileId: '3-4', resource: ResourceType.IronOre })).toBe('Prospectors found iron ore at 3-4.');
   });
 
-  it('FR-056 the warehouse groups: resources, materials, goods, each in a fixed order; no gold or gems', () => {
-    const NEVER_STORED: string[] = [ResourceType.Gold, ResourceType.Gems];
-    expect(COMMODITY_GROUPS.map(g => g.title)).toEqual(['Resources', 'Materials', 'Goods']);
-    expect(COMMODITY_GROUPS.flatMap(g => g.keys).sort()).toEqual(ALL.filter(k => !NEVER_STORED.includes(k)).sort());
-    expect(COMMODITY_GROUPS[1].keys).toContain(MaterialType.CannedFood);
-  });
 });
 
 describe('FR-048 the date', () => {

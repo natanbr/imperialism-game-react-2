@@ -54,6 +54,8 @@ async function savedPosition(page: Page) {
 async function openConsulateAndAdvance(page: Page) {
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
+  // G12 (FR-1067): the overtures stand on their own file card
+  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
   await diplomacy.getByRole('tab', { name: 'Arvelia', exact: true }).click();
   await diplomacy.getByRole('tabpanel', { name: 'Arvelia', exact: true }).getByRole('button', { name: 'Consulate ($500)' }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();

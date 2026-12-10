@@ -1,0 +1,709 @@
+/* G12 (FR-1067 to FR-1074): the Diplomacy screen laid out like the original's (originals 08 to 10): the City popups'
+   banner, the desk in the theme's material, four file-card tabs standing on a parchment case, in the case the framed world
+   map beside the slim countries list, and under them the selected country's band. Tokens in styles/tokens.css. */
+
+/* 32 px of backdrop stay round it to click away (FR-250); the dialog itself never scrolls (FR-237) */
+.dialog {
+  width: min(1320px, calc(100vw - 64px));
+  height: min(900px, calc(100vh - 64px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+.cash {
+  flex: none;
+  color: var(--chrome-ribbon-muted);
+  font-size: var(--font-size-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.cash strong {
+  color: var(--chrome-ribbon-ink);
+}
+
+/* The desk the case lies on, in the interface theme's material (brick, walnut, slate, limestone) */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px 12px;
+  background: var(--chrome-frame) var(--chrome-material);
+  background-size: var(--chrome-texture-size);
+}
+
+/* FR-1067: the file cards. They overlap the case's top edge by its border, so the chosen card joins the case */
+.screenTabs {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding-left: 16px;
+  margin-bottom: -2px;
+  position: relative;
+  z-index: 1;
+}
+
+.screenTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  background: var(--color-surface-sunken);
+  border: 2px solid var(--chrome-frame-edge);
+  border-bottom-color: transparent;
+  border-radius: 12px 12px 0 0;
+  box-shadow: inset 0 -8px 10px -8px color-mix(in srgb, var(--color-flag-map-ink) 35%, transparent);
+  cursor: pointer;
+}
+
+.screenTab:hover {
+  color: var(--color-ink);
+}
+
+.screenTab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -5px;
+}
+
+.screenTabChosen {
+  height: 46px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-bottom-color: var(--color-surface);
+  box-shadow: none;
+}
+
+.screenTabArt {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+/* The case: the map and the band on parchment, framed */
+.case {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--color-surface);
+  border: 2px solid var(--chrome-frame-edge);
+  border-radius: 4px 10px 10px 10px;
+  box-shadow: var(--chrome-shadow);
+}
+
+.mapRow {
+  flex: 1 1 0;
+  min-height: 150px;
+  display: flex;
+  gap: 10px;
+}
+
+/* The original's dark picture frame round the sea; the sea fills the frame and the map keeps its proportions in it */
+.mapFrame {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--color-sea);
+  border: 5px solid var(--chrome-frame-edge);
+  outline: 1px solid var(--chrome-frame-highlight);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.mapRow > [role="tablist"] {
+  flex: 0 0 190px;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.country[role="button"],
+.annotationButton {
+  cursor: pointer;
+}
+
+.land {
+  stroke: var(--color-map-land-edge);
+  stroke-width: 1.4px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.country:focus {
+  outline: none;
+}
+
+.country:focus-visible .land {
+  stroke: var(--color-ink);
+  stroke-width: 4px;
+  stroke-dasharray: 6 3;
+}
+
+/* FR-1068: the selected country outlined, a light line on a dark one so it reads on every colour */
+.selectedOutline path {
+  pointer-events: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.selectedUnder {
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 7px;
+}
+
+.selectedOver {
+  stroke: var(--color-highlight);
+  stroke-width: 3.5px;
+}
+
+/* FR-1068: the original's lettering: white, bold, with a dark halo */
+.name {
+  font: bold 34px Georgia, "Times New Roman", serif;
+  fill: var(--color-flag-map-lettering);
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.badgeGround {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-ink);
+  stroke-width: 1.5px;
+}
+
+.badgeRing {
+  fill: none;
+  stroke: var(--color-bad);
+  stroke-width: 2.5px;
+}
+
+.badgeText {
+  font: bold 22px Georgia, serif;
+  fill: var(--color-ink);
+  stroke: var(--color-surface-raised);
+  stroke-width: 5px;
+  paint-order: stroke fill;
+}
+
+/* The band under the map (the original's lower panel): the screen's part, then this turn at the right */
+/* One height on every screen, so the map keeps its size from tab to tab; the band scrolls inside past it */
+.band {
+  flex: none;
+  height: min(262px, 44%);
+  min-height: 150px;
+  display: flex;
+  gap: 14px;
+  padding: 8px 12px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--chrome-frame-edge);
+  border-radius: var(--radius-sm);
+}
+
+.bandMain {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bandHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.bandTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+}
+
+.kind,
+.small,
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.small,
+.note,
+.help,
+.relation,
+.strong {
+  margin: 0;
+}
+
+.note {
+  font-size: 12px;
+}
+
+.help {
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+.label {
+  font-weight: 700;
+}
+
+.relation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* FR-1070: the Information band's four columns: facts, status, trade, the map key */
+.infoGrid {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.9fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(140px, 0.7fr);
+  gap: 18px;
+}
+
+.column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.columnTitle {
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+}
+
+.facts {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.fact dt {
+  color: var(--color-text-muted);
+}
+
+.fact dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.exports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.exportGood {
+  display: inline-flex;
+}
+
+.effects {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.effect {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key {
+  gap: 3px;
+}
+
+.keyItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+}
+
+.keySwatch {
+  flex: none;
+  width: 26px;
+  height: 15px;
+  border: 1px solid var(--color-map-land-edge);
+}
+
+/* FR-1071 to FR-1073: icon tiles */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  width: 104px;
+  padding: 6px 4px 5px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  background: var(--color-bg-button);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tile:hover:not(:disabled) {
+  background: var(--color-bg-button-hover);
+}
+
+.tile:focus-visible,
+.step:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.tile:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tilePressed,
+.tilePressed:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface-raised));
+  border: 2px solid var(--color-accent);
+}
+
+.tileWar {
+  border-color: var(--color-bad);
+  color: var(--color-text-danger);
+}
+
+.tileArt {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+
+.tileArt > img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.tileBadge {
+  position: absolute;
+  right: -8px;
+  bottom: -4px;
+}
+
+.tileArt > img.tileBadge {
+  width: 24px;
+  height: 24px;
+}
+
+.tileRing {
+  position: absolute;
+  inset: -2px;
+  width: 52px;
+  height: 52px;
+}
+
+.tileName {
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.tileSub {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* FR-1072: the grants: promised grants and the relationship key above, the Give buttons at the bottom */
+.grantTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 24px;
+}
+
+.grantFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 22px;
+}
+
+.relationKey {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.relationScale {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.relationSwatches {
+  display: flex;
+  gap: 2px;
+}
+
+.relationSwatch {
+  width: 20px;
+  height: 14px;
+  border: 1px solid var(--color-map-land-edge);
+}
+
+.relationEnds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.grantRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 26px;
+}
+
+.grantPair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.grantButtons {
+  display: flex;
+  gap: 4px;
+}
+
+.tile.grantTile {
+  width: 74px;
+}
+
+.grantAmount {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+/* FR-1073: the trade policies */
+.policyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.subsidy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subsidyArt {
+  width: 48px;
+  height: 48px;
+}
+
+.steps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.step {
+  min-width: 46px;
+  height: 34px;
+  padding: 0 6px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  background: var(--color-bg-button);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.step:hover:not(:disabled) {
+  background: var(--color-bg-button-hover);
+}
+
+.step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stepPressed,
+.stepPressed:hover:not(:disabled) {
+  color: var(--color-on-accent);
+  background: var(--color-bg-accent);
+  border-color: var(--color-bg-accent);
+}
+
+/* FR-1074: offers and this turn's orders at the band's right */
+.thisTurn {
+  flex: 0 0 300px;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--color-line);
+}
+
+/* FR-1074, FR-427: on a phone the frame stays fixed and nothing runs past its bottom: the list (a few rows, scrolling) above
+   the map, the map in what is left, the band under it scrolling inside; the cash takes a row under the title (FR-451) */
+@media (max-width: 599.98px) {
+  .dialog {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    height: calc(100vh - 16px);
+  }
+
+  .dialog [data-popup-banner] {
+    flex-wrap: wrap;
+  }
+
+  /* FR-451: the long title shrinks (an ellipsis past its room), so the close button keeps its place at the title's right;
+     the doubled class outranks the dialogs' global banner title rule (globals.css) */
+  .dialog.dialog[role="dialog"] [data-popup-banner] h2[id] {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 22px;
+  }
+
+  /* The title grows instead of the banner's spacer, which would halve its room */
+  .dialog [data-popup-banner] > h2 + span:empty {
+    display: none;
+  }
+
+  .cash {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .body {
+    padding: 6px 6px 8px;
+  }
+
+  .screenTabs {
+    padding-left: 4px;
+    gap: 2px;
+  }
+
+  .screenTab {
+    padding: 0 10px;
+  }
+
+  .screenTab span {
+    display: none;
+  }
+
+  .case {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .mapRow {
+    flex-direction: column;
+    min-height: 0;
+    gap: 6px;
+  }
+
+  .mapRow > [role="tablist"] {
+    flex: 0 1 auto;
+    order: -1;
+    max-height: 104px;
+  }
+
+  .mapFrame {
+    flex: 1 1 0;
+    min-height: 60px;
+    border-width: 3px;
+  }
+
+  .band {
+    height: 48%;
+    min-height: 0;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 6px 8px;
+  }
+
+  .bandMain {
+    flex: none;
+    overflow: visible;
+  }
+
+  .infoGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .thisTurn {
+    flex: none;
+    padding-left: 0;
+    border-left: none;
+  }
+}

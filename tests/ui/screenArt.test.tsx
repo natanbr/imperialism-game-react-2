@@ -91,12 +91,18 @@ describe('FR-666 the screens', () => {
     show(newGame({ seed: 1, world: 'continent' }), { isDiplomacyOpen: true });
     render(<DiplomacyModal />);
     const dialog = screen.getByRole('dialog', { name: /^Diplomacy/ });
+    // FR-1067: each picture is on its own screen tab
+    const showScreen = (name: string) =>
+      fireEvent.click(within(within(dialog).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name }));
+    showScreen('Diplomatic overtures');
     const consulate = within(dialog).getAllByRole('button', { name: /^Consulate/ })[0];
     expect(arts(consulate)).toEqual(['diplomacy/consulate.png']);
-    const files = arts(dialog);
-    expect(files).toContain('diplomacy/grant.png');
-    expect(files).toContain('diplomacy/subsidy.png');
-    expect(files).toContain('diplomacy/boycott.png');
+    showScreen('Foreign grants');
+    expect(arts(within(dialog).getByRole('group', { name: 'Grant' }))).toContain('diplomacy/grant.png');
+    showScreen('Trade policies');
+    const policy = arts(within(dialog).getByRole('group', { name: 'Trade policy' }));
+    expect(policy).toContain('diplomacy/subsidy.png');
+    expect(policy).toContain('diplomacy/boycott.png');
   });
 
   it('FR-666 the market and council tables name their pack files', () => {

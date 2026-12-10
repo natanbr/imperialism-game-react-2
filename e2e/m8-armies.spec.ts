@@ -3,11 +3,10 @@ import { test, expect, Page, Locator } from './seededGame';
 // FR-214 (M8 done) in the running app, on a new game: order 1 armaments in the capital dialog and end the turn; open the
 // Armoury, recruit 1 Regulars and end the turn; see the capital province marker at force size 5 and "3rd Regulars" in the
 // Army screen; march it to Testland North-West, end the turn, and see the North-West marker at force size 1.
-// On the way: the Armoury's cards and the reason beside a disabled "+" (FR-212), the markers as buttons named by their
+// On the way: the Armoury's unit grid and the reason of a disabled "+" (FR-212, FR-1055), the markers as buttons named by their
 // force size and militia (FR-210), the Army screen's rows, March and its status (FR-211), the news (FR-209).
 // At 1280x720 the Armoury and the Army screen fit the window: neither the page nor the dialog scrolls.
-// M8 QA fix round: each card's cost on one line (FR-264), "At hand" before this turn's recruits and what they reserve
-// (FR-264), the Arms legend (FR-265), the province's and the nation's upkeep (FR-266), the march arrow (FR-263).
+// M8 QA fix round: the Arms legend (FR-265), the province's and the nation's upkeep (FR-266), the march arrow (FR-263).
 // Review of the QA fix round: each arrow's ends measured against the markers as drawn (FR-271); on turn 4 marches both ways
 // between South-West and North-West and a disband: two arrows side by side, both counts and "−1" on screen (FR-270).
 // Set SCREENSHOT_DIR to also save m8-armoury.png, m8-army.png, m8-map.png and m8-qa-map.png there; m8-qa-map.png is
@@ -42,20 +41,15 @@ async function openCapital(page: Page) {
   await expect(capital(page)).toBeVisible();
 }
 
-/** FR-264: every card's cost list lies on one line: its items share one top and none wraps inside. */
+/** FR-1056: the selected regiment's cost inputs lie on one row, each a 48 px picture over its "N (M)". */
 async function costsOnOneLine(armoury: Locator) {
-  const lists = await armoury.getByRole('list', { name: 'Cost' }).evaluateAll((els) =>
-    els.map((el) => {
-      const boxes = [...el.querySelectorAll('li')].map((li) => li.getBoundingClientRect());
-      const tops = boxes.map((b) => b.top);
-      return { spread: Math.max(...tops) - Math.min(...tops), tallest: Math.max(...boxes.map((b) => b.height)) };
-    })
-  );
-  expect(lists).toHaveLength(7);
-  for (const list of lists) {
-    expect(list.spread).toBeLessThanOrEqual(1);
-    expect(list.tallest).toBeLessThanOrEqual(20);
-  }
+  const list = await armoury.getByRole('list', { name: 'Cost' }).evaluate((el) => {
+    const boxes = [...el.querySelectorAll('li')].map((li) => li.getBoundingClientRect());
+    const pictures = [...el.querySelectorAll('img')].map((img) => img.getBoundingClientRect().width);
+    return { spread: Math.max(...boxes.map((b) => b.top)) - Math.min(...boxes.map((b) => b.top)), pictures };
+  });
+  expect(list.spread).toBeLessThanOrEqual(1);
+  for (const width of list.pictures) expect(width).toBe(48);
 }
 
 /** The dialog lies inside the 1280x720 window, does not scroll itself, and the page does not scroll either. */
@@ -145,13 +139,20 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await capital(page).getByRole('button', { name: 'Armoury' }).click();
   const armoury = page.getByRole('dialog', { name: 'Armoury' });
   await expect(armoury).toBeVisible();
-  await expect(armoury.getByRole('article')).toHaveCount(7);
-  const regulars = armoury.getByRole('article', { name: 'Regulars', exact: true });
+  await expect(armoury.getByRole('list', { name: 'Regiments' }).getByRole('listitem')).toHaveCount(7);
+  const regulars = armoury.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Regulars', exact: true }) });
   const recruitRegulars = regulars.getByRole('button', { name: 'Recruit one more Regulars' });
   await expect(recruitRegulars).toBeDisabled();
   await expect(recruitRegulars).toHaveAccessibleDescription('Not enough armaments');
-  await expect(regulars.getByRole('list', { name: 'At hand' }).getByRole('listitem')).toHaveText(['Untrained workers: 4 free', /^\s*Armaments: 0 in warehouse\s*\(short\)$/, 'Cash: $10,000']);
-  await expect(regulars.getByRole('list', { name: 'Cost' }).getByRole('listitem')).toHaveText(['1 untrained worker', '1 armament', '$500']);
+  // FR-1056: the selected regiment's info panel: the cost once as "need (left)", the price and "Training: 0"; no cash line
+  await armoury.getByRole('button', { name: 'Regulars', exact: true }).click();
+  const info = armoury.getByTestId('unit-info');
+  await expect(info.getByRole('heading', { level: 3 })).toHaveText('Regulars');
+  await expect(info.getByTestId('input-amount')).toHaveText(['1 (4)', '1 (0)']);
+  await expect(info.getByTestId('unit-price')).toHaveText('$500');
+  await expect(info.getByTestId('unit-ordered')).toHaveText('Training: 0');
+  await expect(info.getByTestId('unit-refusal')).toHaveText('Cannot recruit one more: Not enough armaments');
+  await expect(armoury).not.toContainText('Cash:');
   await costsOnOneLine(armoury);
   await fitsTheWindow(page, armoury);
   await page.keyboard.press('Escape');
@@ -170,18 +171,15 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await expect(armoury).toBeVisible();
   await expect(recruitRegulars).toBeEnabled();
   await recruitRegulars.click();
-  await expect(regulars.getByTestId('count')).toHaveText('1');
+  await expect(regulars.getByTestId('count-regulars')).toHaveText('1');
   await expect(armoury.getByTestId('armoury-note')).toHaveText('New regiments join the army in the capital next turn.');
   // The last armament went to the Regulars: every "+" says why now
   await expect(recruitRegulars).toBeDisabled();
-  await expect(regulars.getByTestId('count-note')).toHaveText('Not enough armaments');
-  // FR-264: the recruit that worked reads what it reserved, not "short"
-  await expect(regulars.getByRole('list', { name: 'At hand' }).getByRole('listitem')).toHaveText([
-    /^\s*Untrained workers: \d+ free, 1 reserved by this order$/,
-    'Armaments: 1 in warehouse, 1 reserved by this order',
-    /^\s*Cash: \$[\d,]+, \$500 reserved by this order$/,
-  ]);
-  await expect(regulars.getByRole('list', { name: 'At hand' })).not.toContainText('short');
+  await expect(recruitRegulars).toHaveAttribute('title', 'Not enough armaments');
+  // FR-1056: "1 (1)" turned "1 (0)" and "Training: 1" beside the price
+  await expect(info.getByRole('heading', { level: 3 })).toHaveText('Regulars');
+  await expect(info.getByTestId('input-amount').nth(1)).toHaveText('1 (0)');
+  await expect(info.getByTestId('unit-ordered')).toHaveText('Training: 1');
   await costsOnOneLine(armoury);
   await fitsTheWindow(page, armoury);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m8-armoury.png` });

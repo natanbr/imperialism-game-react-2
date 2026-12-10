@@ -73,7 +73,12 @@ function publicSupplier(state: GameState, nation: Nation, good: WarehouseCommodi
   return { confirmed: true, text: "A minor nation sells this" };
 }
 
-export function goodsSourceNotes(state: GameState, nation: Nation, screen: "warehouse" | "market") {
+/**
+ * FR-606, FR-644, FR-1066: the source note of each of Wool, Fish, Oil, Fuel and Horses that has one. The Board of Trade
+ * ("market") notes a good with a home source but no confirmed seller too; the Foreign Office ("diplomacy", the Diplomacy
+ * screen; the Warehouse before G7) skips a good with a home source.
+ */
+export function goodsSourceNotes(state: GameState, nation: Nation, screen: "diplomacy" | "market") {
   const domestic = new Set<WarehouseCommodities>();
   if (fishingGroundsOf(state.map, nation.id, state.transportNetwork.railroadNetworks?.[nation.id]).size) domestic.add(ResourceType.Fish);
   for (const row of state.map.tiles) {
@@ -86,10 +91,26 @@ export function goodsSourceNotes(state: GameState, nation: Nation, screen: "ware
   const notes = new Map<WarehouseCommodities, string>();
   for (const good of GOODS_WITH_SOURCE_NOTES) {
     const local = domestic.has(good);
-    if (local && screen === "warehouse") continue;
+    if (local && screen === "diplomacy") continue;
     const supplier = publicSupplier(state, nation, good);
     if (!local) notes.set(good, `No known local source · ${supplier?.text ?? "No known supply"}`);
     else if (!supplier?.confirmed) notes.set(good, supplier?.text ?? "No known market supplier");
   }
   return notes;
+}
+
+/** FR-1066: one of the Foreign Office's "Goods from abroad". */
+export interface GoodsAbroadNote {
+  key: WarehouseCommodities;
+  /** In the warehouse: starting, imported and saved stock (FR-606). */
+  held: number;
+  /** "No known local source · Open a consulate ($500) to buy this" (FR-606, FR-644). */
+  note: string;
+}
+
+/** FR-1066: the notes the Warehouse used to show, for the Diplomacy screen, in FR-606's order of goods. */
+export function goodsAbroadNotes(state: GameState, nation: Nation): GoodsAbroadNote[] {
+  const notes = goodsSourceNotes(state, nation, "diplomacy");
+  const stock = nation.warehouse as Record<string, number>;
+  return GOODS_WITH_SOURCE_NOTES.filter((key) => notes.has(key)).map((key) => ({ key, held: stock[key] ?? 0, note: notes.get(key)! }));
 }

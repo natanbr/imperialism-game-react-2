@@ -1,0 +1,312 @@
+/* FR-1055, FR-1056 (roadmap G4 to G6): the unit grid in the original Armory's style: a parchment info panel at the left,
+   the tiles on the theme's frame material at the right, large pictures, the arrows under each tile. Tokens only (FR-086). */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 330px) 1fr;
+  min-height: 0;
+  flex: 1 1 auto;
+  background: var(--chrome-material) 0 0 / var(--chrome-texture-size), var(--chrome-frame);
+}
+
+/* The info panel: parchment on the material, no border of its own (no bordered card, FR-1041) */
+.info {
+  margin: 10px 0 10px 10px;
+  padding: 12px 14px;
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-sm);
+  overflow: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.infoHead {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.statBlock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.statBlock .stats {
+  flex: 1;
+  min-width: 0;
+}
+
+.infoName {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-md);
+}
+
+.infoPicture {
+  flex: none;
+  object-fit: contain;
+}
+
+.stats {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--font-size-lg);
+}
+
+.stats dt {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.muted {
+  color: var(--color-ink-muted);
+}
+
+.muted dd {
+  font-weight: 400;
+}
+
+.statsNote,
+.note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: 1.4;
+}
+
+.cost {
+  border-top: 1px solid var(--color-line);
+  padding-top: 8px;
+}
+
+.costLabel {
+  display: block;
+  font-weight: 600;
+  font-size: var(--font-size-lg);
+}
+
+.inputs {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.input {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+}
+
+.inputPicture {
+  object-fit: contain;
+}
+
+.inputAmount {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.short {
+  color: var(--color-bad);
+}
+
+.short .inputPicture {
+  opacity: 0.55;
+}
+
+.shortMark {
+  font-weight: 700;
+}
+
+.priceRow {
+  margin: 10px 0 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.price {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ordered {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.refusal {
+  margin: 0;
+  color: var(--color-bad);
+  font-size: var(--font-size-md);
+}
+
+/* The tiles on the material, the original's two columns where they fit */
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  align-content: start;
+  gap: 10px;
+  overflow: auto;
+  min-height: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  background: var(--chrome-frame-edge);
+  border-radius: var(--radius-sm);
+}
+
+.select {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px 4px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.selected .select {
+  border-color: var(--color-highlight);
+  background: var(--color-surface-raised);
+}
+
+.select:focus-visible,
+.step:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.tilePicture {
+  object-fit: contain;
+}
+
+.tileName {
+  font-size: var(--font-size-sm);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.counter {
+  display: grid;
+  grid-template-columns: 32px 1fr 32px;
+  align-items: center;
+  gap: 4px;
+}
+
+.step {
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--chrome-frame-edge);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.count {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.countActive {
+  color: var(--color-accent-strong);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A narrow window: the info panel above the tiles, the two scrolling as one */
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: 1fr;
+    align-content: start;
+    overflow: auto;
+  }
+
+  .info,
+  .tiles {
+    overflow: visible;
+    min-height: auto;
+  }
+
+  .info {
+    margin: 10px 10px 0;
+  }
+}

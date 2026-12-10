@@ -36,6 +36,8 @@ const treaties = (page: Page, name: string) => tab(page, name).getByTestId('trea
 async function openDiplomacy(page: Page) {
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   await expect(dialog(page)).toBeVisible();
+  // G12 (FR-1067): the overtures stand on their own file card
+  await dialog(page).getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic overtures' }).click();
 }
 
 /** Closes the dialog and ends the turn; waits for the next turn. */
@@ -55,9 +57,10 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
 
   // Turn 1: the five countries, Valdoria first; a consulate with Arvelia, paid at once and listed with Withdraw
   await openDiplomacy(page);
-  await expect(dialog(page).getByRole('tab')).toHaveCount(5);
-  await expect(dialog(page).getByRole('tab').first()).toHaveAccessibleName('Valdoria');
-  await expect(dialog(page).getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
+  const countries = dialog(page).getByRole('tablist', { name: 'Countries' }).getByRole('tab');
+  await expect(countries).toHaveCount(5);
+  await expect(countries.first()).toHaveAccessibleName('Valdoria');
+  await expect(countries.first()).toHaveAttribute('aria-selected', 'true');
   await expect(tab(page, 'Arvelia').getByTestId('relation')).toHaveText('Yellow, level 4 of 9');
   await select(page, 'Arvelia');
   await expect(treaties(page, 'Arvelia')).toHaveText(['No treaties']);
@@ -129,8 +132,9 @@ const fit = (page: Page) =>
       inside: r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth,
       dialogScrolls: el.scrollHeight > el.clientHeight + 1,
       pageScrolls: page.scrollHeight > window.innerHeight + 1,
-      listScroll: overflowY(el.querySelector('[role="tablist"]')),
-      detailsScroll: overflowY(el.querySelector('[role="tabpanel"]')),
+      listScroll: overflowY(el.querySelector('[role="tablist"][aria-label="Countries"]')),
+      // FR-1074: the band scrolls its main part
+      detailsScroll: overflowY(el.querySelector('[data-testid^="country-"] > div')),
     };
   });
 

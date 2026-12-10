@@ -548,6 +548,12 @@
   overflow: auto;
 }
 
+/* FR-1055: the University's and Trade School's unit grid fills the body edge to edge; the grid scrolls its own parts */
+.buildingBodyFlush {
+  padding: 0;
+  overflow: hidden;
+}
+
 /* FR-1041: no card: the body's parts are rows, divided by a hairline */
 .popupContent {
   display: flex;
@@ -942,4 +948,12 @@
 .cityButton img {
   flex: none;
   height: 28px;
+}
+
+/* FR-1063 (review fix): the Shipyard's closed ports and sighted squadrons, a read-only strip under the unit grid */
+.seaWatch {
+  flex: none;
+  padding: 8px 16px 10px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
 }

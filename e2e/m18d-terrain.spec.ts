@@ -53,7 +53,16 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.getByRole('button', { name: /Open Warehouse/ }).click();
       const stock = page.getByRole('dialog', { name: /Warehouse/ }).getByTestId('stock-fish');
       await expect(stock).toContainText('Fish');
-      await expect(stock).not.toContainText('No known local source');
+      await page.keyboard.press('Escape');
+      // FR-1066 (G7): the source notes are the Diplomacy screen's; the fishing capital's Fish has none
+      await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
+      const diplomacy = page.getByRole('dialog', { name: /Diplomacy/ });
+      await expect(diplomacy).toBeVisible();
+      await expect(diplomacy.getByTestId('supply-fish')).toHaveCount(0);
+      // ...while the region stands and lists other goods, so the absence is the Fish note's, not the region's
+      const abroad = diplomacy.getByRole('region', { name: 'Goods from abroad' });
+      await expect(abroad).toBeVisible();
+      await expect(abroad.getByTestId(/^supply-(?!fish$)/).first()).toBeVisible();
     });
 
     test('FR-580 FR-586 a miner on a discovered mountain deposit sees the required technology', async ({ page }, info) => {

@@ -28,12 +28,9 @@ export interface OverlaySlice {
 
   // Capital modal controls
   isCapitalOpen: boolean;
-  /** FR-698: the Capital opened on its Shipyard (a click on one's own squadron on the map); else it opens on Industry. */
-  capitalOnShipyard: boolean;
   openCapital: () => void;
-  openShipyard: () => void;
   closeCapital: () => void;
-  /** The section the Capital opens on: "industry" from the top bar and the City's Capitol, "shipyard" from a squadron. */
+  /** The section the Capital opens on: "industry" from the top bar and the City's Capitol (FR-1062: a squadron no longer opens it). */
   capitalAt: { section: CapitalSectionId };
 
   // FR-726: the City view, the capital drawn as its buildings, in place of the map (not a dialog: dialogs open over it)
@@ -189,9 +186,7 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   // Capital modal
   isCapitalOpen: false,
   // A refusal from the map is stale here; only refusals of the dialog's own orders show in it (FR-055).
-  openCapital: () => set({ isCapitalOpen: true, capitalOnShipyard: false, capitalAt: { section: "industry" }, lastRejection: null }),
-  capitalOnShipyard: false,
-  openShipyard: () => set({ isCapitalOpen: true, capitalOnShipyard: true, capitalAt: { section: "shipyard" }, lastRejection: null }),
+  openCapital: () => set({ isCapitalOpen: true, capitalAt: { section: "industry" }, lastRejection: null }),
   closeCapital: () => set({ isCapitalOpen: false }),
   capitalAt: { section: "industry" },
 

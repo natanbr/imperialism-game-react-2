@@ -1085,7 +1085,7 @@
    ],
    "title": "Shipyard like the original",
    "screen": "navy",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The Shipyard popup lists ships as rows and also holds fleet operations.",
    "expected": "A grid of ship pictures with counters and an info panel (stats, cost, available), like the original; fleets are run on the map only.",
@@ -1094,7 +1094,7 @@
     "Info panel of the chosen ship",
     "Move fleet operations out (map handles them)"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g3 (2026-12-09, FR-1061 to FR-1063): the City Shipyard popup is the shared unit grid (ship tiles with − count +, info panel with stats from SHIPS/WARSHIPS, cost as 48 px pictures with N (M), Building: N; arrows checked by validateOrder); Fleet operations moved from the Shipyard to the map: selecting our squadron shows its panel at the map's top right (Task Force Report, destination and voyage length, Sail, landing site, Return, Cancel, relief sortie, closed ports, sightings); the Capital's Shipyard keeps its rows without the fleet. Journal docs/journal/task-G3.md.",
    "hours": 5
   },
   {
@@ -1106,7 +1106,7 @@
    ],
    "title": "Armory like the original",
    "screen": "army",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The Armory shows the current cash and repeats cost and available.",
    "expected": "Click a unit to see its info panel; + and - to add or remove; counts shown once as 1 (2) with a 'training: 2' label next to the price; no cash line.",
@@ -1116,7 +1116,7 @@
     "Merged cost and available, training label",
     "Drop the cash line"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g4 (2026-12-09, FR-1055 to FR-1057): the Armoury has the City popups' banner and frame, an info panel (name, category, Firepower/Move/Range/Entrench, cost as 48 px pictures with \"N (M)\" = needed (left after this turn's orders), the price and \"Training: N\") and a grid of 80 px regiment tiles with - count +; no cash line. Journal docs/journal/task-G4.md; screenshots /home/user/g4shots/.",
    "hours": 5
   },
   {
@@ -1128,14 +1128,14 @@
    ],
    "title": "University in the Armory style",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The University uses small icons and its own layout.",
    "expected": "Large icons, an info panel, counts, prices and + / - buttons, like the Armory.",
    "changes": [
     "University on the Armory layout"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g4 (FR-1058): the City's University popup is the Armoury's unit grid: a tile per civilian, what it does, paper and expert worker as \"N (M)\", the fee, \"Training: N\". The Capital's University section keeps its rows. Journal docs/journal/task-G4.md.",
    "hours": 3
   },
   {
@@ -1147,14 +1147,14 @@
    ],
    "title": "Trade School in the Armory style",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The Trade School has its own layout.",
    "expected": "The same layout as the Armory and University (not the original's).",
    "changes": [
     "Trade School on the Armory layout"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g4 (FR-1059): the City's Trade School popup is the unit grid: Trained worker, Expert worker, Migrant tiles; worker, paper or goods as \"N (M)\", the price, \"Training\"/\"Arriving: N\"; \"+\" now disabled with the engine's reason. The Capital's Trade School section keeps its rows. Journal docs/journal/task-G4.md.",
    "hours": 2.5
   },
   {
@@ -1166,7 +1166,7 @@
    ],
    "title": "Warehouse: big icons; sale and war info to the Foreign Office",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The Warehouse lists goods with small icons and also shows selling and war information.",
    "expected": "Each good: large icon, small name, count, like the original; the selling and war information moves to the Foreign Office.",
@@ -1174,7 +1174,7 @@
     "Warehouse grid with large icons",
     "Move sale/war information to the Foreign Office"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "Built on wt-g7 (FR-1064 to FR-1066, journal docs/journal/task-G7.md): the Warehouse is a City popup with the shared banner and the original's layout, six bands by production chain (Cloth, Wood, Metal, Food, then Oil and Horses side by side), resources left, materials middle, finished goods right, each good a 48 px picture, its name small beside it and its count large; no card, cash or labour. The source notes (Wool, Fish, Oil, Fuel, Horses: a consulate to open, war or a boycott in the way, who may sell) moved to the Diplomacy screen as \"Goods from abroad\" between the world map and the country panes, same words, with the stock held. The top bar's and the Capital's Warehouse buttons open the same new popup.",
    "hours": 3
   },
   {
@@ -1274,7 +1274,7 @@
    ],
    "title": "Diplomacy like the original",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "Diplomacy switches maps with a dropdown, puts information in panels, and its map is plainer than the original's.",
    "expected": "Countries in clear flag colours; map types as file-card tabs; icon buttons first and information mainly on the map: Info (names, minor exports and effects, the country's status, relationships and trade policies), Overtures, Foreign grants, Trade policies.",
@@ -1284,7 +1284,7 @@
     "Info map with minor exports",
     "Overtures, Grants and Trade policies screens on the map"
    ],
-   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots.",
+   "notes": "See docs/report/feedback/2026-12-09/README.md and its screenshots. Built on wt-g12 (FR-1067 to FR-1074, docs/journal/task-G12.md): the Diplomacy screen has the City popups' banner (cash at its right) and four file-card tabs on a case (Information first, Diplomatic overtures, Foreign grants, Trade policies; a keyboard tablist that replaces the map-mode dropdown); the map fills each Great Power with its flag colour, free minors with parchment and a colony with its ruler's colour mixed in, names every country in white with a dark halo, outlines the selected one and carries each screen's badges (embassy or consulate, war, pact, alliance, colony; relation colours, embassy and grant on Foreign grants; subsidy %, boycott, colony boycott on Trade policies). Under the map a compact band: Information (provinces, Military word, army, industry, status and treaties, trade effects with pictures, a minor's major exports as pictures, the map key, Goods from abroad from G7), Overtures (picture tiles), Foreign grants (Bad to Good key, large Give buttons with the amount under them), Trade policies (subsidy steps, Boycott, Colony boycott, Total boycott = both, each sending setTradePolicy at once). Every action, refusal reason and confirmation kept; the slim country list stays beside the map. Stand-in drawings: padlock, total-boycott ring, info medallion.",
    "hours": 12
   },
   {
