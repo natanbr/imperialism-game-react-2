@@ -10,7 +10,6 @@ import { InkPicture } from "./art/ArtPicture";
 import { buildingArt, goodsArt } from "./art/inkArt";
 import { BuildingBanner } from "./city/BuildingBanner";
 import cityStyles from "./city/City.module.css";
-import capital from "./capital/Capital.module.css";
 
 interface TransportAllocationModalProps {
   capacity: number;
@@ -50,7 +49,7 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
   }, [allocations]);
 
   return (
-    <Modal titleId={titleId} onClose={onClose} overlayClassName={capital.overlay} className={`${cityStyles.buildingDialog} ${cityStyles.transportDialog}`}>
+    <Modal titleId={titleId} onClose={onClose} overlayClassName="modal-overlay" className={`${cityStyles.buildingDialog} ${cityStyles.transportDialog}`}>
       {/* FR-1086: the City popups' one banner (FR-1038); the capacity numbers at its right, as the Diplomacy screen's cash */}
       <BuildingBanner
         titleId={titleId}
