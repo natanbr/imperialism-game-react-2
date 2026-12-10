@@ -4,14 +4,16 @@
 // order with the smallest step that makes us its favoured trading partner (FR-914, FR-915). FR-917: Ctrl-click on a Minor
 // Nation on the map or on its row's name in the List does the same. Seed 1 continent: Valdoria wins a tie at Arvelia.
 // FR-1108: a rival that may not trade with the minor (FR-185) does not count, as the trade phase passes over it, so
-// Valdoria holds a consulate in Arvelia here unless a test says not.
+// Valdoria holds a consulate in Arvelia here unless a test says not. FR-1110: the Diplomacy Information band's "Most
+// favoured trading nation" passes over that rival too, so it never contradicts the button.
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MarketModal } from '@/components/MarketModal';
 import { useGameStore } from '@/store/rootStore';
 import { newGame, pairKey, type Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
-import { tradePolicyRows } from '@/components/diplomacy/diplomacyView';
+import { diplomacyRows, tradePolicyRows } from '@/components/diplomacy/diplomacyView';
+import { countryInfo } from '@/components/diplomacy/worldMapView';
 import { setPair } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
@@ -180,5 +182,38 @@ describe('FR-1108 a rival that may not trade with the minor does not count', () 
     openBoard(setPair(start(), N2, ARVELIA, { war: { aggressors: [N2], since: 1 } }));
     showList();
     expect(text(minister(ARVELIA)!)).toBe('Favoured partner: None');
+  });
+});
+
+describe('FR-1110 the Information band names the Great Power the minor deals with first, as the Foreign Minister counts', () => {
+  const favoured = (s: GameState, id = ARVELIA) =>
+    countryInfo(s, N1, diplomacyRows(s, N1).find((r) => r.id === id)!).effects.filter((e) => e.kind === 'favoured');
+  const ministerLabel = (s: GameState) => tradePolicyRows(s, N1).find((r) => r.id === ARVELIA)!.minister!.label;
+
+  it('FR-1110 FR-185 Valdoria at 33 with no consulate in Arvelia, we at 30 with one: "Most favoured trading nation: us", as the button reads None', () => {
+    const s = start(true, false);
+    expect(favoured(s)).toEqual([{ kind: 'favoured', text: 'Most favoured trading nation: us' }]);
+    expect(ministerLabel(s)).toBe('Favoured partner: None');
+  });
+
+  it('FR-1110 FR-185 Valdoria at war with Arvelia or boycotted by it: the same', () => {
+    expect(favoured(setPair(start(), N2, ARVELIA, { war: { aggressors: [N2], since: 1 } })).map((e) => e.text)).toEqual(['Most favoured trading nation: us']);
+    expect(favoured(setPair(start(), N2, ARVELIA, { boycotts: [ARVELIA] })).map((e) => e.text)).toEqual(['Most favoured trading nation: us']);
+  });
+
+  it('FR-1110 FR-1070 Valdoria with its consulate is first, as before, with its flag', () => {
+    const s = start();
+    expect(favoured(s)).toEqual([{ kind: 'favoured', text: 'Most favoured trading nation: Valdoria', nationId: N2 }]);
+    expect(ministerLabel(s)).toBe('Favoured partner: 10%');
+  });
+
+  it('FR-1110 we may not trade there but Valdoria may: Valdoria, though we have more points', () => {
+    const s = setPair(start(false, true), N1, ARVELIA, { points: 40 });
+    expect(favoured(s).map((e) => e.text)).toEqual(['Most favoured trading nation: Valdoria']);
+  });
+
+  it('FR-1110 FR-1070 when no Great Power may trade with the minor (no consulate anywhere, as at the start) it names the first in the ranking, as before', () => {
+    expect(favoured(start(false, false)).map((e) => e.text)).toEqual(['Most favoured trading nation: Valdoria']);
+    expect(favoured(setPair(start(false, false), N1, ARVELIA, { points: 40 })).map((e) => e.text)).toEqual(['Most favoured trading nation: us']);
   });
 });
