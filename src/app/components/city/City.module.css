@@ -569,9 +569,24 @@
 /* FR-1086: the capacity numbers in the Transport banner */
 .bannerFigures {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 16px;
+  min-width: 0;
   font-size: var(--font-size-md);
+}
+
+.bannerFigures > span {
   white-space: nowrap;
+}
+
+/* A narrow window: the figures stack, smaller, so the banner never scrolls sideways */
+@media (max-width: 600px) {
+  .bannerFigures {
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: var(--font-size-sm);
+  }
 }
 
 .transportDialog {

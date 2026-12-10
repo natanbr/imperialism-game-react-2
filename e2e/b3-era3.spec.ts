@@ -26,7 +26,7 @@ test('FR-862 FR-864 the Armoury offers the era-3 regiments and their Fuel', asyn
   await tiles.getByRole('button', { name: 'Armor', exact: true }).click();
   const info = armoury.getByTestId('unit-info');
   await expect(info.getByRole('list', { name: 'Cost' }).getByRole('listitem').nth(2)).toHaveAttribute('title', 'Fuel: 4 needed, 6 left');
-  await expect(info.getByTestId('input-amount')).toHaveText([/^1 \(\d+\)$/, '10 (12)', '4 (6)']);
+  await expect(info.getByTestId('input-amount')).toHaveText([/^1 \(\d+\)$/, '10 (12)', '4 (6)', /^2 \(\d+\)$/]); // FR-1085: the trained worker's 2 labour last
   await expect(info.getByTestId('unit-price')).toHaveText('$9,000');
   await tiles.getByRole('button', { name: 'Recruit one more Armor' }).click();
   await expect(tiles.getByTestId('count-armor')).toHaveText('1');

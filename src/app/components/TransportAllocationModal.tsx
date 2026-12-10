@@ -18,7 +18,7 @@ interface TransportAllocationModalProps {
 }
 
 /** A row: name, slider, amount, and the Auto button of a set commodity (FR-390), which the 3-column CSS grid has no cell for. */
-const ROW_COLUMNS = { gridTemplateColumns: "10rem minmax(4rem, 1fr) 4rem 3rem" };
+const ROW_COLUMNS = { gridTemplateColumns: "minmax(7.5rem, 10rem) minmax(4rem, 1fr) 4rem 3rem" };
 /** FR-1086 (owner 2026-12-10): large goods pictures, as in every City popup (FR-1038 style rules). */
 const ROW_ICON = 36;
 const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) => [material, good]));
