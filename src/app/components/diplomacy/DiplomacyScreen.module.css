@@ -234,6 +234,18 @@
   gap: 10px;
 }
 
+/* FR-1095: Propose alliance at the right of the band's title */
+.allianceShortcut {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.allianceButton {
+  font-weight: 600;
+}
+
 .bandTitle {
   display: flex;
   align-items: center;

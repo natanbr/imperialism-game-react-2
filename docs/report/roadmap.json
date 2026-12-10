@@ -1465,7 +1465,7 @@
    ],
    "title": "[Diplomacy] Computer asks you to start an alliance",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "You can propose an alliance yourself (Diplomacy, overtures). The computer offers you one only on Normal and Hard (D3, FR-1025); on Easy and the testing level it never asks.",
    "expected": "Both (your Q-23 answer): the computer offers you alliances on every level, and your own Propose alliance is one clear click from a country on the map.",
@@ -1473,7 +1473,7 @@
     "Computer alliance offers on Easy and testing too",
     "Propose alliance from the map's country"
    ],
-   "notes": "Your 2026-12-10 list: \"asking to start alliance\".",
+   "notes": "Your 2026-12-10 list: \"asking to start alliance\". Done 2026-12-10 (FR-1094, FR-1095): Easy now asks you from level 4 (no alliances between computers, so its tuning holds: 18 to 22 of 24); the testing level already played Normal's row. Propose alliance sits in the Diplomacy band's title row once a Great Power is chosen on the map.",
    "hours": 2
   },
   {

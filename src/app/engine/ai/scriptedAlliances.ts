@@ -57,28 +57,31 @@ const allianceAsked = (state: GameState, nationId: NationId): boolean =>
 /**
  * FR-1024: the Great Powers, in id order, the nation could ally with against a common threat: not itself, not fallen
  * (FR-223), with no ally and no alliance proposal awaiting an answer, not at war with it, not one it declares war on this
- * turn, at its level's `overtures.threatAllianceLevel` or higher with it, sharing a `commonThreat` with it; a scripted one
+ * turn, at its level's `overtures.threatAllianceLevel` (`personAllianceLevel` for a person's, FR-1094) or higher with it, sharing a `commonThreat` with it; a scripted one
  * only when its own row would offer at that level too. Empty while the nation has an ally or its own alliance proposal
  * awaits a person's answer (one alliance each: the person may still accept it), when it has fallen, or on a level without
  * the knob.
  */
-function partners(state: GameState, nationId: NationId): GameState["nations"] {
-  const level = computerSettings(state, nationId).overtures.threatAllianceLevel;
+function partners(state: GameState, nationId: NationId, toPerson = false): GameState["nations"] {
+  const row = computerSettings(state, nationId).overtures;
+  // FR-1094: a person is asked at the level's `personAllianceLevel`, a computer at its `threatAllianceLevel`
+  const level = toPerson ? row.personAllianceLevel : row.threatAllianceLevel;
   if (!Number.isFinite(level) || alliesOf(state, nationId).length > 0 || isFallen(state, nationId)) return [];
   if (proposalsOf(state).some((p) => p.kind === "alliance" && p.fromId === nationId)) return [];
   return [...state.nations].sort((x, y) => compareIds(x.id, y.id)).filter((other) => {
     if (other.id === nationId || isFallen(state, other.id) || allianceAsked(state, other.id)) return false;
+    if ((other.controller !== "scripted") !== toPerson) return false;
     const pair = relationOf(state, nationId, other.id);
     if (!pair || pair.war || declaringOn(state, nationId, other.id) || alliesOf(state, other.id).length > 0) return false;
     const levelWith = relationLevel(state, nationId, other.id) ?? 0;
     if (levelWith < level || commonThreat(state, nationId, other.id) === undefined) return false;
-    return other.controller !== "scripted" || computerSettings(state, other.id).overtures.threatAllianceLevel <= levelWith;
+    return toPerson || computerSettings(state, other.id).overtures.threatAllianceLevel <= levelWith;
   });
 }
 
 /** The first scripted Great Power of the nation's `partners`. */
 const firstScripted = (state: GameState, nationId: NationId): NationId | undefined =>
-  partners(state, nationId).find((n) => n.controller === "scripted")?.id;
+  partners(state, nationId)[0]?.id;
 
 /**
  * FR-1025: whether this turn is the nation's turn to ask a person. Every `diplomacy.offerAgainTurns` turns (at least one
@@ -104,7 +107,7 @@ export function allianceOffer(state: GameState, nationId: NationId): Order | und
   const scripted = firstScripted(state, nationId);
   if (scripted !== undefined && firstScripted(state, scripted) === nationId) return offer(scripted);
   if (!personTurn(state, nationId)) return undefined;
-  const person = partners(state, nationId).find((n) => n.controller !== "scripted");
+  const person = partners(state, nationId, true)[0];
   return person ? offer(person.id) : undefined;
 }
 

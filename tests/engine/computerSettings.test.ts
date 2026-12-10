@@ -68,7 +68,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       navy: { defensiveFrigates: 1, warFrigates: 0, contestFrigates: 0, repairBelowHull: 0 },
       diplomacy: { allianceLevel: 6, peaceAfterTurns: 6, quietTurns: 3, offerAgainTurns: 6 },
       // D3 (FR-1024 to FR-1029): no alliance offer, no Join the Empire, every intervention declined
-      overtures: { threatAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity },
+      overtures: { threatAllianceLevel: Infinity, personAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity },
       influence: { grant: 1000, grantTurns: 4, fromPoints: 40, toPoints: 49, embassyFromPoints: 25, rivalLead: 0, outbid: 0, embassies: 1, finalTurns: 0, finalGrant: 1000 },
       // D2 (FR-1031, FR-1032, FR-1035): no surplus offer, no rival supply, no food rail kept from the bids
       trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7, surplusOffers: false, rivalSupply: false, keepFoodRail: false },
@@ -108,7 +108,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'navy.warFrigates': 1, 'navy.contestFrigates': 2, 'navy.repairBelowHull': 0.5, 'war.generalToFront': true,
       'garrison.guardCapital': true,
       // D3 (FR-1029): an alliance against a common threat from level 4, Join the Empire, an intervention when as strong
-      'overtures.threatAllianceLevel': 4, 'overtures.joinEmpire': true, 'overtures.interveneStrength': 1,
+      'overtures.threatAllianceLevel': 4, 'overtures.personAllianceLevel': 4, 'overtures.joinEmpire': true, 'overtures.interveneStrength': 1,
       // D2 (FR-1036): surplus offers, rival supply, the food rail kept, the Power Plant counted and fuelled
       'trade.surplusOffers': true, 'trade.rivalSupply': true, 'trade.keepFoodRail': true, 'workforce.powerPlant': true,
     });
@@ -123,7 +123,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
     for (const level of LEVELS) expect(shape(COMPUTER_SETTINGS[level]), level).toEqual(shape(COMPUTER_SETTINGS.normal));
   });
 
-  it('FR-921 FR-922 FR-940 to FR-942 FR-944 FR-946 Easy and Hard differ from the computer before tuning only in these knobs', () => {
+  it('FR-921 FR-922 FR-940 to FR-942 FR-944 FR-946 FR-1094 Easy and Hard differ from the computer before tuning only in these knobs', () => {
     expect(changesFrom(BEFORE_TUNING, 'easy')).toEqual({
       'war.fromTurn': 12, 'war.attackRatio': 1.75, 'war.greatPowerFromTurn': 25, 'war.greatPowerPeaceTurns': 12,
       'garrison.treasuryFloor': 2750, 'garrison.crunchSales': true,
@@ -134,6 +134,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'navy.repairBelowHull': 0.5, 'war.generalToFront': true, 'garrison.guardCapital': true,
       // D2 (FR-1036): surplus offers, rival supply, the food rail kept, the Power Plant counted and fuelled
       'trade.surplusOffers': true, 'trade.rivalSupply': true, 'trade.keepFoodRail': true, 'workforce.powerPlant': true,
+      // FR-1094 (card Q-23): it asks a person for an alliance from level 4, and no other computer
+      'overtures.personAllianceLevel': 4,
     });
     expect(changesFrom(BEFORE_TUNING, 'hard')).toEqual({
       'war.greatPowerFromTurn': 16, 'war.greatPowerPeaceTurns': 8,
@@ -150,7 +152,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'navy.warFrigates': 1, 'navy.contestFrigates': 3, 'navy.repairBelowHull': 0.5, 'war.generalToFront': true,
       'garrison.guardCapital': true,
       // D3 (FR-1029): an alliance against a common threat from level 3, Join the Empire, an intervention when as strong
-      'overtures.threatAllianceLevel': 3, 'overtures.joinEmpire': true, 'overtures.interveneStrength': 1,
+      'overtures.threatAllianceLevel': 3, 'overtures.personAllianceLevel': 3, 'overtures.joinEmpire': true, 'overtures.interveneStrength': 1,
       // D2 (FR-1036): surplus offers, rival supply, the food rail kept, the Power Plant counted and fuelled
       'trade.surplusOffers': true, 'trade.rivalSupply': true, 'trade.keepFoodRail': true, 'workforce.powerPlant': true,
     });
