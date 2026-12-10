@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// Roadmap C8 (owner decision Q-14, "Auto-subsidy only"): the Foreign Minister's auto-subsidy in the Board of Trade's
+// Roadmap C8 (the owner's Q-14 answer of 2026-12-04, "Both follow the original game for now"; the Offer Sheet half is C9,
+// FR-1109): the Foreign Minister's auto-subsidy in the Board of Trade's
 // Trade policies. FR-916: a "Favoured partner: N%" button on a Minor Nation's row sends the existing setTradePolicy
 // order with the smallest step that makes us its favoured trading partner (FR-914, FR-915). FR-917: Ctrl-click on a Minor
 // Nation on the map or on its row's name in the List does the same. Seed 1 continent: Valdoria wins a tie at Arvelia.

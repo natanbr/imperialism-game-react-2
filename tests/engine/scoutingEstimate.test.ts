@@ -1,5 +1,5 @@
-// Roadmap C2, owner decision Q-04 ("Fog it like the original, and keep 'a squadron must lie off the province' for
-// ships"); Imp1 rules 08 section 8 and 11 section 5.3: the Scouting Report is an estimate ("2 Regular Infantry, ...,
+// Roadmap C2, the owner's Q-04 answer of 2026-12-04 ("Estimates, for real game, keep for debug mode"; FR-1107 below);
+// Imp1 rules 08 section 8 and 11 section 5.3: the Scouting Report is an estimate ("2 Regular Infantry, ...,
 // 3 units of unknown type"). `scoutingEstimate(state, viewerId, provinceId)`:
 // FR-900 each foreign regiment's type is made out at a percent chance: 40 from a garrison or army alone, +20 for our
 //        consulate (or +30 for our embassy) in the owner country, +30 for our squadron lying off the province, capped at

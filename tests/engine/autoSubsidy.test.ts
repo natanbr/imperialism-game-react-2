@@ -1,4 +1,5 @@
-// Roadmap C8 (owner decision Q-14, "Auto-subsidy only"): the Foreign Minister's auto-subsidy (rules 06 section 5,
+// Roadmap C8 (the owner's Q-14 answer of 2026-12-04, "Both follow the original game for now"; the Offer Sheet half is C9,
+// FR-1109): the Foreign Minister's auto-subsidy (rules 06 section 5,
 // rules 11 section 3.4). FR-914: the smallest subsidy step that puts a Great Power first in a minor's partnerRanking,
 // or 100% when none does. FR-915: read on the record this End Turn's trade phase will find, as the viewer knows it.
 // Seed 1 continent: the FR-401 tie order puts Valdoria (nation-2) first at Arvelia (minor-1), Testland (nation-1) first

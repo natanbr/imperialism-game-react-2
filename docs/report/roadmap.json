@@ -761,7 +761,7 @@
     "Change the line",
     "Move Details if you say so"
    ],
-   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book.",
+   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book. Your own Q-07 answer of 2026-12-04 was 'no change' (found on PR 126, 2026-12-10): card Q-07 is open again.",
    "hours": 1.5,
    "decision": "Q-07"
   },
@@ -1797,7 +1797,7 @@
    "suggestion": "Fog it like the original, and keep 'a squadron must lie off the province' for ships.",
    "objection": "",
    "status": "answered",
-   "answer": "\"Estimates, for real game, keep for debug mode\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): fogged on every level (PR 130), exact on the Demo level (FR-1107, 2026-12-10)."
+   "answer": "\"Estimates, for real game, keep for debug mode\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): fogged on every level but Demo (PR 130), exact on the Demo level (FR-1107, 2026-12-10)."
   },
   {
    "id": "Q-05",
@@ -1859,26 +1859,25 @@
    "screen": "Board of Trade",
    "task": "C3",
    "card": "IS-18, IS-19",
-   "now": "The line about the rival's last turn reads as placeholder text; Details is its own tab.",
-   "expected": "Your wording; Details where you look for it.",
+   "now": "You answered on 2026-12-04: \"Keep the short line as built; Details stays the Board's second tab\" (recorded on PR 126, which was never merged, so main missed it). Main recorded this card as my suggestion \"Let me choose\", taken on 2026-12-07, and built that in PR 130 (FR-905 to FR-907): the rival's last turn reads \"Valdoria sought 2 last turn.\" or \"Valdoria had 1 for sale last turn.\" (was \"Valdoria bid for 2 last turn\"), and Details is a section under the Board's table, with no tab.",
+   "expected": "The Board of Trade as you choose, now that both versions exist.",
    "options": [
     {
-     "label": "Tell me the wording",
-     "text": "I apply it.",
-     "pros": "",
-     "cons": ""
+     "label": "Your 2026-12-04 answer",
+     "text": "Bring back the short line (FR-494) and Details as the Board's second tab (FR-575, FR-577).",
+     "pros": "What you decided",
+     "cons": "Undoes PR 130's C3 change and re-records its tests; size S (my estimate)"
     },
     {
-     "label": "Let me choose",
-     "text": "I write it in the original's tone and move Details under the Board.",
-     "pros": "No wait",
-     "cons": "May not be your taste"
+     "label": "Keep what main built",
+     "text": "No change: the new wording and Details under the Board stay.",
+     "pros": "No work; on main since 2026-12-07",
+     "cons": "Not what you answered"
     }
    ],
-   "suggestion": "Let me choose; you can change it after.",
-   "objection": "",
-   "status": "answered",
-   "answer": "Let me choose: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "suggestion": "Your 2026-12-04 answer: main changed the Board only because the record of your answer was lost.",
+   "objection": "Keep what main built: no objection if you look at the Board in the game and like it; it stands on a misrecorded decision.",
+   "status": "open"
   },
   {
    "id": "Q-08",
