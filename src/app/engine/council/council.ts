@@ -13,7 +13,7 @@ import { relationOf } from "../diplomacy/relations";
 import { scoreOf } from "../score/score";
 import { isGameOver, turnLimitOf } from "../turn/gameOver";
 import { intentOrder } from "../turn/intents";
-import { provinceOf, provincesOf } from "../world/provinces";
+import { provinceOf, provincesOf, startOwnerOf } from "../world/provinces";
 
 /** FR-296: the event of a meeting: the vote, the meeting turn and its year. */
 export type CouncilMetEvent = Extract<GameEvent, { type: "council-met" }>;
@@ -86,14 +86,21 @@ export function councilNominees(state: GameState): NationId[] {
     .map((n) => n.id);
 }
 
-/** The capital provinces of the colonised minors: they vote as Colonies for the nominee holding them (FR-292). */
+/**
+ * The capital provinces of the colonised minors: they vote as Colonies for the nominee holding them (FR-292). FR-1148:
+ * and every other province that began as a colonised minor's and is held by the Great Power it is a colony of (a minor of
+ * the original's world has 4); on the older worlds a minor's one province is its capital's, so nothing else is added.
+ */
 function colonyProvinceIds(state: GameState): Set<ProvinceId> {
   const ids = new Set<ProvinceId>();
+  const colonists = new Map<CountryId, NationId>();
   for (const minor of state.minorNations) {
     if (minor.colonyOf === undefined) continue;
+    colonists.set(minor.id, minor.colonyOf);
     const province = provinceOf(state, minor.capitalTileId);
     if (province) ids.add(province.id);
   }
+  if (colonists.size > 0) for (const p of state.provinces) if (colonists.get(startOwnerOf(p)) === p.ownerId) ids.add(p.id);
   return ids;
 }
 

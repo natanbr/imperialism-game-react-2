@@ -22,6 +22,28 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-050 The original's world: the computer never takes a fortified minor capital (2026-12-11, roadmap J3, FR-1144, FR-1147)
+
+- J3 made the app's New game start the original's world: 7 Great Powers of 8 provinces, 16 minors of 4, each minor
+  capital with a level-1 fort (one fort gun), 3 Minutemen, 4 Regulars and 1 Artillery (OC-02). Only this world has it.
+- Measured (idle Testland, Normal, land edition 5, level start, 40 turns, `runGame`, no invariants): seed 7: 6 wars, all
+  on minors, 11 battles, 9 provinces taken, **0 minors colonised**; seed 11: 5 wars, all on minors, 15 battles, 9
+  provinces taken, **0 colonised**. The same seeds on the Large 7/16 world (one-province minors, 3 Minutemen, no fort):
+  3 and 5 colonised. So the computer takes hamlets but no capital; a minor's market and votes never become its colony's.
+- Not tuned (owner 2026-11-30). For the tuning: the war plan's force against a minor capital should count the fort gun
+  and the garrison (`defenceOf` already does, FR-1131), and aim at the capital province first (rules 07 §3: taking the
+  capital takes the minor, FR-224).
+
+### T-051 The original's world: no war between Great Powers in 40 turns (2026-12-11, roadmap J3, FR-1144)
+
+- Same runs as T-050: every war the computer declared was on a minor (seed 7: 6 of 6; seed 11: 5 of 5); on the Large
+  7/16 world the same seeds gave 9 wars each, 5 of them between Great Powers. Each Great Power starts with 32 Minutemen
+  (4 in each of 8 provinces, FR-203) and 8 provinces to cross, so the computer's war measure finds no Great Power weak
+  enough. Every Council before the last elected nobody (81 of 120 votes needed); turn 40 elected Corvenia (seed 7) and
+  Kalderon (seed 11). Final provinces seed 7: 8 / 9 / 10 / 10 / 11 / 9 / 8; seed 11: 8 / 8 / 11 / 11 / 8 / 9 / 10.
+- Related: OC-44 (the original starts 3 Minutemen a province, not 4) is another roadmap task; it would lower the
+  32 to 24. Not tuned here.
+
 ### T-046 Deals at this turn's clearing price move the protected levels: Hard 5 -> 9 diplomat wins (2026-12-11, roadmap J8, FR-1125, OC-11)
 
 - The rule (rules 06 section 7.2, confirmed live 2026-12-11: furniture Board $900 sold at $906, hardware $900 at $927):

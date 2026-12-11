@@ -479,7 +479,8 @@ describe('FR-111 keyboard and screen reader use of the worker tray and New game'
     // FR-595 old -> new: Start/Demo/Keep -> Map first, fixed seed disclosure, then Start/Keep/Demo.
     // Opening still focuses the group so Enter cannot start a game.
     expect(confirm.querySelector('select, input, button')).toBe(within(confirm).getByLabelText('Map'));
-    expect(within(confirm).getAllByRole('button').map(text)).toEqual(['Set replay seed', 'Start new game', 'Keep playing', 'Start Demo game']);
+    // FR-1149 (J3) old -> new: the staged Original world shows its Seed field, so no "Set replay seed" disclosure (Continent still has it)
+    expect(within(confirm).getAllByRole('button').map(text)).toEqual(['Start new game', 'Keep playing', 'Start Demo game']);
 
     fireEvent.click(within(confirm).getByRole('button', { name: 'Keep playing' }));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

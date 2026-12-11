@@ -4,7 +4,8 @@ import type { GameMap } from "@/types/Map";
 import type { MinorNation } from "@/types/MinorNation";
 import type { Nation } from "@/types/Nation";
 import type { Province } from "@/types/Province";
-import type { GreatPowerCount, LandEdition, MinorNationCount, RandomMapSize, WorldId } from "@/types/World";
+import type { GameState } from "@/types/GameState";
+import { normalizeRandomMapSize, ORIGINAL_WORLD, type GreatPowerCount, type LandEdition, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
 import type { MarketMode } from "@/types/Market";
 import { continentWorld } from "./continent";
 import { randomWorld } from "./randomWorld";
@@ -36,13 +37,24 @@ export const WORLD_MARKET: Readonly<Record<WorldId, MarketMode>> = { "two-island
 /** FR-801: the worlds that can hold 3 or 4 Great Powers. The hand-made ones have an island for each of two. */
 export const MANY_POWER_WORLDS: readonly WorldId[] = ["random"];
 
+/** FR-1144: the Random size "original", the original's world of 7 Great Powers of 8 provinces and 16 minors of 4. */
+export const isOriginalWorld = (state: Pick<GameState, "worldId" | "randomMapSize">): boolean =>
+  state.worldId === "random" && state.randomMapSize === "original";
+
 /**
  * The world of that key; an unknown key throws an error naming the known keys (FR-144). FR-801: 3 or 4 Great Powers on a
- * hand-made world throws an error too, so a game never starts with fewer powers than it was asked for.
+ * hand-made world throws an error too, so a game never starts with fewer powers than it was asked for. FR-1144: the
+ * original's world holds 7 Great Powers and 16 minors, and any other count is an error naming it.
  */
 export function buildWorld(id: WorldId, seed = 0, size?: RandomMapSize, edition: LandEdition = 1, greatPowers: GreatPowerCount = 2,
   minorNations: MinorNationCount = 4): World {
   if (!Object.hasOwn(WORLDS, id)) throw new Error(`Unknown world "${id}"; the worlds are: ${Object.keys(WORLDS).join(", ")}`);
+  if (id === "random" && normalizeRandomMapSize(size) === "original") {
+    if (greatPowers !== ORIGINAL_WORLD.greatPowers || minorNations !== ORIGINAL_WORLD.minorNations) {
+      throw new Error(`The original's world has ${ORIGINAL_WORLD.greatPowers} Great Powers and ${ORIGINAL_WORLD.minorNations} minor nations, not ${greatPowers} and ${minorNations}`);
+    }
+    return WORLDS[id](seed, size, edition, greatPowers, minorNations);
+  }
   // FR-840, FR-843: 5 to 7 Great Powers or more than 4 minors need the Large Random map
   if ((greatPowers > 4 || minorNations !== 4) && !(id === "random" && size === "large")) {
     throw new Error(`${greatPowers} Great Powers and ${minorNations} minor nations need the Large Random map`);

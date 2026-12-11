@@ -15,7 +15,7 @@ import {
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { TradeCommodity } from "@/types/Market";
-import { CURRENT_LAND_EDITION, type WorldId } from "@/types/World";
+import { CURRENT_LAND_EDITION, ORIGINAL_WORLD, type WorldId } from "@/types/World";
 import type { GameStore } from "./rootStore";
 import type { ReplayBoundary } from "./sessionReplay";
 import { projectRankings, type RankRecord } from "./rankHistory";
@@ -127,8 +127,16 @@ export interface GameSliceOptions extends Pick<NewGameOptions, "world" | "market
 export const humanNationId = (game: GameState): NationId =>
   game.nations.find((n) => n.controller === "human")?.id ?? game.nations[0]?.id ?? "nation-1";
 
-/** The app plays the v2 world (FR-144); the engine's own default stays "two-islands". */
+/**
+ * The app plays the v2 world (FR-144); the engine's own default stays "two-islands". FR-1149: the store's first game (an
+ * empty save slot) and `startNewGame()` without a world; New game in the app starts `NEW_GAME_WORLD`.
+ */
 export const APP_WORLD: WorldId = "continent";
+
+/** FR-1149 (J3, FR-1122): what the app's New game starts unless the player picks a smaller world: the original's (FR-1144). */
+export const NEW_GAME_WORLD = {
+  world: "random", randomMapSize: "original", greatPowers: ORIGINAL_WORLD.greatPowers, minorNations: ORIGINAL_WORLD.minorNations,
+} as const satisfies Partial<NewGameOptions>;
 
 /** A positive 31-bit integer from a [0, 1) random source. */
 export const randomSeed = (random: () => number = Math.random): number => 1 + Math.floor(random() * 0x7ffffffe);
