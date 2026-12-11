@@ -57,3 +57,31 @@ describe('FR-1152 the Diplomacy world map on the original\'s world', () => {
     expect(names(newGame({ seed: 1, world: 'continent', landEdition: 5 })).every((n) => n.size === 34)).toBe(true);
   });
 });
+
+describe('FR-1152 which names shrink (measured, seeds 1 to 3)', () => {
+  const random = (seed: number, o: object = {}) => newGame({ seed, world: 'random', landEdition: 5, ...o } as never) as GameState;
+  const shrunk = (g: GameState) => { const sh = names(g); return { of: sh.length, smaller: sh.filter((n) => n.size < 34).length, least: Math.min(...sh.map((n) => n.size)) }; };
+
+  it('FR-1152 the original\'s world: 22, 21 and 22 of 23 names smaller, 18.88 units the least', () => {
+    const rows = [1, 2, 3].map((seed) => shrunk(random(seed, { randomMapSize: 'original' })));
+    expect(rows.map((r) => [r.of, r.smaller])).toEqual([[23, 22], [23, 21], [23, 22]]);
+    for (const r of rows) expect(r.least).toBeCloseTo(18.88, 2);
+  });
+
+  it('FR-1152 Two islands, and the Random maps with 2 Great Powers and Large with 4 and 4, keep every name at 34', () => {
+    expect(shrunk(newGame({ seed: 1, world: 'two-islands', landEdition: 5 }))).toEqual({ of: 2, smaller: 0, least: 34 });
+    for (const seed of [1, 2, 3]) {
+      expect(shrunk(random(seed, { randomMapSize: 'large', greatPowers: 4, minorNations: 4 })), `large 4/4 seed ${seed}`).toEqual({ of: 8, smaller: 0, least: 34 });
+      expect(shrunk(random(seed)), `standard 2 seed ${seed}`).toEqual({ of: 6, smaller: 0, least: 34 });
+    }
+  });
+
+  it('FR-1152 where names already ran together they shrink too: Standard with 4 powers 4 of 8 (27.7 the least, seed 2); Large with 7 and 16: 17, 15 and 17 of 23 (24.52 the least)', () => {
+    const standard4 = [1, 2, 3].map((seed) => shrunk(random(seed, { greatPowers: 4 })));
+    expect(standard4.map((r) => r.smaller)).toEqual([4, 4, 4]);
+    expect(Math.min(...standard4.map((r) => r.least))).toBeCloseTo(27.7, 1);
+    const large = [1, 2, 3].map((seed) => shrunk(random(seed, { randomMapSize: 'large', greatPowers: 7, minorNations: 16 })));
+    expect(large.map((r) => r.smaller)).toEqual([17, 15, 17]);
+    expect(Math.min(...large.map((r) => r.least))).toBeCloseTo(24.52, 2);
+  });
+});

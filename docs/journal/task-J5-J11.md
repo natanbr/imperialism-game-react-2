@@ -100,3 +100,23 @@ takes `originalCouncil` and `turnLimit` (for T-053's probe). No protected row mo
 e2e note: the runs used `NEXT_DIST_DIR=.next-e2e npx next dev --port 3135` (webpack) with `PW_REUSE_SERVER=1 PORT=3135`
 and `PLAYWRIGHT_BROWSERS_PATH` pointing at a temp folder whose `chromium_headless_shell-1194/chrome-linux/headless_shell`
 links to the installed headless shell 1243.
+
+## Review fixes
+
+Review gaps closed (tests plus one guard; no rule changes):
+
+- FR-1159 marker kept by saves and replays: `councilProjection.test.ts` "the marker is kept by saves and replays" (save, readSave
+  keeps `true` only, schedule 41 / 40, replay equals the game; removing the line in `sessionReplay.ts` makes it fail).
+- FR-1158 / FR-1159 screens: new `tests/ui/originalCouncilUi.test.tsx` (How to play turns 41 and 81 / turn 41; Stats "Every 40 turns"
+  and "Council: turn 41 (Spring 1825)"; dashboard Standing is the projection). `scriptedInfluence.test.ts`: planInfluence grants on
+  turns 37-40, 77-80, 117-120 only, pact before the second meeting only, trade inputs open at turn 81 for a turn-121 last meeting.
+- `relationFixes.test.ts` pins minorFamily ids by hand (Large seed 3, all 8 minors; continent minor-1 and minor-2), and a tie case
+  built by giving minor-8 minor-6's capital tile (minor-6 first, list order reversed). No natural tie exists in these worlds.
+- `diplomacySystem.ts` family gate now also `settlementRevision(w.state) !== "m18d"`. No test: no shipped world without provinces has
+  minors, and a war cannot be placed there (`no-land-route`), so the guard is defensive, as the other gates.
+- FR-1152 wording fixed to 23 country tabs (22 others and ours). ARCHITECTURE `council/council.ts` and `diplomacy/queries.ts` entries extended.
+
+| Check | Command | Result |
+|---|---|---|
+| touched and related files | `npx vitest run` (15 files: councilProjection, relationFixes, scriptedInfluence, originalCouncilUi, originalWorldMap, newGameOptions, councilBallotMap, relationScreens, diplomacy*, computerSettings, statsPage, about, persistence, randomMapReplay) | `Test Files  15 passed (15)`, `Tests  302 passed (302)` |
+| types, lint | `npx tsc --noEmit`, `npm run lint` | exit 0, no output |

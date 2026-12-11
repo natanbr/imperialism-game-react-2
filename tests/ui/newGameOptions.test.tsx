@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { TopBar } from '@/components/HUD/TopBar';
+import { GameOverModal } from '@/components/GameOverModal';
 import { newGame } from '@/engine';
 import { startNewGameOnCapital } from '@/hooks/mapActions';
 import { APP_WORLD, NEW_GAME_WORLD } from '@/store/gameSlice';
@@ -305,4 +306,15 @@ it('FR-1149 New game from the Saved game dialog and Game over starts the origina
   expect(store.getState().game.worldId).toBe('continent');
   store.getState().startNewGame({ seed: 6 });
   expect(store.getState().game.worldId).toBe('continent');
+});
+
+it('FR-1149 the Game over screen\'s New game button starts the original\'s world', () => {
+  const finished = { ...newGame({ seed: 73, world: 'two-islands' }), gameOver: { turn: 40, year: 1824, scores: [] } };
+  useGameStore.setState({ ...useGameStore.getInitialState(), game: finished });
+  render(<GameOverModal />);
+  fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+  const { game } = useGameStore.getState();
+  expect(game).toMatchObject({ worldId: 'random', randomMapSize: 'original', difficulty: 'normal', turn: 1 });
+  expect(game.gameOver).toBeUndefined();
+  expect([game.nations.length, game.minorNations.length]).toEqual([7, 16]);
 });

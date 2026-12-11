@@ -24,6 +24,9 @@ import { newGame } from '@/engine/newGame';
 import { scoreOf } from '@/engine/score/score';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { transferProvince } from '@/engine/world/provinces';
+import { createGameStore } from '@/store/rootStore';
+import { replaySession } from '@/store/sessionReplay';
+import { readSave, saveOf, serializeSave } from '@/store/persistence';
 import { RULES_REVISIONS, settlementRevision, type GameState } from '@/types/GameState';
 import { ShipType, type Fleet } from '@/types/Navy';
 import { deepFreeze, N1, N2, nationOf, setPair, setTreasury } from './fixtures';
@@ -164,6 +167,41 @@ describe('FR-1159 the original Council calendar, a game marker', () => {
     const met = (turn: number) => resolveTurn({ ...s, turn, year: 1815 + Math.floor((turn - 1) / 4) }, {}, s.seed).events.some(e => e.type === 'council-met');
     expect(met(10)).toBe(false);
     expect(met(41)).toBe(true);
+  });
+});
+
+describe('FR-1159 the marker is kept by saves and replays', () => {
+  const marked = () => createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: 5, originalCouncil: true, turnLimit: 130 }) });
+  const readBack = (marker: unknown) => {
+    const save = saveOf(marked().getState());
+    const slot = readSave({ getItem: () => serializeSave({ ...save, game: { ...save.game, originalCouncil: marker } as typeof save.game }) });
+    if (slot.kind !== 'usable') throw new Error('the save must load');
+    return slot.save.game;
+  };
+
+  it('FR-1159 a marked game saved and read back keeps the marker and its schedule; only true is kept', () => {
+    const store = marked();
+    store.getState().advanceTurn();
+    const loaded = readSave({ getItem: () => serializeSave(saveOf(store.getState())) });
+    if (loaded.kind !== 'usable') throw new Error('the save must load');
+    expect(loaded.save.game.originalCouncil).toBe(true);
+    expect(councilSchedule(loaded.save.game)).toEqual({ firstTurn: 41, interval: 40 });
+    expect(nextCouncilTurn(loaded.save.game)).toBe(41);
+    for (const odd of [false, 'yes', 1]) expect(readBack(odd).originalCouncil, String(odd)).toBeUndefined();
+    expect(councilSchedule(readBack(false))).toEqual({ firstTurn: 10, interval: 10 });
+  });
+
+  it('FR-1159 a marked game replays marked, and an unmarked one replays unmarked', () => {
+    const store = marked();
+    store.getState().advanceTurn();
+    store.getState().advanceTurn();
+    const replayed = replaySession(store.getState());
+    expect(replayed.originalCouncil).toBe(true);
+    expect(replayed).toEqual(store.getState().game);
+    expect(councilSchedule(replayed)).toEqual({ firstTurn: 41, interval: 40 });
+    const plain = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: 5 }) });
+    plain.getState().advanceTurn();
+    expect(replaySession(plain.getState()).originalCouncil).toBeUndefined();
   });
 });
 

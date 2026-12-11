@@ -82,7 +82,15 @@ src/app/
                            winner), councilMeeting (what resolveTurn calls), councilCell, abstainedProvinces;
                            an abstaining ballot says why (`abstention`, FR-310), so the screen explains a
                            meeting from its event; standing ties in intentOrder of the state's turn (FR-309); numbers in
-                           definisions/council.ts, types in types/Council.ts
+                           definisions/council.ts, types in types/Council.ts.
+                           J5 (FR-1156 to FR-1161): councilProjection (interior + diplomatic + military strength);
+                           councilSchedule(state) is the calendar (turn 10 every 10; `COUNCIL.original`, turn 41
+                           every 40, for a game marked `GameState.originalCouncil`, set by newGame, kept by
+                           saves (persistence.ts) and replays (sessionReplay.ts)); the marker also makes
+                           councilStanding the projection. UI: components/council/BallotMap.tsx draws a
+                           vote screen's flag per voting province (`BallotMap`, FR-1161). Random size "original"
+                           (FR-1144, 7 Great Powers x 8 provinces, 16 minors x 4) is New game's default
+                           (`NEW_GAME_WORLD`); the store's first game stays the continent (`APP_WORLD`)
     rng.ts                 seeded RNG: createTurnRng(seed, turn); RNG_STREAMS and createStreamRng
                            for the per-system streams (FR-150)
     diplomacy/relations.ts the diplomacy state (FR-151): pairKey, startDiplomacy, relationOf,
@@ -90,7 +98,9 @@ src/app/
     diplomacy/queries.ts   M6 reads: warBetween, warActive (for the M9 attack rule), hasLandRoute (M12, FR-406),
                            diplomacyIntentsOf (this turn's, with cost), proposalsOf,
                            pendingProposalsFor, proposalAnswer, militaryStrength (FR-174, FR-204:
-                           `strength` of all the country's regiments)
+                           `strength` of all the country's regiments); minorFamily (J11, FR-1163): the 3 nearest
+                           other minors by capital distance (ties by id), the only minors a war on a minor moves
+                           under rules "j11"
     diplomacy/scriptedAnswers.ts  FR-174: acceptsAlliance, acceptsPeace, losingWar; M12 (FR-408): beatenInWar
     orders/                Order.ts (union + RejectReason), validate.ts, apply.ts,
                            industryOrders.ts (production, expansion, cars, training, migration),

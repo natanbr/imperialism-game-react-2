@@ -114,3 +114,16 @@ max 722). No turn near 2 s.
 
 Screenshots (seed 1, 1440x900): `/tmp/j3-screens/j3-new-game-panel.png`, `j3-original-map.png`, `j3-mini-map.png`,
 `j3-diplomacy.png`.
+
+## Review fixes
+
+- `tests/ui/originalWorldMap.test.tsx` pins the measured name sizes (`FR-1152`): original world seeds 1 to 3 shrink 22, 21 and 22 of 23
+  names, 18.88 the least; Two islands, Random 2 powers and Large 4/4 keep every name at 34 (seeds 1 to 3); Standard with 4 powers 4 of 8
+  (27.7 the least), Large 7/16 17, 15 and 17 of 23 (24.52 the least). The FR-1152 text now says "22, 21 and 22 of 23, 18.88 the least"
+  and "23 country tabs (the 22 others and ours)", matching `e2e/original-world.spec.ts`.
+- FR-1149 Verify named `tests/store/gameStore.test.ts`, which does not cite it: it now names `tests/ui/newGameOptions.test.tsx`, which
+  gained "the Game over screen's New game button starts the original's world" (clicks the button, gets 7 powers, 16 minors, size original).
+
+| Check | Command | Result |
+|---|---|---|
+| FR-1149, FR-1152 | `npx vitest run tests/ui/originalWorldMap.test.tsx tests/ui/newGameOptions.test.tsx` | `Test Files  2 passed (2)`; all 15 files of the review run: `Tests  302 passed (302)` |

@@ -6,6 +6,7 @@ import { tryApplyOrder } from '@/engine/orders/apply';
 import { validateOrder } from '@/engine/orders/validate';
 import type { Order } from '@/engine/orders/Order';
 import { pairKey } from '@/engine/diplomacy/relations';
+import { minorFamily } from '@/engine/diplomacy/queries';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import type { GameEvent } from '@/engine/turn/context';
 import { eventText } from '@/components/gameText';
@@ -25,26 +26,35 @@ function order(s: GameState, o: Order): GameState {
   return state;
 }
 
-/** The 3 other minors nearest the victim's capital tile (straight-line tile distance, ties by id). */
-function family(s: GameState, victimId: string): string[] {
-  const tiles = new Map(s.map.tiles.flat().map(t => [t.id, t]));
-  const at = (id: string) => tiles.get(s.minorNations.find(m => m.id === id)!.capitalTileId)!;
-  const v = at(victimId);
-  return s.minorNations.filter(m => m.id !== victimId)
-    .map(m => ({ id: m.id, d: Math.hypot(at(m.id).x - v.x, at(m.id).y - v.y) }))
-    .sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)).slice(0, 3).map(m => m.id);
-}
-
 describe('FR-1163 a war on a minor moves only its family (rules "j11")', () => {
   it('FR-1163 on the Large map: only the 3 nearest minors lose 5 with the aggressor; under "j9" all 7 others do', () => {
     const s = order(large(), propose('war', 'minor-2'));
     const others = s.minorNations.map(m => m.id).filter(id => id !== 'minor-2');
-    const near = family(s, 'minor-2');
-    expect(near).toHaveLength(3);
+    const near = minorFamily(s, 'minor-2');
+    expect(near).toEqual(['minor-5', 'minor-1', 'minor-7']);
     const now = resolveTurn(s, {}, s.seed).state;
     for (const id of others) expect(points(now, N1, id), id).toBe(points(s, N1, id) - (near.includes(id) ? 5 : 0));
     const old = resolveTurn(s, {}, s.seed, { rulesRevision: 'j9' }).state;
     for (const id of others) expect(points(old, N1, id), id).toBe(points(s, N1, id) - 5);
+  });
+
+  // Pinned by hand from the capitals' straight-line distances (not by the production comparator): from minor-2 the others lie at
+  // 10.05 (minor-5), 20.59 (minor-1), 22 (minor-7), 29.7 (minor-6), 32, 39, 41.2.
+  it('FR-1163 the family is the 3 nearest capitals, nearest first: Large seed 3 pins every minor, the continent likewise', () => {
+    const l = large();
+    expect(l.minorNations.map(m => minorFamily(l, m.id))).toEqual([
+      ['minor-6', 'minor-7', 'minor-5'], ['minor-5', 'minor-1', 'minor-7'], ['minor-4', 'minor-6', 'minor-8'], ['minor-8', 'minor-3', 'minor-6'],
+      ['minor-2', 'minor-1', 'minor-7'], ['minor-1', 'minor-8', 'minor-7'], ['minor-8', 'minor-1', 'minor-6'], ['minor-4', 'minor-7', 'minor-6'],
+    ]);
+    const c = continent();
+    expect(minorFamily(c, ARVELIA)).toEqual(['minor-3', 'minor-2', 'minor-4']);
+    expect(minorFamily(c, 'minor-2')).toEqual(['minor-4', 'minor-1', 'minor-3']);
+  });
+
+  it('FR-1163 equal distances go to the lower id, whatever the list\'s order: minor-8 beside minor-6 at 10 from minor-1 puts minor-6 first', () => {
+    const l = large();
+    const tied = { ...l, minorNations: l.minorNations.map(m => (m.id === 'minor-8' ? { ...m, capitalTileId: l.minorNations.find(n => n.id === 'minor-6')!.capitalTileId } : m)).reverse() };
+    expect(minorFamily(tied, 'minor-1')).toEqual(['minor-6', 'minor-8', 'minor-7']);
   });
 
   it('FR-1163 a world of 4 minors keeps its old result: the 3 others are the family', () => {

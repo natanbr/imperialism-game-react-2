@@ -491,3 +491,33 @@ describe('FR-490 FR-542 real games from the start, no embassy preset (the row\'s
     expect(councilCell(councilVote(g.state, COUNCIL.firstTurn)!, N2, 'otherMinorNations')).toEqual(['province-minor-2']);
   }, 60_000);
 });
+
+// FR-1159 (J5 review): the computer's Council plans read the game's schedule. Under `originalCouncil` the first meeting is
+// turn 41 and the next 81 (every 40); the grants run on the 4 turns before each, and the pact (free, +10 points) comes
+// only before a meeting after the first (FR-542), so turns 77 to 80 here, not 37 to 40.
+describe('FR-1159 planInfluence under the original Council calendar', () => {
+  const original = (s: GameState): GameState => ({ ...s, originalCouncil: true, turnLimit: 130 });
+
+  it('FR-1159 a grant on turns 37-40, 77-80 and 117-120 only; an unmarked game keeps 6-9, 16-19, 26-29 and 36-39', () => {
+    const given = (turn: number, mark: boolean) => grants(influence(mark ? original(before(turn, 44, 30)) : before(turn, 44, 30))).length;
+    const turns = (mark: boolean) => Array.from({ length: 120 }, (_, i) => i + 1).filter(t => given(t, mark) > 0);
+    expect(turns(true)).toEqual([37, 38, 39, 40, 77, 78, 79, 80, 117, 118, 119, 120]);
+    expect(turns(false).slice(0, 8)).toEqual([6, 7, 8, 9, 16, 17, 18, 19]);
+  });
+
+  it('FR-1159 the pact with an embassy minor comes before the second meeting (turn 78), not the first (turn 38)', () => {
+    const embassyHeld = (turn: number) => original(before(turn, 30, 20));
+    expect(pacts(influence(embassyHeld(38)))).toEqual([]);
+    expect(pacts(influence(embassyHeld(78)))).toEqual([pactWith(SUNDMARK)]);
+    // the unmarked game's second meeting is turn 20: turn 18 proposes the pact
+    expect(pacts(influence(before(18, 30, 20)))).toEqual([pactWith(SUNDMARK)]);
+  });
+
+  it('FR-1159 the trade inputs open one interval before the last meeting: turn 81 for a turn-121 last meeting, not turn 80', () => {
+    const expanded = withSecondIndiaman(setPair(before(31, 45, 30), N2, ARVELIA, { consulates: [] }));
+    const stocks = { cotton: 0, coal: 2, ironOre: 3, timber: 20 };
+    const at = (turn: number) => councilTradeInputs({ ...original(expanded), turnLimit: 121, turn }, N2, stocks);
+    expect(at(80)).toEqual([]);
+    expect(at(81)).toEqual(['cotton', 'coal', 'ironOre']);
+  });
+});

@@ -7,7 +7,7 @@
 // treasuries) and never changes its input. It draws no random number.
 import type { CountryId, NationId } from "@/types/Common";
 import type { DiplomacyState, Overture, PairDiplomacy, Proposal, ProposalKind } from "@/types/Diplomacy";
-import { settlesUnder, type GameState } from "@/types/GameState";
+import { settlementRevision, settlesUnder, type GameState } from "@/types/GameState";
 import type { AnswerIntent, DiplomacyIntent, GrantIntent, GrantStopIntent, Intent, OvertureIntent, TradePolicyIntent } from "@/types/Intent";
 import {
   EMPIRE_MIN_POINTS,
@@ -379,8 +379,8 @@ function resolveWars(w: Work, list: readonly Declaration[]): Declaration[] {
       const others = countries.filter((x) => x !== aggressor && x !== target);
       if (before.pact || before.alliance) for (const x of others) add(aggressor, x, WAR_RELATION.brokenTreaty, cause);
       if (isMinor(w, target)) {
-        // FR-1163: from rules "j11" only the victim's family (MINOR_FAMILY) takes offence
-        const family = settlesUnder(w.ctx.rulesRevision, "j11") ? minorFamily(w.state, target) : undefined;
+        // FR-1163: from rules "j11" only the victim's family (MINOR_FAMILY) takes offence; a world without provinces ("m18d") never
+        const family = settlementRevision(w.state) !== "m18d" && settlesUnder(w.ctx.rulesRevision, "j11") ? minorFamily(w.state, target) : undefined;
         for (const x of others.filter((id) => isMinor(w, id) && (!family || family.includes(id)))) add(aggressor, x, WAR_RELATION.minorSolidarity, cause);
       }
       for (const x of others) {
