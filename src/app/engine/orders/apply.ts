@@ -23,7 +23,7 @@ import { applyArmyOrder } from "./armyOrders";
 import { applyCivilianOrder } from "./civilianOrders";
 import { applyTechnologyOrder } from "./technologyOrders";
 import { applyShipyard } from "./shipyardOrders";
-import { applyFleetMission } from "./fleetOrders";
+import { applyFleetAggression, applyFleetMission } from "./fleetOrders";
 import { applyDebugOption, developsFree } from "./debugOrders";
 import { applyDeclineCouncil } from "../council/decline";
 import { addIntent, removeIntent } from "../turn/intents";
@@ -31,6 +31,7 @@ import { isBuyLandIntent, landPrice, minorLandOf } from "../overseas/holdings";
 import {
   findWorker,
   holdsJob,
+  nextFortLevel,
   nextResourceLevel,
   railConstructionStart,
   railOnMoveStart,
@@ -63,6 +64,8 @@ function applyValidOrder(state: GameState, order: Order): GameState {
       return applyShipyard(state, order);
     case "setFleetMission":
       return applyFleetMission(state, order);
+    case "setFleetAggression":
+      return applyFleetAggression(state, order);
     case "setDebugOption":
       return applyDebugOption(state, order);
     case "declineCouncil":
@@ -249,10 +252,13 @@ const railStartId = (state: GameState, nationId: string, tileId: string, kind: C
 const construction = (kind: ConstructionKind, railFrom?: string): StartJob => (state, workerId, tileId) => {
   const { worker } = findWorker(state, workerId)!;
   const durationTurns = EngineerBuildDurationsTurns[kind] || 1;
-  const cost = constructionCost(kind, tileById(state, tileId)!.terrain);
+  const tile = tileById(state, tileId)!;
+  // FR-1130: a fort builds its province's next level, at that level's price
+  const fortLevel = kind === "fort" ? nextFortLevel(state, tile) ?? 1 : undefined;
+  const cost = constructionCost(kind, tile.terrain, fortLevel);
   return updateTile(charge(state, worker.nationId, cost), tileId, (t) => ({
     ...updateWorker(t, workerId, { status: WorkerStatus.Working }),
-    constructionJob: { workerId, kind, startedOnTurn: state.turn, durationTurns, ...(railFrom ? { railFrom } : {}) },
+    constructionJob: { workerId, kind, startedOnTurn: state.turn, durationTurns, ...(railFrom ? { railFrom } : {}), ...(fortLevel !== undefined && { fortLevel }) },
   }));
 };
 
@@ -267,7 +273,7 @@ function refundThisTurn(state: GameState, tile: Tile, workerId: string): number 
   const dev = tile.developmentJob;
   if (dev?.workerId === workerId && now(dev.startedOnTurn)) refund += DEVELOPMENT_COST[dev.targetLevel] ?? 0;
   const con = tile.constructionJob;
-  if (con?.workerId === workerId && now(con.startedOnTurn)) refund += constructionCost(con.kind, tile.terrain);
+  if (con?.workerId === workerId && now(con.startedOnTurn)) refund += constructionCost(con.kind, tile.terrain, con.fortLevel);
   return refund;
 }
 

@@ -108,7 +108,7 @@ it('FR-626 FR-628 continues a paid M18h save from its saved position and replays
   expect(settled.version).toBe(1);
   // Chain m18h -> m18i -> m18j: the first settlement after the import carried 'm18i' on main (FR-627 / FR-628) and
   // carries 'm18j' (FR-641 / FR-642), since M18j settles towns-first freight together with the Developer; 'm18q' since FR-662 and 'm18r' since FR-671.
-  expect(settled.game.rulesRevision).toBe('ports'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear
+  expect(settled.game.rulesRevision).toBe('j10'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
   // FR-627 / FR-628: continuing the same saved position on M18h delivered 0 Lumber, 0 Steel.
@@ -161,7 +161,7 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   live.getState().advanceTurn();
   const settled = load(serializeSave(saveOf(continued.getState())));
   // Chain m18h -> m18i -> m18j (FR-641 / FR-642): the first settlement after the import records 'm18i' -> 'm18j', and 'm18q' since FR-662 and 'm18r' since FR-671.
-  expect(settled.game.rulesRevision).toBe('ports'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear
+  expect(settled.game.rulesRevision).toBe('j10'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
   // Main 521a7b4 continuing the same save with the same Order gives these receipts, this warehouse and these treasuries.
@@ -179,7 +179,10 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   // D4 (FR-1019, FR-1022): the continued turn plans with Normal's D4 row, which sets the capital keep to defend (the
   // receipts, warehouse and treasuries above are unchanged): 27228a02… -> f87efb9e….
   expect(digest({ ...settled.game, rulesRevision: 'm18i' })).toBe('f87efb9e07f3bfbbd73ae0666e00a6d813a26d4fb2d22999b7d113a91a5f2ea6');
-  expect(digest(settled.eventLog)).toBe('98c015ea9860d536502639ad3a8e4c1bc676327aad1cb57af76c773c36f7e206');
+  // FR-1181 (J15): the continued turn's log gains its public `trade-round` event alone; without it the log is main's:
+  // 98c015ea… -> 17ce7824….
+  expect(digest(settled.eventLog.map(r => ({ ...r, events: r.events.filter(e => e.type !== 'trade-round') })))).toBe('98c015ea9860d536502639ad3a8e4c1bc676327aad1cb57af76c773c36f7e206');
+  expect(digest(settled.eventLog)).toBe('17ce782435aa088ff5a558507c63e1635a6b9fd61c2dfb9be727a91f6d0ed2b2');
   expect(settled.eventLog).toEqual(live.getState().eventLog);
   expect(settled.game).toEqual(live.getState().game);
   expect(settled.replayBoundary).toEqual(imported.replayBoundary);

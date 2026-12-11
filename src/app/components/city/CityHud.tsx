@@ -1,11 +1,13 @@
 "use client";
 import React, { useMemo } from "react";
+import { ordersGiven, orderStatusText } from "./orderStatus";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
 import type { WorkerGrade } from "@/types/Industry";
 import { LABOUR_PER_WORKER } from "@/definisions/ResourceConversions";
 import { InkPicture, UiIcon } from "../art/ArtPicture";
-import { LABOUR_ART, buildingArt, goodsArt, gradeArt } from "../art/inkArt";
+import { LABOUR_ART, buildingArt, goodsArt, gradeArt, shipArt } from "../art/inkArt";
+import { tradeCapacityOf } from "@/engine/market/market";
 import { labourView } from "../capital/capitalView";
 import { cityFood } from "./cityFood";
 import { SickIcon } from "./SickIcon";
@@ -38,15 +40,19 @@ const OrdersButtons: React.FC = () => {
   const openTransport = useGameStore((s) => s.openTransportAllocation);
   const openMarket = useGameStore((s) => s.openMarket);
   const openDiplomacy = useGameStore((s) => s.openDiplomacy);
-  const buttons: { name: string; tip: string; icon: React.ReactNode; onClick: () => void }[] = [
-    { name: "Transport orders", tip: "what the railways carry to the capital", icon: <UiIcon src={buildingArt("railyard")} size={ICON} />, onClick: openTransport },
-    { name: "Board of Trade orders", tip: "buy and sell goods", icon: <UiIcon name="market" size={ICON} />, onClick: openMarket },
-    { name: "Diplomacy orders", tip: "embassies, treaties, grants and trade policy", icon: <UiIcon name="diplomacy" size={ICON} />, onClick: openDiplomacy },
+  // FR-1219: each tooltip ends with whether orders of its kind were given this turn
+  const ordersThisTurn = useGameStore((s) => s.ordersThisTurn);
+  const activeNationId = useGameStore((s) => s.activeNationId);
+  const given = useMemo(() => ordersGiven(ordersThisTurn, activeNationId), [ordersThisTurn, activeNationId]);
+  const buttons: { name: string; tip: string; given: boolean; icon: React.ReactNode; onClick: () => void }[] = [
+    { name: "Transport orders", tip: "what the railways carry to the capital", given: given.transport, icon: <UiIcon src={buildingArt("railyard")} size={ICON} />, onClick: openTransport },
+    { name: "Board of Trade orders", tip: "buy and sell goods", given: given.trade, icon: <UiIcon name="market" size={ICON} />, onClick: openMarket },
+    { name: "Diplomacy orders", tip: "embassies, treaties, grants and trade policy", given: given.diplomacy, icon: <UiIcon name="diplomacy" size={ICON} />, onClick: openDiplomacy },
   ];
   return (
     <div role="group" aria-label="Orders" className={styles.hudOrders}>
       {buttons.map((b) => (
-        <button key={b.name} type="button" className={styles.hudButton} aria-label={b.name} title={`${b.name}: ${b.tip}`} onClick={b.onClick}>
+        <button key={b.name} type="button" className={styles.hudButton} aria-label={b.name} title={`${b.name}: ${b.tip} ${orderStatusText(b.given)}`} data-orders-given={b.given} onClick={b.onClick}>
           {b.icon}
         </button>
       ))}
@@ -56,7 +62,7 @@ const OrdersButtons: React.FC = () => {
 
 /**
  * FR-981 (amends FR-730), FR-1050: the City's HUD, a strip of icons with numbers along the scene's edge: the workers by grade, free
- * of total labour, and the food the meal asks for, held against needed, livestock and fish as one item, a shortage in the
+ * of total labour, the cargo holds left of the total (FR-1210), and the food the meal asks for, held against needed, livestock and fish as one item, a shortage in the
  * warn colour and marked ✗, under the orders buttons (FR-1050). The warehouse and the Capital are the City's building and
  * the top bar's. It reads the same views as the Capital's labour bar (FR-566) and sends no order.
  */
@@ -65,7 +71,9 @@ export const CityHud: React.FC = () => {
   const nation = useGameStore(selectActiveNation);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
   const food = useMemo(() => (nation ? cityFood(nation) : []), [nation]);
-  if (!nation || !labour) return null;
+  // FR-1119, FR-1210: the cargo holds, and what this turn's offers and bids leave of them
+  const holds = useMemo(() => (nation ? tradeCapacityOf(game, nation.id) : null), [game, nation]);
+  if (!nation || !labour || !holds) return null;
   const { total, committed, free, power } = labour.labour;
   // FR-1091 (owner 2026-12-10): workers sick for want of their food give no labour this turn; the HUD shows how many and what it costs
   const sick = labour.grades.reduce((n, g) => n + g.sick, 0);
@@ -100,6 +108,14 @@ export const CityHud: React.FC = () => {
           sentence={`Labour: ${free} free of ${total}, ${committed} committed${power ? `, ${power} from power` : ""}${lost > 0 ? `, ${lost} lost to sickness` : ""}`}
         >
           <InkPicture src={LABOUR_ART} alt="Labour" size={ICON} />
+        </Item>
+        <Item
+          testId="hud-holds"
+          short={holds.free === 0}
+          value={`${holds.free}/${holds.holds}`}
+          sentence={`Holds ${holds.holds} (${holds.free} left): units the merchant marine can carry this turn, sales and purchases together`}
+        >
+          <InkPicture src={shipArt("trader")} alt="Cargo holds" size={ICON} />
         </Item>
       </ul>
       <ul className={styles.hudGroup} aria-label="Food for this turn's meal">

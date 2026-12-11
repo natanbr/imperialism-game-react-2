@@ -43,6 +43,9 @@ export interface FleetMissionIntent extends Intent {
   provinceId?: ProvinceId;
 }
 
+export type FleetAggression = "low" | "normal" | "high";
+export const FLEET_AGGRESSIONS: readonly FleetAggression[] = ["low", "normal", "high"];
+
 export interface Fleet {
   id: string;
   name: string;
@@ -61,7 +64,11 @@ export interface Fleet {
     initiativeBonus: number;
     experience: number; // 0..4
   };
-  aggression: "cautious" | "normal" | "bold";
+  /**
+   * FR-1116, FR-1196 (rules 08 §6): whether its commander accepts a sea battle. "low" avoids it unless cornered, "high"
+   * always engages, "normal" engages an enemy no stronger than itself. Every squadron starts "normal"; so the computer's.
+   */
+  aggression: FleetAggression;
   /**
    * FR-700 (Task Force Report): the standing mission off its coast. Absent means Blockade (every squadron before FR-700
    * and every squadron the computer sails); a landing site is `siteSinceTurn`. "patrol" and "move" never close a port

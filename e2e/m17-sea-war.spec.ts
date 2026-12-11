@@ -151,7 +151,8 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await fleet.open();
   await expect(operations).toContainText('Off Sundmark');
   await operations.getByRole('button', { name: 'Set landing site' }).click();
-  await expect(operations).toContainText('Usable on turn 10.');
+  // Re-recorded by FR-1211 (was "Landing site at Sundmark planned. Usable on turn 10."): the mission named, when troops can attack
+  await expect(operations.getByTestId('fleet-mission')).toHaveText('Mission: Landing site Sundmark. Troops can attack Sundmark from next turn; force size up to 5.');
   await fleet.close();
   await advance(page, 10);
 
@@ -371,7 +372,7 @@ test.describe('phone', () => {
     const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
     // FR-773: no rail panel; the transport line says the rail allowance, and the one button goes
     const transport = army.getByTestId('transport-line');
-    await expect(transport).toHaveText(/^Rail: 0 of 3 ARMS used this turn\./);
+    await expect(transport).toHaveText(/^Rail: up to 3 \(transport capacity \d+ \/ 5\), 0 used this turn\./);
     for (const troop of await army.getByRole('checkbox').all()) await troop.check();
     await army.getByRole('combobox', { name: 'March to' }).selectOption({ label: 'Testland North-West' });
     const go = army.getByRole('button', { name: 'March', exact: true });

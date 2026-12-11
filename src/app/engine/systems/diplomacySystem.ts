@@ -7,7 +7,7 @@
 // treasuries) and never changes its input. It draws no random number.
 import type { CountryId, NationId } from "@/types/Common";
 import type { DiplomacyState, Overture, PairDiplomacy, Proposal, ProposalKind } from "@/types/Diplomacy";
-import type { GameState } from "@/types/GameState";
+import { settlementRevision, settlesUnder, type GameState } from "@/types/GameState";
 import type { AnswerIntent, DiplomacyIntent, GrantIntent, GrantStopIntent, Intent, OvertureIntent, TradePolicyIntent } from "@/types/Intent";
 import {
   EMPIRE_MIN_POINTS,
@@ -21,7 +21,7 @@ import type { RejectReason } from "../orders/Order";
 import type { GameEvent, TurnContext, TurnSystem, WarCause } from "../turn/context";
 import { byIntentOrder } from "../turn/intents";
 import { levelOfPoints as levelOf, MAX_RELATION_POINTS, pairKey } from "../diplomacy/relations";
-import { intentCost, isDiplomacyIntent, proposalsOf } from "../diplomacy/queries";
+import { intentCost, isDiplomacyIntent, minorFamily, proposalsOf } from "../diplomacy/queries";
 import { canReachWar, reportFailedLanding } from "../navy/seaArmy";
 import { isAttackIntent } from "../army/armies";
 import { acceptsAlliance, acceptsIntervention, acceptsPeace } from "../diplomacy/scriptedAnswers";
@@ -378,7 +378,11 @@ function resolveWars(w: Work, list: readonly Declaration[]): Declaration[] {
       const cause: WarCause = { aggressorId: aggressor, targetId: target };
       const others = countries.filter((x) => x !== aggressor && x !== target);
       if (before.pact || before.alliance) for (const x of others) add(aggressor, x, WAR_RELATION.brokenTreaty, cause);
-      if (isMinor(w, target)) for (const x of others.filter((id) => isMinor(w, id))) add(aggressor, x, WAR_RELATION.minorSolidarity, cause);
+      if (isMinor(w, target)) {
+        // FR-1163: from rules "j11" only the victim's family (MINOR_FAMILY) takes offence; a world without provinces ("m18d") never
+        const family = settlementRevision(w.state) !== "m18d" && settlesUnder(w.ctx.rulesRevision, "j11") ? minorFamily(w.state, target) : undefined;
+        for (const x of others.filter((id) => isMinor(w, id) && (!family || family.includes(id)))) add(aggressor, x, WAR_RELATION.minorSolidarity, cause);
+      }
       for (const x of others) {
         const level = levelAtStart(x, target);
         if (level === undefined) continue;

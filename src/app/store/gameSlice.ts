@@ -15,7 +15,7 @@ import {
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { TradeCommodity } from "@/types/Market";
-import { CURRENT_LAND_EDITION, type WorldId } from "@/types/World";
+import { CURRENT_LAND_EDITION, ORIGINAL_WORLD, type WorldId } from "@/types/World";
 import type { GameStore } from "./rootStore";
 import type { ReplayBoundary } from "./sessionReplay";
 import { projectRankings, type RankRecord } from "./rankHistory";
@@ -23,6 +23,7 @@ import { isPlayersWorker } from "./controls/playersWorker";
 import { isRewardFor } from "./controls/rewardQueue";
 import { rejectedOrder, type OrderRejection } from "@/engine/orders/Order";
 import { turnStartWarnings } from "./controls/turnStartWarnings";
+import { marketRound, marketRoundOf } from "@/engine/market/marketRound";
 export type { OrderRejection } from "@/engine/orders/Order";
 
 /** How many resolved turns the event log keeps. */
@@ -127,8 +128,16 @@ export interface GameSliceOptions extends Pick<NewGameOptions, "world" | "market
 export const humanNationId = (game: GameState): NationId =>
   game.nations.find((n) => n.controller === "human")?.id ?? game.nations[0]?.id ?? "nation-1";
 
-/** The app plays the v2 world (FR-144); the engine's own default stays "two-islands". */
+/**
+ * The app plays the v2 world (FR-144); the engine's own default stays "two-islands". FR-1149: the store's first game (an
+ * empty save slot) and `startNewGame()` without a world; New game in the app starts `NEW_GAME_WORLD`.
+ */
 export const APP_WORLD: WorldId = "continent";
+
+/** FR-1149 (J3, FR-1122): what the app's New game starts unless the player picks a smaller world: the original's (FR-1144). */
+export const NEW_GAME_WORLD = {
+  world: "random", randomMapSize: "original", greatPowers: ORIGINAL_WORLD.greatPowers, minorNations: ORIGINAL_WORLD.minorNations,
+} as const satisfies Partial<NewGameOptions>;
 
 /** A positive 31-bit integer from a [0, 1) random source. */
 export const randomSeed = (random: () => number = Math.random): number => 1 + Math.floor(random() * 0x7ffffffe);
@@ -193,7 +202,8 @@ export const createGameSlice =
         set({
           game: state,
           selectedWorkerId: selectedWorkerId && isPlayersWorker({ game: state, activeNationId }, selectedWorkerId) ? selectedWorkerId : undefined,
-          eventLog: [...eventLog, report].slice(-EVENT_LOG_TURNS),
+          // FR-1185: the Market book reads the latest round alone, so an older report drops its `trade-round` (save size)
+          eventLog: [...eventLog.map(withoutTradeRound), report].slice(-EVENT_LOG_TURNS),
           rankHistory: ranking ? [...(rankHistory ?? []), ranking] : rankHistory,
           orderLog: [...orderLog, ...logged],
           ordersThisTurn: [],
@@ -208,6 +218,8 @@ export const createGameSlice =
           councilShown: events.find((e): e is CouncilMetEvent => e.type === "council-met") ?? null,
           // FR-721: then a card for each of the player's rewards
           rewardQueue: events.filter(isRewardFor(activeNationId)),
+          // FR-1183: then the Market book, when we offered or bid for anything in the round just settled (not over the game-over screen)
+          isMarketRoundOpen: !isGameOver(state) && marketRoundOf(marketRound(events), activeNationId).length > 0,
           armySelection: null,
           attackPlan: null,
           // FR-890: and the squadron's
@@ -257,6 +269,10 @@ export const createGameSlice =
     };
   };
 
+/** FR-1185: a report without its `trade-round` event (the same object when it has none). */
+const withoutTradeRound = (report: TurnReport): TurnReport =>
+  report.events.some((e) => e.type === "trade-round") ? { ...report, events: report.events.filter((e) => e.type !== "trade-round") } : report;
+
 /**
  * The UI of a game just started or restored: no refusal, no toast, nothing selected, no dialog open (FR-105, FR-109,
  * FR-359). FR-569: the old game's toasts and their id count go too (the FR-160 guard, tests/store/computerNations.test.ts).
@@ -276,7 +292,9 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   cityBuilding: null,
   isMarketOpen: false,
   isDealBookOpen: false,
+  isMarketRoundOpen: false,
   isImperialTimesOpen: false,
+  isTacticalMapOpen: false,
   isInterceptionsOpen: false,
   seaBattleShown: null,
   isDiplomacyOpen: false,

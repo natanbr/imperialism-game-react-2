@@ -11,7 +11,7 @@ import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { WORKER_STATUS_ART, civilianArt, goodsArt } from "./art/inkArt";
 import { THEME } from "@/styles/theme";
 import { submitAndSay, submitOrAsk } from "@/hooks/tileClickOrders";
-import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, developmentSteps, holdingView, jobNote, jobOffers, landForSale, stationText, type JobOffer } from "./tileSiteText";
+import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, developmentSteps, fortNextText, holdingView, jobNote, jobOffers, landForSale, stationText, type JobOffer } from "./tileSiteText";
 import { findWorker } from "@/engine/orders/queries";
 import { minorLandOf } from "@/engine/overseas/holdings";
 import type { GameEvent } from "@/engine";
@@ -20,6 +20,8 @@ import { TownInspection } from "./towns/TownInspection";
 import { ScoutingReport } from "./army/ScoutingReport";
 import { seaRegionAt } from "@/engine/map/seaRegions";
 import { seaRouteText } from "./map/portView";
+import { CivilianWorkList } from "./CivilianWorkList";
+import { completionText } from "./HUD/hudView";
 
 const NO_EVENTS: readonly GameEvent[] = [];
 
@@ -283,6 +285,10 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
                 {!privateStatus && <WorkerStatusIndicator status={showDisband ? WorkerStatus.Moved : w.status} />}
                 <InkPicture src={civilianArt(w.type)} alt="" inline />
                 <span>{privateStatus ? w.type : `${w.type} - ${showDisband ? "Disbanding next turn" : workerJobLabel(selectedTile, w) ?? w.status}`}</span>
+                {/* FR-1220: the original's Civilian Report: how long the job still takes */}
+                {own && !showDisband && w.status === WorkerStatus.Working && completionText(game.turn, selectedTile, w.id) && (
+                  <span className="worker-completion" data-testid="worker-completion">{completionText(game.turn, selectedTile, w.id)}</span>
+                )}
                 {own && (w.status === WorkerStatus.Moved || w.status === WorkerStatus.Working) && (
                   <button
                     onClick={() => setCancelling(w.id)}
@@ -292,6 +298,10 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
                   </button>
                 )}
                 {own && selectedWorkerId === w.id && renderWorkerActions(w)}
+                {/* FR-1114, FR-1214: the tiles it can work across our land, a click shows the next */}
+                {own && selectedWorkerId === w.id && w.status === WorkerStatus.Available && !w.pendingDisband && (
+                  <CivilianWorkList game={game} nationId={activeNationId} worker={w} />
+                )}
                 {own && selectedWorkerId === w.id && (w.pendingDisband ? (
                   <button type="button" className="btn btn-plain" onClick={e => {
                     e.stopPropagation();
@@ -315,6 +325,12 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
       {fortLevel > 0 && (
         <p data-testid="tile-fort">
           <strong>Fort:</strong> level {fortLevel}
+        </p>
+      )}
+      {/* FR-1131, FR-1133: its free guns, and on our own land the next level's price and invention */}
+      {fortLevel > 0 && (
+        <p data-testid="tile-fort-next">
+          {fortNextText(game, selectedTile, selectedTile.ownerNationId === activeNationId)}
         </p>
       )}
       {/* FR-643: whether the player's depot or port here is connected, also after the civilians (FR-371) */}

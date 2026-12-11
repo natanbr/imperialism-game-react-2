@@ -249,13 +249,13 @@ describe('FR-1070 the Information band', () => {
   it("a Great Power's Industry fact adds its placing for the last settled turn (FR-651); a minor's facts have none", () => {
     const s = { ...start(), turn: 2 };
     open(s, { rankHistory: [{ turn: 1, places: { industry: [{ nationId: N1, place: 1 }, { nationId: N2, place: 2 }] } }] });
-    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?capacity \d+, 2nd of 2$/));
+    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?(Poor|Fair|Good|Excellent|Awesome), capacity \d+, 2nd of 2$/));
     expect(within(band('Arvelia')).getAllByTestId('fact').map(text).some((f) => f.startsWith('Industry'))).toBe(false);
   });
 
   it('before the first ranking the Industry fact is the capacity alone', () => {
     open();
-    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?capacity \d+$/));
+    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?(Poor|Fair|Good|Excellent|Awesome), capacity \d+$/));
   });
 
   it("a minor shows its major exports as pictures (its land offer, largest first, at most four) and the favoured trading nation", () => {

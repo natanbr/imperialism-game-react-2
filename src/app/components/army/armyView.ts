@@ -689,3 +689,37 @@ export const NO_ARMY_TEXT = "Every active regiment of ours has its orders this t
 /** "Disband 2nd Regulars and 1st Artillery? They leave at End Turn; no money, armaments or workers come back." (FR-207) */
 export const disbandQuestion = (names: readonly string[]): string =>
   `Disband ${namesText(names)}? They leave at End Turn; no money, armaments or workers come back.`;
+
+/** FR-1218 (J12, OC-34): one category's line on the Active tab: how many of its tickable regiments are ticked. */
+export interface CategoryCount {
+  category: string;
+  ticked: number;
+  total: number;
+}
+
+type CategoryRow = Pick<RegimentRowView, "id" | "category" | "selectable">;
+
+/** FR-1218: the categories of the regiments that may be ticked, in the order they first come in the list. */
+export function categoryCounts(rows: readonly CategoryRow[], ticked: readonly string[]): CategoryCount[] {
+  const counts = new Map<string, CategoryCount>();
+  for (const row of rows) {
+    if (!row.selectable) continue;
+    const line = counts.get(row.category) ?? { category: row.category, ticked: 0, total: 0 };
+    counts.set(row.category, { ...line, total: line.total + 1, ticked: line.ticked + (ticked.includes(row.id) ? 1 : 0) });
+  }
+  return [...counts.values()];
+}
+
+/**
+ * FR-1218: the ticks after one step of a category's arrows: +1 ticks its first unticked regiment in the list's order,
+ * -1 unticks its last ticked one; at either end the ticks stay as they are.
+ */
+export function stepCategory(rows: readonly CategoryRow[], ticked: readonly string[], category: string, step: 1 | -1): string[] {
+  const ofCategory = rows.filter((r) => r.selectable && r.category === category);
+  if (step === 1) {
+    const next = ofCategory.find((r) => !ticked.includes(r.id));
+    return next ? [...ticked, next.id] : [...ticked];
+  }
+  const last = [...ofCategory].reverse().find((r) => ticked.includes(r.id));
+  return last ? ticked.filter((id) => id !== last.id) : [...ticked];
+}

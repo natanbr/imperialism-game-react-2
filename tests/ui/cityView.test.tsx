@@ -147,8 +147,8 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
       ['tradeSchool', 'Trade School', '[data-testid="unit-grid"] ul[aria-label="Workers"]'],
       ['railyard', 'Railyard', '[data-testid="freight-cars"]'],
       ['university', 'University', '[data-testid="unit-grid"] ul[aria-label="Civilians"]'],
-      // Re-recorded by FR-1061 (roadmap G3): the Shipyard is the unit grid of ships (was its stepper panel)
-      ['shipyard', 'Shipyard', '[data-testid="unit-grid"] ul[aria-label="Ships"]'],
+      // Re-recorded by FR-1061 (roadmap G3): the Shipyard is the unit grid of ships (was its stepper panel); FR-1209 its two lists stand in the "Ships" group
+      ['shipyard', 'Shipyard', '[data-testid="unit-grid"] [role="group"][aria-label="Ships"]'],
     ];
     for (const [id, name, part] of cases) {
       const { unmount } = openCity(withOil(game()));
@@ -503,5 +503,37 @@ describe('FR-1091 sick workers in the City HUD', () => {
     const labour = within(hud()).getByTestId('hud-labour');
     expect(labour.getAttribute('title')).toMatch(/, 5 lost to sickness$/);
     expect(labourView(state, nationOf(state, N1)).labour.total).toBe(12 - 5);
+  });
+});
+
+// FR-1119, FR-1210 (roadmap J16, owner 2026-12-11: "we need place to see the current cargo size"): the holds in the City HUD
+describe('FR-1210 the cargo holds in the City HUD', () => {
+  const hud = () => screen.getByRole('complementary', { name: 'City summary' });
+  const value = (el: HTMLElement) => el.querySelector('[class*="hudValue"]')!.textContent;
+  /** Four holds with this turn's offers and bids of `used` units. */
+  function withHolds(used: number): GameState {
+    const state = game();
+    const nations = state.nations.map((n) => (n.id === N1 ? { ...n, merchantMarine: { ...n.merchantMarine, ships: undefined, holds: 4 } } : n));
+    const market = state.market && { ...state.market, orders: { ...state.market.orders, [N1]: { sell: { [MaterialType.Fabric]: Math.min(1, used) }, buy: { [MaterialType.Lumber]: Math.max(0, used - 1) } } } };
+    return { ...state, nations, ...(market && { market }) };
+  }
+
+  it('FR-1210 the Trader\'s picture, left/total, and "Holds 4 (2 left)" as its sentence, after the labour', () => {
+    openCity(withHolds(2));
+    const item = within(hud()).getByTestId('hud-holds');
+    expect(value(item)).toBe('2/4');
+    expect(item.getAttribute('title')).toBe('Holds 4 (2 left): units the merchant marine can carry this turn, sales and purchases together');
+    expect(within(item).getByRole('img', { name: 'Cargo holds' })).toBeTruthy();
+    expect(item.hasAttribute('data-short')).toBe(false);
+    const items = [...hud().querySelectorAll('li[data-testid]')].map((li) => li.getAttribute('data-testid'));
+    expect(items.indexOf('hud-holds')).toBe(items.indexOf('hud-labour') + 1);
+  });
+
+  it('FR-1210 none left: marked short', () => {
+    openCity(withHolds(4));
+    const item = within(hud()).getByTestId('hud-holds');
+    expect(value(item)).toBe('✗0/4');
+    expect(item.getAttribute('data-short')).toBe('true');
+    expect(item.getAttribute('title')).toMatch(/^Holds 4 \(0 left\)/);
   });
 });

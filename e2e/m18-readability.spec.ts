@@ -128,7 +128,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(stats.getByRole('tab', { name: 'Rankings' })).toBeFocused();
       const measure = rankings.getByLabel('Measure', { exact: true });
       await expect(measure.locator('option')).toHaveText([
-        'Council standing', 'Army strength (land)', 'Industry (installed capacity)', 'Labour (available output)',
+        'Council standing', 'Council Projection', 'Interior Strength', 'Army strength (land)', 'Industry (installed capacity)', 'Labour (available output)',
         'Transport (freight cars)', 'Merchant marine (cargo capacity)', 'World exports (units sold this turn)',
       ]);
       const turn = rankings.getByLabel('Resolved turn', { exact: true });

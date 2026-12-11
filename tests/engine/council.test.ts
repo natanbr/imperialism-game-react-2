@@ -32,7 +32,7 @@ import { transferProvince } from '@/engine/world/provinces';
 import type { CouncilVote } from '@/types/Council';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
-import { deepFreeze, N1, N2, nationOf, setPair, setTreasury } from './fixtures';
+import { deepFreeze, N1, N2, nationOf, setPair, setTile, setTreasury } from './fixtures';
 import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, continent, NE2, NW2, relocate, SUNDMARK, SW1, SW2 } from './armyFixtures';
 import { withoutCouncil, type EngineWithoutCouncil } from './withoutCouncil';
 
@@ -109,8 +109,10 @@ const voteOf = (e: Extract<GameEvent, { type: 'council-met' }>): CouncilVote => 
 describe('FR-290 Council meetings', () => {
   it('FR-290 definisions/council.ts holds the numbers', () => {
     // FR-503 adds the vote shares to the existing Council rule data.
+    // FR-1157, FR-1159 (J5) add the projection's inferred weights and the original calendar.
     expect(COUNCIL).toEqual({ firstTurn: 10, interval: 10, minRelationPoints: 50, provinceWeight: 100, militaryWeight: 10,
-      twoPowerVoteShare: { numerator: 1, denominator: 2 }, standardVoteShare: { numerator: 2, denominator: 3 } });
+      twoPowerVoteShare: { numerator: 1, denominator: 2 }, standardVoteShare: { numerator: 2, denominator: 3 },
+      original: { firstTurn: 41, interval: 40 }, projection: { scale: 1000, allianceLevels: 4, colonyLevel: 8 } });
   });
 
   it('FR-290 the Council meets on turns 10, 20, 30 and 40 of a 40-turn continent game, on no other turn', () => {
@@ -547,7 +549,8 @@ describe('FR-295 the Council ends the game', () => {
   it('FR-295 conquest comes first: a turn-10 conquest ends with reason conquest and holds no meeting', () => {
     let s = transferProvince(onTurn(10, 1817, winning()), NW2, N1);
     s = clearArmy(clearArmy(s, N2, NW2), N2, SW2);
-    s = atWar(relocate(s, [R1], NW2), N1, N2);
+    // FR-1131: without its level-1 fort, so no fort gun defends Valdoria's emptied capital
+    s = setTile(atWar(relocate(s, [R1], NW2), N1, N2), '14-9', { fortLevel: 0 });
     const attack: Order = { kind: 'moveArmy', nationId: N1, fromProvinceId: NW2, regimentIds: [R1], toProvinceId: SW2 };
 
     const { state, events } = resolve(s, { [N1]: [attack] });

@@ -86,9 +86,9 @@ test.describe('Cursor Icon Functionality', () => {
     expect(await cursorOf(page, '3-9')).toMatch(/ 16 16, pointer$/);
   });
 
-  // FR-378, FR-379 (ECONOMY-03): the capital holds its level-1 fort, so the engineer standing there is offered no fort and
-  // a click on its own tile is refused: FR-1140's "not allowed" cursor, not the fort picture
-  test('FR-378 FR-379 FR-1140 the engineer in the capital: no fort cursor on its own tile (the capital has its fort), "not allowed"', async ({ page }) => {
+  // FR-378, FR-379 (ECONOMY-03), FR-1133: the capital holds its level-1 fort, which can rise to level 2, so the engineer
+  // standing there is offered Construction Options on its own tile: their cursor picture, not the fort's
+  test('FR-378 FR-379 FR-1133 the engineer in the capital: the Construction Options cursor on its own tile (its fort can rise)', async ({ page }) => {
     const engineer = page.locator('[data-worker-type="engineer"]').first();
     expect(await engineer.count(), 'worker must exist in the initial game state').toBeGreaterThan(0);
     await engineer.click();
@@ -98,7 +98,7 @@ test.describe('Cursor Icon Functionality', () => {
     const engineerTile = page.locator('[data-testid="tile"][data-tile-id="2-9"]');
     await engineerTile.hover();
     await expect.poll(() => cursorOf(page, '3-9'), { timeout: 10000 }).toContain('data:image/png');
-    expect(await cursorOf(page, '2-9')).toBe('not-allowed');
+    await expect.poll(() => cursorOf(page, '2-9'), { timeout: 10000 }).toContain('data:image/png');
   });
 
   test('FR-330 FR-1140 switching between worker types keeps every cursor a drawn picture, the pointer, auto or not-allowed', async ({ page }) => {

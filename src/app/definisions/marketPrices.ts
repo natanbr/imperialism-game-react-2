@@ -62,6 +62,11 @@ export const PRICE_DRIFT = 0.03;
 export const PRICE_PUSH_PER_UNIT = 0.005;
 export const PRICE_PUSH_CAP = 0.03;
 export const PRICE_FLOOR = 0.5;
+/**
+ * FR-1126 (rules "j8"): the floor of the province maps' "partners" market, 10% of the start price: the original's horses
+ * stood at $30, 10% of their $300 start, on three boards 22 years apart (rules 06 section 7.2, OC-11). The ceiling stays.
+ */
+export const PRICE_FLOOR_J8 = 0.1;
 export const PRICE_CEILING = 2.5;
 
 /** A nation bids for at most 4 commodities a turn (rules 06 section 2). */

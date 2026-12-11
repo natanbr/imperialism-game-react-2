@@ -509,7 +509,7 @@ describe("FR-319 the table's guards", () => {
     expect(batch4.sort()).toEqual(['buildings/board-of-trade.png', 'buildings/foreign-office.png', 'city/capital-ground.png', 'ui/trade-minister.png']);
     const firstPack = manifest.filter((e) => e.batch === undefined);
     const expected = [
-      // FR-666: the Shipyard's five ships are used; the eight later ones are not
+      // FR-666: the Shipyard's five ships are used; FR-1177 (J1): the eight later ones too, so no ship is left
       ...firstPack.filter((e) => e.family === 'navy' && !used.includes(e.file)).map((e) => e.file),
       ...firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file),
       'improvements/horse-ranch-1.png',
@@ -527,7 +527,7 @@ describe("FR-319 the table's guards", () => {
     expect(firstPack.filter((e) => e.family === 'navy')).toHaveLength(13);
     // FR-708: 7 of the 16 army pictures are now era-2 regiments; FR-865: 8 more are era-3 regiments, the fort guns stay
     // FR-731: the painted capital was used; FR-958 sets it aside again for the development set
-    expect(expected).toHaveLength(13 - 5 + 16 - 7 - 8 + 9 + 1);
+    expect(expected).toHaveLength(13 - 5 - 8 + 16 - 7 - 8 + 9 + 1);
     expect(firstPack.filter((e) => e.family === 'army' && !regiments.has(e.file)).map((e) => e.file)).toEqual(['army/fort-guns.png']);
     // FR-664 wires the 13 interface icons, FR-665 the 14 marks of the map-marks sheet, FR-666 the screens' 49 pictures,
     // FR-677 the army chip's three larger camps and the militia, FR-735 the Board's two price marks

@@ -10,14 +10,19 @@ import { BUYABLE_LAND_RESOURCES, LAND_PRICE_MULTIPLE } from "@/definisions/devel
 import { ResourceType } from "@/types/Resource";
 import { portMouths } from "@/engine/navy/approaches";
 import type { CollectingHub } from "@/engine/systems/logisticsSystem";
+import { portNeedsDepot } from "@/engine/systems/transportConnectivitySystem";
 import {
   DEVELOPMENT_TERRAINS,
   DEVELOPMENT_WORKER_TYPES,
+  FORT_LEVEL_TECHNOLOGY,
+  MAX_FORT_LEVEL,
   TECH,
   findWorker,
   owns,
   isLand,
   neededDevelopmentTechnology,
+  nextFortLevel,
+  provinceFortLevel,
   nextResourceLevel,
   railTerrainAllowed,
   tileById,
@@ -93,7 +98,9 @@ export function jobCost(state: GameState, order: Order): JobCost | undefined {
   const site = jobSite(state, order);
   if (!site) return undefined;
   const structure = structureOf(order);
-  if (structure) return { price: constructionCost(structure, site.tile.terrain), turns: EngineerBuildDurationsTurns[structure] || 1 };
+  // FR-1130: a fort at its province's next level (level 3's price where the fort is complete, as the refusal says why)
+  const fortLevel = structure === "fort" ? nextFortLevel(state, site.tile) ?? MAX_FORT_LEVEL : undefined;
+  if (structure) return { price: constructionCost(structure, site.tile.terrain, fortLevel), turns: EngineerBuildDurationsTurns[structure] || 1 };
   if (order.kind === "startProspecting" || order.kind === "moveAndStartProspecting") {
     return { price: PROSPECT_COST, turns: ProspectorDiscoveryDurationTurns };
   }
@@ -186,7 +193,8 @@ function constructionSiteText(state: GameState, tile: Tile, structure: Construct
       if (HILLS.includes(tile.terrain) || tile.terrain === TerrainType.Mountains) return `A port cannot stand on ${lower(tile.terrain)}.`;
       return "A port needs the sea or a river next to it.";
     case "fort":
-      return "This tile already has a fort.";
+      // FR-1133: a fort is complete at level 3, and one fort is built at a time in a province
+      return nextFortLevel(state, tile) === undefined ? `The fort here is at level ${MAX_FORT_LEVEL}, the highest.` : "A fort is already being built in this province.";
     case "rail":
       return railSiteText(state, tile);
   }
@@ -289,6 +297,34 @@ export function jobOffer(state: GameState, tile: Tile, order: Order, name: strin
 }
 
 const STRUCTURES: readonly ConstructionKind[] = ["depot", "port", "fort", "rail"];
+
+/** FR-1133: " L2" or " L3" after "Construct Fort" for an upgrade; nothing for level 1. */
+const fortLevelSuffix = (state: GameState, tile: Tile): string => {
+  const level = nextFortLevel(state, tile);
+  return level && level > 1 ? ` L${level}` : "";
+};
+
+/** FR-1133: Construction Options' name for the fort: "Build Fort", or "Upgrade Fort to level N" above level 1. */
+export function fortOfferName(state: GameState, tile: Tile): string {
+  const level = nextFortLevel(state, tile);
+  return level === undefined ? "Upgrade Fort" : level > 1 ? `Upgrade Fort to level ${level}` : "Build Fort";
+}
+
+/**
+ * FR-1131, FR-1133: Tile Info's line under "Fort: level N": its free guns and the next level, "1 free fort gun. Next: level 2,
+ * $7,500, needs Bessemer Converter."; "3 free fort guns. Level 3 is the highest."; another country's fort only its guns.
+ */
+export function fortNextText(state: GameState, tile: Tile, own: boolean): string {
+  // the guns a battle fields are the PROVINCE's fort's (combat.fortLevelOf), not this tile's own level
+  const level = provinceFortLevel(state, tile);
+  const guns = `${level} free fort ${level === 1 ? "gun" : "guns"}.`;
+  if (!own) return guns;
+  const next = nextFortLevel(state, tile);
+  if (next === undefined) return `${guns} Level ${MAX_FORT_LEVEL} is the highest.`;
+  const techId = next > 1 ? FORT_LEVEL_TECHNOLOGY[next as 2 | 3] : undefined;
+  const needs = techId ? `, ${owns(state, tile.ownerNationId, techId) ? "with" : "needs"} ${technologyById(techId)?.name ?? techId}` : "";
+  return `${guns} Next: level ${next}, ${money(constructionCost("fort", tile.terrain, next))}${needs}.`;
+}
 const capitalized = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 /**
@@ -307,7 +343,7 @@ export function jobOffers(state: GameState, nationId: string, worker: Worker, ti
   if (worker.type === WorkerType.Developer && minorLandOf(state, tile)) offers.push({ name: "Buy land", order: { kind: "buyLand", ...base } });
   if (worker.type === WorkerType.Engineer) {
     for (const structure of STRUCTURES) {
-      offers.push({ name: `Construct ${capitalized(structure)}`, order: { kind: "startConstruction", ...base, structure } });
+      offers.push({ name: `Construct ${capitalized(structure)}${structure === "fort" ? fortLevelSuffix(state, tile) : ""}`, order: { kind: "startConstruction", ...base, structure } });
     }
   }
   return offers.map(({ name, order }) => jobOffer(state, tile, order, name));
@@ -388,7 +424,7 @@ function heldJob(tile: Tile, workerId: string): { paid: number; startedOnTurn: n
   }
   const construction = tile.constructionJob;
   if (construction?.workerId === workerId) {
-    return { paid: constructionCost(construction.kind, tile.terrain), startedOnTurn: construction.startedOnTurn };
+    return { paid: constructionCost(construction.kind, tile.terrain, construction.fortLevel), startedOnTurn: construction.startedOnTurn };
   }
   return undefined;
 }
@@ -462,13 +498,18 @@ export function collectionText(state: GameState, nationId: string, tile: Tile): 
  * with a port needs no rail once that port's route is open, so it reads "not connected. Reopen this port's sea route or
  * connect the depot by rail."; "Port:" "connected" or "not connected" (a port can also lack a sea route; a closed
  * fishing port stays "connected", as its mark does). Nothing on another nation's tile.
+ * FR-1203 (J9): where a port starts the search only with a depot on its tile (`portNeedsDepot`, FR-1201), a lone depot
+ * reads "Rail must join it to the capital or to an open port with a depot on its tile."
  */
 export function stationText(state: GameState, nationId: string, tile: Tile): { label: string; state: string }[] {
   if (tile.ownerNationId !== nationId) return [];
   const network = state.transportNetwork.railroadNetworks?.[nationId];
   const active = (nodes: readonly DepotNode[] | undefined) => nodes?.find((node) => node.x === tile.x && node.y === tile.y)?.isActive ?? false;
   const lines: { label: string; state: string }[] = [];
-  const depotRemedy = tile.port ? "Reopen this port's sea route or connect the depot by rail." : "Rail must join it to the capital or an open port.";
+  const railRemedy = portNeedsDepot(state)
+    ? "Rail must join it to the capital or to an open port with a depot on its tile."
+    : "Rail must join it to the capital or an open port.";
+  const depotRemedy = tile.port ? "Reopen this port's sea route or connect the depot by rail." : railRemedy;
   if (tile.depot) lines.push({ label: "Depot:", state: active(network?.depots) ? "connected" : `not connected. ${depotRemedy}` });
   if (tile.port) lines.push({ label: "Port:", state: active(network?.ports) ? "connected" : "not connected" });
   return lines;

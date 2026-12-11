@@ -247,7 +247,7 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
 
 | Art | Files | What is needed |
 |---|---|---|
-| Merchant ships and warships | `navy/trader.png`, `indiaman.png`, `clipper.png`, `frigate.png`, `ship-of-the-line.png` (and later ships) | The Shipyard and Fleet panels show text only, and `INK_ART_UNUSED` still says "the game has no navy yet". Add them to `inkArt.ts`. |
+| Merchant ships and warships | `navy/trader.png`, `indiaman.png`, `clipper.png`, `frigate.png`, `ship-of-the-line.png`, and the later `paddlewheeler.png`, `freighter.png`, `raider.png`, `ironclad.png`, `armoured-cruiser.png`, `advanced-ironclad.png`, `battlecruiser.png`, `dreadnought.png` | Done: the first five since FR-666, the eight later ships since FR-1177 (J1, 2026-12-11); no ship picture is missing or unused. |
 | Forts 1 to 3 | `infrastructure/fort-1.png` to `fort-3.png` | Already drawn on the map (`fortArt`). The old request for map versions is covered. |
 | Rail, bridges, stations | drawn in code (FR-570) | Done. |
 | Era 2 and era 3 regiments | `army/rifle-infantry.png` and 15 more | Done: era 2 since FR-708, era 3 since FR-865; only `army/fort-guns.png` is unused. |
@@ -401,3 +401,14 @@ and a red cross badge).
 | `worker-icons/sick.png` | 128×128 icon, transparent, centre | 28 px in the City HUD beside the worker grades, with the count and the labour lost | The pack's worker bust (as `worker-icons/untrained.png`) pale and hunched, a bandage round the head and a small red cross badge at the top right; charcoal contours, ivory wash; reads at 24 px. |
 
 Wire `worker-icons/sick.png` in `CityHud.tsx` (an `InkPicture` in place of `SickIcon`, a `GRADE_ART`-like entry in `inkArt.ts`).
+
+## 14. The Admiral (2026-12-11, roadmap J10, FR-1194): still wanted
+
+Five Ships-of-the-Line earn an Admiral and a flagship (rules 08 §3, §6). His reward card (FR-721) shows the squadron
+mark (`NAVAL_MARK_ART.fleet`) as a stand-in, in `RewardModal.tsx`; the General's card shows `army/general.png`.
+
+| Picture | Canvas | Shown at | Prompt subject |
+|---|---|---|---|
+| `army/admiral.png` | 256×256, transparent, centre | 112 px on the reward card | An admiral of about 1820 in a bicorne and a dark coat with epaulettes, a telescope under his arm, a Ship-of-the-Line under sail behind him; the pack's charcoal contours and ivory wash, as `army/general.png`. |
+
+Wire `army/admiral.png` in `RewardModal.tsx` (an `ADMIRAL_ART` beside `GENERAL_ART` in `inkArt.ts`).

@@ -1,5 +1,9 @@
 // UI actions shared by the HUD and the game-over screen. Plain functions on the store, no React.
-import { cameraOnCapital, mapAreaOf, openingView } from "@/components/camera";
+import { cameraOnCapital, cameraOnTileId, mapAreaOf, openingView } from "@/components/camera";
+import { civilianSelectedText, nextCivilian, NO_CIVILIAN_TEXT } from "@/components/nextCivilian";
+import { placeText } from "@/components/gameText";
+import { findWorker } from "@/engine/orders/queries";
+import { NEW_GAME_WORLD } from "@/store/gameSlice";
 import { useGameStore } from "@/store/rootStore";
 import type { NewGameOptions } from "@/engine";
 
@@ -22,7 +26,27 @@ export function startGameOnCapital(options: Partial<NewGameOptions>): void {
   openMap();
 }
 
-/** A new game, with the map opened on its land or its capital (FR-109, FR-567). */
+/** A new game, with the map opened on its land or its capital (FR-109, FR-567); FR-1149: on the original's world. */
 export function startNewGameOnCapital(): void {
-  startGameOnCapital({ difficulty: "normal" });
+  startGameOnCapital({ ...NEW_GAME_WORLD, difficulty: "normal" });
+}
+
+/**
+ * FR-1215 (J12, OC-32): F5 selects the next civilian of ours with no orders this turn, in map order after the selected
+ * one: the civilian and its tile (Tile Info shows its jobs and work list), the map centred on it, the map line naming it.
+ */
+export function selectNextCivilian(): void {
+  const { game, activeNationId, selectedWorkerId, selectWorker, selectTile, selectRegiments, moveCamera, showMapStatus } = useGameStore.getState();
+  const id = nextCivilian(game, activeNationId, selectedWorkerId);
+  const found = id ? findWorker(game, id) : undefined;
+  if (!found) {
+    showMapStatus(NO_CIVILIAN_TEXT);
+    return;
+  }
+  selectRegiments("", []);
+  selectTile(found.tile.id);
+  selectWorker(found.worker.id);
+  const camera = cameraOnTileId(game, found.tile.id);
+  if (camera) moveCamera(camera.x, camera.y);
+  showMapStatus(civilianSelectedText(found.worker.type, placeText(game, found.tile.id)));
 }

@@ -7,7 +7,7 @@
 import type { GameState } from "@/types/GameState";
 import type { MinorNationId, NationId } from "@/types/Common";
 import type { TradeAmounts, TradeOrders } from "@/types/Market";
-import { TRADE_COMMODITIES } from "@/definisions/marketPrices";
+import { PRICE_FLOOR, PRICE_FLOOR_J8, TRADE_COMMODITIES } from "@/definisions/marketPrices";
 import { marketOf, nextPrices, priceOf, recordHolds, unitsOf } from "../market/market";
 import { marketModeOf, minorMarketPressure } from "../market/partners";
 import { livesMinors, withMinorGrowth } from "../market/minorMarkets";
@@ -65,6 +65,7 @@ function payOverseasProfits(board: GameState, traded: GameState, ctx: TurnContex
  * FR-1006, FR-1009 (D7): in a game begun with living minors the price step adds the minors' market pressure of the board
  * the deals started from (`minorMarketPressure`), and each minor then grows by the turn, the units it dealt with the Great
  * Powers in this phase and the developed land there (`withMinorGrowth`), which its offers and demand read next turn.
+ * FR-1126 (rules "j8", OC-11): on a province map a price may fall to PRICE_FLOOR_J8, 10% of its start (was PRICE_FLOOR).
  */
 function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   const lastOrders = publicOrders(state);
@@ -89,7 +90,8 @@ function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   delete market.unsoldOffers;
   const unsoldOffers = m18t && Object.keys(unsold).length > 0 ? { unsoldOffers: unsold } : {};
   const grown = living ? withMinorGrowth(settled, traded) : settled;
-  return { ...grown, market: { ...market, prices: nextPrices(market.prices, sold, bought, ctx.rng, pressure), lastOrders, ordersTwoTurnsAgo, ...unsoldOffers } };
+  const floor = settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "j8") ? PRICE_FLOOR_J8 : PRICE_FLOOR;
+  return { ...grown, market: { ...market, prices: nextPrices(market.prices, sold, bought, ctx.rng, pressure, floor), lastOrders, ordersTwoTurnsAgo, ...unsoldOffers } };
 }
 
 /**

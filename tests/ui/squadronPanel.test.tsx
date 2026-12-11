@@ -9,7 +9,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { newHomeSquadron, WARSHIPS } from '@/definisions/ships';
 import { capitalProvinceOf } from '@/engine/army/armies';
 import { newGame } from '@/engine/newGame';
-import { homeApproach, pendingFleetMission } from '@/engine/navy/fleets';
+import { fleetArms, homeApproach, pendingFleetMission } from '@/engine/navy/fleets';
+import { setPair } from '../engine/fixtures';
 import { MapView } from '@/components/MapView';
 import { deselectOneStep } from '@/hooks/useMapKeyboard';
 import { useGameStore } from '@/store/rootStore';
@@ -132,5 +133,37 @@ describe('FR-1062 our squadron selected on the map shows its Fleet operations th
     act(() => fireEvent.click(within(panel()).getByRole('button', { name: 'Close Fleet operations' })));
     expect(screen.queryByRole('region', { name: 'Fleet operations' })).toBeNull();
     expect(document.activeElement).toBe(ours());
+  });
+});
+
+// FR-1120, FR-1211 (roadmap J16; the original's Blockade and Landing site look alike, and the attack comes a turn later)
+describe('FR-1211 Fleet operations name the mission and when a landing can attack', () => {
+  /** Our squadron off the rival capital's coast at war; `siteSince` sets a landing site from that turn. */
+  function offTheirCoast(siteSince?: number) {
+    const base = setPair(withOurSquadron(), N1, N2, { war: { since: 1, aggressors: [N1] } });
+    const approach = homeApproach(base, N2)!;
+    const away = { ...base.fleets[0], location: approach.seaId, approach, ...(siteSince !== undefined && { siteSinceTurn: siteSince }) } as GameState['fleets'][number];
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: { ...base, fleets: [away] }, activeNationId: N1 });
+    render(<MapView />);
+    act(() => useGameStore.getState().selectFleet(away.id));
+    return { away, name: base.provinces.find((p) => p.id === approach.provinceId)!.name };
+  }
+
+  it('FR-1211 Set landing site names the mission, when the troops can attack and the force size', () => {
+    const { away, name } = offTheirCoast();
+    act(() => fireEvent.click(within(panel()).getByRole('button', { name: 'Set landing site' })));
+    expect(text(within(panel()).getByTestId('fleet-mission'))).toBe(`Mission: Landing site ${name}. Troops can attack ${name} from next turn; force size up to ${fleetArms(away)}.`);
+  });
+
+  it('FR-1211 a landing site set last turn: the troops can attack now', () => {
+    const turn = withOurSquadron().turn;
+    const { away, name } = offTheirCoast(turn - 1);
+    expect(text(within(panel()).getByTestId('landing-site'))).toBe(`Landing site ${name}: troops can attack ${name} now; force size up to ${fleetArms(away)}.`);
+  });
+
+  it('FR-1211 a landing site set this turn: from next turn', () => {
+    const turn = withOurSquadron().turn;
+    const { away, name } = offTheirCoast(turn);
+    expect(text(within(panel()).getByTestId('landing-site'))).toBe(`Landing site ${name}: troops can attack ${name} from turn ${turn + 1}; force size up to ${fleetArms(away)}.`);
   });
 });

@@ -110,6 +110,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(cash).toContainText('-$150');
       await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
       await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2');
+      // FR-1183 (J15): the Market book of the round opens first; closed here, the Deal Book is opened below
+      await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
       await expect.poll(() => page.evaluate(key =>
         (JSON.parse(localStorage.getItem(key)!) as SavedGame).game.turn, SAVE_KEY)).toBe(2);
       const woolPrice = await page.evaluate(key =>

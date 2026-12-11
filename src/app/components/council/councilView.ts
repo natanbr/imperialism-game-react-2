@@ -6,6 +6,7 @@ import {
   COUNCIL,
   COUNCIL_ROWS,
   councilCell,
+  councilSchedule,
   lastCouncilTurn,
   votesNeeded,
   type CouncilAbstention,
@@ -83,6 +84,8 @@ const RANK_TEXT = ["1st by standing", "2nd by standing"];
 
 /** FR-413 (card Q94): the standing weights are the Council's rule data (FR-291), so a changed weight changes the line. */
 export const NOMINATED_TEXT = `The two nations with the highest standing (score + ${COUNCIL.provinceWeight} a province + ${COUNCIL.militaryWeight} a strength point) are nominated; the votes decide.`;
+/** FR-1158: the line of a game begun with the original Council, whose standing is the Council Projection. */
+export const PROJECTION_NOMINATED_TEXT = "The two nations with the highest Council Projection (interior, diplomatic and military strength, counted equally) are nominated; the votes decide.";
 
 /**
  * FR-311: why a governor abstained, the nominees named in the screen's column order: "relation 30 of the 50 needed" (the
@@ -142,7 +145,7 @@ export function councilView(event: CouncilMetEvent, game: GameState, playerId: s
     });
   const winnerName = event.winnerId === undefined ? undefined : countryName(event.winnerId);
   const lost = event.winnerId !== undefined && event.winnerId !== playerId;
-  const next = event.turn + COUNCIL.interval;
+  const next = event.turn + councilSchedule(game).interval;
   const finalTurn = lastCouncilTurn(game);
   const last = event.turn === finalTurn;
   const decidedLast = last && event.decidedBy !== undefined;
@@ -165,7 +168,7 @@ export function councilView(event: CouncilMetEvent, game: GameState, playerId: s
     ...(unusedRowNote ? { unusedRowNote } : {}),
     abstained: abstained.length > 0 ? `Abstained: ${abstained.length}` : "Abstained: none",
     abstentions,
-    nominated: NOMINATED_TEXT,
+    nominated: game.originalCouncil === true ? PROJECTION_NOMINATED_TEXT : NOMINATED_TEXT,
     rule: decidedLast
       ? "A free minor votes for the nominee at peace with it with the most relation points. Equal points go to the nominee ranked first by standing. A minor at war with both abstains. A colony votes with its owner."
       : `A free minor nation votes for the Great Power it has at least ${COUNCIL.minRelationPoints} relation points with and is not at war with; a colony votes with its owner.`,

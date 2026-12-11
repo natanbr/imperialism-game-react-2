@@ -198,8 +198,34 @@ export const isPortSite = (state: GameState, tile: Tile): boolean =>
 /** The capital starts with a level 1 fort. */
 export const fortLevelOf = (tile: Tile): number => Math.max(tile.fortLevel ?? 0, isCapital(tile) ? 1 : 0);
 
-/** Only level 1 can be built: levels 2 and 3 need technology v1 does not have. */
-export const isFortSite = (tile: Tile): boolean => fortLevelOf(tile) === 0;
+/** FR-1130 (rules 03 §6, 09): the highest fort level, and the invention each level above 1 needs. */
+export const MAX_FORT_LEVEL = 3;
+export const FORT_LEVEL_TECHNOLOGY: Readonly<Record<2 | 3, string>> = { 2: "bessemerConverter", 3: "largeArtillery" };
+
+/** The tiles of `tile`'s province; the tile alone in a world without provinces. */
+function provinceTiles(state: GameState, tile: Tile): Tile[] {
+  const province = tile.provinceId ? state.provinces?.find((p) => p.id === tile.provinceId) : undefined;
+  if (!province) return [tile];
+  return province.tileIds.flatMap((id) => tileById(state, id) ?? []);
+}
+
+/** FR-1130: a fort is built "throughout a province" (rules 03 §6): its level is the highest on the province's tiles. */
+export const provinceFortLevel = (state: GameState, tile: Tile): number =>
+  Math.max(...provinceTiles(state, tile).map(fortLevelOf));
+
+/** FR-1130: the fort level an Engineer would build on `tile` (its province's level + 1); undefined at level 3. */
+export const nextFortLevel = (state: GameState, tile: Tile): number | undefined => {
+  const level = provinceFortLevel(state, tile);
+  return level < MAX_FORT_LEVEL ? level + 1 : undefined;
+};
+
+/** FR-1130: whether a fort is being built anywhere in `tile`'s province. */
+export const fortJobInProvince = (state: GameState, tile: Tile): boolean =>
+  provinceTiles(state, tile).some((t) => t.constructionJob?.kind === "fort");
+
+/** FR-1130: a fort can rise here while its province is below level 3 and no fort is being built in it. */
+export const isFortSite = (state: GameState, tile: Tile): boolean =>
+  nextFortLevel(state, tile) !== undefined && !fortJobInProvince(state, tile);
 
 export function isConstructionSite(state: GameState, tile: Tile, structure: ConstructionKind, nationId: string): boolean {
   switch (structure) {
@@ -210,7 +236,7 @@ export function isConstructionSite(state: GameState, tile: Tile, structure: Cons
     case "port":
       return isPortSite(state, tile);
     case "fort":
-      return isFortSite(tile);
+      return isFortSite(state, tile);
   }
 }
 

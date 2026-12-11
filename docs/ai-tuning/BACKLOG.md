@@ -22,7 +22,181 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
-### T-046 The computer's consulate plan counts a minor as another's when that other may not trade there (2026-12-10, review of the phase C port, FR-1501, FR-1503, FR-245)
+### T-061 Two trade and industry rules of the original not built: colony buy price and one can for one labour (2026-12-11, roadmap J12, OC-23, OC-25)
+
+- OC-23 (rules 06 §7.3, a [?] reading of one Fall 1838 ledger): a colony sells to its ruler at min(base, market) and buys
+  at max(base, market), the saving counted as overseas profit. It changes every colony deal's price and the Deal Book's
+  Overseas Profits (`engine/market/settlePartners.ts` `take` and `dealPrice`), so it needs a rules revision and moves the
+  random-map records and the difficulty sims wherever a computer holds a colony. Not built, not measured (no sim run): the
+  rule itself is a reading, not a printed rule.
+- OC-25 (rules 05 §2: "1 labour per can"; gaps.md B6): food processing makes 2 cans from 2 grain + 1 fruit + 1 livestock
+  or fish for 2 labour. One can for one labour needs half a fruit and half a meat, which no source settles (round up,
+  round down, or carry a remainder): an owner choice before it can be built. It would move every nation's canned food
+  and migrant recruiting, so every settled-state pin. Not built, not measured.
+- To do it: card for the owner on the half-can recipe; then a task with rules revision "j12"-style gating and re-recorded
+  pins, with the protected rows above run before and after.
+
+### T-062 Two growth rules of the original not built: the Capitol upgrade and minor coal and iron at level 0 (2026-12-11, roadmap J12, OC-24, OC-35)
+
+- OC-24 (rules 05 §4): the Capitol can be upgraded so that migrants per turn grow to floor(provinces / 3). Ours caps
+  migrants at `migrantCap` (`engine/industry/industryState.ts`) with no upgrade. It needs a new Order, its cost (not in
+  the rules file), the computer's use of it and UI, and it raises every nation's growth: every economy pin and the
+  difficulty bands move. Not built, not measured.
+- OC-35 (rules 02 §2): a minor's coal and iron start at level 0, ours at level 1 (`engine/world/continent.ts`). A world
+  generation change: every world digest (FR-215 seams, FR-597 records, FR-464 goldens) and the minors' offers of coal and
+  iron move, so the computer's steel and the protected sims move with them. Not built, not measured.
+- To do it: one task per rule behind a rules revision (OC-24) or a world edition (OC-35), protected rows run before and
+  after, numbers recorded here.
+
+### T-058 Militia regrowth moves the protected rows, so it waits behind a game marker (2026-12-11, roadmap J10, FR-1191, FR-1199, OC-16)
+
+- Rules 08 §2: militia "regrow over years" after a loss or a conquest; no rate in any source. Built (branch `wt-j10`):
+  one militia a province every 8 turns (two years, inferred) up to the start quota (Great Power 4, minor 3), the owner's
+  best militia type (`militiaSystem`, `MILITIA_REGROWTH`), behind the game marker `militiaRegrowth`
+  (`newGame({ militiaRegrowth: true })`, harness `runGame({ militiaRegrowth })`), which New game leaves off.
+- Measured with the rule applied to every game (marker check removed for the run): the protected sims
+  (`tests/engine/sim/`, `scriptedWar`, `scriptedArmy`, `continentScore`, `computerNavyArmy`) gave 19 failures of 332,
+  all pins and no band: 14 FR-597 random-map records (standard idle 2; scripted 2, 6, 7; diplomat 2, 3, 5, 7, 10; large
+  idle 1, 12; scripted 4, 10; diplomat 11), both FR-260 pins (Order digest d9f28753... -> f4f21b18...), FR-274's fourth
+  Council row (seed 2 turn 26 -> 27), FR-995 Normal's record and FR-928's Testland-as-computer record (seed 2: score
+  1188 -> 1194, war on the human turn 32 -> 33).
+- Difficulty levels, 24 diplomat games and 8 idle games each (app's game, level start), off -> on:
+
+| Level | Diplomat wins | Seeds | Computer mean score | Unsound | Provinces taken in idle games |
+|---|---|---|---|---|---|
+| Easy | 20 -> 20 | same | 1069 -> 1069 | 0 -> 0 | 16 -> 16 |
+| Normal | 13 -> 13 | 5, 17 -> 4, 16 | 1106 -> 1113 | 0 -> 0 | 15 -> 15 |
+| Hard | 5 -> 5 | same | 893 -> 893 | 0 -> 0 | 16 -> 16 |
+
+- The original's world (Random size "original", idle Testland, Normal, 40 turns; T-050's runs), off -> on: seed 7: 6 wars,
+  11 battles, 9 provinces taken, 0 colonised both ways, militia at the end 389 -> 416; seed 11: 5 wars, 15 battles, 9
+  taken, 0 colonised both ways, 389 -> 408. So it does not yet change who wins, but it makes every war on a minor harder
+  to finish over time (each province refills), which matters for T-050.
+- Every band holds, so the owner may turn it on for New game by re-recording those pins (old -> new) without tuning.
+  Not tuned (owner 2026-11-30).
+
+### T-059 The computer never uses fleet aggression and never earns an Admiral (2026-12-11, roadmap J10, FR-1194, FR-1196)
+
+- J10 built fleet aggression (low / normal / high, `setFleetAggression`, FR-1196, FR-1197) and the Admiral (five
+  Ships-of-the-Line, FR-1194). The computer keeps every squadron "normal" (as the task asked), so its contacts fight as
+  before: with "low" escaping only, the naval sims (`navalCampaign`, `navalOutcomes`, FR-1014, FR-559) did not move. A
+  first version that let a weaker "normal" squadron slip away when faster moved FR-1014 (Normal's two Frigates no longer
+  engage the landing squadron on turn 4: engagements 1 -> 0) and FR-559 (the relief sortie's engagement 1 -> 0), so "normal" fights back instead.
+- The computer builds Frigates only (D4, FR-1014: 1 to 3), so it never reaches 5 Ships-of-the-Line and never earns the
+  Admiral; a person who builds five gets a squadron that fires first on equal range (FR-1195).
+- For the tuning: a computer blockader could go "low" against a stronger home squadron (keep the blockade, avoid the
+  loss), and its war fleet plan could count Ships-of-the-Line and the Admiral. Not tuned (owner 2026-11-30).
+
+### T-050 The original's world: the computer never takes a fortified minor capital (2026-12-11, roadmap J3, FR-1144, FR-1147)
+
+- J3 made the app's New game start the original's world: 7 Great Powers of 8 provinces, 16 minors of 4, each minor
+  capital with a level-1 fort (one fort gun), 3 Minutemen, 4 Regulars and 1 Artillery (OC-02). Only this world has it.
+- Measured (idle Testland, Normal, land edition 5, level start, 40 turns, `runGame`, no invariants): seed 7: 6 wars, all
+  on minors, 11 battles, 9 provinces taken, **0 minors colonised**; seed 11: 5 wars, all on minors, 15 battles, 9
+  provinces taken, **0 colonised**. The same seeds on the Large 7/16 world (one-province minors, 3 Minutemen, no fort):
+  3 and 5 colonised. So the computer takes hamlets but no capital; a minor's market and votes never become its colony's.
+- Not tuned (owner 2026-11-30). For the tuning: the war plan's force against a minor capital should count the fort gun
+  and the garrison (`defenceOf` already does, FR-1131), and aim at the capital province first (rules 07 §3: taking the
+  capital takes the minor, FR-224).
+
+### T-051 The original's world: no war between Great Powers in 40 turns (2026-12-11, roadmap J3, FR-1144)
+
+- Same runs as T-050: every war the computer declared was on a minor (seed 7: 6 of 6; seed 11: 5 of 5); on the Large
+  7/16 world the same seeds gave 9 wars each, 5 of them between Great Powers. Each Great Power starts with 32 Minutemen
+  (4 in each of 8 provinces, FR-203) and 8 provinces to cross, so the computer's war measure finds no Great Power weak
+  enough. Every Council before the last elected nobody (81 of 120 votes needed); turn 40 elected Corvenia (seed 7) and
+  Kalderon (seed 11). Final provinces seed 7: 8 / 9 / 10 / 10 / 11 / 9 / 8; seed 11: 8 / 8 / 11 / 11 / 8 / 9 / 10.
+- Related: OC-44 (the original starts 3 Minutemen a province, not 4) is another roadmap task; it would lower the
+  32 to 24. Not tuned here.
+
+### T-053 The original Council (first meeting turn 41, every 40 turns; nominees by the Council Projection) moves the protected levels (2026-12-11, roadmap J5, FR-1156 to FR-1159, OC-06, OC-47)
+
+- The rules (rules 01 §2, §4, 4a; live pass 4: the first Council met in Winter 1825, about turn 41): meetings in Spring
+  1825, 1835, ... 1915; the two nominees from interior, diplomatic and military strength (weights unknown, gaps E1).
+- Built on branch `wt-j5` behind the game marker `originalCouncil` (`newGame({ originalCouncil: true })`), which New game
+  leaves off: `councilSchedule` gives turn 41 and every 40 turns, `councilStanding` the Council Projection (FR-1157:
+  round(1000 x the mean of the interior, diplomatic and military shares, equal weights, all inferred)). Every other game
+  keeps turn 10, every 10, and FR-291's score + 100 x provinces + 10 x strength.
+- Measured with a probe of `tests/engine/sim/difficultyLevels.test.ts`'s 24 diplomat games per level (app's game, level
+  start; `runGame` now takes `originalCouncil` and `turnLimit`):
+
+| Variant | Easy | Normal | Hard | Computer mean score E / N / H |
+|---|---|---|---|---|
+| pinned (FR-995) | 20 | 13 | 5 | 1069 / 1106 / 893 |
+| projection standing in every game, old calendar | 21 [1-6, 9-22, 24] | 12 [1, 2, 6, 8, 9, 10, 12, 15, 17, 20, 21, 22] | 6 [3, 6, 10, 11, 12, 22] | 1069 / 1106 / 893 |
+| original calendar, 40 turns (no meeting) | 0 | 0 | 0 | 1161 / 1077 / 1090 |
+| original calendar, 41 turns (one meeting) | 21 | **9** | **8** | 1193 / 1116 / 1138 |
+
+- The projection alone stays inside every range but moves the pinned seeds (the final meeting's tie-break "by standing"
+  decides 5 to 10 of the 24 games a level) and one FR-597 row (standard scripted seed 11: winner nation-2 -> nation-1); re-recording
+  the protected pins was not done in the task (it needs the owner). The original calendar takes the Council out of a
+  40-turn game (0 wins); a 41-turn game breaks Normal (9 < 10), Hard (8 > 7) and Easy > Normal > Hard (Hard > Normal).
+- Owner's decision needed: the game length with the original calendar (the original runs to 1915, 400 turns), whether the
+  projection replaces FR-291 in every game (pins re-recorded), and the projection weights. Not tuned.
+
+### T-056 The computer builds no later ship and keeps obsolete ones (2026-12-11, roadmap J1, FR-1171 to FR-1179, OC-03)
+
+- J1 added the Paddlewheeler (8 holds, Paddlewheels), the Freighter (12 holds inferred, Marine Engineering) and the
+  Raider, Ironclad, Armoured Cruiser, Advanced Ironclad, Battle Cruiser and Dreadnought (rules 08 §6 stats; costs inferred
+  but the Raider's) at the Shipyard. The computer was not taught them: `economy.ts` still builds Indiamen for holds and
+  `warFleet.ts` / `navalDefence.ts` only Frigates (`WAR_FLEET_SHIP`).
+- Measured (idle Testland, continent, app's game: land edition current, level start, `runGame`, 40 turns or fewer when it
+  ends first): Easy, Normal, Hard seeds 1 to 6 (18 games): every computer power ends owning only its 5 start technologies,
+  none of the five ship technologies, so no protected sim could build these ships even if the computer were taught; its
+  warehouse at the end holds 4 to 16 coal and 0 to 5 steel (a Paddlewheeler needs 2 steel + 10 coal, a Raider 10 coal).
+- Not built either (rules 08 §6): obsolete ships broken up when the replacing technology arrives (Frigate at Armoured
+  Cruiser, Ship-of-the-Line at Advanced Ironclad, Raider at Battle Cruiser, Ironclad at Dreadnought) and older types no
+  longer buildable. Both would remove the computer's only warship (the Frigate) once it researches Marine Engineering.
+- For the tuning: the holds plan should weigh holds per material (Paddlewheeler 8 for 18 units incl. coal vs Indiaman 4
+  for 10), the war fleet should pick the best warship its technologies allow (firepower per armaments), and research
+  (when it exists for the computer) should value Paddlewheels for its holds. Then add the scrapping rule behind a rules
+  revision and re-measure FR-125, FR-597 and the difficulty pins.
+
+### T-046 Deals at this turn's clearing price move the protected levels: Hard 5 -> 9 diplomat wins (2026-12-11, roadmap J8, FR-1125, OC-11)
+
+- The rule (rules 06 section 7.2, confirmed live 2026-12-11: furniture Board $900 sold at $906, hardware $900 at $927):
+  the Board shows last turn's price and the deals settle at this turn's. Built in J8 (branch `wt-j8`) and reverted;
+  J8 shipped only the sellable stock (FR-1123, FR-1124) and the 10% floor (FR-1126), which move no protected row.
+- What was built (variant C): in `partnersTrade` (tradeSystem.ts), under rules "j8" on a province map, the FR-065 step
+  ran first on the Great Powers' ordered units (offers = supply, bids = demand; the D7 pressure as before; floor 10%),
+  and `settlePartnerTrade` took those prices as the P of every deal (`dealPrices`), each bid's reserve still at the board
+  price (it was paid at the board price when ordered). About 25 lines; FR-1125's text in requirements.md is the spec.
+- Measured with `tests/engine/sim/difficultyLevels.test.ts` (24 diplomat seeds, app's game) and a probe of the same games:
+
+| Variant | Easy | Normal | Hard |
+|---|---|---|---|
+| pinned (before J8) | 20 | 13 | 5 |
+| C: step on the orders first, deals at it (10% floor) | 21 [1,3-15,17-20,22-24] | 14 [1,3,5,6,10,11,13,15,16,18-22] | **9** [2,3,5,10,13,18,20,21,22] |
+| B: as C with the old 50% floor | 21 | 14 | 9 (identical to C) |
+| D: step on a dry run of the deals, then deals at it | 20 | **15** | **10** |
+| E (shipped): sellable stock + 10% floor, step after the deals | 20 | 13 | 5 (identical to the pins) |
+
+- Under C also: mean computer score against the diplomat Easy 1069 -> 1051, Normal 1106 -> 1061, Hard 893 -> 895; Hard's
+  idle Councils on turn 30 went from seeds 2, 3, 4, 5, 8 to 1, 5, 6; Normal idle seed 7 score 1168 -> 955; Testland as a
+  computer (FR-928) seed 7 1212 -> 997, every Council still won, 0 unsound. M13 (`m13Acceptance`): FR-539's Board row
+  (Valdoria's steel bid seen on at least 9 of turns 3 to 20) 18 -> **15** of 24, required 18 (misses seeds 1, 6, 9, 10,
+  14, 17, 19, 21, 22); FR-546 20 -> 22 (floor 13 holds). FR-597 random-map rows moved too (large diplomat seed 1 won by
+  Testland instead of Valdoria; large diplomat seed 2 noPay 0 -> 3), FR-247's v2 baseline (seed 2 treasuries
+  11706 / 9681 -> 6613 / 15604), FR-274 and FR-481 harness rows (Arvelia falls turn 22 -> 23).
+- Reading: the floor is not the cause (B = C); paying this turn's price shifts every computer's trade cash, and the Hard
+  row's advantage leans on it. Decide with the owner whether the levels are re-tuned around the original's deal price
+  (the rule itself is confirmed live) or the deal price waits; then FR-1125's rows and the pins above are re-recorded.
+
+### T-048 The computer never builds or raises a fort; fort guns enter its war measure (2026-12-11, roadmap J2, FR-1130, FR-1131)
+
+- J2 lets an Engineer build forts of level 2 (Bessemer Converter, $7,500) and 3 (Large Artillery, $10,000), and every
+  fort level fields one free fort gun (Artillery stats) in battle, under rules revision "j2". The computer's planners
+  (`engine/ai/`) never order a fort at any level: `grep -rni fort src/app/engine/ai` finds nothing. The original's
+  computer fortifies its capitals (rules 08 §2: "capital fortified and stronger").
+- `defenceOf` (the computer's war measure, `scriptedWar.ts`) now counts the guns: a capital with no regiment reads
+  22.86 (16 / 0.7) instead of 0 (`tests/engine/scriptedWar.test.ts` FR-488 re-recorded). No pinned sim moved: the full
+  `npm test` on `wt-j2` (5852 tests) failed only on hand-built cases (capitals emptied for a conquest, the save-marker
+  pins); FR-125, FR-247, FR-597, M13, M14 and the difficulty win counts held. Reason: minor capitals carry no fort (Q30)
+  and the campaign leaves capitals out of its measure (FR-488), so no measured target has a fort.
+- To decide at tuning: whether the computer raises its capital's fort when a rival borders it or once it owns the
+  Bessemer Converter, and its price against recruiting. Measure the diplomat's wins per level and FR-597 rows after.
+
+### T-090 The computer's consulate plan counts a minor as another's when that other may not trade there (2026-12-10, review of the phase C port, FR-1501, FR-1503, FR-245)
 
 - `planConsulate` (`engine/ai/scriptedPartners.ts`) counts a minor's offers and demand as covered only where
   `favouritePartner(after, minor) === nationId`. `favouritePartner` is the ranking's first, barred or not. When that

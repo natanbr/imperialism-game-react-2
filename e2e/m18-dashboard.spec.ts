@@ -14,7 +14,10 @@ async function openDemoDashboard(page: Page) {
   // NR-037: the Normal level has no Dashboard
   await expect(page.getByRole('button', { name: 'Dashboard', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'New game', exact: true }).click();
-  await page.getByRole('group', { name: 'Confirm new game' }).getByRole('button', { name: 'Start Demo game' }).click();
+  const panel = page.getByRole('group', { name: 'Confirm new game' });
+  // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
+  await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
+  await panel.getByRole('button', { name: 'Start Demo game' }).click();
   await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Dashboard' });
   await expect(dialog).toBeVisible();

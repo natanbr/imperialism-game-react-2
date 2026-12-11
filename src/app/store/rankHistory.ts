@@ -1,5 +1,5 @@
 import { cargoHolds } from "@/definisions/ships";
-import { councilStanding } from "@/engine/council/council";
+import { councilProjection, councilStanding, interiorStrength } from "@/engine/council/council";
 import { militaryStrength } from "@/engine/diplomacy/queries";
 import { labourTotal } from "@/engine/industry/labour";
 import { scoreOf } from "@/engine/score/score";
@@ -10,7 +10,9 @@ import type { Nation } from "@/types/Nation";
 import { isRecord } from "./isRecord";
 
 const economicMeasures = ["industry", "labour", "transport", "merchant", "exports"] as const;
-const rankMeasures = [...economicMeasures, "council", "army"] as const;
+const rankMeasures = [...economicMeasures, "council", "army", "projection", "interior"] as const;
+/** FR-1160: measures added later; a saved history without them still loads. */
+const laterMeasures: readonly RankMeasure[] = ["projection", "interior"];
 export type RankMeasure = typeof rankMeasures[number];
 export interface NationPlace {
   nationId: NationId;
@@ -42,6 +44,9 @@ export function projectRankings(game: GameState, events: readonly GameEvent[], t
   return { turn, places: {
     ...(game.provinces.length > 0 && { council: ranked(powers.filter(n => owners.has(n.id)), n => councilStanding(game, n.id)) }),
     ...((game.provinces.length > 0 || game.armies.length > 0) && { army: ranked(powers, n => militaryStrength(game, n.id)) }),
+    // FR-1160: the Council Projection (FR-1157, its holders only, as the Council standing) and Interior Strength (FR-1156)
+    ...(game.provinces.length > 0 && { projection: ranked(powers.filter(n => owners.has(n.id)), n => councilProjection(game, n.id)) }),
+    ...(game.provinces.length > 0 && { interior: ranked(powers, n => interiorStrength(game, n.id)) }),
     industry: ranked(powers, n => scoreOf(game, n.id).capacity),
     labour: ranked(powers, n => labourTotal(n.industry)),
     transport: ranked(powers, n => n.transportCapacity),
@@ -69,15 +74,15 @@ function validPlaces(rows: unknown, foundingSlots: Map<NationId, number>, counci
 
 function readMeasures(places: unknown, slots: Map<NationId, number>, hasProvinces: boolean): RankRecord["places"] | undefined {
   if (!isRecord(places)) return undefined;
-  const required = hasProvinces ? rankMeasures : economicMeasures;
+  const required = (hasProvinces ? rankMeasures : economicMeasures).filter(measure => !laterMeasures.includes(measure));
   if (!required.every(measure => Object.hasOwn(places, measure))) return undefined;
-  if (!hasProvinces && Object.hasOwn(places, "council")) return undefined;
+  if (!hasProvinces && ["council", "projection", "interior"].some(measure => Object.hasOwn(places, measure))) return undefined;
   // Provinces persist across turns. Armies can disappear, so an earlier land ranking can outlive the last army.
   const known: RankRecord["places"] = {};
   for (const measure of rankMeasures) {
     if (!Object.hasOwn(places, measure)) continue;
     const rows = places[measure];
-    if (!validPlaces(rows, slots, measure === "council")) return undefined;
+    if (!validPlaces(rows, slots, measure === "council" || measure === "projection")) return undefined;
     known[measure] = rows;
   }
   return known;

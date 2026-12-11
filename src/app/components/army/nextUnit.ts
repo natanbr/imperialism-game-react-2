@@ -34,7 +34,7 @@ export function idleSquadrons(state: GameState, nationId: string): Extract<NextU
   });
 }
 
-const armyUnit = (state: GameState, group: ArmyGroup): NextUnit => {
+export const armyUnit = (state: GameState, group: ArmyGroup): NextUnit => {
   const first = findRegiment(state, group.regimentIds[0]);
   return { kind: "army", group, name: group.provinceName, art: regimentArt(first?.regiment.type ?? "regulars") };
 };
@@ -68,3 +68,9 @@ export const squadronSelectedText = (name: string): string =>
 
 /** FR-1092: nothing left without orders. */
 export const NO_UNIT_TEXT = "Every army and squadron of ours has its orders this turn.";
+
+/** FR-1215: F6 with no free army. */
+export const NO_ARMY_TEXT = "Every army of ours has its orders this turn.";
+
+/** FR-1215: F7 with no idle squadron. */
+export const NO_SQUADRON_TEXT = "Every squadron of ours has its orders this turn.";

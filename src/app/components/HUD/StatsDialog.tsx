@@ -1,5 +1,5 @@
 import React, { useId, useState } from "react";
-import { COUNCIL, DEFAULT_WORLD, lastCouncilTurn, turnLimitOf } from "@/engine";
+import { councilSchedule, DEFAULT_WORLD, lastCouncilTurn, turnLimitOf } from "@/engine";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveScore, selectUpkeepForecast } from "@/store/selectors";
 import { Modal } from "../Modal";
@@ -33,7 +33,7 @@ const Overview = () => {
         <dt>Minor nations</dt><dd>{game.minorNations.length}</dd>
         <dt>Seed</dt><dd>{game.seed}</dd>
         <dt>Turn limit</dt><dd>{turnLimitOf(game)}</dd>
-        <dt>Council</dt><dd>{lastCouncilTurn(game) === undefined ? "No meetings" : `Every ${COUNCIL.interval} turns`}</dd>
+        <dt>Council</dt><dd>{lastCouncilTurn(game) === undefined ? "No meetings" : `Every ${councilSchedule(game).interval} turns`}</dd>
         <dt>Difficulty</dt><dd>{DIFFICULTY_LABEL[game.difficulty ?? "normal"]}</dd>
       </dl>
       <p>{upkeepForecastText(upkeep)}</p>

@@ -63,7 +63,8 @@ describe('applyOrder immediate effects', () => {
   it('FR-005 FR-028 startConstruction builds the named structure and charges its price', () => {
     const s = run(put(game(), W.engineer, T.farm1), { kind: 'startConstruction', nationId: N1, workerId: W.engineer, tileId: T.farm1, structure: 'fort' });
 
-    expect(tileAt(s, T.farm1).constructionJob).toEqual({ workerId: W.engineer, kind: 'fort', startedOnTurn: 1, durationTurns: 3 });
+    // FR-1130: the job records the fort level it builds
+    expect(tileAt(s, T.farm1).constructionJob).toEqual({ workerId: W.engineer, kind: 'fort', startedOnTurn: 1, durationTurns: 3, fortLevel: 1 });
     expect(locate(s, W.engineer)!.worker).toMatchObject({ status: WorkerStatus.Working });
     expect(treasury(s, N1)).toBe(START - CONSTRUCTION_COST.fort);
   });

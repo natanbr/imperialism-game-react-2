@@ -1,4 +1,4 @@
-import { countryName, militaryStrength, ordinal, relationLevel, relationOf } from "@/engine";
+import { countryName, militaryStrength, ordinal, relationLevel, relationOf, scoreOf } from "@/engine";
 import type { RankRecord } from "@/store/rankHistory";
 import { MILITARY_COLORS, relationColor } from "@/styles/theme";
 import type { GameState } from "@/types/GameState";
@@ -40,6 +40,13 @@ export function militaryWord(theirs: number, ours: number): MilitaryWord {
  */
 export const militaryWordOf = (game: GameState, countryId: string, viewerId: string): MilitaryWord =>
   militaryWord(militaryStrength(game, countryId), militaryStrength(game, viewerId));
+
+/**
+ * FR-1167 (J11, OC-31; rules 07 §7.2: the info page shows Industry as a word): a Great Power's Industry word, FR-909's
+ * five words and steps applied to its installed industry capacity (FR-067) against the viewer's.
+ */
+export const industryWordOf = (game: GameState, countryId: string, viewerId: string): MilitaryWord =>
+  militaryWord(scoreOf(game, countryId).capacity, scoreOf(game, viewerId).capacity);
 
 export const militaryFill = (word: MilitaryWord): string => MILITARY_COLORS[MILITARY_WORDS.indexOf(word)];
 

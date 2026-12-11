@@ -1193,7 +1193,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
       'Free: the war starts next turn; relations with Arvelia fall by 40 points.',
       'Free: Arvelia always accepts; the war ends at End Turn.',
       // FR-740
-      'Free: needs our embassy and dark green relations (level 9 of 9); at End Turn Arvelia becomes our colony, keeping its land, and trades with us alone.',
+      'Free: needs our embassy; at End Turn Arvelia accepts only at dark green relations (level 9 of 9), else it remains independent; accepting, it becomes our colony, keeping its land, and trades with us alone.',
     ]);
     expect(help(N2)).toEqual([
       '$500: opens at End Turn; then we may set a subsidy and build an embassy.',
@@ -1303,7 +1303,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     expect(facts('Valdoria')).toEqual([
       `Provinces ${provincesOf(s, N2).length}`,
       `Army ${regiments(army)}, about equal to ours`,
-      `Industry capacity ${scoreOf(s, N2).capacity}`,
+      `Industry Good, capacity ${scoreOf(s, N2).capacity}`,
     ]);
 
     // A minor: its provinces and its militia

@@ -1,7 +1,7 @@
 import type { Approach, Fleet } from "@/types/Navy";
 import type { GameState } from "@/types/GameState";
 import { warActive } from "../diplomacy/queries";
-import { repairAtBerth, seaBattle } from "../navy/battle";
+import { engages, repairAtBerth, seaBattle } from "../navy/battle";
 import { fleetApproach, fleetFirepower, homeApproach, pendingFleetMission, withFleets } from "../navy/fleets";
 import { squadronSpeed, voyageRoute } from "../navy/voyages";
 import { validateFleetMission } from "../orders/fleetOrders";
@@ -92,10 +92,26 @@ function consolidateBerths(fleets: Fleet[]): Fleet[] {
     const berth = !fleet.approach && !fleet.voyage && result.find(f => f.ownerNationId === fleet.ownerNationId && !f.approach && !f.voyage);
     if (berth) {
       const i = result.indexOf(berth);
-      result[i] = { ...berth, ships: [...berth.ships, ...fleet.ships] };
+      // FR-1194: the Admiral stays with his ships when the squadrons at the berth join
+      result[i] = { ...berth, ships: [...berth.ships, ...fleet.ships], ...(!berth.admiral && fleet.admiral && { admiral: fleet.admiral }) };
     } else result.push(fleet);
   }
   return result;
+}
+
+/**
+ * FR-1196 (rules "j10"): whether two squadrons at war that met fight. Each commander engages by his aggression
+ * (`engages`); neither engaging, both stay without a battle. Against one that engages, a "low" squadron slips away to its
+ * berth when it is faster, else it is cornered; a "normal" one fights back (it never flees), so squadrons that are all
+ * "normal", as the computer's are, fight every contact as before. "fight", "stand-off" or the squadron that withdraws.
+ */
+function contactOutcome(a: Fleet, b: Fleet): "fight" | "stand-off" | Fleet {
+  const aEngages = engages(a, b);
+  const bEngages = engages(b, a);
+  if (aEngages && bEngages) return "fight";
+  if (!aEngages && !bEngages) return "stand-off";
+  const [refuser, engager] = aEngages ? [b, a] : [a, b];
+  return refuser.aggression === "low" && squadronSpeed(refuser) > squadronSpeed(engager) ? refuser : "fight";
 }
 
 /** All squadrons sail first. The strongest resolve contact first; ties use public nation and fleet ids. */
@@ -109,6 +125,8 @@ export const interceptionsSystem: TurnSystem = (state, ctx) => {
   const contacts = positioned.filter(f => f.approach).map(f => ({fleet:f, power:fleetFirepower(f)}));
   contacts.sort((a,b) => b.power - a.power || a.fleet.ownerNationId.localeCompare(b.fleet.ownerNationId) || a.fleet.id.localeCompare(b.fleet.id));
   const reports: ReturnType<typeof seaBattle>[] = [];
+  // FR-1196, FR-1198: a turn replayed under an older revision fought every contact
+  const aggressionRules = settlesUnder(ctx.rulesRevision, "j10");
   for (let i = 0; i < contacts.length; i++) {
     for (let j = i + 1; j < contacts.length; j++) {
       const a = current.get(contacts[i].fleet.id);
@@ -116,6 +134,13 @@ export const interceptionsSystem: TurnSystem = (state, ctx) => {
       const b = current.get(contacts[j].fleet.id);
       if (!b?.approach || a.approach.provinceId !== b.approach.provinceId || a.approach.seaId !== b.approach.seaId ||
           !warActive(state, a.ownerNationId, b.ownerNationId)) continue;
+      const outcome = aggressionRules ? contactOutcome(a, b) : "fight";
+      if (outcome !== "fight") {
+        const nationIds = [a.ownerNationId, b.ownerNationId].sort() as [string, string];
+        if (outcome !== "stand-off") current.set(outcome.id, atBerth(outcome));
+        ctx.emit({ type: "naval-battle-avoided", ...a.approach, nationIds, ...(outcome !== "stand-off" && { withdrawnId: outcome.ownerNationId }) });
+        continue;
+      }
       const result = seaBattle(a, b, ctx.rngFor("naval"));
       ctx.onNavalEngagement?.({ ...a.approach, nationIds: [a.ownerNationId, b.ownerNationId], rounds: result.rounds });
       reports.push(result);

@@ -17,7 +17,7 @@ import { AttackModal } from '@/components/AttackModal';
 import { MapView } from '@/components/MapView';
 import { attackPlanAt, estimateText, strengthText } from '@/components/army/attackView';
 import { useGameStore } from '@/store/rootStore';
-import { applyOrder, battleEstimate, defendersOf, findRegiment, REGIMENTS, type Order, type Regiment } from '@/engine';
+import { applyOrder, battleEstimate, defendersOf, findRegiment, fortGunsOf, REGIMENTS, type Order, type Regiment } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import { setPair, setTile } from '../engine/fixtures';
 import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, continent, idOf, NE1, NW1, patchRegiment, relocate, SE1, SW1 } from '../engine/armyFixtures';
@@ -99,9 +99,11 @@ describe('FR-230 the Attack screen: what it shows', () => {
   it('FR-230 FR-272 behind a fort the defenders read "fort level 1" and the fort shows its picture', () => {
     openAttack(setTile(onTheBorder(), ARVELIA_SEAT, { fortLevel: 1 }));
     const defenders = within(attackDialog()).getByRole('list', { name: 'Defenders' });
-    expect(within(defenders).getAllByTestId('protection').map((p) => text(p))).toEqual(['fort level 1', 'fort level 1', 'fort level 1']);
+    // FR-1131: the 3 Minutemen and the fort's free gun
+    expect(within(defenders).getAllByTestId('protection').map((p) => text(p))).toEqual(['fort level 1', 'fort level 1', 'fort level 1', 'fort level 1']);
+    expect(text(within(defenders).getAllByRole('listitem')[3])).toContain('Fort gun 1');
     const fort = within(attackDialog()).getByTestId('attack-fort');
-    expect(text(fort)).toBe('Fort level 1: our hits do 30% less damage');
+    expect(text(fort)).toBe('Fort level 1: our hits do 30% less damage; its 1 free gun defends with the garrison');
     const picture = fort.querySelector('img')!;
     expect(picture.getAttribute('src')).toBe('/assets/ink-and-wash/infrastructure/fort-1.png');
     expect(picture.getAttribute('alt')).toBe('');
@@ -381,7 +383,8 @@ describe('FR-278 the Attack screen explains its terms', () => {
       return {
         name,
         explained: said ? Number(said[1]) : null,
-        engine: twoDecimals(estimate.defence / added(defendersOf(s, ARVELIA_P).map((d) => d.regiment))),
+        // FR-1131: the fort's guns are among the defenders the estimate adds up
+        engine: twoDecimals(estimate.defence / added([...defendersOf(s, ARVELIA_P), ...fortGunsOf(s, ARVELIA_P)].map((d) => d.regiment))),
         oursIsTheSum: estimate.attack === added(FIELD.map((id) => findRegiment(s, id)!.regiment)),
       };
     });
@@ -414,7 +417,7 @@ describe('FR-278 the Attack screen explains its terms', () => {
   it('FR-278 behind a fort no defender is entrenched: no entrenched line (the fort line says what the fort does)', () => {
     openAttack(setTile(onTheBorder(), ARVELIA_SEAT, { fortLevel: 1 }));
     expect(within(attackDialog()).queryByTestId('entrenched-legend')).toBeNull();
-    expect(within(attackDialog()).getAllByTestId('protection').map((p) => p.getAttribute('aria-describedby'))).toEqual([null, null, null]);
+    expect(within(attackDialog()).getAllByTestId('protection').map((p) => p.getAttribute('aria-describedby'))).toEqual([null, null, null, null]);
   });
 });
 
