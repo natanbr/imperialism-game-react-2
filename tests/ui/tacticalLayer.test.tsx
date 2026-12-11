@@ -3,7 +3,7 @@
 // the distracting details"): the "Tactical map" button switches the main map between the terrain and J16's tactical map
 // (FR-1205 to FR-1208), drawn in place over the map area; a refused province is "not allowed" and its click does nothing;
 // the switch and the layer work from the keyboard; the choice is remembered for the browser tab's session.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { newHomeSquadron, WARSHIPS } from '@/definisions/ships';
 import { attackTargets, marchTargets } from '@/engine';
@@ -49,7 +49,6 @@ function mount(game: GameState = world()) {
 }
 
 beforeEach(() => window.sessionStorage.clear());
-afterEach(() => vi.restoreAllMocks());
 
 describe('FR-1222 a layer switch on the main map', () => {
   it('FR-1222 the switch shows the province layer in place of the terrain, which stays mounted but inert; pressed again, the terrain at the same camera and zoom', () => {
@@ -173,12 +172,21 @@ describe('FR-1225 keyboard', () => {
     expect((zoomIn as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Zoom out' }) as HTMLButtonElement).disabled).toBe(true);
     expect(zoomIn.getAttribute('title')).toBe('Zoom works on the terrain map');
-    act(() => fireEvent.keyDown(window, { key: '+' }));
+    for (const key of ['+', '-', '=']) act(() => fireEvent.keyDown(window, { key }));
+    expect(store().zoom).toBe(1);
+    // FR-1222: Ctrl and the wheel leave the hidden terrain's zoom alone too, and the page's own zoom stays off
+    expect(fireEvent.wheel(terrain(), { deltaY: -500, ctrlKey: true })).toBe(false);
     expect(store().zoom).toBe(1);
     act(() => fireEvent.click(switchButton()));
     expect((screen.getByRole('button', { name: 'Zoom in' }) as HTMLButtonElement).disabled).toBe(false);
     act(() => fireEvent.keyDown(window, { key: '+' }));
     expect(store().zoom).toBeGreaterThan(1);
+    const zoomed = store().zoom;
+    act(() => fireEvent.keyDown(window, { key: '-' }));
+    const lowered = store().zoom;
+    expect(lowered).toBeLessThan(zoomed);
+    act(() => fireEvent.keyDown(window, { key: '=' }));
+    expect(store().zoom).toBeGreaterThan(lowered);
   });
 });
 
@@ -195,7 +203,7 @@ describe('FR-1226 remembered for the session', () => {
     render(<MapView />);
     expect(store().mapLayer).toBe('provinces');
     expect(switchButton().getAttribute('aria-pressed')).toBe('true');
-    toggleMapLayer();
+    act(() => toggleMapLayer());
     expect(window.sessionStorage.getItem(MAP_LAYER_KEY)).toBe('terrain');
   });
 
@@ -204,15 +212,22 @@ describe('FR-1226 remembered for the session', () => {
     window.sessionStorage.setItem(MAP_LAYER_KEY, 'satellite');
     restoreMapLayer();
     expect(store().mapLayer).toBe('terrain');
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    toggleMapLayer();
-    expect(store().mapLayer).toBe('provinces');
-    restoreMapLayer();
-    expect(store().mapLayer).toBe('provinces');
+    const blocked = [
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('blocked');
+      }),
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      }),
+    ];
+    try {
+      toggleMapLayer();
+      expect(store().mapLayer).toBe('provinces');
+      restoreMapLayer();
+      expect(store().mapLayer).toBe('provinces');
+    } finally {
+      // Only the Storage spies: the act guard's console.error spy must reach its own check
+      blocked.forEach(spy => spy.mockRestore());
+    }
   });
 });

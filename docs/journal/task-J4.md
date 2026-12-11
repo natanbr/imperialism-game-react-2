@@ -97,3 +97,15 @@ No protected sim floor or record moved.
 - Q-26 stays open with the owner; "Keep today's rule" would be reverting FR-1228's check and FR-1229's cause behind "j4".
 - Rules 06 §3 "a bidder with no free hold cannot accept and the offer passes on" between Great Powers is what step 3
   already does (buyer's holds); unchanged.
+
+## Review fixes
+
+- `holdsSpentByDeals` now also needs `marketModeOf(state) === "partners"`: a province map in the "world" market settles through `worldTrade`, which spends no holds, so it keeps FR-063 (FR-1228). Test `FR-1231 a province map in the "world" market ...` failed before the fix.
+- `TradeCapacity` comment (market.ts): under "j4" it is only the computer's budget (FR-1232) and the two-islands check; the Board's room is `bidHoldsOf`.
+- New tests in `tests/engine/j4Holds.test.ts`: FR-1229 purchase from another Great Power (buyer's holds, seller has none), FR-1232 (trade budget unchanged), a "j10" save loads as a checkpoint at turn 2. `tests/ui/boardOfTradeTabs.test.tsx`: the Trade Book's "Our remaining holds" ignores an offer.
+- `docs/ARCHITECTURE.md`: market/holds.ts, world/originalStartKit.ts and the City HUD holds item (`holdsItem.ts`).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Fixes hold | `npx vitest run tests/engine/j4Holds.test.ts tests/ui/tacticalLayer.test.tsx tests/ui/boardOfTradeTabs.test.tsx tests/ui/j4Holds.test.ts tests/ui/boardOfTrade.test.tsx tests/ui/cityView.test.tsx tests/engine/partnerMarket.test.ts tests/ui/camera.test.tsx tests/store/historicalSaveSize.test.ts` | `Test Files  9 passed (9)`, `Tests  296 passed (296)` |
+| Types, lint | `npx tsc --noEmit`, `npm run lint` | no output, no problems |

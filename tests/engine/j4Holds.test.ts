@@ -10,12 +10,16 @@ import { validateOrder } from '@/engine/orders/validate';
 import type { Order } from '@/engine/orders/Order';
 import { createTurnContext, type GameEvent } from '@/engine/turn/context';
 import { tradeSystem } from '@/engine/systems/tradeSystem';
-import { tradeCapacityOf } from '@/engine/market/market';
+import { marketOf, priceOf, tradeCapacityOf } from '@/engine/market/market';
+import { applyBuyCommodity, applySellCommodity } from '@/engine/orders/tradeOrders';
 import { bidHoldsOf, holdsSpentByDeals } from '@/engine/market/holds';
 import { pairKey } from '@/engine/diplomacy/relations';
 import { RULES_REVISIONS, settlementRevision, type GameState, type RulesRevision } from '@/types/GameState';
 import type { TradeCommodity } from '@/types/Market';
-import { GoodsType, ResourceType } from '@/types/Resource';
+import { GoodsType, MaterialType, ResourceType } from '@/types/Resource';
+import { readSave, saveOf } from '@/store/persistence';
+import { createGameStore } from '@/store/rootStore';
+import { marketModeOf } from '@/engine/market/partners';
 import { game, N1, N2, setPair, setWarehouse, stockOf, treasury } from './fixtures';
 
 const ARVELIA = 'minor-1';
@@ -90,6 +94,24 @@ describe('FR-1228 each offer is capped at the holds on its own; the bids togethe
 });
 
 describe('FR-1229 the deals spend the holds top-down in the Board order; a deal with no hold left fails', () => {
+  it('FR-1229 a purchase from another Great Power uses the buyer\'s holds, not the seller\'s; the unit that finds no hold passes on and its money comes back', () => {
+    // Valdoria offers 2 steel (no minor buys steel, so the orders are placed directly); Testland bids 2 and has 1 hold left
+    const placed = [sell(N2, MaterialType.Steel, 2), buy(N1, MaterialType.Steel, 2)].reduce(
+      (s, o) => (o.kind === 'sellCommodity' ? applySellCommodity(s, o) : o.kind === 'buyCommodity' ? applyBuyCommodity(s, o) : s), continent());
+    const start = setHolds(setHolds(placed, N1, 1), N2, 0);
+    const paid = treasury(start, N1);
+
+    const { state, events } = trade(start);
+
+    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 1], ['bought', N1, N2, MaterialType.Steel, 1]]);
+    expect(ofType(events, 'offer-missed')).toEqual([
+      { type: 'offer-missed', nationId: N1, counterpartyId: N2, commodity: MaterialType.Steel, amount: 1, reason: 'no-hold' },
+    ]);
+    // the steel that found no hold stays with its seller, and the reserve for it comes back to Testland
+    expect(stockOf(state, N2, MaterialType.Steel)).toBe(stockOf(start, N2, MaterialType.Steel) + 1);
+    expect(treasury(state, N1)).toBe(paid + priceOf(marketOf(start), MaterialType.Steel));
+  });
+
   it('FR-1229 clothing (row 1) takes all 4 holds; the furniture finds none and comes back; the coal bid finds none and its money comes back', () => {
     const start = ordered(trader(), sell(N1, GoodsType.Clothing, 4), sell(N1, GoodsType.Furniture, 4), buy(N1, ResourceType.Coal, 2));
     const paid = treasury(start, N1);
@@ -138,7 +160,39 @@ describe('FR-1229 the deals spend the holds top-down in the Board order; a deal 
   });
 });
 
+describe('FR-1232 the computer plans as before', () => {
+  it('FR-1232 the computer\'s trade budget is tradeCapacityOf(...).free: holds less offers and bids together, whatever FR-1228 lets the Board place', () => {
+    // The Board lets 4 holds be offered and 4 bid on at once under "j4", but the budget the computer plans with is still shared
+    const s = ordered(trader(), sell(N1, GoodsType.Clothing, 4), buy(N1, ResourceType.Coal, 4));
+    expect(bidHoldsOf(s, N1)).toEqual({ holds: 4, bid: 4, free: 0 });
+    expect(tradeCapacityOf(s, N1)).toEqual({ holds: 4, used: 8, free: 0 });
+    const offered = ordered(trader(), sell(N1, GoodsType.Clothing, 3));
+    expect(bidHoldsOf(offered, N1).free).toBe(4);
+    expect(tradeCapacityOf(offered, N1)).toEqual({ holds: 4, used: 3, free: 1 });
+  });
+});
+
 describe('FR-1231 rules revision "j4"', () => {
+  it('FR-1231 a province map in the "world" market settles with no holds spent, so its orders keep FR-063', () => {
+    const world: GameState = { ...continent(), market: { ...continent().market!, mode: 'world' } };
+    expect(marketModeOf(world)).toBe('world');
+    expect(holdsSpentByDeals(world)).toBe(false);
+    expect(holdsSpentByDeals(continent())).toBe(true);
+    const offering = ordered(setWarehouse(world, N1, { clothing: 4 }), sell(N1, GoodsType.Clothing, 3));
+    expect(validateOrder(offering, buy(N1, ResourceType.Coal, 2))).toEqual({ ok: false, reason: 'limit-reached' });
+    expect(bidHoldsOf(offering, N1)).toEqual({ holds: 4, bid: 0, free: 1 });
+  });
+
+  it('FR-1231 a save written under "j10" loads as a checkpoint at its saved position, its orders never re-validated', () => {
+    const store = createGameStore({ game: continent() });
+    store.getState().advanceTurn();
+    const early = saveOf(store.getState());
+    const loaded = readSave({ getItem: () => JSON.stringify({ ...early, game: { ...early.game, rulesRevision: 'j10' } }) });
+    if (loaded.kind !== 'usable') throw new Error('Expected a usable save');
+    expect(loaded.save.replayBoundary?.checkpoint?.turn).toBe(2);
+    expect(loaded.save.game.rulesRevision).toBe('j10');
+  });
+
   it('FR-1231 "j4" is the last revision and a province map settles under it; two islands stays "m18d"', () => {
     expect(RULES_REVISIONS.at(-1)).toBe('j4');
     expect(settlementRevision(continent())).toBe('j4');

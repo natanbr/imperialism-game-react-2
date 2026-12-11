@@ -762,6 +762,14 @@ describe('FR-612 Trade Book', () => {
     expect(text(panel())).not.toMatch(/Arvelia|Seller preference/);
   });
 
+  it('FR-1230 "Our remaining holds" counts the bids only: an offer of all 4 holds leaves the 3 a 1-unit bid leaves', () => {
+    openBoard(setWarehouse(withConsulate(start(), ARVELIA), N1, { clothing: 4 }));
+    book();
+    order({ kind: 'sellCommodity', nationId: N1, commodity: GoodsType.Clothing, amount: 4 });
+    order({ kind: 'buyCommodity', nationId: N1, commodity: ResourceType.Coal, amount: 1 });
+    expect(text(region('Current turn 1'))).toMatch(/Our remaining holds\D*3\b/i);
+  });
+
   it('scopes an unfilled prior bid, offers and encounters to the viewer, commodity and turn', () => {
     const base = start();
     const game: GameState = { ...base, turn: 4, market: { ...marketOf(base),

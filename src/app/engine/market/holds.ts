@@ -5,13 +5,15 @@
 // Pure reads shared by the trade-order check, the Board of Trade, the Market book and the City HUD.
 import { settlementRevision, settlesUnder, type GameState, type RulesRevision } from "@/types/GameState";
 import { tradeCapacityOf, tradeOrdersOf, unitsOf } from "./market";
+import { marketModeOf } from "./partners";
 
 /**
- * FR-1228, FR-1231: whether holds are spent by the deals: on a province map from rules "j4" on (orders and views ask under
- * this build's rules; the trade phase under the turn's). Two islands keeps FR-063: offers and bids share the holds when placed.
+ * FR-1228, FR-1231: whether holds are spent by the deals: on a province map in the partners market from rules "j4" on (orders
+ * and views ask under this build's rules; the trade phase under the turn's). A province map in the "world" market settles
+ * through `worldTrade`, which spends no holds; two islands keeps FR-063: offers and bids share the holds when placed.
  */
 export const holdsSpentByDeals = (state: GameState, revision: RulesRevision = settlementRevision(state)): boolean =>
-  settlementRevision(state) !== "m18d" && settlesUnder(revision, "j4");
+  settlementRevision(state) !== "m18d" && marketModeOf(state) === "partners" && settlesUnder(revision, "j4");
 
 /** The holds as the bids see them this turn. */
 export interface BidHolds {

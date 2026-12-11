@@ -116,7 +116,9 @@ src/app/
                            START_TECHNOLOGIES), worlds.ts (WORLDS: "two-islands", "continent"),
                            continent.ts (the minor land, MINOR_FOUNDINGS, the province split),
                            countries.ts (countryName, isGreatPower, countryOfTile, minorNationAt),
-                           provinces.ts (provinceOf, provincesOf, adjacentProvinces, transferProvince)
+                           provinces.ts (provinceOf, provincesOf, adjacentProvinces, transferProvince),
+                           originalStartKit.ts (J7, FR-1235 to FR-1238: withOriginalStartKit, the original's Easy start
+                           behind the game marker `originalStartKit`; off in New game while card Q-27 is open)
     turn/                  resolveTurn.ts, phases.ts (TURN_PHASES), context.ts (TurnContext, GameEvent),
                            intents.ts (intentOrder, byIntentOrder, addIntent, dropResolvedIntents)
     systems/               one file per turn system, each (state, ctx) => state; logisticsSystem.ts also
@@ -162,7 +164,8 @@ src/app/
                            `dealPrice`, FR-189), dealBook.ts (FR-244 data), marketRound.ts (J15, FR-1181/1182: the
                            `trade-round` event's pages, marketRound, marketRoundOf), minorMarkets.ts (D7, FR-1005 to FR-1010:
                            livesMinors, growthFactor, the price answers, withMinorGrowth; numbers in
-                           definisions/minorMarkets.ts)
+                           definisions/minorMarkets.ts), holds.ts (J4, FR-1228 to FR-1231: holdsSpentByDeals, true on a
+                           province map in the partners market from rules "j4"; bidHoldsOf, the holds the bids leave)
   store/
     rootStore.ts           createGameStore(options) and the app's useGameStore
     gameSlice.ts           game, activeNationId, lastRejection, eventLog, orderLog, submitOrder,
@@ -372,7 +375,8 @@ only (FR-018).
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
   while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog (Warehouse, Armoury, Diplomacy for
   the Foreign Office) or `CityBuildingModal.tsx` on the store's `cityBuilding`; the whole Capital opens from the top bar
-  (FR-1047). The scene (FR-958 to FR-963) is `cityDevelopment.ts`: the development set's base and one registered
+  (FR-1047). Its HUD's holds item (FR-1210, FR-1230) is `holdsItem.ts`: the holds the bids leave under rules "j4"
+  (`bidHoldsOf`), what offers and bids leave together otherwise (`tradeCapacityOf`). The scene (FR-958 to FR-963) is `cityDevelopment.ts`: the development set's base and one registered
   patch per site at the building's size (`layerLevel`: built capacity on its ladder), each lone plot's label on its layer
   and its picture a click area clipped to its outline; the Capitol's picture is two buttons, its outline cut at the middle
   (`capitolHalves`: Trade School, Foreign Office; FR-1048); the station is the Transport Office (Transport Orders,

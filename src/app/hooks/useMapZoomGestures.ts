@@ -34,6 +34,8 @@ export function useMapZoomGestures(containerRef: RefObject<HTMLDivElement | null
       e.preventDefault();
       // FR-726: the City hides the map
       if (isDialogOpen() || useGameStore.getState().isCityOpen) return;
+      // FR-1222: the province layer hides the terrain; its camera and zoom wait for the terrain's return
+      if (useGameStore.getState().mapLayer === "provinces") return;
       const overMap = e.target instanceof Node && el.contains(e.target);
       const pixels = e.deltaY * (e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? el.clientHeight : 1);
       zoomMapTo(useGameStore.getState().zoom * Math.exp(-pixels * WHEEL_ZOOM_RATE), overMap ? inArea({ x: e.clientX, y: e.clientY }) : undefined);

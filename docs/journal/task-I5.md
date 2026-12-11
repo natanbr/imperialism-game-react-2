@@ -74,3 +74,13 @@ showed the panel taking a province's click.
 | Full suite | `npm test` | `Test Files 331 passed (331)`, `Tests 6094 passed (6094)` |
 | FR-1227, FR-1117 e2e | `npx playwright test e2e/i5-province-layer.spec.ts e2e/j16-tactical-map.spec.ts --trace off --workers=1` (webpack dev server, local config) | `2 passed (16.6s)` |
 | Map screens | `npx playwright test e2e/i4-military.spec.ts e2e/h1-mini-map.spec.ts e2e/m12-map.spec.ts e2e/cursor-icons.spec.ts e2e/m17-sea-war.spec.ts e2e/m11-map.spec.ts` | `41 passed (3.4m)` |
+
+## Review fixes
+
+- `useMapZoomGestures`: Ctrl and the wheel return after `preventDefault` while `mapLayer === "provinces"`, so the hidden terrain keeps its zoom (FR-1222). The FR-1225 test now checks the wheel (default prevented, zoom unchanged) and "+", "-", "=" on the layer; it failed before the fix.
+- `tests/ui/tacticalLayer.test.tsx`: dropped the file-wide `afterEach(vi.restoreAllMocks)` that ran before the act guard; only the Storage spies are restored (try/finally); the `toggleMapLayer()` after render is in `act`.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Fixes hold | `npx vitest run tests/ui/tacticalLayer.test.tsx tests/ui/camera.test.tsx` (with the J4 files) | `Test Files  9 passed (9)`, `Tests  296 passed (296)` |
+| Types, lint | `npx tsc --noEmit`, `npm run lint` | no output, no problems |
