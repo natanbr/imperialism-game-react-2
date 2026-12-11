@@ -5,13 +5,16 @@ import { marchTargets } from '@/engine/army/armies';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import { validateOrder } from '@/engine/orders/validate';
 import type { Order } from '@/engine/orders/Order';
+import { battleEstimate, defendersOf } from '@/engine/army/combat';
 import { combatSystem } from '@/engine/systems/combatSystem';
+import { transferProvince } from '@/engine/world/provinces';
+import { REGIMENTS } from '@/definisions/regiments';
 import type { GameEvent, TurnContext } from '@/engine/turn/context';
 import type { Rng } from '@/engine/rng';
 import type { GameState, RulesRevision } from '@/types/GameState';
 import type { BattleReport } from '@/types/Battle';
 import { N1, N2, deepFreeze, setPair } from './fixtures';
-import { ARVELIA, ARVELIA_P, NE1, NW2, SW1, addRegiments, armyIn, continent, relocate } from './armyFixtures';
+import { ARVELIA, ARVELIA_P, NE1, NW2, SW1, addRegiments, armyIn, continent, patchRegiment, relocate } from './armyFixtures';
 
 const R1 = 'regiment-1'; // Testland's 1st Regulars, in its capital province (South-West)
 
@@ -98,23 +101,67 @@ describe('FR-1193 the ruler\'s regiments defend the colony', () => {
     expect(armyIn(after, N1, ARVELIA_P)?.regiments.map(r => [r.id, r.foughtOnTurn])).toEqual([[R1, 1]]);
   });
 
-  it('FR-1193 when the colony province falls, Testland\'s routed or surviving defenders leave it for a bordering province of Testland', () => {
-    let s = invaded();
+  /** The colony's province falls to 10 Regulars of Valdoria (8 more beside the 2 of `invaded`), every shot hitting. */
+  function overrun(s: GameState = invaded()): GameState {
     s = addRegiments(s, N2, NW2, Array(8).fill('regulars'));
     const more = armyIn(s, N2, NW2)!.regiments.filter(r => r.type === 'regulars').map(r => r.id);
-    s = applied(s, { kind: 'moveArmy', nationId: N2, fromProvinceId: NW2, regimentIds: more, toProvinceId: ARVELIA_P });
+    return applied(s, { kind: 'moveArmy', nationId: N2, fromProvinceId: NW2, regimentIds: more, toProvinceId: ARVELIA_P });
+  }
+
+  it('FR-1193 when the colony province falls, Testland\'s routed defender leaves it for the bordering North-East, with the rest of its army', () => {
     const { ctx, events } = stubContext(0); // every shot hits
-    const after = combatSystem(deepFreeze(s), ctx);
+    const after = combatSystem(deepFreeze(overrun()), ctx);
     expect(reportOf(events).provinceTaken).toBe(true);
     expect(armyIn(after, N1, ARVELIA_P)).toBeUndefined();
-    const line = reportOf(events).regiments.find(l => l.id === R1)!;
-    if (line.fate === 'routed') expect(armyIn(after, N1, NE1)?.regiments.map(r => r.id)).toContain(R1);
-    else expect(line.fate).toBe('destroyed');
+    expect(reportOf(events).regiments.find(l => l.id === R1)).toMatchObject({ ownerId: N1, side: 'defender', endHealth: 4, fate: 'routed' });
+    expect(armyIn(after, N1, NE1)?.regiments.map(r => [r.id, r.health])).toContainEqual([R1, 4]);
+  });
+
+  it('FR-1193 with no province of Testland bordering the colony, the routed regiment surrenders and is gone', () => {
+    const { ctx, events } = stubContext(0);
+    const after = combatSystem(deepFreeze(overrun(transferProvince(invaded(), NE1, N2))), ctx);
+    expect(reportOf(events).provinceTaken).toBe(true);
+    expect(reportOf(events).regiments.find(l => l.id === R1)).toMatchObject({ endHealth: 4, fate: 'surrendered' });
+    expect(after.armies.flatMap(a => a.regiments).some(r => r.id === R1)).toBe(false);
+  });
+
+  it('FR-1193 FR-713 the ruler\'s regiment that holds the colony earns its battle: a third victory is a medal', () => {
+    const { ctx, events } = stubContext(0.99); // every shot misses: the defenders hold
+    const after = combatSystem(deepFreeze(patchRegiment(invaded(), R1, { victories: 2 })), ctx);
+    expect(reportOf(events).result).toBe('defender-held');
+    expect(armyIn(after, N1, ARVELIA_P)?.regiments.find(r => r.id === R1)).toMatchObject({ victories: 3, medals: 1, foughtOnTurn: 1 });
   });
 
   it('FR-1198 under "j11" only the colony\'s own army defends', () => {
     const { ctx, events } = stubContext(0.99, 'j11');
     combatSystem(deepFreeze(invaded()), ctx);
     expect(reportOf(events).regiments.filter(l => l.side === 'defender').every(l => l.ownerId === ARVELIA)).toBe(true);
+  });
+});
+
+describe('FR-1193 the attack screen counts the ruler\'s regiments too', () => {
+  /** The colony (or a free Arvelia) with Testland's 1st Regulars in its province, and Valdoria at war with it. */
+  const defended = (isColony: boolean): GameState => {
+    const s = relocate(continent(), [R1], ARVELIA_P);
+    return setPair(isColony ? colony(s) : s, N2, ARVELIA, { war: { aggressors: [N2], since: 1 }, consulates: [], embassies: [], pact: false, alliance: false });
+  };
+
+  it('FR-1193 defendersOf lists the colony\'s own regiments by id, then its ruler\'s; a free Arvelia has no Testland regiment', () => {
+    expect(defendersOf(defended(true), ARVELIA_P).map(d => [d.ownerId, d.regiment.type])).toEqual([
+      [ARVELIA, 'minutemen'], [ARVELIA, 'minutemen'], [ARVELIA, 'minutemen'], [N1, 'regulars'],
+    ]);
+    expect(defendersOf(defended(true), ARVELIA_P).at(-1)!.regiment.id).toBe(R1);
+    expect(defendersOf(defended(false), ARVELIA_P).map(d => d.ownerId)).toEqual([ARVELIA, ARVELIA, ARVELIA]);
+  });
+
+  it('FR-1193 battleEstimate adds the ruler\'s regiment to the defence: its FPN x health / (100 - protection)', () => {
+    const s = addRegiments(defended(true), N2, NW2, ['regulars', 'regulars', 'regulars']);
+    const attackers = armyIn(s, N2, NW2)!.regiments.filter(r => r.type === 'regulars').map(r => r.id);
+    const colonyEstimate = battleEstimate(s, attackers, ARVELIA_P);
+    const freeEstimate = battleEstimate({ ...s, minorNations: continent().minorNations }, attackers, ARVELIA_P);
+    const ours = defendersOf(s, ARVELIA_P).find(d => d.regiment.id === R1)!;
+    expect(colonyEstimate.attack).toBe(freeEstimate.attack);
+    expect(colonyEstimate.defence - freeEstimate.defence).toBeCloseTo((REGIMENTS.regulars.stats.fpNormal * 100) / (100 - ours.protection.percent), 10);
+    expect(colonyEstimate.ratio).toBeLessThan(freeEstimate.ratio);
   });
 });

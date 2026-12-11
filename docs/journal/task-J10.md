@@ -89,3 +89,15 @@ Size: M (roadmap J10: OC-16 to OC-19; owner row FR-1116; FR-1191 to FR-1199; BAC
   f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0 ->
   e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400 (the old values now pinned under 'j11').
 - No protected sim pin moved.
+
+## Review fixes
+
+- **FR-1199 round trip.** `tests/engine/militiaRegrowth.test.ts`: a `militiaRegrowth: true` game saved (`saveOf`, `serializeSave`), read (`readSave`) and replayed (`replaySession`) keeps the marker and equals the live game; a marker that is not `true` is dropped on reading; a game begun without it replays without it. Mutation check: `sessionReplay.ts` with `militiaRegrowth: false` fails the test.
+- **FR-1194 consolidateBerths.** `tests/engine/fleetAggression.test.ts`: a Low squadron with an Admiral slips away, joins the berth squadron (listed before or after it) and brings him; with two Admirals one squadron keeps the first in the list. Mutation check: removing the Admiral clause in `consolidateBerths` fails it.
+- **FR-1193.** `tests/engine/colonyGarrison.test.ts`: the conditional fall assertion is now exact (every shot hits: the ruler's 1st Regulars is `routed` at 4 health and stands in Testland North-East); with North-East Valdoria's the same regiment is `surrendered` and gone (`combatSystem.ts` leaving loop; the report's "surrender branch"); the ruler's regiment that holds earns FR-713's medal (2 victories + the hold: `victories: 3, medals: 1`); `defendersOf` lists Arvelia's 3 Minutemen then Testland's Regulars (a free Arvelia: 3 Minutemen only); `battleEstimate`'s defence rises by exactly that regiment's FPN x health / (100 - protection) and the ratio falls.
+- **FR-1197 / FR-1116 UI.** `tests/ui/armyNavyJ10.test.tsx`: the Aggression fieldset is enabled in a running game, disabled (fieldset and its radios) after game over and for a squadron with no ships.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| New tests | `npx vitest run tests/engine/colonyGarrison.test.ts tests/engine/militiaRegrowth.test.ts tests/engine/fleetAggression.test.ts tests/engine/admiral.test.ts tests/ui/armyNavyJ10.test.tsx tests/engine/combat.test.ts` | all passed (11 + 9 + 11 + 6 + 7 + 50) |
+| Types, lint | `npx tsc --noEmit`; `npm run lint` | `tsc=0`; `lint=0`, no output |

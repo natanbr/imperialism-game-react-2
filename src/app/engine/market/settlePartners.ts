@@ -36,8 +36,7 @@ export type Interceptor = (carrierId: NationId, counterpartyId: CountryId, commo
  */
 export type Interception = Exposure & { lootShare?: number; capture?: boolean };
 
-/** FR-826: the ship a blockader captures: the carrier's largest-hold type it has, Indiaman, then Clipper, then Trader. */
-/** FR-826; FR-1178: the steamers after the three sailing ships, so a marine of sail is taken as before. */
+/** FR-826: the ship a blockader captures, by this order: Indiaman, Clipper, Trader; FR-1178: then the steamers, so a marine of sail is taken as before. */
 const CAPTURE_ORDER: readonly MerchantShipType[] = ["indiaman", "clipper", "trader", "paddlewheeler", "freighter"];
 
 export interface PartnerSettlement {

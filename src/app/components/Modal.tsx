@@ -19,7 +19,8 @@ export interface ModalProps {
   /** What Escape does when it is not `onClose` (Accept Offer: reject, FR-175). */
   onEscape?: () => void;
   /**
-   * Where the focus goes on open: the first control (default), the last one (the Council: its scrolling body is a Tab stop
+   * Where the focus goes on open: the first control (default; a control marked `data-initial-focus` comes first: the Market
+   * book's selected tab, so its paging keys work at once), the last one (the Council: its scrolling body is a Tab stop
    * before Close), or the dialog itself (Accept Offer: Enter accepts).
    */
   initialFocus?: "first-control" | "last-control" | "dialog";
@@ -49,6 +50,8 @@ function tabbables(root: HTMLElement): (HTMLElement | SVGElement)[] {
 function focusInto(dialog: HTMLElement, where: NonNullable<ModalProps["initialFocus"]>): void {
   if (where === "dialog") return dialog.focus();
   const controls = tabbables(dialog);
+  const marked = where === "first-control" ? controls.find((el) => el.hasAttribute("data-initial-focus")) : undefined;
+  if (marked) return marked.focus();
   (controls[where === "last-control" ? controls.length - 1 : 0] ?? dialog).focus();
 }
 

@@ -19,6 +19,8 @@ interface Props {
   startAt?: TradeCommodity;
   /** "Turn 3, Fall 1815": the round's turn and date. */
   dateLine: string;
+  /** The selected tab takes the dialog's first focus (`data-initial-focus`, Modal), so the paging keys work on opening. */
+  focusTab?: boolean;
 }
 
 const PAGE_KEYS: Record<string, 1 | -1> = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
@@ -44,7 +46,7 @@ const Line: React.FC<{ line: MarketBookLine; prefersLabel?: string }> = ({ line,
  * seller's units and its preferred bidders' flags, "Bidding Nations" with each bidder. Previous and Next, a tab per
  * commodity on the spine (click, Up and Down) and Left / Right, Page Up / Page Down on the book turn the pages.
  */
-export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine }) => {
+export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine, focusTab }) => {
   const id = useId();
   const [chosen, setChosen] = useState<TradeCommodity | undefined>(startAt);
   const tabs = useRef(new Map<TradeCommodity, HTMLButtonElement>());
@@ -108,6 +110,7 @@ export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine }) => {
             aria-selected={p.commodity === page.commodity}
             aria-controls={p.commodity === page.commodity ? panelId : undefined}
             tabIndex={p.commodity === page.commodity ? 0 : -1}
+            data-initial-focus={focusTab && p.commodity === page.commodity ? "" : undefined}
             title={p.name}
             aria-label={p.name}
             className={`${book.spineTab} ${p.commodity === page.commodity ? book.spineTabSelected : ""}`}
@@ -128,7 +131,7 @@ export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine }) => {
 };
 
 /** FR-1184, FR-1185: the book of a report's round for the nation, opening on the first commodity it traded in. */
-export function LatestMarketBook({ game, nationId, report }: { game: GameState; nationId: string; report: TurnReport | undefined }) {
+export function LatestMarketBook({ game, nationId, report, focusTab }: { game: GameState; nationId: string; report: TurnReport | undefined; focusTab?: boolean }) {
   const pages = useMemo(() => marketRound(report?.events ?? []), [report]);
   const view = useMemo(() => marketBookView(pages ?? [], nationId, (id) => countryName(game, id) ?? id), [pages, nationId, game]);
   return (
@@ -136,6 +139,7 @@ export function LatestMarketBook({ game, nationId, report }: { game: GameState; 
       key={report?.turn}
       pages={view}
       startAt={marketRoundOf(pages, nationId)[0]}
+      focusTab={focusTab}
       dateLine={report ? `Turn ${report.turn}, ${dateText(report.turn, report.year)}` : ""}
     />
   );

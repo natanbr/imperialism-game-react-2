@@ -46,9 +46,11 @@ test('FR-1113 FR-1183 FR-1184 FR-1185 a coal bid, End Turn: the Market book show
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/j15-market.png` });
 
   // FR-1184: the book's keys and the spine's tabs
-  await market(page).getByRole('tab', { name: 'Coal', exact: true }).press('ArrowRight');
+  // the focus is on the open page's tab, so the keys work right after opening (no click first)
+  await expect(market(page).getByRole('tab', { name: 'Coal', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
   await expect(market(page).getByTestId('market-commodity')).not.toHaveText('Coal');
-  await market(page).getByRole('tab', { name: 'Coal', exact: true }).click();
+  await page.keyboard.press('ArrowLeft');
   await expect(market(page).getByTestId('market-commodity')).toHaveText('Coal');
 
   // FR-1183: on to the Deal Book

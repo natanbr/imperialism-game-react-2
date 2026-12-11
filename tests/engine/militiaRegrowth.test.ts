@@ -6,6 +6,9 @@ import { createTurnContext, type GameEvent } from '@/engine/turn/context';
 import { transferProvince } from '@/engine/world/provinces';
 import { newGame } from '@/engine/newGame';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
+import { createGameStore } from '@/store/rootStore';
+import { replaySession } from '@/store/sessionReplay';
+import { readSave, saveOf, serializeSave } from '@/store/persistence';
 import { RULES_REVISIONS, settlementRevision, type GameState, type RulesRevision } from '@/types/GameState';
 import { N1, N2, deepFreeze, setTechnologies } from './fixtures';
 import { ARVELIA, ARVELIA_P, NE1, NW2, armyIn } from './armyFixtures';
@@ -90,6 +93,32 @@ describe('FR-1199 the game marker', () => {
     expect(continent().militiaRegrowth).toBe(true);
     const s = cutMilitia(plain, N1, NE1, 1);
     expect(militiaIn(run(s, 8).state, N1, NE1)).toHaveLength(1);
+  });
+
+  it('FR-1199 a save keeps the marker and a replay rebuilds the game with it; a game without it replays without it', () => {
+    const store = createGameStore({ seed: 5 });
+    store.getState().startNewGame({ seed: 5, world: 'continent', militiaRegrowth: true });
+    store.getState().advanceTurn();
+    store.getState().advanceTurn();
+    expect(store.getState().game.militiaRegrowth).toBe(true);
+    const raw = serializeSave(saveOf(store.getState()));
+    const slot = readSave({ getItem: () => raw });
+    expect(slot.kind).toBe('usable');
+    if (slot.kind !== 'usable') return;
+    expect(slot.save.game.militiaRegrowth).toBe(true);
+    expect(slot.save.game).toEqual(store.getState().game);
+    expect(replaySession(slot.save)).toEqual(store.getState().game);
+    expect(replaySession(store.getState()).militiaRegrowth).toBe(true);
+
+    // a marker that is not `true` is dropped on reading; a game begun without it replays without it
+    const tampered = JSON.parse(raw);
+    tampered.game.militiaRegrowth = 'yes';
+    const dropped = readSave({ getItem: () => JSON.stringify(tampered) });
+    expect(dropped.kind === 'usable' && dropped.save.game.militiaRegrowth).toBeUndefined();
+    const plain = createGameStore({ seed: 5 });
+    plain.getState().startNewGame({ seed: 5, world: 'continent' });
+    plain.getState().advanceTurn();
+    expect(replaySession(plain.getState()).militiaRegrowth).toBeUndefined();
   });
 });
 

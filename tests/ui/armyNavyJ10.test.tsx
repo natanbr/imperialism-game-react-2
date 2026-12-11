@@ -54,6 +54,28 @@ describe('FR-1197 the aggression choice in Fleet operations', () => {
   });
 });
 
+describe('FR-1197 the aggression choice is disabled when the engine would refuse it', () => {
+  const fieldset = (game: GameState) => {
+    render(<SquadronPanel game={game} nation={game.nations[0]} fleet={game.fleets[0]} submitOrder={() => undefined} />);
+    return screen.getByRole('group', { name: 'Aggression' }) as HTMLFieldSetElement;
+  };
+
+  it('FR-1197 enabled in a running game; disabled after the game is over, and for a squadron with no ships', () => {
+    const open = withSquadron();
+    expect(fieldset(open).disabled).toBe(false);
+    cleanup();
+
+    const over: GameState = { ...open, gameOver: { turn: 40, year: 1824, scores: [] } as unknown as GameState['gameOver'] };
+    const ended = fieldset(over);
+    expect(ended.disabled).toBe(true);
+    expect((within(ended).getAllByRole('radio') as HTMLInputElement[]).every(r => r.matches(':disabled'))).toBe(true);
+    cleanup();
+
+    const empty: GameState = { ...open, fleets: [{ ...open.fleets[0], ships: [] }] };
+    expect(fieldset(empty).disabled).toBe(true);
+  });
+});
+
 describe('FR-1194 the Admiral\'s reward card', () => {
   const AWARD: RewardEvent = { type: 'admiral-awarded', nationId: N1, fleetId: 'fleet-x', name: '1st Admiral' };
   it('FR-1194 the Defense Minister\'s card, private to us; the pop-up shows it', () => {

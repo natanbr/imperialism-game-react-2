@@ -59,3 +59,18 @@ FR-1115 asks to mark, between turns, which offering nation to buy from and how m
 | Full suite | `npm test` | `Test Files 317 passed (317)`, `Tests 5965 passed (5965)` |
 | FR-1113 e2e and the specs that trade then End Turn | `npx playwright test -c pw.local.config.ts e2e/zz-tmp-m15.spec.ts e2e/j15-market.spec.ts e2e/m12-money.spec.ts e2e/m13-trade.spec.ts e2e/m18f-credit.spec.ts e2e/m18g-books.spec.ts e2e/m7-trade.spec.ts --trace off --workers=1` (m15 failed once more on the book's Deal Book, then fixed) | `19 passed (1.8m)`; m15 alone after the fix: `2 passed (16.6s)` |
 | The other trading specs unchanged | same command with `e2e/m18-readability.spec.ts e2e/market-and-game-over.spec.ts` (first run) | passed (of `20 passed (6.1m)`; none of the 10 failures was in them) |
+
+## Review fixes
+
+- **Focus on open (FR-1184).** The Market book's dialog focused its header × first, and the paging keys are handled on the book, so Left / Right did nothing until a click. `Modal` now focuses a control marked `data-initial-focus` before the first one; the book marks its selected tab (`focusTab`, used by `MarketRoundModal` only; the Board of Trade tab is unchanged). Unit test presses Right straight after open; the e2e presses ArrowRight / ArrowLeft with `page.keyboard` right after the book opens (it had used `locator.press`, which focuses the tab itself).
+- **Standing offers do not open the book (FR-1183).** `marketRoundOf` counted our FR-748 standing offer, so a turn with no order of ours opened the book. It now skips `standing` offers (also the commodity it opens on). Tests: engine `marketRoundOf ignores a standing offer`; UI turn with only a standing offer opens nothing.
+- **FR-1183 text** now says it never opens over the Game over screen, ignores the standing offer and opens on the selected tab; UI tests added for `councilShown`, `rewardQueue` and the game-over guard (`turnLimit: 1`).
+- **FR-1181's Verify** points at the stripped digests of `randomMapReplay` and `townReplay` (the proof that nothing else moved); the vacuous "changes no outcome" test (it resolved the same input twice) is removed.
+- **FR-1115** Status: "open, follow-up in task-J15". **settlePartners.ts**: the stale "largest-hold type it has" comment is gone (the capture order is fixed).
+- Red before the fix: `Tests 3 failed | 18 passed (21)` (`expected [ 'steel', 'clothing' ] to deeply equal [ 'clothing' ]`, `expected true to be false`, focus on `Timber` tab not active).
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Fixes and tests | `npx vitest run tests/engine/marketRound.test.ts tests/ui/marketRound.test.tsx tests/ui/boardOfTradeTabs.test.tsx tests/store/randomMapReplay.test.ts tests/store/townReplay.test.ts` | `Test Files 5 passed`, no failures |
+| Types, lint | `npx tsc --noEmit`; `npm run lint` | `tsc=0`; `lint=0`, no output |
+| e2e | `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb PORT=3123 npx playwright test -c pw.local.config.ts --trace off e2e/j15-market.spec.ts` | `1 passed (14.1s)` |

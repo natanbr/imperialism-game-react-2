@@ -22,9 +22,9 @@ const fleet = (nationId: string, aggression: Fleet['aggression'], ...ships: Ship
 });
 const war = (s: GameState) => setPair(s, N1, N2, { war: { since: 1, aggressors: [N1] } });
 
-function contact(a: Fleet, b: Fleet, rulesRevision?: RulesRevision) {
+function contact(a: Fleet, b: Fleet, rulesRevision?: RulesRevision, rest: Fleet[] = []) {
   const events: GameEvent[] = [];
-  const state = deepFreeze(withFleets(war(continent()), [a, b]));
+  const state = deepFreeze(withFleets(war(continent()), [a, b, ...rest]));
   const ctx = createTurnContext({ turn: state.turn, seed: 7, emit: e => events.push(e), ...(rulesRevision && { rulesRevision }) });
   const next = interceptionsSystem(state, ctx);
   const of = (id: string) => next.fleets.find(f => f.ownerNationId === id);
@@ -69,6 +69,25 @@ describe('FR-1196 the commander accepts battle by his aggression', () => {
     expect(of(N1)?.approach).toBeUndefined();
     expect(of(N1)?.ships[0].hullDamage).toBeUndefined();
     expect(of(N2)?.approach).toEqual(approach);
+  });
+
+  it('FR-1194 FR-1196 the Admiral\'s squadron that slips away joins the berth squadron and brings him; two Admirals do not both stay', () => {
+    const admiral = { name: '1st Admiral', initiativeBonus: 1, experience: 0 };
+    const home = (...ships: Ship[]): Fleet => ({ ...fleet(N1, 'normal', ...ships), id: 'fleet-' + N1 + '-home', approach: undefined, location: 'berth' });
+    const led = { ...fleet(N1, 'low', frigate('a')), admiral };
+    const enemy = fleet(N2, 'normal', sol('b'));
+    // the sea squadron first in the list, or after the home one: either way one berth squadron, with the Admiral
+    for (const { state } of [contact(led, enemy, undefined, [home(frigate('h'))]), contact(home(frigate('h')), led, undefined, [enemy])]) {
+      const ours = state.fleets.filter(f => f.ownerNationId === N1);
+      expect(ours).toHaveLength(1);
+      expect(ours[0].ships.map(x => x.id).sort()).toEqual(['a', 'h']);
+      expect(ours[0].admiral).toEqual(admiral);
+      expect(ours[0].approach).toBeUndefined();
+    }
+    // both squadrons led: one squadron, one Admiral (the first in the fleet list keeps his place)
+    const other = { name: '2nd Admiral', initiativeBonus: 1, experience: 2 };
+    const both = contact(led, enemy, undefined, [{ ...home(frigate('h')), admiral: other }]);
+    expect(both.state.fleets.filter(f => f.ownerNationId === N1).map(f => f.admiral)).toEqual([admiral]);
   });
 
   it('FR-1196 cornered: a low squadron no faster than an engaging enemy must fight', () => {

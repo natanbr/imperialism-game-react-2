@@ -11,7 +11,10 @@ import { isDialogOpen } from '@/store/controls/overlaySlice';
 import { newGame, pairKey, type Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import type { BattleReport } from '@/types/Battle';
-import { GoodsType, ResourceType } from '@/types/Resource';
+import { GoodsType, MaterialType, ResourceType } from '@/types/Resource';
+import { councilVote, type GameEvent } from '@/engine';
+import { marketRound } from '@/engine/market/marketRound';
+import type { RewardEvent } from '@/store/controls/rewardQueue';
 import { setPair, setWarehouse } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
@@ -74,6 +77,40 @@ describe('FR-1183 the Market book opens between turns', () => {
     expect(lines('market-offers')).toEqual(['Testland (us): 1 unit']);
   });
 
+  it('FR-1183 our standing unsold offer of last turn (FR-748) is no order of this turn: with no order of ours nothing opens', () => {
+    // Testland itself holds 1 steel, 2 offered last turn and unsold, still for sale; this turn it orders nothing
+    const s0 = setWarehouse(start(), N1, { [MaterialType.Steel]: 1 });
+    const s = { ...s0, market: { ...s0.market!, unsoldOffers: { [N1]: { [MaterialType.Steel]: 2 } } } };
+    endTurnWith(s);
+    const steel = marketRound(store().eventLog[0].events)!.find(p => p.commodity === MaterialType.Steel)!;
+    expect(steel.offers).toEqual([{ countryId: N1, units: 1, standing: true }]);
+    expect(store().isMarketRoundOpen).toBe(false);
+    const { container } = render(<MarketRoundModal />);
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('FR-1183 it waits for the Council screen and for a reward card too', () => {
+    endTurnWith(start(), offerClothing);
+    const vote = councilVote(store().game)!;
+    const council: GameEvent = { type: 'council-met', turn: 10, year: 1817, ...vote };
+    const reward: RewardEvent = { type: 'developer-arrived', nationId: N1, workerId: 'developer-nation-1-6', tileId: '3-3', minorId: 'minor-2' };
+    act(() => useGameStore.setState({ councilShown: council as never, rewardQueue: [reward] }));
+    render(<MarketRoundModal />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => useGameStore.setState({ councilShown: null }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => useGameStore.setState({ rewardQueue: [] }));
+    expect(commodity()).toBe('Clothing');
+  });
+
+  it('FR-1183 it never opens over the Game over screen: the turn that ends the game leaves it closed', () => {
+    endTurnWith({ ...start(), turnLimit: 1 }, bidTimber);
+    expect(store().game.gameOver).toBeDefined();
+    expect(store().isMarketRoundOpen).toBe(false);
+    const { container } = render(<MarketRoundModal />);
+    expect(container.innerHTML).toBe('');
+  });
+
   it('FR-1183 its "Deal Book" button goes on to the Deal Book; × and Escape close it; a new game starts with it closed', () => {
     endTurnWith(start(), bidTimber);
     render(<MarketRoundModal />);
@@ -133,6 +170,16 @@ describe('FR-1184 one commodity a page, paged by click and keyboard', () => {
     fireEvent.keyDown(selected(), { key: 'End' });
     expect(commodity()).toBe(names.at(-1));
     expect(within(dialog()).getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(selected().id);
+  });
+
+  it('FR-1184 the focus opens on the selected commodity\'s tab, so Right pages at once, before any click or Tab', () => {
+    open();
+    const names = tabs().map(t => t.getAttribute('aria-label'));
+    const at = names.indexOf('Timber');
+    expect(document.activeElement).toBe(tabs()[at]);
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    expect(commodity()).toBe(names[at + 1]);
+    expect(document.activeElement).toBe(tabs()[at + 1]);
   });
 
   it('FR-1184 Left / Right and Page Up / Page Down on the book turn the pages', () => {

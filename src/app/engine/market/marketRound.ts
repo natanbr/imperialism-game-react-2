@@ -34,9 +34,12 @@ export function marketRound(events: readonly GameEvent[]): MarketRoundPage[] | u
   return event?.pages;
 }
 
-/** FR-1182: the commodities the nation offered or bid for in the round, in its (Board) order. */
+/**
+ * FR-1182: the commodities the nation offered or bid for in the round, in its (Board) order. FR-748's standing offer of
+ * last turn is not an order of this turn, so it does not count (the book opens only for a turn with an order of ours).
+ */
 export function marketRoundOf(pages: readonly MarketRoundPage[] | undefined, nationId: NationId): TradeCommodity[] {
   return (pages ?? [])
-    .filter((page) => page.offers.some((o) => o.countryId === nationId) || page.bids.some((b) => b.countryId === nationId))
+    .filter((page) => page.offers.some((o) => o.countryId === nationId && !o.standing) || page.bids.some((b) => b.countryId === nationId))
     .map((page) => page.commodity);
 }

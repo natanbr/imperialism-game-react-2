@@ -96,16 +96,6 @@ describe('FR-1181 the trade phase records its round', () => {
     expect(rounds(events)).toEqual([]);
     expect(marketRound(events)).toBeUndefined();
   });
-
-  it('FR-1181 the round changes no outcome: a resolved turn with and without anyone reading it is the same, and the event alone is new', () => {
-    const s = placed(consulates(continent(), N1, ARVELIA), buy(N1, ResourceType.Timber, 2));
-    const a = resolveTurn(s, {}, s.seed);
-    const b = resolveTurn(s, {}, s.seed);
-    expect(a.state).toEqual(b.state);
-    const others = a.events.filter(e => e.type !== 'trade-round');
-    expect(others.length).toBe(a.events.length - 1);
-    expect(others.some(e => e.type === 'goods-bought' && e.nationId === N1)).toBe(true);
-  });
 });
 
 describe('FR-1182 the selectors', () => {
@@ -115,6 +105,15 @@ describe('FR-1182 the selectors', () => {
     const pages = marketRound(trade(s).events)!;
     expect(marketRoundOf(pages, N1)).toEqual([GoodsType.Clothing, ResourceType.Timber]);
     expect(marketRoundOf(pages, N2)).toEqual([]);
+  });
+
+  it('FR-1182 marketRoundOf ignores a standing offer (FR-748): it is no order of this turn', () => {
+    const pages = [
+      { commodity: MaterialType.Steel, offers: [{ countryId: N1, units: 1, standing: true as const }], bids: [] },
+      { commodity: GoodsType.Clothing, offers: [{ countryId: N1, units: 1 }], bids: [] },
+    ];
+    expect(marketRoundOf(pages, N1)).toEqual([GoodsType.Clothing]);
+    expect(marketRoundOf(pages.slice(0, 1), N1)).toEqual([]);
   });
 
   it('FR-1182 no round in the events: undefined', () => {

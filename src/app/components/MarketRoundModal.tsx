@@ -12,7 +12,7 @@ import { NationFlag } from "./NationFlag";
 /**
  * The Market between turns (FR-1113, FR-1183; card Q-28): after End Turn, when we offered or bid for anything, the round
  * just settled, one commodity a page. It waits for the Battle, Council and reward screens; Accept Offer waits for it
- * (`isDialogOpen`). Its "Deal Book" button goes on to the Deal Book; × and Escape close it.
+ * (`isDialogOpen`). The focus opens on the selected commodity's tab, so Left / Right page at once. Its "Deal Book" button goes on to the Deal Book; × and Escape close it.
  */
 export const MarketRoundModal: React.FC = () => {
   const isOpen = useGameStore((s) => s.isMarketRoundOpen && s.battleQueue.length === 0 && s.councilShown === null && s.rewardQueue.length === 0);
@@ -34,7 +34,7 @@ export const MarketRoundModal: React.FC = () => {
           <span aria-hidden="true">×</span>
         </button>
       </header>
-      <LatestMarketBook game={game} nationId={nation.id} report={report} />
+      <LatestMarketBook game={game} nationId={nation.id} report={report} focusTab />
       <div className={book.footer}>
         <button type="button" className={styles.plainButton} onClick={toDealBook}>
           <UiIcon name="dealBook" />Deal Book
