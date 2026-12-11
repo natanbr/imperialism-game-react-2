@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-11",
  "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
- "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you). Live passes on the original: the first was Introductory, not Normal (corrected); an Easy game measured the start kit, diplomacy stages and a war on a minor.",
+ "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you). Live passes on the original: the first was Introductory, not Normal (corrected); an Easy game measured the start kit, diplomacy stages and a war on a minor. Pass 3 added OC-45 (empire invitation) and OC-46 (trade without a consulate).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -1815,7 +1815,7 @@
    "screen": "trade",
    "status": "todo",
    "priority": "P2",
-   "currently": "Available counts the whole warehouse (a sale silently shrinks production); deals use last turn's price; prices stay between 50% and 250% of start. Live 2026-12-11 (docs/report/original-comparison-2026-12-11, original/ screenshots): deals at this turn's price ($906 and $927 against a $900 board); untraded prices move too.",
+   "currently": "Available counts the whole warehouse (a sale silently shrinks production); deals use last turn's price; prices stay between 50% and 250% of start. Live 2026-12-11 (docs/report/original-comparison-2026-12-11, original/ screenshots): deals at this turn's price ($906 and $927 against a $900 board); untraded prices move too. Live pass 3 (OC-46): minors without our consulate (Zinlu, Loke) bought our goods; ours blocks that trade. A 10% subsidy came off our sale price ($973 board, sold at $875).",
    "expected": "Available subtracts this turn's industry inputs; deals at this turn's price; a lower price floor.",
    "changes": [
     "Available and sell check",
@@ -1878,7 +1878,7 @@
    "screen": "diplomacy",
    "status": "todo",
    "priority": "P2",
-   "currently": "About 50 trades take a minor from yellow to dark green; Promised Grants count only this turn; the peace offer gives no alliance warning; other countries show no Industry word. Live 2026-12-11 (OC-43): after our war on Sindel only its neighbours Bruhr, Kathay and Dedge turned worse; other minors and Great Powers unchanged. Ours lowers every minor by 5.",
+   "currently": "About 50 trades take a minor from yellow to dark green; Promised Grants count only this turn; the peace offer gives no alliance warning; other countries show no Industry word. Live 2026-12-11 (OC-43): after our war on Sindel only its neighbours Bruhr, Kathay and Dedge turned worse; other minors and Great Powers unchanged. Ours lowers every minor by 5. Live pass 3 (OC-45): the Empire invitation to an orange Bruhr could be placed and Bruhr refused it in the newspaper; ours refuses the order below dark green. War on the Great Power Haxaco changed only Haxaco's colour. $8,000 of grants over four turns left Bruhr orange.",
    "expected": "A slower ladder (confirm in J13), standing grants in the total, the warning line, an Industry fact.",
    "changes": [
     "Relation steps",
@@ -1927,7 +1927,7 @@
    "screen": "setup",
    "status": "done",
    "priority": "P2",
-   "currently": "Done 2026-12-11 in two games. Pass 1 was reported as Normal but was most likely Introductory (preselected on the setup screen); its rule checks hold. Pass 2, Easy, six turns: start kit, every overture and refusal, consulate-embassy-pact, a war on a minor (one province taken, capital attack failed, peace kept it). Still to check: Normal start, capital ring, depot on port, many-turn relation pace, Shipyard and Armoury.",
+   "currently": "Done 2026-12-11 in two games. Pass 1 was reported as Normal but was most likely Introductory (preselected on the setup screen); its rule checks hold. Pass 2, Easy, six turns: start kit, every overture and refusal, consulate-embassy-pact, a war on a minor (one province taken, capital attack failed, peace kept it). Still to check: Normal start, capital ring, depot on port, many-turn relation pace, Shipyard and Armoury. Pass 3: same Easy game four more turns (empire invitation, subsidy, grants, war on a Great Power).",
    "expected": "Play a Normal start in the original and settle the rows marked Live (script in the report), with screenshots.",
    "changes": [
     "Accept the PC control card (you)",

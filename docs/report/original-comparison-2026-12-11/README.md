@@ -5,9 +5,10 @@
 - 👤 You asked (through the project chat): play the original Imperialism on your PC and compare it with our web game; list the gaps in rules, logic, screens and controls with screenshots, put them on the roadmap, no fixes yet. Then: "looks like a bug in normal mode try easy mode", and a deeper pass with war and the diplomacy stages.
 - 🤖 First pass (2026-12-11 01:00 UTC): the PC card timed out twice, so the gaps were found from our rules knowledge base (`docs/rules/`) against the code (three Sonnet 5.5 xhigh read-only audits, P1 claims re-read by me). Our game's screens are in `ours/`.
 - 🛡️ Live pass 1 (03:00 UTC, `original/01` to `17`): I reported it as a **Normal** game. It was most likely **Introductory**: the setup screen selects Introductory by default (`original/01`, `original/easy/e01`), and the start ($50,000, 16 holds, 5 civilians, consulates open) matches the rules' Introductory, not Normal. You caught it. Its rule checks (holds, prices, transport, credit, Deal Book) still hold; its start kit is the Introductory kit.
+- ✅ Live pass 3 (04:00 to 04:30 UTC, `easy/e27` to `e34`): the same Easy game four turns further: asked Bruhr to join the empire, a 10% subsidy, grants every turn, and a war on the Great Power Haxaco.
 - ✅ Live pass 2 (03:15 to 03:45 UTC, `original/easy/e01` to `e25`): an **Easy** game over six turns (Spring 1815 to Fall 1816). Start kit measured; every diplomatic overture tried with its refusal; consulate, embassy and pact with the minor Bruhr; war on the minor Sindel: one province taken, an attack on its fortified capital failed, peace kept the province.
 - 🚨 The original autosaves to `Save\slotA.imp`. Pass 1 overwrote your slot (no backup existed then). Pass 2 backed up the folder first (`imperialism-original-runner\save-backups\`), but that backup already held pass 1's game.
-- 🤖 Result: **43 gaps** (7 P1), 8 differences you decided on purpose, and stale "CODE MISMATCH" notes in the rules files.
+- 🤖 Result: **45 gaps** (7 P1), 8 differences you decided on purpose, and stale "CODE MISMATCH" notes in the rules files.
 - 🧠 Three decisions for you, below; Q-27 is rewritten with the real Easy start.
 - 🎯 Next: roadmap group **J** holds the work. Normal's start is still unmeasured.
 
@@ -91,6 +92,18 @@ Screens: `easy/e02` (cash), `e03` (civilians), `e04` (Board), `e05` (mills), `e1
 | Turn order | battles, then the Deal Book, then the newspaper | ours: same order of reports | `easy/e20` |
 | Help menu | "?" opens Advice (minister briefings), Tips, Newspaper, Deal Book, Battle Report, Status | ours: no one menu for the past reports | `easy/e26` |
 
+### Pass 3 (same Easy game continued, Fall 1816 to Fall 1817, four turns)
+
+| Topic | What the original showed | Ours | Screenshot |
+|---|---|---|---|
+| Join the Empire | the invitation to Bruhr (orange) could be placed; Bruhr refused it next turn in the newspaper ("Bruhr Remains Independent") | ours refuses the order below dark green (`engine/orders/diplomacyOrders.ts:107-108`, `EMPIRE_MIN_POINTS` 80) | `easy/e27`, `e31` |
+| Subsidy | 10% to Bruhr: Bruhr bought 4 clothing "@ $875 / unit" while the Board said $973, so the subsidy comes off our sale price | same rule (rules 06) | `easy/e28`, `e30` |
+| Selling without a consulate | the next turns sold clothing and furniture to Zinlu and Loke, where we have no consulate | ours: a minor without our consulate cannot trade with us ("no-consulate", `engine/market/partners.ts:182-200`) | `easy/e34` |
+| Offers capped per row | each offer slider opened at 4, our holds, not at the 5 in stock | same as Q-26 option A | (Board, Fall 1816) |
+| War on a Great Power | Haxaco turned red and lost our embassy icon; every other Great Power and minor kept its colour | ours also moves other countries by their standing with the victim (`diplomacySystem.ts:383-386`) | `easy/e29`, `e32` |
+| Grants and relation pace | $1,000 every turn for three turns, then a one-off $5,000 (which replaced the every-turn grant: "Promised Grants" went back to $0), on top of a pact and the 10% subsidy: Bruhr stayed orange after $8,000 over four turns, still marked by our war on its neighbour | ours: a $5,000 grant is 6 points; one colour step is 10 (`definisions/diplomacyRules.ts:25`) | `easy/e33` |
+
+New gaps from pass 3: OC-45 (the Empire invitation is refused by the minor, not by the order) and OC-46 (selling to minors without a consulate). The relation pace (OC-20) looks slower in the original than ours; measuring it needs a longer run.
 New gaps from pass 2: OC-43 (relations after a war on a minor) and OC-44 (start militia 3, not 4). Confirmed: OC-02 (minor capital garrison).
 
 Not checked live: Normal's start, capital ring levels (OC-13), depot on port (OC-14), relation pace over many turns (OC-20), favourite tie-break (OC-38), Power Plant (OC-39), Shipyard and Armoury cards.
@@ -156,6 +169,8 @@ Impact: P1 = changes how the game plays or is wrong; P2 = missing information or
 | OC-41 | Civilian panel | selecting a civilian shows, for the whole country, how many tiles it can work and of which resources (Prospector "Search in", Farmer cotton 1, grain 2, fruit 2; original/05) | tile info only for the selected tile | J12 |
 | OC-42 | Order feedback | HUD buttons say "Give Transport Orders (no new orders yet)"; a "Civilian Report" shows the job and "Time to completion" with Rescind / Confirm (original/13); city food icons say "Needed 4, Transporting 7" | no per-turn order status on the HUD buttons | J12 |
 | OC-43 | Relations after a war on a minor | original (live, Easy): only the victim's neighbours turned worse (Bruhr, Kathay, Dedge), other minors and the Great Powers unchanged (rules 07: four geographic families); ours: every other minor loses 5 points | `definisions/diplomacyRules.ts:44-45`, `engine/systems/diplomacySystem.ts:381` | J11 |
+| OC-45 | Join the Empire | original (live, Easy): the invitation can be placed at any relation and the minor refuses it in the newspaper; ours refuses the order below dark green | `engine/orders/diplomacyOrders.ts:107-108` | J11 |
+| OC-46 | Trade with minors | original (live, Easy): minors without our consulate (Zinlu, Loke) bought our clothing and furniture; ours blocks trade with a minor until we have a consulate there | `engine/market/partners.ts:182-200` | J8 |
 | OC-44 | Start militia | original (live, Easy): 3 Minutemen per Great Power province; ours: 4 | `definisions/regiments.ts:211` | J7 |
 
 ## Different on purpose (your decisions, no new work)
