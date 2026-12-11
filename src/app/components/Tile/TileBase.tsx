@@ -10,6 +10,8 @@ export interface TileBaseProps {
   /** The accessible name (FR-095); not drawn */
   label: string;
   description?: string;
+  /** FR-1140: the click is refused while a unit is selected; why, as the tooltip (the cursor is "not allowed"). */
+  blockedReason?: string;
   terrain: TerrainType;
   fishing?: boolean;
   border: string;
@@ -32,6 +34,7 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
   tileId,
   label,
   description,
+  blockedReason,
   terrain,
   fishing,
   border,
@@ -50,7 +53,8 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
       role="group"
       aria-label={label}
       aria-describedby={description ? `town-seat-${tileId}` : undefined}
-      title={description}
+      title={blockedReason ?? description}
+      data-blocked={blockedReason !== undefined ? 'true' : undefined}
       data-terrain={terrain}
       data-selected={isSelected ? 'true' : undefined}
       className={`${styles.tile} ${hasJobCompleted ? styles.tileJobCompleted : ''}`}

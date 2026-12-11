@@ -351,7 +351,7 @@ describe('FR-1072 foreign grants with icons first', () => {
     expect(text(within(dialog()).getByTestId('promised-grants'))).toBe('Promised grants: $3,000');
   });
 
-  it('a refused grant: the map refuses it with its reason; the help line follows the pointer', () => {
+  it('a refused grant: the map refuses it with its reason, its click does nothing (FR-1143); the help line follows the pointer', () => {
     let s = setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] });
     s = setTreasury(s, N1, 2000);
     open(s);
@@ -360,7 +360,7 @@ describe('FR-1072 foreign grants with icons first', () => {
     expect(mapCountry('Arvelia').getAttribute('data-armed')).toBe('refused');
     fireEvent.click(mapCountry('Arvelia'));
     expect(submitted).toEqual([]);
-    expect(hint()).toMatch(/^Give \$3,000 once for Arvelia: .*not enough money/);
+    expect(hint()).toBe('Give $3,000 once: click a country on the map to apply it. Escape, or the tile again, puts it down.');
     expect(tile('Give $5,000 each turn').getAttribute('title')).toBe('$5,000 each turn: +6 relation points each turn; needs our embassy.');
     fireEvent.mouseEnter(tile('Give $1,000 each turn'));
     expect(text(within(dialog()).getByTestId('action-help'))).toBe('$1,000 each turn: +2 relation points each turn; needs our embassy.');

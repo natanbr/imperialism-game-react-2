@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-11",
  "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
- "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you). Live passes on the original: the first was Introductory, not Normal (corrected); an Easy game measured the start kit, diplomacy stages and a war on a minor. Pass 3 added OC-45 (empire invitation) and OC-46 (trade without a consulate).",
+ "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you). Live passes on the original: the first was Introductory, not Normal (corrected); an Easy game measured the start kit, diplomacy stages and a war on a minor. Pass 3 added OC-45 (empire invitation) and OC-46 (trade without a consulate). New rule K1 (built): a \"not allowed\" cursor replaces error popups on the map and Diplomacy.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -388,6 +388,12 @@
    "name": "Gaps against the original (2026-12-11)",
    "when": "After group I; J3, J4 and J7 wait on cards Q-25 to Q-27",
    "note": "From the night-shift comparison of our game with the original's rules and screens (docs/report/original-comparison-2026-12-11/README.md). The original was not played live: J13 is that pass, waiting for you to accept the PC control card."
+  },
+  {
+   "id": "K",
+   "name": "Your UX rules (2026-12-11)",
+   "when": "Now, alongside group J",
+   "note": "Standing rules you set for every screen. K1: never offer an action the game will refuse; show a \"not allowed\" cursor and block the click instead of an error popup."
   },
   {
    "id": "E",
@@ -2042,6 +2048,28 @@
    ],
    "notes": "Owner 2026-12-11. FR-1121. Open: the original showed Force Size 8 for 4 Minutemen, 2 Regulars, 1 Light Artillery, 1 Artillery; by ARMS without militia that is 6, so check how Minutemen count.",
    "hours": 2
+  },
+  {
+   "id": "K1",
+   "group": "K",
+   "labels": [
+    "Map",
+    "Cursor"
+   ],
+   "title": "[Map] \"Not allowed\" cursor instead of error popups",
+   "screen": "map",
+   "status": "done",
+   "priority": "P1",
+   "currently": "With a squadron, regiments or a civilian selected, a tile the game refuses (fleet sent too far, rail allowance spent, a job without the money) shows the move cursor or none, then a popup line says why after the click. Diplomacy's map said a refusal after the click too.",
+   "expected": "Every tile or country whose click the game would refuse shows the \"not allowed\" cursor with the reason on hover, and its click does nothing, so no error popup is needed.",
+   "changes": [
+    "Fleet: off-coast and refused coasts blocked",
+    "Army: refused moves and far provinces blocked",
+    "Civilians: refused jobs and moves blocked",
+    "Diplomacy: refused countries blocked"
+   ],
+   "notes": "Your 2026-12-11 rule. Built 2026-12-11 (FR-1140 to FR-1143). Another country's land with a civilian selected still opens it for viewing, and a regiment click on its own province still drops the selection. New actions follow the same rule.",
+   "hours": 4
   }
  ],
  "decisions": [

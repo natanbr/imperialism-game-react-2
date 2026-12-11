@@ -10,7 +10,7 @@ import { CURSOR_ART, RAIL_ART, civilianArt, fortArt } from '@/components/art/ink
 import type { PossibleAction } from '@/types/actions';
 import { WorkerType } from '@/types/Workers';
 import type { GameState } from '@/types/GameState';
-import type { CursorAction } from '@/hooks/tileCursor';
+import { cursorOf, serverCursorOf, type CursorAction } from '@/hooks/tileCursor';
 import { clickCursors } from '@/hooks/tileClickOrders';
 import { newGame } from '@/engine/newGame';
 import { addDepot, addRailroad } from '@/engine/systems/railroadSystem';
@@ -276,9 +276,11 @@ describe('FR-379 FR-380 the cursor says what the click does', () => {
     expect(at(s, P, T.farm1)).toEqual(MOVE);
   });
 
-  it('FR-379 a click the engine would refuse altogether keeps auto: the sea, another nation\'s land', () => {
+  it('FR-379 FR-1140 a click the engine would refuse is blocked ("not allowed"), with why: the sea; another nation\'s land keeps auto (its click views it)', () => {
     const s = put(game(), P, T.capital1);
-    expect(at(s, P, T.water)).toBeNull();
+    expect(at(s, P, T.water)).toEqual({ type: 'blocked', reason: 'Move refused: not possible on that tile.' });
     expect(at(s, P, T.farm2)).toBeNull();
+    expect(cursorOf(at(s, P, T.water))).toBe('not-allowed');
+    expect(serverCursorOf(at(s, P, T.water))).toBe('not-allowed');
   });
 });
