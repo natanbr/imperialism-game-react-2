@@ -20,6 +20,7 @@ import { TownInspection } from "./towns/TownInspection";
 import { ScoutingReport } from "./army/ScoutingReport";
 import { seaRegionAt } from "@/engine/map/seaRegions";
 import { seaRouteText } from "./map/portView";
+import { CivilianWorkList } from "./CivilianWorkList";
 
 const NO_EVENTS: readonly GameEvent[] = [];
 
@@ -292,6 +293,10 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
                   </button>
                 )}
                 {own && selectedWorkerId === w.id && renderWorkerActions(w)}
+                {/* FR-1114, FR-1214: the tiles it can work across our land, a click shows the next */}
+                {own && selectedWorkerId === w.id && w.status === WorkerStatus.Available && !w.pendingDisband && (
+                  <CivilianWorkList game={game} nationId={activeNationId} worker={w} />
+                )}
                 {own && selectedWorkerId === w.id && (w.pendingDisband ? (
                   <button type="button" className="btn btn-plain" onClick={e => {
                     e.stopPropagation();
