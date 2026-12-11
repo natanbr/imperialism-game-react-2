@@ -6,10 +6,12 @@ import {
   ARMY_REASON,
   armyView,
   attackScreenControl,
+  categoryCounts,
   disbandControl,
   disbandQuestion,
   marchControl,
   stanceControl,
+  stepCategory,
   type ArmyControl,
   type AttackCancelView,
   type GeneralRowView,
@@ -220,6 +222,38 @@ const RegimentTable: React.FC<{
   );
 };
 
+/**
+ * FR-1218 (J12, OC-34): the original sends N of a category with arrows; here one line per category of the tickable
+ * regiments, "Regular Infantry 1 of 2" with − and +, moving the same ticks as the boxes below.
+ */
+const CategoryCounts: React.FC<{ rows: readonly RegimentRowView[]; ticked: readonly string[]; onTicks: (ticks: string[]) => void }> = ({ rows, ticked, onTicks }) => {
+  const titleId = useId();
+  const lines = categoryCounts(rows, ticked);
+  if (lines.length === 0) return null;
+  return (
+    <div className={`${styles.controlGroup} ${styles.categoryCounts}`} role="group" aria-labelledby={titleId} data-testid="category-counts">
+      <span id={titleId} className={styles.label}>
+        Send by category
+      </span>
+      {lines.map((line) => (
+        <span key={line.category} className={styles.categoryCount} data-testid={`category-${line.category}`}>
+          <button className={`${styles.button} ${styles.small}`} aria-label={`One fewer ${line.category}`} disabled={line.ticked === 0}
+            onClick={() => onTicks(stepCategory(rows, ticked, line.category, -1))}>
+            −
+          </button>
+          <span>
+            {line.category} {line.ticked} of {line.total}
+          </span>
+          <button className={`${styles.button} ${styles.small}`} aria-label={`One more ${line.category}`} disabled={line.ticked === line.total}
+            onClick={() => onTicks(stepCategory(rows, ticked, line.category, 1))}>
+            +
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+};
+
 type ArmyTab = "active" | "defend";
 const TABS: readonly ArmyTab[] = ["active", "defend"];
 const TAB_NAME: Record<ArmyTab, string> = { active: "Active", defend: "Defend" };
@@ -391,9 +425,12 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
                 No active regiment here. Tick regiments in the Defend tab and make them active to march them.
               </p>
             ) : (
+              <>
+              <CategoryCounts rows={activeRows} ticked={ticked} onTicks={(ticks) => setTicked(() => ticks)} />
               <RegimentTable rows={activeRows} pickable={(r) => r.selectable} ticked={ticked} onTick={tick}
                 onTickAll={(on) => setTicked(() => (on ? activeRows.filter((r) => r.selectable).map((r) => r.id) : []))}
                 onSubmit={send} legendId={legendId} armsLegend={view.armsLegend} label="Active regiments" />
+              </>
             )
           ) : defendRows.length === 0 ? (
             <p className={styles.empty} data-testid="no-defenders">

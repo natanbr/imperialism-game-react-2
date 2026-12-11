@@ -22,6 +22,32 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-061 Two trade and industry rules of the original not built: colony buy price and one can for one labour (2026-12-11, roadmap J12, OC-23, OC-25)
+
+- OC-23 (rules 06 §7.3, a [?] reading of one Fall 1838 ledger): a colony sells to its ruler at min(base, market) and buys
+  at max(base, market), the saving counted as overseas profit. It changes every colony deal's price and the Deal Book's
+  Overseas Profits (`engine/market/settlePartners.ts` `take` and `dealPrice`), so it needs a rules revision and moves the
+  random-map records and the difficulty sims wherever a computer holds a colony. Not built, not measured (no sim run): the
+  rule itself is a reading, not a printed rule.
+- OC-25 (rules 05 §2: "1 labour per can"; gaps.md B6): food processing makes 2 cans from 2 grain + 1 fruit + 1 livestock
+  or fish for 2 labour. One can for one labour needs half a fruit and half a meat, which no source settles (round up,
+  round down, or carry a remainder): an owner choice before it can be built. It would move every nation's canned food
+  and migrant recruiting, so every settled-state pin. Not built, not measured.
+- To do it: card for the owner on the half-can recipe; then a task with rules revision "j12"-style gating and re-recorded
+  pins, with the protected rows above run before and after.
+
+### T-062 Two growth rules of the original not built: the Capitol upgrade and minor coal and iron at level 0 (2026-12-11, roadmap J12, OC-24, OC-35)
+
+- OC-24 (rules 05 §4): the Capitol can be upgraded so that migrants per turn grow to floor(provinces / 3). Ours caps
+  migrants at `migrantCap` (`engine/industry/industryState.ts`) with no upgrade. It needs a new Order, its cost (not in
+  the rules file), the computer's use of it and UI, and it raises every nation's growth: every economy pin and the
+  difficulty bands move. Not built, not measured.
+- OC-35 (rules 02 §2): a minor's coal and iron start at level 0, ours at level 1 (`engine/world/continent.ts`). A world
+  generation change: every world digest (FR-215 seams, FR-597 records, FR-464 goldens) and the minors' offers of coal and
+  iron move, so the computer's steel and the protected sims move with them. Not built, not measured.
+- To do it: one task per rule behind a rules revision (OC-24) or a world edition (OC-35), protected rows run before and
+  after, numbers recorded here.
+
 ### T-058 Militia regrowth moves the protected rows, so it waits behind a game marker (2026-12-11, roadmap J10, FR-1191, FR-1199, OC-16)
 
 - Rules 08 §2: militia "regrow over years" after a loss or a conquest; no rate in any source. Built (branch `wt-j10`):

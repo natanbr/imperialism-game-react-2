@@ -564,3 +564,16 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
+
+/* FR-1218: one category's − count + on the Active tab */
+.categoryCount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs, 4px);
+  white-space: nowrap;
+}
+
+.categoryCounts {
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-sm, 6px);
+}

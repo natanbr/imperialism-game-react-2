@@ -504,6 +504,31 @@ img[data-art-anchor="bottom-center"] {
   margin-top: 4px;
 }
 
+/* FR-1220: a working civilian's time to completion, on its own line under its job */
+.worker-completion {
+  display: block;
+  font-size: 12px;
+  margin-left: 18px;
+}
+
+/* FR-1214: the civilian's work list, one wrapping row of small buttons */
+.work-sites {
+  margin-top: 4px;
+}
+.work-site-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 2px 0 0;
+}
+.work-site {
+  width: auto;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
 .job-offer {
   display: flex;
   flex-wrap: wrap;

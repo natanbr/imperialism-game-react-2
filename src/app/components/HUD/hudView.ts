@@ -137,6 +137,20 @@ const turnsLeftText = (n: number) => `${n} ${n === 1 ? "turn" : "turns"} left`;
  */
 const turnsLeftOf = (turn: number, startedOnTurn: number, durationTurns: number) => Math.max(1, startedOnTurn + durationTurns - turn);
 
+/**
+ * FR-1220 (J12, OC-42): the original's Civilian Report line for a civilian working on `tile`: "Time to completion: 2
+ * turns" for development and construction (as Work in progress counts them), "Time to completion: End Turn" for
+ * prospecting and a land purchase; undefined for a civilian with no job here.
+ */
+export function completionText(turn: number, tile: Tile, workerId: string): string | undefined {
+  const job = tile.developmentJob?.workerId === workerId ? tile.developmentJob : tile.constructionJob?.workerId === workerId ? tile.constructionJob : undefined;
+  if (job) {
+    const left = turnsLeftOf(turn, job.startedOnTurn, job.durationTurns);
+    return `Time to completion: ${left} ${left === 1 ? "turn" : "turns"}`;
+  }
+  return tile.prospecting?.workerId === workerId ? "Time to completion: End Turn" : undefined;
+}
+
 /** The worker's nation, else the tile's owner: whose job this is. */
 const jobNationOf = (tile: Tile, workerId: string) => tile.workers.find((w) => w.id === workerId)?.nationId ?? tile.ownerNationId;
 
