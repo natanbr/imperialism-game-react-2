@@ -2,7 +2,7 @@
 // and the Shipyard share: per item its picture, stats, cost inputs as "need (left)", price, the count ordered this turn and the Orders its
 // "+" and "−" send. No React, no store: `UnitGrid.tsx` renders it and submits the Orders; the engine judges them.
 import { MIGRANT_COST, LABOUR_PER_WORKER, TRAINED_TO, TRAINING_COST } from "@/definisions/ResourceConversions";
-import { SHIPS, SHIP_TYPES, WARSHIPS, WARSHIP_TYPES, type MerchantShipType, type WarshipType } from "@/definisions/ships";
+import { shipCost, shipTechnology, SHIPS, SHIP_TYPES, WARSHIPS, WARSHIP_TYPES, type MerchantShipType, type ShipMaterial, type WarshipType } from "@/definisions/ships";
 import { technologyById } from "@/definisions/technologies";
 import { UNIVERSITY_FEES, UNIVERSITY_PAPER_COST, type UniversityCivilian } from "@/definisions/universityFees";
 import { freeWorkersOf, migrantCap, validateOrder, type Order, type ValidationResult } from "@/engine";
@@ -321,17 +321,28 @@ export function tradeSchoolGrid(game: GameState, nation: Nation): UnitGridView {
 // --- the Shipyard (FR-1061) ------------------------------------------------------------------
 
 /** A warship's class (rules 08 section 6): fast ships escort, intercept and blockade; battleships rule a sea zone. */
-const WARSHIP_CLASS: Record<WarshipType, "fast" | "battle"> = { frigate: "fast", shipOfTheLine: "battle" };
-
-const WARSHIP_TEXT: Record<WarshipType, string> = {
-  frigate: "A fast ship: it escorts, intercepts enemy merchants and blockades ports.",
-  shipOfTheLine: "A battleship: slower, but it carries the heaviest guns and the thickest hull.",
+const WARSHIP_CLASS: Record<WarshipType, "fast" | "battle"> = {
+  frigate: "fast", shipOfTheLine: "battle", raider: "fast", ironclad: "battle", armouredCruiser: "fast", advancedIronclad: "battle",
+  battleCruiser: "fast", dreadnought: "battle",
 };
 
-const SHIP_MATERIALS = [
-  { key: MaterialType.Lumber, name: "lumber" },
-  { key: MaterialType.Fabric, name: "fabric" },
-] as const;
+const FAST_TEXT = "A fast ship: it escorts, intercepts enemy merchants and blockades ports.";
+const BATTLE_TEXT = "A battleship: slower, but it carries the heaviest guns and the thickest hull.";
+const WARSHIP_TEXT: Record<WarshipType, string> = {
+  frigate: FAST_TEXT,
+  shipOfTheLine: BATTLE_TEXT,
+  raider: "A fast steamship: it escorts, intercepts enemy merchants and blockades ports, outrunning every sailing ship.",
+  ironclad: "An armoured steam battleship: its iron plates turn most shot that sailing ships fire.",
+  armouredCruiser: "A fast armoured steamship: it escorts, intercepts enemy merchants and blockades ports.",
+  advancedIronclad: "A steel-armoured battleship with long-range guns.",
+  battleCruiser: "The fastest heavy ship: battleship guns on a cruiser's hull, for escort, interception and blockade.",
+  dreadnought: "The all-big-gun battleship: the heaviest guns and the thickest armour afloat.",
+};
+
+/** FR-1175, FR-1177: each material's word, in the Shipyard's order (armaments, lumber, fabric, steel, coal). */
+const SHIP_MATERIAL_NAMES: Record<ShipMaterial, string> = {
+  armaments: "armaments", lumber: "lumber", fabric: "fabric", steel: "steel", coal: "coal",
+};
 
 /** FR-1061: a refused `setShipyard` in words: the materials short ("Needs 4 lumber (3 on hand)"), the invention, the berth. */
 function shipyardRefusal(result: Extract<ValidationResult, { ok: false }>, missing: string[]): string {
@@ -378,15 +389,23 @@ export function shipyardGrid(game: GameState, nation: Nation): UnitGridView {
       less: action(count - 1, `Build one less ${name}`, count === 0 ? NONE_ORDERED : undefined),
     };
   };
-  const materials = (def: { lumber: number; fabric: number }) =>
-    SHIP_MATERIALS.map((m) => ({ key: m.key, label: sentence(m.name), name: m.name, need: def[m.name] }));
+  /** FR-1177: only the materials the ship needs. */
+  const materials = (ship: MerchantShipType | WarshipType) =>
+    Object.entries(shipCost(ship)).map(([key, need]) => {
+      const name = SHIP_MATERIAL_NAMES[key as ShipMaterial];
+      return { key: key as ShipMaterial, label: sentence(name), name, need: need! };
+    });
+  const offered = (ship: MerchantShipType | WarshipType, count: number) => {
+    const technology = shipTechnology(ship);
+    return !technology || owns(game, nation.id, technology) || count > 0;
+  };
 
   const merchants = SHIP_TYPES.flatMap((ship) => {
     const def = SHIPS[ship];
     const count = nation.merchantMarine.pendingShips?.[ship] ?? 0;
-    if (def.requiredTechnology && !owns(game, nation.id, def.requiredTechnology) && count === 0) return [];
+    if (!offered(ship, count)) return [];
     return [
-      item(ship, def.name, count, materials(def), {
+      item(ship, def.name, count, materials(ship), {
         subtitle: "Merchant ship",
         stats: [
           { label: "Cargo", value: `${def.holds} holds` },
@@ -400,13 +419,15 @@ export function shipyardGrid(game: GameState, nation: Nation): UnitGridView {
   const warships =
     game.provinces.length === 0
       ? []
-      : WARSHIP_TYPES.map((ship) => {
+      : WARSHIP_TYPES.flatMap((ship) => {
           const def = WARSHIPS[ship];
-          return item(
+          const count = nation.pendingWarships?.[ship] ?? 0;
+          if (!offered(ship, count)) return [];
+          return [item(
             ship,
             def.name,
-            nation.pendingWarships?.[ship] ?? 0,
-            [{ key: GoodsType.Armaments, label: "Armaments", name: "armaments", need: def.armaments }, ...materials(def)],
+            count,
+            materials(ship),
             {
               subtitle: `Warship, ${WARSHIP_CLASS[ship]}`,
               stats: [
@@ -420,7 +441,7 @@ export function shipyardGrid(game: GameState, nation: Nation): UnitGridView {
               ],
               description: `${WARSHIP_TEXT[ship]} It joins the home squadron at the capital's berth next turn; its ${def.armaments} armaments carry a landing force of size ${def.armaments}.`,
             }
-          );
+          )];
         });
   return { label: "Ships", items: [...merchants, ...warships] };
 }

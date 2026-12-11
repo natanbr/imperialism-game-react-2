@@ -69,6 +69,24 @@ the commands, and every number that moved. Newest first.
 - Owner's decision needed: the game length with the original calendar (the original runs to 1915, 400 turns), whether the
   projection replaces FR-291 in every game (pins re-recorded), and the projection weights. Not tuned.
 
+### T-056 The computer builds no later ship and keeps obsolete ones (2026-12-11, roadmap J1, FR-1171 to FR-1179, OC-03)
+
+- J1 added the Paddlewheeler (8 holds, Paddlewheels), the Freighter (12 holds inferred, Marine Engineering) and the
+  Raider, Ironclad, Armoured Cruiser, Advanced Ironclad, Battle Cruiser and Dreadnought (rules 08 §6 stats; costs inferred
+  but the Raider's) at the Shipyard. The computer was not taught them: `economy.ts` still builds Indiamen for holds and
+  `warFleet.ts` / `navalDefence.ts` only Frigates (`WAR_FLEET_SHIP`).
+- Measured (idle Testland, continent, app's game: land edition current, level start, `runGame`, 40 turns or fewer when it
+  ends first): Easy, Normal, Hard seeds 1 to 6 (18 games): every computer power ends owning only its 5 start technologies,
+  none of the five ship technologies, so no protected sim could build these ships even if the computer were taught; its
+  warehouse at the end holds 4 to 16 coal and 0 to 5 steel (a Paddlewheeler needs 2 steel + 10 coal, a Raider 10 coal).
+- Not built either (rules 08 §6): obsolete ships broken up when the replacing technology arrives (Frigate at Armoured
+  Cruiser, Ship-of-the-Line at Advanced Ironclad, Raider at Battle Cruiser, Ironclad at Dreadnought) and older types no
+  longer buildable. Both would remove the computer's only warship (the Frigate) once it researches Marine Engineering.
+- For the tuning: the holds plan should weigh holds per material (Paddlewheeler 8 for 18 units incl. coal vs Indiaman 4
+  for 10), the war fleet should pick the best warship its technologies allow (firepower per armaments), and research
+  (when it exists for the computer) should value Paddlewheels for its holds. Then add the scrapping rule behind a rules
+  revision and re-measure FR-125, FR-597 and the difficulty pins.
+
 ### T-046 Deals at this turn's clearing price move the protected levels: Hard 5 -> 9 diplomat wins (2026-12-11, roadmap J8, FR-1125, OC-11)
 
 - The rule (rules 06 section 7.2, confirmed live 2026-12-11: furniture Board $900 sold at $906, hardware $900 at $927):
