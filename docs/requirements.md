@@ -2342,6 +2342,12 @@ ships move first then act, Next unit with its picture.
 | FR-1120 | **Say what a landing needs and when it happens (seen 2026-12-11: the original's Blockade and Landing site look alike, and the attack comes a turn later).** When the player picks a fleet mission, the panel SHALL name it (Patrol, Blockade <port>, Landing site <province>) and, for a landing, say "Troops can attack <province> from next turn; force size up to N". Verify: component test for each mission's wording. |
 | FR-1121 | **Rail moves state the force-size limit (owner 2026-12-11: "my cargo is 21 but army transfer size is 4").** The army panel SHALL show "Rail: up to N (transport capacity / 5)" and the force size of the selected regiments, counted in ARMS (Artillery 2). Verify: component test with capacity 21 shows "up to 4". |
 
+## The original's world size (owner 2026-12-11, card Q-25 "yes", roadmap J3)
+
+| FR | Requirement |
+|---|---|
+| FR-1122 | **The original's world by default (owner 2026-12-11: "the original's country sizes ... yes. also number of great powers, let's do it similar to the original game").** A new game SHALL default to 7 Great Powers of 8 provinces each and 16 minor nations of 4 provinces each, a minor's capital fortified and held by 3 Minutemen, 4 Regulars and 1 Artillery, its other provinces by 3 Minutemen (live, Easy). Smaller worlds stay selectable for quick games. Verify: engine test of a default new game counts 7 x 8 and 16 x 4 provinces and the minor garrisons. |
+
 ## Phase C gaps from PR 126, ported to main (2026-12-10)
 
 PR 126 (branch `claude/phase-c-answers`, 2026-12-04) built phase C in parallel with main's PR 130 (FR-900 to FR-917) and was never merged. Main keeps its own design and numbers; these rows carry over only what main lacked: the owner's own answers of 2026-12-04 (Q-04 "Estimates, for real game, keep for debug mode"; Q-14 "Both follow the original game for now"), one review fix of PR 126 (a barred rival in the auto-subsidy) and the Windows file-name fix. Journal: `docs/journal.md` 2026-12-10. These rows were first numbered FR-1104 to FR-1106; main's PR 149 (the Military tab) took those numbers the same day. PR 126 also records the owner's Q-07 answer of 2026-12-04, "Keep the short line as built; Details stays the Board's second tab", which main built otherwise (FR-905 to FR-907): card Q-07 is open again for the owner.
