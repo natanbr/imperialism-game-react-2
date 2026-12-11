@@ -1,7 +1,8 @@
 // The worlds a new game can start on (FR-144); `engine/world/worlds.ts` builds each one.
 
 export type WorldId = "two-islands" | "continent" | "random";
-export type RandomMapSize = "standard" | "large";
+/** FR-1144: "original" is the original's world, 7 Great Powers of 8 provinces and 16 minor nations of 4 (rules 02 §1). */
+export type RandomMapSize = "standard" | "large" | "original";
 
 /**
  * FR-684: which drawing of the hand-made worlds a game starts on. 1 is the original land (every engine baseline and
@@ -22,8 +23,14 @@ export const RECORDED_LAND_EDITIONS: readonly LandEdition[] = [2, 3, 4, 5];
 export const CURRENT_LAND_EDITION: LandEdition = 5;
 
 export function normalizeRandomMapSize(size: unknown): RandomMapSize {
-  return size === "large" ? "large" : "standard";
+  return size === "large" || size === "original" ? size : "standard";
 }
+
+/**
+ * FR-1144 (J3, FR-1122; rules 02 §1 [M p17] [M p18]): the original's random world, 120 provinces: its Great Powers and
+ * minor nations, and the provinces each starts with. The Random size "original" holds exactly these counts.
+ */
+export const ORIGINAL_WORLD = { greatPowers: 7, minorNations: 16, powerProvinces: 8, minorProvinces: 4 } as const;
 
 /**
  * FR-800, FR-840: how many Great Powers a game has. 2 is every hand-made world and the default; 3 and 4 need the Random
@@ -36,6 +43,8 @@ export const GREAT_POWER_COUNTS: readonly GreatPowerCount[] = [2, 3, 4, 5, 6, 7]
 export const GREAT_POWER_COUNTS_BY_SIZE: Readonly<Record<RandomMapSize, readonly GreatPowerCount[]>> = {
   standard: [2, 3, 4],
   large: GREAT_POWER_COUNTS,
+  // FR-1144
+  original: [ORIGINAL_WORLD.greatPowers],
 };
 
 /** FR-800, FR-840: anything that is not a whole 2 to 7 is 2, so an old save or a stray value starts the stock game. */

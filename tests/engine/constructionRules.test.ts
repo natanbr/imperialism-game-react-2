@@ -9,7 +9,7 @@ import { ResourceType } from '@/types/Resource';
 import { TerrainType } from '@/types/Tile';
 import { WorkerStatus, WorkerType } from '@/types/Workers';
 import { createTileId } from '@/utils/tileIdUtils';
-import { deepFreeze, game, locate, N1, put, setTechnologies, setTile, T, tileAt, treasury, workerId } from './fixtures';
+import { deepFreeze, game, locate, N1, put, setTechnologies, setTile, setTreasury, T, tileAt, treasury, workerId } from './fixtures';
 
 const ENGINEER = workerId(N1, WorkerType.Engineer);
 const FARMER = workerId(N1, WorkerType.Farmer);
@@ -75,14 +75,20 @@ const siteCases: SiteCase[] = [
 
   // fort
   { name: 'FR-030 a fort on a tile without one is ok', setup: at(T.farm1), order: build(T.farm1, 'fort'), expected: 'ok' },
-  { name: 'FR-030 a fort on the capital (starts at level 1)', setup: s => s, order: build(T.capital1, 'fort'), expected: 'invalid-site' },
-  { name: 'FR-030 a fort where a level 1 fort stands', setup: s => at(T.farm1)(setTile(s, T.farm1, { fortLevel: 1 })), order: build(T.farm1, 'fort'), expected: 'invalid-site' },
+  // FR-1130 (replaces the fort clause in part): the next level, level 2 with the Bessemer Converter, none past level 3
+  { name: 'FR-030 FR-1130 a fort on the capital (starts at level 1): level 2 needs the Bessemer Converter', setup: s => s, order: build(T.capital1, 'fort'), expected: 'missing-technology' },
+  { name: 'FR-1130 a fort on the capital with the Bessemer Converter is ok', setup: s => withTech(setTreasury(s, N1, 50_000), 'bessemerConverter'), order: build(T.capital1, 'fort'), expected: 'ok' },
+  { name: 'FR-030 FR-1130 a fort where a level 1 fort stands: level 2 needs the Bessemer Converter', setup: s => at(T.farm1)(setTile(s, T.farm1, { fortLevel: 1 })), order: build(T.farm1, 'fort'), expected: 'missing-technology' },
+  { name: 'FR-1130 a fort where a level 3 fort stands', setup: s => at(T.farm1)(setTile(s, T.farm1, { fortLevel: 3 })), order: build(T.farm1, 'fort'), expected: 'invalid-site' },
 ];
 
 describe('FR-030 construction sites', () => {
   it.each(siteCases.map(c => [c.name, c] as const))('%s', (_name, c) => {
     const state = deepFreeze(c.setup(game()));
-    expect(validateOrder(state, c.order)).toEqual(c.expected === 'ok' ? { ok: true } : { ok: false, reason: c.expected });
+    const result = validateOrder(state, c.order);
+    // FR-1130: a missing-technology refusal also names the invention, so only those rows match on the reason; the rest are exact
+    if (c.expected === 'missing-technology') expect(result).toMatchObject({ ok: false, reason: c.expected });
+    else expect(result).toEqual(c.expected === 'ok' ? { ok: true } : { ok: false, reason: c.expected });
   });
 });
 

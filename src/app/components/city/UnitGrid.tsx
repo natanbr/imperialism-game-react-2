@@ -133,14 +133,29 @@ export const UnitGrid: React.FC<{ view: UnitGridView; submitOrder: (order: Order
   const [selectedKey, setSelectedKey] = useState(view.items[0]?.key);
   const selected = view.items.find((item) => item.key === selectedKey) ?? view.items[0];
   if (!selected) return null;
+  const tile = (item: UnitGridItem) => (
+    <Tile key={item.key} item={item} selected={item.key === selected.key} onSelect={() => setSelectedKey(item.key)} submit={(order) => submitOrder(order)} />
+  );
   return (
     <div className={styles.grid} data-testid="unit-grid">
       <Info item={selected} />
-      <ul className={styles.tiles} aria-label={view.label} data-testid="unit-tiles">
-        {view.items.map((item) => (
-          <Tile key={item.key} item={item} selected={item.key === selected.key} onSelect={() => setSelectedKey(item.key)} submit={(order) => submitOrder(order)} />
-        ))}
-      </ul>
+      {view.groups ? (
+        // FR-1209: one labelled list per group (the Shipyard's Cargo ships and Warships), the whole named as the one list was
+        <div role="group" aria-label={view.label} className={styles.groups} data-testid="unit-tiles">
+          {view.groups.map((group) => (
+            <section key={group.label} className={styles.group}>
+              <h4 className={styles.groupHeading}>{group.label}</h4>
+              <ul className={styles.tiles} aria-label={group.label}>
+                {group.keys.flatMap((key) => view.items.filter((item) => item.key === key)).map(tile)}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <ul className={styles.tiles} aria-label={view.label} data-testid="unit-tiles">
+          {view.items.map(tile)}
+        </ul>
+      )}
     </div>
   );
 };

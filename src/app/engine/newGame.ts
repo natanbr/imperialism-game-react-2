@@ -1,7 +1,7 @@
 import type { Difficulty, GameState } from "@/types/GameState";
 import type { NationId } from "@/types/Common";
 import type { Nation } from "@/types/Nation";
-import { normalizeGreatPowers, RECORDED_LAND_EDITIONS, normalizeMinorNations, type GreatPowerCount, type LandEdition, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
+import { normalizeGreatPowers, normalizeRandomMapSize, ORIGINAL_WORLD, RECORDED_LAND_EDITIONS, normalizeMinorNations, type GreatPowerCount, type LandEdition, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
 import type { MarketMode } from "@/types/Market";
 import { TIME_CONFIG } from "@/constants/gameConstants";
 import { initializeRailroadNetworks } from "./systems/railroadSystem";
@@ -25,9 +25,12 @@ export interface NewGameOptions {
   difficulty?: Difficulty;
   /** FR-684: the drawing of a hand-made world; 1 (the original land) when omitted, so every engine baseline is unchanged. */
   landEdition?: LandEdition;
-  /** FR-800: how many Great Powers; 2 when omitted (every engine baseline). 3 or 4 only on the Random map (FR-801), 5 to 7 only on Large (FR-840). */
+  /**
+   * FR-800: how many Great Powers; 2 when omitted (every engine baseline). 3 or 4 only on the Random map (FR-801), 5 to 7
+   * only on Large (FR-840). FR-1144: the original's world (Random size "original") has 7, its own when omitted.
+   */
   greatPowers?: GreatPowerCount;
-  /** FR-843: how many minor nations; 4 when omitted. 8, 12 or 16 only on the Large Random map. */
+  /** FR-843: how many minor nations; 4 when omitted. 8, 12 or 16 only on the Large Random map. FR-1144: the original's world 16. */
   minorNations?: MinorNationCount;
   /**
    * FR-811: the Great Power the human plays; Testland (`START_NATION_ID`) when omitted or not a Great Power of this
@@ -57,6 +60,18 @@ export interface NewGameOptions {
    * omitted, so every engine baseline and every save from before D3 rebuilds as it began; New game turns it on.
    */
   computerDiplomacy?: boolean;
+  /**
+   * J5 (FR-1158, FR-1159): the original's Council: first meeting turn 41 (Spring 1825) then every 40 turns, the nominees by
+   * the Council Projection; the state is marked `originalCouncil`. Off when omitted, so every baseline and every older save
+   * keeps turn 10, every 10, and FR-291's standing. New game leaves it off (BACKLOG T-053: the protected rows move).
+   */
+  originalCouncil?: boolean;
+  /**
+   * J10 (FR-1191, FR-1199): militia regrow in provinces short of their quota; the state is marked `militiaRegrowth`. Off
+   * when omitted, so every baseline and every older save keeps its militia as before. New game leaves it off (BACKLOG
+   * T-058: the protected rows move).
+   */
+  militiaRegrowth?: boolean;
 }
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
@@ -94,10 +109,13 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const edition: LandEdition = RECORDED_LAND_EDITIONS.includes(landEdition) ? landEdition : 1;
-  const built = buildWorld(world, seed, randomMapSize, edition, normalizeGreatPowers(greatPowers), normalizeMinorNations(minorCount));
+  // FR-1144: the original's world brings its own counts
+  const original = world === "random" && normalizeRandomMapSize(randomMapSize) === "original";
+  const built = buildWorld(world, seed, randomMapSize, edition, normalizeGreatPowers(greatPowers ?? (original ? ORIGINAL_WORLD.greatPowers : undefined)),
+    normalizeMinorNations(minorCount ?? (original ? ORIGINAL_WORLD.minorNations : undefined)));
   const { map, minorNations, provinces } = built;
   const seated = seatHuman(built.nations, playAs);
   const nations = edition >= 3 ? seated.map((nation) => withoutHillRail(nation, researchGates)) : seated;
@@ -128,6 +146,8 @@ export function newGame(options: number | NewGameOptions): GameState {
     ...(researchGates && { researchGates: true as const }),
     ...(livingMinors && { livingMinors: true as const }),
     ...(computerDiplomacy && { computerDiplomacy: true as const }),
+    ...(originalCouncil && { originalCouncil: true as const }),
+    ...(militiaRegrowth && { militiaRegrowth: true as const }),
   });
   const kitted = difficulty === "demo" ? withDemoStart(start) : start;
   const levelled = levelStart ? withLevelStart(kitted) : kitted;

@@ -340,11 +340,12 @@
   outline-offset: 1px;
 }
 
+/* FR-1210: 4 px between items (6 before), so the holds item fits the strip at 1024 x 768 with no scroll bar (FR-1050) */
 .hudGroup {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: var(--spacing-sm) 2px;
   list-style: none;
@@ -614,9 +615,16 @@
   overflow: auto;
 }
 
+/*
+ * A row: name, slider with its need line, amount, stock / use / haul (J14, FR-1110), and the Auto button of a set
+ * commodity (FR-390), which the 3-column global grid has no cell for. On a phone the figures take a second line under
+ * the slider, so the row keeps the window's width (FR-607).
+ */
 .transportBody :global(.transport-row) {
   min-height: 48px;
+  grid-template-columns: minmax(7.5rem, 10rem) minmax(4rem, 1fr) 4rem 4.5rem 3rem;
 }
+
 
 .transportBody :global(.transport-name) {
   display: flex;
@@ -1046,4 +1054,17 @@
   padding: 8px 16px 10px;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface-raised);
+}
+
+/* J14 (FR-1110): on a phone the Transport row's stock / use / haul take a second line under the slider (FR-607) */
+@media (max-width: 480px) {
+  .transportBody :global(.transport-row) {
+    grid-template-columns: minmax(6rem, 10rem) minmax(4rem, 1fr) 4rem 3rem;
+  }
+
+  .transportBody :global(.transport-flow) {
+    grid-row: 2;
+    grid-column: 2 / 4;
+    text-align: left;
+  }
 }

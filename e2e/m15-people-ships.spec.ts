@@ -146,7 +146,8 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await yard.getByRole('button', { name: 'Build one more Trader' }).click();
   await capital.getByRole('button', { name: 'Close capital' }).click();
   await advance(page, 3);
-  await page.getByRole('button', { name: 'Deal Book', exact: true }).click();
+  // FR-1183 (J15): the Market book of the round opens first; its Deal Book button goes on to the Deal Book
+  await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Deal Book', exact: true }).click();
   const bought = page.getByRole('dialog', { name: 'Deal Book' }).getByRole('list', { name: 'Bought' });
   const purchases = await bought.getByRole('listitem').allTextContents();
   expect(purchases.reduce((total, line) => total + Number(/^Bought (\d+) /.exec(line)?.[1] ?? 0), 0)).toBe(8);

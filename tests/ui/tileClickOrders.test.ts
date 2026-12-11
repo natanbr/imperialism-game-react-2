@@ -481,9 +481,11 @@ describe('FR-378 the last rail section into the capital by a click', () => {
     s = put(s, ENGINEER_ID, '3-9');
     const { worker } = locate(s, ENGINEER_ID)!;
     const action = getEngineerActions(tileAt(s, '2-9'), s.map, worker);
-    expect(action).toBeNull();
-    // As useTileClickHandler sends it: no action on the tile, so the click is moveOrders
+    // FR-1133: the capital's fort can rise, so the capital offers Construction Options; from another tile its click is
+    // still moveOrders (tileClickOrders), as useTileClickHandler sends it
+    expect(action).toEqual({ type: 'open-construct-modal' });
     const orders = moveOrders(s, N1, ENGINEER_ID, '2-9');
+    expect(tileClickOrders(s, N1, ENGINEER_ID, '2-9', action)).toEqual(orders);
     // A rail order first (rail-on-move: the new game's capital has no rail yet), then the plain move
     expect(orders).toEqual([
       { kind: 'moveAndBuildRail', nationId: N1, workerId: ENGINEER_ID, toTileId: '2-9' },

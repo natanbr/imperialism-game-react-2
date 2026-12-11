@@ -8,6 +8,9 @@ import styles from "./Stats.module.css";
 
 const MEASURES: ReadonlyArray<readonly [RankMeasure, string]> = [
   ["council", "Council standing"],
+  // FR-1160 (OC-30): two of the original's Status charts
+  ["projection", "Council Projection"],
+  ["interior", "Interior Strength"],
   ["army", "Army strength (land)"],
   ["industry", "Industry (installed capacity)"],
   ["labour", "Labour (available output)"],

@@ -9,14 +9,14 @@ import { squadronSpeed, turnsToArrival, voyageRoute, voyageTurns } from "@/engin
 import { WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
-import type { Fleet } from "@/types/Navy";
+import { FLEET_AGGRESSIONS, type Fleet, type FleetAggression } from "@/types/Navy";
 import { InkPicture } from "../art/ArtPicture";
 import { NAVAL_MARK_ART } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
 import { squadronSea, turnsText } from "./squadronView";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
-import { fleetName } from "./fleetOnMap";
+import { fleetName, landingNextTurnText, missionName } from "./fleetOnMap";
 import styles from "./Squadron.module.css";
 
 interface Props {
@@ -61,11 +61,8 @@ export function FleetButton({ game, order, submitOrder, label, oneAtSea }: {
   );
 }
 
-/** FR-706: each fleet mission's pending line. */
+/** FR-706: a move's pending line (FR-1211: the missions are named by `missionName`). */
 const MISSION_TEXT = {
-  patrol: { pending: "Patrol off" },
-  blockade: { pending: "Blockade" },
-  landing: { pending: "Landing site at" },
   move: { pending: "Move to" },
 } as const;
 
@@ -106,6 +103,35 @@ function ordersText(fleet: Fleet, coastName: string | undefined, game?: GameStat
     case "move": return `Holding off ${coastName}; ports stay open.`;
     default: return "In port.";
   }
+}
+
+/** FR-1116, FR-1197: each aggression setting in one line (FR-1196's rule). */
+export const AGGRESSION_TEXT: Record<FleetAggression, { label: string; line: string }> = {
+  low: { label: "Low", line: "Avoids battle and slips away from slower enemies; fights only when cornered." },
+  normal: { label: "Normal", line: "Seeks battle with an enemy squadron no stronger than itself; fights back when attacked." },
+  high: { label: "High", line: "Always fights an enemy squadron it meets." },
+};
+
+/**
+ * FR-1197: the squadron's aggression as three radio buttons, each with its line; a choice sends `setFleetAggression`
+ * at once (the engine judges it; refused, e.g. after the last turn, the buttons are disabled).
+ */
+export function AggressionChoice({ game, fleet, submitOrder }: { game: GameState; fleet: Fleet; submitOrder: Props["submitOrder"] }) {
+  const name = useId();
+  const other = FLEET_AGGRESSIONS.find(a => a !== fleet.aggression)!;
+  const disabled = !validateOrder(game, { kind: "setFleetAggression", nationId: fleet.ownerNationId, fleetId: fleet.id, aggression: other }).ok;
+  return (
+    <fieldset className={styles.aggression} disabled={disabled}>
+      <legend>Aggression</legend>
+      {FLEET_AGGRESSIONS.map(aggression => (
+        <label key={aggression} className={styles.aggressionOption}>
+          <input type="radio" name={name} value={aggression} checked={fleet.aggression === aggression}
+            onChange={() => submitOrder({ kind: "setFleetAggression", nationId: fleet.ownerNationId, fleetId: fleet.id, aggression })} />
+          <span><strong>{AGGRESSION_TEXT[aggression].label}</strong> <span className={styles.note}>{AGGRESSION_TEXT[aggression].line}</span></span>
+        </label>
+      ))}
+    </fieldset>
+  );
 }
 
 interface ReportProps {
@@ -209,7 +235,8 @@ interface PanelProps extends Props {
  * selected on the map, beside the map: where it is (FR-785 at sea), its ships, ARMS and firepower, the ships waiting at the
  * home berth, its landing site, the pending order, the destination coast with the voyage's length, the Task Force Report
  * (FR-706), Sail, Set landing site, Return to berth, Cancel fleet order, the relief sortie (FR-829), our closed ports and
- * the rivals' squadrons sighted. Every button sends the `setFleetMission` Order the Fleet panel sent; the engine judges it.
+ * the rivals' squadrons sighted, and (FR-1197) its aggression. Every button sends the `setFleetMission` Order the Fleet
+ * panel sent, the aggression `setFleetAggression`; the engine judges them.
  */
 export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onClose }: PanelProps) {
   const coastId = useId();
@@ -237,6 +264,8 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onCl
   // FR-829 (review fix): only coasts of our blockaded ports (FR-820) on the home berth's sea
   const sortieCoasts = sortieTargets(game, nation.id).map(target => target.provinceId);
   const estimate = voyageEstimate(game, squadron, target?.id);
+  // FR-1211: the pending mission's name, "Landing site X" (a move, a sail, a return or a sortie has none)
+  const pendingMission = ownPending ? missionName(ownPending.mission, nameOf(ownPending.provinceId ?? coast ?? "")) : undefined;
   const order = (mission: FleetOrder["mission"], provinceId?: string): FleetOrder => ({ kind: "setFleetMission", nationId: nation.id, fleetId: squadron.id, mission, provinceId });
 
   // FR-1062 (review fix): Escape closes the panel from any of its parts, its fields too (the map's keys skip fields)
@@ -264,15 +293,22 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onCl
             : coast ? `Off ${nameOf(coast)}` : `Home berth${homeProvince ? ` in ${homeProvince.name}` : ""}`} · {composition(squadron)} · {fleetArms(squadron)} ARMS · {fleetFirepower(squadron)} firepower
         </p>
         {(isDeployed || isUnderway) && home && <p className={styles.note}>At home berth: {composition(home)}. These ships join the squadron when it returns.</p>}
-        {isDeployed && squadron.siteSinceTurn !== undefined && <p className={styles.note}><InkPicture src={NAVAL_MARK_ART.landing} alt="" inline />Landing site {squadron.contested ? "contested" : `usable from turn ${firstLandingTurn(squadron.siteSinceTurn)} from an open port`}.</p>}
-        {ownPending && <p role="status" className={styles.note}>
+        {/* FR-1211: a landing site set: when the troops can attack from it, and how many (the squadron's ARMS) */}
+        {isDeployed && coast && squadron.siteSinceTurn !== undefined && <p className={styles.note} data-testid="landing-site"><InkPicture src={NAVAL_MARK_ART.landing} alt="" inline />
+          {squadron.contested
+            ? `Landing site ${nameOf(coast)} contested.`
+            : `Landing site ${nameOf(coast)}: troops can attack ${nameOf(coast)} ${game.turn >= firstLandingTurn(squadron.siteSinceTurn) ? "now" : `from turn ${firstLandingTurn(squadron.siteSinceTurn)}`}; force size up to ${fleetArms(squadron)}.`}
+        </p>}
+        {ownPending && pendingMission && <p role="status" className={styles.note} data-testid="fleet-mission">
+          {/* FR-1120, FR-1211: the mission picked, by its name, and for a landing site when the troops can attack */}
+          {`Mission: ${pendingMission}.${ownPending.mission === "station" ? ` ${landingNextTurnText(nameOf(ownPending.provinceId ?? coast ?? ""), squadron)}` : ""}`}
+        </p>}
+        {ownPending && !pendingMission && <p role="status" className={styles.note}>
           {ownPending.mission === "return" ? `Return to berth at End Turn.${arrivalNote(returnEstimate(game, squadron))}` : ownPending.mission === "sail"
             ? `Sail to ${nameOf(ownPending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, ownPending.provinceId))}`
-            : ownPending.mission === "station"
-              ? `Landing site at ${nameOf(coast ?? "")} planned. Usable on turn ${firstLandingTurn(game.turn)}.`
-              : ownPending.mission === "sortie"
-                ? `Relief sortie against the blockade off ${nameOf(ownPending.provinceId ?? "")} at End Turn.`
-                : `${MISSION_TEXT[ownPending.mission].pending} ${nameOf(ownPending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, ownPending.provinceId))}`}
+            : ownPending.mission === "sortie"
+              ? `Relief sortie against the blockade off ${nameOf(ownPending.provinceId ?? "")} at End Turn.`
+              : `${MISSION_TEXT.move.pending} ${nameOf(ownPending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, ownPending.provinceId))}`}
         </p>}
         {otherPending && <p className={styles.note} data-testid="other-pending">
           Orders pending for {fleetName(game, otherPending)}: select it to change them.
@@ -287,6 +323,7 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onCl
           The voyage to {target?.name} takes {turnsText(estimate)} at {squadronSpeed(squadron)} sea zones a turn.
         </p>}
         <TaskForceReport game={game} squadron={squadron} coastName={coast ? nameOf(coast) : undefined} />
+        <AggressionChoice game={game} fleet={squadron} submitOrder={submitOrder} />
         <div className={styles.fleetActions}>
           <FleetButton game={game} order={order("sail", target?.id)} submitOrder={submitOrder} label="Sail" oneAtSea={oneAtSea} />
           {coast && <FleetButton game={game} order={order("station", coast)} submitOrder={submitOrder} label="Set landing site" />}

@@ -164,7 +164,7 @@ test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nati
   await expect(page.getByTestId('news-list').getByRole('listitem')).toHaveText(['New Invention: Cotton Gin']);
   // M12b (FR-474): the score table is in the right pane's Nation group, closed by default (was always shown)
   await page.getByRole('button', { name: 'Stats', exact: true }).click();
-  await expect(page.getByRole('table', { name: 'Scores' }).getByTestId(/^score-row-/)).toHaveCount(2);
+  await expect(page.getByRole('table', { name: 'Scores' }).getByTestId(/^score-row-/)).toHaveCount(7); // FR-1122: New game starts the original's world, 7 Great Powers
 
   expect(errors).toEqual([]);
 });

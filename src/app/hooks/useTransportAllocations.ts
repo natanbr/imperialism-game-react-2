@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useGameStore } from "../store/rootStore";
 import { workersMealFloor } from "@/engine";
 import { knownFreightPlan } from "@/engine/systems/freightForecast";
+import { transportNeeds, type TransportRowFigures } from "@/engine/industry/transportNeeds";
 
 const NO_PLAN: Record<string, number> = {};
 
@@ -32,6 +33,10 @@ export const useTransportAllocations = (capacity: number) => {
     () => knownFreightPlan(game, activeNationId, capacity),
     [game, activeNationId, capacity]
   );
+
+  // J14 (FR-1110, FR-1137): stock, use and haul per row, from the engine query over the plan the rows show
+  const needs = useMemo(() => transportNeeds(game, activeNationId, shipments), [game, activeNationId, shipments]);
+  const figuresOf = (key: string): TransportRowFigures => needs[key] ?? { stock: 0, use: 0, haul: 0 };
 
   // A saved cap can exceed today's supply. Only its actual shipment uses capacity. The set rows only: sliders clamp
   // against it, so a set slider can still take capacity from the automatic rows.
@@ -81,6 +86,7 @@ export const useTransportAllocations = (capacity: number) => {
     spare,
     collected,
     sliderMax,
+    figuresOf,
     feedFirst,
     mealFloor,
     mealNeed,

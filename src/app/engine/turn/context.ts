@@ -14,6 +14,7 @@ import type { CouncilVote } from "@/types/Council";
 import type { MerchantShipType } from "@/definisions/ships";
 import type { Order, OrderRejection, RejectReason } from "../orders/Order";
 import type { TradeBarrier } from "../market/partners";
+import type { MarketRoundPage } from "../market/marketRound";
 import type { TownCommodity } from "../world/towns";
 import type { HoldingLoss, LandRefusal } from "../overseas/holdings";
 import type { OverseasProfit } from "../overseas/profit";
@@ -69,6 +70,11 @@ export type GameEvent =
    * them, or they went to others first) and that are not in an `offer-missed`; their reserve is back. `cause`: why (FR-255).
    */
   | { type: "bid-unfilled"; nationId: NationId; commodity: TradeCommodity; amount: number; cause?: TradeMissCause }
+  /**
+   * FR-1181, "partners" only: the round the trade phase settled, who offered and who bid, per commodity (market/marketRound.ts).
+   * Public, so no `nationId`, and no news line: the Market book reads it (FR-1183). One per phase, after its deals.
+   */
+  | { type: "trade-round"; pages: MarketRoundPage[] }
   | { type: "turn-ended"; turn: number; year: number }
   /**
    * The game ended (FR-068): the fields of `state.gameOver`: the last turn played, its year and the final scores; with
@@ -114,6 +120,18 @@ export type GameEvent =
   | { type: "regiments-upgraded"; nationId: NationId; from: RegimentType; to: RegimentType; count: number }
   /** FR-714: a General joined the nation's army in `provinceId` (its capital province), the army having grown. */
   | { type: "general-awarded"; nationId: NationId; generalId: string; name: string; provinceId: ProvinceId }
+  /**
+   * FR-1191: militia regrew in `provinceIds` (state order), one regiment each; `nationId` is the owner, a Great Power or
+   * a minor nation. Private to the owner, like its Generals.
+   */
+  | { type: "militia-regrown"; nationId: CountryId; provinceIds: ProvinceId[]; count: number }
+  /** FR-1194: five Ships-of-the-Line earned the nation an Admiral, now in squadron `fleetId` with a free flagship. */
+  | { type: "admiral-awarded"; nationId: NationId; fleetId: string; name: string }
+  /**
+   * FR-1196: two squadrons at war met off a coast and did not fight: `withdrawnId`'s refused battle and returned to its
+   * berth, or (none) neither commander accepted battle and both stay. `nationIds` in id order.
+   */
+  | { type: "naval-battle-avoided"; provinceId: ProvinceId; seaId: string; nationIds: [NationId, NationId]; withdrawnId?: NationId }
   /** FR-714: a General whose province fell went to the capital province, or was lost with no capital province left. */
   | { type: "general-withdrawn"; nationId: NationId; name: string; provinceId?: ProvinceId }
   /** FR-710: an upgraded regiment was lost before it changed type; its cost is back. */

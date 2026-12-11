@@ -71,6 +71,8 @@ test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10%
 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  // FR-1183 (J15): the Market book of the round opens first
+  await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
 
   // Turn 2: the bid is gone (one turn's order) and Repeat brings it back, unit by unit
   await openBoard(page);

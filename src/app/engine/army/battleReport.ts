@@ -31,6 +31,8 @@ export function battleFrames(report: BattleReport): BattleFrame[] {
   const health = new Map(report.regiments.map((r) => [r.id, r.startHealth]));
   const routed = new Set<RegimentId>();
   const type = new Map(report.regiments.map((r) => [r.id, r.type]));
+  // FR-1131: a fort gun never routs
+  const guns = new Set(report.regiments.filter((r) => r.fortGun).map((r) => r.id));
   const frame = (round: number): BattleFrame => ({
     round,
     regiments: report.regiments.map((r) => {
@@ -44,7 +46,7 @@ export function battleFrames(report: BattleReport): BattleFrame[] {
       if (!shot.hit) continue;
       const now = health.get(shot.targetId)! - shot.damage;
       health.set(shot.targetId, now);
-      if (now > 0 && now <= COMBAT.routHealth && !isMilitia(type.get(shot.targetId)!)) routed.add(shot.targetId);
+      if (now > 0 && now <= COMBAT.routHealth && !isMilitia(type.get(shot.targetId)!) && !guns.has(shot.targetId)) routed.add(shot.targetId);
     }
     frames.push(frame(i + 1));
   });

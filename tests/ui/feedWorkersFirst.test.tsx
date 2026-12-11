@@ -11,9 +11,15 @@ import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import { emptyWarehouse, N1 } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
-import { text } from './domText';
+import { text as domText } from './domText';
 
 failOnActWarnings();
+/** J14: a reading without the row's stock / use / haul column (FR-1110, tested in transportRows.test.tsx). */
+const text = (element: Element) => {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('[data-testid="transport-flow"]').forEach(flow => flow.remove());
+  return domText(copy);
+};
 afterEach(cleanup);
 
 function show(game: GameState = newGame({ seed: 1 })) {

@@ -21,7 +21,8 @@ import { validateArmyOrder } from "./armyOrders";
 import { validateCivilianOrder } from "./civilianOrders";
 import { validateTechnologyOrder } from "./technologyOrders";
 import { validateShipyard } from "./shipyardOrders";
-import { validateFleetMission } from "./fleetOrders";
+import { isWarship, shipTechnology, SHIPS } from "@/definisions/ships";
+import { validateFleetAggression, validateFleetMission } from "./fleetOrders";
 import { developsFree, validateDebugOption } from "./debugOrders";
 import { isGameOver } from "../turn/gameOver";
 import { holderOf, landPrice, landSiteRefusal, overseasEntryRefusal } from "../overseas/holdings";
@@ -46,8 +47,10 @@ import {
   isLand,
   isConstructionSite,
   isWorkerBusy,
+  FORT_LEVEL_TECHNOLOGY,
   nationById,
   neededDevelopmentTechnology,
+  nextFortLevel,
   nextResourceLevel,
   owns,
   railConstructionStart,
@@ -82,10 +85,13 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
       if (state.technologyState) return reject("invalid-target");
       return validateTechnologyOrder(state, order);
     case "setShipyard":
-      if (state.technologyState && order.ship === "clipper") return reject("invalid-target");
+      // FR-1175: pre-M16 saves knew no ship that needs an invention (the Clipper as before, the later ships too).
+      if (state.technologyState && (isWarship(order.ship) || Object.hasOwn(SHIPS, order.ship)) && shipTechnology(order.ship)) return reject("invalid-target");
       return validateShipyard(state, order);
     case "setFleetMission":
       return validateFleetMission(state, order);
+    case "setFleetAggression":
+      return validateFleetAggression(state, order);
     case "setDebugOption":
       return validateDebugOption(state, nation);
     case "setUniversity":
@@ -270,7 +276,11 @@ const constructionCheck = (structure: ConstructionKind, fromTileId?: string): Jo
       ? !!railConstructionStart(state, worker.nationId, tile, fromTileId)
       : isConstructionSite(state, tile, structure, worker.nationId);
   if (!site) return reject("invalid-site");
-  return canAfford(nationById(state, worker.nationId)!, constructionCost(structure, tile.terrain));
+  // FR-1130: a fort's next level, and the invention it needs above level 1
+  const fortLevel = structure === "fort" ? nextFortLevel(state, tile)! : 1;
+  const techId = fortLevel > 1 ? FORT_LEVEL_TECHNOLOGY[fortLevel as 2 | 3] : undefined;
+  if (techId && !owns(state, worker.nationId, techId)) return { ok: false, reason: "missing-technology", techId };
+  return canAfford(nationById(state, worker.nationId)!, constructionCost(structure, tile.terrain, fortLevel));
 };
 
 function validateCancel(state: GameState, order: CancelWorkerActionOrder): ValidationResult {

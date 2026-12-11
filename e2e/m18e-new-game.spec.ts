@@ -185,11 +185,12 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       expect(await readSlot()).toBe(before);
 
       await newGame.press('Enter');
-      await expect(map.locator('option:checked')).toHaveText('Continent');
+      // FR-1149 (J3) old -> new: the defaults are the original's world (was the continent), its seed drawn at Start
+      await expect(map.locator('option:checked')).toHaveText('Original world');
       await expect(difficulty.locator('option:checked')).toHaveText('Normal');
       await start.press('Enter');
       await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
-      expect((await savedPosition(page)).game).toMatchObject({ worldId: 'continent', seed: 1, difficulty: 'normal' });
+      expect((await savedPosition(page)).game).toMatchObject({ worldId: 'random', randomMapSize: 'original', seed: 1, difficulty: 'normal' });
 
       await newGame.click();
       await map.selectOption({ label: 'Two islands' });

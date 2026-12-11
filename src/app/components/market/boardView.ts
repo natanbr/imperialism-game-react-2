@@ -49,12 +49,17 @@ export const BARRIER_TEXT: Record<TradeBarrier, string> = {
  * header counts ("Holds", "Bids"), then the warehouse and the money. "limit-reached" is either limit, so the view tells
  * them apart by the counters; "sellers-barred" and "buyers-barred" name the barrier ("bars" texts below).
  */
+/** FR-1124: the Available column's tooltip (FR-1123's sellable stock). */
+export const AVAILABLE_COLUMN_TITLE = "In the warehouse, less what this turn's industry uses";
+
 export const MORE_REFUSAL_TEXT = {
   noSeller: "No minor nation sells this",
   noBuyer: "No one buys this",
   holds: "No free hold this turn",
   bids: `Already buying ${MAX_BUY_BIDS} commodities this turn, the most`,
   stock: "None left in the warehouse",
+  /** FR-1124: the warehouse holds more, but this turn's production orders use it (FR-1123). */
+  industry: "This turn's industry uses the rest",
   cash: "Not enough money",
 } as const;
 
@@ -90,8 +95,10 @@ export function moreRefusalText(state: GameState, nationId: string, commodity: T
       return barredText(state, nationId, buyersOf(state, nationId, commodity), "buyer");
     case "limit-reached":
       return tradeCapacityOf(state, nationId).free === 0 ? MORE_REFUSAL_TEXT.holds : MORE_REFUSAL_TEXT.bids;
-    case "insufficient-resources":
-      return MORE_REFUSAL_TEXT.stock;
+    case "insufficient-resources": {
+      const held = (state.nations.find((n) => n.id === nationId)?.warehouse as Record<string, number> | undefined)?.[commodity] ?? 0;
+      return held > 0 ? MORE_REFUSAL_TEXT.industry : MORE_REFUSAL_TEXT.stock;
+    }
     case "insufficient-funds":
       return "cost" in result ? fundsNeededText(result.cost, result.buyingPower) : MORE_REFUSAL_TEXT.cash;
     default:
@@ -208,7 +215,7 @@ export interface BoardRowView {
    * then buyers): "Arvelia charges $114 with our 10%", "Sundmark pays $0 with our 100% subsidy". Absent when none.
    */
   dealPrices?: string[];
-  /** In our warehouse now (offered units have already left it, FR-061): the "In warehouse" column (FR-251). */
+  /** What we may still offer (FR-1124): the warehouse now less this turn's industry inputs, the "Available" column (FR-251). */
   available: number;
   /** This turn's bid and offer in units; a row never has both (FR-062). */
   bid: number;

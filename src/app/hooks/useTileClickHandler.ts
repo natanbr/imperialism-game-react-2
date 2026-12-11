@@ -60,7 +60,9 @@ export function useTileClickHandler(
       const fleet = game.fleets.find((f) => f.id === fleetSelection);
       const order = fleet ? fleetClickOrder(game, fleet, tile) : undefined;
       if (fleet && order && submitOrder(order).ok) {
-        useGameStore.getState().selectFleet(null);
+        // FR-1211: a mission (patrol, blockade, landing site) keeps the squadron selected, so Fleet operations name it and
+        // another click on the coast changes it; a move drops it (FR-1093)
+        if (order.mission === 'move') useGameStore.getState().selectFleet(null);
         showMapStatus(fleetOrderedText(game, fleet, order.mission, order.provinceId));
       }
       if (fleet) return;

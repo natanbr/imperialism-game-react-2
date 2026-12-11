@@ -92,6 +92,8 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   await expect(tile(page, '3-9')).toHaveAttribute('data-selected', 'true');
 
   await page.getByRole('button', { name: /New game/ }).click();
+  // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
+  await confirm.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
   await confirm.getByRole('button', { name: 'Start new game' }).click();
   await expectFreshGameSeed(page);
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');

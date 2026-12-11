@@ -9,6 +9,8 @@ test('FR-811 to FR-813 "You play" Valdoria: the top bar, Stats and orders are Va
   await startSeededGame(page);
   await page.getByRole('button', { name: 'New game', exact: true }).click();
   const panel = page.getByRole('group', { name: 'Confirm new game' });
+  // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
+  await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
   await panel.getByLabel('You play', { exact: true }).selectOption({ label: 'Valdoria' });
   await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
   await expect(page.getByTestId('topbar')).toContainText('Valdoria');

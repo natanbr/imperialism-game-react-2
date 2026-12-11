@@ -196,6 +196,28 @@
   min-height: 0;
 }
 
+/* FR-1209: the Shipyard's Cargo ships and Warships, each group under a parchment label on the material */
+.groups {
+  overflow: auto;
+  min-height: 0;
+}
+
+.group .tiles {
+  overflow: visible;
+  padding-top: 6px;
+}
+
+.groupHeading {
+  display: inline-block;
+  margin: 10px 0 0 10px;
+  padding: 2px 10px;
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: var(--font-size-md);
+  font-weight: 700;
+}
+
 .tile {
   display: flex;
   flex-direction: column;

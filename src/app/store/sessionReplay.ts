@@ -73,6 +73,10 @@ export function replaySession(session: GameSession): GameState {
     livingMinors: game.livingMinors === true,
     // FR-1028: D3's answers only for a game begun with them
     computerDiplomacy: game.computerDiplomacy === true,
+    // FR-1159: the original Council calendar only for a game begun with it
+    originalCouncil: game.originalCouncil === true,
+    // FR-1199: militia regrowth only for a game begun with it
+    militiaRegrowth: game.militiaRegrowth === true,
     // FR-808, FR-847: a Random game with 3 to 7 Great Powers or more than 4 minors rebuilds with as many
     ...(game.worldId === "random" && game.nations.length > 2 && { greatPowers: normalizeGreatPowers(game.nations.length) }),
     ...(game.worldId === "random" && game.minorNations.length > 4 && { minorNations: normalizeMinorNations(game.minorNations.length) }),

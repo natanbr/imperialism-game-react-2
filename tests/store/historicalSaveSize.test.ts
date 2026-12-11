@@ -8,6 +8,12 @@ import { createGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine/newGame';
 import { replaySession } from '@/store/sessionReplay';
 import { checkpointDifference, restoreCheckpoint } from '@/store/checkpointStorage';
+import { validateOrder } from '@/engine/orders/validate';
+import { applyOrder } from '@/engine/orders/apply';
+import { sellableStock } from '@/engine/market/sellable';
+import type { Order } from '@/engine/orders/Order';
+import { GoodsType, MaterialType } from '@/types/Resource';
+import { setBuilding, setWarehouse } from '../engine/fixtures';
 
 function read(raw: string) {
   const result = readSave({ getItem: () => raw });
@@ -67,7 +73,12 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // first, turn 10, the capital keep is set to defend (one more Order, and the stance on 3 regiments): T11 111690 ->
     // 111984, replay overhead 2370 -> 2455. T40 207464 -> 207787, replay overhead 10958 (unchanged).
     // FR-1023 (no war fleet the treasury cannot pay the army beside): T40 207787 -> 207673.
-    expect(raw.length).toBe(turn === 40 ? 207673 : 111984);
+    // FR-1202 (J9): the "j9" marker is 3 characters shorter than "ports" (T11 111984 -> 111981, T40 207673 -> 207670).
+    // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings in the rank history and the "j11"
+    // marker (+1): T11 111981 -> 112146, T40 207670 -> 212591.
+    // FR-1181, FR-1185 (J15): the latest logged turn's public `trade-round` event (older reports drop theirs):
+    // T11 112146 -> 113715, T40 212591 -> 213803.
+    expect(raw.length).toBe(turn === 40 ? 213803 : 113715);
     expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2455);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
@@ -107,7 +118,10 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // Tuning 2 (FR-993): the turns after the load plan with Normal's tuned row. 250522 -> 252520, replay overhead 14080 -> 14063.
   // D4 (FR-1014 to FR-1020, FR-1022): the turns after the load plan with Normal's D4 row. 252520 -> 254453, replay
   // overhead 14063 -> 14134.
-  expect(raw.length).toBe(254453);
+  // FR-1202 (J9): the "j9" marker (-3). 254453 -> 254450.
+  // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings and the "j11" marker. 254450 -> 260847.
+  // FR-1181, FR-1185 (J15): the latest logged turn's public `trade-round` event (older reports drop theirs): 260847 -> 262166.
+  expect(raw.length).toBe(262166);
   expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14134);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
@@ -129,7 +143,10 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-830: the "ports" marker (-3), 255880 -> 255877.
   // Tuning 2 (FR-993): the turns after the load plan with Normal's tuned row, 255877 -> 253366, replay overhead 14117 -> 14064.
   // D4 (FR-1014 to FR-1020, FR-1022): the turns after the load plan with Normal's D4 row, 253366 -> 255143, replay overhead 14064 -> 14080.
-  expect(finalRaw.length).toBe(255143);
+  // FR-1202 (J9): the "j9" marker (-3), 255143 -> 255140.
+  // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings and the "j11" marker, 255140 -> 261701.
+  // FR-1181, FR-1185 (J15): the last turn's public `trade-round` event, 261701 -> 263020.
+  expect(finalRaw.length).toBe(263020);
   expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14080);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);
@@ -225,4 +242,44 @@ it.each([
   const save = saveOf(createGameStore({ seed: 1 }).getState());
   const raw = JSON.stringify({ ...save, replayBoundary: { turn: save.game.turn, appliedOrders: 0, checkpointChanges } });
   expect(readSave({ getItem: () => raw }).kind).toBe('unusable');
+});
+
+it('FR-1127 FR-1123 a save settled under "ports" whose log holds an over-sell loads and continues from its saved position', () => {
+  // Turn 1 of a province map: 10 lumber in the warehouse, 3 furniture ordered (6 lumber used). Under "ports" the whole
+  // warehouse was offerable, so the player offered all 10; today's rule (FR-1123) offers 4 at most and refuses it.
+  const base = newGame({ seed: 1, world: 'continent' });
+  // 20 holds, so the offer is about stock alone
+  const roomy = { ...base, nations: base.nations.map(n => (n.id === 'nation-1' ? { ...n, merchantMarine: { ...n.merchantMarine, ships: undefined, holds: 20 } } : n)) };
+  const stocked = setBuilding(setWarehouse(roomy, 'nation-1', { [MaterialType.Lumber]: 10 }), 'nation-1', 'furnitureFactory', { capacity: 4 });
+  const market = { ...stocked.market!, lastOrders: { 'nation-2': { sell: {}, buy: { [MaterialType.Lumber]: 10 } } } };
+  const game = { ...stocked, market };
+  const furniture: Order = { kind: 'setProduction', nationId: 'nation-1', building: 'furnitureFactory', output: GoodsType.Furniture, amount: 3 };
+  const overSell: Order = { kind: 'sellCommodity', nationId: 'nation-1', commodity: MaterialType.Lumber, amount: 10 };
+  const planned = applyOrder(game, furniture);
+  expect(sellableStock(planned, planned.nations.find(n => n.id === 'nation-1')!, MaterialType.Lumber)).toBe(4);
+  expect(validateOrder(planned, overSell)).toEqual({ ok: false, reason: 'insufficient-resources' });
+
+  const store = createGameStore({ game });
+  expect(store.getState().submitOrder(furniture)).toEqual({ ok: true });
+  store.getState().advanceTurn();
+  const settled = saveOf(store.getState());
+  expect(settled.game.turn).toBe(2);
+  // the old save: marker "ports", and turn 1's log carries the order today's rules refuse
+  const entry = settled.orderLog.find(e => e.turn === 1 && e.nationId === 'nation-1')!;
+  const orderLog = settled.orderLog.map(e => (e === entry ? { ...e, orders: [...e.orders, overSell] } : e));
+  const old = read(JSON.stringify({ ...settled, orderLog, game: { ...settled.game, rulesRevision: 'ports' } }));
+
+  // loading moves the boundary to the saved position, so the historical order is never replayed under today's rules
+  expect(old.game.rulesRevision).toBe('ports');
+  expect(old.replayBoundary).toEqual({ turn: 2, appliedOrders: 0, checkpoint: old.game });
+  expect(old.orderLog.find(e => e.turn === 1 && e.nationId === 'nation-1')!.orders).toContainEqual(overSell);
+  expect(replaySession(old)).toEqual(old.game);
+  const reload = createGameStore({ seed: 1 });
+  reload.getState().restoreGame(old);
+  expect(reload.getState().game).toEqual(old.game);
+  reload.getState().advanceTurn();
+  expect(reload.getState().game.turn).toBe(3);
+  expect(reload.getState().game.rulesRevision).toBe('j10'); // the turns played from here settle under this build's rules
+  const next = saveOf(reload.getState(), new Date(0));
+  expect(replaySession(read(write(next)))).toEqual(next.game);
 });

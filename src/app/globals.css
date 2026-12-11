@@ -178,6 +178,7 @@ img[data-art-anchor="bottom-center"] {
   align-items: center;
   column-gap: 8px;
   min-height: 28px;
+  padding-left: 6px; /* J14: room for the urgency mark at the row's left edge */
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -194,6 +195,61 @@ img[data-art-anchor="bottom-center"] {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* J14 (FR-1110 to FR-1112, FR-1139): stock / use / haul, the urgency marks and the need line under the slider */
+.transport-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.transport-need {
+  display: block;
+  height: 3px;
+  background: var(--color-line);
+}
+
+.transport-need-line {
+  display: block;
+  height: 100%;
+  background: var(--color-good);
+}
+
+.transport-need-line[data-urgency="drawing"] {
+  background: var(--color-highlight);
+}
+
+.transport-need-line[data-urgency="short"] {
+  background: var(--color-bad);
+}
+
+.transport-flow {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+.transport-row[data-urgency="drawing"] {
+  box-shadow: inset 3px 0 0 var(--color-highlight);
+}
+
+.transport-row[data-urgency="short"] {
+  box-shadow: inset 3px 0 0 var(--color-bad);
+}
+
+.transport-row[data-urgency="short"] .transport-flow,
+.transport-key-short {
+  color: var(--color-bad);
+  font-weight: 600;
+}
+
+.transport-row[data-urgency="drawing"] .transport-flow,
+.transport-key-drawing {
+  color: var(--color-warn);
+  font-weight: 600;
 }
 
 .town-freight-amount {
@@ -446,6 +502,31 @@ img[data-art-anchor="bottom-center"] {
   flex-direction: column;
   gap: 4px;
   margin-top: 4px;
+}
+
+/* FR-1220: a working civilian's time to completion, on its own line under its job */
+.worker-completion {
+  display: block;
+  font-size: 12px;
+  margin-left: 18px;
+}
+
+/* FR-1214: the civilian's work list, one wrapping row of small buttons */
+.work-sites {
+  margin-top: 4px;
+}
+.work-site-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 2px 0 0;
+}
+.work-site {
+  width: auto;
+  padding: 2px 6px;
+  font-size: 12px;
 }
 
 .job-offer {

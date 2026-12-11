@@ -11,6 +11,18 @@ export const NAVAL_REPAIR_SHARE = 0.25;
 const remainingHull = (ship: Ship) => ship.hull - (ship.hullDamage ?? 0);
 const byShipId = (a: Ship, b: Ship) => a.id.localeCompare(b.id);
 const longestRange = (ships: Ship[]) => ships.reduce((max, ship) => Math.max(max, ship.range), 0);
+/** FR-1195: an Admiral adds his initiative bonus to his squadron's range when the round decides who fires first. */
+const initiativeOf = (fleet: Fleet, ships: Ship[]) => longestRange(ships) + (fleet.admiral?.initiativeBonus ?? 0);
+
+/**
+ * FR-1116, FR-1196 (rules 08 §6): whether the squadron's commander accepts battle with `enemy`: "high" always, "normal"
+ * when its firepower is at least the enemy's (FR-552's strength), "low" never (it fights only when cornered).
+ */
+export function engages(fleet: Fleet, enemy: Fleet): boolean {
+  if (fleet.aggression === "high") return true;
+  if (fleet.aggression === "low") return false;
+  return fleetFirepower(fleet) >= fleetFirepower(enemy);
+}
 
 /** Choose targets from the ships afloat at the start of this volley. All hits in it land together. */
 function volley(gunners: Ship[], targets: Ship[], rng: Rng): Ship[] {
@@ -47,7 +59,7 @@ export function seaBattle(left: Fleet, right: Fleet, rng: Rng) {
   let rounds = 0;
   while (a.length && b.length && rounds < NAVAL_BATTLE_ROUNDS) {
     rounds++;
-    const initiative = longestRange(a) - longestRange(b);
+    const initiative = initiativeOf(left, a) - initiativeOf(right, b);
     if (initiative > 0) {
       b = volley(a, b, rng);
       a = volley(b, a, rng);

@@ -60,3 +60,10 @@ it('FR-526 keeps an unaffordable invention available and explains its disabled B
   expect(buy.disabled).toBe(true);
   expect(document.getElementById(buy.getAttribute('aria-describedby')!)?.textContent).toMatch(/not enough money/i);
 });
+
+it('FR-1217 (J12, OC-33) a coming invention names its season and year, as the original dates them, then its turn', () => {
+  const dialog = open();
+  const coming = within(dialog.getByRole('region', { name: 'Coming' }));
+  // seed 1 starts in Spring 1815 on turn 1: turn 5 is Spring 1816
+  expect(coming.getByText('Spinning Jenny').closest('li')!.textContent).toContain('From Spring 1816 (turn 5)');
+});

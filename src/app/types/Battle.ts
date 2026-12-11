@@ -22,6 +22,8 @@ export interface BattleRegiment {
   startHealth: number;
   endHealth: number;
   fate: BattleFate;
+  /** FR-1131: a fort's free gun, not a regiment: it never routs and leaves the battle with the fort. */
+  fortGun?: true;
 }
 
 export interface BattleShot {

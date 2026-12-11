@@ -520,12 +520,16 @@ describe('FR-221 FR-223 the same phase: home lost, crossing strikes, a fallen na
    * provinces are emptied; Testland's 1st Regulars strikes Valdoria's capital province from Valdoria North-West and
    * Valdoria's 1st Regulars strikes Testland's from Testland North-West, in the same turn.
    */
+  /** Both Great Power capitals without their level-1 forts (2-9, 14-9), so no fort gun defends them (FR-1131). */
+  const razeCapitalForts = (s: GameState): GameState => setTile(setTile(s, '2-9', { fortLevel: 0 }), '14-9', { fortLevel: 0 });
+
   function crossing(turn: number): GameState {
     let s = { ...continent('world'), turn };
     s = transferProvince(transferProvince(s, NW1, N2), NW2, N1);
     s = relocate(relocate(s, [R1], NW2), [V_R1], NW1);
     s = clearArmy(clearArmy(clearArmy(clearArmy(s, N1, SW1), N2, SW2), N1, NW1), N2, NW2);
-    s = atWar(s, N1, N2);
+    // FR-1131: an emptied capital still fields its fort's gun; the crossing needs undefended capitals, so the forts go
+    s = razeCapitalForts(atWar(s, N1, N2));
     return ordered(s, attackOrder(N1, [R1], NW2, SW2), attackOrder(N2, [V_R1], NW1, SW1));
   }
 
@@ -560,7 +564,7 @@ describe('FR-221 FR-223 the same phase: home lost, crossing strikes, a fallen na
     let s = transferProvince(transferProvince(continent('world'), NE1, N2), NW2, N1);
     s = relocate(relocate(clearArmy(clearArmy(s, N1, NE1), N2, NW2), [V_R1], NE1), [R1], NW2);
     s = clearArmy(s, N2, SW2);
-    s = atWar(atWar(s, N1, N2), N2, ARVELIA);
+    s = razeCapitalForts(atWar(atWar(s, N1, N2), N2, ARVELIA)); // FR-1131: an emptied capital, no fort gun either
     s = ordered(s, attackOrder(N2, [V_R1], NE1, ARVELIA_P), attackOrder(N1, [R1], NW2, SW2));
     const { ctx, events } = stubContext(1, 0.99);
     const after = combatSystem(s, ctx);
@@ -658,7 +662,8 @@ describe('FR-226 battle estimate', () => {
 
   it('FR-226 behind a fort the defence grows by 1 / (1 - R); an undefended province gives an infinite ratio', () => {
     const fort = setTile(borderWar(), '10-3', { fortLevel: 1 });
-    expect(battleEstimate(fort, [R1], ARVELIA_P).defence).toBeCloseTo((3 * 5) / 0.7, 9);
+    // FR-1131: the fort's gun (Artillery, FPN 16) counts with the 3 Minutemen
+    expect(battleEstimate(fort, [R1], ARVELIA_P).defence).toBeCloseTo((3 * 5 + 16) / 0.7, 9);
     const empty = clearArmy(borderWar(), ARVELIA, ARVELIA_P);
     expect(battleEstimate(empty, [R1], ARVELIA_P)).toMatchObject({ attack: 10, defence: 0, ratio: Infinity, verdict: 'likely-victory' });
   });

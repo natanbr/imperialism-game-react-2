@@ -386,7 +386,7 @@
   {
    "id": "J",
    "name": "Gaps against the original (2026-12-11)",
-   "when": "After group I; J3, J4 and J7 wait on cards Q-25 to Q-27",
+   "when": "2026-12-11: every task built in PR 163 except J4 and J7, which wait on Q-26 and Q-27.",
    "note": "From the night-shift comparison of our game with the original's rules and screens (docs/report/original-comparison-2026-12-11/README.md). The original was not played live: J13 is that pass, waiting for you to accept the PC control card."
   },
   {
@@ -1669,7 +1669,7 @@
    ],
    "title": "[Ships] Paddlewheeler and Freighter, then the later warships",
    "screen": "navy",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "Merchants are Trader, Indiaman and Clipper (4 holds at most); warships Frigate and Ship-of-the-Line. Five technologies unlock nothing.",
    "expected": "Paddlewheeler (8 holds) with Paddlewheels, Freighter with Marine Engineering, then Raider, Ironclad, Armoured Cruiser, Advanced Ironclad, Battle Cruiser, Dreadnought.",
@@ -1679,7 +1679,7 @@
     "Six warships with the manual's stats",
     "Technology texts name what they unlock"
    ],
-   "notes": "OC-03. Freighter and warship material costs are unknown (gaps D2, H7). Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1171 to FR-1179): Paddlewheeler, Freighter and six later warships with the manual's stats, gated by their technologies; costs other than the Raider's inferred (gaps D2, H7). The computer does not build them yet (T-056). Earlier: OC-03. Freighter and warship material costs are unknown (gaps D2, H7). Report: docs/report/original-comparison-2026-12-11/README.md.",
    "hours": 12
   },
   {
@@ -1691,7 +1691,7 @@
    ],
    "title": "[Forts] Fort levels 2 and 3",
    "screen": "army",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "Only a level 1 fort can be built.",
    "expected": "Level 2 ($7,500, Bessemer Converter) and level 3 ($10,000, Large Artillery), each with a free immobile heavy gun.",
@@ -1700,7 +1700,7 @@
     "Technology gates",
     "Free defender per level"
    ],
-   "notes": "OC-04. Combat already scales with fort level. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1130 to FR-1134, rules \"j2\"). The fort gun is inferred (Artillery stats). The computer never builds forts: T-048, for the tuning phase. Earlier: OC-04. Combat already scales with fort level. Report: docs/report/original-comparison-2026-12-11/README.md.",
    "hours": 5
   },
   {
@@ -1712,7 +1712,7 @@
    ],
    "title": "[World] The original's world: 7 Great Powers of 8 provinces, 16 minors of 4, minor garrisons",
    "screen": "setup",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "A Great Power has 4 provinces and a minor 1, held by 3 militia with no fort. Live 2026-12-11: 8 and 4 provinces; Sindel's capital held 3 Minutemen, 4 Regulars, 1 Artillery behind a fort, its other province 3 Minutemen.",
    "expected": "As your answer to Q-25: 8 provinces per Great Power and 4 per minor with a fortified, garrisoned capital.",
@@ -1721,7 +1721,7 @@
     "Minor capital fort and garrison",
     "Council votes follow provinces"
    ],
-   "notes": "OC-01, OC-02. Report: docs/report/original-comparison-2026-12-11/README.md. Q-25 answered 2026-12-11: original sizes everywhere and 7 Great Powers, 16 minors by default (FR-1122). Today the standard map holds 2 to 4 Great Powers, so the default world grows.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1122, FR-1144 to FR-1152): Random size \"original\" (120 provinces on 68 x 48) is New game's default; continent, two islands and random stay selectable. The computer took no fortified minor capital in 40 turns (T-050) and Great Powers made no war (T-051), for the tuning phase. Earlier: OC-01, OC-02. Report: docs/report/original-comparison-2026-12-11/README.md. Q-25 answered 2026-12-11: original sizes everywhere and 7 Great Powers, 16 minors by default (FR-1122). Today the standard map holds 2 to 4 Great Powers, so the default world grows.",
    "hours": 16
   },
   {
@@ -1755,7 +1755,7 @@
    ],
    "title": "[Council] When the Council meets, and nominees from interior, diplomatic and military strength",
    "screen": "council",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "The first Council meets at turn 10, then every 10 turns; standing is score + 100 x provinces + 10 x military strength. Live 2026-12-10 (pass 4, Introductory): the original first met in Winter 1825, ten years in (about turn 41); Zimm 11 against Deneb 10, no winner.",
    "expected": "The first meeting about ten years in, as in the original; the two nominees come from interior, diplomatic and military strength; Rankings gain Interior Strength and a Council Projection; the vote shows a ballot map with a flag per voting province.",
@@ -1765,7 +1765,7 @@
     "Two new rankings",
     "Ballot map on the vote screen"
    ],
-   "notes": "OC-06, OC-30, OC-47. Weights are unknown (gaps E1): inferred and marked. Report: docs/report/original-comparison-2026-12-11/README.md (pass 4, long-game-log.md).",
+   "notes": "Built 2026-12-11 (PR 163, FR-1156 to FR-1161): rankings Council Projection and Interior Strength, ballot map. The original calendar (turn 41, every 40) and nominees by projection are behind a switch that New game leaves off: with it no diplomat wins in 40 turns, so it waits for the tuning phase (T-053). Weights inferred. Earlier: OC-06, OC-30, OC-47. Weights are unknown (gaps E1): inferred and marked. Report: docs/report/original-comparison-2026-12-11/README.md (pass 4, long-game-log.md).",
    "hours": 6
   },
   {
@@ -1819,7 +1819,7 @@
    ],
    "title": "[Trade] Sellable stock and the deal price",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Available counts the whole warehouse (a sale silently shrinks production); deals use last turn's price; prices stay between 50% and 250% of start. Live 2026-12-11 (docs/report/original-comparison-2026-12-11, original/ screenshots): deals at this turn's price ($906 and $927 against a $900 board); untraded prices move too. Live pass 3 (OC-46): minors without our consulate (Zinlu, Loke) bought our goods; ours blocks that trade. A 10% subsidy came off our sale price ($973 board, sold at $875).",
    "expected": "Available subtracts this turn's industry inputs; deals at this turn's price; a lower price floor.",
@@ -1828,7 +1828,7 @@
     "Price step before the deals",
     "Floor after the live price series"
    ],
-   "notes": "OC-10, OC-11. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1123, FR-1124, FR-1126, FR-1127, rules \"j8\"): sellable stock and the 10% floor. Deals at this turn's price (FR-1125) were built and measured: Hard 5 -> 9 diplomat wins, so it waits for the tuning phase with the other balance items (BACKLOG T-046). OC-46 and the subsidy price are follow-ups. Earlier: OC-10, OC-11. Report: docs/report/original-comparison-2026-12-11/README.md.",
    "hours": 4
   },
   {
@@ -1840,7 +1840,7 @@
    ],
    "title": "[Transport] Depot on the port tile, demand marks, capital ring",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Any depot reachable from an open port connects; the Transport dialog shows no demand; capital ring tiles never rise. Live 2026-12-11 (docs/report/original-comparison-2026-12-11, original/ screenshots): fish and livestock share a slider, cotton and wool too; red and green demand marks.",
    "expected": "Inland depots connect through a port only if it has a depot; the dialog marks what industry needs; the ring follows technology.",
@@ -1849,7 +1849,7 @@
     "Demand marks, then one cotton/wool slider",
     "Ring levels (after the live check)"
    ],
-   "notes": "OC-13, OC-14, OC-15. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1201 to FR-1204, rules \"j9\"): depot on the port tile, demand marks via J14. Left: one shared cotton/wool and fish/livestock slider (T-049), capital ring (OC-13, unconfirmed live). Earlier: OC-13, OC-14, OC-15. Report: docs/report/original-comparison-2026-12-11/README.md.",
    "hours": 5
   },
   {
@@ -1861,7 +1861,7 @@
    ],
    "title": "[Army] Militia regrowth, colony garrisons, Admiral, fleet aggression",
    "screen": "army",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Militia are never replaced; a colony's garrison cannot be commanded; no Admiral; fleet aggression is unused.",
    "expected": "Militia regrow slowly; you command and reinforce colony garrisons; 5 Ships-of-the-Line give an Admiral; low/normal/high aggression decides whether a squadron fights.",
@@ -1871,7 +1871,7 @@
     "Admiral reward card",
     "Aggression setting in the squadron panel"
    ],
-   "notes": "OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: put fleet aggression on the roadmap (FR-1116).",
+   "notes": "Built 2026-12-11 (PR 163, FR-1191 to FR-1199, rules \"j10\"): colony provinces as march targets defended with the colony's troops; an Admiral for 5 Ships-of-the-Line; fleet aggression Low / Normal / High. Militia regrowth (1 per province every 8 turns, inferred) is built behind a switch left off: it moved 19 pinned measurements, so it waits for the tuning phase (T-058). Earlier: OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: put fleet aggression on the roadmap (FR-1116).",
    "hours": 8
   },
   {
@@ -1882,7 +1882,7 @@
    ],
    "title": "[Diplomacy] Relation pace and small screen fixes",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "About 50 trades take a minor from yellow to dark green; Promised Grants count only this turn; the peace offer gives no alliance warning; other countries show no Industry word. Live 2026-12-11 (OC-43): after our war on Sindel only its neighbours Bruhr, Kathay and Dedge turned worse; other minors and Great Powers unchanged. Ours lowers every minor by 5. Live pass 3 (OC-45): the Empire invitation to an orange Bruhr could be placed and Bruhr refused it in the newspaper; ours refuses the order below dark green. War on the Great Power Haxaco changed only Haxaco's colour. $8,000 of grants over four turns left Bruhr orange.",
    "expected": "A slower ladder (confirm in J13), standing grants in the total, the warning line, an Industry fact.",
@@ -1892,7 +1892,7 @@
     "Peace-offer warning",
     "Industry word"
    ],
-   "notes": "OC-20, OC-28, OC-29, OC-31. Report: docs/report/original-comparison-2026-12-11/README.md. Live 2026-12-11: the peace offer warns that accepting breaks our alliances with their enemies (screenshot together/t03).",
+   "notes": "Built 2026-12-11 (PR 163, FR-1162 to FR-1168, rules \"j11\"): war sours only the victim's 3 nearest minors; empire invitation at any relation; standing grants in Promised Grants; peace-offer warning; Industry word. OC-20 slower ladder not built (no numbers in the rules). Earlier: OC-20, OC-28, OC-29, OC-31. Report: docs/report/original-comparison-2026-12-11/README.md. Live 2026-12-11: the peace offer warns that accepting breaks our alliances with their enemies (screenshot together/t03).",
    "hours": 4
   },
   {
@@ -1903,7 +1903,7 @@
    ],
    "title": "[Polish] Smaller gaps found against the original",
    "screen": "panel",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
    "currently": "Several small differences in the Trade Book, colony prices, migration, canned food, Board rows, Deal Book, keys, technology list, army orders and minor minerals. Live adds OC-41 (a civilian shows country-wide counts of tiles it can work) and OC-42 (HUD order status, Civilian Report with time to completion, city food Needed/Transporting). Live Easy adds: one help menu (Advice, Tips, Newspaper, Deal Book, Battle Report, Status).",
    "expected": "The original's behaviour for each, where you agree.",
@@ -1919,7 +1919,7 @@
     "Army counts per category (OC-34)",
     "Minor minerals level 0 (OC-35)"
    ],
-   "notes": "OC-22 to OC-37; random events (OC-36) and minister extras (OC-37) wait for the live pass. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: clicking a resource in the civilian work list cycles through its tiles (FR-1114).",
+   "notes": "Built 2026-12-11 (PR 163, FR-1114, FR-1213 to FR-1221): civilian work sites counted and cycled on the map, F5/F6/F7 keys, invention year, send by category, City HUD order status, time to completion. Left (FR-1221): OC-22 holds, OC-26 Fuel row, OC-33 Purchased in, OC-42 food Transporting, help menu; rules items OC-23, OC-25 (T-061) and OC-24, OC-35 (T-062). Earlier: OC-22 to OC-37; random events (OC-36) and minister extras (OC-37) wait for the live pass. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: clicking a resource in the civilian work list cycles through its tiles (FR-1114).",
    "hours": 8
   },
   {
@@ -1951,7 +1951,7 @@
    ],
    "title": "[Transport] Stock, use and haul per row, with urgency colours",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Each Transport row shows only the slider and its count; nothing says how much industry needs or how long the stock lasts.",
    "expected": "Each row shows stock, use per turn and haul per turn; red when the stock will not cover use above haul next turn, yellow when use exceeds haul but stock covers it; a thin need line under the slider as in the original.",
@@ -1960,7 +1960,7 @@
     "Red and yellow marks",
     "Need line under the slider"
    ],
-   "notes": "Owner 2026-12-11, playing the original together. FR-1110 to FR-1112. Goes with J9 (OC-15 demand marks).",
+   "notes": "Built 2026-12-11 (PR 163, FR-1110 to FR-1112, FR-1137 to FR-1139). Earlier: Owner 2026-12-11, playing the original together. FR-1110 to FR-1112. Goes with J9 (OC-15 demand marks).",
    "hours": 4
   },
   {
@@ -1972,7 +1972,7 @@
    ],
    "title": "[Trade] The market between turns: who offers, who bids, and buying from whom",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Between turns the player sees only the Deal Book; the Trade Book shows no rival offers or bids (OC-22).",
    "expected": "As in the original (screenshot original/together/t01): after End Turn, page through each commodity with the offering nations and their units and the bidding nations.",
@@ -1982,7 +1982,7 @@
     "Reachable from the place card Q-28 picks",
     "Pick seller and units per commodity (FR-1115)"
    ],
-   "notes": "Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md. Q-28 answered: between turns and a Trade tab. FR-1115: choose what to buy and from whom.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1181 to FR-1185): the Market book opens after End Turn when we traded, page per commodity with offering and bidding nations, its Deal Book button next; also a Market tab on the Board of Trade. Left: FR-1115 choose seller and units (follow-up in task-J15). Earlier: Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md. Q-28 answered: between turns and a Trade tab. FR-1115: choose what to buy and from whom.",
    "hours": 8
   },
   {
@@ -1994,7 +1994,7 @@
    ],
    "title": "[Navy] Tactical map for orders, clear fleet missions, Shipyard split, cargo in view",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Fleets and armies move only on the main map; mission names are not spelled out; the Shipyard mixes cargo ships and warships; holds show only on the Trade screen.",
    "expected": "A zoomed-out tactical map takes move orders; the panel names the mission and when a landing can attack; the Shipyard groups Cargo ships and Warships; holds total and holds left show in the City HUD.",
@@ -2004,7 +2004,7 @@
     "Holds in the City HUD (FR-1119)",
     "Mission wording (FR-1120)"
    ],
-   "notes": "Owner 2026-12-11, playing the original together. In the original the zoomed-out map crashes on fleet moves (v1.1 bug), and a Blockade click looks like a Landing site click.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1117 to FR-1120, FR-1205 to FR-1212): a Tactical map dialog (Military map) takes march and sail orders; port vs landing marks distinct with the mission named; Shipyard groups Cargo ships and Warships; holds in the City HUD. Earlier: Owner 2026-12-11, playing the original together. In the original the zoomed-out map crashes on fleet moves (v1.1 bug), and a Blockade click looks like a Landing site click.",
    "hours": 8
   },
   {
@@ -2015,7 +2015,7 @@
    ],
    "title": "[Army] Show the rail limit and force size in ARMS",
    "screen": "army",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "The engine already limits rail moves to transport capacity / 5 (railDeployment.ts); the player does not see the limit or why.",
    "expected": "The army panel shows the rail limit and the selected force size counted in ARMS (Artillery 2), as the original's \"can only handle a force of size N\".",
@@ -2023,7 +2023,7 @@
     "Rail limit line",
     "Force size of the selection"
    ],
-   "notes": "Owner 2026-12-11. FR-1121. Open: the original showed Force Size 8 for 4 Minutemen, 2 Regulars, 1 Light Artillery, 1 Artillery; by ARMS without militia that is 6, so check how Minutemen count.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1121, FR-1135). Minutemen count 0 (rules 08 §7.2), against the 8 you saw; tell me if it should differ. Earlier: Owner 2026-12-11. FR-1121. Open: the original showed Force Size 8 for 4 Minutemen, 2 Regulars, 1 Light Artillery, 1 Artillery; by ARMS without militia that is 6, so check how Minutemen count.",
    "hours": 2
   },
   {

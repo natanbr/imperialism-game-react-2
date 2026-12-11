@@ -2,10 +2,10 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "reac
 import { parseMapSeed } from "@/engine";
 import { powerFoundings, START_NATION_ID } from "@/engine/world/startWorld";
 import { startGameOnCapital } from "@/hooks/mapActions";
-import { APP_WORLD } from "@/store/gameSlice";
-import { GREAT_POWER_COUNTS_BY_SIZE, MINOR_NATION_COUNTS, type GreatPowerCount, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
+import { NEW_GAME_WORLD } from "@/store/gameSlice";
+import { GREAT_POWER_COUNTS_BY_SIZE, MINOR_NATION_COUNTS, type GreatPowerCount, type MinorNationCount, type RandomMapSize } from "@/types/World";
 import type { Difficulty } from "@/types/GameState";
-import { DIFFICULTY_LABEL, GREAT_POWERS_LABEL, leftInWindow, NEW_GAME_DIFFICULTIES, SIZE_LABEL, WORLD_LABEL } from "./hudView";
+import { DIFFICULTY_LABEL, GREAT_POWERS_LABEL, leftInWindow, NEW_GAME_DIFFICULTIES, NEW_GAME_MAP_LABEL, NEW_GAME_MAPS, SIZE_LABEL, type NewGameMap } from "./hudView";
 
 export const CONFIRM_NEW_GAME_ID = "confirm-new-game";
 
@@ -18,12 +18,13 @@ export const CONFIRM_NEW_GAME_ID = "confirm-new-game";
  * the body, Shift+Tab left it for the pane and Tab from Keep playing left the page). Fixed under the bar, so the strip's
  * sideways scroll (below 1024 px) does not clip it; its left edge follows the button on a resize or a scroll.
  * Trap: it lies over the pane only because the bar does (TopBar.module.css, z-index). `data-edge-scroll` keeps the map
- * still under the pointer, as over the bar (FR-366).
+ * still under the pointer, as over the bar (FR-366). FR-1149: the original's world is the first map and staged; it is a
+ * Random map of its own size and counts, so it shows the seed and no size or count choice.
  */
 export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | null>; onDone: () => void }> = ({ anchor, onDone }) => {
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
-  const [world, setWorld] = useState<WorldId>(APP_WORLD);
+  const [map, setMap] = useState<NewGameMap>("original");
   const [size, setSize] = useState<RandomMapSize>("standard");
   const [stagedPowers, setGreatPowers] = useState<GreatPowerCount>(2);
   const [stagedMinors, setMinorNations] = useState<MinorNationCount>(4);
@@ -31,8 +32,9 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
   const [playAs, setPlayAs] = useState<string>(START_NATION_ID);
   const [fixedSeedOpen, setFixedSeedOpen] = useState(false);
   const [seedText, setSeedText] = useState("");
-  const randomMap = world === "random";
-  const showSeed = randomMap || fixedSeedOpen;
+  const original = map === "original";
+  const randomMap = map === "random";
+  const showSeed = original || randomMap || fixedSeedOpen;
   const seed = parseMapSeed(showSeed ? seedText : "");
   const invalid = seed.kind === "invalid";
   // FR-846: the counts the staged size holds; a staged count it does not hold is 2 (or 4 minors) until Large comes back
@@ -40,13 +42,14 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
   const greatPowers = powerCounts.includes(stagedPowers) ? stagedPowers : 2;
   const minorNations = size === "large" ? stagedMinors : 4;
   // FR-813: the Great Powers of the map as staged; a choice the map no longer has falls back to Testland
-  const powers = powerFoundings(randomMap ? greatPowers : 2);
+  const powers = powerFoundings(original ? NEW_GAME_WORLD.greatPowers : randomMap ? greatPowers : 2);
   const player = powers.some(p => p.id === playAs) ? playAs : START_NATION_ID;
 
   function start(level: Difficulty) {
     if (seed.kind === "invalid") return;
     startGameOnCapital({
-      world, difficulty: level,
+      // FR-1149: the original's world sends its size and counts
+      ...(original ? NEW_GAME_WORLD : { world: map }), difficulty: level,
       ...(randomMap && { randomMapSize: size }),
       // FR-806: only the Random map holds more than two (FR-801); the stock count is not passed, as before
       ...(randomMap && greatPowers !== 2 && { greatPowers }),
@@ -100,8 +103,8 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
       <form onSubmit={(event) => { event.preventDefault(); start(difficulty); }}>
         <div className="confirm-field">
           <label htmlFor={`${id}-map`}>Map</label>
-          <select id={`${id}-map`} name="world" value={world} onChange={e => setWorld(e.target.value as WorldId)}>
-            {(["continent", "two-islands", "random"] as const).map(value => <option key={value} value={value}>{WORLD_LABEL[value]}</option>)}
+          <select id={`${id}-map`} name="world" value={map} onChange={e => setMap(e.target.value as NewGameMap)}>
+            {NEW_GAME_MAPS.map(value => <option key={value} value={value}>{NEW_GAME_MAP_LABEL[value]}</option>)}
           </select>
         </div>
         {randomMap ? (
@@ -129,7 +132,7 @@ export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | nu
               </div>
             )}
           </>
-        ) : (
+        ) : !original && (
           <button type="button" className="btn btn-plain btn-sm confirm-disclosure" aria-expanded={fixedSeedOpen}
             aria-controls={`${id}-seed-field`} onClick={() => setFixedSeedOpen(!fixedSeedOpen)}>
             Set replay seed

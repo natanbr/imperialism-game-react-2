@@ -10,6 +10,7 @@ import type { WarBattle } from "@/types/Diplomacy";
 import { FULL_HEALTH, HEALING_PER_TURN, isMilitia } from "@/definisions/regiments";
 import {
   armyAt,
+  colonyRulerOf,
   findRegiment,
   forceSize,
   holds,
@@ -17,10 +18,11 @@ import {
   isAttackIntent,
   mapRegiments,
   placeRegiments,
+  reinforceable,
   removeRegiments,
   waitingTroops,
 } from "../army/armies";
-import { byRegimentId, fightBattle, fortLevelOf, type BattleUnit } from "../army/combat";
+import { byRegimentId, fightBattle, fortGunsOf, fortLevelOf, type BattleUnit } from "../army/combat";
 import { GENERALS, MEDALS } from "@/definisions/combatRules";
 import { capitalOwnerOf, fallCapital, takeProvince } from "../army/conquest";
 import { validateRailDeployment } from "../army/railDeployment";
@@ -67,11 +69,14 @@ function canDispatch(state: GameState, intent: ArmyMoveIntent | AttackIntent, ct
 function march(state: GameState, ctx: TurnContext): GameState {
   const moves = byIntentOrder(state, ctx.turn, state.intents.filter(isArmyMoveIntent));
   if (moves.length === 0) return state;
+  // FR-1192, FR-1198: from rules "j10" a march may end in the nation's colony's province
+  const colonies = settlesUnder(ctx.rulesRevision, "j10");
+  const arrives = (nationId: NationId, provinceId: ProvinceId) => holds(state, nationId, provinceId) || (colonies && reinforceable(state, nationId, provinceId));
   const moving = new Set<RegimentId>();
   const routes = new Map<string, Route>();
   for (const intent of moves) {
     if (!canDispatch(state, intent, ctx)) continue;
-    if (!holds(state, intent.nationId, intent.toProvinceId)) continue;
+    if (!arrives(intent.nationId, intent.toProvinceId)) continue;
     for (const id of intent.regimentIds) {
       const found = findRegiment(state, id);
       if (!found || moving.has(id) || isMilitia(found.regiment.type)) continue;
@@ -171,6 +176,10 @@ function battles(state: GameState, ctx: TurnContext): GameState {
   const medalsOn = settlesUnder(ctx.rulesRevision, "medals");
   // FR-689: a turn replayed under an older revision left conquered land at its levels (FR-641)
   const conquestRules = { undevelopMinorLand: settlesUnder(ctx.rulesRevision, "conquest") };
+  // FR-1131, FR-1132: a turn replayed under an older revision fielded no fort gun
+  const fortGunsOn = settlesUnder(ctx.rulesRevision, "j2");
+  // FR-1193, FR-1198: from rules "j10" a colony's ruler's regiments defend its province
+  const colonyGarrisons = settlesUnder(ctx.rulesRevision, "j10");
   const plans = [...sorties.keys()].sort(compareIds).flatMap(provinceId =>
     attackWaves(state, sorties.get(provinceId)!).map((wave, i) => ({ provinceId, wave, waiting: i > 0 })));
   // A contingent awaiting its ally's result stays at its origin until actually dispatched.
@@ -202,7 +211,12 @@ function battles(state: GameState, ctx: TurnContext): GameState {
       if (!attackers.length) continue;
       s = removeRegiments(s, new Set(attackers.map(x => x.regiment.id)));
     }
-    const defenders = [...(armyAt(s, ownerId, provinceId)?.regiments ?? [])].sort(byRegimentId);
+    // FR-1193: in a colony's province its ruler's regiments there defend too, after the colony's own (rules "j10")
+    const ruler = colonyGarrisons ? colonyRulerOf(s, ownerId) : undefined;
+    const rulers = ruler ? [...(armyAt(s, ruler, provinceId)?.regiments ?? [])].sort(byRegimentId) : [];
+    const defenders = [...[...(armyAt(s, ownerId, provinceId)?.regiments ?? [])].sort(byRegimentId), ...rulers];
+    const rulerIds = new Set(rulers.map((r) => r.id));
+    const ownerOf = (r: Regiment): CountryId => (ruler && rulerIds.has(r.id) ? ruler : ownerId);
     const fortLevel = fortLevelOf(s, provinceId);
     // FR-714: a General commands the regiments of his province, defending it or attacking from it: one more medal
     const commanded = (owner: CountryId, at: ProvinceId | undefined) =>
@@ -211,7 +225,10 @@ function battles(state: GameState, ctx: TurnContext): GameState {
       const medals = medalsOn ? Math.min(MEDALS.max, (r.medals ?? 0) + (commanded(owner, from) ? GENERALS.medals : 0)) : 0;
       return { id: r.id, ownerId: owner, type: r.type, name: r.name, health: r.health, side, ...(medals && { medals }) };
     };
-    const fight = fightBattle({ units: [...attackers.map((x) => unit(x.regiment, x.nationId, "attacker", x.fromProvinceId)), ...defenders.map((r) => unit(r, ownerId, "defender", provinceId))], fortLevel }, rng);
+    // FR-1131: the fort's guns fight after the defenders; they are no regiment, so nothing below moves or keeps them
+    const guns = fortGunsOn ? fortGunsOf(s, provinceId).map((g) => g.regiment) : [];
+    const gunUnits = guns.map((r): BattleUnit => ({ id: r.id, ownerId, type: r.type, name: r.name, health: r.health, side: "defender", fortGun: true }));
+    const fight = fightBattle({ units: [...attackers.map((x) => unit(x.regiment, x.nationId, "attacker", x.fromProvinceId)), ...defenders.map((r) => unit(r, ownerOf(r), "defender", provinceId)), ...gunUnits], fortLevel }, rng);
     const fate = (id: RegimentId): BattleFate => (fight.health[id] === 0 ? "destroyed" : fight.routed.includes(id) ? "routed" : "standing");
     const attackerIds = rank.filter((id) => attackers.some((x) => x.nationId === id));
     const winner = fight.result === "attacker-won" ? attackerIds.find((id) => attackers.some((x) => x.nationId === id && fate(x.regiment.id) === "standing")) : undefined;
@@ -224,7 +241,8 @@ function battles(state: GameState, ctx: TurnContext): GameState {
 
     const lines = [
       ...attackers.map((x) => reportLine(x.regiment, x.nationId, "attacker", fight.health[x.regiment.id], fate(x.regiment.id))),
-      ...defenders.map((r) => reportLine(r, ownerId, "defender", fight.health[r.id], fate(r.id))),
+      ...defenders.map((r) => reportLine(r, ownerOf(r), "defender", fight.health[r.id], fate(r.id))),
+      ...guns.map((r) => ({ ...reportLine(r, ownerId, "defender", fight.health[r.id], fate(r.id)), fortGun: true as const })),
     ];
     const lineOf = (id: RegimentId) => lines.find((l) => l.id === id)!;
     const report: BattleReport = {
@@ -254,7 +272,7 @@ function battles(state: GameState, ctx: TurnContext): GameState {
       // FR-221: the defenders all leave the field (militia never rout, so they are destroyed); the routed retreat
       s = removeRegiments(s, new Set(defenders.map((r) => r.id)));
       for (const r of defenders.filter((d) => fate(d.id) === "routed")) {
-        leaving.push({ ownerId, regiment: fought(r, fight.health[r.id]), battleProvinceId: provinceId, line: lineOf(r.id) });
+        leaving.push({ ownerId: ownerOf(r), regiment: fought(r, fight.health[r.id]), battleProvinceId: provinceId, line: lineOf(r.id) });
       }
       if (capitalOwnerOf(s, provinceId) === ownerId) falls.push({ fallenId: ownerId, provinceId, rank: rank.indexOf(winner) });
       s = takeProvince(s, provinceId, winner, turn, (e) => news.push(e), conquestRules);

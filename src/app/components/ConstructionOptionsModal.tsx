@@ -1,7 +1,7 @@
 "use client";
 import React, { useId, useMemo } from "react";
 import { useGameStore } from "../store/rootStore";
-import { isPortSite } from "@/engine/orders/queries";
+import { isPortSite, MAX_FORT_LEVEL, provinceFortLevel } from "@/engine/orders/queries";
 import { TerrainType } from "@/types/Tile";
 import { parseTileIdToArray } from "@/utils/tileIdUtils";
 import { WorkerType } from "@/types/Workers";
@@ -9,13 +9,13 @@ import { Modal } from "./Modal";
 import { submitOrAsk } from "@/hooks/tileClickOrders";
 import { InkPicture } from "./art/ArtPicture";
 import { DEPOT_ART, PORT_ART, civilianArt, fortArt } from "./art/inkArt";
-import { costText, jobOffer, type JobOffer } from "./tileSiteText";
+import { costText, fortOfferName, jobOffer, type JobOffer } from "./tileSiteText";
 
 type Structure = "fort" | "depot" | "port";
 
 /**
- * The engineer's choice of a depot or a port on his tile, and in a town of its fort (FR-378, FR-932); the title shows the
- * engineer, each button its building (FR-334).
+ * The engineer's choice of a depot or a port on his tile, and in a town or the capital of its fort's next level (FR-378,
+ * FR-932, FR-1133); the title shows the engineer, each button its building (FR-334).
  * Under each its price and turns, and the engine's reason where it would refuse it (FR-382). A refused button stays in the
  * Tab order (aria-disabled) so its reason is read with it, and does nothing; where no port can stand at all the port's
  * line keeps only its reason, as Build Port was only offered on a port site. A choice asks before it spends (FR-383).
@@ -43,7 +43,10 @@ export const ConstructionOptionsModal: React.FC = () => {
   // The dialog opens for the engineer's own tile, so each choice is a plain start
   const offerOf = (structure: Structure, name: string) =>
     jobOffer(game, tile, { kind: "startConstruction", nationId: activeNationId, workerId, tileId, structure }, name);
-  const fort = tile.terrain === TerrainType.Town ? offerOf("fort", "Build Fort") : undefined;
+  // FR-1133: in a town or the capital the fort's next level, "Build Fort" or "Upgrade Fort to level N"
+  const fortPlace = tile.terrain === TerrainType.Town || tile.terrain === TerrainType.Capital;
+  const fort = fortPlace ? offerOf("fort", fortOfferName(game, tile)) : undefined;
+  const fortPicture = fortArt(Math.min(provinceFortLevel(game, tile) + 1, MAX_FORT_LEVEL))!;
   const depot = offerOf("depot", "Build Depot");
   const port = offerOf("port", "Build Port");
 
@@ -81,7 +84,7 @@ export const ConstructionOptionsModal: React.FC = () => {
               onClick={() => handleConstruct(fort)}
               aria-disabled={fort.refusal !== undefined ? true : undefined}
               aria-describedby={fort.refusal !== undefined ? fortReasonId : undefined}>
-              <InkPicture src={fortArt(1)!} alt="" inline />{fort.name}
+              <InkPicture src={fortPicture} alt="" inline />{fort.name}
             </button>
             {details(fort, fortReasonId)}
           </div>

@@ -9,9 +9,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { newHomeSquadron, WARSHIPS } from '@/definisions/ships';
 import { newGame } from '@/engine/newGame';
 import { isOcean } from '@/engine/map/mapHelpers';
-import { pendingFleetMission } from '@/engine/navy/fleets';
+import { fleetArms, pendingFleetMission } from '@/engine/navy/fleets';
 import { MapView } from '@/components/MapView';
-import { MOVE_KIND_ART } from '@/components/art/inkArt';
+import { MOVE_KIND_ART, NAVAL_MARK_ART } from '@/components/art/inkArt';
 import { NO_COAST_TEXT, coastAt, coastalProvinceIds, fleetSelectedText, fleetTargetTiles } from '@/components/navy/fleetOnMap';
 import { cursorArtOf } from '@/hooks/tileCursor';
 import { deselectOneStep } from '@/hooks/useMapKeyboard';
@@ -143,7 +143,8 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     expect(fleetSelectedText(useGameStore.getState().game, away)).toMatch(/at this coast click the province to land or patrol, or its port to blockade/);
     act(() => fireEvent.click(tile(target.id)));
     expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'patrol', provinceId: target.provinceId });
-    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron patrols off ${name} at End Turn.`);
+    // Re-recorded by FR-1211: the mission named ("patrols off X" before)
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron: Patrol off ${name} at End Turn.`);
   });
 
   it('FR-1093 arrived and at war: a click on the province sets a landing site; a click on its port blockades', () => {
@@ -153,13 +154,14 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     act(() => useGameStore.getState().selectFleet(away.id));
     act(() => fireEvent.click(tile(land.id)));
     expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'station' });
-    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron sets a landing site off ${name} at End Turn.`);
+    // Re-recorded by FR-1211: the mission named, and when the troops can attack ("sets a landing site off X" before)
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron: Landing site ${name} at End Turn. Troops can attack ${name} from next turn; force size up to ${fleetArms(away)}.`);
     // the dock: the capital city, a port (as the home berth is)
     const port = target;
     act(() => useGameStore.getState().selectFleet(away.id));
     act(() => fireEvent.click(tile(port.id)));
     expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'blockade', provinceId: target.provinceId });
-    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron blockades ${name} at End Turn.`);
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron: Blockade ${name}'s port at End Turn.`);
   });
 
   it('FR-1093 FR-1142 open sea far from a coast shows "not allowed" with where ships go as its tooltip; its click orders nothing, says nothing and keeps the squadron selected', () => {
@@ -191,6 +193,68 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     expect(useGameStore.getState().game).toBe(before);
     expect(text(screen.getByTestId('map-status'))).toBe('');
     expect(useGameStore.getState().fleetSelection).toBe(away.id);
+  });
+});
+
+describe('FR-1211 FR-1212 a mission is named, and Blockade and Landing site do not look alike', () => {
+  beforeEach(() => useGameStore.setState({ ...useGameStore.getInitialState(), game: withOurSquadron(), activeNationId: N1 }));
+
+  /** Our squadron arrived off the rival capital's coast (as FR-1093's tests), optionally at war. */
+  function arrived(war: boolean) {
+    const game = useGameStore.getState().game;
+    const target = capitalTileOf(game, N2);
+    useGameStore.getState().submitOrder({ kind: 'setFleetMission', nationId: N1, fleetId: game.fleets[0].id, mission: 'move', provinceId: target.provinceId! });
+    for (let i = 0; i < 6 && !useGameStore.getState().game.fleets.some(f => f.ownerNationId === N1 && f.approach && !f.voyage); i++) act(() => useGameStore.getState().advanceTurn());
+    if (war) act(() => useGameStore.setState({ game: setPair(useGameStore.getState().game, N1, N2, { war: { since: 1, aggressors: [N1] } }) }));
+    const away = useGameStore.getState().game.fleets.find(f => f.ownerNationId === N1 && f.approach && !f.voyage)!;
+    const land = useGameStore.getState().game.map.tiles.flat().find(t => t.provinceId === target.provinceId && !isOcean(t) && !t.port && !t.cityId)!;
+    return { away, target, land, name: game.provinces.find(p => p.id === target.provinceId)!.name };
+  }
+
+  it('FR-1211 after a mission click the squadron stays selected, so Fleet operations name the mission; another click changes it', () => {
+    const { away, target, land, name } = arrived(true);
+    render(<MapView />);
+    act(() => useGameStore.getState().selectFleet(away.id));
+    act(() => fireEvent.click(tile(land.id)));
+    expect(useGameStore.getState().fleetSelection).toBe(away.id);
+    const panel = screen.getByRole('region', { name: 'Fleet operations' });
+    expect(text(within(panel).getByTestId('fleet-mission'))).toBe(`Mission: Landing site ${name}. Troops can attack ${name} from next turn; force size up to ${fleetArms(away)}.`);
+    act(() => fireEvent.click(tile(target.id)));
+    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'blockade' });
+    expect(text(within(panel).getByTestId('fleet-mission'))).toBe(`Mission: Blockade ${name}'s port.`);
+    expect(useGameStore.getState().fleetSelection).toBe(away.id);
+  });
+
+  it('FR-1211 at peace the patrol is named in the panel', () => {
+    const { away, target, name } = arrived(false);
+    render(<MapView />);
+    act(() => useGameStore.getState().selectFleet(away.id));
+    act(() => fireEvent.click(tile(target.id)));
+    expect(text(screen.getByTestId('fleet-mission'))).toBe(`Mission: Patrol off ${name}.`);
+  });
+
+  it('FR-1212 at war the port shows the blockade mark and "Blockade X\'s port", the other land the landing mark and when troops can attack', () => {
+    const { away, target, land, name } = arrived(true);
+    render(<MapView />);
+    act(() => useGameStore.getState().selectFleet(away.id));
+    const cursors = selectClickCursors(useGameStore.getState());
+    expect(cursors.get(target.id)).toEqual({ type: 'fleet', mission: 'blockade', hint: `Blockade ${name}'s port` });
+    expect(cursorArtOf(cursors.get(target.id)!)).toBe(NAVAL_MARK_ART.blockade);
+    expect(cursors.get(land.id)).toEqual({ type: 'fleet', mission: 'station', hint: `Landing site ${name}: troops can attack from next turn` });
+    expect(cursorArtOf(cursors.get(land.id)!)).toBe(NAVAL_MARK_ART.landing);
+    expect(tile(target.id).title).toBe(`Blockade ${name}'s port`);
+    expect(tile(land.id).title).toBe(`Landing site ${name}: troops can attack from next turn`);
+    expect(tile(target.id).dataset.blocked).toBeUndefined();
+  });
+
+  it('FR-1212 at peace the coast shows the squadron mark and "Patrol off X"; a coast it sails to keeps the sea way\'s mark', () => {
+    const { away, target, name } = arrived(false);
+    act(() => useGameStore.getState().selectFleet(away.id));
+    const cursors = selectClickCursors(useGameStore.getState());
+    expect(cursors.get(target.id)).toEqual({ type: 'fleet', mission: 'patrol', hint: `Patrol off ${name}` });
+    expect(cursorArtOf(cursors.get(target.id)!)).toBe(NAVAL_MARK_ART.fleet);
+    const home = capitalTileOf(useGameStore.getState().game, N1);
+    expect(cursors.get(home.id)).toEqual({ type: 'army', kind: 'sea' });
   });
 });
 

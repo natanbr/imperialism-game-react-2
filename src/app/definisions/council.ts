@@ -13,4 +13,17 @@ export const COUNCIL = {
   /** FR-291 (Q54): standing = score + provinceWeight x provinces + floor(militaryWeight x military strength). */
   provinceWeight: 100,
   militaryWeight: 10,
+  /**
+   * FR-1159 (J5, OC-47): the original's calendar for a game begun with `originalCouncil`. Rules 01 §2: the Council meets
+   * at the start of Spring in 1825, 1835, ... 1915; Spring 1815 is turn 1 at 4 turns a year, so Spring 1825 is turn 41.
+   * The interval is inferred [?] from those years (ten years = 40 turns); live 2026-12-10 the first meeting came ten years in.
+   */
+  original: { firstTurn: 41, interval: 40 },
+  /**
+   * FR-1156, FR-1157 (J5, OC-06; rules 01 §4, 4a; gaps E1): the Council Projection. Every weight is inferred [?]: the three
+   * strengths count equally, each as its share among the Great Powers holding a province; an alliance adds this many
+   * relation levels to diplomatic strength; a colony counts the top level (rules 07 §4: "your relationship counts as
+   * maximum").
+   */
+  projection: { scale: 1000, allianceLevels: 4, colonyLevel: 8 },
 } as const;

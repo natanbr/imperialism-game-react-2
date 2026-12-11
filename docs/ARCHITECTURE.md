@@ -82,7 +82,15 @@ src/app/
                            winner), councilMeeting (what resolveTurn calls), councilCell, abstainedProvinces;
                            an abstaining ballot says why (`abstention`, FR-310), so the screen explains a
                            meeting from its event; standing ties in intentOrder of the state's turn (FR-309); numbers in
-                           definisions/council.ts, types in types/Council.ts
+                           definisions/council.ts, types in types/Council.ts.
+                           J5 (FR-1156 to FR-1161): councilProjection (interior + diplomatic + military strength);
+                           councilSchedule(state) is the calendar (turn 10 every 10; `COUNCIL.original`, turn 41
+                           every 40, for a game marked `GameState.originalCouncil`, set by newGame, kept by
+                           saves (persistence.ts) and replays (sessionReplay.ts)); the marker also makes
+                           councilStanding the projection. UI: components/council/BallotMap.tsx draws a
+                           vote screen's flag per voting province (`BallotMap`, FR-1161). Random size "original"
+                           (FR-1144, 7 Great Powers x 8 provinces, 16 minors x 4) is New game's default
+                           (`NEW_GAME_WORLD`); the store's first game stays the continent (`APP_WORLD`)
     rng.ts                 seeded RNG: createTurnRng(seed, turn); RNG_STREAMS and createStreamRng
                            for the per-system streams (FR-150)
     diplomacy/relations.ts the diplomacy state (FR-151): pairKey, startDiplomacy, relationOf,
@@ -90,7 +98,9 @@ src/app/
     diplomacy/queries.ts   M6 reads: warBetween, warActive (for the M9 attack rule), hasLandRoute (M12, FR-406),
                            diplomacyIntentsOf (this turn's, with cost), proposalsOf,
                            pendingProposalsFor, proposalAnswer, militaryStrength (FR-174, FR-204:
-                           `strength` of all the country's regiments)
+                           `strength` of all the country's regiments); minorFamily (J11, FR-1163): the 3 nearest
+                           other minors by capital distance (ties by id), the only minors a war on a minor moves
+                           under rules "j11"
     diplomacy/scriptedAnswers.ts  FR-174: acceptsAlliance, acceptsPeace, losingWar; M12 (FR-408): beatenInWar
     orders/                Order.ts (union + RejectReason), validate.ts, apply.ts,
                            industryOrders.ts (production, expansion, cars, training, migration),
@@ -149,7 +159,8 @@ src/app/
                            minorOffers, minorDemand, partnerTieOrder (M12), partnerRanking, favouritePartner, tradeBarrier,
                            settledTradeBarrier, diplomacyAfterThisTurn, boardOfTrade; M13: lastTradeOrdersOf,
                            bidSellersOf; D7: minorMarketPressure), settlePartners.ts (the "partners" deals;
-                           `dealPrice`, FR-189), dealBook.ts (FR-244 data), minorMarkets.ts (D7, FR-1005 to FR-1010:
+                           `dealPrice`, FR-189), dealBook.ts (FR-244 data), marketRound.ts (J15, FR-1181/1182: the
+                           `trade-round` event's pages, marketRound, marketRoundOf), minorMarkets.ts (D7, FR-1005 to FR-1010:
                            livesMinors, growthFactor, the price answers, withMinorGrowth; numbers in
                            definisions/minorMarkets.ts)
   store/
@@ -178,7 +189,9 @@ src/app/
                            shared by MarketModal, BoardOfTrade, DealBookModal and GameOverModal;
                            M7: BoardOfTrade.tsx and boardView.ts (the Board of Trade, no React in the
                            view), Stepper.tsx ("− n +", both market dialogs), dealBookView.ts (the Deal
-                           Book's ledger lines from the engine's dealBook)
+                           Book's ledger lines from the engine's dealBook); J15: MarketBook.tsx and
+                           marketBookView.ts (the Market book of a round, FR-1184), shown by MarketRoundModal.tsx
+                           between turns and by the Board's "Market" tab
     diplomacy/             the Diplomacy screen's parts: diplomacyView.ts (rows, controls with their
                            refusal text, the refusal lines, grant and policy buttons, the Accept Offer
                            sentence; no React), worldMapView.ts (G12: the four screens, each country's
@@ -666,7 +679,9 @@ saves without the reason retain their historic result.
   relation point per commodity type dealt. Then `tradeSystem` moves the prices by FR-065 on the units
   the Great Powers bought minus those they sold (FR-243), the same draws as "world": the minors' fixed
   offers and demand alone move nothing. `boardOfTrade` and `dealBook` (`engine/market/dealBook.ts`)
-  are the screens' data; `components/market/dealBookView.ts` writes the ledger lines.
+  are the screens' data; `components/market/dealBookView.ts` writes the ledger lines. After its deals the
+  settlement emits one public `trade-round` event (J15, FR-1181: per commodity the sellers with units, a minor's
+  preferred bidders, and the bidders), display data only; the store keeps it on the latest `eventLog` report alone.
 - **Living minor markets (D7, FR-1005 to FR-1013):** behind the start marker `GameState.livingMinors` (set by
   `newGame({ livingMinors: true })`, passed back by `sessionReplay.ts` and kept by `readSave` only when `true`). Each
   minor carries `growth` points (`MinorNation.growth`, absent is 0), added by `partnersTrade` after the settlement
@@ -771,7 +786,9 @@ minor that sells the commodity and is open to the nation, an offer a buyer open 
 button) reads only the last `eventLog` report: `dealBook` + `dealBookView`, Sold and Bought side by
 side, Not traded under them (each line with its `cause`, FR-255), the bottom line Sold, Bought, Trade net (sold less
 bought, so it adds up; the army upkeep is a Treasury line, FR-396) and the Treasury table from the report's `treasuries`
-(FR-256, with a line per type recruited, FR-262); it builds no order. Every dollar
+(FR-256, with a line per type recruited, FR-262); it builds no order. The Market book (`MarketRoundModal.tsx`,
+J15, store flag `isMarketRoundOpen`, set by `advanceTurn` when the player traded in the round) opens after the
+Battle, Council and reward screens and before Accept Offer, and its "Deal Book" button goes on to the Deal Book. Every dollar
 amount goes through `money` in `components/gameText.ts` (FR-258). The Diplomacy screen (`DiplomacyModal.tsx`,
 M6, store flag `isDiplomacyOpen`, opened from the HUD or the capital) renders
 `diplomacy/diplomacyView.ts` on the City popups' banner (G12, FR-1067 to FR-1074): four file-card tabs (Information,

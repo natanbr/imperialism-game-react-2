@@ -4,6 +4,7 @@
 import { getAdjacentTiles, isOcean } from "@/engine/map/mapHelpers";
 import { provinceById } from "@/engine/world/provinces";
 import { warActive } from "@/engine/diplomacy/queries";
+import { fleetArms } from "@/engine/navy/fleets";
 import type { Order, ValidationResult } from "@/engine/orders/Order";
 import type { GameState } from "@/types/GameState";
 import type { Fleet } from "@/types/Navy";
@@ -94,17 +95,44 @@ export function fleetRefusalText(state: GameState, fleet: Fleet, order: FleetOrd
 /** FR-891: a click that reaches no coast. */
 export const NO_COAST_TEXT = "Ships sail to a coast: click a coastal province or the water beside it.";
 
-/** FR-891: the status line once the Task Force orders are given. */
+/** FR-1211, FR-1212: a mission's name ("Patrol off X", "Blockade X's port", "Landing site X"); undefined for a move or a return. */
+export function missionName(mission: string, coast: string): string | undefined {
+  switch (mission) {
+    case "patrol":
+      return `Patrol off ${coast}`;
+    case "blockade":
+      return `Blockade ${coast}'s port`;
+    case "station":
+      return `Landing site ${coast}`;
+    default:
+      return undefined;
+  }
+}
+
+/** FR-1120, FR-1211: when troops can land from a landing site set this turn, and how many (the squadron's ARMS, FR-556). */
+export const landingNextTurnText = (coast: string, fleet: Fleet): string =>
+  `Troops can attack ${coast} from next turn; force size up to ${fleetArms(fleet)}.`;
+
+/**
+ * FR-891, FR-1211: the status line once the squadron's order is given. A mission is said by its name ("Testland squadron:
+ * Landing site X at End Turn. Troops can attack X from next turn; force size up to 4."); a move or a return as before.
+ */
 export function fleetOrderedText(state: GameState, fleet: Fleet, mission: string, provinceId?: string): string {
   const coast = provinceId ? provinceById(state, provinceId)?.name ?? provinceId : undefined;
+  const name = coast ? missionName(mission, coast) : undefined;
+  if (name && coast) return `${fleetName(state, fleet)}: ${name} at End Turn.${mission === "station" ? ` ${landingNextTurnText(coast, fleet)}` : ""}`;
   const there = !!provinceId && fleet.approach?.provinceId === provinceId && !fleet.voyage;
   const what: Record<string, string> = {
-    patrol: `patrols off ${coast}`,
-    blockade: `blockades ${coast}`,
     move: there ? `holds off ${coast}` : `sails to ${coast} and holds there`,
     sail: `sails to ${coast}`,
-    station: `sets a landing site off ${coast}`,
     return: "returns to the home berth",
   };
   return `${fleetName(state, fleet)} ${what[mission] ?? `sails to ${coast}`} at End Turn.`;
+}
+
+/** FR-1212: a mission tile's tooltip: its name, and for a landing site when the troops can attack. */
+export function missionHint(state: GameState, mission: "patrol" | "blockade" | "station", provinceId: string): string {
+  const coast = provinceById(state, provinceId)?.name ?? provinceId;
+  const name = missionName(mission, coast)!;
+  return mission === "station" ? `${name}: troops can attack from next turn` : name;
 }

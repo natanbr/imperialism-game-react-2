@@ -125,7 +125,8 @@ const resolveConstructionJobOnTile = (tile: Tile, nextTurn: number): Tile => {
   switch (job.kind) {
     case "depot": update.depot = true; break;
     case "port": update.port = true; break;
-    case "fort": update.fortLevel = Math.max(1, tile.fortLevel || 0); break;
+    // FR-1130: the level the job was ordered for; a job saved before J2 builds level 1
+    case "fort": update.fortLevel = Math.max(job.fortLevel ?? 1, tile.fortLevel || 0); break;
     case "rail": break;
   }
   return { ...tile, ...update, constructionJob: undefined };

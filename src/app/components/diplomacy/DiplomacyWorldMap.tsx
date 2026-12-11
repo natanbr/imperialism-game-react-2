@@ -21,7 +21,27 @@ interface Props {
  * original's bold names) and a badge 48 apart. A name's width in view units, for keeping it inside the map: bold Georgia is
  * about 0.56 em a letter.
  */
-const nameWidth = (name: string) => name.length * 19;
+const NAME_SIZE = 34;
+export const nameWidth = (name: string, size = NAME_SIZE) => (name.length * 19 * size) / NAME_SIZE;
+/** FR-1152: the room kept between two names on one line, and the smallest lettering. */
+const NAME_GAP = 8;
+const MIN_NAME_SIZE = 12;
+
+/**
+ * FR-1152 (J3): each name's lettering: 34 units, or smaller where another name on its line (less than a letter's height
+ * above or below) stands nearer than the name is wide, so each of the two keeps to its half of the distance. The original's
+ * world (23 countries, minors 8 tiles wide on islands one column apart) needs it; on a world whose names do not crowd
+ * (the continent's, a Random map's) every name keeps 34.
+ */
+export function nameSizes(labels: readonly { id: string; name: string; x: number; y: number }[]): Map<string, number> {
+  return new Map(labels.map((a) => {
+    let room = Infinity;
+    for (const b of labels) {
+      if (b !== a && Math.abs(b.y - a.y) < NAME_SIZE) room = Math.min(room, Math.abs(b.x - a.x) - NAME_GAP);
+    }
+    return [a.id, Math.max(MIN_NAME_SIZE, Math.min(NAME_SIZE, (room * NAME_SIZE) / nameWidth(a.name)))];
+  }));
+}
 const BADGE = 48;
 
 /**
@@ -46,6 +66,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
     return land ? [{ ...country, land }] : [];
   });
   const selected = shapes.find((c) => c.id === selectedId);
+  const sizes = nameSizes(shapes.map(({ id, name, land }) => ({ id, name, ...land.label })));
   // FR-1108, FR-1143: with an action picked, why it cannot go to a country (undefined where it can); a country with no
   // row to act on refuses too (review), rather than taking a click that does nothing
   const refusedOf = (id: string): string | undefined => (armed ? (armed.reach[id] ? armed.reach[id].refusal : "not possible there") : undefined);
@@ -119,7 +140,8 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
       )}
       <g aria-hidden="true">
         {shapes.map(({ id, name, land, badges, selectable }) => {
-          const half = nameWidth(name) / 2;
+          const size = sizes.get(id) ?? NAME_SIZE;
+          const half = nameWidth(name, size) / 2;
           const x = Math.min(Math.max(land.label.x, POLICY_MAP_EDGE_CLEARANCE + half), geometry.width - POLICY_MAP_EDGE_CLEARANCE - half);
           const row = badges.length * BADGE;
           return (
@@ -137,7 +159,8 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
                   : undefined
               }
             >
-              <text className={styles.name} x={x} y={land.label.y} textAnchor="middle" dy=".35em">
+              <text className={styles.name} x={x} y={land.label.y} textAnchor="middle" dy=".35em"
+                style={size < NAME_SIZE ? { fontSize: size, strokeWidth: (6 * size) / NAME_SIZE } : undefined}>
                 {name}
               </text>
               {badges.map((badge, i) => (

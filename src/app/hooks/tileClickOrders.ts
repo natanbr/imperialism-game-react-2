@@ -12,7 +12,7 @@ import {
   type ValidationResult,
 } from "@/engine";
 import { areTilesAdjacent } from "@/engine/map/mapHelpers";
-import { DEVELOPMENT_WORKER_TYPES, findWorker, isRailNode, railOnMoveStart, railSectionStart, tileById } from "@/engine/orders/queries";
+import { DEVELOPMENT_WORKER_TYPES, findWorker, isRailNode, nextFortLevel, railOnMoveStart, railSectionStart, tileById } from "@/engine/orders/queries";
 import { holderOf, minorLandOf } from "@/engine/overseas/holdings";
 import { REFUSAL_TEXT, refusalText } from "@/components/gameText";
 import { refusalDetail, spendQuestion } from "@/components/tileSiteText";
@@ -27,7 +27,7 @@ import { moveChoice } from "@/components/army/moveChoice";
 import { attackPlanAt } from "@/components/army/attackView";
 import { ARMY_REASON, selectedRegimentIds } from "@/components/army/armyView";
 import { getPossibleAction } from "./useTileActions";
-import { NO_COAST_TEXT, coastalProvinceIds, fleetClickOrder, fleetRefusalText } from '@/components/navy/fleetOnMap';
+import { NO_COAST_TEXT, coastalProvinceIds, fleetClickOrder, fleetRefusalText, missionHint } from '@/components/navy/fleetOnMap';
 
 /**
  * The orders a plain move tries, best first. An engineer stepping onto a neighbour builds rail on
@@ -227,7 +227,7 @@ export function clickCursors(state: GameState, nationId: string, workerId: strin
     const country = countryOfTile(state, tile);
     // (a click there selects it for viewing, so it keeps the plain cursor and is not blocked)
     if (country && country !== nationId && !mayEnterOverseas(state, at.worker, tile)) continue;
-    const action = getPossibleAction(tile, at.worker, state.map);
+    const action = getPossibleAction(tile, at.worker, state.map, nextFortLevel(state, tile) !== undefined);
     if (action?.type === "open-construct-modal" && at.worker.assignedTileId === tile.id) {
       cursors.set(tile.id, action);
       continue;
@@ -309,7 +309,8 @@ export function armyCursors(state: GameState, nationId: string, selection: { pro
   return cursors;
 }
 
-function armyCursorTo(state: GameState, nationId: string, selection: { provinceId: string; regimentIds: readonly string[] }, regimentIds: readonly string[], toProvinceId: string): CursorAction {
+/** FR-1141: the cursor of a click on `toProvinceId` for the selected regiments (also each province's on the tactical map, FR-1206). */
+export function armyCursorTo(state: GameState, nationId: string, selection: { provinceId: string; regimentIds: readonly string[] }, regimentIds: readonly string[], toProvinceId: string): CursorAction {
   const choice = moveChoice(state, nationId, selection.provinceId, regimentIds, toProvinceId);
   if (choice) {
     // An attack opens the Attack screen only with regiments ticked (attackPlanAt)
@@ -322,7 +323,7 @@ function armyCursorTo(state: GameState, nationId: string, selection: { provinceI
 
 /**
  * FR-892, FR-1142: with our squadron `fleetId` selected, every tile whose click gives it an Order the engine takes shows
- * the sea way's mark (the ship); every other tile is `blocked`: the land away from the coast and the open sea (no coast
+ * the sea way's mark (the ship), or (FR-1212) off the coast it holds the mission's own mark and name; every other tile is `blocked`: the land away from the coast and the open sea (no coast
  * there), and a coast the engine refuses (other waters, out of reach, already bound there), each with its reason.
  */
 export function fleetCursors(state: GameState, fleetId: string): ReadonlyMap<string, CursorAction> {
@@ -342,7 +343,10 @@ export function fleetCursors(state: GameState, fleetId: string): ReadonlyMap<str
     const key = `${order.mission}:${order.provinceId}`;
     if (!judged.has(key)) {
       const result = validateOrder(state, order);
-      judged.set(key, result.ok ? { type: "army", kind: "sea" } : { type: "blocked", reason: fleetRefusalText(state, fleet, order, result) });
+      // FR-1212: a mission its own mark and name; a move the sea way's mark (FR-892)
+      const mission = order.mission === "patrol" || order.mission === "blockade" || order.mission === "station" ? order.mission : undefined;
+      const ok: CursorAction = mission && order.provinceId ? { type: "fleet", mission, hint: missionHint(state, mission, order.provinceId) } : { type: "army", kind: "sea" };
+      judged.set(key, result.ok ? ok : { type: "blocked", reason: fleetRefusalText(state, fleet, order, result) });
     }
     cursors.set(tile.id, judged.get(key)!);
   }

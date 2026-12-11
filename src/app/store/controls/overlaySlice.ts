@@ -53,10 +53,21 @@ export interface OverlaySlice {
   openDealBook: () => void;
   closeDealBook: () => void;
 
+  // FR-1183: the Market book of the round just settled, opened by End Turn when we traded (after the Battle, Council and
+  // reward screens, before Accept Offer); its "Deal Book" button goes on to the Deal Book
+  isMarketRoundOpen: boolean;
+  closeMarketRound: () => void;
+  marketRoundToDealBook: () => void;
+
   // The Imperial Times (FR-657): the last resolved turn's headlines, opened from the News; it only reads that turn's events
   isImperialTimesOpen: boolean;
   openImperialTimes: () => void;
   closeImperialTimes: () => void;
+
+  // FR-1205 (roadmap J16): the tactical map, the whole world for moving fleets and armies with the map's own selection
+  isTacticalMapOpen: boolean;
+  openTacticalMap: () => void;
+  closeTacticalMap: () => void;
 
   // FR-670: Enemy Merchants Intercepted, the last resolved turn's interceptions, opened from the News; read-only
   isInterceptionsOpen: boolean;
@@ -163,7 +174,9 @@ export const isDialogOpen = (s: GameStore): boolean =>
   s.cityBuilding !== null ||
   s.isMarketOpen ||
   s.isDealBookOpen ||
+  s.isMarketRoundOpen ||
   s.isImperialTimesOpen ||
+  s.isTacticalMapOpen ||
   s.isInterceptionsOpen ||
   s.seaBattleShown !== null ||
   s.isDiplomacyOpen ||
@@ -210,9 +223,16 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   isDealBookOpen: false,
   openDealBook: () => set({ isDealBookOpen: true }),
   closeDealBook: () => set({ isDealBookOpen: false }),
+  isMarketRoundOpen: false,
+  closeMarketRound: () => set({ isMarketRoundOpen: false }),
+  marketRoundToDealBook: () => set({ isMarketRoundOpen: false, isDealBookOpen: true }),
   isImperialTimesOpen: false,
   openImperialTimes: () => set({ isImperialTimesOpen: true }),
   closeImperialTimes: () => set({ isImperialTimesOpen: false }),
+
+  isTacticalMapOpen: false,
+  openTacticalMap: () => set({ isTacticalMapOpen: true }),
+  closeTacticalMap: () => set({ isTacticalMapOpen: false }),
   isInterceptionsOpen: false,
   openInterceptions: () => set({ isInterceptionsOpen: true }),
   closeInterceptions: () => set({ isInterceptionsOpen: false }),

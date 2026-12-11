@@ -179,7 +179,8 @@ describe('FR-488 war on the other Great Power (card Q114 (b); from turn 20 it re
   it('FR-488 FR-489 FR-538 never for the capital: Testland\'s capital province is left out of the measure, even with no defender in it (40 and 50 do not declare, 60 does)', () => {
     // Valdoria holds Testland North-East (hand-built, at peace), which borders Testland North-West and South-East (25 each) and the capital
     const s = clearArmy(clearArmy(transferProvince(colonised(30), NE1, N2), N1, NE1), N1, SW1);
-    expect(defenceOf(s, SW1)).toBe(0);
+    // FR-1131: no regiment, only its level-1 fort's free gun (16 / 0.7), still the weakest beside the 25s
+    expect(defenceOf(s, SW1)).toBeCloseTo(16 / 0.7, 9);
     const declares = (regiments: RegimentType[]) => warOrders(scriptedPlayer(addRegiments(s, N2, NE1, regiments), N2)).some(o => o.kind === 'proposeOverture');
     expect([declares(REGULARS_5.slice(1)), declares(REGULARS_5), declares([...REGULARS_5, 'regulars'])]).toEqual([false, false, true]);
   });

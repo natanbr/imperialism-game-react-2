@@ -19,7 +19,7 @@ import { pairKey } from '@/engine/diplomacy/relations';
 import { MAX_RELATION_POINTS } from '@/engine/diplomacy/relations';
 import { conquestWinner, isFallen } from '@/engine/army/conquest';
 import { settledTradeBarrier } from '@/engine/market/partners';
-import type { GameState } from '@/types/GameState';
+import type { GameState, RulesRevision } from '@/types/GameState';
 import { WorkerStatus, WorkerType } from '@/types/Workers';
 import { locate, N1, N2, put, setPair, setTile, tileAt, worldViolations } from './fixtures';
 import { ARVELIA, ARVELIA_P, clearArmy, continent, NE1, NE2, NW2, relocate, SE2, SUNDMARK, SW2 } from './armyFixtures';
@@ -45,12 +45,18 @@ function ordered(s: GameState, ...orders: Order[]): GameState {
   }, s);
 }
 
-/** The combat phase alone; the provinces here are undefended, so no draw is made. */
-function combat(s: GameState): { state: GameState; events: GameEvent[] } {
+/**
+ * The combat phase alone; the provinces here are undefended, so no draw is made. `rulesRevision` "ports" settles as before
+ * FR-1131, with no fort gun, for a province whose fort is part of the case.
+ */
+function combat(s: GameState, rulesRevision?: RulesRevision): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
-  const state = combatSystem(s, createTurnContext({ turn: s.turn, seed: s.seed, emit: e => events.push(e) }));
+  const state = combatSystem(s, createTurnContext({ turn: s.turn, seed: s.seed, emit: e => events.push(e), ...(rulesRevision && { rulesRevision }) }));
   return { state, events };
 }
+
+/** Valdoria's capital (14-9) without its level-1 fort, so no fort gun defends its emptied province (FR-1131). */
+const razeValdoriaFort = (s: GameState): GameState => setTile(s, '14-9', { fortLevel: 0 });
 
 const tilesOf = (s: GameState, provinceId: string): string[] => s.provinces.find(p => p.id === provinceId)!.tileIds;
 const ownerOf = (s: GameState, provinceId: string): string => s.provinces.find(p => p.id === provinceId)!.ownerId;
@@ -123,7 +129,8 @@ describe('FR-222 a taken province', () => {
     s = setTile(s, nw, { port: true });
     const before = tilesOf(s, NW2).map(id => tileAt(s, id).resource);
 
-    const { state } = combat(ordered(s, attack(N1, [R1], ARVELIA_P, NW2)));
+    // FR-1131: under "j2" the level-2 fort's guns would hold the province; settled as before, it falls with its fort
+    const { state } = combat(ordered(s, attack(N1, [R1], ARVELIA_P, NW2)), 'ports');
 
     for (const id of tilesOf(state, NW2)) {
       const tile = tileAt(state, id);
@@ -190,7 +197,7 @@ describe('FR-223 a Great Power\'s capital falls', () => {
   function capitalAttack(): GameState {
     let s = transferProvince(continent('world'), NW2, N1);
     s = clearArmy(clearArmy(s, N2, NW2), N2, SW2);
-    s = atWar(atWar(relocate(s, [R1], NW2), N1, N2), N2, SUNDMARK);
+    s = razeValdoriaFort(atWar(atWar(relocate(s, [R1], NW2), N1, N2), N2, SUNDMARK));
     return ordered(s, attack(N1, [R1], NW2, SW2));
   }
 
@@ -316,7 +323,7 @@ describe('FR-224 a colony changes hands with its capital province (review E1)', 
   it('FR-223 FR-224 a fallen Great Power\'s colonies pass to its conqueror', () => {
     // Testland takes Valdoria's emptied capital province from Valdoria North-West (hand-built Testland's)
     let start = transferProvince(valdoriaColony(), NW2, N1);
-    start = relocate(clearArmy(clearArmy(start, N2, NW2), N2, SW2), [R1], NW2);
+    start = razeValdoriaFort(relocate(clearArmy(clearArmy(start, N2, NW2), N2, SW2), [R1], NW2));
     const { state, events } = resolveTurn(ordered(start, attack(N1, [R1], NW2, SW2)), {}, start.seed);
 
     expect(state.gameOver).toMatchObject({ reason: 'conquest', winnerId: N1 });
