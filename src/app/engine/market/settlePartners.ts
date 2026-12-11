@@ -22,6 +22,7 @@ import { marketOf, priceOf, recordHolds, tradeOrdersOf } from "./market";
 import { minorDemand, minorOffers, partnerRanking, settledTradeBarrier } from "./partners";
 import type { Exposure } from "../navy/interception";
 import { planProduction, refinesOil } from "../industry/productionPlan";
+import type { MarketRoundPage, RoundOffer } from "./marketRound";
 
 /**
  * FR-667 to FR-669: decides whether the deal a carrier's own holds take to or from a counterparty is intercepted; at
@@ -111,6 +112,12 @@ export function settlePartnerTrade(
   const dealt = new Map<string, Set<TradeCommodity>>();
   const sold: TradeAmounts = {};
   const bought: TradeAmounts = {};
+  /** FR-1181: the round's pages, for the public `trade-round` event; the orders as they stood when the phase began. */
+  const pages: MarketRoundPage[] = [];
+  // in id order, as the minors: the order of state.nations changes nothing (FR-173)
+  const powersById = [...accounts.keys()].sort();
+  const orderedBids = new Map(powersById.map((id) => [id, { ...accounts.get(id)!.bid }]));
+  const orderedOffers = new Map(powersById.map((id) => [id, { ...accounts.get(id)!.offer }]));
 
   /** FR-748: what a seller's warehouse holds of the commodity beyond what this turn's production will use. */
   const afterProduction = new Map<NationId, Record<string, number>>();
@@ -133,6 +140,18 @@ export function settlePartnerTrade(
 
   for (const commodity of BOARD_ORDER) {
     const price = priceOf(market, commodity);
+    // FR-1181: who offered and who bid, before any deal; a minor's bidders are those that bid and may trade with it, in its order
+    const bidders = powersById.filter((id) => (orderedBids.get(id)![commodity] ?? 0) > 0);
+    const roundOffers: RoundOffer[] = [
+      ...minors.filter((m) => (offersOf.get(m)![commodity] ?? 0) > 0).map((m): RoundOffer => ({
+        countryId: m, units: offersOf.get(m)![commodity]!, prefers: ranking.get(m)!.filter((id) => bidders.includes(id) && !blocked(id, m)),
+      })),
+      ...powersById.filter((id) => (orderedOffers.get(id)![commodity] ?? 0) > 0).map((id) => ({ countryId: id, units: orderedOffers.get(id)![commodity]! })),
+    ];
+    const roundBids = [
+      ...bidders.map((id) => ({ countryId: id, units: orderedBids.get(id)![commodity]! })),
+      ...minors.filter((m) => (demandOf.get(m)![commodity] ?? 0) > 0).map((m) => ({ countryId: m, units: demandOf.get(m)![commodity]! })),
+    ];
     // A bid reserved amount x P when ordered (FR-062); each deal is paid from it first (FR-189).
     const reserve = new Map(order.map((id) => [id, (accounts.get(id)!.bid[commodity] ?? 0) * price]));
     const deals = new Map<string, Extract<GameEvent, { type: "goods-sold" | "goods-bought" }>>();
@@ -278,6 +297,7 @@ export function settlePartnerTrade(
         const offered = standing[sellerId]?.[commodity] ?? 0;
         if (offered <= 0 || (tradeOrdersOf(state, sellerId).sell[commodity] ?? 0) > 0) continue;
         let left = Math.min(offered, freeStock(sellerId, commodity));
+        if (left > 0) roundOffers.push({ countryId: sellerId, units: left, standing: true });
         for (const buyerId of order) {
           if (left <= 0) break;
           // a bid's units that already reached the buyer and passed on (offer-missed) are not wanted again
@@ -355,7 +375,9 @@ export function settlePartnerTrade(
       leftEvents.push({ type: "offer-unsold", nationId, commodity, amount: back, ...withCause(causeOf(nationId, "offer")) });
     }
     for (const event of [...deals.values(), ...intercepted, ...missed.values(), ...leftEvents]) emit(event);
+    if (roundOffers.length + roundBids.length > 0) pages.push({ commodity, offers: roundOffers, bids: roundBids });
   }
+  emit({ type: "trade-round", pages });
 
   const diplomacy = raiseRelations(state, dealt, emit);
   const nations = state.nations.map((nation): Nation => {

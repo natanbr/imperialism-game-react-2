@@ -76,7 +76,9 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // FR-1141 (J9): the "j9" marker is 3 characters shorter than "ports" (T11 111984 -> 111981, T40 207673 -> 207670).
     // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings in the rank history and the "j11"
     // marker (+1): T11 111981 -> 112146, T40 207670 -> 212591.
-    expect(raw.length).toBe(turn === 40 ? 212591 : 112146);
+    // FR-1181, FR-1185 (J15): the latest logged turn's public `trade-round` event (older reports drop theirs):
+    // T11 112146 -> 113715, T40 212591 -> 213803.
+    expect(raw.length).toBe(turn === 40 ? 213803 : 113715);
     expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2455);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
@@ -118,7 +120,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // overhead 14063 -> 14134.
   // FR-1141 (J9): the "j9" marker (-3). 254453 -> 254450.
   // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings and the "j11" marker. 254450 -> 260847.
-  expect(raw.length).toBe(260847);
+  // FR-1181, FR-1185 (J15): the latest logged turn's public `trade-round` event (older reports drop theirs): 260847 -> 262166.
+  expect(raw.length).toBe(262166);
   expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14134);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
@@ -142,7 +145,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // D4 (FR-1014 to FR-1020, FR-1022): the turns after the load plan with Normal's D4 row, 253366 -> 255143, replay overhead 14064 -> 14080.
   // FR-1141 (J9): the "j9" marker (-3), 255143 -> 255140.
   // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings and the "j11" marker, 255140 -> 261701.
-  expect(finalRaw.length).toBe(261701);
+  // FR-1181, FR-1185 (J15): the last turn's public `trade-round` event, 261701 -> 263020.
+  expect(finalRaw.length).toBe(263020);
   expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14080);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);

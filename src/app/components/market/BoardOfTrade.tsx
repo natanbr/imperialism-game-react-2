@@ -10,19 +10,22 @@ import { Stepper } from "./Stepper";
 import { BoardDetails } from "./BoardDetails";
 import { TradePolicies, type MapMode } from "./TradePolicies";
 import { TradeBook } from "./TradeBook";
+import { LatestMarketBook } from "./MarketBook";
 import styles from "./Market.module.css";
 import { Modal } from "../Modal";
 import { InkPicture, UiIcon } from "../art/ArtPicture";
 import { goodsArt, MARKET_ART } from "../art/inkArt";
 import { NationFlag } from "../NationFlag";
 
-type TabId = "board" | "policies" | "book";
+type TabId = "board" | "policies" | "book" | "market";
 
 /** FR-907: each opening starts on the Board; Details sit under its table (FR-906), no tab of their own. */
 const TABS: readonly { id: TabId; name: string }[] = [
   { id: "board", name: "Board" },
   { id: "policies", name: "Trade policies" },
   { id: "book", name: "Trade Book" },
+  // FR-1185: the latest round, the book that opens between turns (FR-1183)
+  { id: "market", name: "Market" },
 ];
 
 /**
@@ -115,6 +118,7 @@ export const BoardOfTrade: React.FC = () => {
   const orderLog = useGameStore((s) => s.orderLog);
   const rankHistory = useGameStore((s) => s.rankHistory);
   const lastTurnPrices = useGameStore((s) => s.lastTurnPrices);
+  const latestReport = useGameStore((s) => s.eventLog[s.eventLog.length - 1]);
   const [repeated, setRepeated] = useState<{ turn: number; text: string } | null>(null);
   // Mounted only while the market is open (MarketModal), so each opening starts on the Board (FR-907)
   const [tab, setTab] = useState<TabId>("board");
@@ -344,6 +348,7 @@ export const BoardOfTrade: React.FC = () => {
           {tab === "policies" && <TradePolicies game={game} nationId={nation.id} submitOrder={submitOrder} mode={mapMode} onModeChange={setMapMode}
             rankHistory={rankHistory} />}
           {tab === "book" && <TradeBook game={game} nationId={nation.id} view={view} />}
+          {tab === "market" && <LatestMarketBook game={game} nationId={nation.id} report={latestReport} />}
         </div>
       )}
     </Modal>

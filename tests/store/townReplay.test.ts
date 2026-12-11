@@ -179,7 +179,10 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   // D4 (FR-1019, FR-1022): the continued turn plans with Normal's D4 row, which sets the capital keep to defend (the
   // receipts, warehouse and treasuries above are unchanged): 27228a02… -> f87efb9e….
   expect(digest({ ...settled.game, rulesRevision: 'm18i' })).toBe('f87efb9e07f3bfbbd73ae0666e00a6d813a26d4fb2d22999b7d113a91a5f2ea6');
-  expect(digest(settled.eventLog)).toBe('98c015ea9860d536502639ad3a8e4c1bc676327aad1cb57af76c773c36f7e206');
+  // FR-1181 (J15): the continued turn's log gains its public `trade-round` event alone; without it the log is main's:
+  // 98c015ea… -> 17ce7824….
+  expect(digest(settled.eventLog.map(r => ({ ...r, events: r.events.filter(e => e.type !== 'trade-round') })))).toBe('98c015ea9860d536502639ad3a8e4c1bc676327aad1cb57af76c773c36f7e206');
+  expect(digest(settled.eventLog)).toBe('17ce782435aa088ff5a558507c63e1635a6b9fd61c2dfb9be727a91f6d0ed2b2');
   expect(settled.eventLog).toEqual(live.getState().eventLog);
   expect(settled.game).toEqual(live.getState().game);
   expect(settled.replayBoundary).toEqual(imported.replayBoundary);
