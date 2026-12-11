@@ -168,6 +168,8 @@ export interface RunOptions {
   computerDiplomacy?: boolean;
   /** J5 (FR-1159): a game begun with the original Council calendar; off when omitted, as New game begins every game. */
   originalCouncil?: boolean;
+  /** J10 (FR-1199): a game begun with militia regrowth; off when omitted, as New game begins every game. */
+  militiaRegrowth?: boolean;
   /** The game's turn limit (FR-068); 40 when omitted. */
   turnLimit?: number;
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
@@ -185,11 +187,11 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, originalCouncil = false, turnLimit, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, originalCouncil = false, militiaRegrowth = false, turnLimit, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
   const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),
-    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart, researchGates, livingMinors, computerDiplomacy, originalCouncil, ...(turnLimit !== undefined && { turnLimit }) });
+    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart, researchGates, livingMinors, computerDiplomacy, originalCouncil, militiaRegrowth, ...(turnLimit !== undefined && { turnLimit }) });
   let state = start;
   let lastTrade: Record<string, TradeOrders> = {};
   const records: TurnRecord[] = [];

@@ -130,10 +130,12 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...withoutRound(original), game: { ...original.game, rulesRevision: 'j9' } })).toBe('9859e94bcc7c47623df1d3d2d902f49845bd046f453705a6640348f73cc6d59a');
     // FR-1162 (J11): T10 "j9" -> "j11", only the rules revision changed (no war on a minor by turn 10):
     // 9859e94bcc7c47623df1d3d2d902f49845bd046f453705a6640348f73cc6d59a -> d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4.
-    expect(digest(withoutRound(original))).toBe('d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4');
-    // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else (without it every digest above holds):
-    // d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4 -> b89cb871904d9333b9150dc63677353a3ccd64f0c4ababede5dbf173e89bc3ff.
-    expect(digest(original)).toBe('b89cb871904d9333b9150dc63677353a3ccd64f0c4ababede5dbf173e89bc3ff');
+    expect(digest({ ...withoutRound(original), game: { ...original.game, rulesRevision: 'j11' } })).toBe('d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4');
+    // FR-1198 (J10): T10 "j11" -> "j10", only the rules revision changed (no militia regrowth marker, colony march, Admiral or aggression yet):
+    // d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4 -> 421a7fe48c0c216c7814b794d20e45e0ac5ab8e00e57a408007ac903ef259a31.
+    expect(digest(withoutRound(original))).toBe('421a7fe48c0c216c7814b794d20e45e0ac5ab8e00e57a408007ac903ef259a31');
+    // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else:
+    expect(digest(original)).toBe('e257052337f18484e618f551efffa40264412fa017c1262a79d50eebcdf96328');
     const slot = read(original);
     if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
     const restored = createGameStore({ seed: 1 });
@@ -178,10 +180,12 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...withoutRound(after), game: { ...after.game, rulesRevision: 'j9' } })).toBe('eb7df0a01c614ec7ec86676460710178bf0d4594bbeccbe45867cfcb6798768c');
     // FR-1162 (J11), seed 7 turn 11: T11 "j9" -> "j11", only the rules revision changed again:
     // eb7df0a01c614ec7ec86676460710178bf0d4594bbeccbe45867cfcb6798768c -> f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0.
-    expect(digest(withoutRound(after))).toBe('f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0');
-    // FR-1181 (J15), seed 7 turn 11: the latest log's `trade-round` event alone:
-    // f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0 -> 2a2bb8c7e6bfe92b36ee410d885692adbf25ef1d2cf3192df61745a797e28d2e.
-    expect(digest(after)).toBe('2a2bb8c7e6bfe92b36ee410d885692adbf25ef1d2cf3192df61745a797e28d2e');
+    expect(digest({ ...withoutRound(after), game: { ...after.game, rulesRevision: 'j11' } })).toBe('f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0');
+    // FR-1198 (J10): T11 "j11" -> "j10", only the rules revision changed (no militia regrowth marker, colony march, Admiral or aggression yet):
+    // f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0 -> e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400.
+    expect(digest(withoutRound(after))).toBe('e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400');
+    // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else:
+    expect(digest(after)).toBe('4460021cf8a07cee5a8673ad146a4f2cebacaf354de4ac280f85173119ebb9b0');
   });
 });
 

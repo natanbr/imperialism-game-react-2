@@ -48,8 +48,8 @@ describe('FR-661 the capital card', () => {
 describe('FR-662 the rules a turn settled under', () => {
   it('a province map settles under "m18q" or later ("m18r" since FR-671); a turn replayed under "m18j" leaves the oil in the warehouse', () => {
     const ordered = withRefinery(continent(), 1);
-    expect(settlementRevision(ordered)).toBe('j11'); // FR-748, FR-713; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11
-    expect(resolveTurn(ordered, {}).state.rulesRevision).toBe('j11'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11
+    expect(settlementRevision(ordered)).toBe('j10'); // FR-748, FR-713; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10
+    expect(resolveTurn(ordered, {}).state.rulesRevision).toBe('j10'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10
     const q = resolveTurn(ordered, {}, ordered.seed, { rulesRevision: 'm18q' }).state;
     expect([stockOf(q, N1, ResourceType.Oil), stockOf(q, N1, MaterialType.Fuel)]).toEqual([2, 1]);
     const old = resolveTurn(ordered, {}, ordered.seed, { rulesRevision: 'm18j' }).state;

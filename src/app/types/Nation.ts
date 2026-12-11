@@ -69,6 +69,8 @@ export interface Nation {
   generals?: General[];
   /** FR-714: how many Generals it was ever awarded (one per `GENERALS.armsThresholds` entry reached); absent when none. */
   generalsAwarded?: number;
+  /** FR-1194: set once its Ships-of-the-Line first reached five and earned the Admiral and his flagship; absent before. */
+  admiralAwarded?: true;
   /** Civilians paid for this turn. An older save has no pending University orders. */
   university?: Partial<Record<UniversityCivilian, number>>;
 }

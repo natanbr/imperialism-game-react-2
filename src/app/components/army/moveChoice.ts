@@ -3,7 +3,7 @@
 // on foot into a bordering province of ours, by rail into any other of ours on the same land, by sea to the coast our
 // squadron holds when no rail reaches it. An attack on a bordering foreign province still opens the Attack screen (FR-230). No React, no store;
 // validateOrder stays the judge.
-import { attackTargets, isGameOver, marchTargets, provinceById, provincesOf, validateOrder, type Order } from "@/engine";
+import { attackTargets, isGameOver, marchTargets, provinceById, reinforceable, validateOrder, type Order } from "@/engine";
 import { bookedArms, regimentArms } from "@/engine/army/deployment";
 import { FREIGHT_CARS_PER_REGIMENT_ARMS, railMoveLimit, sameLandmass } from "@/engine/army/railDeployment";
 import { deployedFleet, fleetArms, fleetUnderway, firstLandingTurn } from "@/engine/navy/fleets";
@@ -35,7 +35,8 @@ export function moveKindTo(state: GameState, nationId: string, fromProvinceId: s
   if (toProvinceId === fromProvinceId) return undefined;
   if (attackTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId)) return "attack";
   if (marchTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId)) return "walk";
-  if (provinceById(state, toProvinceId)?.ownerId === nationId && sameLandmass(state, fromProvinceId, toProvinceId)) return "rail";
+  // FR-1192: our colonies' provinces as our own
+  if (reinforceable(state, nationId, toProvinceId) && sameLandmass(state, fromProvinceId, toProvinceId)) return "rail";
   return seaCoastOf(state, nationId) === toProvinceId ? "sea" : undefined;
 }
 
@@ -89,12 +90,13 @@ export function movedText(state: GameState, kind: MoveKind, order: Order): strin
   return `${count(n, "regiment")} ${verb} ${kind === "sea" && provinceById(state, order.toProvinceId)?.ownerId !== order.nationId ? "at" : "to"} ${to} at End Turn.`;
 }
 
-/** Every destination of "March to" besides the bordering ones (FR-773): ours by rail, then the squadron's coast by sea. */
+/** Every destination of "March to" besides the bordering ones (FR-773): ours (and our colonies', FR-1192) by rail, then the squadron's coast by sea. */
 export function farTargets(state: GameState, nationId: string, fromProvinceId: string): { id: string; name: string; kind: "rail" | "sea" }[] {
   const bordering = new Set(marchTargets(state, nationId, fromProvinceId).map((p) => p.id));
   const coast = seaCoastOf(state, nationId);
-  const rail = provincesOf(state, nationId)
-    .filter((p) => p.id !== fromProvinceId && !bordering.has(p.id) && sameLandmass(state, fromProvinceId, p.id))
+  // FR-1192: our provinces and our colonies', in state order
+  const rail = state.provinces
+    .filter((p) => reinforceable(state, nationId, p.id) && p.id !== fromProvinceId && !bordering.has(p.id) && sameLandmass(state, fromProvinceId, p.id))
     .map((p) => ({ id: p.id, name: p.name, kind: "rail" as const }));
   const sea = coast && moveKindTo(state, nationId, fromProvinceId, coast) === "sea" ? [{ id: coast, name: nameOf(state, coast), kind: "sea" as const }] : [];
   return [...rail, ...sea];

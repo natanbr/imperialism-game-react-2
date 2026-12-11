@@ -10,7 +10,7 @@ import type { NationId, ProvinceId, RegimentId } from "@/types/Common";
 import type { ArmyIntent } from "@/types/Intent";
 import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import { isMilitia, isRegimentType, recruitableFor, REGIMENTS, upgradeOf } from "@/definisions/regiments";
-import { capitalProvinceOf, findRegiment, freeWorkersOf, isArmyIntent, recruitingOf, withRecruiting, withUpgrade } from "../army/armies";
+import { capitalProvinceOf, findRegiment, freeWorkersOf, isArmyIntent, recruitingOf, reinforceable, withRecruiting, withUpgrade } from "../army/armies";
 import { warActive } from "../diplomacy/queries";
 import { validateRailDeployment } from "../army/railDeployment";
 import { validateSeaDeployment } from "../navy/seaArmy";
@@ -202,7 +202,8 @@ function validateMove(state: GameState, order: MoveArmyOrder): ValidationResult 
   if (order.via === "rail") return validateRailDeployment(state, order);
   if (order.via !== undefined) return reject("invalid-target");
   if (!adjacentProvinces(state, order.fromProvinceId).some((p) => p.id === to.id)) return reject("not-adjacent");
-  if (to.ownerId === order.nationId) return OK;
+  // FR-1192: into a province of our colony as into our own
+  if (reinforceable(state, order.nationId, to.id)) return OK;
   // FR-205, FR-216: into another country's province only with a war active this turn (FR-167); that move is an attack
   return warActive(state, order.nationId, to.ownerId) ? OK : reject("not-at-war");
 }
@@ -271,7 +272,8 @@ export function applyArmyOrder(state: GameState, order: ArmyOrder): GameState {
       const cleared = withoutRegiments(state, nationId, regimentIds);
       // FR-216: into another country's province (validated: at war with it) the move is an attack on its owner
       const owner = provinceById(state, toProvinceId)!.ownerId;
-      return owner === nationId
+      // FR-1192: a march into our colony's province is a move, not an attack
+      return reinforceable(state, nationId, toProvinceId)
         ? addIntent(cleared, { kind: "army-move", nationId, fromProvinceId, toProvinceId, regimentIds: [...regimentIds], ...(order.via && { via: order.via }) })
         : addIntent(cleared, { kind: "attack", nationId, targetId: owner, fromProvinceId, toProvinceId, regimentIds: [...regimentIds], ...(order.via === "sea" && { via: "sea" }) });
     }

@@ -9,7 +9,7 @@ import { squadronSpeed, turnsToArrival, voyageRoute, voyageTurns } from "@/engin
 import { WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
-import type { Fleet } from "@/types/Navy";
+import { FLEET_AGGRESSIONS, type Fleet, type FleetAggression } from "@/types/Navy";
 import { InkPicture } from "../art/ArtPicture";
 import { NAVAL_MARK_ART } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
@@ -106,6 +106,35 @@ function ordersText(fleet: Fleet, coastName: string | undefined, game?: GameStat
     case "move": return `Holding off ${coastName}; ports stay open.`;
     default: return "In port.";
   }
+}
+
+/** FR-1116, FR-1197: each aggression setting in one line (FR-1196's rule). */
+export const AGGRESSION_TEXT: Record<FleetAggression, { label: string; line: string }> = {
+  low: { label: "Low", line: "Avoids battle and slips away from slower enemies; fights only when cornered." },
+  normal: { label: "Normal", line: "Seeks battle with an enemy squadron no stronger than itself; fights back when attacked." },
+  high: { label: "High", line: "Always fights an enemy squadron it meets." },
+};
+
+/**
+ * FR-1197: the squadron's aggression as three radio buttons, each with its line; a choice sends `setFleetAggression`
+ * at once (the engine judges it; refused, e.g. after the last turn, the buttons are disabled).
+ */
+export function AggressionChoice({ game, fleet, submitOrder }: { game: GameState; fleet: Fleet; submitOrder: Props["submitOrder"] }) {
+  const name = useId();
+  const other = FLEET_AGGRESSIONS.find(a => a !== fleet.aggression)!;
+  const disabled = !validateOrder(game, { kind: "setFleetAggression", nationId: fleet.ownerNationId, fleetId: fleet.id, aggression: other }).ok;
+  return (
+    <fieldset className={styles.aggression} disabled={disabled}>
+      <legend>Aggression</legend>
+      {FLEET_AGGRESSIONS.map(aggression => (
+        <label key={aggression} className={styles.aggressionOption}>
+          <input type="radio" name={name} value={aggression} checked={fleet.aggression === aggression}
+            onChange={() => submitOrder({ kind: "setFleetAggression", nationId: fleet.ownerNationId, fleetId: fleet.id, aggression })} />
+          <span><strong>{AGGRESSION_TEXT[aggression].label}</strong> <span className={styles.note}>{AGGRESSION_TEXT[aggression].line}</span></span>
+        </label>
+      ))}
+    </fieldset>
+  );
 }
 
 interface ReportProps {
@@ -209,7 +238,8 @@ interface PanelProps extends Props {
  * selected on the map, beside the map: where it is (FR-785 at sea), its ships, ARMS and firepower, the ships waiting at the
  * home berth, its landing site, the pending order, the destination coast with the voyage's length, the Task Force Report
  * (FR-706), Sail, Set landing site, Return to berth, Cancel fleet order, the relief sortie (FR-829), our closed ports and
- * the rivals' squadrons sighted. Every button sends the `setFleetMission` Order the Fleet panel sent; the engine judges it.
+ * the rivals' squadrons sighted, and (FR-1197) its aggression. Every button sends the `setFleetMission` Order the Fleet
+ * panel sent, the aggression `setFleetAggression`; the engine judges them.
  */
 export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onClose }: PanelProps) {
   const coastId = useId();
@@ -287,6 +317,7 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onCl
           The voyage to {target?.name} takes {turnsText(estimate)} at {squadronSpeed(squadron)} sea zones a turn.
         </p>}
         <TaskForceReport game={game} squadron={squadron} coastName={coast ? nameOf(coast) : undefined} />
+        <AggressionChoice game={game} fleet={squadron} submitOrder={submitOrder} />
         <div className={styles.fleetActions}>
           <FleetButton game={game} order={order("sail", target?.id)} submitOrder={submitOrder} label="Sail" oneAtSea={oneAtSea} />
           {coast && <FleetButton game={game} order={order("station", coast)} submitOrder={submitOrder} label="Set landing site" />}

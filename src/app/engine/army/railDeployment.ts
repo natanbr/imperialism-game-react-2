@@ -6,6 +6,7 @@ import { getNeighborCoords, isRailLand } from "../map/mapHelpers";
 import { provinceById } from "../world/provinces";
 import { nationById } from "../orders/queries";
 import { bookedArms, regimentArms } from "./deployment";
+import { reinforceable } from "./armies";
 
 export const FREIGHT_CARS_PER_REGIMENT_ARMS = 5;
 
@@ -55,7 +56,8 @@ export function sameLandmass(state: GameState, from: ProvinceId, to: ProvinceId)
 /** Call after checking the selected regiments at their origin. Pending freight cars enter service after combat. */
 export function validateRailDeployment(state: GameState, order: MoveArmyOrder): ValidationResult {
   const { fromProvinceId: from, toProvinceId: to, nationId, regimentIds } = order;
-  if (from === to || provinceById(state, from)?.ownerId !== nationId || provinceById(state, to)?.ownerId !== nationId) {
+  // FR-1192: from and to our own provinces or our colonies'
+  if (from === to || !reinforceable(state, nationId, from) || !reinforceable(state, nationId, to)) {
     return { ok: false, reason: "invalid-target" };
   }
   if (!sameLandmass(state, from, to)) return { ok: false, reason: "no-land-route" };

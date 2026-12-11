@@ -5,7 +5,7 @@ import { landPurchaseSystem } from "../overseas/holdings";
 import { diplomacySystem } from "../systems/diplomacySystem";
 import { tradeSystem } from "../systems/tradeSystem";
 import { creditSettlementSystem, reportClosingCredit } from "../credit/settlement";
-import { disbandSystem, generalSystem, recruitSystem, upgradeSystem, upkeepSystem } from "../systems/armySystem";
+import { disbandSystem, generalSystem, militiaSystem, recruitSystem, upgradeSystem, upkeepSystem } from "../systems/armySystem";
 import { productionSystem } from "../systems/productionSystem";
 import { combatSystem } from "../systems/combatSystem";
 import { interceptionsSystem } from "../systems/interceptionsSystem";
@@ -16,7 +16,7 @@ import { tradeDeliverySystem } from "../systems/tradeDeliverySystem";
 import { foodSystem } from "../systems/foodSystem";
 import { universitySystem } from "../systems/universitySystem";
 import { developerSystem } from "../systems/developerSystem";
-import { shipyardSystem } from "../systems/shipyardSystem";
+import { admiralSystem, shipyardSystem } from "../systems/shipyardSystem";
 import { technologySystem } from "../systems/technologySystem";
 
 /**
@@ -45,7 +45,11 @@ export const TURN_PHASES: readonly TurnSystem[] = [
   upgradeSystem,
   // FR-714: Generals kept in held provinces, and awarded for the army's growth
   generalSystem,
+  // FR-1191: militia regrow every two years, after the upgrades so they are the owner's best type
+  militiaSystem,
   shipyardSystem,
+  // FR-1194: five Ships-of-the-Line earn an Admiral, counting the ships commissioned this turn
+  admiralSystem,
   transportConnectivitySystem,
   townDevelopmentSystem,
   logisticsSystem,

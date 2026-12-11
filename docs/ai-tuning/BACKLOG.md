@@ -22,6 +22,45 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-058 Militia regrowth moves the protected rows, so it waits behind a game marker (2026-12-11, roadmap J10, FR-1191, FR-1199, OC-16)
+
+- Rules 08 §2: militia "regrow over years" after a loss or a conquest; no rate in any source. Built (branch `wt-j10`):
+  one militia a province every 8 turns (two years, inferred) up to the start quota (Great Power 4, minor 3), the owner's
+  best militia type (`militiaSystem`, `MILITIA_REGROWTH`), behind the game marker `militiaRegrowth`
+  (`newGame({ militiaRegrowth: true })`, harness `runGame({ militiaRegrowth })`), which New game leaves off.
+- Measured with the rule applied to every game (marker check removed for the run): the protected sims
+  (`tests/engine/sim/`, `scriptedWar`, `scriptedArmy`, `continentScore`, `computerNavyArmy`) gave 19 failures of 332,
+  all pins and no band: 14 FR-597 random-map records (standard idle 2; scripted 2, 6, 7; diplomat 2, 3, 5, 7, 10; large
+  idle 1, 12; scripted 4, 10; diplomat 11), both FR-260 pins (Order digest d9f28753... -> f4f21b18...), FR-274's fourth
+  Council row (seed 2 turn 26 -> 27), FR-995 Normal's record and FR-928's Testland-as-computer record (seed 2: score
+  1188 -> 1194, war on the human turn 32 -> 33).
+- Difficulty levels, 24 diplomat games and 8 idle games each (app's game, level start), off -> on:
+
+| Level | Diplomat wins | Seeds | Computer mean score | Unsound | Provinces taken in idle games |
+|---|---|---|---|---|---|
+| Easy | 20 -> 20 | same | 1069 -> 1069 | 0 -> 0 | 16 -> 16 |
+| Normal | 13 -> 13 | 5, 17 -> 4, 16 | 1106 -> 1113 | 0 -> 0 | 15 -> 15 |
+| Hard | 5 -> 5 | same | 893 -> 893 | 0 -> 0 | 16 -> 16 |
+
+- The original's world (Random size "original", idle Testland, Normal, 40 turns; T-050's runs), off -> on: seed 7: 6 wars,
+  11 battles, 9 provinces taken, 0 colonised both ways, militia at the end 389 -> 416; seed 11: 5 wars, 15 battles, 9
+  taken, 0 colonised both ways, 389 -> 408. So it does not yet change who wins, but it makes every war on a minor harder
+  to finish over time (each province refills), which matters for T-050.
+- Every band holds, so the owner may turn it on for New game by re-recording those pins (old -> new) without tuning.
+  Not tuned (owner 2026-11-30).
+
+### T-059 The computer never uses fleet aggression and never earns an Admiral (2026-12-11, roadmap J10, FR-1194, FR-1196)
+
+- J10 built fleet aggression (low / normal / high, `setFleetAggression`, FR-1196, FR-1197) and the Admiral (five
+  Ships-of-the-Line, FR-1194). The computer keeps every squadron "normal" (as the task asked), so its contacts fight as
+  before: with "low" escaping only, the naval sims (`navalCampaign`, `navalOutcomes`, FR-1014, FR-559) did not move. A
+  first version that let a weaker "normal" squadron slip away when faster moved FR-1014 (Normal's two Frigates no longer
+  engage the landing squadron on turn 4: engagements 1 -> 0) and FR-559 (the relief sortie's engagement 1 -> 0), so "normal" fights back instead.
+- The computer builds Frigates only (D4, FR-1014: 1 to 3), so it never reaches 5 Ships-of-the-Line and never earns the
+  Admiral; a person who builds five gets a squadron that fires first on equal range (FR-1195).
+- For the tuning: a computer blockader could go "low" against a stronger home squadron (keep the blockade, avoid the
+  loss), and its war fleet plan could count Ships-of-the-Line and the Admiral. Not tuned (owner 2026-11-30).
+
 ### T-050 The original's world: the computer never takes a fortified minor capital (2026-12-11, roadmap J3, FR-1144, FR-1147)
 
 - J3 made the app's New game start the original's world: 7 Great Powers of 8 provinces, 16 minors of 4, each minor
