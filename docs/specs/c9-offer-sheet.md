@@ -1,6 +1,6 @@
 # C9 — Offer Sheet: how the trade phase can ask the player (design)
 
-**Design only. Task C9, row FR-1122, card Q-28.** Written 2026-12-04 on branch `claude/phase-c-answers` (PR 126, base
+**Design only. Task C9, row FR-1122, card Q-40.** Written 2026-12-04 on branch `claude/phase-c-answers` (PR 126, base
 `d7f22e8`, row FR-884 there); fitted to main on 2026-12-10 at `76676ba2`: its row is FR-1122, the C2 to C8 rows are main's
 (PR 130), and every file and function it names was checked on main (`settlePartnerTrade` and the turn's entry points are
 unchanged since `d7f22e8`). This file adds no production code and no tests. It compares three designs for the original
@@ -11,7 +11,7 @@ game's Offer Sheet, says which protected results each one moves, and recommends 
 ## 1. The question
 
 - The owner chose the original game's Offer Sheet (2026-12-04, roadmap Q-14, "Both follow the original game for now").
-  FR-1122 records it; card Q-28 asks which design to build. It reopens the archived card Q118, "How do the two Great Powers trade with each other?"
+  FR-1122 records it; card Q-40 asks which design to build. It reopens the archived card Q118, "How do the two Great Powers trade with each other?"
   ([archive](../report/archive/roadmap-v3-2026-12-03.json)). Q118 had settled on option (a): last turn's orders are
   public, and the computer does not plan before the player (option (b) was "a large change to the turn loop").
 - Today the whole turn resolves headless at End Turn. The Offer Sheet asks the human in the middle of the trade phase.
