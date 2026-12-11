@@ -124,10 +124,10 @@ describe('FR-1199 the game marker', () => {
 
 describe('FR-1198 rules revision "j10" keeps old turns unchanged', () => {
   it('FR-1198 "j10" is appended last; a province map settles under it, two islands keeps "m18d"', () => {
-    expect(RULES_REVISIONS.at(-1)).toBe('j10');
+    expect(RULES_REVISIONS.slice(-2)).toEqual(['j10', 'j4']); // FR-1231: "j4" after it
     const s = newGame({ seed: 1, world: 'continent' });
-    expect(settlementRevision(s)).toBe('j10');
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j10');
+    expect(settlementRevision(s)).toBe('j4');
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j4');
     expect(settlementRevision(newGame({ seed: 1, world: 'two-islands' }))).toBe('m18d');
   });
 

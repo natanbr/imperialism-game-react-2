@@ -73,14 +73,16 @@ const subsidyOf = (state: GameState, nationId: NationId, otherId: CountryId): nu
 
 /**
  * `standing` (FR-748, M18t): the other Great Powers' unsold offers of the last trade phase, still buyable this turn
- * (absent: none, as under older rules).
+ * (absent: none, as under older rules). `holdShortfall` (FR-1229, rules "j4"): an offer whose sale to a minor its holds
+ * cut short reports the rest unsold for "no-hold", whoever else bid or served that minor (absent: FR-255's causes as before).
  */
 export function settlePartnerTrade(
   state: GameState,
   turn: number,
   emit: (event: GameEvent) => void,
   intercept?: Interceptor,
-  standing?: Readonly<Record<NationId, TradeAmounts>>
+  standing?: Readonly<Record<NationId, TradeAmounts>>,
+  { holdShortfall = false }: { holdShortfall?: boolean } = {}
 ): PartnerSettlement {
   const market = marketOf(state);
   const order = intentOrder(state, turn);
@@ -157,6 +159,8 @@ export function settlePartnerTrade(
     const deals = new Map<string, Extract<GameEvent, { type: "goods-sold" | "goods-bought" }>>();
     const missed = new Map<string, Extract<GameEvent, { type: "offer-missed" }>>();
     const intercepted: Extract<GameEvent, { type: "merchants-intercepted" }>[] = [];
+    /** FR-1229: the sellers whose holds ran out while a minor still wanted their offer of this commodity. */
+    const shortOfHolds = new Set<NationId>();
     /**
      * FR-669: whether the carrier's deal of `units` with the counterparty was intercepted (reported once). FR-825: a
      * caught sale's prize leaves the carrier's offer for the blockader's deliveries; FR-826: a captured ship is recorded.
@@ -254,6 +258,7 @@ export function settlePartnerTrade(
         const seller = accounts.get(nationId)!;
         if ((seller.offer[commodity] ?? 0) <= 0 || blocked(nationId, minorId)) continue;
         const units = Math.min(left, seller.offer[commodity]!, seller.holds);
+        if (units < Math.min(left, seller.offer[commodity]!)) shortOfHolds.add(nationId);
         if (units <= 0 || caught(nationId, minorId, "sold", units)) continue;
         // FR-224: a colony pays its owner max(start price, P) a unit (Imp1 ledger reading [06:W37] [?], gaps H2)
         const unitPrice = colonies.has(minorId)
@@ -337,6 +342,8 @@ export function settlePartnerTrade(
     const causeOf = (nationId: NationId, side: "bid" | "offer"): TradeMissCause | undefined => {
       const lost = intercepted.find((e) => e.nationId === nationId && e.side === (side === "bid" ? "bought" : "sold"));
       if (lost) return { kind: "intercepted", blockaderId: lost.blockaderId };
+      // FR-1229 (rules "j4"): a minor still wanted the units, but the deals before had spent the seller's holds
+      if (holdShortfall && side === "offer" && shortOfHolds.has(nationId)) return { kind: "no-hold" };
       const others = order.filter((id) => id !== nationId);
       const counterparties: CountryId[] =
         side === "bid"

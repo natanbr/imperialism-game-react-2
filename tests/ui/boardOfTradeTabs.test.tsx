@@ -131,7 +131,7 @@ describe('FR-573 the status bar', () => {
       'Cash before purchases: $10,000',
       'Committed: $0',
       'Buying power: $10,000',
-      'Holds: 0 of 4 used (1 Indiaman)',
+      'Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)', // J4 FR-1230: was "Holds: 0 of 4 used (1 Indiaman)"
       'Buying 0 of 4 commodities',
     ]);
     for (const id of ['market-cash', 'market-committed', 'market-power', 'market-holds', 'market-bids']) {
@@ -160,7 +160,8 @@ describe('FR-573 the status bar', () => {
     expect(figure('market-power')).toBe('Buying power: $9,800');
     // M18c review round: was "Cash: $10,000"
     expect(figure('market-cash')).toBe('Cash before purchases: $10,000');
-    expect(figure('market-holds')).toBe('Holds: 3 of 4 used (1 Indiaman)');
+    // Re-recorded by J4 FR-1230: old "Holds: 3 of 4 used (1 Indiaman)" (the sale took a hold when placed)
+    expect(figure('market-holds')).toBe('Holds: 2 of 4 for buying; selling up to 4 a row (1 Indiaman)');
     expect(figure('market-bids')).toBe('Buying 1 of 4 commodities');
   });
 

@@ -511,9 +511,12 @@ describe('FR-187 the favourite partner', () => {
 });
 
 describe('FR-188 holds', () => {
-  it('FR-188 FR-063 the order-time check stays: offers and bids together at most 4 holds', () => {
+  // Re-recorded by J4 FR-1228 (rules "j4", OC-05): was "offers and bids together at most 4 holds", the timber bid refused
+  // beside the lumber offer; now the offers take no hold when placed and the bids together fit the 4 holds
+  it('FR-188 FR-1228 the order-time check: the bids together at most 4 holds, an offer beside them takes none', () => {
     const s = placed(ordered(consulates(continent(), N1, ARVELIA), buy(N1, ResourceType.Coal, 3)), sell(N1, MaterialType.Lumber, 1));
-    expect(validateOrder(s, buy(N1, ResourceType.Timber, 1))).toEqual({ ok: false, reason: 'limit-reached' });
+    expect(validateOrder(s, buy(N1, ResourceType.Timber, 1))).toEqual({ ok: true });
+    expect(validateOrder(s, buy(N1, ResourceType.Timber, 2))).toEqual({ ok: false, reason: 'limit-reached' });
   });
 
   it('FR-188 4 holds carry 4 units: bids of 2 coal and 2 timber are all bought in one turn', () => {

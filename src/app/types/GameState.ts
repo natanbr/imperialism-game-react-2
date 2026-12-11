@@ -156,16 +156,17 @@ export interface OverseasHolding {
  * starts the rail search only with a depot on its tile) and the relations of J11 ("j11", FR-1163: a war on a minor moves
  * only the victim's family) and the army and navy of J10 ("j10", FR-1191 to FR-1196: militia regrow, a colony's
  * provinces take the ruler's regiments, which defend them, five Ships-of-the-Line earn an Admiral, a squadron's aggression
- * decides whether it accepts battle); every province map has Minor Nations, drilling land and the
+ * decides whether it accepts battle) and the holds of J4 ("j4", FR-1228 to FR-1231: each offer may use every hold, the
+ * bids together fit them, the deals spend them in the Board's order and a sale the holds stopped says so); every province map has Minor Nations, drilling land and the
  * "partners" market. Two islands, which has no provinces, retains its fishing-era replay semantics: from land edition 5
  * it has oil swamps (FR-930, B-A07), but its refinery stays closed (`refinesOil`).
  */
-export function settlementRevision(state: GameState): "j10" | "m18d" {
-  return state.provinces?.length ? "j10" : "m18d";
+export function settlementRevision(state: GameState): "j4" | "m18d" {
+  return state.provinces?.length ? "j4" : "m18d";
 }
 
 /** The settlement rules a v1 save records, oldest first. */
-export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "m18t", "medals", "conquest", "ports", "j8", "j2", "j9", "j11", "j10"] as const;
+export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "m18t", "medals", "conquest", "ports", "j8", "j2", "j9", "j11", "j10", "j4"] as const;
 export type RulesRevision = (typeof RULES_REVISIONS)[number];
 
 /** Whether a turn settled under `revision` ran the rules `since` added; undefined is a live settlement, today's rules. */

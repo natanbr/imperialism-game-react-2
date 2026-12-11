@@ -533,7 +533,8 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
     case "offer-missed":
       return `${nameOf(event.counterpartyId)} wanted to sell us ${event.amount} ${commodityName(event.commodity)}: ${MISSED_TEXT[event.reason]}.`;
     case "offer-unsold":
-      return `${event.amount} ${commodityName(event.commodity)} not sold; back in the warehouse.`;
+      // FR-1229: a sale the holds stopped says so (rules "j4": an offer may be larger than the holds the deals leave it)
+      return `${event.amount} ${commodityName(event.commodity)} not sold${event.cause?.kind === "no-hold" ? `: ${MISSED_TEXT["no-hold"]}` : ""}; back in the warehouse.`;
     case "bid-unfilled":
       return `Nobody sold us ${event.amount} ${commodityName(event.commodity)}; the money is back.`;
     case "merchants-intercepted":
