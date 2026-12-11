@@ -117,6 +117,11 @@ export interface GameState {
    * absent in every other game, whose militia are never replaced. New game leaves it off (BACKLOG T-058).
    */
   militiaRegrowth?: true;
+  /**
+   * FR-1235 to FR-1238 (J7): a game begun with the original's Easy start kit (2 civilians, the measured stock, 3 Minutemen a
+   * Great Power province); absent in every other game, which keeps the old kit. New game leaves it off (Q-27, BACKLOG T-064).
+   */
+  originalStartKit?: true;
   /** FR-760: each Council election the human declined to play on, oldest first; absent until the first. */
   councilDeclined?: { turn: number; nationId: NationId }[];
 

@@ -11,6 +11,7 @@ import { computerSettings } from "./ai/computerSettings";
 import { buildWorld, DEFAULT_WORLD, WORLD_MARKET } from "./world/worlds";
 import { withStartForces } from "./army/startForces";
 import { withDemoStart } from "./world/demoStart";
+import { withOriginalStartKit } from "./world/originalStartKit";
 
 export interface NewGameOptions {
   seed: number;
@@ -72,6 +73,12 @@ export interface NewGameOptions {
    * T-058: the protected rows move).
    */
   militiaRegrowth?: boolean;
+  /**
+   * J7 (FR-1235 to FR-1238): every Great Power starts with the original's Easy kit (`ORIGINAL_START_KIT`); the state is
+   * marked `originalStartKit`. Ignored on Demo (FR-1237). Off when omitted, so every baseline and every older save starts as
+   * before; New game passes `NEW_GAME_ORIGINAL_START_KIT` (FR-1239, off while Q-27 is open; BACKLOG T-064).
+   */
+  originalStartKit?: boolean;
 }
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
@@ -109,8 +116,10 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false, originalStartKit = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
+  // FR-1237: Demo keeps its own kit
+  const kit = originalStartKit && difficulty !== "demo";
   const edition: LandEdition = RECORDED_LAND_EDITIONS.includes(landEdition) ? landEdition : 1;
   // FR-1144: the original's world brings its own counts
   const original = world === "random" && normalizeRandomMapSize(randomMapSize) === "original";
@@ -148,8 +157,9 @@ export function newGame(options: number | NewGameOptions): GameState {
     ...(computerDiplomacy && { computerDiplomacy: true as const }),
     ...(originalCouncil && { originalCouncil: true as const }),
     ...(militiaRegrowth && { militiaRegrowth: true as const }),
+    ...(kit && { originalStartKit: true as const }),
   });
-  const kitted = difficulty === "demo" ? withDemoStart(start) : start;
+  const kitted = difficulty === "demo" ? withDemoStart(start) : kit ? withOriginalStartKit(start) : start;
   const levelled = levelStart ? withLevelStart(kitted) : kitted;
   return researchGates && difficulty === "demo" ? withFreeDevelopment(levelled) : levelled;
 }
