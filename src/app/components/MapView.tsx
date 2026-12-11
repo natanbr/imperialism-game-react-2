@@ -107,6 +107,7 @@ export const MapView: React.FC = () => {
   // anything can read the page (FR-091). `cameraMoves` re-runs it when Center asks for the camera the
   // store already holds (FR-092).
   const cameraMoves = useGameStore((s) => s.cameraMoves);
+  const openTacticalMap = useGameStore((s) => s.openTacticalMap);
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -371,6 +372,10 @@ export const MapView: React.FC = () => {
           −
         </button>
       </div>
+      {/* FR-1117, FR-1205: the tactical map, the whole world for moving fleets and armies, beside the zoom steps */}
+      <button type="button" className={styles.tacticalButton} title="Tactical map: the whole world, to move fleets and armies" onClick={openTacticalMap} data-edge-scroll="">
+        Tactical map
+      </button>
       <MapStatus />
       {/* FR-1062: the Fleet operations of our squadron selected on the map (FR-890) */}
       <MapSquadronPanel />

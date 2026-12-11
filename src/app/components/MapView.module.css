@@ -69,6 +69,33 @@
   cursor: pointer;
 }
 
+/* FR-1205: the tactical map's button, right of the zoom steps */
+.tacticalButton {
+  position: absolute;
+  left: 84px;
+  bottom: 12px;
+  z-index: 8;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+}
+
+.tacticalButton:hover {
+  background: var(--color-bg-button-hover);
+}
+
+.tacticalButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
 .zoomButton:hover:not(:disabled) {
   background: var(--color-bg-button-hover);
 }

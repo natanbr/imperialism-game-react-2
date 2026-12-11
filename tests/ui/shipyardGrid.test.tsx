@@ -30,7 +30,8 @@ function openShipyard(state: GameState) {
   return { orders, view, dialog: () => screen.getByRole('dialog', { name: 'Shipyard' }) };
 }
 
-const tiles = () => within(screen.getByRole('list', { name: 'Ships' }));
+// FR-1209: the tiles stand in two groups, Cargo ships and Warships, inside the "Ships" group
+const tiles = () => within(screen.getByRole('group', { name: 'Ships' }));
 const info = () => screen.getByTestId('unit-info');
 const select = (name: string) => act(() => fireEvent.click(tiles().getByRole('button', { name })));
 const amount = (key: string) => within(within(info()).getByTestId(`input-${key}`)).getByTestId('input-amount').textContent;
@@ -252,5 +253,38 @@ describe('FR-1177 the later ships at the Shipyard', () => {
     expect(text(yard.getByRole('list', { name: 'Warships' }))).toContain('3 armaments · 6 lumber · 10 coal');
     expect(text(yard.getByRole('list', { name: 'Warships' }))).toContain('Needs 10 coal (9 on hand)');
     expect(text(screen.getByRole('region', { name: 'Shipyard' }))).toContain('6 lumber · 2 steel · 10 coal');
+  });
+});
+
+// FR-1118, FR-1209 (roadmap J16, owner 2026-12-11: the original's Shipyard keeps cargo ships and warships apart)
+describe('FR-1209 Cargo ships and Warships apart', () => {
+  const ALL = ['paddlewheels', 'advancedIronWorking', 'steelArmourPlate', 'marineEngineering', 'improvedRangeFinding', 'streamlinedHulls'];
+  const keysIn = (name: string) => within(tiles().getByRole('list', { name })).getAllByRole('listitem').map(li => li.getAttribute('data-testid'));
+
+  it('FR-1209 the City\'s grid: two headings, each ship under its own', () => {
+    openShipyard(setTechnologies(continent(), N1, ...ALL));
+    expect(tiles().getAllByRole('heading').map(h => text(h))).toEqual(['Cargo ships', 'Warships']);
+    expect(keysIn('Cargo ships')).toEqual(['tile-trader', 'tile-indiaman', 'tile-clipper', 'tile-paddlewheeler', 'tile-freighter']);
+    expect(keysIn('Warships')).toEqual(['tile-frigate', 'tile-shipOfTheLine', 'tile-raider', 'tile-ironclad', 'tile-armouredCruiser',
+      'tile-advancedIronclad', 'tile-battleCruiser', 'tile-dreadnought']);
+    expect(shipyardGrid(continent(), nationOf(continent(), N1)).groups).toEqual([
+      { label: 'Cargo ships', keys: ['trader', 'indiaman'] },
+      { label: 'Warships', keys: ['frigate', 'shipOfTheLine'] },
+    ]);
+  });
+
+  it('FR-1209 no Warships group where the world has no provinces', () => {
+    const bare: GameState = { ...game(), provinces: [] };
+    expect(shipyardGrid(bare, nationOf(bare, N1)).groups).toEqual([{ label: 'Cargo ships', keys: ['trader', 'indiaman'] }]);
+  });
+
+  it('FR-1209 the Capital\'s Shipyard rows stand under the same two headings', () => {
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: continent(), activeNationId: N1, isCapitalOpen: true, capitalAt: { section: 'shipyard' } });
+    render(<CapitalModal />);
+    const yard = within(screen.getByRole('region', { name: 'Shipyard' }));
+    expect(yard.getAllByRole('heading', { level: 4 }).map(h => text(h))).toEqual(['Cargo ships', 'Warships']);
+    expect(yard.getByRole('list', { name: 'Cargo ships' }).textContent).toContain('Trader');
+    expect(yard.getByRole('list', { name: 'Cargo ships' }).textContent).not.toContain('Frigate');
+    expect(yard.getByRole('list', { name: 'Warships' }).textContent).toContain('Frigate');
   });
 });

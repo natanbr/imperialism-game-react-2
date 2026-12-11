@@ -340,11 +340,12 @@
   outline-offset: 1px;
 }
 
+/* FR-1210: 4 px between items (6 before), so the holds item fits the strip at 1024 x 768 with no scroll bar (FR-1050) */
 .hudGroup {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: var(--spacing-sm) 2px;
   list-style: none;

@@ -79,6 +79,8 @@ export interface UnitGridView {
   /** The tiles' list name: "Regiments", "Civilians", "Workers". */
   label: string;
   items: UnitGridItem[];
+  /** FR-1209: the tiles in labelled groups (the Shipyard's Cargo ships and Warships), by item key; one list without. */
+  groups?: { label: string; keys: string[] }[];
 }
 
 const sentence = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
@@ -443,5 +445,10 @@ export function shipyardGrid(game: GameState, nation: Nation): UnitGridView {
             }
           )];
         });
-  return { label: "Ships", items: [...merchants, ...warships] };
+  // FR-1118, FR-1209: the original Shipyard keeps the cargo ships and the warships apart
+  const groups = [
+    { label: "Cargo ships", keys: merchants.map((m) => m.key) },
+    ...(warships.length > 0 ? [{ label: "Warships", keys: warships.map((w) => w.key) }] : []),
+  ];
+  return { label: "Ships", items: [...merchants, ...warships], groups };
 }

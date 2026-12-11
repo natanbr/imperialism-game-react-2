@@ -12,6 +12,8 @@ export interface TileBaseProps {
   description?: string;
   /** FR-1140: the click is refused while a unit is selected; why, as the tooltip (the cursor is "not allowed"). */
   blockedReason?: string;
+  /** FR-1212: what a click gives the selected squadron there ("Blockade X's port"), as the tooltip. */
+  hint?: string;
   terrain: TerrainType;
   fishing?: boolean;
   border: string;
@@ -35,6 +37,7 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
   label,
   description,
   blockedReason,
+  hint,
   terrain,
   fishing,
   border,
@@ -53,7 +56,7 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
       role="group"
       aria-label={label}
       aria-describedby={description ? `town-seat-${tileId}` : undefined}
-      title={blockedReason ?? description}
+      title={blockedReason ?? hint ?? description}
       data-blocked={blockedReason !== undefined ? 'true' : undefined}
       data-terrain={terrain}
       data-selected={isSelected ? 'true' : undefined}

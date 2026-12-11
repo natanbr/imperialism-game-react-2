@@ -16,7 +16,7 @@ import { REFUSAL_TEXT } from "../gameText";
 import { squadronSea, turnsText } from "./squadronView";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
-import { fleetName } from "./fleetOnMap";
+import { fleetName, landingNextTurnText, missionName } from "./fleetOnMap";
 import styles from "./Squadron.module.css";
 
 interface Props {
@@ -61,11 +61,8 @@ export function FleetButton({ game, order, submitOrder, label, oneAtSea }: {
   );
 }
 
-/** FR-706: each fleet mission's pending line. */
+/** FR-706: a move's pending line (FR-1211: the missions are named by `missionName`). */
 const MISSION_TEXT = {
-  patrol: { pending: "Patrol off" },
-  blockade: { pending: "Blockade" },
-  landing: { pending: "Landing site at" },
   move: { pending: "Move to" },
 } as const;
 
@@ -267,6 +264,8 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onCl
   // FR-829 (review fix): only coasts of our blockaded ports (FR-820) on the home berth's sea
   const sortieCoasts = sortieTargets(game, nation.id).map(target => target.provinceId);
   const estimate = voyageEstimate(game, squadron, target?.id);
+  // FR-1211: the pending mission's name, "Landing site X" (a move, a sail, a return or a sortie has none)
+  const pendingMission = ownPending ? missionName(ownPending.mission, nameOf(ownPending.provinceId ?? coast ?? "")) : undefined;
   const order = (mission: FleetOrder["mission"], provinceId?: string): FleetOrder => ({ kind: "setFleetMission", nationId: nation.id, fleetId: squadron.id, mission, provinceId });
 
   // FR-1062 (review fix): Escape closes the panel from any of its parts, its fields too (the map's keys skip fields)
@@ -294,15 +293,22 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onCl
             : coast ? `Off ${nameOf(coast)}` : `Home berth${homeProvince ? ` in ${homeProvince.name}` : ""}`} · {composition(squadron)} · {fleetArms(squadron)} ARMS · {fleetFirepower(squadron)} firepower
         </p>
         {(isDeployed || isUnderway) && home && <p className={styles.note}>At home berth: {composition(home)}. These ships join the squadron when it returns.</p>}
-        {isDeployed && squadron.siteSinceTurn !== undefined && <p className={styles.note}><InkPicture src={NAVAL_MARK_ART.landing} alt="" inline />Landing site {squadron.contested ? "contested" : `usable from turn ${firstLandingTurn(squadron.siteSinceTurn)} from an open port`}.</p>}
-        {ownPending && <p role="status" className={styles.note}>
+        {/* FR-1211: a landing site set: when the troops can attack from it, and how many (the squadron's ARMS) */}
+        {isDeployed && coast && squadron.siteSinceTurn !== undefined && <p className={styles.note} data-testid="landing-site"><InkPicture src={NAVAL_MARK_ART.landing} alt="" inline />
+          {squadron.contested
+            ? `Landing site ${nameOf(coast)} contested.`
+            : `Landing site ${nameOf(coast)}: troops can attack ${nameOf(coast)} ${game.turn >= firstLandingTurn(squadron.siteSinceTurn) ? "now" : `from turn ${firstLandingTurn(squadron.siteSinceTurn)}`}; force size up to ${fleetArms(squadron)}.`}
+        </p>}
+        {ownPending && pendingMission && <p role="status" className={styles.note} data-testid="fleet-mission">
+          {/* FR-1120, FR-1211: the mission picked, by its name, and for a landing site when the troops can attack */}
+          {`Mission: ${pendingMission}.${ownPending.mission === "station" ? ` ${landingNextTurnText(nameOf(ownPending.provinceId ?? coast ?? ""), squadron)}` : ""}`}
+        </p>}
+        {ownPending && !pendingMission && <p role="status" className={styles.note}>
           {ownPending.mission === "return" ? `Return to berth at End Turn.${arrivalNote(returnEstimate(game, squadron))}` : ownPending.mission === "sail"
             ? `Sail to ${nameOf(ownPending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, ownPending.provinceId))}`
-            : ownPending.mission === "station"
-              ? `Landing site at ${nameOf(coast ?? "")} planned. Usable on turn ${firstLandingTurn(game.turn)}.`
-              : ownPending.mission === "sortie"
-                ? `Relief sortie against the blockade off ${nameOf(ownPending.provinceId ?? "")} at End Turn.`
-                : `${MISSION_TEXT[ownPending.mission].pending} ${nameOf(ownPending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, ownPending.provinceId))}`}
+            : ownPending.mission === "sortie"
+              ? `Relief sortie against the blockade off ${nameOf(ownPending.provinceId ?? "")} at End Turn.`
+              : `${MISSION_TEXT.move.pending} ${nameOf(ownPending.provinceId ?? "")} at End Turn.${arrivalNote(voyageEstimate(game, squadron, ownPending.provinceId))}`}
         </p>}
         {otherPending && <p className={styles.note} data-testid="other-pending">
           Orders pending for {fleetName(game, otherPending)}: select it to change them.

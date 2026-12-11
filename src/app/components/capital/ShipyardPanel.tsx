@@ -48,8 +48,10 @@ export function ShipyardPanel({ game, nation, submitOrder }: Props) {
   return (
     <section className={styles.panel} aria-label="Shipyard">
       <h3 className={styles.panelTitle}><InkPicture src={buildingArt("shipyard")} alt="" inline className={styles.buildingPicture} />Shipyard</h3>
+      {/* FR-1209: the cargo ships and the warships under their own headings, as in the City's grid */}
+      <h4 className={styles.fleetHeading}>Cargo ships</h4>
       <span className={styles.note} data-testid="shipyard-stock">In warehouse: {lumber} lumber, {fabric} fabric</span>
-      <ul className={styles.orderRows}>
+      <ul className={styles.orderRows} aria-label="Cargo ships">
         {SHIP_TYPES.map(ship => {
           const def = SHIPS[ship];
           const count = nation.merchantMarine.pendingShips?.[ship] ?? 0;

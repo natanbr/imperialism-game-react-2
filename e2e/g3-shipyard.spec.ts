@@ -45,7 +45,7 @@ test.describe('FR-1061 to FR-1063 the Shipyard and the fleet on the map at 1440x
     await page.getByTestId('city-shipyard').click();
     const dialog = page.getByRole('dialog', { name: 'Shipyard' });
     await expect(dialog).toBeVisible();
-    const tiles = dialog.getByRole('list', { name: 'Ships' });
+    const tiles = dialog.getByRole('group', { name: 'Ships' });
     const info = dialog.getByTestId('unit-info');
     await expect(tiles.getByRole('listitem')).toHaveCount(4);
     await expect(info.getByRole('heading', { level: 3 })).toHaveText('Trader');

@@ -1,7 +1,24 @@
 "use client";
 import React from "react";
+import { THEME } from "@/styles/theme";
+import type { CursorAction } from "@/hooks/tileCursor";
+import { useTileVisuals } from "@/hooks/useTileVisuals";
+import type { TacticalLine } from "../map/tacticalMap";
 import type { MilitaryMapView, MilitaryProvinceView } from "./militaryMapView";
 import styles from "./DiplomacyScreen.module.css";
+
+/** FR-1205 to FR-1208: the tactical map's click-to-order on the same drawing (absent on the Diplomacy screen). */
+export interface TacticalMode {
+  /** Each province's cursor for the selected unit (FR-1206, FR-1207); none with nothing selected. */
+  targets: ReadonlyMap<string, CursorAction>;
+  /** The province whose regiments are selected (pressed). */
+  armyProvince?: string;
+  /** Our squadron selected (pressed). */
+  fleetId: string | null;
+  selectShip: (fleetId: string) => void;
+  /** This turn's moves (FR-1208). */
+  lines: readonly TacticalLine[];
+}
 
 interface Props {
   view: MilitaryMapView;
@@ -9,7 +26,49 @@ interface Props {
   subject?: string;
   selectedProvince?: string;
   select: (provinceId: string) => void;
+  tactical?: TacticalMode;
 }
+
+const onKey = (act: () => void) => (e: React.KeyboardEvent) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  act();
+};
+
+/**
+ * FR-1205, FR-1206: a province on the tactical map: a button with the cursor of what its click does (the way's picture,
+ * or "not allowed" with the reason as its tooltip, FR-1141), pressed while its regiments are selected.
+ */
+function TargetProvince({ p, target, pressed, select }: { p: MilitaryProvinceView; target: CursorAction | undefined; pressed: boolean; select: (id: string) => void }) {
+  const { cursor } = useTileVisuals(target ?? null, true);
+  const blocked = target?.type === "blocked";
+  const kind = !target ? undefined : target.type === "blocked" ? "blocked" : target.type === "army" ? target.kind : target.type;
+  return (
+    <path
+      d={p.d}
+      fill={p.fill}
+      fillRule="evenodd"
+      className={styles.province}
+      style={{ cursor }}
+      data-province={p.id}
+      data-target={kind}
+      role="button"
+      tabIndex={0}
+      aria-label={p.label}
+      aria-pressed={pressed}
+      aria-disabled={blocked || undefined}
+      onClick={() => select(p.id)}
+      onKeyDown={onKey(() => select(p.id))}
+    >
+      <title>{blocked ? target.reason : p.label}</title>
+    </path>
+  );
+}
+
+const LINE_KINDS: TacticalLine["kind"][] = ["walk", "rail", "sea", "attack", "voyage"];
+
+/** FR-1208: the colour of a move's line: the attack red, the movement green, our squadron's gold. */
+const lineColour = (kind: TacticalLine["kind"]) => (kind === "attack" ? THEME.armyAttack : kind === "voyage" ? "var(--color-military-ours)" : THEME.armyMove);
 
 /** The tallest column, in view units: about 45 px on screen at the map's usual 650 px. */
 const COLUMN = 120;
@@ -54,14 +113,17 @@ function Columns({ p, top }: { p: MilitaryProvinceView; top: number }) {
  * FR-1104 (roadmap I4, owner 2026-12-10, after the original's province map): every province in its owner's colour with its
  * edge drawn and the countries' borders stronger; our regiments and the others' as two columns at each province's city
  * (FR-1105); every squadron on the water with its ship count, ours ringed in gold (FR-1106). A click on a province shows
- * it in the band; the band's list is the keyboard's way in.
+ * it in the band; the band's list is the keyboard's way in. FR-1205 to FR-1208: with `tactical` it is the tactical map: the
+ * provinces and our squadrons are buttons, each province with its click's cursor, and this turn's moves drawn as lines.
  */
-export function MilitaryMap({ view, subject, selectedProvince, select }: Props) {
+export function MilitaryMap({ view, subject, selectedProvince, select, tactical }: Props) {
   const selected = view.provinces.find((p) => p.id === selectedProvince);
   return (
     <svg className={`${styles.map} ${styles.militaryMap}`} viewBox={view.viewBox} role="group" aria-label="Military map" preserveAspectRatio="xMidYMid meet">
       <g>
-        {view.provinces.map((p) => (
+        {tactical
+          ? view.provinces.map((p) => <TargetProvince key={p.id} p={p} target={tactical.targets.get(p.id)} pressed={tactical.armyProvince === p.id} select={select} />)
+          : view.provinces.map((p) => (
           <path
             key={p.id}
             d={p.d}
@@ -98,17 +160,54 @@ export function MilitaryMap({ view, subject, selectedProvince, select }: Props) 
       {view.provinces.map((p) => (
         <Columns key={p.id} p={p} top={view.top} />
       ))}
+      {tactical && tactical.lines.length > 0 && (
+        <g className={styles.militaryOverlay}>
+          <defs>
+            {LINE_KINDS.map((kind) => (
+              <marker key={kind} id={`tactical-arrow-${kind}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill={lineColour(kind)} />
+              </marker>
+            ))}
+          </defs>
+          {tactical.lines.map((l) => (
+            <line
+              key={l.key}
+              x1={l.from.x}
+              y1={l.from.y}
+              x2={l.to.x}
+              y2={l.to.y}
+              stroke={lineColour(l.kind)}
+              strokeWidth={5}
+              strokeLinecap="round"
+              strokeDasharray={l.kind === "voyage" ? "12 8" : undefined}
+              markerEnd={`url(#tactical-arrow-${l.kind})`}
+              role="img"
+              aria-label={l.label}
+              data-testid="tactical-order"
+              data-kind={l.kind}
+            >
+              <title>{l.label}</title>
+            </line>
+          ))}
+        </g>
+      )}
       <g>
-        {view.ships.map((s) => (
-          <g key={s.fleetId} data-ship={s.fleetId} data-own={s.own} transform={`translate(${s.x} ${s.y})`} role="img" aria-label={s.label}>
+        {view.ships.map((s) => {
+          // FR-1205: on the tactical map our squadron is a button that selects it
+          const button = tactical && s.own;
+          const pick = () => tactical?.selectShip(s.fleetId);
+          return (
+          <g key={s.fleetId} data-ship={s.fleetId} data-own={s.own} transform={`translate(${s.x} ${s.y})`} role={button ? "button" : "img"} aria-label={s.label}
+            {...(button && { tabIndex: 0, "aria-pressed": tactical.fleetId === s.fleetId, onClick: pick, onKeyDown: onKey(pick), style: { cursor: "pointer" } })}>
             <title>{s.label}</title>
-            <circle r={20} className={s.own ? styles.shipOurs : styles.shipOthers} style={{ stroke: s.own ? undefined : s.colour }} />
+            <circle r={tactical?.fleetId === s.fleetId ? 24 : 20} className={s.own ? styles.shipOurs : styles.shipOthers} style={{ stroke: s.own ? undefined : s.colour }} />
             <image href={s.art} x={-16} y={-16} width={32} height={32} />
             <text className={styles.columnCount} y={34} textAnchor="middle">
               {s.ships}
             </text>
           </g>
-        ))}
+          );
+        })}
       </g>
     </svg>
   );
