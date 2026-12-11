@@ -1945,7 +1945,7 @@
     "Transport"
    ],
    "title": "[Transport] Stock, use and haul per row, with urgency colours",
-   "screen": "transport",
+   "screen": "city",
    "status": "todo",
    "priority": "P2",
    "currently": "Each Transport row shows only the slider and its count; nothing says how much industry needs or how long the stock lasts.",
