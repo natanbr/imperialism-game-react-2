@@ -85,8 +85,10 @@ const siteCases: SiteCase[] = [
 describe('FR-030 construction sites', () => {
   it.each(siteCases.map(c => [c.name, c] as const))('%s', (_name, c) => {
     const state = deepFreeze(c.setup(game()));
-    // FR-1130: a missing-technology refusal also names the invention, so its rows match on the reason
-    expect(validateOrder(state, c.order)).toMatchObject(c.expected === 'ok' ? { ok: true } : { ok: false, reason: c.expected });
+    const result = validateOrder(state, c.order);
+    // FR-1130: a missing-technology refusal also names the invention, so only those rows match on the reason; the rest are exact
+    if (c.expected === 'missing-technology') expect(result).toMatchObject({ ok: false, reason: c.expected });
+    else expect(result).toEqual(c.expected === 'ok' ? { ok: true } : { ok: false, reason: c.expected });
   });
 });
 

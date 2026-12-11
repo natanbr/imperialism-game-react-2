@@ -8,6 +8,7 @@ import { ArmyModal } from '@/components/ArmyModal';
 import { useGameStore } from '@/store/rootStore';
 import { railMoveLimit } from '@/engine/army/railDeployment';
 import { regimentArms } from '@/engine/army/deployment';
+import { applyOrder } from '@/engine';
 import { moveChoice } from '@/components/army/moveChoice';
 import type { GameState } from '@/types/GameState';
 import { continent, idOf, NW1, relocate, SE1, SW1 } from '../engine/armyFixtures';
@@ -49,6 +50,20 @@ describe('FR-1121 FR-1135 the rail limit and the force size in ARMS', () => {
     const ids = ['1st Regulars', '2nd Regulars', '1st Artillery'].map((n) => idOf(s0, N1, n));
     const s = relocate(s0, ids, NW1);
     expect(moveChoice(s, N1, NW1, ids, SE1)?.control.refusal).toBe(
+      'Our internal transport network can only handle a force of size 3 this turn (the selected troops are size 4).'
+    );
+  });
+
+  it('FR-1135 the refusal\'s "size left" does not count the selected regiments\' own bookings (as the engine check does)', () => {
+    const s0 = withCapacity(continent(), 15);
+    const ids = ['1st Regulars', '2nd Regulars', '1st Artillery'].map((n) => idOf(s0, N1, n));
+    const moved = relocate(s0, ids, NW1);
+    // the Artillery (size 2) is already booked by rail; re-ordering it with both Regulars is size 4 against a limit of 3
+    const artillery = ids[2];
+    const booked = applyOrder(moved, { kind: 'moveArmy', nationId: N1, fromProvinceId: NW1, toProvinceId: SE1, regimentIds: [artillery], via: 'rail' });
+    expect(railMoveLimit(booked, N1).left).toBe(1);
+    expect(railMoveLimit(booked, N1, [artillery]).left).toBe(3);
+    expect(moveChoice(booked, N1, NW1, ids, SE1)?.control.refusal).toBe(
       'Our internal transport network can only handle a force of size 3 this turn (the selected troops are size 4).'
     );
   });

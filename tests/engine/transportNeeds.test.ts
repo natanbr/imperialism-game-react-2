@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { transportNeeds, transportUrgency } from '@/engine/industry/transportNeeds';
 import type { GameState } from '@/types/GameState';
-import { emptyWarehouse, game, N1, setBuilding, setIndustry } from './fixtures';
+import { applyOrder } from '@/engine';
+import { continent } from './armyFixtures';
+import { emptyWarehouse, game, N1, setBuilding, setIndustry, setWarehouse } from './fixtures';
 
 const NO_WORKERS = { untrained: 0, trained: 0, expert: 0 };
 
@@ -50,6 +52,13 @@ describe('FR-1137 use per turn', () => {
     expect(transportNeeds(s, N1, {}).steel?.use ?? 0).toBe(2);
     s = setBuilding(s, N1, 'steelMill', { capacity: 4, orders: { steel: 4 } });
     expect(transportNeeds(s, N1, {}).steel?.use ?? 0).toBe(0);
+  });
+
+  it('does not count the horses the Armoury\'s recruits take: a recruit plan leaves horses at no use', () => {
+    const base = setWarehouse(continent(), N1, { armaments: 3, horses: 4 });
+    const s = applyOrder(base, { kind: 'setRecruitment', nationId: N1, regiment: 'hussars', count: 1 });
+    expect(s.nations.find(n => n.id === N1)!.warehouse.horses).toBe(3); // the order took a horse at once
+    expect(transportNeeds(s, N1, {}).horses?.use ?? 0).toBe(0);
   });
 
   it('reads stock from the warehouse and haul from the shipments given', () => {

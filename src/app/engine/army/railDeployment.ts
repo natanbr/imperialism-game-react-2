@@ -21,11 +21,12 @@ export interface RailMoveLimit {
   left: number;
 }
 
-/** FR-1121 (rules 08 §5, §7.2): "Our internal transport network can only handle a force of size N"; a pure query. */
-export function railMoveLimit(state: GameState, nationId: NationId): RailMoveLimit {
+/** FR-1121 (rules 08 §5, §7.2): "Our internal transport network can only handle a force of size N"; a pure query.
+ *  `excludingIds`: regiments whose own bookings do not count, as the engine's check (validateRailDeployment) does for the order's regiments. */
+export function railMoveLimit(state: GameState, nationId: NationId, excludingIds: readonly string[] = []): RailMoveLimit {
   const capacity = nationById(state, nationId)?.transportCapacity ?? 0;
   const limit = railAllowance(state, nationId);
-  const booked = bookedArms(state, nationId, "rail");
+  const booked = bookedArms(state, nationId, "rail", excludingIds);
   return { capacity, limit, booked, left: Math.max(0, limit - booked) };
 }
 

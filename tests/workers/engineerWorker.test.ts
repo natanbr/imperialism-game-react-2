@@ -4,7 +4,7 @@
 // opens Construction Options, which offers its fort beside the depot and the port; it never starts a fort by itself.
 import { describe, it, expect } from 'vitest';
 import { getEngineerActions } from '@/workers/EngineerWorker';
-import { isFortSite } from '@/engine/orders/queries';
+import { isFortSite, nextFortLevel } from '@/engine/orders/queries';
 import { newGame } from '@/engine/newGame';
 import { clickCursors, tileClickOrders } from '@/hooks/tileClickOrders';
 import { TerrainType } from '@/types/Tile';
@@ -32,6 +32,23 @@ describe('FR-378 the engineer offers a fort only where one can be built', () => 
     expect(offer(fortified, T.town1)).toEqual({ type: 'open-construct-modal' });
     expect(offer(setTile(fortified, T.town1, { depot: true }), T.town1)).toEqual({ type: 'open-construct-modal' });
     expect(offer(setTile(s, T.town1, { depot: true, fortLevel: 3 }), T.town1)).toBeNull();
+  });
+
+  it('FR-1133 the caller passes the PROVINCE\'s fort: a capital whose province has a level-3 fort elsewhere opens nothing, though its own tile is at level 1', () => {
+    const start = newGame({ seed: 1, world: 'continent' });
+    const capital = start.map.tiles.flat().find(t => t.terrain === TerrainType.Capital && t.ownerNationId === N1)!;
+    const engineer = capital.workers.find(w => w.type === WorkerType.Engineer)!;
+    const sibling = start.provinces.find(p => p.id === capital.provinceId)!.tileIds.find(id => id !== capital.id)!;
+    const s = setTile(start, sibling, { fortLevel: 3 });
+    const worker = locate(s, engineer.id)!.worker;
+    expect(tileAt(s, capital.id).fortLevel ?? 0).toBeLessThan(3);
+    expect(nextFortLevel(s, tileAt(s, capital.id))).toBeUndefined();
+    // the tile's own level alone would still open the dialog; what the callers (clickCursors, Tile) pass shuts it
+    expect(getEngineerActions(tileAt(s, capital.id), s.map, worker)).toEqual({ type: 'open-construct-modal' });
+    expect(getEngineerActions(tileAt(s, capital.id), s.map, worker, nextFortLevel(s, tileAt(s, capital.id)) !== undefined)).toBeNull();
+    expect(clickCursors(s, N1, engineer.id).get(capital.id)).not.toEqual({ type: 'open-construct-modal' });
+    // below level 3 in the province the capital still opens it
+    expect(clickCursors(start, N1, engineer.id).get(capital.id)).toEqual({ type: 'open-construct-modal' });
   });
 
   it('FR-932 a click on a town seat of edition 5 land opens Construction Options and orders nothing (edition 4 the same)', () => {

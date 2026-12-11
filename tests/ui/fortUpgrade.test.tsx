@@ -10,6 +10,7 @@ import { ConstructionOptionsModal } from '@/components/ConstructionOptionsModal'
 import { useGameStore } from '@/store/rootStore';
 import { newGame, type Order } from '@/engine';
 import { getEngineerActions } from '@/workers/EngineerWorker';
+import { fortGunsOf } from '@/engine/army/combat';
 import type { GameState } from '@/types/GameState';
 import { WorkerType } from '@/types/Workers';
 import { put, setTechnologies, setTile, setTreasury, tileAt } from '../engine/fixtures';
@@ -113,6 +114,18 @@ describe('FR-1133 Tile Info names the fort\'s guns and next level', () => {
   it('FR-1133 level 3: "3 free fort guns. Level 3 is the highest."', () => {
     showTile(setTile(continent(), CAPITAL, { fortLevel: 3 }), CAPITAL);
     expect(text(within(screen.getByTestId('tile-info')).getByTestId('tile-fort-next'))).toBe('3 free fort guns. Level 3 is the highest.');
+  });
+
+  it('FR-1133 FR-1131 the free guns are the province\'s fort\'s, as a battle fields them: a level-1 tile in a level-3 province reads "3 free fort guns"', () => {
+    const base = continent();
+    const capital = tileAt(base, CAPITAL);
+    const sibling = base.provinces.find((p) => p.id === capital.provinceId)!.tileIds.find((id) => id !== CAPITAL)!;
+    const s = setTile(base, sibling, { fortLevel: 3 });
+    expect(fortGunsOf(s, capital.provinceId!)).toHaveLength(3);
+    showTile(s, CAPITAL);
+    const info = screen.getByTestId('tile-info');
+    expect(text(within(info).getByTestId('tile-fort'))).toBe('Fort: level 1');
+    expect(text(within(info).getByTestId('tile-fort-next'))).toBe('3 free fort guns. Level 3 is the highest.');
   });
 
   it('FR-1133 Tile Info\'s engineer offer reads "Construct Fort L2" on the capital', () => {

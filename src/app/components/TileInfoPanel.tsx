@@ -320,7 +320,7 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
       {/* FR-1131, FR-1133: its free guns, and on our own land the next level's price and invention */}
       {fortLevel > 0 && (
         <p data-testid="tile-fort-next">
-          {fortNextText(game, selectedTile, fortLevel, selectedTile.ownerNationId === activeNationId)}
+          {fortNextText(game, selectedTile, selectedTile.ownerNationId === activeNationId)}
         </p>
       )}
       {/* FR-643: whether the player's depot or port here is connected, also after the civilians (FR-371) */}

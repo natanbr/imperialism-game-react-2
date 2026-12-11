@@ -18,7 +18,9 @@ import { getDrillerActions } from '@/workers/DrillerWorker';
 export function getPossibleAction(
   tile: Tile,
   selectedWorker: Worker | null,
-  map: GameMap
+  map: GameMap,
+  /** FR-1133: whether the tile's province fort can still rise, for the engineer's Construction Options. */
+  fortCanRise?: boolean
 ): PossibleAction {
   if (!selectedWorker || selectedWorker.pendingDisband) return null;
 
@@ -26,7 +28,7 @@ export function getPossibleAction(
     case WorkerType.Prospector:
       return getProspectorActions(tile, map, selectedWorker);
     case WorkerType.Engineer:
-      return getEngineerActions(tile, map, selectedWorker);
+      return getEngineerActions(tile, map, selectedWorker, fortCanRise);
     case WorkerType.Farmer:
       return getFarmerActions(tile, map, selectedWorker);
     case WorkerType.Rancher:
@@ -51,12 +53,14 @@ export function getPossibleAction(
  * @param tile - The tile to check actions for
  * @param selectedWorker - The currently selected worker
  * @param map - The game map
+ * @param fortCanRise - FR-1133: whether the tile's province fort can still rise
  * @returns The possible action the worker can perform, or null
  */
 export function useTileActions(
   tile: Tile,
   selectedWorker: Worker | null,
-  map: GameMap
+  map: GameMap,
+  fortCanRise?: boolean
 ): PossibleAction {
   return useMemo(() => {
     if (!selectedWorker) return null;
@@ -65,6 +69,6 @@ export function useTileActions(
     const tileWorker = tile.workers.find(w => w.id === selectedWorker.id);
     const workerForAction = tileWorker || selectedWorker;
 
-    return getPossibleAction(tile, workerForAction, map);
-  }, [tile, selectedWorker, map]);
+    return getPossibleAction(tile, workerForAction, map, fortCanRise);
+  }, [tile, selectedWorker, map, fortCanRise]);
 }

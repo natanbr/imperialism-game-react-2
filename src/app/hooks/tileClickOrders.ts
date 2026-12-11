@@ -12,7 +12,7 @@ import {
   type ValidationResult,
 } from "@/engine";
 import { areTilesAdjacent } from "@/engine/map/mapHelpers";
-import { DEVELOPMENT_WORKER_TYPES, findWorker, isRailNode, railOnMoveStart, railSectionStart, tileById } from "@/engine/orders/queries";
+import { DEVELOPMENT_WORKER_TYPES, findWorker, isRailNode, nextFortLevel, railOnMoveStart, railSectionStart, tileById } from "@/engine/orders/queries";
 import { holderOf, minorLandOf } from "@/engine/overseas/holdings";
 import { REFUSAL_TEXT, refusalText } from "@/components/gameText";
 import { refusalDetail, spendQuestion } from "@/components/tileSiteText";
@@ -223,7 +223,7 @@ export function clickCursors(state: GameState, nationId: string, workerId: strin
     // Another country's tile is only viewed (FR-108, FR-155), save the Minor Nation land the civilian may enter (FR-639)
     const country = countryOfTile(state, tile);
     if (country && country !== nationId && !mayEnterOverseas(state, at.worker, tile)) continue;
-    const action = getPossibleAction(tile, at.worker, state.map);
+    const action = getPossibleAction(tile, at.worker, state.map, nextFortLevel(state, tile) !== undefined);
     if (action?.type === "open-construct-modal" && at.worker.assignedTileId === tile.id) {
       cursors.set(tile.id, action);
       continue;

@@ -47,7 +47,7 @@ function refusal(state: GameState, order: Order & { kind: "moveArmy" }, kind: Mo
   if (order.regimentIds.length === 0) return kind === "walk" ? ARMY_REASON.tickToMarch : "Tick the regiments to deploy first.";
   if (kind === "rail" && reason === "limit-reached") {
     // FR-1135: the original's words (rules 08 §7.2), with the size of what is left this turn
-    const { left } = railMoveLimit(state, order.nationId);
+    const { left } = railMoveLimit(state, order.nationId, order.regimentIds);
     return `Our internal transport network can only handle a force of size ${left} this turn (the selected troops are size ${regimentArms(state, order.regimentIds)}).`;
   }
   return refusalSentence(reason);

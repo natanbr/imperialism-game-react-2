@@ -22,6 +22,7 @@ import {
   isLand,
   neededDevelopmentTechnology,
   nextFortLevel,
+  provinceFortLevel,
   nextResourceLevel,
   railTerrainAllowed,
   tileById,
@@ -313,7 +314,9 @@ export function fortOfferName(state: GameState, tile: Tile): string {
  * FR-1131, FR-1133: Tile Info's line under "Fort: level N": its free guns and the next level, "1 free fort gun. Next: level 2,
  * $7,500, needs Bessemer Converter."; "3 free fort guns. Level 3 is the highest."; another country's fort only its guns.
  */
-export function fortNextText(state: GameState, tile: Tile, level: number, own: boolean): string {
+export function fortNextText(state: GameState, tile: Tile, own: boolean): string {
+  // the guns a battle fields are the PROVINCE's fort's (combat.fortLevelOf), not this tile's own level
+  const level = provinceFortLevel(state, tile);
   const guns = `${level} free fort ${level === 1 ? "gun" : "guns"}.`;
   if (!own) return guns;
   const next = nextFortLevel(state, tile);

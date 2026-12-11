@@ -4,6 +4,8 @@ import { useGameStore } from '@/store/rootStore';
 import { selectClickCursors, selectSelectedWorkerAndTile, selectTilesCompletedLastTurn } from '@/store/selectors';
 import { Tile, TerrainType } from '@/types/Tile';
 import { TransportNetwork } from '@/types/Transport';
+import { WorkerType } from '@/types/Workers';
+import { nextFortLevel } from '@/engine/orders/queries';
 import { useTileActions } from '@/hooks/useTileActions';
 import { useTileVisuals } from '@/hooks/useTileVisuals';
 import { useTileClickHandler } from '@/hooks/useTileClickHandler';
@@ -96,7 +98,9 @@ const TileComponentInner: React.FC<TileProps> = ({
   // A civilian of the player is selected elsewhere: a click on one of this tile's civilians selects that one (FR-385)
   const selectedElsewhere = selectedWorkerId && !tile.workers.some((w) => w.id === selectedWorkerId) ? selectedWorker?.type : undefined;
 
-  const possibleAction = useTileActions(tile, selectedWorker, map);
+  // FR-1133: the province's fort can still rise (a boolean, so the subscription stays cheap); read only for an engineer on a town or capital
+  const fortCanRise = useGameStore((s) => selectedWorker?.type === WorkerType.Engineer && (tile.terrain === TerrainType.Town || tile.terrain === TerrainType.Capital) ? nextFortLevel(s.game, tile) !== undefined : undefined);
+  const possibleAction = useTileActions(tile, selectedWorker, map, fortCanRise);
   // FR-379: the cursor follows what the click does first (a job, a construction, rail, a move), one table for the map
   const cursorAction = useGameStore((s) => selectClickCursors(s).get(tile.id) ?? null);
   const tileVisuals = useTileVisuals(cursorAction, isLandTerrain(tile.terrain));

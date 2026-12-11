@@ -8,6 +8,12 @@ import { createGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine/newGame';
 import { replaySession } from '@/store/sessionReplay';
 import { checkpointDifference, restoreCheckpoint } from '@/store/checkpointStorage';
+import { validateOrder } from '@/engine/orders/validate';
+import { applyOrder } from '@/engine/orders/apply';
+import { sellableStock } from '@/engine/market/sellable';
+import type { Order } from '@/engine/orders/Order';
+import { GoodsType, MaterialType } from '@/types/Resource';
+import { setBuilding, setWarehouse } from '../engine/fixtures';
 
 function read(raw: string) {
   const result = readSave({ getItem: () => raw });
@@ -228,4 +234,44 @@ it.each([
   const save = saveOf(createGameStore({ seed: 1 }).getState());
   const raw = JSON.stringify({ ...save, replayBoundary: { turn: save.game.turn, appliedOrders: 0, checkpointChanges } });
   expect(readSave({ getItem: () => raw }).kind).toBe('unusable');
+});
+
+it('FR-1127 FR-1123 a save settled under "ports" whose log holds an over-sell loads and continues from its saved position', () => {
+  // Turn 1 of a province map: 10 lumber in the warehouse, 3 furniture ordered (6 lumber used). Under "ports" the whole
+  // warehouse was offerable, so the player offered all 10; today's rule (FR-1123) offers 4 at most and refuses it.
+  const base = newGame({ seed: 1, world: 'continent' });
+  // 20 holds, so the offer is about stock alone
+  const roomy = { ...base, nations: base.nations.map(n => (n.id === 'nation-1' ? { ...n, merchantMarine: { ...n.merchantMarine, ships: undefined, holds: 20 } } : n)) };
+  const stocked = setBuilding(setWarehouse(roomy, 'nation-1', { [MaterialType.Lumber]: 10 }), 'nation-1', 'furnitureFactory', { capacity: 4 });
+  const market = { ...stocked.market!, lastOrders: { 'nation-2': { sell: {}, buy: { [MaterialType.Lumber]: 10 } } } };
+  const game = { ...stocked, market };
+  const furniture: Order = { kind: 'setProduction', nationId: 'nation-1', building: 'furnitureFactory', output: GoodsType.Furniture, amount: 3 };
+  const overSell: Order = { kind: 'sellCommodity', nationId: 'nation-1', commodity: MaterialType.Lumber, amount: 10 };
+  const planned = applyOrder(game, furniture);
+  expect(sellableStock(planned, planned.nations.find(n => n.id === 'nation-1')!, MaterialType.Lumber)).toBe(4);
+  expect(validateOrder(planned, overSell)).toEqual({ ok: false, reason: 'insufficient-resources' });
+
+  const store = createGameStore({ game });
+  expect(store.getState().submitOrder(furniture)).toEqual({ ok: true });
+  store.getState().advanceTurn();
+  const settled = saveOf(store.getState());
+  expect(settled.game.turn).toBe(2);
+  // the old save: marker "ports", and turn 1's log carries the order today's rules refuse
+  const entry = settled.orderLog.find(e => e.turn === 1 && e.nationId === 'nation-1')!;
+  const orderLog = settled.orderLog.map(e => (e === entry ? { ...e, orders: [...e.orders, overSell] } : e));
+  const old = read(JSON.stringify({ ...settled, orderLog, game: { ...settled.game, rulesRevision: 'ports' } }));
+
+  // loading moves the boundary to the saved position, so the historical order is never replayed under today's rules
+  expect(old.game.rulesRevision).toBe('ports');
+  expect(old.replayBoundary).toEqual({ turn: 2, appliedOrders: 0, checkpoint: old.game });
+  expect(old.orderLog.find(e => e.turn === 1 && e.nationId === 'nation-1')!.orders).toContainEqual(overSell);
+  expect(replaySession(old)).toEqual(old.game);
+  const reload = createGameStore({ seed: 1 });
+  reload.getState().restoreGame(old);
+  expect(reload.getState().game).toEqual(old.game);
+  reload.getState().advanceTurn();
+  expect(reload.getState().game.turn).toBe(3);
+  expect(reload.getState().game.rulesRevision).toBe('j9'); // the turns played from here settle under this build's rules
+  const next = saveOf(reload.getState(), new Date(0));
+  expect(replaySession(read(write(next)))).toEqual(next.game);
 });
