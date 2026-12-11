@@ -1,7 +1,7 @@
 # C9 — Offer Sheet: how the trade phase can ask the player (design)
 
-**Design only. Task C9, row FR-1122, card Q-40.** Written 2026-12-04 on branch `claude/phase-c-answers` (PR 126, base
-`d7f22e8`, row FR-884 there); fitted to main on 2026-12-10 at `76676ba2`: its row is FR-1122, the C2 to C8 rows are main's
+**Design only. Task C9, row FR-1502, card Q-40.** Written 2026-12-04 on branch `claude/phase-c-answers` (PR 126, base
+`d7f22e8`, row FR-884 there); fitted to main on 2026-12-10 at `76676ba2`: its row is FR-1502, the C2 to C8 rows are main's
 (PR 130), and every file and function it names was checked on main (`settlePartnerTrade` and the turn's entry points are
 unchanged since `d7f22e8`). This file adds no production code and no tests. It compares three designs for the original
 game's Offer Sheet, says which protected results each one moves, and recommends one. [Requirements](../requirements.md) ·
@@ -11,7 +11,7 @@ game's Offer Sheet, says which protected results each one moves, and recommends 
 ## 1. The question
 
 - The owner chose the original game's Offer Sheet (2026-12-04, roadmap Q-14, "Both follow the original game for now").
-  FR-1122 records it; card Q-40 asks which design to build. It reopens the archived card Q118, "How do the two Great Powers trade with each other?"
+  FR-1502 records it; card Q-40 asks which design to build. It reopens the archived card Q118, "How do the two Great Powers trade with each other?"
   ([archive](../report/archive/roadmap-v3-2026-12-03.json)). Q118 had settled on option (a): last turn's orders are
   public, and the computer does not plan before the player (option (b) was "a large change to the turn loop").
 - Today the whole turn resolves headless at End Turn. The Offer Sheet asks the human in the middle of the trade phase.
@@ -347,7 +347,7 @@ Verify for the build (commands quoted in the journal): `npx vitest run` on `test
 `tests/engine/sim/randomMaps.test.ts`, `tests/store/randomMapReplay.test.ts`, `tests/ui/dealBook.test.tsx`; then
 `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npx playwright test`, and `npm run test:perf` alone.
 
-## 13. Requirement rows (draft for spec time; the orchestrator assigns the ids; FR-1122 is the umbrella row)
+## 13. Requirement rows (draft for spec time; the orchestrator assigns the ids; FR-1502 is the umbrella row)
 
 New rows:
 
@@ -370,6 +370,6 @@ Rows amended:
 - FR-244: `offer-missed` gains the reason "declined".
 - FR-497: the computer plans before any answer and never reads one.
 
-Rows C9 does not change (main's numbers): FR-900 to FR-904 and FR-1120 (task C2; Demo gets the same sheets as Normal), FR-908
-and FR-909 (C6), FR-910 to FR-913 (C7), FR-914 to FR-917 and FR-1121 (C8), FR-394 (the sheet shows the same deal
+Rows C9 does not change (main's numbers): FR-900 to FR-904 and FR-1500 (task C2; Demo gets the same sheets as Normal), FR-908
+and FR-909 (C6), FR-910 to FR-913 (C7), FR-914 to FR-917 and FR-1501 (C8), FR-394 (the sheet shows the same deal
 price), FR-492, FR-540 and FR-747 to FR-749.

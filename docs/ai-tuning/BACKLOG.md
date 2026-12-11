@@ -22,14 +22,14 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
-### T-046 The computer's consulate plan counts a minor as another's when that other may not trade there (2026-12-10, review of the phase C port, FR-1121, FR-1123, FR-245)
+### T-046 The computer's consulate plan counts a minor as another's when that other may not trade there (2026-12-10, review of the phase C port, FR-1501, FR-1503, FR-245)
 
 - `planConsulate` (`engine/ai/scriptedPartners.ts`) counts a minor's offers and demand as covered only where
   `favouritePartner(after, minor) === nationId`. `favouritePartner` is the ranking's first, barred or not. When that
   first is a Great Power that may not trade with the minor (no consulate, at war, a boycott, FR-185), the trade phase
   deals with the next open one (`settlePartnerTrade`), which may be this nation; the plan then counts too little and
   can buy a consulate it does not need. `scriptedInfluence` already passes over a barred one; the human's Foreign
-  Minister (FR-1121) and the Diplomacy band (FR-1123) now do too, through `firstOpenPartner`.
+  Minister (FR-1501) and the Diplomacy band (FR-1503) now do too, through `firstOpenPartner`.
 - Not changed: the plan's consulates move FR-125, FR-995 and the other protected sims.
 - How often (scratch probe, not committed: each turn's record before orders, `diplomacyAfterThisTurn` per nation, a
   computer nation that may trade with a minor where the ranking's first is barred and the first open one is itself;

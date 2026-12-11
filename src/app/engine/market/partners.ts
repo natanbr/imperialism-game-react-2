@@ -155,7 +155,7 @@ export function partnerRanking(state: GameState, minorId: MinorNationId): Nation
 export const favouritePartner = (state: GameState, minorId: MinorNationId): NationId | undefined => partnerRanking(state, minorId)[0];
 
 /**
- * FR-1123: the Great Power the minor offers to first and sells to first this turn: the first of its `partnerRanking`
+ * FR-1503: the Great Power the minor offers to first and sells to first this turn: the first of its `partnerRanking`
  * that may trade with it (FR-185), as `settlePartnerTrade` deals; undefined when none may.
  */
 export const firstOpenPartner = (state: GameState, minorId: MinorNationId): NationId | undefined =>
@@ -167,7 +167,7 @@ export const firstOpenPartner = (state: GameState, minorId: MinorNationId): Nati
  * subsidy set to that step and every other figure as recorded (points, the rivals' subsidies, the FR-401 tie order);
  * 100 when no step does, and for a minor with no relation entry. A subsidy in force larger than needed gives the smaller
  * step. The ranking formula is the remake's (gaps A3), so the step can differ from the original's.
- * FR-1121: a rival that may not trade with the minor (FR-185) is passed over, as the trade phase passes over it
+ * FR-1501: a rival that may not trade with the minor (FR-185) is passed over, as the trade phase passes over it
  * (`settlePartnerTrade`); our own barrier is the trade policy's refusal (FR-162), not the ranking's.
  */
 export function favouriteSubsidyStep(state: GameState, nationId: NationId, minorId: MinorNationId): 0 | SubsidyPercent {

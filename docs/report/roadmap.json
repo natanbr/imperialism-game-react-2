@@ -746,7 +746,7 @@
     "Estimate rule with the seeded RNG",
     "Report shows ranges and 'unknown'"
    ],
-   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32). Exact on the Demo level since 2026-12-10 (FR-1120), your Q-04 answer of 2026-12-04.",
+   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32). Exact on the Demo level since 2026-12-10 (FR-1500), your Q-04 answer of 2026-12-04.",
    "hours": 4,
    "decision": "Q-04"
   },
@@ -876,7 +876,7 @@
     "Send the existing trade-policy Order (no new rule)",
     "Ctrl-click and a button in Trade policies"
    ],
-   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3). Since 2026-12-10 a rival that may not trade with the minor (no consulate, at war, boycotted) is passed over, as the trade phase does (FR-1121). The Offer Sheet is C9.",
+   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3). Since 2026-12-10 a rival that may not trade with the minor (no consulate, at war, boycotted) is passed over, as the trade phase does (FR-1501). The Offer Sheet is C9.",
    "hours": 3,
    "decision": "Q-14"
   },
@@ -892,7 +892,7 @@
    "status": "todo",
    "priority": "P3",
    "currently": "All trade settles at End Turn; no offer stops the turn (archived Q118). Your bid answers every offer in advance.",
-   "expected": "As in the original: a seller's offer to you opens an Offer Sheet (accept, reject or buy part, \"No more offers of Y\") with the Foreign Minister's advice (FR-1122).",
+   "expected": "As in the original: a seller's offer to you opens an Offer Sheet (accept, reject or buy part, \"No more offers of Y\") with the Foreign Minister's advice (FR-1502).",
    "changes": [
     "The design card Q-40 first: A2 (the turn runs again to the next sheet) or B (answers set before End Turn)",
     "Engine: an answerOffer Order; the trade phase stops before the first offer to you with no answer; resolveTurn stays as it is",
@@ -1889,7 +1889,7 @@
     "Admiral reward card",
     "Aggression setting in the squadron panel"
    ],
-   "notes": "OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: put fleet aggression on the roadmap (FR-1116).",
    "hours": 8
   },
   {
@@ -1988,20 +1988,61 @@
     "Trade",
     "Market"
    ],
-   "title": "[Trade] The market between turns: who offers and who bids",
+   "title": "[Trade] The market between turns: who offers, who bids, and buying from whom",
    "screen": "trade",
-   "status": "blocked",
+   "status": "todo",
    "priority": "P2",
    "currently": "Between turns the player sees only the Deal Book; the Trade Book shows no rival offers or bids (OC-22).",
    "expected": "As in the original (screenshot original/together/t01): after End Turn, page through each commodity with the offering nations and their units and the bidding nations.",
    "changes": [
     "Per-commodity market page",
     "Opened between turns",
-    "Reachable from the place card Q-28 picks"
+    "Reachable from the place card Q-28 picks",
+    "Pick seller and units per commodity (FR-1115)"
    ],
-   "notes": "Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md.",
-   "hours": 5,
-   "decision": "Q-28"
+   "notes": "Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md. Q-28 answered: between turns and a Trade tab. FR-1115: choose what to buy and from whom.",
+   "hours": 8
+  },
+  {
+   "id": "J16",
+   "group": "J",
+   "labels": [
+    "Navy",
+    "Map"
+   ],
+   "title": "[Navy] Tactical map for orders, clear fleet missions, Shipyard split, cargo in view",
+   "screen": "map",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "Fleets and armies move only on the main map; mission names are not spelled out; the Shipyard mixes cargo ships and warships; holds show only on the Trade screen.",
+   "expected": "A zoomed-out tactical map takes move orders; the panel names the mission and when a landing can attack; the Shipyard groups Cargo ships and Warships; holds total and holds left show in the City HUD.",
+   "changes": [
+    "Tactical map orders (FR-1117)",
+    "Shipyard groups (FR-1118)",
+    "Holds in the City HUD (FR-1119)",
+    "Mission wording (FR-1120)"
+   ],
+   "notes": "Owner 2026-12-11, playing the original together. In the original the zoomed-out map crashes on fleet moves (v1.1 bug), and a Blockade click looks like a Landing site click.",
+   "hours": 8
+  },
+  {
+   "id": "J17",
+   "group": "J",
+   "labels": [
+    "Army"
+   ],
+   "title": "[Army] Show the rail limit and force size in ARMS",
+   "screen": "army",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "The engine already limits rail moves to transport capacity / 5 (railDeployment.ts); the player does not see the limit or why.",
+   "expected": "The army panel shows the rail limit and the selected force size counted in ARMS (Artillery 2), as the original's \"can only handle a force of size N\".",
+   "changes": [
+    "Rail limit line",
+    "Force size of the selection"
+   ],
+   "notes": "Owner 2026-12-11. FR-1121. Open: the original showed Force Size 8 for 4 Minutemen, 2 Regulars, 1 Light Artillery, 1 Artillery; by ARMS without militia that is 6, so check how Minutemen count.",
+   "hours": 2
   }
  ],
  "decisions": [
@@ -2129,7 +2170,7 @@
    "suggestion": "Fog it like the original, and keep 'a squadron must lie off the province' for ships.",
    "objection": "",
    "status": "answered",
-   "answer": "\"Estimates, for real game, keep for debug mode\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): fogged on every level but Demo (PR 130), exact on the Demo level (FR-1120, 2026-12-10)."
+   "answer": "\"Estimates, for real game, keep for debug mode\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): fogged on every level but Demo (PR 130), exact on the Demo level (FR-1500, 2026-12-10)."
   },
   {
    "id": "Q-05",
@@ -2819,14 +2860,16 @@
     }
    ],
    "suggestion": "Between turns and a Trade tab.",
-   "objection": "Between turns only: the information is lost once closed. Trade tab only: most players would never open it."
+   "objection": "Between turns only: the information is lost once closed. Trade tab only: most players would never open it.",
+   "status": "answered",
+   "answer": "Between turns and a Trade tab (Nathan, 2026-12-11)."
   },
   {
    "id": "Q-40",
    "title": "Offer Sheet: should the turn stop for each offer, as in the original, or do you answer before End Turn?",
    "screen": "Board of Trade",
    "task": "C9",
-   "card": "FR-1122, docs/specs/c9-offer-sheet.md, archived Q118, Q-14",
+   "card": "FR-1502, docs/specs/c9-offer-sheet.md, archived Q118, Q-14",
    "now": "All trade settles at End Turn: your bid answers every offer in advance, by the same rule as the computer. Your Q-14 answer (2026-12-04) asked for the original's Offer Sheet too; it is designed, not built.",
    "expected": "As in the original: an offer that reaches your bid opens an Offer Sheet (accept, reject or buy part, \"No more offers of Y\") with the Foreign Minister's advice.",
    "options": [

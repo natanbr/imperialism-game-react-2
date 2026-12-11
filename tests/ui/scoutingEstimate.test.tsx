@@ -122,10 +122,10 @@ describe('FR-903 the Scouting Report shows the estimate', () => {
   });
 });
 
-describe('FR-1120 the Scouting Report on the Demo level', () => {
+describe('FR-1500 the Scouting Report on the Demo level', () => {
   const onDemo = (s: GameState): GameState => ({ ...s, difficulty: 'demo' });
 
-  it('FR-1120 our garrison alone reads the exact count, no unknown line, and says it is the Demo level', () => {
+  it('FR-1500 our garrison alone reads the exact count, no unknown line, and says it is the Demo level', () => {
     const game = onDemo(continent());
     show(game, ARVELIA_FOREST);
     const dialog = openReport(ARVELIA_TITLE);
@@ -139,14 +139,14 @@ describe('FR-1120 the Scouting Report on the Demo level', () => {
     expect(useGameStore.getState().game).toBe(game);
   });
 
-  it('FR-1120 a crowded province lists every type with its true count; the same state on Normal is rough', () => {
+  it('FR-1500 a crowded province lists every type with its true count; the same state on Normal is rough', () => {
     const view = scoutingView(onDemo(crowded()), N1, ARVELIA_P)!;
     expect(view.forces).toEqual(['3 Minutemen', '4 Regulars', '2 Hussars', '1 Light Artillery', '1 Artillery']);
     expect(view.accuracy).toBe('Exact count on the Demo level.');
     expect(scoutingView(crowded(), N1, ARVELIA_P)!.accuracy).toMatch(/^Rough estimate\./);
   });
 
-  it('FR-1120 helpers that reach 100 anyway read as on Normal; an empty province reads "No army forces seen."', () => {
+  it('FR-1500 helpers that reach 100 anyway read as on Normal; an empty province reads "No army forces seen."', () => {
     const sharp = squadronOff(mission(continent(), ARVELIA, true), ARVELIA_P);
     expect(scoutingView(onDemo(sharp), N1, ARVELIA_P)).toEqual(scoutingView(sharp, N1, ARVELIA_P));
     expect(scoutingView(onDemo(sharp), N1, ARVELIA_P)!.accuracy).toBe('Exact count, from our embassy in Arvelia and our squadron off Arvelia.');
