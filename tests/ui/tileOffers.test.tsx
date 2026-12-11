@@ -508,6 +508,15 @@ describe('FR-643 Tile Info names the depot or port on the tile', () => {
     }
   });
 
+  // J9 (FR-1142): on a province map an open port starts the search only with a depot on its tile (FR-1140), and the
+  // hint says so; Two islands (the tests above) keeps the old rule and its words
+  it('FR-1142 an unconnected depot on the continent names the port\'s depot', () => {
+    const start = newGame({ seed: 1, world: 'continent' });
+    const site = start.map.tiles.flat().find((t) => t.ownerNationId === N1 && t.terrain !== 'capital' && !t.cityId)!;
+    showTile(withHub(start, site.id, 'depot', false), site.id);
+    expect(stations()).toEqual(['Depot: not connected. Rail must join it to the capital or to an open port with a depot on its tile.']);
+  });
+
   // Codex task 65: a depot may share its tile with a port (10-7, the river mouth on the continent). Under a blockade the
   // depot read "Rail must join it to the capital or an open port", but the site needs no rail: reopening the port's sea
   // route connects both, with no rail section at 10-7 in either state.
