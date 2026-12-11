@@ -10,6 +10,7 @@
 - 🚨 The original autosaves to `Save\slotA.imp`. Pass 1 overwrote your slot (no backup existed then). Pass 2 backed up the folder first (`imperialism-original-runner\save-backups\`), but that backup already held pass 1's game.
 - ✅ Live pass 4 (2026-12-10 evening, `intro/i01` to `i03`, full log in `long-game-log.md`): one **Introductory** game played for 42 turns, from 1815 to the first Council of Governors in Winter 1825. Economy, two alliances offered by the computer, a war on the minor Idolon, four technologies, the Status screen and the Council vote.
 - ⚠️ Pass 4: ordering a ship to move on the small zoomed-out map crashed this copy of the original twice (a known bug of this version; you confirmed that moves work on the large regular map). So no overseas battle was seen in pass 4.
+- ✅ Playing together (2026-12-11, the owner drove, I took over on request): market view between turns, offer sheets, fleet missions and the blockade mistake, rail limit, peace offer, the battle for Tiksi (`together/t01` to `t07`). Your ideas became FR-1110 to FR-1121 and roadmap J14 to J17.
 - 🤖 Result: **46 gaps** (8 P1), 8 differences you decided on purpose, and stale "CODE MISMATCH" notes in the rules files.
 - 🧠 Three decisions for you, below; Q-27 is rewritten with the real Easy start.
 - 🎯 Next: roadmap group **J** holds the work. Normal's start is still unmeasured.
@@ -143,6 +144,12 @@ New gap from pass 4: OC-47 (Council timing). Confirmed: OC-30 (Status and Counci
 | Shipyard | cargo ships and warships in separate groups; holds shown on the Trade screen only | FR-1118, FR-1119, J16 | (owner) |
 | Buying between turns | owner wants to choose what to buy and from whom on the market view | FR-1115, J15 | (owner) |
 | Hardware sellers | AI nations sell 1 to 4 hardware a turn (rules 10); nothing in the original uses hardware, so it is pure trade goods | no change | (owner) |
+| Peace offer | a map of the warring sides and "Warning: Accepting will break our alliances with their enemies"; Reject or Accept | OC-29 (J11): add the alliance warning | `together/t03` |
+| Offers between turns | after End Turn each seller's answer to our bids comes as an Offer Sheet: units editable, a "No more offers of X" box, Reject or Accept, the Trade Book shows holds left (14). I rejected a lumber offer that answered your bid: my mistake | FR-1113, FR-1115, J15 | `together/t04` |
+| Battle start | "Our forces are attacking the province of Tiksi, defended by the forces of Kem. Do you wish me to deploy the troops for you?" Cancel or OK | parked (battle redesign) | `together/t05` |
+| Battle controls | right panel: Next Target (jumps the view to an enemy in range), End Unit's Turn, Retreat All Units, the General's portrait = Auto-Play; the hint shows in the title bar on hover; the field scrolls when the mouse touches its edge | parked (battle redesign) | `together/t06`, `t07` |
+| Battle flow | units act one at a time in a fixed order (light artillery, both Regulars, both Artillery); black dots mark where the unit can move, red dots seem to mark ground in enemy range; one shot ends the unit's turn; Kem's 4 Minutemen started in trenches and left them to advance | parked (battle redesign) | `together/t07` |
+| Battle tactics | artillery out of militia range wore the defenders down; I moved the light artillery too far forward, it was hit; you finished the battle. Winning with few losses needs infantry screening the guns | parked (battle redesign) | (owner) |
 
 ## Gaps (new work)
 
@@ -233,7 +240,7 @@ Back up `Save\` first, and pick the level on the setup screen explicitly (Introd
 
 `intro/` (pass 4, Introductory): i01 alliance offer from Haxaco · i02 Council Projection in 1820 · i03 Council of Governors, Winter 1825.
 
-`together/`: t01 market between turns (hardware: offering and bidding nations); t02 our fleet blockading Kem City.
+`together/`: t01 market between turns (hardware: offering and bidding nations); t02 our fleet blockading Kem City; t03 peace offer; t04 offer sheet between turns; t05 battle deploy prompt; t06, t07 battle for Tiksi.
 
 `easy/`: e01 setup (Introductory is the default) · e02 Easy map, $10,000 · e03 civilians · e04 Board of Trade · e05 mills built · e06 Diplomacy Information · e07 overtures with a consulate placed · e08 embassy refused · e09 war placed · e10 grants map · e11 grant refused · e12 trade policies · e13 army list · e14 capital army · e15 war declared (newspaper) · e16 scouting report · e17 defender prompt · e18 battle field · e19 Province Taken · e20 battle report · e21 embassy $5,000 · e22 relations after the war · e23 Attack Failed · e24 peace and pact (newspaper) · e25 relations after peace · e26 help menu.
 
