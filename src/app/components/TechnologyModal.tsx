@@ -9,9 +9,13 @@ import { selectActiveNation } from "@/store/selectors";
 import { InkPicture } from "./art/ArtPicture";
 import { buildingArt, technologyArt } from "./art/inkArt";
 import capital from "./capital/Capital.module.css";
-import { fundsNeededText, money, REFUSAL_TEXT } from "./gameText";
+import { dateText, fundsNeededText, money, REFUSAL_TEXT } from "./gameText";
+import { yearOfTurn } from "@/engine/calendar";
+import type { GameState } from "@/types/GameState";
 import { Modal } from "./Modal";
 import styles from "./Technology.module.css";
+/** FR-1217 (J12, OC-33): "Spring 1816 (turn 5)". */
+const comingDate = (game: GameState, turn: number): string => `${dateText(turn, yearOfTurn(game, turn))} (turn ${turn})`;
 
 export function TechnologyButton() {
   const [open, setOpen] = useState(false);
@@ -81,7 +85,8 @@ export function TechnologyModal({ onClose }: { onClose: () => void }) {
             return <li key={tech.id} className={styles.upcoming}>
               <TechPicture id={tech.id} size={32} />
               <div className={styles.techText}><strong>{tech.name}</strong>{missing.length > 0 && <p>Needs {missing.map(id => technologyById(id)!.name).join(", ")}</p>}</div>
-              <span>From turn {technologyTurn(game, tech.id)}</span>
+              {/* FR-1217: the season and year first, as the original dates inventions, then the turn */}
+              <span>From {comingDate(game, technologyTurn(game, tech.id))}</span>
             </li>;
           })}</ul>
         </section>
