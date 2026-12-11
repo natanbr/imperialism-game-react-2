@@ -3,8 +3,8 @@ import React from "react";
 import { useGameStore } from "@/store/rootStore";
 import { InkPicture } from "../art/ArtPicture";
 import { cameraOnTileId } from "../camera";
-import { groupSelectedText } from "./armyView";
-import { nextUnit, NO_UNIT_TEXT, squadronSelectedText, type UnitCursor } from "./nextUnit";
+import { groupSelectedText, nextArmyGroup } from "./armyView";
+import { armyUnit, idleSquadrons, nextUnit, NO_ARMY_TEXT, NO_SQUADRON_TEXT, NO_UNIT_TEXT, squadronSelectedText, type NextUnit, type UnitCursor } from "./nextUnit";
 import styles from "./Army.module.css";
 
 const cursorOf = (s: { armySelection: { provinceId: string } | null; fleetSelection: string | null }): UnitCursor =>
@@ -17,10 +17,30 @@ const cursorOf = (s: { armySelection: { provinceId: string } | null; fleetSelect
  */
 export function selectNextArmy(): void {
   const state = useGameStore.getState();
-  const { game, activeNationId, selectRegiments, selectWorker, selectFleet, moveCamera, showMapStatus } = state;
-  const unit = nextUnit(game, activeNationId, cursorOf(state));
+  selectUnit(nextUnit(state.game, state.activeNationId, cursorOf(state)), NO_UNIT_TEXT);
+}
+
+/**
+ * FR-1215 (J12, OC-32): F6 cycles only the armies, F7 only the idle squadrons, as the original's F6 and F7 select armies
+ * and ships; the selection, centring and map line as "Next unit".
+ */
+export function selectNextOfKind(kind: "army" | "squadron"): void {
+  const state = useGameStore.getState();
+  const { game, activeNationId } = state;
+  if (kind === "army") {
+    const group = nextArmyGroup(game, activeNationId, state.armySelection?.provinceId);
+    selectUnit(group && armyUnit(game, group), NO_ARMY_TEXT);
+    return;
+  }
+  const squadrons = idleSquadrons(game, activeNationId);
+  const at = squadrons.findIndex((s) => s.fleetId === state.fleetSelection);
+  selectUnit(squadrons[(at + 1) % Math.max(1, squadrons.length)], NO_SQUADRON_TEXT);
+}
+
+function selectUnit(unit: NextUnit | undefined, noneText: string): void {
+  const { game, selectRegiments, selectWorker, selectFleet, moveCamera, showMapStatus } = useGameStore.getState();
   if (!unit) {
-    showMapStatus(NO_UNIT_TEXT);
+    showMapStatus(noneText);
     return;
   }
   selectWorker(undefined);

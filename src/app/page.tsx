@@ -8,7 +8,7 @@ import { MapView } from './components/MapView';
 import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
 import { CityButton, CityView } from './components/city/CityView';
-import { NextArmyButton } from './components/army/NextArmyButton';
+import { NextArmyButton, selectNextOfKind } from './components/army/NextArmyButton';
 import { CityBuildingModal } from './components/city/CityBuildingModal';
 import { DealBookModal } from './components/DealBookModal';
 import { MarketRoundModal } from './components/MarketRoundModal';
@@ -33,9 +33,13 @@ import { useGameStore } from './store/rootStore';
 import { selectActiveNationCapacity } from './store/selectors';
 import { HOW_TO_PLAY_SEEN_KEY, readFlag, readSave, startAutosave, writeFlag, type SaveSlot } from './store/persistence';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { openMap, startNewGameOnCapital } from './hooks/mapActions';
+import { openMap, selectNextCivilian, startNewGameOnCapital } from './hooks/mapActions';
 import { Toasts } from './components/Toasts';
 import { Tutorial } from './components/tutorial/Tutorial';
+
+// FR-1216: F6 and F7 cycle one kind of unit each
+const selectNextArmyOnly = () => selectNextOfKind('army');
+const selectNextSquadron = () => selectNextOfKind('squadron');
 
 // Keep the market screens in their own production chunk. Merging them into the map page
 // exceeds Turbopack 15's source-position limit during code generation.
@@ -118,14 +122,20 @@ export default function Home() {
   const closeTransportAllocation = useGameStore((s) => s.closeTransportAllocation);
   const capacity = useGameStore(selectActiveNationCapacity);
   const endTurn = useGameStore((s) => s.endTurn);
+  const openDiplomacy = useGameStore((s) => s.openDiplomacy);
   const isHowToPlayOpen = useGameStore((s) => s.isHowToPlayOpen);
   const isCityOpen = useGameStore((s) => s.isCityOpen);
   const closeHowToPlay = useGameStore((s) => s.closeHowToPlay);
   const { offered, onContinue, onNewGame } = useSavedGame();
 
   // Enable keyboard shortcuts: "n" ends the turn as Advance Turn does, under the same lock (FR-423)
+  // FR-1216: F5, F6, F7 the next civilian, army, squadron; 4 Diplomacy
   useKeyboardShortcuts({
     onAdvanceTurn: endTurn,
+    onNextCivilian: selectNextCivilian,
+    onNextArmy: selectNextArmyOnly,
+    onNextSquadron: selectNextSquadron,
+    onDiplomacy: openDiplomacy,
   });
 
   return (
