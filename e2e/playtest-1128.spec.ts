@@ -26,10 +26,11 @@ test('FR-656 FR-657 a declared war is a headline: the News line opens the Imperi
   const diplomacy = page.getByRole('dialog', { name: /Diplomacy/ });
   // G12 (FR-1067): the overtures stand on their own file card
   await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click(); // FR-1101: our side acts; the map picks the target
-  const arvelia = diplomacy.getByRole('tabpanel', { name: 'Arvelia', exact: true });
-  await arvelia.getByRole('button', { name: 'Declare war' }).click();
-  await arvelia.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
+  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map; FR-1109 the question in our band
+  await diplomacy.getByTestId('action-Declare war').click();
+  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
+  const ours = diplomacy.getByTestId('our-orders-band');
+  await ours.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   const line = page.getByTestId('news-list').getByRole('button', { name: /^The Imperial Times: \d+ headlines?$/ });

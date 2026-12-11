@@ -141,10 +141,9 @@ describe('FR-1066 the source notes in the Foreign Office (Diplomacy)', () => {
     const region = abroad();
     const dialog = screen.getByRole('dialog', { name: /Diplomacy/ });
     const map = within(dialog).getByRole('group', { name: 'Information map' });
-    // After the map, inside the selected country's Information band (FR-1070)
+    // After the map, inside our own side's Information band (FR-1070; FR-1107: our side, where our orders are)
     expect(map.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const band = within(dialog).getAllByRole('tabpanel').find((panel) => panel.dataset.testid?.startsWith('country-'));
-    expect(band?.contains(region)).toBe(true);
+    expect(within(dialog).getByTestId('our-orders-band').contains(region)).toBe(true);
     const wool = state.nations[0].warehouse.wool;
     for (const [key, name, held, source] of [
       ['wool', 'Wool', String(wool), 'World market sells this'],

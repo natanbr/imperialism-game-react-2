@@ -484,13 +484,18 @@ describe('FR-576 the Trade policies list', () => {
     render(<DiplomacyModal />);
     const diplomacy = screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
     fireEvent.click(within(within(diplomacy).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name: 'Trade' }));
-    // FR-1100: our own side acts; the target is picked on the map.
-    fireEvent.click(within(within(diplomacy).getByRole('group', { name: /map$/ })).getByRole('button', { name: /^Arvelia,/ }));
-    const details = within(within(within(diplomacy).getByRole('tabpanel', { name: 'Arvelia' })).getByRole('group', { name: 'Trade policy' }));
-    expect(details.getByRole('button', { name: 'Subsidy 50%' }).getAttribute('aria-pressed')).toBe('true');
-    expect(details.getByRole('button', { name: 'No subsidy' }).getAttribute('aria-pressed')).toBe('false');
-    expect(details.getByRole('button', { name: 'Boycott' }).getAttribute('aria-pressed')).toBe('false');
-    expect(details.queryByRole('button', { name: 'Set policy' })).toBeNull();
+    // FR-1107: our own side's tiles (subsidy steps, Boycott); the map shows the order the tab sent, and the step in force
+    // applied there sends nothing
+    const band = within(within(diplomacy).getByTestId('our-orders-band'));
+    for (const label of ['No subsidy', 'Subsidy 50%', 'Boycott']) expect(band.getByTestId(`action-${label}`)).toBeTruthy();
+    expect(band.queryByRole('button', { name: 'Set policy' })).toBeNull();
+    const arvelia = within(within(diplomacy).getByRole('group', { name: /map$/ })).getByRole('button', { name: /^Arvelia,/ });
+    expect(arvelia.getAttribute('aria-label')).toBe('Arvelia, subsidy 50%');
+    const before = submitted.length;
+    fireEvent.click(band.getByTestId('action-Subsidy 50%'));
+    fireEvent.click(arvelia);
+    expect(submitted.length).toBe(before);
+    expect(text(band.getByTestId('armed-hint'))).toBe('Subsidy 50% is already in force with Arvelia.');
   });
 });
 

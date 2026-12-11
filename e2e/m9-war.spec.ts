@@ -240,11 +240,12 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   await expect(diplomacy).toBeVisible();
   // G12 (FR-1067): the overtures stand on their own file card
   await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click(); // FR-1101: our side acts; the map picks the target
-  const arvelia = diplomacy.getByRole('tabpanel', { name: 'Arvelia', exact: true });
-  await arvelia.getByRole('button', { name: 'Declare war' }).click();
-  await arvelia.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
-  await expect(arvelia.getByTestId('ordered')).toHaveText([/^Declaration of war/]);
+  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map; FR-1109 the question in our band
+  await diplomacy.getByTestId('action-Declare war').click();
+  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
+  const ours = diplomacy.getByTestId('our-orders-band');
+  await ours.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
+  await expect(ours.getByTestId('ordered')).toHaveText([/^Arvelia: Declaration of war/]);
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await expect(diplomacy).toHaveCount(0);
 

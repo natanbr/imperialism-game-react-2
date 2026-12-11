@@ -2,6 +2,8 @@
 // the case, the map in clear flag colours with each screen's pictures on it, the slim countries list beside it and the
 // selected country's band under it, the whole dialog in the window. Each screen with Arvelia selected is saved to the test's
 // output folder, or SCREENSHOT_DIR when set: g12-info.png, g12-overtures.png, g12-grants.png, g12-policies.png.
+// Re-recorded by FR-1107 to FR-1109 (Q-24 answer C): our side's band (its action tiles) stands under the map on every
+// screen; a click on Arvelia shows Arvelia's side, and an action is picked first, then applied with a click on the map.
 import type { TestInfo } from '@playwright/test';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 import { expect, startSeededGame, test, type Page } from './seededGame';
@@ -43,19 +45,25 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
       await tabs.getByRole('tab', { name: label, exact: true }).click();
       const map = dialog.getByRole('group', { name: `${label} map` });
       await expect(map).toBeVisible();
-      // The name over the land is what a player clicks; it selects as the land does (FR-752)
+      // FR-1109: our side's band first, with the screen's action tiles
+      await expect(dialog.getByTestId('band-title')).toHaveText(`${label}: Our orders (Testland)`);
+      const bandFits = async (testId: string) => {
+        // The dialog in the window, the map at least 330 px high, the band under it and not cut by the case
+        const [d, m, b] = await Promise.all([dialog.boundingBox(), map.boundingBox(), dialog.getByTestId(testId).boundingBox()]);
+        expect(d!.y >= 0 && d!.y + d!.height <= 900).toBe(true);
+        expect(m!.height).toBeGreaterThanOrEqual(330);
+        expect(b!.y).toBeGreaterThanOrEqual(m!.y + m!.height);
+        expect(b!.y + b!.height).toBeLessThanOrEqual(d!.y + d!.height);
+      };
+      await bandFits('our-orders-band');
+      // The name over the land is what a player clicks; it selects as the land does (FR-752), showing Arvelia's side (FR-1107)
       await map.locator('[data-annotation-for="minor-1"] text').first().click();
       await expect(dialog.getByRole('tabpanel', { name: 'Arvelia', exact: true })).toBeVisible();
       await expect(dialog.getByTestId('band-title')).toHaveText(`${label}: Arvelia`);
       await expect.poll(() => dialog.locator('img').evaluateAll((imgs) => imgs.filter((i) => !((i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).length)).toBe(0);
       await page.screenshot({ path: shotPath(testInfo, `g12-${id}.png`) });
-
-      // The dialog in the window, the map at least 330 px high, the band under it and not cut by the case
-      const [d, m, b] = await Promise.all([dialog.boundingBox(), map.boundingBox(), dialog.getByTestId('country-minor-1').boundingBox()]);
-      expect(d!.y >= 0 && d!.y + d!.height <= 900).toBe(true);
-      expect(m!.height).toBeGreaterThanOrEqual(330);
-      expect(b!.y).toBeGreaterThanOrEqual(m!.y + m!.height);
-      expect(b!.y + b!.height).toBeLessThanOrEqual(d!.y + d!.height);
+      await bandFits('subject-minor-1');
+      await dialog.getByTestId('our-orders').click();
     }
 
     // FR-1069: the map carries each screen's pictures
@@ -79,12 +87,12 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     await expect(tabs.getByRole('tab', { name: 'Military', exact: true })).toBeFocused();
     await page.keyboard.press('ArrowLeft');
     await expect(tabs.getByRole('tab', { name: 'Trade', exact: true })).toBeFocused();
-    // FR-1101: on our own side the map picks the country our orders go to
+    // FR-1107: on our own side the step is picked first (pressed), then a click on Arvelia on the map applies it
+    const panel = dialog.getByTestId('our-orders-band');
+    await panel.getByTestId('action-Subsidy 50%').click();
+    await expect(panel.getByTestId('action-Subsidy 50%')).toHaveAttribute('aria-pressed', 'true');
     await dialog.locator('[data-annotation-for="minor-1"] text').first().click();
-    const panel = dialog.getByRole('tabpanel', { name: 'Arvelia', exact: true });
-    await panel.getByRole('button', { name: 'Subsidy 50%', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Subsidy 50%', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(panel.getByRole('region', { name: 'This turn' }).getByTestId('ordered')).toContainText('Trade policy: subsidy 50%');
+    await expect(panel.getByRole('region', { name: 'This turn' }).getByTestId('ordered')).toContainText('Arvelia: Trade policy: subsidy 50%');
     await expect(dialog.locator('[data-annotation-for="minor-1"] [data-badge="subsidy"]')).toContainText('50%');
   });
 });

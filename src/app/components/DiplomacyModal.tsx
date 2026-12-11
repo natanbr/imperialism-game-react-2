@@ -1,12 +1,15 @@
 "use client";
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CountryId } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
 import { money } from "./gameText";
 import { diplomacyRows } from "./diplomacy/diplomacyView";
 import { CountryList } from "./diplomacy/CountryList";
-import { CountryDetails } from "./diplomacy/CountryDetails";
+import { InfoBand } from "./diplomacy/CountryDetails";
+import { OurOrders, type Notice, type PendingConfirm } from "./diplomacy/OurOrders";
+import { armedTarget, paletteOf, type ArmedAction } from "./diplomacy/armedAction";
+import { InkPicture } from "./art/ArtPicture";
 import styles from "./diplomacy/Diplomacy.module.css";
 import screenStyles from "./diplomacy/DiplomacyScreen.module.css";
 import { Modal } from "./Modal";
@@ -26,12 +29,11 @@ import { screenLabel, worldMapCountries, type DiplomacyScreen } from "./diplomac
 
 /**
  * The Diplomacy screen (FR-177, FR-178) laid out like the original's (G12, FR-1067 to FR-1074): the City popups' banner,
- * four screens as file-card tabs on a case (Information, Diplomatic overtures, Foreign grants, Trade policies), in the case
- * the world map in clear flag colours (FR-1068, or relationship colours for grants) with each screen's information on it
- * (FR-1069) beside the slim countries list (FR-237), and under them the selected country's band: its information or the
- * screen's icon buttons, with its offers and this turn's orders at the right. The controls send orders through
- * submitOrder; the engine decides, and a refusal shows as a toast (FR-569). The selection and the screen outlive a close,
- * so the screen opens again where it was left (the first country the first time).
+ * the screens as file-card tabs on a case, in the case the world map with each screen's information on it beside the
+ * countries list, and under them the band of the country whose side is shown (FR-1101). A click on a country, on the map
+ * or in the list, shows its side. Our own side holds our orders (FR-1107, owner's answer C to card Q-24): an action
+ * picked there is applied by the next click on a country on the map. The controls send orders through submitOrder; the
+ * engine decides, and a refusal shows as a toast (FR-569). The screen outlives a close.
  */
 export const DiplomacyModal: React.FC = () => {
   const isOpen = useGameStore((s) => s.isDiplomacyOpen);
@@ -40,7 +42,11 @@ export const DiplomacyModal: React.FC = () => {
   const game = useGameStore((s) => s.game);
   const nation = useGameStore(selectActiveNation);
   const rankHistory = useGameStore((s) => s.rankHistory);
-  const [selectedId, setSelectedId] = useState<CountryId | undefined>(undefined);
+  // FR-1107: the action picked on our side, the line on what the last map click did, and a question it opened
+  const [armed, setArmed] = useState<ArmedAction | undefined>(undefined);
+  const [notice, setNotice] = useState<Notice | undefined>(undefined);
+  const [confirm, setConfirm] = useState<PendingConfirm | undefined>(undefined);
+  const cursor = useRef<HTMLDivElement>(null);
   // FR-1101 (roadmap I1): the country whose side the screen shows; ours (undefined) by default, where our orders are
   const [subjectChoice, setSubject] = useState<CountryId | undefined>(undefined);
   // FR-1101: each opening starts on our side
@@ -48,6 +54,9 @@ export const DiplomacyModal: React.FC = () => {
     if (!isOpen) {
       setSubject(undefined);
       setProvince(undefined);
+      setArmed(undefined);
+      setNotice(undefined);
+      setConfirm(undefined);
     }
   }, [isOpen]);
   const [screen, setScreen] = useState<DiplomacyScreen>("info");
@@ -77,18 +86,97 @@ export const DiplomacyModal: React.FC = () => {
     () => (isOpen && nation && screen === "military" ? militaryMapView(game, nation.id) : undefined),
     [isOpen, game, nation, screen]
   );
+  const palette = useMemo(() => (isOpen && nation ? paletteOf(game, nation.id, rows, screen) : []), [isOpen, game, nation, rows, screen]);
+  // FR-1108: while an action is picked, why it cannot go to each country (absent where it can), or what it does there
+  const reach = useMemo(() => {
+    const out: Record<string, { refusal?: string; help?: string }> = {};
+    if (armed && nation)
+      for (const row of rows) {
+        const t = armedTarget(game, nation.id, row, armed);
+        // review: a toggle in force (a standing boycott) is lifted by the same click, so the map says so
+        out[row.id] = { refusal: t.refusal, help: t.lifts ? `lifts the standing ${armed.name.toLowerCase()} with ${row.name}` : t.control?.help };
+      }
+    return out;
+  }, [armed, game, nation, rows]);
   const abroad = useMemo(() => (isOpen && nation ? goodsAbroadNotes(game, nation) : []), [isOpen, game, nation]);
 
   if (!isOpen) return null;
-  const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
-  // FR-1101: a list tab chooses whose side is shown; our own tab brings our orders back
+  // FR-1101: a list tab or a map click chooses whose side is shown; our own tab brings our orders back
   const chooseSubject = (id: CountryId) => {
     setSubject(id === nation?.id ? undefined : id);
     setProvince(undefined); // FR-1104: the band lists another country's provinces
+    setArmed(undefined);
+    setNotice(undefined);
+    setConfirm(undefined);
   };
-  // FR-1101 (card Q-24, recommended answer): on our side a map click picks the country our orders go to; on another
-  // country's side it shows that country's side
-  const mapSelect = (id: string) => (ours ? setSelectedId(id as CountryId) : chooseSubject(id as CountryId));
+  const arm = (action: ArmedAction | undefined) => {
+    setArmed(action);
+    setNotice(undefined);
+    setConfirm(undefined);
+  };
+  // FR-1107: with an action picked, a map click applies it to the country clicked; without one it shows that country's side
+  const applyTo = (id: string) => {
+    const row = rows.find((r) => r.id === id);
+    if (!armed || !nation || !row) return;
+    const target = armedTarget(game, nation.id, row, armed);
+    if (target.refusal !== undefined || !target.control) {
+      setNotice({ text: `${armed.name} for ${row.name}: ${target.refusal ?? "not possible"}`, refused: true });
+      return;
+    }
+    if (target.inForce) {
+      setNotice({ text: `${armed.name} is already in force with ${row.name}.` });
+      setArmed(undefined);
+      return;
+    }
+    if (target.war) {
+      setConfirm({ kind: "war", row, order: target.control.order });
+      setNotice(undefined);
+      return;
+    }
+    if (target.ask) {
+      setConfirm({ kind: "grant", row, order: target.control.order, ask: target.ask });
+      setNotice(undefined);
+      return;
+    }
+    const result = submitOrder(target.control.order);
+    setNotice(result.ok ? { text: `${armed.name}: ordered for ${row.name}. It takes effect at End Turn.` } : { text: `${armed.name} for ${row.name}: refused`, refused: true });
+    setArmed(undefined);
+  };
+  const answer = (yes: boolean) => {
+    if (!confirm) return;
+    // FR-236: the focus goes back to the tile that asked (FR-178's Declare war, FR-422's grant)
+    const asked = armed?.label;
+    requestAnimationFrame(() => (asked ? document.querySelector<HTMLElement>(`[data-testid="action-${asked}"]`)?.focus() : undefined));
+    const name = armed?.name ?? (confirm.kind === "war" ? "Declare war" : "Grant");
+    if (yes) {
+      const result = submitOrder(confirm.order);
+      setNotice(result.ok ? { text: `${name}: ordered for ${confirm.row.name}. It takes effect at End Turn.` } : { text: `${name} for ${confirm.row.name}: refused`, refused: true });
+      setArmed(undefined);
+    } else {
+      setNotice({ text: `${name} for ${confirm.row.name}: not ordered.` });
+    }
+    setConfirm(undefined);
+  };
+  // review: another tab puts the picked action and any open question down, so a map click never sends a hidden screen's order
+  const chooseScreen = (next: typeof screen) => {
+    setScreen(next);
+    setArmed(undefined);
+    setNotice(undefined);
+    setConfirm(undefined);
+  };
+  const mapSelect = (id: string) => (ours && armed ? applyTo(id) : chooseSubject(id as CountryId));
+  // FR-1107: the picked action's picture follows the pointer over the map in place of the cursor
+  const follow = (e: React.MouseEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const at = e.currentTarget;
+    if (!cursor.current) return;
+    cursor.current.style.transform = `translate(${e.clientX - box.left - at.clientLeft - 4}px, ${e.clientY - box.top - at.clientTop - 4}px)`;
+    cursor.current.style.opacity = "1";
+  };
+  const hideCursor = () => {
+    if (cursor.current) cursor.current.style.opacity = "0";
+  };
+  const subjectRow = rows.find((r) => r.id === subject);
 
   return (
     <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={screenStyles.dialog}>
@@ -108,7 +196,7 @@ export const DiplomacyModal: React.FC = () => {
       />
 
       <div className={screenStyles.body}>
-        <ScreenTabs screen={screen} onChoose={setScreen} panelId={caseId} tabId={tabId} />
+        <ScreenTabs screen={screen} onChoose={chooseScreen} panelId={caseId} tabId={tabId} />
         <div id={caseId} role="tabpanel" aria-labelledby={tabId(screen)} className={screenStyles.case}>
           <div className={screenStyles.mapRow}>
             {nation && military && (
@@ -117,14 +205,25 @@ export const DiplomacyModal: React.FC = () => {
               </div>
             )}
             {nation && geometry && !military && (
-              <div className={screenStyles.mapFrame}>
+              <div
+                className={`${screenStyles.mapFrame} ${ours && armed ? screenStyles.armedFrame : ""}`}
+                data-armed={ours && armed ? armed.label : undefined}
+                onMouseMove={ours && armed ? follow : undefined}
+                onMouseLeave={ours && armed ? hideCursor : undefined}
+              >
                 <DiplomacyWorldMap
                   geometry={geometry}
                   countries={countries}
                   screenName={screenLabel(screen)}
-                  selectedId={ours ? selected?.id : undefined}
+                  selectedId={confirm?.row.id}
                   select={mapSelect}
+                  armed={ours && armed ? { name: armed.name, reach } : undefined}
                 />
+                {ours && armed && (
+                  <div ref={cursor} className={screenStyles.armedCursor} aria-hidden="true" data-testid="armed-cursor">
+                    <InkPicture src={armed.art} alt="" size={36} />
+                  </div>
+                )}
               </div>
             )}
             {nation && subject && (
@@ -160,6 +259,7 @@ export const DiplomacyModal: React.FC = () => {
               screen={screen}
               panelId={panelId}
               ourName={nation.name}
+              info={screen === "info" && subjectRow ? <InfoBand row={subjectRow} state={game} nationId={nation.id} submitOrder={submitOrder} history={rankHistory} /> : undefined}
               onOurs={() => {
                 setSubject(undefined);
                 // the button leaves with the band: the focus goes to our tab, which now shows our orders
@@ -167,16 +267,21 @@ export const DiplomacyModal: React.FC = () => {
               }}
             />
           )}
-          {nation && selected && ours && !military && (
-            <CountryDetails
-              key={selected.id}
-              row={selected}
+          {nation && ours && !military && (
+            <OurOrders
               state={game}
               nationId={nation.id}
-              submitOrder={submitOrder}
-              panelId={panelId}
+              ourName={nation.name}
+              rows={rows}
               screen={screen}
-              history={rankHistory}
+              panelId={panelId}
+              palette={palette}
+              armed={armed}
+              arm={arm}
+              notice={notice}
+              confirm={confirm}
+              answer={answer}
+              submitOrder={submitOrder}
               abroad={<GoodsAbroad notes={abroad} />}
             />
           )}

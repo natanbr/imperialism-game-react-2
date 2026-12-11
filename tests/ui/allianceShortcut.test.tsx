@@ -28,37 +28,42 @@ function open(state: GameState = start()) {
 
 const dialog = () => screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
 const map = () => within(dialog()).getByRole('group', { name: /map$/ });
-const clickCountry = (id: string) => fireEvent.click(map().querySelector(`[data-country="${id}"]`) as HTMLElement);
+const land = (id: string) => map().querySelector(`[data-country="${id}"]`) as HTMLElement;
 const shortcut = () => within(dialog()).queryByRole('button', { name: 'Propose alliance' });
+const showScreen = (name: string) =>
+  fireEvent.click(within(within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name }));
 
 beforeEach(() => useGameStore.setState(useGameStore.getInitialState()));
 
+// FR-1107: the shortcut now picks the Alliance overture on our side; the next click on a Great Power on the map sends it
 describe('FR-1095 Propose alliance from the map', () => {
-  it('a Great Power clicked on the map offers Propose alliance; one click sends the alliance overture', () => {
+  it('Propose alliance picks the Alliance overture; a Great Power clicked on the map gets it', () => {
     open();
-    clickCountry(N2);
-    expect(within(dialog()).getByTestId('band-title').textContent).toContain('Valdoria');
     fireEvent.click(shortcut()!);
+    expect(shortcut()!.getAttribute('aria-pressed')).toBe('true');
+    expect(land(N2).getAttribute('data-armed')).toBe('ok');
+    fireEvent.click(land(N2));
     expect(submitted).toEqual([{ kind: 'proposeOverture', nationId: N1, overture: 'alliance', targetId: N2 }]);
-    // Ordered for this End Turn: the button is now refused, its reason beside it
-    expect((shortcut() as HTMLButtonElement).disabled).toBe(true);
-    expect(within(dialog()).getByTestId('alliance-shortcut-reason').textContent).not.toBe('');
+    // Ordered for this End Turn: picked again, the map refuses Valdoria with its reason
+    fireEvent.click(shortcut()!);
+    expect(land(N2).getAttribute('data-armed')).toBe('refused');
+    expect(land(N2).getAttribute('aria-description')).toMatch(/^Alliance: ./);
   });
 
-  it('none for a minor nation, none while allied, none on the Diplomatic overtures screen (its Alliance tile is there)', () => {
+  it('refused toward a minor nation and while allied: the map says why and nothing is sent', () => {
     open(setPair(start(), N1, N2, { alliance: true }));
-    clickCountry(N2);
-    expect(shortcut()).toBeNull();
-    clickCountry(ARVELIA);
-    expect(within(dialog()).getByTestId('band-title').textContent).toContain('Arvelia');
-    expect(shortcut()).toBeNull();
+    fireEvent.click(shortcut()!);
+    expect(land(N2).getAttribute('data-armed')).toBe('refused');
+    expect(land(ARVELIA).getAttribute('data-armed')).toBe('refused');
+    fireEvent.click(land(ARVELIA));
+    expect(submitted).toEqual([]);
+    expect(within(dialog()).getByTestId('armed-hint').textContent).toMatch(/^Alliance for Arvelia: /);
   });
 
   it('the Diplomatic overtures screen keeps only its Alliance tile', () => {
     open();
-    clickCountry(N2);
-    fireEvent.click(within(within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name: 'Diplomatic' }));
+    showScreen('Diplomatic');
     expect(shortcut()).toBeNull();
-    expect(within(dialog()).getByRole('button', { name: /^Alliance/ })).toBeTruthy();
+    expect(within(dialog()).getByTestId('action-Alliance')).toBeTruthy();
   });
 });
