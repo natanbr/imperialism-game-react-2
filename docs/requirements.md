@@ -2341,3 +2341,9 @@ ships move first then act, Next unit with its picture.
 | FR-1119 | **The fleet's cargo size is always visible (owner 2026-12-11: "we need place to see the current cargo size", maybe the city HUD).** The holds total and holds left this turn SHALL show in the City HUD next to the transport figure, and on the Trade screen. Verify: component test reads "Holds 4 (2 left)". |
 | FR-1120 | **Say what a landing needs and when it happens (seen 2026-12-11: the original's Blockade and Landing site look alike, and the attack comes a turn later).** When the player picks a fleet mission, the panel SHALL name it (Patrol, Blockade <port>, Landing site <province>) and, for a landing, say "Troops can attack <province> from next turn; force size up to N". Verify: component test for each mission's wording. |
 | FR-1121 | **Rail moves state the force-size limit (owner 2026-12-11: "my cargo is 21 but army transfer size is 4").** The army panel SHALL show "Rail: up to N (transport capacity / 5)" and the force size of the selected regiments, counted in ARMS (Artillery 2). Verify: component test with capacity 21 shows "up to 4". |
+
+## The original's world size (owner 2026-12-11, card Q-25 "yes", roadmap J3)
+
+| FR | Requirement |
+|---|---|
+| FR-1122 | **The original's world by default (owner 2026-12-11: "the original's country sizes ... yes. also number of great powers, let's do it similar to the original game").** A new game SHALL default to 7 Great Powers of 8 provinces each and 16 minor nations of 4 provinces each, a minor's capital fortified and held by 3 Minutemen, 4 Regulars and 1 Artillery, its other provinces by 3 Minutemen (live, Easy). Smaller worlds stay selectable for quick games. Verify: engine test of a default new game counts 7 x 8 and 16 x 4 provinces and the minor garrisons. |

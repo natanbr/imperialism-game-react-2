@@ -1704,9 +1704,9 @@
     "Setup",
     "Minors"
    ],
-   "title": "[World] Original country sizes and minor garrisons",
+   "title": "[World] The original's world: 7 Great Powers of 8 provinces, 16 minors of 4, minor garrisons",
    "screen": "setup",
-   "status": "blocked",
+   "status": "todo",
    "priority": "P1",
    "currently": "A Great Power has 4 provinces and a minor 1, held by 3 militia with no fort. Live 2026-12-11: 8 and 4 provinces; Sindel's capital held 3 Minutemen, 4 Regulars, 1 Artillery behind a fort, its other province 3 Minutemen.",
    "expected": "As your answer to Q-25: 8 provinces per Great Power and 4 per minor with a fortified, garrisoned capital.",
@@ -1715,9 +1715,8 @@
     "Minor capital fort and garrison",
     "Council votes follow provinces"
    ],
-   "notes": "OC-01, OC-02. Report: docs/report/original-comparison-2026-12-11/README.md.",
-   "hours": 16,
-   "decision": "Q-25"
+   "notes": "OC-01, OC-02. Report: docs/report/original-comparison-2026-12-11/README.md. Q-25 answered 2026-12-11: original sizes everywhere and 7 Great Powers, 16 minors by default (FR-1122). Today the standard map holds 2 to 4 Great Powers, so the default world grows.",
+   "hours": 16
   },
   {
    "id": "J4",
@@ -2752,7 +2751,8 @@
    ],
    "suggestion": "Original sizes on the bigger world.",
    "objection": "Original sizes everywhere: the continent has no room for 8 provinces.",
-   "status": "open"
+   "status": "answered",
+   "answer": "Original sizes everywhere, and the original's number of countries: 7 Great Powers of 8 provinces, 16 minors of 4 (Nathan, 2026-12-11)."
   },
   {
    "id": "Q-26",
