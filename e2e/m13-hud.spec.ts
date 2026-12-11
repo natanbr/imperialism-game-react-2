@@ -451,8 +451,9 @@ test('FR-480 FR-111 the question sits in the Tab order right after New game (Shi
   // FR-595 old -> new: Start / Demo / Keep -> staged fields, Start / Keep / Demo. Tab still leaves for About.
   await page.keyboard.press('Tab');
   await expect(panel.getByLabel('Map', { exact: true })).toBeFocused();
+  // FR-1149 (J3) old -> new: "Set replay seed" -> the Seed field, shown for the staged Original world
   await page.keyboard.press('Tab');
-  await expect(panel.getByText('Set replay seed', { exact: true })).toBeFocused();
+  await expect(panel.getByLabel('Seed', { exact: true })).toBeFocused();
   // FR-813: "You play" before Difficulty
   await page.keyboard.press('Tab');
   await expect(panel.getByLabel('You play', { exact: true })).toBeFocused();

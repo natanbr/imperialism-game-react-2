@@ -319,6 +319,9 @@ describe('FR-567 New game, Start Demo game and Continue open the map fitted', ()
       render(<TopBar />);
       zoomedIn();
       fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+      // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
+      const map = screen.getByRole('combobox', { name: 'Map' });
+      fireEvent.change(map, { target: { value: 'continent' } });
       fireEvent.click(screen.getByRole('button', { name: start }));
       expectOpened();
     });

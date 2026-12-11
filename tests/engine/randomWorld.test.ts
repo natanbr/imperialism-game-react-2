@@ -72,6 +72,14 @@ function landByCountry(g: GameState): Map<string, Tile[]> {
 }
 
 function resourceFairness(g: GameState, resource: R, land: Map<string, Tile[]>): void {
+  // FR-1145: on the original's world a power has twice a minor's land, so the powers and the minors are each fair apart
+  const groups = g.randomMapSize === 'original'
+    ? [true, false].map(powers => new Map([...land].filter(([id]) => g.nations.some(n => n.id === id) === powers)))
+    : [land];
+  for (const group of groups) fairAmong(g, resource, group);
+}
+
+function fairAmong(g: GameState, resource: R, land: Map<string, Tile[]>): void {
   const counts = Array.from(land, ([id, tiles]) => [id, tiles.filter(t => t.resource?.type === resource).length] as const);
   const numbers = counts.map(([, count]) => count);
   const minimum = Math.min(...numbers);
@@ -114,7 +122,10 @@ function bigDimensions(powers: number, minors: number): [number, number] {
 function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCount = 2, minorCount: MinorNationCount = 4) {
   const label = `${context(g)}, ${powerCount} powers, ${minorCount} minors`;
   const { map, provinces } = g;
-  const [cols, rows] = powerCount > 4 || minorCount > 4 ? bigDimensions(powerCount, minorCount)
+  // FR-1144: the original's world has 8 provinces a power and 4 a minor on 68 x 48; the others 4 and 1
+  const original = size === 'original';
+  const [powerProvinces, minorProvinces] = original ? [8, 4] : [4, 1];
+  const [cols, rows] = original ? [68, 48] : powerCount > 4 || minorCount > 4 ? bigDimensions(powerCount, minorCount)
     : powerCount === 2 ? (size === 'large' ? [32, 20] : [24, 16]) : (size === 'large' ? [32, 30] : [24, 24]);
   expect(map.config, label).toMatchObject({ cols, rows });
   expect(map.tiles.map(row => row.length), label).toEqual(Array(rows).fill(cols));
@@ -125,8 +136,8 @@ function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCou
   expect(g.market?.mode, label).toBe('partners');
   expect(g.nations.map(n => [n.id, n.name, n.controller]), label).toEqual(POWER_NAMES.slice(0, powerCount));
   expect(g.minorNations.map(n => [n.id, n.name]), label).toEqual(MINOR_NAMES.slice(0, minorCount).map((name, i) => [`minor-${i + 1}`, name]));
-  expect(provinces.length, label).toBe(4 * powerCount + minorCount);
-  expect(new Set(provinces.map(p => p.id)).size, label).toBe(4 * powerCount + minorCount);
+  expect(provinces.length, label).toBe(powerProvinces * powerCount + minorProvinces * minorCount);
+  expect(new Set(provinces.map(p => p.id)).size, label).toBe(powerProvinces * powerCount + minorProvinces * minorCount);
   const owner = new Map(provinces.map(p => [p.id, p.ownerId]));
   const members = new Set<string>();
   for (const province of provinces) {
@@ -166,12 +177,12 @@ function checkWorld(g: GameState, size: RandomMapSize, powerCount: GreatPowerCou
   const plan = randomWorldPlan(g.seed, size, powerCount, false, minorCount, edition >= 5);
   if (edition >= 5) {
     const towns = provinces.filter(p => byId.get(p.seatTileId)!.terrain !== T.Capital);
-    expect(towns.length, label).toBe(3 * powerCount);
+    expect(towns.length, label).toBe((powerProvinces - 1) * powerCount + (minorProvinces - 1) * minorCount);
     for (const p of towns) expect(byId.get(p.seatTileId)!.terrain, `${label}, ${p.id} seat`).toBe(T.Town);
   }
   for (const [country, capital] of capitals) {
     const own = provinces.filter(p => p.ownerId === country);
-    expect(own.length, label).toBe(powers.has(country) ? 4 : 1);
+    expect(own.length, label).toBe(powers.has(country) ? powerProvinces : minorProvinces);
     expect(own.some(p => p.seatTileId === capital.id), `${label}, ${country} capital seat`).toBe(true);
     expect(capital.terrain, label).toBe(T.Capital);
     expect(plan.capitals[country], label).toBe(capital.id);
@@ -291,6 +302,22 @@ describe('FR-845 up to 7 Great Powers and 16 minors on the Large Random map', ()
   it('FR-845 the same seed gives the same bigger world; another seed another one', () => {
     expect(worldOf(random(9, 'large', 7, 16))).toEqual(worldOf(random(9, 'large', 7, 16)));
     expect(random(9, 'large', 7, 16).map).not.toEqual(random(10, 'large', 7, 16).map);
+  });
+});
+
+describe('FR-1145 the original\'s world is fair and playable', () => {
+  it.each(seeds.slice(0, 12))('FR-1145 seed %i: 7 powers of 8 provinces and 16 minors of 4 pass every founding check, editions 1 and 5', seed => {
+    for (const edition of editions) checkWorld(random(seed, 'original', undefined, undefined, edition), 'original', 7, 16);
+  });
+  it('FR-1145 the powers and the minors are each fair apart, and a shifted site still fails', () => {
+    const g = random(1, 'original');
+    const land = landByCountry(g);
+    const ores = (tiles: Tile[]) => tiles.filter(t => t.resource?.type === R.IronOre);
+    const powers = [...land].filter(([id]) => id.startsWith('nation-')).map(([, tiles]) => tiles).sort((a, b) => ores(a).length - ores(b).length);
+    const from = ores(powers[0])[0];
+    const to = powers.at(-1)!.find(t => t.resource && t.resource.type !== R.IronOre)!;
+    [from.resource, to.resource] = [to.resource, from.resource];
+    expect(() => resourceFairness(g, R.IronOre, land)).toThrow(/ironOre sites.*nation-1=/);
   });
 });
 

@@ -1,5 +1,6 @@
 // UI actions shared by the HUD and the game-over screen. Plain functions on the store, no React.
 import { cameraOnCapital, mapAreaOf, openingView } from "@/components/camera";
+import { NEW_GAME_WORLD } from "@/store/gameSlice";
 import { useGameStore } from "@/store/rootStore";
 import type { NewGameOptions } from "@/engine";
 
@@ -22,7 +23,7 @@ export function startGameOnCapital(options: Partial<NewGameOptions>): void {
   openMap();
 }
 
-/** A new game, with the map opened on its land or its capital (FR-109, FR-567). */
+/** A new game, with the map opened on its land or its capital (FR-109, FR-567); FR-1149: on the original's world. */
 export function startNewGameOnCapital(): void {
-  startGameOnCapital({ difficulty: "normal" });
+  startGameOnCapital({ ...NEW_GAME_WORLD, difficulty: "normal" });
 }

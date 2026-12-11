@@ -17,7 +17,10 @@ test('FR-561 Start Demo game on the New game question starts a Demo game with th
   await expect(cash).toContainText('$10,000');
 
   await page.getByRole('button', { name: 'New game', exact: true }).click();
-  await page.getByRole('group', { name: 'Confirm new game' }).getByRole('button', { name: 'Start Demo game' }).click();
+  const panel = page.getByRole('group', { name: 'Confirm new game' });
+  // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
+  await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
+  await panel.getByRole('button', { name: 'Start Demo game' }).click();
 
   const demoCash = (START_TREASURY * DEMO_START.cashMultiplier).toLocaleString('en-US');
   await expect(cash).toContainText(`$${demoCash}`);

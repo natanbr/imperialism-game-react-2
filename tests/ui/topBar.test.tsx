@@ -360,7 +360,8 @@ describe('FR-480 New game in the bar', () => {
       // FR-813: "You play" before Difficulty
       within(panel).getByLabelText('Map'), within(panel).getByLabelText('You play'), within(panel).getByLabelText('Difficulty'),
     ]);
-    expect(within(panel).getAllByRole('button').map(text)).toEqual(['Set replay seed', 'Start new game', 'Keep playing', 'Start Demo game']);
+    // FR-1149 (J3) old -> new: the staged Original world shows its Seed field, so no "Set replay seed" disclosure (Continent still has it)
+    expect(within(panel).getAllByRole('button').map(text)).toEqual(['Start new game', 'Keep playing', 'Start Demo game']);
     expect(text(panel).endsWith(DEMO_NOTE)).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(toggle.getAttribute('aria-controls')).toBe('confirm-new-game');

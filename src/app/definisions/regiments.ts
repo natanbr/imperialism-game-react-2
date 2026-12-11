@@ -212,6 +212,15 @@ export const START_FORCES = {
   militiaPerMinorProvince: 3,
   capitalFortLevel: 1,
   extraHorses: 4,
+  /**
+   * FR-1147 (J3, OC-02; rules 07 §3 "fortified capital"; the original's minor capital seen live on Easy, 2026-12-11): on
+   * the original's world a minor's capital province also holds 4 Regulars and 1 Artillery, and its capital a level-1 fort.
+   */
+  minorCapital: [
+    ["regulars", 4],
+    ["artillery", 1],
+  ] as readonly (readonly [RegimentType, number])[],
+  minorCapitalFortLevel: 1,
 } as const;
 
 /**

@@ -19,7 +19,11 @@ import { strengthText } from "../army/attackView";
 import { commodityName, creditUpkeepText, dateText, money, placeText, TERRAIN_TEXT } from "../gameText";
 
 export const WORLD_LABEL: Record<WorldId, string> = { continent: "Continent", "two-islands": "Two islands", random: "Random" };
-export const SIZE_LABEL: Record<RandomMapSize, string> = { standard: "Standard", large: "Large" };
+export const SIZE_LABEL: Record<RandomMapSize, string> = { standard: "Standard", large: "Large", original: "Original" };
+/** FR-1149: the New game panel's maps: the original's world (a Random size, FR-1144) first and staged, then FR-595's three. */
+export type NewGameMap = "original" | WorldId;
+export const NEW_GAME_MAPS: readonly NewGameMap[] = ["original", "continent", "two-islands", "random"];
+export const NEW_GAME_MAP_LABEL: Record<NewGameMap, string> = { original: "Original world", ...WORLD_LABEL };
 /** FR-806: the New game choice; the player is one of them. */
 export const GREAT_POWERS_LABEL: Record<GreatPowerCount, string> = { 2: "2 (you and 1 rival)", 3: "3 (you and 2 rivals)", 4: "4 (you and 3 rivals)",
   // FR-846: 5 to 7 on the Large Random map

@@ -3,7 +3,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { TopBar } from '@/components/HUD/TopBar';
 import { newGame } from '@/engine';
-import { useGameStore } from '@/store/rootStore';
+import { startNewGameOnCapital } from '@/hooks/mapActions';
+import { APP_WORLD, NEW_GAME_WORLD } from '@/store/gameSlice';
+import { createGameStore, useGameStore } from '@/store/rootStore';
 import { failOnActWarnings } from './actWarnings';
 
 failOnActWarnings();
@@ -27,16 +29,19 @@ function openOptions() {
 }
 
 // FR-924 (D1) replaces FR-595's "Offer only Normal and Demo": Easy and Hard are offered too, Normal stays staged first.
-it('FR-595 FR-924 defaults to Continent/Normal, offers only the three maps and the difficulties Easy, Normal, Hard and Demo, and draws the empty seed at Start', () => {
+// FR-1149 (J3) replaces FR-595's default map, old -> new: Continent staged first among three maps -> Original world staged
+// first among four. Continent, picked, is then FR-595's old default exactly (pinned to it below).
+it('FR-595 FR-924 FR-1149 defaults to Original world/Normal, offers the four maps and the difficulties Easy, Normal, Hard and Demo, and draws the empty seed at Start', () => {
   const { running, start, form, choose } = openOptions();
   const map = form.getByRole('combobox', { name: 'Map' });
   const difficulty = form.getByRole('combobox', { name: 'Difficulty' });
   const choices = (field: HTMLElement) => within(field).getAllByRole('option').map(el => el.textContent);
-  expect(choices(map)).toEqual(['Continent', 'Two islands', 'Random']);
+  expect(choices(map)).toEqual(['Original world', 'Continent', 'Two islands', 'Random']);
   expect(choices(difficulty)).toEqual(['Easy', 'Normal', 'Hard', 'Demo']);
-  expect(within(map).getByRole('option', { selected: true }).textContent).toBe('Continent');
+  expect(within(map).getByRole('option', { selected: true }).textContent).toBe('Original world');
   expect(within(difficulty).getByRole('option', { selected: true }).textContent).toBe('Normal');
   expect(form.queryByLabelText(/length|turn limit/i)).toBeNull();
+  choose(/^Map$/, 'Continent');
   expect(form.queryByRole('textbox', { name: /seed/i })).toBeNull();
   expect(form.queryByRole('combobox', { name: /size/i })).toBeNull();
   const draw = vi.spyOn(Math, 'random').mockReturnValue(0.5);
@@ -146,8 +151,10 @@ it.each(['Escape', 'Keep playing'])('FR-595 %s discards staged choices and retur
   expect(start).not.toHaveBeenCalled();
   expect(useGameStore.getState().game).toBe(running);
   fireEvent.click(toggle);
-  expect(screen.queryByRole('textbox', { name: /seed/i })).toBeNull();
-  expect(within(screen.getByRole('combobox', { name: 'Map' })).getByRole('option', { selected: true }).textContent).toBe('Continent');
+  // FR-1149: the panel opens on Original world again, its seed empty (Random's field, shown)
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: /seed/i }).value).toBe('');
+  expect(screen.queryByRole('combobox', { name: /size/i })).toBeNull();
+  expect(within(screen.getByRole('combobox', { name: 'Map' })).getByRole('option', { selected: true }).textContent).toBe('Original world');
 });
 
 it('FR-806 the Random map offers 2, 3 or 4 Great Powers (2 chosen); 4 starts a game with four, Continent never sends a count', () => {
@@ -178,6 +185,8 @@ it('FR-806 a count staged on Random is not carried to another map, and 2 is not 
 
 it('FR-813 "You play" offers the map\'s Great Powers (Testland chosen) and starts as the one picked', () => {
   const { start, form, choose } = openOptions();
+  // FR-1149: pinned to the continent, FR-813's default map before J3
+  choose(/^Map$/, 'Continent');
   const you = form.getByRole('combobox', { name: 'You play' });
   expect(within(you).getAllByRole('option').map(el => el.textContent)).toEqual(['Testland', 'Valdoria']);
   expect(within(you).getByRole('option', { selected: true }).textContent).toBe('Testland');
@@ -249,4 +258,51 @@ it('FR-846 a Large count is not sent on Standard (Great Powers back to 2, minors
   expect(start.mock.calls[0][0]).not.toHaveProperty('greatPowers');
   expect(start.mock.calls[0][0]).not.toHaveProperty('minorNations');
   expect(start.mock.calls[0][0]).not.toHaveProperty('playAs');
+});
+
+const SEVEN = ['Testland', 'Valdoria', 'Corvenia', 'Estmoor', 'Rosvenia', 'Aldmere', 'Kalderon'];
+
+it('FR-1149 Original world shows the seed, no size or count choice, You play lists seven, and Start sends the original\'s world', () => {
+  const { start, form, choose } = openOptions();
+  expect(form.getByRole<HTMLInputElement>('textbox', { name: /seed/i }).value).toBe('');
+  for (const name of [/size/i, /^Great Powers$/, /^Minor nations$/]) expect(form.queryByRole('combobox', { name })).toBeNull();
+  expect(within(form.getByRole('combobox', { name: 'You play' })).getAllByRole('option').map(el => el.textContent)).toEqual(SEVEN);
+  choose(/^You play$/, 'Aldmere');
+  fireEvent.change(form.getByRole('textbox', { name: /seed/i }), { target: { value: 'Brete' } });
+  fireEvent.click(form.getByRole('button', { name: 'Start new game' }));
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(start.mock.calls[0][0]).toEqual({ world: 'random', randomMapSize: 'original', greatPowers: 7, minorNations: 16, difficulty: 'normal',
+    seed: 2813929771, playAs: 'nation-6' });
+  const { game, activeNationId } = useGameStore.getState();
+  expect([game.randomMapSize, game.nations.length, game.minorNations.length, game.provinces.length, activeNationId])
+    .toEqual(['original', 7, 16, 120, 'nation-6']);
+});
+
+it('FR-1149 Random\'s staged size and counts do not reach Original world, nor its seven powers Random\'s Standard', () => {
+  const { start, form, choose } = openOptions();
+  choose(/^Map$/, 'Random');
+  expect(within(form.getByRole('combobox', { name: /size/i })).getByRole('option', { selected: true }).textContent).toBe('Standard');
+  expect(within(form.getByRole('combobox', { name: 'Random size' })).getAllByRole('option').map(el => el.textContent)).toEqual(['Standard', 'Large']);
+  expect(within(form.getByRole('combobox', { name: 'You play' })).getAllByRole('option')).toHaveLength(2);
+  choose(/^Random size$/, 'Large');
+  choose(/^Great Powers$/, '4 (you and 3 rivals)');
+  choose(/^Minor nations$/, '8');
+  choose(/^Map$/, 'Original world');
+  fireEvent.click(form.getByRole('button', { name: 'Start Demo game' }));
+  expect(start.mock.calls[0][0]).toMatchObject({ world: 'random', randomMapSize: 'original', greatPowers: 7, minorNations: 16, difficulty: 'demo' });
+  expect(useGameStore.getState().game).toMatchObject({ worldId: 'random', randomMapSize: 'original', difficulty: 'demo' });
+});
+
+it('FR-1149 New game from the Saved game dialog and Game over starts the original\'s world; the store\'s own start stays the continent', () => {
+  expect(NEW_GAME_WORLD).toEqual({ world: 'random', randomMapSize: 'original', greatPowers: 7, minorNations: 16 });
+  useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 73, world: 'two-islands' }) });
+  startNewGameOnCapital();
+  expect(useGameStore.getState().game).toMatchObject({ worldId: 'random', randomMapSize: 'original', difficulty: 'normal', turn: 1 });
+  expect([useGameStore.getState().game.nations.length, useGameStore.getState().game.minorNations.length]).toEqual([7, 16]);
+  // FR-144 unchanged: the store's first game and startNewGame() without a world are the continent
+  expect(APP_WORLD).toBe('continent');
+  const store = createGameStore({ seed: 5 });
+  expect(store.getState().game.worldId).toBe('continent');
+  store.getState().startNewGame({ seed: 6 });
+  expect(store.getState().game.worldId).toBe('continent');
 });
