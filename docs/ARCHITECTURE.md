@@ -952,6 +952,12 @@ Orders only, every dialog renders `Modal.tsx`, only `components/art/inkArt.ts` n
 - **Status line** (FR-373, FR-374): `MapStatus.tsx` (`role="status"`, the map area's bottom centre) shows the store's
   `mapStatus` for 6 s (`MAP_STATUS_MS`) or until the next map click. `useTileClickHandler` and `submitAndSay` (Tile
   Info's and Construction Options' buttons) write it from the refusal and the tile's facts.
+- **Province layer** (J16 FR-1205 to FR-1208, I5 FR-1222 to FR-1226): the "Tactical map" switch beside the zoom steps sets
+  the camera slice's `mapLayer` (`toggleMapLayer`, remembered in the tab's sessionStorage, read back by `restoreMapLayer`
+  when MapView mounts). On `"provinces"` MapView keeps the terrain container mounted but `inert` and hidden, disables the
+  zoom, leaves out Fleet operations and draws `map/TacticalLayer.tsx` over the map area: the Diplomacy Military map
+  (`diplomacy/MilitaryMap.tsx` in its `tactical` mode) with `map/tacticalMap.ts` (no React) deciding each province's
+  cursor and click from the main map's own `moveChoice`, `armyCursorTo` and `setFleetMission` checks.
 - **Offers** (FR-378, FR-381, FR-382, `tileSiteText.ts`): `jobOffers` lists each job of the selected civilian's type,
   each checked by `validateOrder`; Tile Info shows a row per job with its price and turns (`costText`) and, when refused,
   its reason (`offerRefusalText`, the engine's reason worded with the tile's facts); Construction Options does the same

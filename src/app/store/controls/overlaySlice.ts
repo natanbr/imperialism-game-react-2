@@ -64,11 +64,6 @@ export interface OverlaySlice {
   openImperialTimes: () => void;
   closeImperialTimes: () => void;
 
-  // FR-1205 (roadmap J16): the tactical map, the whole world for moving fleets and armies with the map's own selection
-  isTacticalMapOpen: boolean;
-  openTacticalMap: () => void;
-  closeTacticalMap: () => void;
-
   // FR-670: Enemy Merchants Intercepted, the last resolved turn's interceptions, opened from the News; read-only
   isInterceptionsOpen: boolean;
   openInterceptions: () => void;
@@ -176,7 +171,6 @@ export const isDialogOpen = (s: GameStore): boolean =>
   s.isDealBookOpen ||
   s.isMarketRoundOpen ||
   s.isImperialTimesOpen ||
-  s.isTacticalMapOpen ||
   s.isInterceptionsOpen ||
   s.seaBattleShown !== null ||
   s.isDiplomacyOpen ||
@@ -229,10 +223,6 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   isImperialTimesOpen: false,
   openImperialTimes: () => set({ isImperialTimesOpen: true }),
   closeImperialTimes: () => set({ isImperialTimesOpen: false }),
-
-  isTacticalMapOpen: false,
-  openTacticalMap: () => set({ isTacticalMapOpen: true }),
-  closeTacticalMap: () => set({ isTacticalMapOpen: false }),
   isInterceptionsOpen: false,
   openInterceptions: () => set({ isInterceptionsOpen: true }),
   closeInterceptions: () => set({ isInterceptionsOpen: false }),

@@ -13,7 +13,8 @@ import { ARROW_SHAPE, GROUND_ART, GROUND_ART_PX } from "./art/inkArt";
 import { mapAreaOf, mapOffset, type MapArea } from "./camera";
 import { nextZoom, useMapKeyboard, zoomBy, zoomMapTo } from "@/hooks/useMapKeyboard";
 import { useMapZoomGestures } from "@/hooks/useMapZoomGestures";
-import { openMap } from "@/hooks/mapActions";
+import { openMap, restoreMapLayer, toggleMapLayer } from "@/hooks/mapActions";
+import { TacticalLayer } from "./map/TacticalLayer";
 import { MapGround } from "./map/MapGround";
 import { RiverLayer, riverSignature } from "./map/RiverLayer";
 import { SeaNames, SquadronMarks } from "./map/SeaLayer";
@@ -47,6 +48,9 @@ export function neighbourTileId(tileId: string, key: string, { cols, rows }: { c
   const ny = Math.min(rows - 1, Math.max(0, y + step[1]));
   return `${nx}-${ny}`;
 }
+
+/** FR-1225: the zoom steps' tooltip while the province layer shows. */
+export const ZOOM_ON_TERRAIN = "Zoom works on the terrain map";
 
 /** The sea past the map (FR-340): the ground's own water texture at its own size; the rest of the rule is in the CSS. */
 const SEA_PAST_THE_MAP: React.CSSProperties = {
@@ -107,7 +111,8 @@ export const MapView: React.FC = () => {
   // anything can read the page (FR-091). `cameraMoves` re-runs it when Center asks for the camera the
   // store already holds (FR-092).
   const cameraMoves = useGameStore((s) => s.cameraMoves);
-  const openTacticalMap = useGameStore((s) => s.openTacticalMap);
+  // FR-1222: the province layer in place of the terrain (the "Tactical map" switch)
+  const provinceLayer = useGameStore((s) => s.mapLayer === "provinces");
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -121,6 +126,8 @@ export const MapView: React.FC = () => {
   const [ready, setReady] = useState(false);
   useLayoutEffect(() => {
     openMap();
+    // FR-1226: the layer this browser tab chose before a reload
+    restoreMapLayer();
     setReady(true);
   }, []);
 
@@ -245,6 +252,11 @@ export const MapView: React.FC = () => {
         onScroll={onScroll}
         data-testid="map-scroll"
         data-ready={ready ? "true" : undefined}
+        // FR-1222: under the province layer the terrain stays mounted (its camera, zoom and drawing kept) but out of sight,
+        // of the Tab order, of the clicks and of the accessibility tree
+        inert={provinceLayer || undefined}
+        aria-hidden={provinceLayer || undefined}
+        data-hidden-by-layer={provinceLayer || undefined}
       >
         <div
           className={styles.viewport}
@@ -363,22 +375,33 @@ export const MapView: React.FC = () => {
           <SquadronMarks />
         </div>
       </div>
-      {/* FR-368: the zoom steps, at the map area's bottom left; the keys "+" and "-" too (useMapKeyboard) */}
+      {/* FR-1222, FR-1223: the tactical map, the whole world drawn in place of the terrain, to move fleets and armies */}
+      {provinceLayer && <TacticalLayer />}
+      {/* FR-368: the zoom steps, at the map area's bottom left; the keys "+" and "-" too (useMapKeyboard). FR-1225: they
+          work on the terrain only */}
       <div className={styles.zoomControls} role="group" aria-label="Map zoom">
-        <button type="button" className={styles.zoomButton} aria-label="Zoom in" title="Zoom in" disabled={nextZoom(zoom, 1, area, map.config) === undefined} onClick={() => zoomBy(1)}>
+        <button type="button" className={styles.zoomButton} aria-label="Zoom in" title={provinceLayer ? ZOOM_ON_TERRAIN : "Zoom in"} disabled={provinceLayer || nextZoom(zoom, 1, area, map.config) === undefined} onClick={() => zoomBy(1)}>
           +
         </button>
-        <button type="button" className={styles.zoomButton} aria-label="Zoom out" title="Zoom out" disabled={nextZoom(zoom, -1, area, map.config) === undefined} onClick={() => zoomBy(-1)}>
+        <button type="button" className={styles.zoomButton} aria-label="Zoom out" title={provinceLayer ? ZOOM_ON_TERRAIN : "Zoom out"} disabled={provinceLayer || nextZoom(zoom, -1, area, map.config) === undefined} onClick={() => zoomBy(-1)}>
           −
         </button>
       </div>
-      {/* FR-1117, FR-1205: the tactical map, the whole world for moving fleets and armies, beside the zoom steps */}
-      <button type="button" className={styles.tacticalButton} title="Tactical map: the whole world, to move fleets and armies" onClick={openTacticalMap} data-edge-scroll="">
+      {/* FR-1117, FR-1222: the switch between the terrain and the tactical map, beside the zoom steps */}
+      <button
+        type="button"
+        className={styles.tacticalButton}
+        aria-pressed={provinceLayer}
+        title={provinceLayer ? "Tactical map on: click for the terrain" : "Tactical map: the provinces and armies in place of the terrain, to move fleets and armies"}
+        onClick={toggleMapLayer}
+        data-edge-scroll=""
+      >
         Tactical map
       </button>
       <MapStatus />
-      {/* FR-1062: the Fleet operations of our squadron selected on the map (FR-890) */}
-      <MapSquadronPanel />
+      {/* FR-1062: the Fleet operations of our squadron selected on the map (FR-890). FR-1222: not over the province layer,
+          whose provinces they would cover; its missions are given on the terrain (FR-1207) */}
+      {!provinceLayer && <MapSquadronPanel />}
       {/* FR-383: the question before a costly order, from a map click, Tile Info or Construction Options */}
       <ConfirmSpend />
       {/* FR-429: below 700 px of width (the CSS shows it there only) one line says the game wants a wider window */}
