@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-11",
  "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
- "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you). Live pass on the original done: 9 rows confirmed, the Engineer rule refuted, the Normal start kit measured.",
+ "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you). Live passes on the original: the first was Introductory, not Normal (corrected); an Easy game measured the start kit, diplomacy stages and a war on a minor.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -1708,7 +1708,7 @@
    "screen": "setup",
    "status": "blocked",
    "priority": "P1",
-   "currently": "A Great Power has 4 provinces and a minor 1, held by 3 militia with no fort. Live 2026-12-11 (docs/report/original-comparison-2026-12-11, original/ screenshots): our country has 8 provinces, a minor 4; 7 powers and 16 minors.",
+   "currently": "A Great Power has 4 provinces and a minor 1, held by 3 militia with no fort. Live 2026-12-11: 8 and 4 provinces; Sindel's capital held 3 Minutemen, 4 Regulars, 1 Artillery behind a fort, its other province 3 Minutemen.",
    "expected": "As your answer to Q-25: 8 provinces per Great Power and 4 per minor with a fortified, garrisoned capital.",
    "changes": [
     "World generator sizes",
@@ -1789,12 +1789,12 @@
     "Setup",
     "Start"
    ],
-   "title": "[Start] Normal start kit as in the original",
+   "title": "[Start] Start kit as in the original (Easy measured)",
    "screen": "setup",
    "status": "blocked",
    "priority": "P2",
    "currently": "Every level starts with the six mills, one civilian of each type including a Driller, and no paper or goods.",
-   "expected": "Original Normal, seen live: capital pick, $50,000, 16 holds, mills built, 5 civilians (2 Prospectors, Engineer, Miner, Farmer), clothing/furniture/hardware/armaments 10, canned food, fabric, lumber, paper, steel, cotton, wool 20, timber 40, coal and iron 30, horses 10, consulates with 4 minors, 4 standing bids.",
+   "expected": "Original Easy, seen live: $10,000, 4 holds, 2 civilians (Prospector, Engineer), mills built, capital placed for you, no consulates or bids; clothing 5, furniture 5, canned food 20, fabric 10, lumber 15, paper 8, steel 10, cotton 5, wool 5, timber 10, coal 5, iron 5, horses 2; 3 Minutemen per province (OC-44). Introductory (believed): $50,000, 16 holds, 5 civilians, consulates, bids, capital pick. Normal not measured.",
    "changes": [
     "Start civilians",
     "Start warehouse",
@@ -1878,7 +1878,7 @@
    "screen": "diplomacy",
    "status": "todo",
    "priority": "P2",
-   "currently": "About 50 trades take a minor from yellow to dark green; Promised Grants count only this turn; the peace offer gives no alliance warning; other countries show no Industry word.",
+   "currently": "About 50 trades take a minor from yellow to dark green; Promised Grants count only this turn; the peace offer gives no alliance warning; other countries show no Industry word. Live 2026-12-11 (OC-43): after our war on Sindel only its neighbours Bruhr, Kathay and Dedge turned worse; other minors and Great Powers unchanged. Ours lowers every minor by 5.",
    "expected": "A slower ladder (confirm in J13), standing grants in the total, the warning line, an Industry fact.",
    "changes": [
     "Relation steps",
@@ -1899,7 +1899,7 @@
    "screen": "panel",
    "status": "todo",
    "priority": "P3",
-   "currently": "Several small differences in the Trade Book, colony prices, migration, canned food, Board rows, Deal Book, keys, technology list, army orders and minor minerals. Live adds OC-41 (a civilian shows country-wide counts of tiles it can work) and OC-42 (HUD order status, Civilian Report with time to completion, city food Needed/Transporting).",
+   "currently": "Several small differences in the Trade Book, colony prices, migration, canned food, Board rows, Deal Book, keys, technology list, army orders and minor minerals. Live adds OC-41 (a civilian shows country-wide counts of tiles it can work) and OC-42 (HUD order status, Civilian Report with time to completion, city food Needed/Transporting). Live Easy adds: one help menu (Advice, Tips, Newspaper, Deal Book, Battle Report, Status).",
    "expected": "The original's behaviour for each, where you agree.",
    "changes": [
     "Trade Book rivals and holds (OC-22)",
@@ -1927,7 +1927,7 @@
    "screen": "setup",
    "status": "done",
    "priority": "P2",
-   "currently": "Done 2026-12-11: a Normal game, two turns, 17 screenshots. Confirmed OC-01, 05, 11, 15, 21, 27, 32; refuted OC-07; measured the Normal start kit. Still to check: minor garrison, capital ring, depot on port, ten turns of prices, Shipyard and Armoury.",
+   "currently": "Done 2026-12-11 in two games. Pass 1 was reported as Normal but was most likely Introductory (preselected on the setup screen); its rule checks hold. Pass 2, Easy, six turns: start kit, every overture and refusal, consulate-embassy-pact, a war on a minor (one province taken, capital attack failed, peace kept it). Still to check: Normal start, capital ring, depot on port, many-turn relation pace, Shipyard and Armoury.",
    "expected": "Play a Normal start in the original and settle the rows marked Live (script in the report), with screenshots.",
    "changes": [
     "Accept the PC control card (you)",
@@ -2645,7 +2645,7 @@
    "screen": "New game",
    "task": "J3",
    "now": "A Great Power has 4 provinces and a minor 1, held by 3 militia with no fort. The default continent has 12 provinces in all.",
-   "expected": "Original: 7 Great Powers of 8 provinces, 16 minors of 4 with a fortified capital, 120 provinces (rules 02 §1, 07 §3). Confirmed live: 8 and 4 provinces, 7 powers, 16 minors.",
+   "expected": "Original: 7 Great Powers of 8 provinces, 16 minors of 4 with a fortified capital, 120 provinces (rules 02 §1, 07 §3). Confirmed live: 8 and 4 provinces, 7 powers, 16 minors; a minor capital held 3 Minutemen, 4 Regulars, 1 Artillery behind a fort.",
    "options": [
     {
      "label": "Original sizes on the bigger world",
@@ -2697,33 +2697,33 @@
   },
   {
    "id": "Q-27",
-   "title": "Should our Normal start match the original's Normal start, which the live pass measured?",
+   "title": "Should our start follow the original's per-level kits, with Easy as measured live?",
    "screen": "New game",
    "task": "J7",
-   "now": "Ours, Normal: $10,000, 4 holds, one civilian of each type including a Driller, raw materials only, no consulates, no standing bids, capital placed for you.",
-   "expected": "Original, Normal, seen live: capital pick, $50,000, 16 holds, the six mills built, 5 civilians, full stock of goods and materials, consulates with 4 minors, 4 standing bids. The rules file (01 §3) is wrong on cash and mills for this version.",
+   "now": "Ours, every level: $10,000, 4 holds, 7 civilians including a Driller, raw stock and a little steel, lumber and canned food, 4 Minutemen per province.",
+   "expected": "Original Easy, seen live: $10,000, 4 holds, 2 civilians (Prospector, Engineer), mills built, clothing and furniture 5, canned food 20, fabric 10, lumber 15, paper 8, steel 10, small raw stock, 3 Minutemen per province. Introductory (believed, pass 1): $50,000, 16 holds, 5 civilians, consulates, standing bids, capital pick. Normal not measured.",
    "options": [
     {
-     "label": "Original kit, keep $10,000",
-     "text": "16 holds, the stock, 5 civilians, consulates, standing bids, capital pick; cash stays $10,000.",
-     "pros": "Faithful first turns; balance measured on $10,000 holds",
-     "cons": "Cash differs from the original"
+     "label": "Easy kit everywhere now",
+     "text": "Easy's civilians, stock and militia on every level; Introductory later.",
+     "pros": "Measured; cash, holds and army already match",
+     "cons": "Levels still start alike"
     },
     {
-     "label": "Original kit in full",
-     "text": "The same, with $50,000.",
-     "pros": "Fully faithful",
-     "cons": "Difficulty and computer tuning must be redone (parked)"
+     "label": "Per-level kits",
+     "text": "Introductory and Easy as measured, Normal after a third live check.",
+     "pros": "Faithful",
+     "cons": "Normal still a guess"
     },
     {
      "label": "Fix the obvious",
-     "text": "No Driller before Oil Drilling; add paper and goods.",
+     "text": "No Driller before Oil Drilling; add paper and fabric.",
      "pros": "Small",
-     "cons": "Still 4 holds and no buyers at the start"
+     "cons": "Seven civilians against the original's two"
     }
    ],
-   "suggestion": "Original kit, keep $10,000.",
-   "objection": "Original kit in full: $50,000 needs the parked tuning redone. Fix the obvious: the first ten turns stay far poorer in trade than the original.",
+   "suggestion": "Easy kit everywhere now.",
+   "objection": "Per-level kits now: Normal is unmeasured. Fix the obvious: the first ten turns stay far easier than any level of the original.",
    "status": "open"
   }
  ],
