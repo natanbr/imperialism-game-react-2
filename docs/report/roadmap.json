@@ -1866,7 +1866,7 @@
     "Admiral reward card",
     "Aggression setting in the squadron panel"
    ],
-   "notes": "OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: put fleet aggression on the roadmap (FR-1116).",
    "hours": 8
   },
   {
@@ -1965,20 +1965,61 @@
     "Trade",
     "Market"
    ],
-   "title": "[Trade] The market between turns: who offers and who bids",
+   "title": "[Trade] The market between turns: who offers, who bids, and buying from whom",
    "screen": "trade",
-   "status": "blocked",
+   "status": "todo",
    "priority": "P2",
    "currently": "Between turns the player sees only the Deal Book; the Trade Book shows no rival offers or bids (OC-22).",
    "expected": "As in the original (screenshot original/together/t01): after End Turn, page through each commodity with the offering nations and their units and the bidding nations.",
    "changes": [
     "Per-commodity market page",
     "Opened between turns",
-    "Reachable from the place card Q-28 picks"
+    "Reachable from the place card Q-28 picks",
+    "Pick seller and units per commodity (FR-1115)"
    ],
-   "notes": "Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md.",
-   "hours": 5,
-   "decision": "Q-28"
+   "notes": "Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md. Q-28 answered: between turns and a Trade tab. FR-1115: choose what to buy and from whom.",
+   "hours": 8
+  },
+  {
+   "id": "J16",
+   "group": "J",
+   "labels": [
+    "Navy",
+    "Map"
+   ],
+   "title": "[Navy] Tactical map for orders, clear fleet missions, Shipyard split, cargo in view",
+   "screen": "map",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "Fleets and armies move only on the main map; mission names are not spelled out; the Shipyard mixes cargo ships and warships; holds show only on the Trade screen.",
+   "expected": "A zoomed-out tactical map takes move orders; the panel names the mission and when a landing can attack; the Shipyard groups Cargo ships and Warships; holds total and holds left show in the City HUD.",
+   "changes": [
+    "Tactical map orders (FR-1117)",
+    "Shipyard groups (FR-1118)",
+    "Holds in the City HUD (FR-1119)",
+    "Mission wording (FR-1120)"
+   ],
+   "notes": "Owner 2026-12-11, playing the original together. In the original the zoomed-out map crashes on fleet moves (v1.1 bug), and a Blockade click looks like a Landing site click.",
+   "hours": 8
+  },
+  {
+   "id": "J17",
+   "group": "J",
+   "labels": [
+    "Army"
+   ],
+   "title": "[Army] Show the rail limit and force size in ARMS",
+   "screen": "army",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "The engine already limits rail moves to transport capacity / 5 (railDeployment.ts); the player does not see the limit or why.",
+   "expected": "The army panel shows the rail limit and the selected force size counted in ARMS (Artillery 2), as the original's \"can only handle a force of size N\".",
+   "changes": [
+    "Rail limit line",
+    "Force size of the selection"
+   ],
+   "notes": "Owner 2026-12-11. FR-1121. Open: the original showed Force Size 8 for 4 Minutemen, 2 Regulars, 1 Light Artillery, 1 Artillery; by ARMS without militia that is 6, so check how Minutemen count.",
+   "hours": 2
   }
  ],
  "decisions": [
@@ -2797,7 +2838,9 @@
     }
    ],
    "suggestion": "Between turns and a Trade tab.",
-   "objection": "Between turns only: the information is lost once closed. Trade tab only: most players would never open it."
+   "objection": "Between turns only: the information is lost once closed. Trade tab only: most players would never open it.",
+   "status": "answered",
+   "answer": "Between turns and a Trade tab (Nathan, 2026-12-11)."
   }
  ],
  "bugs": [
