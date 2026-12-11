@@ -122,7 +122,7 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     // FR-830: T10 "conquest" -> "ports", only the rules revision changed (no blockade by turn 10):
     // 1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5 -> 5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069.
     expect(digest({ ...original, game: { ...original.game, rulesRevision: 'ports' } })).toBe('5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069');
-    // FR-1141 (J9): T10 "ports" -> "j9", only the rules revision changed (no port by turn 10, so no depot rides on one):
+    // FR-1202 (J9): T10 "ports" -> "j9", only the rules revision changed (no port by turn 10, so no depot rides on one):
     // 5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069 -> 9859e94bcc7c47623df1d3d2d902f49845bd046f453705a6640348f73cc6d59a.
     expect(digest({ ...original, game: { ...original.game, rulesRevision: 'j9' } })).toBe('9859e94bcc7c47623df1d3d2d902f49845bd046f453705a6640348f73cc6d59a');
     // FR-1162 (J11): T10 "j9" -> "j11", only the rules revision changed (no war on a minor by turn 10):
@@ -167,7 +167,7 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     // FR-830, seed 7 turn 11: T11 "conquest" -> "ports", only the rules revision changed again:
     // 646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33 -> 2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20.
     expect(digest({ ...after, game: { ...after.game, rulesRevision: 'ports' } })).toBe('2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20');
-    // FR-1141 (J9), seed 7 turn 11: T11 "ports" -> "j9", only the rules revision changed again:
+    // FR-1202 (J9), seed 7 turn 11: T11 "ports" -> "j9", only the rules revision changed again:
     // 2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20 -> eb7df0a01c614ec7ec86676460710178bf0d4594bbeccbe45867cfcb6798768c.
     expect(digest({ ...after, game: { ...after.game, rulesRevision: 'j9' } })).toBe('eb7df0a01c614ec7ec86676460710178bf0d4594bbeccbe45867cfcb6798768c');
     // FR-1162 (J11), seed 7 turn 11: T11 "j9" -> "j11", only the rules revision changed again:

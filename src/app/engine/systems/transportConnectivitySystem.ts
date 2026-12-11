@@ -83,7 +83,7 @@ function withFormerCapitals(network: RailroadNetwork, capitalTiles: readonly Til
 }
 
 /**
- * FR-1140, FR-1141 (rules 04 §1, manual p49: "Build a depot in the same tile as a distant port, otherwise depots further
+ * FR-1201, FR-1202 (rules 04 §1, manual p49: "Build a depot in the same tile as a distant port, otherwise depots further
  * inland cannot reach the port"): an open port starts the rail search only with a depot on its own tile. Turns settled
  * under "ports" or earlier keep the old rule (any open port starts it), and so does Two islands, whose turns are marked
  * "m18d" and would otherwise replay under a rule they did not settle with.
@@ -113,7 +113,7 @@ function updateNetworkConnectivity(
   const reachable = bfs(graph, starts);
   for (const depot of depots) depot.isActive = reachable.has(key(depot.x, depot.y));
   ports.forEach((port, i) => {
-    // FR-1140: an open port on the network is connected by its sea route alone, with or without a depot to start the
+    // FR-1201: an open port on the network is connected by its sea route alone, with or without a depot to start the
     // search (as it was when every open port started it)
     const open = routes[i] === "open" && !!graph[key(port.x, port.y)];
     port.isActive = routes[i] !== "no-site" && (open || reachable.has(key(port.x, port.y)));

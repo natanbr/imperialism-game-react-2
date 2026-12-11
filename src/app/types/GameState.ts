@@ -147,7 +147,7 @@ export interface OverseasHolding {
  * force is undeveloped) and port blockades ("ports", FR-830: trade reroutes to an open port, blockaders loot, capture and
  * wear down) and the market of J8 ("j8", FR-1126: a price falls to 10% of its start; FR-1123: an offer leaves this turn's
  * industry inputs at home, an order rule the marker keeps off old saves' replays) and fort guns ("j2", FR-1131, FR-1132:
- * a fort fields one free gun per level in battle) and the depot on the port tile ("j9", FR-1140, FR-1141: an open port
+ * a fort fields one free gun per level in battle) and the depot on the port tile ("j9", FR-1201, FR-1202: an open port
  * starts the rail search only with a depot on its tile) and the relations of J11 ("j11", FR-1163: a war on a minor moves
  * only the victim's family); every province map has Minor Nations, drilling land and the
  * "partners" market. Two islands, which has no provinces, retains its fishing-era replay semantics: from land edition 5

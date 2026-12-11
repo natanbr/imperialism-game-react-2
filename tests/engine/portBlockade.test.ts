@@ -256,7 +256,7 @@ describe('FR-829 a relief sortie', () => {
 });
 
 describe('FR-830 rules revision "ports"', () => {
-  // FR-1141 (J9): a province map now settles as "j9", which keeps every "ports" rule
+  // FR-1202 (J9): a province map now settles as "j9", which keeps every "ports" rule
   it('a province map settles as "j9" (after "ports"); under "conquest" no reroute, loot, capture or wear', () => {
     const state = setWarehouse(railToPort(capitalBlockaded()), N1, { clothing: 2 });
     expect(settlementRevision(state)).toBe('j11');

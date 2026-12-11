@@ -498,7 +498,7 @@ export function collectionText(state: GameState, nationId: string, tile: Tile): 
  * with a port needs no rail once that port's route is open, so it reads "not connected. Reopen this port's sea route or
  * connect the depot by rail."; "Port:" "connected" or "not connected" (a port can also lack a sea route; a closed
  * fishing port stays "connected", as its mark does). Nothing on another nation's tile.
- * FR-1142 (J9): where a port starts the search only with a depot on its tile (`portNeedsDepot`, FR-1140), a lone depot
+ * FR-1203 (J9): where a port starts the search only with a depot on its tile (`portNeedsDepot`, FR-1201), a lone depot
  * reads "Rail must join it to the capital or to an open port with a depot on its tile."
  */
 export function stationText(state: GameState, nationId: string, tile: Tile): { label: string; state: string }[] {

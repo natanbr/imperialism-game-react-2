@@ -508,9 +508,9 @@ describe('FR-643 Tile Info names the depot or port on the tile', () => {
     }
   });
 
-  // J9 (FR-1142): on a province map an open port starts the search only with a depot on its tile (FR-1140), and the
+  // J9 (FR-1203): on a province map an open port starts the search only with a depot on its tile (FR-1201), and the
   // hint says so; Two islands (the tests above) keeps the old rule and its words
-  it('FR-1142 an unconnected depot on the continent names the port\'s depot', () => {
+  it('FR-1203 an unconnected depot on the continent names the port\'s depot', () => {
     const start = newGame({ seed: 1, world: 'continent' });
     const site = start.map.tiles.flat().find((t) => t.ownerNationId === N1 && t.terrain !== 'capital' && !t.cityId)!;
     showTile(withHub(start, site.id, 'depot', false), site.id);

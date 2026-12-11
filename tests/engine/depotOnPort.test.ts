@@ -1,5 +1,5 @@
 // J9 (OC-14; rules 04 §1, manual p49): "Build a depot in the same tile as a distant port, otherwise depots further
-// inland cannot reach the port." FR-1140 the rule, FR-1141 rules revision "j9", FR-1143 the start worlds.
+// inland cannot reach the port." FR-1201 the rule, FR-1202 rules revision "j9", FR-1204 the start worlds.
 import { describe, expect, it } from 'vitest';
 import { transportConnectivitySystem } from '@/engine/systems/transportConnectivitySystem';
 import { initializeRailroadNetworks } from '@/engine/systems/railroadSystem';
@@ -52,7 +52,7 @@ function lit(state: GameState, rulesRevision?: RulesRevision) {
   return { depot: at(network.depots, DEPOT), port: at(network.ports, PORT), portDepot: at(network.depots, PORT) };
 }
 
-describe('FR-1140 an inland depot reaches the sea only through a port with a depot on its tile', () => {
+describe('FR-1201 an inland depot reaches the sea only through a port with a depot on its tile', () => {
   it('without a depot on the port tile the inland depot stays unconnected; the port itself stays connected', () => {
     expect(lit(coast({ depotOnPort: false }))).toEqual({ depot: false, port: true, portDepot: undefined });
   });
@@ -62,7 +62,7 @@ describe('FR-1140 an inland depot reaches the sea only through a port with a dep
   });
 });
 
-describe('FR-1141 rules revision "j9"', () => {
+describe('FR-1202 rules revision "j9"', () => {
   it('a province map settles as "j9" or later ("j11" since FR-1162)', () => {
     expect(settlementRevision(coast({ depotOnPort: false }))).toBe('j11');
     expect(settlementRevision(coast({ depotOnPort: false, onProvinceMap: false }))).toBe('m18d');
@@ -79,7 +79,7 @@ describe('FR-1141 rules revision "j9"', () => {
   });
 });
 
-describe('FR-1143 no start world has a port or a depot', () => {
+describe('FR-1204 no start world has a port or a depot', () => {
   it.each(['two-islands', 'continent', 'random'] as WorldId[])('%s, every level', (world) => {
     for (const difficulty of ['easy', 'normal', 'hard'] as const) {
       const tiles = newGame({ seed: 7, world, difficulty }).map.tiles.flat();
