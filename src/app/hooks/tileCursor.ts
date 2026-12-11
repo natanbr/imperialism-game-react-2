@@ -2,7 +2,7 @@
 // cannot be an SVG that loads another file and is ignored above 128 px, and the pack's files stay as supplied, so each
 // picture is drawn once at runtime into a 32 x 32 canvas and used as a PNG data URL. Not React: tiles read it through
 // useTileVisuals, which re-renders a tile when its cursor becomes ready.
-import { CURSOR_ART, MOVE_KIND_ART, artInfoOf, civilianArt } from "@/components/art/inkArt";
+import { CURSOR_ART, MOVE_KIND_ART, NAVAL_MARK_ART, artInfoOf, civilianArt } from "@/components/art/inkArt";
 import type { MoveKind } from "@/components/army/moveChoice";
 import type { PossibleAction } from "@/types/actions";
 import { WorkerType } from "@/types/Workers";
@@ -16,7 +16,17 @@ const HOTSPOT = CURSOR_PX / 2;
  * the pointer, no picture), a click the game would refuse (`blocked`: "not allowed", FR-1140), or a plain click (null:
  * `auto`).
  */
-export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind } | BlockedCursor;
+export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind } | FleetMissionCursor | BlockedCursor;
+
+/**
+ * FR-1212 (owner 2026-12-11: the original's Blockade click looks like its Landing site click): with our squadron off a
+ * coast, a click that gives it a mission there shows that mission's own mark, and `hint` (its name) is the tooltip.
+ */
+export interface FleetMissionCursor {
+  type: "fleet";
+  mission: "patrol" | "blockade" | "station";
+  hint: string;
+}
 
 /**
  * FR-1140 (owner 2026-12-11: "avoid showing non allowed actions, replace them with non allowed icon and disable the
@@ -44,6 +54,9 @@ export function cursorArtOf(action: CursorAction): string | undefined {
     // FR-776: ticked regiments, the way a click sends them (march, rail, sea, attack)
     case "army":
       return MOVE_KIND_ART[action.kind];
+    // FR-1212: a patrol the squadron's mark, a blockade the blockade mark, a landing site the landing mark
+    case "fleet":
+      return action.mission === "blockade" ? NAVAL_MARK_ART.blockade : action.mission === "station" ? NAVAL_MARK_ART.landing : NAVAL_MARK_ART.fleet;
     case "prospect":
       return CURSOR_ART.prospect;
     case "develop":

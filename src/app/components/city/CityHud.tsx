@@ -5,7 +5,8 @@ import { selectActiveNation } from "@/store/selectors";
 import type { WorkerGrade } from "@/types/Industry";
 import { LABOUR_PER_WORKER } from "@/definisions/ResourceConversions";
 import { InkPicture, UiIcon } from "../art/ArtPicture";
-import { LABOUR_ART, buildingArt, goodsArt, gradeArt } from "../art/inkArt";
+import { LABOUR_ART, buildingArt, goodsArt, gradeArt, shipArt } from "../art/inkArt";
+import { tradeCapacityOf } from "@/engine/market/market";
 import { labourView } from "../capital/capitalView";
 import { cityFood } from "./cityFood";
 import { SickIcon } from "./SickIcon";
@@ -56,7 +57,7 @@ const OrdersButtons: React.FC = () => {
 
 /**
  * FR-981 (amends FR-730), FR-1050: the City's HUD, a strip of icons with numbers along the scene's edge: the workers by grade, free
- * of total labour, and the food the meal asks for, held against needed, livestock and fish as one item, a shortage in the
+ * of total labour, the cargo holds left of the total (FR-1210), and the food the meal asks for, held against needed, livestock and fish as one item, a shortage in the
  * warn colour and marked ✗, under the orders buttons (FR-1050). The warehouse and the Capital are the City's building and
  * the top bar's. It reads the same views as the Capital's labour bar (FR-566) and sends no order.
  */
@@ -65,7 +66,9 @@ export const CityHud: React.FC = () => {
   const nation = useGameStore(selectActiveNation);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
   const food = useMemo(() => (nation ? cityFood(nation) : []), [nation]);
-  if (!nation || !labour) return null;
+  // FR-1119, FR-1210: the cargo holds, and what this turn's offers and bids leave of them
+  const holds = useMemo(() => (nation ? tradeCapacityOf(game, nation.id) : null), [game, nation]);
+  if (!nation || !labour || !holds) return null;
   const { total, committed, free, power } = labour.labour;
   // FR-1091 (owner 2026-12-10): workers sick for want of their food give no labour this turn; the HUD shows how many and what it costs
   const sick = labour.grades.reduce((n, g) => n + g.sick, 0);
@@ -100,6 +103,14 @@ export const CityHud: React.FC = () => {
           sentence={`Labour: ${free} free of ${total}, ${committed} committed${power ? `, ${power} from power` : ""}${lost > 0 ? `, ${lost} lost to sickness` : ""}`}
         >
           <InkPicture src={LABOUR_ART} alt="Labour" size={ICON} />
+        </Item>
+        <Item
+          testId="hud-holds"
+          short={holds.free === 0}
+          value={`${holds.free}/${holds.holds}`}
+          sentence={`Holds ${holds.holds} (${holds.free} left): units the merchant marine can carry this turn, sales and purchases together`}
+        >
+          <InkPicture src={shipArt("trader")} alt="Cargo holds" size={ICON} />
         </Item>
       </ul>
       <ul className={styles.hudGroup} aria-label="Food for this turn's meal">

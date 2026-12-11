@@ -151,7 +151,8 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await fleet.open();
   await expect(operations).toContainText('Off Sundmark');
   await operations.getByRole('button', { name: 'Set landing site' }).click();
-  await expect(operations).toContainText('Usable on turn 10.');
+  // Re-recorded by FR-1211 (was "Landing site at Sundmark planned. Usable on turn 10."): the mission named, when troops can attack
+  await expect(operations.getByTestId('fleet-mission')).toHaveText('Mission: Landing site Sundmark. Troops can attack Sundmark from next turn; force size up to 5.');
   await fleet.close();
   await advance(page, 10);
 
