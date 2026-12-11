@@ -38,6 +38,39 @@ the commands, and every number that moved. Newest first.
   bids by `bidHoldsOf(...).free`). It would raise the computer's sales, and with them its cash and score, so it moves the
   difficulty bands; it belongs to the tuning phase, measured per level with the rows above.
 
+### T-064 The original's Easy start kit breaks the protected bands, so it waits behind a game marker (2026-12-11, roadmap J7, FR-1235 to FR-1239, OC-09, OC-44, card Q-27)
+
+- The original's Easy start, seen live (rules 01 §3 [L1]): 2 civilians (Prospector, Engineer); warehouse clothing 5,
+  furniture 5, canned food 20, fabric 10, lumber 15, paper 8, steel 10, cotton 5, wool 5, timber 10, coal 5, iron 5,
+  horses 2; 3 Minutemen a province. Ours on every level: 7 civilians (a Driller among them), grain 20, fruit 10,
+  livestock 10, timber, cotton, wool, coal, iron 10 each, lumber, steel, canned food 10 each, horses 4, 4 Minutemen.
+- Built on branch `wt-j7` for every Great Power alike (the person's and the computer's; FR-944's level advantages stay on
+  top) behind the game marker `originalStartKit` (`newGame({ originalStartKit: true })`, harness
+  `runGame({ originalStartKit })`); Demo ignores it. New game passes `NEW_GAME_ORIGINAL_START_KIT` (`store/gameSlice.ts`),
+  false: the one switch.
+- Difficulty levels, 24 diplomat games and 8 idle games each (app's game, level start; probe of
+  `tests/engine/sim/difficultyLevels.test.ts`), off -> on:
+
+| Level | Diplomat wins | Computer mean score vs diplomat | Unsound | Idle games: first war on the human | Idle provinces taken | Idle computer score |
+|---|---|---|---|---|---|---|
+| Easy (band 18 to 22) | 20 -> **23** (seeds 7, 8, 23 added) | 1069 -> 615 | 0 -> 0 | turns 29 to 39 -> **never** | 8 -> 0 | 1137-1261 -> 629-787 |
+| Normal (band 10 to 14) | 13 -> **0** | 1106 -> 672 | 0 -> 0 | turns 30 to 40 -> turn 30 every game | 7 -> 8 | 1141-1303 -> 640-768 |
+| Hard (band 3 to 7) | 5 -> **0** | 893 -> 335 | 0 -> 0 | turns 29 to 38 -> 17 to 20 | 8 -> 8 | 691-1117 -> 274-376; Council won on turn 20 in 7 of 8 |
+
+- Easy > Normal > Hard fails (0 = 0). Every computer and the frozen diplomat score about half as much: the start has no
+  Farmer, Rancher, Forester or Miner and no raw food, so both sides develop and feed far less in 40 turns.
+- The protected sims with the kit on every game (newGame's and the harness's default flipped for the run, then
+  reverted): `npx vitest run tests/engine/sim/ tests/engine/scriptedWar.test.ts tests/engine/scriptedArmy.test.ts
+  tests/engine/continentScore.test.ts tests/engine/computerNavyArmy.test.ts tests/engine/scriptedScore.test.ts` ->
+  `Tests  136 failed | 248 passed (384)`: randomMaps 72 (every FR-597 record), scriptedScore 24 (FR-125's band:
+  `withMargin` false at turn 15 on seed 1; FR-126 to FR-132, FR-454 scenarios built on the old civilians and stock),
+  continentScore 17 (FR-215 seams, FR-260 digests and scores), scriptedWar 9, harness 7 (FR-481 rows), difficultyLevels 4
+  (FR-926, FR-945, FR-994, FR-995, FR-928), m13Acceptance 2 (FR-541 follower lumber 0 of 24, bar 18; FR-546 pin 20 -> 24,
+  above its bar), m14Acceptance 1 (FR-545 / FR-994: 0 of 24, band 10 to 14).
+- So bands fail (FR-125, FR-545/FR-994, FR-541, FR-995 on every level), not only pins: turning the kit on for New game
+  needs the computer (and the frozen diplomat) retuned for a lean start, the tuning phase's work. The militia regrowth
+  quota (T-058, `MILITIA_REGROWTH.greatPowerQuota` 4) would also need to follow the kit's 3. Not tuned (owner 2026-11-30).
+
 ### T-061 Two trade and industry rules of the original not built: colony buy price and one can for one labour (2026-12-11, roadmap J12, OC-23, OC-25)
 
 - OC-23 (rules 06 §7.3, a [?] reading of one Fall 1838 ledger): a colony sells to its ruler at min(base, market) and buys

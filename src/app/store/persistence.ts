@@ -108,6 +108,8 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
     if (parsed.game.originalCouncil !== undefined && parsed.game.originalCouncil !== true) delete parsed.game.originalCouncil;
     // FR-1199: only `true` marks a game begun with militia regrowth
     if (parsed.game.militiaRegrowth !== undefined && parsed.game.militiaRegrowth !== true) delete parsed.game.militiaRegrowth;
+    // FR-1238: only `true` marks a game begun with the original's start kit
+    if (parsed.game.originalStartKit !== undefined && parsed.game.originalStartKit !== true) delete parsed.game.originalStartKit;
     const shared = parsed.game.technologyState;
     if (shared || !parsed.game.rulesRevision) {
       parsed.replayBoundary ??= { turn: parsed.game.turn, appliedOrders: parsed.ordersThisTurn.length,
