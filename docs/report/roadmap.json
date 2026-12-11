@@ -1,9 +1,9 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-10",
+ "updated": "2026-12-11",
  "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
- "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E).",
+ "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -382,6 +382,12 @@
    "name": "Diplomacy by point of view (2026-12-10)",
    "when": "Now, after group H",
    "note": "From your 2026-12-10 evening message and two original screenshots (docs/report/feedback/2026-12-10-diplomacy/README.md)."
+  },
+  {
+   "id": "J",
+   "name": "Gaps against the original (2026-12-11)",
+   "when": "After group I; J3, J4 and J7 wait on cards Q-25 to Q-27",
+   "note": "From the night-shift comparison of our game with the original's rules and screens (docs/report/original-comparison-2026-12-11/README.md). The original was not played live: J13 is that pass, waiting for you to accept the PC control card."
   },
   {
    "id": "E",
@@ -1647,6 +1653,289 @@
    ],
    "notes": "Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
    "hours": 4
+  },
+  {
+   "id": "J1",
+   "group": "J",
+   "labels": [
+    "Navy",
+    "Trade"
+   ],
+   "title": "[Ships] Paddlewheeler and Freighter, then the later warships",
+   "screen": "navy",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "Merchants are Trader, Indiaman and Clipper (4 holds at most); warships Frigate and Ship-of-the-Line. Five technologies unlock nothing.",
+   "expected": "Paddlewheeler (8 holds) with Paddlewheels, Freighter with Marine Engineering, then Raider, Ironclad, Armoured Cruiser, Advanced Ironclad, Battle Cruiser, Dreadnought.",
+   "changes": [
+    "Paddlewheeler first (documented)",
+    "Freighter",
+    "Six warships with the manual's stats",
+    "Technology texts name what they unlock"
+   ],
+   "notes": "OC-03. Freighter and warship material costs are unknown (gaps D2, H7). Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 12
+  },
+  {
+   "id": "J2",
+   "group": "J",
+   "labels": [
+    "Army",
+    "Forts"
+   ],
+   "title": "[Forts] Fort levels 2 and 3",
+   "screen": "army",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "Only a level 1 fort can be built.",
+   "expected": "Level 2 ($7,500, Bessemer Converter) and level 3 ($10,000, Large Artillery), each with a free immobile heavy gun.",
+   "changes": [
+    "Upgrade ladder in the Engineer's construction options",
+    "Technology gates",
+    "Free defender per level"
+   ],
+   "notes": "OC-04. Combat already scales with fort level. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 5
+  },
+  {
+   "id": "J3",
+   "group": "J",
+   "labels": [
+    "Setup",
+    "Minors"
+   ],
+   "title": "[World] Original country sizes and minor garrisons",
+   "screen": "setup",
+   "status": "blocked",
+   "priority": "P1",
+   "currently": "A Great Power has 4 provinces and a minor 1, held by 3 militia with no fort.",
+   "expected": "As your answer to Q-25: 8 provinces per Great Power and 4 per minor with a fortified, garrisoned capital.",
+   "changes": [
+    "World generator sizes",
+    "Minor capital fort and garrison",
+    "Council votes follow provinces"
+   ],
+   "notes": "OC-01, OC-02. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 16,
+   "decision": "Q-25"
+  },
+  {
+   "id": "J4",
+   "group": "J",
+   "labels": [
+    "Trade",
+    "Holds"
+   ],
+   "title": "[Trade] Holds spent by real deals",
+   "screen": "trade",
+   "status": "blocked",
+   "priority": "P1",
+   "currently": "Bids and offers together must fit the holds when placed; unsold offers waste holds.",
+   "expected": "Each offer capped at the holds; holds spent by the deals that happen, top-down in Board order.",
+   "changes": [
+    "Order check",
+    "Settlement spends holds in Board order",
+    "Board text"
+   ],
+   "notes": "OC-05. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 4,
+   "decision": "Q-26"
+  },
+  {
+   "id": "J5",
+   "group": "J",
+   "labels": [
+    "Council",
+    "Stats"
+   ],
+   "title": "[Council] Nominees from interior, diplomatic and military strength",
+   "screen": "council",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "Council standing is score + 100 x provinces + 10 x military strength.",
+   "expected": "The two nominees come from interior, diplomatic and military strength; Rankings gain Interior and Diplomatic Strength; the vote shows a ballot map.",
+   "changes": [
+    "Standing formula",
+    "Two new rankings",
+    "Ballot map on the vote screen"
+   ],
+   "notes": "OC-06, OC-30. Weights are unknown (gaps E1): inferred and marked. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 6
+  },
+  {
+   "id": "J6",
+   "group": "J",
+   "labels": [
+    "Map",
+    "Workers"
+   ],
+   "title": "[Workers] Engineer rests the turn he moves",
+   "screen": "map",
+   "status": "todo",
+   "priority": "P1",
+   "currently": "An Engineer moves and starts a rail, depot, port or fort in the same turn.",
+   "expected": "He arrives this turn and can build from the next one, as in the original.",
+   "changes": [
+    "Order check for Engineers only",
+    "Tile-info text"
+   ],
+   "notes": "OC-07. Confirm in the live pass (J13). Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 1.5
+  },
+  {
+   "id": "J7",
+   "group": "J",
+   "labels": [
+    "Setup",
+    "Start"
+   ],
+   "title": "[Start] Start kit by level",
+   "screen": "setup",
+   "status": "blocked",
+   "priority": "P2",
+   "currently": "Every level starts with the six mills, one civilian of each type including a Driller, and no paper or goods.",
+   "expected": "As your answer to Q-27: at least no Driller before Oil Drilling and a small stock of paper and goods; later the per-level kit and capital pick.",
+   "changes": [
+    "Start civilians",
+    "Start warehouse",
+    "Per-level mills (if chosen)"
+   ],
+   "notes": "OC-09. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 6,
+   "decision": "Q-27"
+  },
+  {
+   "id": "J8",
+   "group": "J",
+   "labels": [
+    "Trade",
+    "Market"
+   ],
+   "title": "[Trade] Sellable stock and the deal price",
+   "screen": "trade",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "Available counts the whole warehouse (a sale silently shrinks production); deals use last turn's price; prices stay between 50% and 250% of start.",
+   "expected": "Available subtracts this turn's industry inputs; deals at this turn's price; a lower price floor.",
+   "changes": [
+    "Available and sell check",
+    "Price step before the deals",
+    "Floor after the live price series"
+   ],
+   "notes": "OC-10, OC-11. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 4
+  },
+  {
+   "id": "J9",
+   "group": "J",
+   "labels": [
+    "Transport",
+    "Map"
+   ],
+   "title": "[Transport] Depot on the port tile, demand marks, capital ring",
+   "screen": "city",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "Any depot reachable from an open port connects; the Transport dialog shows no demand; capital ring tiles never rise.",
+   "expected": "Inland depots connect through a port only if it has a depot; the dialog marks what industry needs; the ring follows technology.",
+   "changes": [
+    "Connectivity rule",
+    "Demand marks, then one cotton/wool slider",
+    "Ring levels (after the live check)"
+   ],
+   "notes": "OC-13, OC-14, OC-15. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 5
+  },
+  {
+   "id": "J10",
+   "group": "J",
+   "labels": [
+    "Army",
+    "Navy"
+   ],
+   "title": "[Army] Militia regrowth, colony garrisons, Admiral, fleet aggression",
+   "screen": "army",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "Militia are never replaced; a colony's garrison cannot be commanded; no Admiral; fleet aggression is unused.",
+   "expected": "Militia regrow slowly; you command and reinforce colony garrisons; 5 Ships-of-the-Line give an Admiral; low/normal/high aggression decides whether a squadron fights.",
+   "changes": [
+    "Militia regrowth",
+    "Colony province as a march target",
+    "Admiral reward card",
+    "Aggression setting in the squadron panel"
+   ],
+   "notes": "OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 8
+  },
+  {
+   "id": "J11",
+   "group": "J",
+   "labels": [
+    "Diplomacy"
+   ],
+   "title": "[Diplomacy] Relation pace and small screen fixes",
+   "screen": "diplomacy",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "About 50 trades take a minor from yellow to dark green; Promised Grants count only this turn; the peace offer gives no alliance warning; other countries show no Industry word.",
+   "expected": "A slower ladder (confirm in J13), standing grants in the total, the warning line, an Industry fact.",
+   "changes": [
+    "Relation steps",
+    "Promised Grants",
+    "Peace-offer warning",
+    "Industry word"
+   ],
+   "notes": "OC-20, OC-28, OC-29, OC-31. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 4
+  },
+  {
+   "id": "J12",
+   "group": "J",
+   "labels": [
+    "Polish"
+   ],
+   "title": "[Polish] Smaller gaps found against the original",
+   "screen": "panel",
+   "status": "todo",
+   "priority": "P3",
+   "currently": "Several small differences in the Trade Book, colony prices, migration, canned food, Board rows, Deal Book, keys, technology list, army orders and minor minerals.",
+   "expected": "The original's behaviour for each, where you agree.",
+   "changes": [
+    "Trade Book rivals and holds (OC-22)",
+    "Colony buy price (OC-23)",
+    "Capitol upgrade (OC-24)",
+    "Canned food 1 labour (OC-25)",
+    "Fuel/Oil rows by era (OC-26)",
+    "Deal Book after trade (OC-27)",
+    "F5/F6/F7 and next civilian (OC-32)",
+    "Technology year and \"Purchased in\" (OC-33)",
+    "Army counts per category (OC-34)",
+    "Minor minerals level 0 (OC-35)"
+   ],
+   "notes": "OC-22 to OC-37; random events (OC-36) and minister extras (OC-37) wait for the live pass. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 8
+  },
+  {
+   "id": "J13",
+   "group": "J",
+   "labels": [
+    "Original",
+    "Live check"
+   ],
+   "title": "[Original] Live pass on the original game",
+   "screen": "setup",
+   "status": "blocked",
+   "priority": "P2",
+   "currently": "The comparison used the rules knowledge base only: the PC control card timed out twice on 2026-12-11.",
+   "expected": "Play a Normal start in the original and settle the rows marked Live (script in the report), with screenshots.",
+   "changes": [
+    "Accept the PC control card (you)",
+    "Run the 7-step script",
+    "Update the report, gaps.md and these tasks"
+   ],
+   "notes": "Waiting on you at the PC. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 3
   }
  ],
  "decisions": [
@@ -2347,6 +2636,93 @@
    ],
    "suggestion": "Flags pick the view, map picks target.",
    "objection": "Every click switches the view: simpler if you rarely act.",
+   "status": "open"
+  },
+  {
+   "id": "Q-25",
+   "title": "Should countries have the original's size: 8 provinces per Great Power, 4 per minor with a fortified capital?",
+   "screen": "New game",
+   "task": "J3",
+   "now": "A Great Power has 4 provinces and a minor 1, held by 3 militia with no fort. The default continent has 12 provinces in all.",
+   "expected": "Original: 7 Great Powers of 8 provinces, 16 minors of 4 with a fortified capital, 120 provinces (rules 02 §1, 07 §3).",
+   "options": [
+    {
+     "label": "Original sizes on the bigger world",
+     "text": "The bigger world gets 8 and 4 provinces; the continent stays small for quick games.",
+     "pros": "Faithful mode and a quick test bed",
+     "cons": "Two worlds to balance"
+    },
+    {
+     "label": "Original sizes everywhere",
+     "text": "Every world uses 8 and 4.",
+     "pros": "One rule",
+     "cons": "The continent needs a new map; every e2e baseline changes"
+    },
+    {
+     "label": "Keep sizes, garrison minors",
+     "text": "Keep 4 and 1; give each minor a fortified capital garrison.",
+     "pros": "Small change",
+     "cons": "Council arithmetic and conquest stay unlike the original"
+    }
+   ],
+   "suggestion": "Original sizes on the bigger world.",
+   "objection": "Original sizes everywhere: the continent has no room for 8 provinces.",
+   "status": "open"
+  },
+  {
+   "id": "Q-26",
+   "title": "Should merchant holds work as in the original (each offer capped at the holds, spent by the deals that happen)?",
+   "screen": "Board of Trade",
+   "task": "J4",
+   "now": "Bids and offers together must fit the holds when you place them, so an offer nobody buys still blocks a hold.",
+   "expected": "Original: each offer up to all your holds; holds spent by real deals, top-down in Board order (rules 06 §2, §3).",
+   "options": [
+    {
+     "label": "Original rule",
+     "text": "Offer freely; settlement spends the holds in Board order.",
+     "pros": "No wasted holds; Board order matters",
+     "cons": "A sale can fail for want of holds at End Turn"
+    },
+    {
+     "label": "Keep today's rule",
+     "text": "Holds checked when the order is placed.",
+     "pros": "Predictable",
+     "cons": "Holds wasted whenever a minor does not buy"
+    }
+   ],
+   "suggestion": "Original rule.",
+   "objection": "Keep today's rule: it punishes offering more than you expect to sell.",
+   "status": "open"
+  },
+  {
+   "id": "Q-27",
+   "title": "Should the start depend on the level, as in the original?",
+   "screen": "New game",
+   "task": "J7",
+   "now": "Every level starts with the six mills, one civilian of each type including a Driller before Oil Drilling, and no paper or goods.",
+   "expected": "Original: mills built on Introductory and Easy only; Normal builds them and picks the capital; an Engineer and 1-2 Prospectors; a small stock of goods and paper (rules 01 §3).",
+   "options": [
+    {
+     "label": "Fix the obvious now",
+     "text": "No Driller before Oil Drilling; add paper and a few goods; same on every level.",
+     "pros": "Small, no guessing",
+     "cons": "Levels still start alike"
+    },
+    {
+     "label": "Per-level start kit",
+     "text": "Mills on Easy only, original civilians and stock on Normal and Hard, capital pick.",
+     "pros": "Faithful",
+     "cons": "Civilian counts undocumented; bigger change"
+    },
+    {
+     "label": "Keep",
+     "text": "Leave the start as it is.",
+     "pros": "No work",
+     "cons": "A Driller with nothing to drill; University idle on turn 1"
+    }
+   ],
+   "suggestion": "Fix the obvious now, the per-level kit after the live pass (J13).",
+   "objection": "Per-level start kit now: we would guess the civilian counts.",
    "status": "open"
   }
  ],
