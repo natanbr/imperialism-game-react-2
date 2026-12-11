@@ -3,18 +3,19 @@
 ## Recap
 
 - 👤 You asked (through the project chat): play the original Imperialism on your PC and compare it with our web game; list the gaps in rules, logic, screens and controls with screenshots, put them on the roadmap, no fixes yet.
-- 🚨 **The original was not played.** Twice the Windows approval card for controlling `Imperialism.exe` timed out (only you can accept it at the PC). I closed the game both times and your LG is primary again. Every "Original" cell below therefore comes from our rules knowledge base (`docs/rules/`: the 1997 manual, the readmes and the Let's Play screenshots), not from a live session. Rows marked **Live** need the real game to confirm.
-- 🤖 What I did instead: played our game (seed 1, Normal, 4 turns) and captured 18 screens (`ours/`), and had three Sonnet 5.5 (xhigh) read-only audits check every rule file against the current code with file and line evidence. I re-read 9 of the P1 claims in the code myself; all held.
-- 🤖 Result: **40 gaps**, 8 of them P1 (change how the game plays), plus 8 places where we differ from the original on purpose because you decided so, and 15 stale "CODE MISMATCH" notes in the rules files.
-- 🧠 Three decisions for you (world scale, the holds rule, the start kit), below.
-- 🎯 Next: roadmap group **J** (J1 to J13) holds the work; J13 is the live pass on the original, waiting for you to accept the PC card.
+- 🤖 First pass (night, 2026-12-11 01:00 UTC): the PC card timed out twice, so the gaps were found from our rules knowledge base (`docs/rules/`: manual, readmes, Let's Play) against the code: three Sonnet 5.5 (xhigh) read-only audits, P1 claims re-read by me. Our game's screens are in `ours/`.
+- ✅ Live pass (03:00 UTC, after you approved): a new **Normal** game in the original (patched v1.1 repack), two turns, 17 screenshots in `original/`. It confirmed 9 rows, refuted 1 (the Engineer rule) and corrected the start kit; see "Live pass results" below.
+- 🚨 The original seems to autosave to `Save\slotA.imp`: its timestamp changed when I closed the game, and there was no backup. The runbook now backs up `Save\` before every launch.
+- 🤖 Result: **41 gaps** (7 P1; OC-07 dropped, OC-41 and OC-42 added), 8 differences you decided on purpose, and stale "CODE MISMATCH" notes in the rules files.
+- 🧠 Three decisions for you (world scale, the holds rule, the start kit), below; the live pass sharpened all three.
+- 🎯 Next: roadmap group **J** holds the work.
 
 ## Decisions
 
 ### 🧠 Q-25 **Should countries have the original's size: 8 provinces per Great Power, 4 per minor with a fortified capital?**
 
 - Now: a Great Power has 4 provinces and a minor 1 (`engine/world/randomWorld.ts:198-206`, `types/MinorNation.ts:2-3`); a minor is held by 3 militia and has no fort (`engine/army/startForces.ts:24-26`). The default "continent" world has 12 provinces in all.
-- Original: 7 Great Powers of 8 provinces, 16 minors of 4 (one fortified capital with a mixed garrison), 120 provinces (rules 02 §1, 07 §3, 08 §2).
+- Original: 7 Great Powers of 8 provinces, 16 minors of 4 (one fortified capital with a mixed garrison), 120 provinces (rules 02 §1, 07 §3, 08 §2). ✅ Live: our country showed "Provinces 8" (the Capitol reads "8 Provinces"), Bruhr "Provinces 4", 7 powers and 16 minors on the Diplomacy map (`original/07`, `original/10`). The minor garrison was not checked.
 - Options: **A. Original sizes on the bigger world only** (the default continent stays small for quick games). **B. Original sizes everywhere.** **C. Keep today's sizes**, give minors only a fortified capital garrison.
 - 💡 Suggestion: A. The Council's 120 votes, conquest steps and minor strength all follow from province counts, so the bigger world becomes the faithful mode while the 40-turn continent stays your test bed.
 - 🛡️ My objection to B: the continent map has no room for 8 provinces per power; it would need a new map and every e2e baseline changes.
@@ -23,19 +24,40 @@
 ### 🧠 Q-26 **Should merchant holds work as in the original (each offer capped at the holds, spent by the deals that happen)?**
 
 - Now: bids and offers together must fit the holds when you place them (`engine/orders/tradeOrders.ts:45`), so an offer nobody buys still blocks a hold.
-- Original: each offer can be as large as all your holds; holds are spent only by real deals, top-down in Board order (rules 06 §2, §3, §7.1).
+- Original: each offer can be as large as all your holds; holds are spent only by real deals, top-down in Board order (rules 06 §2, §3, §7.1). ✅ Live: with 16 holds I offered 10 clothing, 10 furniture and 10 hardware (30 units; each offer opens at the full stock). The Deal Book shows 10 furniture and 6 hardware sold (16, exactly the holds); clothing had no buyer, and the 4 bids came back as "X offered to sell us …" because no hold was left (`original/09`, `original/15`).
 - Options: **A. Original rule.** **B. Keep today's rule.**
 - 💡 Suggestion: A. Today you lose trade every turn a minor does not buy, and the Board order (clothing first) stops mattering.
 - 🛡️ My objection to B: it is simpler to explain, but it punishes over-offering, which the original encourages.
 
-### 🧠 Q-27 **Should the start depend on the level, as in the original (Normal: build your own mills, fewer civilians, a small stock of goods)?**
+### 🧠 Q-27 **Should our Normal start match the original's Normal start, which the live pass measured?**
 
-- Now: every level starts with the six mills built (`definisions/industryBuildings.ts:12`), one civilian of each type including a Driller before Oil Drilling exists (`engine/world/startWorld.ts:122-130`), and raw materials only, no paper or goods (`startWorld.ts:26-38`), so the University cannot train on turn 1. The capital site is always placed for you.
-- Original: Introductory and Easy get the mills; Normal and up build them and pick the capital site; civilians are an Engineer, 1 or 2 Prospectors, sometimes a Miner or Farmer; the Let's Play board starts with clothing 5, furniture 5, canned food 20, fabric 7, lumber 8, paper 8, steel 10 (rules 01 §3, 05 §1, 06 §7.1).
-- Options: **A. Per-level start kit** (mills on Easy only, original civilians and stock on Normal and Hard). **B. Only fix the obvious** (no Driller before Oil Drilling, add paper and some goods), same on every level. **C. Keep.**
-- 💡 Suggestion: B now, A after the live pass confirms the Normal start (row J13).
-- 🛡️ My objection to A now: the civilian counts are undocumented ("counts not documented" in 01 §3), so we would guess twice.
-- 🛡️ My objection to C: a Driller with nothing to drill and a University that cannot train on turn 1 look like bugs to a new player.
+- Now (ours, Normal): $10,000; 4 holds; one civilian of each type, including a Driller before Oil Drilling exists (`engine/world/startWorld.ts:122-130`); warehouse of raw materials only, no paper or goods (`startWorld.ts:26-38`); no consulates; no standing bids; capital placed for you; upkeep $100.
+- Original, Normal, seen live (screenshots `original/02`, `04`, `08`, `11`, `15`): you **pick the capital site**; **$50,000**; **16 holds**; 5 civilians (2 Prospectors, Engineer, Miner, Farmer); the six mills **already built** (steel mill "Production 0 / 2"); warehouse clothing, furniture, hardware, armaments 10 each, canned food, fabric, lumber, paper, steel, cotton, wool 20, timber 40, coal and iron 30, horses 10; **consulates already open** with 4 minors; 4 standing bids (canned food, cotton, wool, timber); first-turn upkeep $150 and credit limit $2,362. The rules file's "$10,000" and "Normal builds its own mills" (01 §3) are wrong for this version.
+- Options: **A. The original's Normal kit in full** (cash included). **B. The original's kit, keeping $10,000 cash** (holds 16, stock, 5 civilians, consulates, standing bids, capital pick). **C. Only fix the obvious** (no Driller before Oil Drilling, add paper and goods).
+- 💡 Suggestion: B. Holds, stock and consulates shape the first ten turns; cash is the one number our balance (the 20 / 13 / 5 diplomat wins) was measured on.
+- 🛡️ My objection to A: $50,000 would need the difficulty and computer tuning redone, which you parked.
+- 🛡️ My objection to C: a new player still starts with 4 holds and no buyers, far poorer in trade than the original.
+
+## Live pass results (2026-12-11, Normal, two turns)
+
+| Row | Verdict | What the original showed | Screenshot |
+|---|---|---|---|
+| OC-01 | ✅ confirmed | 8 provinces per Great Power, 4 per minor, 7 + 16 countries | `original/07`, `original/10` |
+| OC-05 | ✅ confirmed | 30 units offered with 16 holds; 16 sold; unsold offers cost nothing | `original/09`, `original/15` |
+| OC-07 | ❌ refuted | the Engineer moved one tile and started laying track the same turn ("Laying track, Time to completion: 3 months", $100 charged at once). Our behaviour matches; row dropped, J6 removed | `original/13` |
+| OC-09 | ✅ corrected | the Normal start kit in Q-27 (cash $50,000, 16 holds, mills built, 5 civilians, consulates, standing bids, capital pick) | `original/02`, `04`, `08`, `11` |
+| OC-11 | ✅ confirmed | deals at this turn's price: furniture board $900, sold at $906; hardware $900, sold at $927. Next board: untraded prices still moved (armaments $924, canned food $93, paper $321, clothing unsold $846), so steps reach about 7% a turn | `original/15`, `original/17` |
+| OC-15 | ✅ confirmed | Transport: fish and livestock share one slider, cotton and wool another; every slider carries a red and a green mark; capacity 11 / 15 | `original/16` |
+| OC-21 | ✅ confirmed | credit is automatic: "Credit Limit = $2,362" after turn 1, no opt-in | `original/15` |
+| OC-27 | ✅ confirmed | the Deal Book opens by itself after the trade round | `original/15` |
+| OC-32 | ✅ confirmed | F5 opens a "Civilian Units" book listing every civilian with its province | `original/11` |
+| B6 (decided) | as known | bids and offers stayed on the next turn's Board | `original/17` |
+| prices | match | construction prices match ours (depot $2,000, port $3,000, fort $5,000; `original/12`); start prices match (goods $900, materials $300, raw $100, horses $300) | `original/08`, `original/12` |
+| upkeep | new | first-turn military upkeep $150; ours $100 | `original/15` |
+
+New gaps the live pass found (added below): OC-41 (civilian panel summary) and OC-42 (order feedback).
+
+Not checked live: minor garrisons (OC-02), capital ring levels (OC-13), depot on port (OC-14), relation pace (OC-20), favourite tie-break (OC-38), Power Plant (OC-39), Shipyard and Armoury cards.
 
 ## Gaps (new work)
 
@@ -51,14 +73,14 @@ Impact: P1 = changes how the game plays or is wrong; P2 = missing information or
 | OC-04 | Forts | levels 1 to 3 ($5,000 / $7,500 / $10,000), level 2 needs Bessemer, 3 needs Large Artillery, a free gun per level (03 §6, 08 §4) | level 1 only (`engine/orders/queries.ts:202`, `engine/systems/developmentSystem.ts:128`); combat already scales with level (`definisions/combatRules.ts:16-18`) | no | J2 |
 | OC-05 | Holds | each offer capped at the holds, spent by real deals (06 §2, §3) | bids and offers together capped when placed (`engine/orders/tradeOrders.ts:45`) | no | J4, Q-26 |
 | OC-06 | Council nominees | chosen from interior, diplomatic and military strength (01 §4) | score + 100 x provinces + 10 x military (`engine/council/council.ts:53-63`) | weights unknown (gaps E1) | J5 |
-| OC-07 | Engineer | cannot work the turn he moves (03 §1) | moves and starts building in one turn (`engine/orders/validate.ts:184-218`) | quick | J6 |
+| ~~OC-07~~ | Engineer | ~~cannot work the turn he moves (03 §1)~~ refuted live: he lays track on the move turn, as ours does | no change | done | J6 removed |
 | OC-08 | Tech gates | every resource level needs its invention; 2 start techs (09 §1-2) | gates off in new games (`engine/newGame.ts`, `researchGates = false`); 5 start techs, the Iron Railroad Bridge gift included (`definisions/technologies.ts:50`) | no | D5, Q-21 (answer Q-21; also decide whether the bridge gift stays) |
 
 ### P2
 
 | Id | Area | Original (rules) | Ours now (code) | Live | Roadmap |
 |---|---|---|---|---|---|
-| OC-09 | Start kit | per level; Normal builds own mills, picks capital; few civilians; goods in stock (01 §3, 05 §1) | same on all levels, 7 civilians incl. a Driller, no paper (`engine/world/startWorld.ts:26-38, 122-130`) | civilian counts | J7, Q-27 |
+| OC-09 | Start kit | Normal, live: capital pick, $50,000, 16 holds, mills built, 5 civilians, full stock, 4 consulates, 4 standing bids (Q-27) | $10,000, 4 holds, 7 civilians incl. a Driller, raw stock only, no consulates (`engine/world/startWorld.ts:26-38, 122-130`) | done | J7, Q-27 |
 | OC-10 | Sellable stock | warehouse minus inputs ordered for industry (06 §2) | raw warehouse; the sale silently shrinks production (`engine/market/partners.ts:398`, `components/capital/ProductionCard.tsx:82`) | no | J8 |
 | OC-11 | Price | deal at this turn's clearing price; horses fall to $30, 10% of start (06 §4, §7.2) | deal at last turn's price, step after (`engine/market/settlePartners.ts:135`); clamp 50% to 250% (`engine/market/marketPrices.ts:56-65`) | yes (gaps A1, H1) | J8 |
 | OC-12 | Prospecting abroad | Prospector works in a minor with an embassy; hidden foreign minerals (02 §2, 03 §1) | own land only (`engine/orders/validate.ts:235`); a minor's hidden seam can never be found | no | Q-10 (together with civilians in minors, FR-631) |
@@ -95,6 +117,8 @@ Impact: P1 = changes how the game plays or is wrong; P2 = missing information or
 | OC-38 | Favourite tie-break | one fixed Great Power order (06 §7.4) | seed rotation (`engine/market/partners.ts:121-143`) | J13 live first |
 | OC-39 | Power Plant | numbers undocumented (05 §3) | inferred: 1 fuel = 1 labour (`engine/industry/powerPlant.ts:8-20`) | J13 live first |
 | OC-40 | Map wrap | random worlds wrap east-west | bounds clipped (`engine/map/mapHelpers.ts:19`) | not recommended |
+| OC-41 | Civilian panel | selecting a civilian shows, for the whole country, how many tiles it can work and of which resources (Prospector "Search in", Farmer cotton 1, grain 2, fruit 2; original/05) | tile info only for the selected tile | J12 |
+| OC-42 | Order feedback | HUD buttons say "Give Transport Orders (no new orders yet)"; a "Civilian Report" shows the job and "Time to completion" with Rescind / Confirm (original/13); city food icons say "Needed 4, Transporting 7" | no per-turn order status on the HUD buttons | J12 |
 
 ## Different on purpose (your decisions, no new work)
 
@@ -109,17 +133,15 @@ Impact: P1 = changes how the game plays or is wrong; P2 = missing information or
 
 Parked, listed only: Sappers, Combat Engineers and Saboteurs (battle redesign E1); the computer never lands by sea and starts wars without a relations test (AI tuning, BACKLOG T-033 to T-037).
 
-## Live pass script (J13, when you accept the PC card)
+## Still to check live (next session)
 
-Start a Normal random game in the original and record, with screenshots under this folder's `original/`:
+Back up `Save\` first. Minor garrison (OC-02), capital ring levels (OC-13), an inland depot without a depot on the port tile (OC-14), ten turns of prices and relation steps (OC-11, OC-20), Shipyard and Armoury cards (OC-03, gaps D1, D2, H7, H9).
 
-1. Turn 1: civilians, warehouse, mills built or not, capital-site choice (OC-09, F12 cash $10,000 or $9,900).
-2. Provinces and tiles per province of our country and one minor; the minor's garrison (OC-01, OC-02).
-3. An Engineer: can he build on the turn he moves (OC-07)? Rail, depot and port next to the capital; does an inland depot need a depot on the port tile (OC-14)?
-4. Transport dialog: shared cotton/wool slider and the demand marks (OC-15); capital ring tile levels (OC-13).
-5. Board of Trade: offer more than the holds on two goods; which sells (OC-05); the price on the deal line against the board (OC-11); Fuel/Oil rows present? (OC-26).
-6. Ten turns: price series of 5 goods, credit limit and interest lines in the Deal Book (OC-11, OC-21), relation steps with one minor (OC-20).
-7. Shipyard and Armoury cards for every unit shown (OC-03, gaps D1, D2, H7, H9).
+## Original screens (`original/`, Normal, patched v1.1, 640x480)
+
+01 new-game setup · 02 select the city site · 03 Imperial Times at the start · 04 map with $50,000 · 05 Farmer panel · 06 city and steel mill · 07 Capitol (8 provinces) · 08 Board of Trade at the start · 09 three offers above the holds · 10 Diplomacy Information · 11 Civilian Units book (F5) · 12 Engineer panel and prices · 13 Engineer lays track on the move · 14 alliance offer · 15 Deal Book after turn 1 · 16 Transport · 17 Board of Trade on turn 2.
+
+These are screenshots of the original for comparison only; nothing of its art goes into the game.
 
 ## Our screens (`ours/`, seed 1, Normal, 1280x720)
 
