@@ -1,4 +1,4 @@
-// Market orders (FR-061 to FR-063; in "partners" also FR-252, FR-253). Validation reads the state; apply returns a new one.
+// Market orders (FR-061 to FR-063; in "partners" also FR-252, FR-253; on a province map FR-1228). Validation reads the state; apply returns a new one.
 // An order sets this turn's amount for one commodity: goods offered leave the warehouse and bids
 // are paid at once, and a lower amount gives the difference back, as for every other order.
 import type { GameState } from "@/types/GameState";
@@ -6,7 +6,8 @@ import { canAfford } from "../credit/account";
 import type { Nation } from "@/types/Nation";
 import type { TradeCommodity, TradeOrders } from "@/types/Market";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
-import { isTradeCommodity, marketOf, priceOf, tradeCapacityOf, tradeOrdersOf, worldMarketSupplies } from "../market/market";
+import { isTradeCommodity, marketOf, priceOf, tradeCapacityOf, tradeOrdersOf, unitsOf, worldMarketSupplies } from "../market/market";
+import { holdsSpentByDeals } from "../market/holds";
 import { marketModeOf, partnerRefusal } from "../market/partners";
 import { sellableStock } from "../market/sellable";
 import type { BuyCommodityOrder, OrdinaryRejectReason, SellCommodityOrder, ValidationResult } from "./Order";
@@ -44,7 +45,10 @@ export function validateTradeOrder(state: GameState, nation: Nation, order: Trad
 
   const added = amount - current;
   const { holds, used } = tradeCapacityOf(state, nation.id);
-  if (used + added > holds) return reject("limit-reached");
+  if (holdsSpentByDeals(state)) {
+    // FR-1228 (J4): an offer may use every hold on its own; the bids together fit the holds (the deals spend them)
+    if (side === "sell" ? amount > holds : unitsOf(orders.buy) + added > holds) return reject("limit-reached");
+  } else if (used + added > holds) return reject("limit-reached");
 
   // FR-1123 (J8): on a province map an offer may not take this turn's industry inputs (rules 06 section 2)
   if (side === "sell") return sellableStock(state, nation, commodity) >= added ? OK : reject("insufficient-resources");

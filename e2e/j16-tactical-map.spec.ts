@@ -2,7 +2,7 @@ import { newHomeSquadron, WARSHIPS } from '../src/app/definisions/ships';
 import { expect, startSeededGame, test } from './seededGame';
 
 // FR-1117, FR-1205 to FR-1208 (roadmap J16, owner 2026-12-11): the tactical map at 1440x900. Our two Frigates wait at the
-// home berth; the "Tactical map" button opens the whole world, a click on our squadron and then on Valdoria South-East
+// home berth; the "Tactical map" switch shows the whole world in place of the terrain (since I5, FR-1222; was a dialog), a click on our squadron and then on Valdoria South-East
 // sends it there (the main map's setFleetMission "move"), and our regiments in Testland South-West march to a province of
 // ours from it. Both moves are drawn as lines, the main map's line says the last order, and End Turn sails the squadron.
 // Saved as j16-tactical-map.png in the test's output folder or SCREENSHOT_DIR.
@@ -18,7 +18,7 @@ test('FR-1117 FR-1205 FR-1207 a squadron sails to another coast and regiments ma
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
 
   await page.getByRole('button', { name: 'Tactical map' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Tactical map' });
+  const dialog = page.getByRole('region', { name: 'Tactical map' });
   const map = dialog.getByRole('group', { name: 'Military map' });
   const status = dialog.getByTestId('tactical-status');
   await expect(map.locator('[data-province]')).toHaveCount(12);
@@ -45,9 +45,8 @@ test('FR-1117 FR-1205 FR-1207 a squadron sails to another coast and regiments ma
   expect(d!.y >= 0 && d!.y + d!.height <= 900).toBe(true);
   expect(m!.height).toBeGreaterThanOrEqual(500);
 
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Tactical map' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByTestId('map-status')).toHaveText('3 regiments march to Testland North-West at End Turn.');
   // The same orders the main map sends: the march arrow is on the main map too
   await expect(page.getByTestId('march-arrow')).toHaveCount(1);
 

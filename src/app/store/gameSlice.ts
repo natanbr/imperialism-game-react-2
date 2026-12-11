@@ -139,6 +139,13 @@ export const NEW_GAME_WORLD = {
   world: "random", randomMapSize: "original", greatPowers: ORIGINAL_WORLD.greatPowers, minorNations: ORIGINAL_WORLD.minorNations,
 } as const satisfies Partial<NewGameOptions>;
 
+/**
+ * FR-1239 (J7, card Q-27): whether New game starts every Great Power with the original's Easy kit (FR-1235 to FR-1238). The
+ * one switch: off while Q-27 is open, because the kit moves the protected rows (BACKLOG T-064); turning it on means
+ * re-recording those. A New game setting `originalStartKit` overrides it; the store's first game never takes it.
+ */
+export const NEW_GAME_ORIGINAL_START_KIT: boolean = false;
+
 /** A positive 31-bit integer from a [0, 1) random source. */
 export const randomSeed = (random: () => number = Math.random): number => 1 + Math.floor(random() * 0x7ffffffe);
 
@@ -243,7 +250,7 @@ export const createGameSlice =
       // Nothing of the old game's session survives: selection, dialogs, news, logs (FR-105, FR-109).
       startNewGame: (settings = {}) => {
         // FR-944: a new game gives the computer its level's start advantages
-        const next = newGame({ levelStart: true, computerDiplomacy: true, ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
+        const next = newGame({ levelStart: true, computerDiplomacy: true, originalStartKit: NEW_GAME_ORIGINAL_START_KIT, ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
         set({
           ...NO_SELECTION_NO_DIALOG,
           game: next,
@@ -294,7 +301,6 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   isDealBookOpen: false,
   isMarketRoundOpen: false,
   isImperialTimesOpen: false,
-  isTacticalMapOpen: false,
   isInterceptionsOpen: false,
   seaBattleShown: null,
   isDiplomacyOpen: false,

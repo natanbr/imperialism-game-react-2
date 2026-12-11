@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // FR-1117, FR-1205 to FR-1208 (roadmap J16, owner 2026-12-11, playing the original together: "a similar tactical map in
-// our version to move ships and forces"): a "Tactical map" button over the main map opens the whole world as the
-// Diplomacy screen's Military map; our squadron and a province with free regiments of ours are selected there, and a
+// our version to move ships and forces"): a "Tactical map" button over the main map shows the whole world as the
+// Diplomacy screen's Military map (since I5, FR-1222: in place of the terrain, no longer in a dialog); our squadron and a province with free regiments of ours are selected there, and a
 // click on a province sends them with the main map's own Orders (moveArmy, setFleetMission "move"). Refused provinces are
 // "not allowed" with the reason (FR-1141, FR-1142). This turn's moves are drawn as lines.
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import { adjacentProvinces, attackTargets, marchTargets, pendingArmyOrders } fro
 import { newGame } from '@/engine/newGame';
 import { approachesOf, pendingFleetMission } from '@/engine/navy/fleets';
 import { MapView } from '@/components/MapView';
-import { TacticalMapModal } from '@/components/map/TacticalMapModal';
+import { TacticalLayer } from '@/components/map/TacticalLayer';
 import { tacticalLines, tacticalTargets } from '@/components/map/tacticalMap';
 import { militaryMapView } from '@/components/diplomacy/militaryMapView';
 import { nextArmyGroup } from '@/components/army/armyView';
@@ -40,7 +40,7 @@ function world(): GameState {
 }
 
 const store = () => useGameStore.getState();
-const dialog = () => screen.getByRole('dialog', { name: 'Tactical map' });
+const dialog = () => screen.getByRole('region', { name: 'Tactical map' });
 const map = () => within(dialog()).getByRole('group', { name: 'Military map' });
 const province = (id: string) => map().querySelector(`[data-province="${id}"]`) as SVGElement;
 const status = () => text(within(dialog()).getByTestId('tactical-status'));
@@ -48,26 +48,24 @@ const ourShip = () => within(map()).getByRole('button', { name: /^Testland squad
 const nameOf = (game: GameState, id: string) => game.provinces.find((p) => p.id === id)!.name;
 
 function open(game: GameState = world()) {
-  useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1, isTacticalMapOpen: true });
-  return render(<TacticalMapModal />);
+  useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1, mapLayer: 'provinces' });
+  return render(<TacticalLayer />);
 }
 
-describe('FR-1205 the tactical map opens over the main map and selects our units', () => {
+describe('FR-1205 the tactical map shows on the main map and selects our units', () => {
   beforeEach(() => useGameStore.setState({ ...useGameStore.getInitialState(), game: world(), activeNationId: N1 }));
 
-  it('FR-1205 the "Tactical map" button beside the zoom buttons opens the Military map of the whole world; × and Escape close it', () => {
-    render(<><MapView /><TacticalMapModal /></>);
+  it('FR-1205 FR-1222 the "Tactical map" button beside the zoom buttons shows the Military map of the whole world in place of the terrain; pressed again, the terrain', () => {
+    render(<MapView />);
     act(() => fireEvent.click(screen.getByRole('button', { name: 'Tactical map' })));
     expect(map().querySelectorAll('[data-province]').length).toBe(store().game.provinces.length);
     expect(ourShip()).toBeTruthy();
-    act(() => fireEvent.click(within(dialog()).getByRole('button', { name: 'Close the tactical map' })));
     expect(screen.queryByRole('dialog')).toBeNull();
     act(() => fireEvent.click(screen.getByRole('button', { name: 'Tactical map' })));
-    act(() => fireEvent.keyDown(dialog(), { key: 'Escape' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Tactical map' })).toBeNull();
   });
 
-  it('FR-1205 a province with free regiments of ours selects them as Next unit does; a second click on it drops them; the selection outlives the dialog', () => {
+  it('FR-1205 a province with free regiments of ours selects them as Next unit does; a second click on it drops them; the selection outlives the layer', () => {
     const game = world();
     const group = nextArmyGroup(game, N1)!;
     const view = open(game);
@@ -79,9 +77,9 @@ describe('FR-1205 the tactical map opens over the main map and selects our units
     act(() => fireEvent.click(province(group.provinceId)));
     expect(store().armySelection).toBeNull();
     act(() => fireEvent.click(province(group.provinceId)));
-    act(() => store().closeTacticalMap());
-    view.rerender(<TacticalMapModal />);
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // Back to the terrain: the main map keeps the selection
+    view.unmount();
+    act(() => store().setMapLayer('terrain'));
     expect(store().armySelection?.provinceId).toBe(group.provinceId);
   });
 
@@ -131,7 +129,7 @@ describe('FR-1206 regiments move from the tactical map with the main map\'s Orde
     expect(store().armySelection?.provinceId).toBe(group.provinceId);
   });
 
-  it('FR-1206 at war, a bordering enemy province closes the dialog and opens the Attack screen with the plan', () => {
+  it('FR-1206 FR-1223 at war, a bordering enemy province opens the Attack screen with the plan over the layer, which stays', () => {
     // Our Regulars and Artillery moved into the province of ours on a foreign border (Arvelia's), at war with its owner
     const base = world();
     const border = base.provinces.find((p) => p.ownerId === N1 && adjacentProvinces(base, p.id).some((q) => q.ownerId !== N1))!;
@@ -153,7 +151,7 @@ describe('FR-1206 regiments move from the tactical map with the main map\'s Orde
     act(() => fireEvent.click(province(group.provinceId)));
     expect(province(target.id).getAttribute('data-target')).toBe('attack');
     act(() => fireEvent.click(province(target.id)));
-    expect(store().isTacticalMapOpen).toBe(false);
+    expect(store().mapLayer).toBe('provinces');
     expect(store().attackPlan).toEqual({ fromProvinceId: group.provinceId, toProvinceId: target.id, regimentIds: group.regimentIds });
   });
 });

@@ -7,7 +7,7 @@ import type { WorkerGrade } from "@/types/Industry";
 import { LABOUR_PER_WORKER } from "@/definisions/ResourceConversions";
 import { InkPicture, UiIcon } from "../art/ArtPicture";
 import { LABOUR_ART, buildingArt, goodsArt, gradeArt, shipArt } from "../art/inkArt";
-import { tradeCapacityOf } from "@/engine/market/market";
+import { holdsItem } from "./holdsItem";
 import { labourView } from "../capital/capitalView";
 import { cityFood } from "./cityFood";
 import { SickIcon } from "./SickIcon";
@@ -71,8 +71,8 @@ export const CityHud: React.FC = () => {
   const nation = useGameStore(selectActiveNation);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
   const food = useMemo(() => (nation ? cityFood(nation) : []), [nation]);
-  // FR-1119, FR-1210: the cargo holds, and what this turn's offers and bids leave of them
-  const holds = useMemo(() => (nation ? tradeCapacityOf(game, nation.id) : null), [game, nation]);
+  // FR-1119, FR-1210: the cargo holds, and what this turn's offers and bids leave of them; FR-1230 (rules "j4"): what the bids leave
+  const holds = useMemo(() => (nation ? holdsItem(game, nation.id) : null), [game, nation]);
   if (!nation || !labour || !holds) return null;
   const { total, committed, free, power } = labour.labour;
   // FR-1091 (owner 2026-12-10): workers sick for want of their food give no labour this turn; the HUD shows how many and what it costs
@@ -113,7 +113,7 @@ export const CityHud: React.FC = () => {
           testId="hud-holds"
           short={holds.free === 0}
           value={`${holds.free}/${holds.holds}`}
-          sentence={`Holds ${holds.holds} (${holds.free} left): units the merchant marine can carry this turn, sales and purchases together`}
+          sentence={holds.sentence}
         >
           <InkPicture src={shipArt("trader")} alt="Cargo holds" size={ICON} />
         </Item>

@@ -69,7 +69,7 @@
   cursor: pointer;
 }
 
-/* FR-1205: the tactical map's button, right of the zoom steps */
+/* FR-1205, FR-1222: the tactical map's switch, right of the zoom steps */
 .tacticalButton {
   position: absolute;
   left: 84px;
@@ -89,6 +89,18 @@
 
 .tacticalButton:hover {
   background: var(--color-bg-button-hover);
+}
+
+/* FR-1222: pressed while the province layer shows */
+.tacticalButton[aria-pressed="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent-strong);
+  color: var(--color-on-accent);
+}
+
+/* FR-1222: the terrain under the province layer: kept in place (its scroll and drawing), not painted */
+.container[data-hidden-by-layer] {
+  visibility: hidden;
 }
 
 .tacticalButton:focus-visible {

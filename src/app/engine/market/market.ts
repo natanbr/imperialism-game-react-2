@@ -60,7 +60,10 @@ export function recordHolds(nation: Nation, used: number): Nation {
 }
 
 export interface TradeCapacity {
-  /** Cargo holds: units the nation may trade this turn, sales and purchases together (FR-063). */
+  /**
+   * Cargo holds: units the nation may trade this turn, sales and purchases together (FR-063). Under rules "j4" (FR-1228) this
+   * is only the computer's planning budget (FR-1232) and the two-islands check; the Board's bid room is `bidHoldsOf` (holds.ts).
+   */
   holds: number;
   /** Units offered or bid for this turn. */
   used: number;

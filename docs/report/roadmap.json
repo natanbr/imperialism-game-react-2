@@ -386,7 +386,7 @@
   {
    "id": "J",
    "name": "Gaps against the original (2026-12-11)",
-   "when": "2026-12-11: every task built in PR 163 except J4 and J7, which wait on Q-26 and Q-27.",
+   "when": "2026-12-11: J1 to J17 built (PR 163 and the night PR); J18 to J21 are follow-ups for the night shift.",
    "note": "From the night-shift comparison of our game with the original's rules and screens (docs/report/original-comparison-2026-12-11/README.md). The original was not played live: J13 is that pass, waiting for you to accept the PC control card."
   },
   {
@@ -1649,7 +1649,7 @@
    ],
    "title": "[Map] [Military] The province map as a main-map layer for army moves",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
    "currently": "The main map shows full terrain art only.",
    "expected": "A switch on the main map to the plain province map of I4, for moving armies without the detail.",
@@ -1657,7 +1657,7 @@
     "Map layer toggle",
     "Same drawing as I4"
    ],
-   "notes": "Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
+   "notes": "Built 2026-12-11 (FR-1222 to FR-1227): the Tactical map button now switches the main map to the province layer in place (same orders, not-allowed cursor, remembered for the session); the J16 dialog is gone. Earlier: Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
    "hours": 4
   },
   {
@@ -1733,7 +1733,7 @@
    ],
    "title": "[Trade] Holds spent by real deals",
    "screen": "trade",
-   "status": "blocked",
+   "status": "done",
    "priority": "P1",
    "currently": "Bids and offers together must fit the holds when placed; unsold offers waste holds. Live 2026-12-11 (docs/report/original-comparison-2026-12-11, original/ screenshots): 30 units offered with 16 holds, 16 sold, unsold offers cost nothing.",
    "expected": "Each offer capped at the holds; holds spent by the deals that happen, top-down in Board order.",
@@ -1742,9 +1742,8 @@
     "Settlement spends holds in Board order",
     "Board text"
    ],
-   "notes": "OC-05. Report: docs/report/original-comparison-2026-12-11/README.md.",
-   "hours": 4,
-   "decision": "Q-26"
+   "notes": "Built 2026-12-11 (FR-1228 to FR-1232, rules \"j4\") on Q-26's recommended rule: each sale up to all the holds, purchases together within the holds, holds spent by the deals in Board order; no difficulty row moved. The computer does not use the new room yet (T-063). Tell me if your Q-26 answer differs. Earlier: OC-05. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 4
   },
   {
    "id": "J5",
@@ -1797,7 +1796,7 @@
    ],
    "title": "[Start] Start kit as in the original (Easy measured)",
    "screen": "setup",
-   "status": "blocked",
+   "status": "done",
    "priority": "P2",
    "currently": "Every level starts with the six mills, one civilian of each type including a Driller, and no paper or goods.",
    "expected": "Original Easy, seen live: $10,000, 4 holds, 2 civilians (Prospector, Engineer), mills built, capital placed for you, no consulates or bids; clothing 5, furniture 5, canned food 20, fabric 10, lumber 15, paper 8, steel 10, cotton 5, wool 5, timber 10, coal 5, iron 5, horses 2; 3 Minutemen per province (OC-44). Introductory (believed): $50,000, 16 holds, 5 civilians, consulates, bids, capital pick. Normal not measured.",
@@ -1806,7 +1805,7 @@
     "Start warehouse",
     "Per-level mills (if chosen)"
    ],
-   "notes": "OC-09. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "Built 2026-12-11 (FR-1235 to FR-1239) behind one switch, left off: with the Easy kit on every level, diplomat wins go Easy 20 -> 23, Normal 13 -> 0, Hard 5 -> 0 (T-064), so it waits for Q-27 and the tuning phase. Earlier: OC-09. Report: docs/report/original-comparison-2026-12-11/README.md.",
    "hours": 6,
    "decision": "Q-27"
   },
@@ -2046,6 +2045,84 @@
     "Diplomacy: refused countries blocked"
    ],
    "notes": "Your 2026-12-11 rule. Built 2026-12-11 (FR-1140 to FR-1143). Another country's land with a civilian selected still opens it for viewing, and a regiment click on its own province still drops the selection. New actions follow the same rule.",
+   "hours": 4
+  },
+  {
+   "id": "J18",
+   "group": "J",
+   "labels": [
+    "Trade",
+    "Market"
+   ],
+   "title": "[Trade] Choose what to buy and from whom",
+   "screen": "trade",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "Purchases go to the minors' preferred sellers automatically; the Market book only shows who offers.",
+   "expected": "As in the original: pick the seller and the units per commodity (FR-1115).",
+   "changes": [
+    "Seller choice in the Market book",
+    "Order and settlement honour it"
+   ],
+   "notes": "Follow-up of J15 (docs/journal/task-J15.md).",
+   "hours": 5
+  },
+  {
+   "id": "J19",
+   "group": "J",
+   "labels": [
+    "Transport"
+   ],
+   "title": "[Transport] One slider for cotton and wool, one for fish and livestock",
+   "screen": "city",
+   "status": "todo",
+   "priority": "P3",
+   "currently": "Each commodity has its own slider.",
+   "expected": "As in the original (OC-15): the pairs share one slider and one cap.",
+   "changes": [
+    "Pair cap in the allocation",
+    "Shared rows in the Transport dialog"
+   ],
+   "notes": "Follow-up of J9 (T-049).",
+   "hours": 3
+  },
+  {
+   "id": "J20",
+   "group": "J",
+   "labels": [
+    "Polish"
+   ],
+   "title": "[Polish] Group J leftovers: holds in the market round, Fuel row, Purchased in, food Transporting, help menu",
+   "screen": "panel",
+   "status": "todo",
+   "priority": "P3",
+   "currently": "Skipped in J12 for size (FR-1221).",
+   "expected": "OC-22 holds, OC-26 Fuel/Oil rows by era, OC-33 Purchased in, OC-42 food Needed/Transporting, one help menu.",
+   "changes": [
+    "Each item as in FR-1221"
+   ],
+   "notes": "Follow-up of J12 (docs/journal/task-J12.md).",
+   "hours": 6
+  },
+  {
+   "id": "J21",
+   "group": "J",
+   "labels": [
+    "Trade",
+    "Minors"
+   ],
+   "title": "[Trade] Minors buy without a consulate; subsidy lowers our sale price",
+   "screen": "trade",
+   "status": "todo",
+   "priority": "P3",
+   "currently": "Ours blocks trade with a minor without our consulate; a subsidy does not change our sale price.",
+   "expected": "As seen live (OC-46): minors without our consulate bought our goods; a 10% subsidy came off our sale price.",
+   "changes": [
+    "Trade rule behind a revision",
+    "Subsidy price",
+    "Measure the difficulty levels"
+   ],
+   "notes": "Follow-up of J8 (docs/journal/task-J8.md).",
    "hours": 4
   }
  ],

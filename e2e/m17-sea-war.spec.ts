@@ -198,7 +198,8 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: /Open Market/ }).click();
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
-  await expect(page.getByTestId('market-holds')).toHaveText(/^Holds: 0 of 4 used \(/);
+  // Re-recorded by J4 FR-1230: old /^Holds: 0 of 4 used \(/
+  await expect(page.getByTestId('market-holds')).toHaveText(/^Holds: 0 of 4 for buying; selling up to 4 a row \(/);
   await page.getByRole('button', { name: 'Close Board of Trade' }).click();
   expect(errors).toEqual([]);
 });

@@ -216,7 +216,7 @@ export const BoardOfTrade: React.FC = () => {
           <span data-testid="market-power" title="Cash plus available credit after this turn's purchases">
             Buying power: <strong>{money(view.buyingPower)}</strong>
           </span>
-          <span data-testid="market-holds" title="Every unit traded takes one hold this turn">
+          <span data-testid="market-holds" title={view.holdsTitle}>
             {view.holdsText}
           </span>
           <span data-testid="market-bids" title="At most this many commodities can be bought in one turn">
