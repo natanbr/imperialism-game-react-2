@@ -77,7 +77,7 @@ Size: M (roadmap J10: OC-16 to OC-19; owner row FR-1116; FR-1191 to FR-1199; BAC
 | UI suite | `npx vitest run tests/ui` | `Test Files  140 passed (140)`, `Tests  1972 passed (1972)` |
 | Types, lint | `npx tsc --noEmit`; `npm run lint` | no output; no output |
 | e2e | `npx playwright test -c pw.local.config.ts e2e/g3-shipyard.spec.ts e2e/m17-sea-war.spec.ts e2e/m12-save.spec.ts --trace off --workers=1` (webpack `next dev` on 3117, local Chromium per the memory recipe) | `10 passed (52.4s)` |
-| Full suite | `npm test` | see below |
+| Full suite | `npm test` | `Test Files  320 passed (320)`, `Tests  5985 passed (5985)` |
 
 ## Pins re-recorded (old -> new)
 
