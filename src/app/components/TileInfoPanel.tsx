@@ -11,7 +11,7 @@ import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { WORKER_STATUS_ART, civilianArt, goodsArt } from "./art/inkArt";
 import { THEME } from "@/styles/theme";
 import { submitAndSay, submitOrAsk } from "@/hooks/tileClickOrders";
-import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, developmentSteps, holdingView, jobNote, jobOffers, landForSale, stationText, type JobOffer } from "./tileSiteText";
+import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, developmentSteps, fortNextText, holdingView, jobNote, jobOffers, landForSale, stationText, type JobOffer } from "./tileSiteText";
 import { findWorker } from "@/engine/orders/queries";
 import { minorLandOf } from "@/engine/overseas/holdings";
 import type { GameEvent } from "@/engine";
@@ -315,6 +315,12 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
       {fortLevel > 0 && (
         <p data-testid="tile-fort">
           <strong>Fort:</strong> level {fortLevel}
+        </p>
+      )}
+      {/* FR-1131, FR-1133: its free guns, and on our own land the next level's price and invention */}
+      {fortLevel > 0 && (
+        <p data-testid="tile-fort-next">
+          {fortNextText(game, selectedTile, fortLevel, selectedTile.ownerNationId === activeNationId)}
         </p>
       )}
       {/* FR-643: whether the player's depot or port here is connected, also after the civilians (FR-371) */}

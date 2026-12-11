@@ -10,4 +10,6 @@ export interface ConstructionJob {
   durationTurns: number;
   /** Rail only: the neighbouring tile the section starts from; the section joins it to this tile (FR-136). */
   railFrom?: TileId;
+  /** Fort only (FR-1130): the level it builds; absent in a job saved before J2, which builds level 1. */
+  fortLevel?: number;
 }

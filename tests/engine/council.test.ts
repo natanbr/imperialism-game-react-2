@@ -32,7 +32,7 @@ import { transferProvince } from '@/engine/world/provinces';
 import type { CouncilVote } from '@/types/Council';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
-import { deepFreeze, N1, N2, nationOf, setPair, setTreasury } from './fixtures';
+import { deepFreeze, N1, N2, nationOf, setPair, setTile, setTreasury } from './fixtures';
 import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, continent, NE2, NW2, relocate, SUNDMARK, SW1, SW2 } from './armyFixtures';
 import { withoutCouncil, type EngineWithoutCouncil } from './withoutCouncil';
 
@@ -547,7 +547,8 @@ describe('FR-295 the Council ends the game', () => {
   it('FR-295 conquest comes first: a turn-10 conquest ends with reason conquest and holds no meeting', () => {
     let s = transferProvince(onTurn(10, 1817, winning()), NW2, N1);
     s = clearArmy(clearArmy(s, N2, NW2), N2, SW2);
-    s = atWar(relocate(s, [R1], NW2), N1, N2);
+    // FR-1131: without its level-1 fort, so no fort gun defends Valdoria's emptied capital
+    s = setTile(atWar(relocate(s, [R1], NW2), N1, N2), '14-9', { fortLevel: 0 });
     const attack: Order = { kind: 'moveArmy', nationId: N1, fromProvinceId: NW2, regimentIds: [R1], toProvinceId: SW2 };
 
     const { state, events } = resolve(s, { [N1]: [attack] });

@@ -58,7 +58,7 @@ function jobsOf(state: GameState, nationId: string): { paid: number; points: num
   for (const tile of state.map.tiles.flat()) {
     const ours = (workerId: string) => tile.workers.some((w) => w.id === workerId && w.nationId === nationId);
     if (tile.developmentJob && ours(tile.developmentJob.workerId)) count(DEVELOPMENT_COST[tile.developmentJob.targetLevel] ?? 0);
-    if (tile.constructionJob && ours(tile.constructionJob.workerId)) count(constructionCost(tile.constructionJob.kind, tile.terrain));
+    if (tile.constructionJob && ours(tile.constructionJob.workerId)) count(constructionCost(tile.constructionJob.kind, tile.terrain, tile.constructionJob.fortLevel));
   }
   return { paid, points };
 }

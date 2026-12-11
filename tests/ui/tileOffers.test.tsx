@@ -103,8 +103,9 @@ describe('FR-381 Tile Info offers only what can work, with its price', () => {
 
   it('FR-381 the capital: the engineer\'s four jobs are named as before, each priced; fort, depot and port are disabled with their reasons', () => {
     showOffers(newGame({ seed: 1 }), WorkerType.Engineer, CAPITAL);
-    const fort = offer('Construct Fort');
-    expect([isOff(fort.button), fort.price, fort.reason]).toEqual([true, '$5,000, 3 turns', 'This tile already has a fort.']);
+    // FR-1133: the capital's level-1 fort offers level 2, which needs the Bessemer Converter
+    const fort = offer('Construct Fort L2');
+    expect([isOff(fort.button), fort.price, fort.reason]).toEqual([true, '$7,500, 3 turns', 'Needs Bessemer Converter.']);
     const depot = offer('Construct Depot');
     expect([isOff(depot.button), depot.price, depot.reason]).toEqual([true, '$2,000, 3 turns', 'The capital already gathers goods like a depot.']);
     const port = offer('Construct Port');
@@ -112,7 +113,7 @@ describe('FR-381 Tile Info offers only what can work, with its price', () => {
     // Rail takes one turn: the price alone
     expect(offer('Construct Rail').price).toBe('$100');
     // A disabled button points at its reason
-    expect(document.getElementById(fort.button.getAttribute('aria-describedby') ?? '')?.textContent).toBe('This tile already has a fort.');
+    expect(document.getElementById(fort.button.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Needs Bessemer Converter.');
   });
 
   it('FR-381 a coal hill: the farmer\'s Develop is disabled ("A farmer cannot work barren hills."), priced "$100, 3 turns"', () => {
@@ -207,7 +208,7 @@ describe('FR-381 Tile Info offers only what can work, with its price', () => {
 
   it('FR-381 a disabled button sends nothing', () => {
     showOffers(newGame({ seed: 1 }), WorkerType.Engineer, CAPITAL);
-    fireEvent.click(offer('Construct Fort').button);
+    fireEvent.click(offer('Construct Fort L2').button);
     expect(submitted).toEqual([]);
   });
 });
@@ -259,10 +260,10 @@ describe('FR-382 Construction Options tells price, time and reason', () => {
       { kind: 'startConstruction', nationId: N1, workerId: civilian(useGameStore.getState().game, WorkerType.Engineer), tileId: '7-10', structure: 'fort' } });
   });
 
-  it('FR-932 a fortified town gives the fort\'s reason; land that is no town has no Build Fort', () => {
+  it('FR-932 FR-1133 a fortified town offers its upgrade with the reason; land that is no town has no Build Fort', () => {
     const fortified = showOptions(setTile(newGame({ seed: 1, world: 'continent', landEdition: 5 }), '7-10', { fortLevel: 1 }), '7-10');
-    const fort = offer('Build Fort', fortified);
-    expect([isOff(fort.button), fort.reason]).toEqual([true, 'This tile already has a fort.']);
+    const fort = offer('Upgrade Fort to level 2', fortified);
+    expect([isOff(fort.button), fort.reason]).toEqual([true, 'Needs Bessemer Converter.']);
     cleanup();
     expect(within(showOptions(newGame({ seed: 1 }), '3-1')).queryByRole('button', { name: 'Build Fort' })).toBeNull();
   });

@@ -230,10 +230,11 @@ describe('FR-236 every dialog is a modal dialog', () => {
     act(() => opener.focus());
     act(() => useGameStore.setState({ isConstructionModalOpen: true, constructionModalTileId: '2-9', constructionModalWorkerId: 'worker-nation-1-7' }));
     const dialog = screen.getByRole('dialog', { name: 'Construction Options' });
-    expect(focused()).toBe(within(dialog).getByRole('button', { name: 'Build Depot' }));
+    // FR-1133: on the capital the fort's upgrade comes first
+    expect(focused()).toBe(within(dialog).getByRole('button', { name: 'Upgrade Fort to level 2' }));
 
     const controls = tabCycle(dialog);
-    expect(controls.map(text)).toEqual(['Build Depot', 'Cancel']);
+    expect(controls.map(text)).toEqual(['Upgrade Fort to level 2', 'Build Depot', 'Cancel']);
     press('Tab', true);
     expect(focused()).toBe(controls[controls.length - 1]);
     press('Tab');
