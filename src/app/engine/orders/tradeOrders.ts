@@ -8,6 +8,7 @@ import type { TradeCommodity, TradeOrders } from "@/types/Market";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
 import { isTradeCommodity, marketOf, priceOf, tradeCapacityOf, tradeOrdersOf, worldMarketSupplies } from "../market/market";
 import { marketModeOf, partnerRefusal } from "../market/partners";
+import { sellableStock } from "../market/sellable";
 import type { BuyCommodityOrder, OrdinaryRejectReason, SellCommodityOrder, ValidationResult } from "./Order";
 
 const OK: ValidationResult = { ok: true };
@@ -45,7 +46,8 @@ export function validateTradeOrder(state: GameState, nation: Nation, order: Trad
   const { holds, used } = tradeCapacityOf(state, nation.id);
   if (used + added > holds) return reject("limit-reached");
 
-  if (side === "sell") return stockOf(nation, commodity) >= added ? OK : reject("insufficient-resources");
+  // FR-1123 (J8): on a province map an offer may not take this turn's industry inputs (rules 06 section 2)
+  if (side === "sell") return sellableStock(state, nation, commodity) >= added ? OK : reject("insufficient-resources");
   return canAfford(nation, added * priceOf(marketOf(state), commodity));
 }
 

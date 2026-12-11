@@ -30,7 +30,7 @@ import { TRADE_COMMODITIES } from '@/definisions/marketPrices';
 import type { GameState } from '@/types/GameState';
 import type { SubsidyPercent } from '@/types/Diplomacy';
 import { GoodsType, ResourceType } from '@/types/Resource';
-import { setPair, setTile, setWarehouse, stockOf, treasury } from '../engine/fixtures';
+import { setBuilding, setPair, setTile, setWarehouse, stockOf, treasury } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
 
@@ -235,6 +235,16 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     expect(cell('coal', 'bid')).toBe('0');
     choose('coal', 'Sell');
     expect(cell('coal', 'offer')).toBe('0');
+  });
+
+  it('FR-1124 the Available head says it leaves this turn\'s industry inputs, and the lumber row shows 4 of 10', () => {
+    let s = setWarehouse(start(), N1, { lumber: 10 });
+    s = setBuilding(s, N1, 'furnitureFactory', { capacity: 3, orders: { furniture: 3 } });
+    openBoard(s);
+    const head = (name: string) => within(boardTable()).getAllByRole('columnheader').find((h) => text(h) === name)!;
+    expect(head('Available').getAttribute('title')).toBe("In the warehouse, less what this turn's industry uses");
+    // 3 furniture use 6 of the 10 lumber (FR-1123)
+    expect(cell('lumber', 'available')).toBe('4');
   });
 
   // Re-targeted by M18c FR-575: the sellers with their units are on the Details tab; the Board tab shows their flags,

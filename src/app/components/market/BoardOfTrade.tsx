@@ -5,7 +5,7 @@ import { selectActiveNation } from "../../store/selectors";
 import { tradeOrdersOf, type Order, type ValidationResult } from "@/engine";
 import type { TradeCommodity } from "@/types/Market";
 import { money } from "../gameText";
-import { boardView, lastTurnTrades, priceMoveOf, repeatTrades, startSide, type BoardRowView, type PartnerView, type TradeSide } from "./boardView";
+import { AVAILABLE_COLUMN_TITLE, boardView, lastTurnTrades, priceMoveOf, repeatTrades, startSide, type BoardRowView, type PartnerView, type TradeSide } from "./boardView";
 import { Stepper } from "./Stepper";
 import { BoardDetails } from "./BoardDetails";
 import { TradePolicies, type MapMode } from "./TradePolicies";
@@ -264,7 +264,7 @@ export const BoardOfTrade: React.FC = () => {
                   <tr>
                     <th>Commodity</th>
                     <th className={styles.number}>Price</th>
-                    <th className={styles.number}>Available</th>
+                    <th className={styles.number} title={AVAILABLE_COLUMN_TITLE}>Available</th>
                     <th>Order</th>
                     <th>Quantity</th>
                     <th>Market</th>

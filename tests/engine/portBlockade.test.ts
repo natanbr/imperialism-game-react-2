@@ -258,8 +258,8 @@ describe('FR-829 a relief sortie', () => {
 describe('FR-830 rules revision "ports"', () => {
   it('a province map settles as "ports"; under "conquest" no reroute, loot, capture or wear', () => {
     const state = setWarehouse(railToPort(capitalBlockaded()), N1, { clothing: 2 });
-    expect(settlementRevision(state)).toBe('ports');
-    expect(run(state, 1).state.rulesRevision).toBe('ports');
+    expect(settlementRevision(state)).toBe('j8'); // FR-1123, FR-1126: j8 since the sellable stock and the 10% floor
+    expect(run(state, 1).state.rulesRevision).toBe('j8'); // FR-1123, FR-1126: j8 since the sellable stock and the 10% floor
     const oldRuns = SEEDS.slice(0, 40).map(seed => run(state, seed, [sellClothing], 'conquest'));
     const oldCaught = oldRuns.flatMap(r => caught(r.events));
     expect(oldCaught.length).toBeGreaterThan(0); // the capital's blockade still catches them

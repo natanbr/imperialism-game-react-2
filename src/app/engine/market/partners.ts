@@ -16,6 +16,7 @@ import { isTradeCommodity, marketOf, priceOf, tradeOrdersOf } from "./market";
 import { demandResponse, growthFactor, livesMinors, livingUnits, supplyResponse } from "./minorMarkets";
 import { START_PRICES } from "@/definisions/marketPrices";
 import { nationById } from "../orders/queries";
+import { sellableStock } from "./sellable";
 import { yieldOf } from "../map/mapHelpers";
 
 /** The market's mode (FR-242; read as "world" when the market has no mode, or there is no market). */
@@ -350,7 +351,10 @@ export interface BoardRow {
   commodity: TradeCommodity;
   /** The board price: last turn's world price, the base of every deal this turn (FR-189). */
   price: number;
-  /** In the nation's warehouse now (offered units have already left it, FR-061). */
+  /**
+   * What the nation may still offer (FR-1124, `sellableStock`): its warehouse now (offered units have already left it,
+   * FR-061) less this turn's industry inputs on a province map (FR-1123).
+   */
   available: number;
   /** The nation's bid and offer this turn, in units. */
   bid: number;
@@ -371,7 +375,7 @@ export interface BoardRow {
 export function boardOfTrade(state: GameState, nationId: NationId): BoardRow[] {
   const market = marketOf(state);
   const { sell, buy } = tradeOrdersOf(state, nationId);
-  const stock = (nationById(state, nationId)?.warehouse ?? {}) as Record<string, number>;
+  const nation = nationById(state, nationId);
   const after = diplomacyAfterThisTurn(state, nationId);
   const minors = [...state.minorNations].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((minor) => {
     const barrier = settledTradeBarrier(after, nationId, minor.id);
@@ -395,7 +399,7 @@ export function boardOfTrade(state: GameState, nationId: NationId): BoardRow[] {
   return BOARD_ORDER.map((commodity): BoardRow => ({
     commodity,
     price: priceOf(market, commodity),
-    available: stock[commodity] ?? 0,
+    available: nation ? sellableStock(state, nation, commodity) : 0,
     bid: buy[commodity] ?? 0,
     offer: sell[commodity] ?? 0,
     sellers: minors.filter((m) => (m.offers[commodity] ?? 0) > 0).map((m) => entry(m, m.offers[commodity]!)),

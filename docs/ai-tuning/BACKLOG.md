@@ -22,6 +22,36 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-046 Deals at this turn's clearing price move the protected levels: Hard 5 -> 9 diplomat wins (2026-12-11, roadmap J8, FR-1125, OC-11)
+
+- The rule (rules 06 section 7.2, confirmed live 2026-12-11: furniture Board $900 sold at $906, hardware $900 at $927):
+  the Board shows last turn's price and the deals settle at this turn's. Built in J8 (branch `wt-j8`) and reverted;
+  J8 shipped only the sellable stock (FR-1123, FR-1124) and the 10% floor (FR-1126), which move no protected row.
+- What was built (variant C): in `partnersTrade` (tradeSystem.ts), under rules "j8" on a province map, the FR-065 step
+  ran first on the Great Powers' ordered units (offers = supply, bids = demand; the D7 pressure as before; floor 10%),
+  and `settlePartnerTrade` took those prices as the P of every deal (`dealPrices`), each bid's reserve still at the board
+  price (it was paid at the board price when ordered). About 25 lines; FR-1125's text in requirements.md is the spec.
+- Measured with `tests/engine/sim/difficultyLevels.test.ts` (24 diplomat seeds, app's game) and a probe of the same games:
+
+| Variant | Easy | Normal | Hard |
+|---|---|---|---|
+| pinned (before J8) | 20 | 13 | 5 |
+| C: step on the orders first, deals at it (10% floor) | 21 [1,3-15,17-20,22-24] | 14 [1,3,5,6,10,11,13,15,16,18-22] | **9** [2,3,5,10,13,18,20,21,22] |
+| B: as C with the old 50% floor | 21 | 14 | 9 (identical to C) |
+| D: step on a dry run of the deals, then deals at it | 20 | **15** | **10** |
+| E (shipped): sellable stock + 10% floor, step after the deals | 20 | 13 | 5 (identical to the pins) |
+
+- Under C also: mean computer score against the diplomat Easy 1069 -> 1051, Normal 1106 -> 1061, Hard 893 -> 895; Hard's
+  idle Councils on turn 30 went from seeds 2, 3, 4, 5, 8 to 1, 5, 6; Normal idle seed 7 score 1168 -> 955; Testland as a
+  computer (FR-928) seed 7 1212 -> 997, every Council still won, 0 unsound. M13 (`m13Acceptance`): FR-539's Board row
+  (Valdoria's steel bid seen on at least 9 of turns 3 to 20) 18 -> **15** of 24, required 18 (misses seeds 1, 6, 9, 10,
+  14, 17, 19, 21, 22); FR-546 20 -> 22 (floor 13 holds). FR-597 random-map rows moved too (large diplomat seed 1 won by
+  Testland instead of Valdoria; large diplomat seed 2 noPay 0 -> 3), FR-247's v2 baseline (seed 2 treasuries
+  11706 / 9681 -> 6613 / 15604), FR-274 and FR-481 harness rows (Arvelia falls turn 22 -> 23).
+- Reading: the floor is not the cause (B = C); paying this turn's price shifts every computer's trade cash, and the Hard
+  row's advantage leans on it. Decide with the owner whether the levels are re-tuned around the original's deal price
+  (the rule itself is confirmed live) or the deal price waits; then FR-1125's rows and the pins above are re-recorded.
+
 ### T-045 BEFORE_TUNING's world-market pair loop can buy half a pair while it saves for research (2026-12-09, review of D2, FR-128, FR-1001)
 
 - In "world", after the first bid, `planTrade` bids for whole pairs while the treasury less the recruit floor
