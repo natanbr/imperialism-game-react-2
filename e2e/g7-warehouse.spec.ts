@@ -104,7 +104,7 @@ test.describe('FR-1064 to FR-1066 the Warehouse and the goods from abroad at 144
       dialog.getByRole('group', { name: 'Information map' }).boundingBox(),
       abroad.boundingBox(),
       dialog.getByRole('tablist', { name: 'Countries' }).boundingBox(),
-      dialog.getByTestId('country-nation-2').boundingBox(),
+      dialog.getByTestId('our-orders-band').boundingBox(), // FR-1109: the Information band on our side
     ]);
     expect(notes!.y).toBeGreaterThanOrEqual(map!.y + map!.height - 1);
     expect(notes!.y).toBeGreaterThanOrEqual(band!.y);
@@ -140,7 +140,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 
       await expect(abroad).toHaveAttribute('tabindex', '0');
       const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
       const [d, notes, list, details] = await Promise.all([
-        box(dialog), box(abroad), box(dialog.getByRole('tablist', { name: 'Countries' })), box(dialog.getByTestId('country-nation-2')),
+        box(dialog), box(abroad), box(dialog.getByRole('tablist', { name: 'Countries' })), box(dialog.getByTestId('our-orders-band')),
       ]);
       for (const [name, b] of [['tablist', list], ['details', details]] as const) {
         expect(b.height, name).toBeGreaterThan(0);

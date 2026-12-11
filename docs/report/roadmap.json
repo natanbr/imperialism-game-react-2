@@ -1566,10 +1566,10 @@
    "changes": [
     "Subject = the selected country",
     "Map and list colours from the subject's side",
-    "Action band only for our own country (card Q-24 decides how the target is picked)"
+    "Action band only for our own country: pick an action, then click the map (Q-24 answer C, FR-1107-1109)"
    ],
    "notes": "Your 2026-12-10 evening message (docs/report/feedback/2026-12-10-diplomacy).",
-   "hours": 5
+   "hours": 9
   },
   {
    "id": "I2",
@@ -2636,7 +2636,8 @@
    ],
    "suggestion": "Flags pick the view, map picks target.",
    "objection": "Every click switches the view: simpler if you rarely act.",
-   "status": "open"
+   "status": "answered",
+   "answer": "View first, then act (your 2026-12-11 answer C, with your change): a map or flag click shows that country's view; on ours you pick an action tile, the pointer becomes its icon, and a click on the map applies it. Built 2026-12-11 (FR-1107 to FR-1109)."
   },
   {
    "id": "Q-25",

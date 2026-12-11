@@ -59,12 +59,15 @@ async function continueEdited(page: Page, edit: string) {
 const diplomacy = (page: Page) => page.getByRole('dialog', { name: 'Diplomacy' });
 const tab = (page: Page, name: string) => diplomacy(page).getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name, exact: true });
 const country = (page: Page, name: string) => diplomacy(page).getByRole('tabpanel', { name, exact: true });
-/** FR-1101: our orders stand on our own side (the Testland tab); the map picks the country they go to. */
+/** FR-1107: with no action picked, a click on a country on the map shows its side. */
 async function select(page: Page, name: string) {
-  await tab(page, 'Testland').click();
   await diplomacy(page).getByRole('group', { name: /map$/ }).getByText(name, { exact: true }).click();
   await expect(country(page, name)).toBeVisible();
 }
+/** FR-1109: our side's band, with the action tiles, the questions, the offers and this turn's orders. */
+const ours = (page: Page) => diplomacy(page).getByTestId('our-orders-band');
+/** A country on the map, by its name (FR-1108 marks it when an action is picked). */
+const land = (page: Page, name: string) => diplomacy(page).getByRole('group', { name: /map$/ }).getByRole('button', { name: new RegExp(`^${name},`) });
 /** G12 (FR-1067): the Diplomacy screen's file card. */
 const showScreen = (page: Page, name: string) => diplomacy(page).getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name }).click();
 
@@ -101,12 +104,12 @@ test.describe('at 1280x720', () => {
     // FR-410: the closed offer stays answerable in Diplomacy until End Turn
     await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
     await expect(tab(page, 'Valdoria').getByTestId('offer-mark')).toHaveText('Offer');
-    await select(page, 'Valdoria');
-    const block = country(page, 'Valdoria').getByTestId('offer');
+    // FR-1109: the offer stands in our band
+    const block = ours(page).getByTestId('offer');
     await expect(block.getByTestId('offer-line')).toHaveText('Valdoria offers an alliance');
     await expect(block.getByTestId('offer-effect')).toHaveText('We become allies at End Turn.');
     await block.getByRole('button', { name: 'Accept' }).click();
-    await expect(country(page, 'Valdoria').getByTestId('offer')).toHaveCount(0);
+    await expect(ours(page).getByTestId('offer')).toHaveCount(0);
     await diplomacy(page).getByRole('button', { name: 'Close diplomacy' }).click();
 
     await endTurn(page, 3);
@@ -126,12 +129,19 @@ test.describe('at 1280x720', () => {
     // FR-1070: the Information band
     await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria; a vote needs 50 and more than the rival$/);
     await expect(sundmark.getByRole('group', { name: 'Strength' }).getByTestId('fact')).toHaveText([/^Provinces\s*\d+$/, /^Military\s*\w+$/, /^Militia\s*\d+ regiments?$/]);
-    // FR-1071: the overtures as tiles, each saying what it does as its tooltip, one line for the tile in focus
+    // FR-1071: the overtures as tiles on our side, each saying what it does as its tooltip, one line for the tile in focus
+    // FR-1107/FR-1108 (Q-24 answer C): Declare war picked, the map marks Sundmark refused and says why
     await showScreen(page, 'Diplomatic');
-    await expect(sundmark.getByRole('button', { name: 'Declare war' })).toBeDisabled();
-    await expect(sundmark.getByTestId('reason')).toContainText(['Declare war: No army can reach Sundmark over land. Commission a warship at the Shipyard.']);
-    await expect(sundmark.getByRole('group', { name: 'Overtures' }).locator('button[title]')).toHaveCount(6); // FR-740: Join the Empire's too
-    await expect(sundmark.getByTestId('overture-help')).toHaveCount(1);
+    await tab(page, 'Testland').click();
+    const tiles = ours(page).getByRole('group', { name: 'Overtures' }).locator('button[title]');
+    await expect(tiles).toHaveCount(7); // FR-740: Join the Empire's too; Propose peace for the countries at war
+    await expect(ours(page).getByTestId('action-help')).toHaveCount(0);
+    await ours(page).getByTestId('action-Declare war').focus();
+    await expect(ours(page).getByTestId('action-help')).toHaveCount(1);
+    await ours(page).getByTestId('action-Declare war').click();
+    await expect(land(page, 'Sundmark')).toHaveAttribute('data-armed', 'refused');
+    await expect(land(page, 'Sundmark')).toHaveAttribute('aria-description', 'Declare war: No army can reach Sundmark over land. Commission a warship at the Shipyard.');
+    await page.keyboard.press('Escape'); // puts the action down
     await showScreen(page, 'Information');
 
     // Great Powers start with an embassy in each other (FR-151), so a grant to Valdoria may be ordered: it asks first
@@ -139,14 +149,16 @@ test.describe('at 1280x720', () => {
     const valdoria = country(page, 'Valdoria');
     await expect(valdoria.getByRole('group', { name: 'Strength' }).getByTestId('fact').nth(2)).toHaveText(/about equal to ours$/);
     await showScreen(page, 'Relationships');
-    const grant = valdoria.getByRole('group', { name: 'Grant' });
-    await grant.getByRole('button', { name: 'Give $1,000 once', exact: true }).click();
-    const ask = grant.getByRole('group', { name: 'Confirm grant to Valdoria' });
+    // FR-1107: pick the grant on our side, then click Valdoria on the map; FR-1109 the question in our band
+    await tab(page, 'Testland').click();
+    await ours(page).getByTestId('action-Give $1,000 once').click();
+    await diplomacy(page).getByRole('group', { name: /map$/ }).getByText('Valdoria', { exact: true }).click();
+    const ask = ours(page).getByRole('group', { name: 'Confirm grant to Valdoria' });
     await expect(ask).toBeFocused();
     await expect(ask.getByTestId('grant-question')).toHaveText(/^Give \$1,000 to Valdoria\? The treasury will hold \$[\d,]+ after it\.$/);
     await ask.getByRole('button', { name: 'Keep the money' }).click();
     await expect(ask).toHaveCount(0);
-    await expect(valdoria.getByTestId('ordered')).toHaveCount(0);
+    await expect(ours(page).getByTestId('ordered')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });
@@ -234,7 +246,7 @@ test.describe('at 390x844', () => {
     await expect(diplomacy(page)).toBeVisible();
     await inside(page, 'Diplomacy');
     const list = (await diplomacy(page).getByRole('tablist', { name: 'Countries' }).boundingBox())!;
-    const details = (await diplomacy(page).getByRole('tabpanel', { name: 'Valdoria', exact: true }).boundingBox())!;
+    const details = (await ours(page).boundingBox())!; // FR-1109: our side's band at the start
     expect(details.width).toBeGreaterThanOrEqual(340);
     expect(details.y).toBeGreaterThanOrEqual(list.y + list.height - 1);
     expect(errors).toEqual([]);

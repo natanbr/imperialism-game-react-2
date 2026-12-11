@@ -73,15 +73,18 @@ describe('FR-1101 FR-1103 another country\'s side', () => {
     expect(tab('Arvelia').getAttribute('aria-selected')).toBe('true');
     fireEvent.click(within(dialog()).getByTestId('our-orders'));
     expect(tab('Testland').getAttribute('aria-selected')).toBe('true');
-    expect(within(dialog()).getByRole('tabpanel', { name: 'Valdoria' }).dataset.testid).toBe('country-nation-2');
+    // FR-1107: our side shows our orders, with no country picked
+    expect(within(dialog()).getByTestId('our-orders-band')).toBeTruthy();
   });
 
   it('review: "Our orders" hands the focus to our tab; the band shows no exact strength number, only the word', async () => {
     open(world());
     fireEvent.click(tab('Valdoria'));
     const band = within(dialog()).getByRole('tabpanel', { name: 'Valdoria' });
-    expect(within(band).queryByText('Strength')).toBeNull();
-    expect(within(band).getByText('Military')).toBeTruthy();
+    // FR-1107: on Information the band is the country's own (FR-1070): its facts carry the Military word, no Strength number
+    const terms = within(band).getAllByTestId('fact').map((f) => text(f.querySelector('dt')!));
+    expect(terms).not.toContain('Strength');
+    expect(terms).toContain('Military');
     within(dialog()).getByTestId('our-orders').focus();
     fireEvent.click(within(dialog()).getByTestId('our-orders'));
     await waitFor(() => expect(document.activeElement).toBe(tab('Testland')));
@@ -117,15 +120,19 @@ describe('FR-1101 FR-1103 another country\'s side', () => {
 });
 
 describe('FR-1101 our own side', () => {
-  it('our tab is first, set apart, selected at the start; a map click picks the country our orders go to', () => {
+  // Re-recorded by FR-1107 (card Q-24 answer C): a map click shows that country's side; our orders start from a tile
+  it('our tab is first, set apart, selected at the start; a tile picked there, a map click applies it', () => {
     open(world());
     expect(tab('Testland').getAttribute('aria-selected')).toBe('true');
     expect(tab('Testland').className).toMatch(/tabUs/);
-    fireEvent.click(land(SUNDMARK));
-    const band = within(dialog()).getByRole('tabpanel', { name: 'Sundmark' });
     choose('Diplomatic');
-    expect(within(within(dialog()).getByRole('tabpanel', { name: 'Sundmark' })).getByRole('button', { name: 'Consulate ($500)' })).toBeTruthy();
-    expect(band).toBeTruthy();
+    fireEvent.click(within(dialog()).getByTestId('action-Consulate'));
+    fireEvent.click(land(SUNDMARK));
+    expect(tab('Testland').getAttribute('aria-selected')).toBe('true');
+    expect(text(within(dialog()).getByTestId('armed-hint'))).toBe('Consulate: ordered for Sundmark. It takes effect at End Turn.');
+    // Without an action picked, the click shows Sundmark's side
+    fireEvent.click(land(SUNDMARK));
+    expect(tab('Sundmark').getAttribute('aria-selected')).toBe('true');
   });
 
   it('FR-1102 Great Powers carry a full border of their colour; minors stand apart under their own heading', () => {
