@@ -1914,7 +1914,7 @@
     "Army counts per category (OC-34)",
     "Minor minerals level 0 (OC-35)"
    ],
-   "notes": "OC-22 to OC-37; random events (OC-36) and minister extras (OC-37) wait for the live pass. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "OC-22 to OC-37; random events (OC-36) and minister extras (OC-37) wait for the live pass. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: clicking a resource in the civilian work list cycles through its tiles (FR-1114).",
    "hours": 8
   },
   {
@@ -1937,6 +1937,48 @@
    ],
    "notes": "Waiting on you at the PC. Report: docs/report/original-comparison-2026-12-11/README.md.",
    "hours": 3
+  },
+  {
+   "id": "J14",
+   "group": "J",
+   "labels": [
+    "Transport"
+   ],
+   "title": "[Transport] Stock, use and haul per row, with urgency colours",
+   "screen": "transport",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "Each Transport row shows only the slider and its count; nothing says how much industry needs or how long the stock lasts.",
+   "expected": "Each row shows stock, use per turn and haul per turn; red when the stock will not cover use above haul next turn, yellow when use exceeds haul but stock covers it; a thin need line under the slider as in the original.",
+   "changes": [
+    "Stock, use and haul figures",
+    "Red and yellow marks",
+    "Need line under the slider"
+   ],
+   "notes": "Owner 2026-12-11, playing the original together. FR-1110 to FR-1112. Goes with J9 (OC-15 demand marks).",
+   "hours": 4
+  },
+  {
+   "id": "J15",
+   "group": "J",
+   "labels": [
+    "Trade",
+    "Market"
+   ],
+   "title": "[Trade] The market between turns: who offers and who bids",
+   "screen": "trade",
+   "status": "blocked",
+   "priority": "P2",
+   "currently": "Between turns the player sees only the Deal Book; the Trade Book shows no rival offers or bids (OC-22).",
+   "expected": "As in the original (screenshot original/together/t01): after End Turn, page through each commodity with the offering nations and their units and the bidding nations.",
+   "changes": [
+    "Per-commodity market page",
+    "Opened between turns",
+    "Reachable from the place card Q-28 picks"
+   ],
+   "notes": "Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "hours": 5,
+   "decision": "Q-28"
   }
  ],
  "decisions": [
@@ -2726,6 +2768,36 @@
    "suggestion": "Easy kit everywhere now.",
    "objection": "Per-level kits now: Normal is unmeasured. Fix the obvious: the first ten turns stay far easier than any level of the original.",
    "status": "open"
+  },
+  {
+   "id": "Q-28",
+   "title": "Where should the market view (who offers, who bids) live?",
+   "screen": "Trade",
+   "task": "J15",
+   "now": "No such view; the Deal Book opens after the trade round.",
+   "expected": "The original shows it between turns, before the Deal Book (screenshot original/together/t01).",
+   "options": [
+    {
+     "label": "Between turns and a Trade tab",
+     "text": "Shown automatically after End Turn before the Deal Book, and as a \"Market\" tab on the Trade screen for the last round.",
+     "pros": "Faithful, and findable later",
+     "cons": "One more step after End Turn"
+    },
+    {
+     "label": "Between turns only",
+     "text": "As in the original.",
+     "pros": "Faithful, smallest",
+     "cons": "Gone once dismissed"
+    },
+    {
+     "label": "Trade tab only",
+     "text": "No new step after End Turn.",
+     "pros": "Fast turns",
+     "cons": "Players miss it"
+    }
+   ],
+   "suggestion": "Between turns and a Trade tab.",
+   "objection": "Between turns only: the information is lost once closed. Trade tab only: most players would never open it."
   }
  ],
  "bugs": [
