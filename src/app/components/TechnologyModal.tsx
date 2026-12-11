@@ -14,6 +14,7 @@ import { yearOfTurn } from "@/engine/calendar";
 import type { GameState } from "@/types/GameState";
 import { Modal } from "./Modal";
 import styles from "./Technology.module.css";
+
 /** FR-1217 (J12, OC-33): "Spring 1816 (turn 5)". */
 const comingDate = (game: GameState, turn: number): string => `${dateText(turn, yearOfTurn(game, turn))} (turn ${turn})`;
 
