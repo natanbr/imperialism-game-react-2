@@ -386,7 +386,7 @@
   {
    "id": "J",
    "name": "Gaps against the original (2026-12-11)",
-   "when": "Now (2026-12-11): J2, J3, J5, J8, J9, J11, J14, J17 built in PR 163; J4 and J7 wait on Q-26 and Q-27.",
+   "when": "2026-12-11: every task built in PR 163 except J4 and J7, which wait on Q-26 and Q-27.",
    "note": "From the night-shift comparison of our game with the original's rules and screens (docs/report/original-comparison-2026-12-11/README.md). The original was not played live: J13 is that pass, waiting for you to accept the PC control card."
   },
   {
@@ -1669,7 +1669,7 @@
    ],
    "title": "[Ships] Paddlewheeler and Freighter, then the later warships",
    "screen": "navy",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "currently": "Merchants are Trader, Indiaman and Clipper (4 holds at most); warships Frigate and Ship-of-the-Line. Five technologies unlock nothing.",
    "expected": "Paddlewheeler (8 holds) with Paddlewheels, Freighter with Marine Engineering, then Raider, Ironclad, Armoured Cruiser, Advanced Ironclad, Battle Cruiser, Dreadnought.",
@@ -1679,7 +1679,7 @@
     "Six warships with the manual's stats",
     "Technology texts name what they unlock"
    ],
-   "notes": "OC-03. Freighter and warship material costs are unknown (gaps D2, H7). Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1171 to FR-1179): Paddlewheeler, Freighter and six later warships with the manual's stats, gated by their technologies; costs other than the Raider's inferred (gaps D2, H7). The computer does not build them yet (T-056). Earlier: OC-03. Freighter and warship material costs are unknown (gaps D2, H7). Report: docs/report/original-comparison-2026-12-11/README.md.",
    "hours": 12
   },
   {
@@ -1861,7 +1861,7 @@
    ],
    "title": "[Army] Militia regrowth, colony garrisons, Admiral, fleet aggression",
    "screen": "army",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Militia are never replaced; a colony's garrison cannot be commanded; no Admiral; fleet aggression is unused.",
    "expected": "Militia regrow slowly; you command and reinforce colony garrisons; 5 Ships-of-the-Line give an Admiral; low/normal/high aggression decides whether a squadron fights.",
@@ -1871,7 +1871,7 @@
     "Admiral reward card",
     "Aggression setting in the squadron panel"
    ],
-   "notes": "OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: put fleet aggression on the roadmap (FR-1116).",
+   "notes": "Built 2026-12-11 (PR 163, FR-1191 to FR-1199, rules \"j10\"): colony provinces as march targets defended with the colony's troops; an Admiral for 5 Ships-of-the-Line; fleet aggression Low / Normal / High. Militia regrowth (1 per province every 8 turns, inferred) is built behind a switch left off: it moved 19 pinned measurements, so it waits for the tuning phase (T-058). Earlier: OC-16 to OC-19. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: put fleet aggression on the roadmap (FR-1116).",
    "hours": 8
   },
   {
@@ -1903,7 +1903,7 @@
    ],
    "title": "[Polish] Smaller gaps found against the original",
    "screen": "panel",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
    "currently": "Several small differences in the Trade Book, colony prices, migration, canned food, Board rows, Deal Book, keys, technology list, army orders and minor minerals. Live adds OC-41 (a civilian shows country-wide counts of tiles it can work) and OC-42 (HUD order status, Civilian Report with time to completion, city food Needed/Transporting). Live Easy adds: one help menu (Advice, Tips, Newspaper, Deal Book, Battle Report, Status).",
    "expected": "The original's behaviour for each, where you agree.",
@@ -1919,7 +1919,7 @@
     "Army counts per category (OC-34)",
     "Minor minerals level 0 (OC-35)"
    ],
-   "notes": "OC-22 to OC-37; random events (OC-36) and minister extras (OC-37) wait for the live pass. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: clicking a resource in the civilian work list cycles through its tiles (FR-1114).",
+   "notes": "Built 2026-12-11 (PR 163, FR-1114, FR-1213 to FR-1221): civilian work sites counted and cycled on the map, F5/F6/F7 keys, invention year, send by category, City HUD order status, time to completion. Left (FR-1221): OC-22 holds, OC-26 Fuel row, OC-33 Purchased in, OC-42 food Transporting, help menu; rules items OC-23, OC-25 (T-061) and OC-24, OC-35 (T-062). Earlier: OC-22 to OC-37; random events (OC-36) and minister extras (OC-37) wait for the live pass. Report: docs/report/original-comparison-2026-12-11/README.md. Owner 2026-12-11: clicking a resource in the civilian work list cycles through its tiles (FR-1114).",
    "hours": 8
   },
   {
@@ -1972,7 +1972,7 @@
    ],
    "title": "[Trade] The market between turns: who offers, who bids, and buying from whom",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Between turns the player sees only the Deal Book; the Trade Book shows no rival offers or bids (OC-22).",
    "expected": "As in the original (screenshot original/together/t01): after End Turn, page through each commodity with the offering nations and their units and the bidding nations.",
@@ -1982,7 +1982,7 @@
     "Reachable from the place card Q-28 picks",
     "Pick seller and units per commodity (FR-1115)"
    ],
-   "notes": "Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md. Q-28 answered: between turns and a Trade tab. FR-1115: choose what to buy and from whom.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1181 to FR-1185): the Market book opens after End Turn when we traded, page per commodity with offering and bidding nations, its Deal Book button next; also a Market tab on the Board of Trade. Left: FR-1115 choose seller and units (follow-up in task-J15). Earlier: Owner 2026-12-11. FR-1113, OC-22. Report: docs/report/original-comparison-2026-12-11/README.md. Q-28 answered: between turns and a Trade tab. FR-1115: choose what to buy and from whom.",
    "hours": 8
   },
   {
@@ -1994,7 +1994,7 @@
    ],
    "title": "[Navy] Tactical map for orders, clear fleet missions, Shipyard split, cargo in view",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Fleets and armies move only on the main map; mission names are not spelled out; the Shipyard mixes cargo ships and warships; holds show only on the Trade screen.",
    "expected": "A zoomed-out tactical map takes move orders; the panel names the mission and when a landing can attack; the Shipyard groups Cargo ships and Warships; holds total and holds left show in the City HUD.",
@@ -2004,7 +2004,7 @@
     "Holds in the City HUD (FR-1119)",
     "Mission wording (FR-1120)"
    ],
-   "notes": "Owner 2026-12-11, playing the original together. In the original the zoomed-out map crashes on fleet moves (v1.1 bug), and a Blockade click looks like a Landing site click.",
+   "notes": "Built 2026-12-11 (PR 163, FR-1117 to FR-1120, FR-1205 to FR-1212): a Tactical map dialog (Military map) takes march and sail orders; port vs landing marks distinct with the mission named; Shipyard groups Cargo ships and Warships; holds in the City HUD. Earlier: Owner 2026-12-11, playing the original together. In the original the zoomed-out map crashes on fleet moves (v1.1 bug), and a Blockade click looks like a Landing site click.",
    "hours": 8
   },
   {
