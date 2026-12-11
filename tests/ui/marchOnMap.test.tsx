@@ -125,11 +125,12 @@ describe('FR-773 rail deployment is a way of going, not a panel', () => {
     expect(screen.getByRole('button', { name: 'Deploy by rail' })).toBeTruthy();
     expect(screen.queryByText(/^Rail deployment/)).toBeNull();
     expect(screen.queryByText(/^Sea deployment/)).toBeNull();
-    expect(text(screen.getByTestId('transport-line'))).toBe('Rail: 0 of 3 ARMS used this turn. Sea: select a squadron on the map and click a coast.');
+    // FR-1121: the rail limit says where it comes from (transport capacity / 5)
+    expect(text(screen.getByTestId('transport-line'))).toBe('Rail: up to 3 (transport capacity 15 / 5), 0 used this turn. Sea: select a squadron on the map and click a coast.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Deploy by rail' }));
     expect(pendingMarches()).toEqual([expect.objectContaining({ toProvinceId: SE1, via: 'rail' })]);
-    expect(text(screen.getByTestId('transport-line'))).toMatch(/^Rail: 1 of 3 ARMS used this turn\./);
+    expect(text(screen.getByTestId('transport-line'))).toMatch(/^Rail: up to 3 \(transport capacity 15 \/ 5\), 1 used this turn\./);
   });
 });
 
@@ -142,7 +143,8 @@ describe('FR-773 the rail allowance still refuses', () => {
     render(<MapView />);
     act(() => useGameStore.getState().selectRegiments(NW1, ids));
     fireEvent.click(tile(tileOf(state, SE1).id));
-    expect(text(screen.getByTestId('map-status'))).toBe('Selected troops need 4 ARMS, beyond the remaining rail allowance.');
+    // FR-1135: the original's words
+    expect(text(screen.getByTestId('map-status'))).toBe('Our internal transport network can only handle a force of size 3 this turn (the selected troops are size 4).');
     expect(pendingMarches()).toEqual([]);
     expect(useGameStore.getState().armySelection).toEqual({ provinceId: NW1, regimentIds: ids });
   });

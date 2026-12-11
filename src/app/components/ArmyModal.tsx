@@ -17,7 +17,7 @@ import {
 } from "./army/armyView";
 import { InkPicture, RegimentPicture, UiIcon } from "./art/ArtPicture";
 import { GENERAL_ART, MARK_ART } from "./art/inkArt";
-import { moveButtonText, moveChoice, transportText } from "./army/moveChoice";
+import { moveButtonText, moveChoice, selectedForceText, transportText } from "./army/moveChoice";
 import styles from "./army/Army.module.css";
 import { Modal, useEscapeFirst } from "./Modal";
 
@@ -531,6 +531,12 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
       {tab === "active" && activeRows.length > 0 && (
         <p className={styles.legend} data-testid="transport-line">
           {transportText(game, nationId)}
+        </p>
+      )}
+      {/* FR-1135 (J17): the ticked regiments' force size, which the rail limit above is counted in */}
+      {tab === "active" && activeRows.length > 0 && (
+        <p className={styles.legend} data-testid="selected-force-size">
+          {selectedForceText(game, selectedIds)}
         </p>
       )}
 

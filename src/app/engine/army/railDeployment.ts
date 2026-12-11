@@ -13,6 +13,22 @@ export function railAllowance(state: GameState, nationId: NationId): number {
   return Math.floor((nationById(state, nationId)?.transportCapacity ?? 0) / FREIGHT_CARS_PER_REGIMENT_ARMS);
 }
 
+/** FR-1121: the rail limit this turn: capacity, the force size it carries (capacity / 5), what rail moves booked, what is left. */
+export interface RailMoveLimit {
+  capacity: number;
+  limit: number;
+  booked: number;
+  left: number;
+}
+
+/** FR-1121 (rules 08 §5, §7.2): "Our internal transport network can only handle a force of size N"; a pure query. */
+export function railMoveLimit(state: GameState, nationId: NationId): RailMoveLimit {
+  const capacity = nationById(state, nationId)?.transportCapacity ?? 0;
+  const limit = railAllowance(state, nationId);
+  const booked = bookedArms(state, nationId, "rail");
+  return { capacity, limit, booked, left: Math.max(0, limit - booked) };
+}
+
 /** Rail deployment works across continuous land, including a neutral land bridge. Track and ownership along the route do not matter. */
 export function sameLandmass(state: GameState, from: ProvinceId, to: ProvinceId): boolean {
   const origin = provinceById(state, from);

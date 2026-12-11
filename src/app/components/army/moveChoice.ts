@@ -5,7 +5,7 @@
 // validateOrder stays the judge.
 import { attackTargets, isGameOver, marchTargets, provinceById, provincesOf, validateOrder, type Order } from "@/engine";
 import { bookedArms, regimentArms } from "@/engine/army/deployment";
-import { railAllowance, sameLandmass } from "@/engine/army/railDeployment";
+import { FREIGHT_CARS_PER_REGIMENT_ARMS, railMoveLimit, sameLandmass } from "@/engine/army/railDeployment";
 import { deployedFleet, fleetArms, fleetUnderway, firstLandingTurn } from "@/engine/navy/fleets";
 import { turnsToArrival } from "@/engine/navy/voyages";
 import type { GameState } from "@/types/GameState";
@@ -26,6 +26,10 @@ const nameOf = (state: GameState, provinceId: string) => provinceById(state, pro
 /** The coast our squadron holds (FR-551), where regiments may go by sea; undefined without one. */
 export const seaCoastOf = (state: GameState, nationId: string): string | undefined => deployedFleet(state, nationId)?.approach?.provinceId;
 
+/** FR-1135: the ticked regiments' force size in ARMS (Artillery 2, Regulars 1; militia 0, they never leave their province). */
+export const selectedForceText = (state: GameState, regimentIds: readonly string[]): string =>
+  `Selected force size: ${regimentArms(state, regimentIds)} (counted in ARMS; militia stay home)`;
+
 /** The kind of move to `toProvinceId`, or undefined when the regiments cannot go there in any way. */
 export function moveKindTo(state: GameState, nationId: string, fromProvinceId: string, toProvinceId: string): MoveKind | undefined {
   if (toProvinceId === fromProvinceId) return undefined;
@@ -42,7 +46,9 @@ function refusal(state: GameState, order: Order & { kind: "moveArmy" }, kind: Mo
   if (none) return none;
   if (order.regimentIds.length === 0) return kind === "walk" ? ARMY_REASON.tickToMarch : "Tick the regiments to deploy first.";
   if (kind === "rail" && reason === "limit-reached") {
-    return `Selected troops need ${regimentArms(state, order.regimentIds)} ARMS, beyond the remaining rail allowance.`;
+    // FR-1135: the original's words (rules 08 §7.2), with the size of what is left this turn
+    const { left } = railMoveLimit(state, order.nationId);
+    return `Our internal transport network can only handle a force of size ${left} this turn (the selected troops are size ${regimentArms(state, order.regimentIds)}).`;
   }
   return refusalSentence(reason);
 }
@@ -94,9 +100,14 @@ export function farTargets(state: GameState, nationId: string, fromProvinceId: s
   return [...rail, ...sea];
 }
 
-/** FR-773: the one line on transport under "March to": the rail allowance used, and the squadron's ARMS and landing site. */
+/**
+ * FR-773: the one line on transport under "March to": the rail limit (FR-1121) and what is used of it, and the squadron's
+ * ARMS and landing site.
+ */
 export function transportText(state: GameState, nationId: string): string {
-  const rail = `Rail: ${bookedArms(state, nationId, "rail")} of ${railAllowance(state, nationId)} ARMS used this turn.`;
+  // FR-1121: the limit and where it comes from (transport capacity / 5), then this turn's rail moves
+  const { capacity, limit, booked } = railMoveLimit(state, nationId);
+  const rail = `Rail: up to ${limit} (transport capacity ${capacity} / ${FREIGHT_CARS_PER_REGIMENT_ARMS}), ${booked} used this turn.`;
   const fleet = deployedFleet(state, nationId);
   const underway = fleetUnderway(state, nationId);
   if (underway) {
