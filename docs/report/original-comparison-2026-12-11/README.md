@@ -136,6 +136,13 @@ New gap from pass 4: OC-47 (Council timing). Confirmed: OC-30 (Status and Counci
 | Purchases | what you can buy in a turn is capped by your holds (owner) | OC-05, J4 | (owner) |
 | Transport needs | the panel marks a commodity red only when stock runs low and use exceeds transport | FR-1110 to FR-1112, roadmap J14 | (owner) |
 | Civilian work list | clicking a resource in the list cycles through the tiles that have it | FR-1114, J12 (OC-41) | (owner) |
+| Ships and cities | warships cannot attack a city; in the zone a fleet can Patrol, Blockade a named port or set a Landing site, and the army attacks from the next turn. My click on Kem's port set a Blockade, not a landing (owner corrected) | FR-1120, J16 | `together/t02` |
+| Fleet orders on the zoomed-out map | crash the game (v1.1 bug); orders only on the main map, where navigation by the mini map is slow | FR-1117 tactical map, J16 | (owner) |
+| Rail move limit | army transfer size 4 with transport 21: force size up to capacity / 5, counted in ARMS (owner: Artillery counts 2) | ours limits it already, does not show it: FR-1121, J17 | (owner) |
+| Force Size shown | 8 for 4 Minutemen, 2 Regulars, 1 Light Artillery, 1 Artillery | ours would count 6 (ARMS, militia excluded); to check | `together/t02` |
+| Shipyard | cargo ships and warships in separate groups; holds shown on the Trade screen only | FR-1118, FR-1119, J16 | (owner) |
+| Buying between turns | owner wants to choose what to buy and from whom on the market view | FR-1115, J15 | (owner) |
+| Hardware sellers | AI nations sell 1 to 4 hardware a turn (rules 10); nothing in the original uses hardware, so it is pure trade goods | no change | (owner) |
 
 ## Gaps (new work)
 
@@ -226,7 +233,7 @@ Back up `Save\` first, and pick the level on the setup screen explicitly (Introd
 
 `intro/` (pass 4, Introductory): i01 alliance offer from Haxaco · i02 Council Projection in 1820 · i03 Council of Governors, Winter 1825.
 
-`together/`: t01 market between turns (hardware: offering and bidding nations).
+`together/`: t01 market between turns (hardware: offering and bidding nations); t02 our fleet blockading Kem City.
 
 `easy/`: e01 setup (Introductory is the default) · e02 Easy map, $10,000 · e03 civilians · e04 Board of Trade · e05 mills built · e06 Diplomacy Information · e07 overtures with a consulate placed · e08 embassy refused · e09 war placed · e10 grants map · e11 grant refused · e12 trade policies · e13 army list · e14 capital army · e15 war declared (newspaper) · e16 scouting report · e17 defender prompt · e18 battle field · e19 Province Taken · e20 battle report · e21 embassy $5,000 · e22 relations after the war · e23 Attack Failed · e24 peace and pact (newspaper) · e25 relations after peace · e26 help menu.
 
