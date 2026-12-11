@@ -1748,18 +1748,19 @@
     "Council",
     "Stats"
    ],
-   "title": "[Council] Nominees from interior, diplomatic and military strength",
+   "title": "[Council] When the Council meets, and nominees from interior, diplomatic and military strength",
    "screen": "council",
    "status": "todo",
    "priority": "P1",
-   "currently": "Council standing is score + 100 x provinces + 10 x military strength.",
-   "expected": "The two nominees come from interior, diplomatic and military strength; Rankings gain Interior and Diplomatic Strength; the vote shows a ballot map.",
+   "currently": "The first Council meets at turn 10, then every 10 turns; standing is score + 100 x provinces + 10 x military strength. Live 2026-12-10 (pass 4, Introductory): the original first met in Winter 1825, ten years in (about turn 41); Zimm 11 against Deneb 10, no winner.",
+   "expected": "The first meeting about ten years in, as in the original; the two nominees come from interior, diplomatic and military strength; Rankings gain Interior Strength and a Council Projection; the vote shows a ballot map with a flag per voting province.",
    "changes": [
+    "Meeting turn and interval",
     "Standing formula",
     "Two new rankings",
     "Ballot map on the vote screen"
    ],
-   "notes": "OC-06, OC-30. Weights are unknown (gaps E1): inferred and marked. Report: docs/report/original-comparison-2026-12-11/README.md.",
+   "notes": "OC-06, OC-30, OC-47. Weights are unknown (gaps E1): inferred and marked. Report: docs/report/original-comparison-2026-12-11/README.md (pass 4, long-game-log.md).",
    "hours": 6
   },
   {

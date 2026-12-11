@@ -8,7 +8,9 @@
 - ✅ Live pass 3 (04:00 to 04:30 UTC, `easy/e27` to `e34`): the same Easy game four turns further: asked Bruhr to join the empire, a 10% subsidy, grants every turn, and a war on the Great Power Haxaco.
 - ✅ Live pass 2 (03:15 to 03:45 UTC, `original/easy/e01` to `e25`): an **Easy** game over six turns (Spring 1815 to Fall 1816). Start kit measured; every diplomatic overture tried with its refusal; consulate, embassy and pact with the minor Bruhr; war on the minor Sindel: one province taken, an attack on its fortified capital failed, peace kept the province.
 - 🚨 The original autosaves to `Save\slotA.imp`. Pass 1 overwrote your slot (no backup existed then). Pass 2 backed up the folder first (`imperialism-original-runner\save-backups\`), but that backup already held pass 1's game.
-- 🤖 Result: **45 gaps** (7 P1), 8 differences you decided on purpose, and stale "CODE MISMATCH" notes in the rules files.
+- ✅ Live pass 4 (2026-12-10 evening, `intro/i01` to `i03`, full log in `long-game-log.md`): one **Introductory** game played for 42 turns, from 1815 to the first Council of Governors in Winter 1825. Economy, two alliances offered by the computer, a war on the minor Idolon, four technologies, the Status screen and the Council vote.
+- 🚨 Pass 4: moving a ship crashed this copy of the original twice (Windows error report); both times I reloaded the start-of-turn autosave. So no overseas battle was seen.
+- 🤖 Result: **46 gaps** (8 P1), 8 differences you decided on purpose, and stale "CODE MISMATCH" notes in the rules files.
 - 🧠 Three decisions for you, below; Q-27 is rewritten with the real Easy start.
 - 🎯 Next: roadmap group **J** holds the work. Normal's start is still unmeasured.
 
@@ -108,6 +110,24 @@ New gaps from pass 2: OC-43 (relations after a war on a minor) and OC-44 (start 
 
 Not checked live: Normal's start, capital ring levels (OC-13), depot on port (OC-14), relation pace over many turns (OC-20), favourite tie-break (OC-38), Power Plant (OC-39), Shipyard and Armoury cards.
 
+### Pass 4 (Introductory, one game over 42 turns, Spring 1815 to Spring 1825)
+
+Full turn-by-turn log: `long-game-log.md` (about 60 findings). The ones that change our assumptions:
+
+| Topic | What the original showed | Ours | Screenshot |
+|---|---|---|---|
+| First Council | the Council of Governors first met in **Winter 1825, about turn 41, ten years in**; before that the Council tab said "has not yet convened" | first meeting at turn 10, then every 10 turns (`definisions/council.ts:6-7`) | `intro/i03` |
+| Council vote | Zimm 11 votes against Deneb 10 (own provinces 8 and 8, minors 3 and 2, other Great Powers 0); each vote is a flag on the voting province; nobody won and the game went on. Help: owned provinces back you only if you are nominated; nomination needs a lead in industrial strength | the vote shares match (`definisions/council.ts:9-10`); no ballot map (OC-30) | `intro/i03` |
+| Status screen | bar charts per Great Power: Council Projection, Interior Strength, Military Strength and more; we were 6th of 7 in the projection, 2nd in military (32 Minutemen) | Rankings without Interior or a projection (OC-30) | `intro/i02` |
+| The computer's alliances | two Great Powers (Haxaco turn 11, Zimm turn 21) offered us an alliance unasked; AI-to-AI alliances are reported in the newspaper | AI tuning, parked (computer settings, FR-1024) | `intro/i01` |
+| Recruiting | every regiment costs 1 untrained worker + 1 armaments + cash, cavalry also 1 horse; with $112,000 and 0 armaments no regiment could be raised | same cost model (`definisions/regiments.ts`, `armamentsCost`) | (log T19, T21) |
+| Production orders | orders persist, but when an input runs out the order is silently reset to 0 (steel, fabric); by 1821 every factory stood at 0 with 13 labour idle | not checked | (log T19, T27) |
+| Transport loop | capacity stayed at 15 and was full; coal and iron never arrived, so no steel for more freight capacity: the economy stalls without a clear warning | not compared | (log T27) |
+| Technologies | new inventions appear by date with a price ($1,000 in 1819, $1,500 from 1821), bought in one click, shown on a full-screen card the next turn | OC-33 | (log T19, T25, T35) |
+| Grants | the grants panel shows four amounts, each in two forms (plain and with a padlock); relations on a 9-step colour scale | the padlock form is not identified yet | (log T22) |
+
+New gap from pass 4: OC-47 (Council timing). Confirmed: OC-30 (Status and Council screens), OC-33 (technology by year).
+
 ## Gaps (new work)
 
 Impact: P1 = changes how the game plays or is wrong; P2 = missing information or control; P3 = minor. "Rules" cites `docs/rules/<file> §section`. Code paths are under `src/app/`.
@@ -123,6 +143,7 @@ Impact: P1 = changes how the game plays or is wrong; P2 = missing information or
 | OC-05 | Holds | each offer capped at the holds, spent by real deals (06 §2, §3) | bids and offers together capped when placed (`engine/orders/tradeOrders.ts:45`) | no | J4, Q-26 |
 | OC-06 | Council nominees | chosen from interior, diplomatic and military strength (01 §4) | score + 100 x provinces + 10 x military (`engine/council/council.ts:53-63`) | weights unknown (gaps E1) | J5 |
 | ~~OC-07~~ | Engineer | ~~cannot work the turn he moves (03 §1)~~ refuted live: he lays track on the move turn, as ours does | no change | done | J6 removed |
+| OC-47 | Council timing | first meeting in Winter 1825, ten years in, about turn 41 (live, pass 4); rules 01 §4: about every 10 years | first meeting at turn 10, then every 10 turns (`definisions/council.ts:6-7`) | ✅ first meeting seen | J5 |
 | OC-08 | Tech gates | every resource level needs its invention; 2 start techs (09 §1-2) | gates off in new games (`engine/newGame.ts`, `researchGates = false`); 5 start techs, the Iron Railroad Bridge gift included (`definisions/technologies.ts:50`) | no | D5, Q-21 (answer Q-21; also decide whether the bridge gift stays) |
 
 ### P2
@@ -193,6 +214,8 @@ Back up `Save\` first, and pick the level on the setup screen explicitly (Introd
 ## Original screens (`original/` = pass 1, believed Introductory; `original/easy/` = pass 2, Easy; patched v1.1, 640x480)
 
 01 new-game setup (Introductory selected) · 02 select the city site · 03 Imperial Times at the start · 04 map with $50,000 · 05 Farmer panel · 06 city and steel mill · 07 Capitol (8 provinces) · 08 Board of Trade at the start · 09 three offers above the holds · 10 Diplomacy Information · 11 Civilian Units book (F5) · 12 Engineer panel and prices · 13 Engineer lays track on the move · 14 alliance offer · 15 Deal Book after turn 1 · 16 Transport · 17 Board of Trade on turn 2.
+
+`intro/` (pass 4, Introductory): i01 alliance offer from Haxaco · i02 Council Projection in 1820 · i03 Council of Governors, Winter 1825.
 
 `easy/`: e01 setup (Introductory is the default) · e02 Easy map, $10,000 · e03 civilians · e04 Board of Trade · e05 mills built · e06 Diplomacy Information · e07 overtures with a consulate placed · e08 embassy refused · e09 war placed · e10 grants map · e11 grant refused · e12 trade policies · e13 army list · e14 capital army · e15 war declared (newspaper) · e16 scouting report · e17 defender prompt · e18 battle field · e19 Province Taken · e20 battle report · e21 embassy $5,000 · e22 relations after the war · e23 Attack Failed · e24 peace and pact (newspaper) · e25 relations after peace · e26 help menu.
 
