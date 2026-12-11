@@ -9,7 +9,7 @@
 - ✅ Live pass 2 (03:15 to 03:45 UTC, `original/easy/e01` to `e25`): an **Easy** game over six turns (Spring 1815 to Fall 1816). Start kit measured; every diplomatic overture tried with its refusal; consulate, embassy and pact with the minor Bruhr; war on the minor Sindel: one province taken, an attack on its fortified capital failed, peace kept the province.
 - 🚨 The original autosaves to `Save\slotA.imp`. Pass 1 overwrote your slot (no backup existed then). Pass 2 backed up the folder first (`imperialism-original-runner\save-backups\`), but that backup already held pass 1's game.
 - ✅ Live pass 4 (2026-12-10 evening, `intro/i01` to `i03`, full log in `long-game-log.md`): one **Introductory** game played for 42 turns, from 1815 to the first Council of Governors in Winter 1825. Economy, two alliances offered by the computer, a war on the minor Idolon, four technologies, the Status screen and the Council vote.
-- 🚨 Pass 4: moving a ship crashed this copy of the original twice (Windows error report); both times I reloaded the start-of-turn autosave. So no overseas battle was seen.
+- ⚠️ Pass 4: ordering a ship to move on the small zoomed-out map crashed this copy of the original twice (a known bug of this version; you confirmed that moves work on the large regular map). So no overseas battle was seen in pass 4.
 - 🤖 Result: **46 gaps** (8 P1), 8 differences you decided on purpose, and stale "CODE MISMATCH" notes in the rules files.
 - 🧠 Three decisions for you, below; Q-27 is rewritten with the real Easy start.
 - 🎯 Next: roadmap group **J** holds the work. Normal's start is still unmeasured.
