@@ -946,4 +946,6 @@
 
 .countryRefused {
   opacity: 0.4;
+  /* FR-1143: the picked action cannot go there; the frame's own cursor is hidden for the action's picture */
+  cursor: not-allowed;
 }

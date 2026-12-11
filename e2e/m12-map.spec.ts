@@ -169,21 +169,19 @@ async function confirmSpendIfAsked(page: Page) {
   if (await spend.count()) await spend.click();
 }
 
-test('FR-373 a prospector sent onto the sea: "Move refused: not possible on that tile." at the bottom of the map area, then gone after 6 s', async ({ page }) => {
+test('FR-373 FR-1140 a prospector over the sea: the "not allowed" cursor with the refusal as the tooltip; the click says nothing', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await pickCivilian(page, '2-9', 'prospector');
-  await tile(page, '0-0').click({ position: { x: 6, y: 6 } });
-  const status = page.getByTestId('map-status');
-  await expect(status).toHaveText('Move refused: not possible on that tile.');
-  await expect(status.locator('span')).toBeInViewport({ ratio: 1 });
-  const box = (await status.locator('span').boundingBox())!;
-  // Centred in the map area left of the 250 px HUD (1030 px wide)
-  expect(Math.abs(box.x + box.width / 2 - 515)).toBeLessThanOrEqual(2);
-  await expect(status).toHaveText('', { timeout: 8000 });
+  const sea = tile(page, '0-0');
+  await expect(sea).toHaveAttribute('data-blocked', 'true');
+  await expect(sea).toHaveAttribute('title', 'Move refused: not possible on that tile.');
+  expect(await sea.evaluate((el) => getComputedStyle(el).cursor)).toBe('not-allowed');
+  await sea.click({ position: { x: 6, y: 6 } });
+  await expect(page.getByTestId('map-status')).toHaveText('');
 });
 
-test('FR-374 the engineer clicks the farm where the farmer has just started: the line says the rail was refused and the engineer moved', async ({ page }) => {
+test('FR-373 FR-374 the engineer clicks the farm where the farmer has just started: the line at the bottom of the map area says the rail was refused and the engineer moved, then goes after 6 s', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await pickCivilian(page, '2-9', 'farmer');
@@ -191,9 +189,15 @@ test('FR-374 the engineer clicks the farm where the farmer has just started: the
   await confirmSpendIfAsked(page);
   await pickCivilian(page, '2-9', 'engineer');
   await tile(page, '3-9').click({ position: { x: 6, y: 6 } });
-  await expect(page.getByTestId('map-status')).toHaveText(
+  const status = page.getByTestId('map-status');
+  await expect(status).toHaveText(
     'Rail refused: another civilian is already working that tile. The engineer moved there instead (Cancel brings it back).'
   );
+  await expect(status.locator('span')).toBeInViewport({ ratio: 1 });
+  const box = (await status.locator('span').boundingBox())!;
+  // Centred in the map area left of the 250 px HUD (1030 px wide)
+  expect(Math.abs(box.x + box.width / 2 - 515)).toBeLessThanOrEqual(2);
+  await expect(status).toHaveText('', { timeout: 8000 });
 });
 
 // M12b (FR-472) closes FR-372: the pane holds no buttons now (they are in the top bar), so the news takes the free height.
