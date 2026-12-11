@@ -247,7 +247,7 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
 
 | Art | Files | What is needed |
 |---|---|---|
-| Merchant ships and warships | `navy/trader.png`, `indiaman.png`, `clipper.png`, `frigate.png`, `ship-of-the-line.png` (and later ships) | The Shipyard and Fleet panels show text only, and `INK_ART_UNUSED` still says "the game has no navy yet". Add them to `inkArt.ts`. |
+| Merchant ships and warships | `navy/trader.png`, `indiaman.png`, `clipper.png`, `frigate.png`, `ship-of-the-line.png`, and the later `paddlewheeler.png`, `freighter.png`, `raider.png`, `ironclad.png`, `armoured-cruiser.png`, `advanced-ironclad.png`, `battlecruiser.png`, `dreadnought.png` | Done: the first five since FR-666, the eight later ships since FR-1177 (J1, 2026-12-11); no ship picture is missing or unused. |
 | Forts 1 to 3 | `infrastructure/fort-1.png` to `fort-3.png` | Already drawn on the map (`fortArt`). The old request for map versions is covered. |
 | Rail, bridges, stations | drawn in code (FR-570) | Done. |
 | Era 2 and era 3 regiments | `army/rifle-infantry.png` and 15 more | Done: era 2 since FR-708, era 3 since FR-865; only `army/fort-guns.png` is unused. |

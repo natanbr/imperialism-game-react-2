@@ -1,4 +1,4 @@
-import { SHIPS, SHIP_TYPES, WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
+import { shipCost, shipTechnology, SHIPS, SHIP_TYPES, WARSHIPS, WARSHIP_TYPES, type MerchantShipType, type WarshipType } from "@/definisions/ships";
 import { validateOrder, type Order } from "@/engine";
 import { owns } from "@/engine/orders/queries";
 import type { GameState } from "@/types/GameState";
@@ -10,6 +10,25 @@ import { REFUSAL_TEXT } from "../gameText";
 import { Stepper } from "../market/Stepper";
 import { SeaWatch } from "../navy/SquadronPanel";
 import styles from "./Capital.module.css";
+
+/** FR-1177: a ship's materials with what the warehouse holds, and the ones short in words. */
+function costOf(nation: Nation, ship: MerchantShipType | WarshipType) {
+  const stock = nation.warehouse as Partial<Record<string, number>>;
+  const materials = Object.entries(shipCost(ship)).map(([name, cost]) => ({ name, cost: cost!, stock: stock[name] ?? 0 }));
+  const short = materials.filter(item => item.stock < item.cost);
+  return {
+    label: materials.map(item => `${item.cost} ${item.name}`).join(" · "),
+    missing: short.map(item => `${item.cost} ${item.name} (${item.stock} on hand)`),
+    /** The merchant rows' older, shorter wording: the first material short, "Needs 4 lumber (3)". */
+    firstShort: short.length > 0 ? `Needs ${short[0].cost} ${short[0].name} (${short[0].stock})` : undefined,
+  };
+}
+
+/** FR-1177: a ship that needs a technology is listed once it is owned, or while one is ordered. */
+function offered(game: GameState, nation: Nation, ship: MerchantShipType | WarshipType, count: number) {
+  const technology = shipTechnology(ship);
+  return !technology || owns(game, nation.id, technology) || count > 0;
+}
 
 interface Props {
   game: GameState;
@@ -33,20 +52,19 @@ export function ShipyardPanel({ game, nation, submitOrder }: Props) {
       <ul className={styles.orderRows}>
         {SHIP_TYPES.map(ship => {
           const def = SHIPS[ship];
-          if (def.requiredTechnology && !owns(game, nation.id, def.requiredTechnology)) return null;
           const count = nation.merchantMarine.pendingShips?.[ship] ?? 0;
+          if (!offered(game, nation, ship, count)) return null;
           const order = (n: number) => ({ kind: "setShipyard", nationId: nation.id, ship, count: n } as const);
           const result = validateOrder(game, order(count + 1));
+          const cost = costOf(nation, ship);
           let reason: string | undefined;
           if (!result.ok) {
-            reason = result.reason === "insufficient-resources"
-              ? (lumber < def.lumber ? `Needs ${def.lumber} lumber (${lumber})` : `Needs ${def.fabric} fabric (${fabric})`)
-              : REFUSAL_TEXT[result.reason];
+            reason = result.reason === "insufficient-resources" && cost.firstShort ? cost.firstShort : REFUSAL_TEXT[result.reason];
           }
           return (
             <li key={ship} className={styles.orderRow}>
               <strong><InkPicture src={shipArt(ship)} alt="" inline />{def.name} · {def.holds} holds</strong>
-              <span className={styles.note}>{def.lumber} lumber · {def.fabric} fabric</span>
+              <span className={styles.note}>{cost.label}</span>
               <Stepper label="Build" name={def.name} value={count} testId={`shipyard-${ship}`} onChange={n => submitOrder(order(n))} moreRefusal={reason} note={reason ? { text: reason, tone: "refusal" } : undefined} />
             </li>
           );
@@ -61,21 +79,17 @@ export function ShipyardPanel({ game, nation, submitOrder }: Props) {
             {WARSHIP_TYPES.map(ship => {
               const def = WARSHIPS[ship];
               const count = nation.pendingWarships?.[ship] ?? 0;
+              if (!offered(game, nation, ship, count)) return null;
               const order = (n: number) => ({ kind: "setShipyard", nationId: nation.id, ship, count: n } as const);
               const result = validateOrder(game, order(count + 1));
-              const materials = [
-                { name: "armaments", cost: def.armaments, stock: armaments },
-                { name: "lumber", cost: def.lumber, stock: lumber },
-                { name: "fabric", cost: def.fabric, stock: fabric },
-              ];
-              const missing = materials.filter(item => item.stock < item.cost).map(item => `${item.cost} ${item.name} (${item.stock} on hand)`);
-              const reason = result.ok ? undefined : result.reason === "insufficient-resources" && missing.length > 0
-                ? `Needs ${missing.join(", ")}` : REFUSAL_TEXT[result.reason];
+              const cost = costOf(nation, ship);
+              const reason = result.ok ? undefined : result.reason === "insufficient-resources" && cost.missing.length > 0
+                ? `Needs ${cost.missing.join(", ")}` : REFUSAL_TEXT[result.reason];
               return (
                 <li key={ship} className={`${styles.orderRow} ${styles.warshipRow}`}>
                   <strong><InkPicture src={shipArt(ship)} alt="" inline />{def.name} · {def.armaments} ARMS</strong>
                   <div className={styles.note}>
-                    <div>{materials.map(item => `${item.cost} ${item.name}`).join(" · ")}</div>
+                    <div>{cost.label}</div>
                     {count > 0 && <div>Usable on turn {game.turn + 1}.</div>}
                   </div>
                   <Stepper label="Build" name={def.name} value={count} testId={`shipyard-${ship}`} onChange={n => submitOrder(order(n))} moreRefusal={reason} note={reason ? { text: reason, tone: "refusal" } : undefined} />

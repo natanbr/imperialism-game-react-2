@@ -21,6 +21,7 @@ import { validateArmyOrder } from "./armyOrders";
 import { validateCivilianOrder } from "./civilianOrders";
 import { validateTechnologyOrder } from "./technologyOrders";
 import { validateShipyard } from "./shipyardOrders";
+import { isWarship, shipTechnology, SHIPS } from "@/definisions/ships";
 import { validateFleetMission } from "./fleetOrders";
 import { developsFree, validateDebugOption } from "./debugOrders";
 import { isGameOver } from "../turn/gameOver";
@@ -84,7 +85,8 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
       if (state.technologyState) return reject("invalid-target");
       return validateTechnologyOrder(state, order);
     case "setShipyard":
-      if (state.technologyState && order.ship === "clipper") return reject("invalid-target");
+      // FR-1175: pre-M16 saves knew no ship that needs an invention (the Clipper as before, the later ships too).
+      if (state.technologyState && (isWarship(order.ship) || Object.hasOwn(SHIPS, order.ship)) && shipTechnology(order.ship)) return reject("invalid-target");
       return validateShipyard(state, order);
     case "setFleetMission":
       return validateFleetMission(state, order);

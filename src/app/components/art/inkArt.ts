@@ -593,6 +593,15 @@ export const SHIP_ART: Record<MerchantShipType | WarshipType, string> = {
   clipper: figure("navy", "navy/clipper.png"),
   frigate: figure("navy", "navy/frigate.png"),
   shipOfTheLine: figure("navy", "navy/ship-of-the-line.png"),
+  // FR-1177: the pack's own pictures of the later ships
+  paddlewheeler: figure("navy", "navy/paddlewheeler.png"),
+  freighter: figure("navy", "navy/freighter.png"),
+  raider: figure("navy", "navy/raider.png"),
+  ironclad: figure("navy", "navy/ironclad.png"),
+  armouredCruiser: figure("navy", "navy/armoured-cruiser.png"),
+  advancedIronclad: figure("navy", "navy/advanced-ironclad.png"),
+  battleCruiser: figure("navy", "navy/battlecruiser.png"),
+  dreadnought: figure("navy", "navy/dreadnought.png"),
 };
 export const shipArt = (type: MerchantShipType | WarshipType): string => SHIP_ART[type];
 
@@ -611,9 +620,6 @@ export const INK_ART_FILES: readonly InkArtFile[] = [...listed.values()];
 
 /** The manifest's other files, each with why the game does not use it (FR-318). */
 export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: string }[] = [
-  ...["paddlewheeler", "freighter", "raider", "armoured-cruiser", "battlecruiser", "ironclad", "advanced-ironclad", "dreadnought"].map(
-    (ship) => ({ file: `navy/${ship}.png`, reason: "a later ship: the Shipyard builds the Trader, Indiaman, Clipper, Frigate and Ship-of-the-Line only" })
-  ),
   { file: "army/fort-guns.png", reason: "a fort gun: forts are drawn as buildings, they field no regiment (FR-865)" },
   ...["straight", "bend", "mouth"].map((piece) => ({
     file: `terrain/river-${piece}.png`,

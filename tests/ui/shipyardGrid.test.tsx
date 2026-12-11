@@ -197,3 +197,60 @@ describe('FR-1063 Fleet operations leave the Shipyard', () => {
     expect('capitalOnShipyard' in store()).toBe(false);
   });
 });
+
+// FR-1177 (roadmap J1, OC-03): the later ships join the grid and the Capital's rows once their technology is owned.
+describe('FR-1177 the later ships at the Shipyard', () => {
+  const ALL = ['paddlewheels', 'advancedIronWorking', 'steelArmourPlate', 'marineEngineering', 'improvedRangeFinding', 'streamlinedHulls'];
+
+  it('FR-1177 each ship shows only with its technology, merchants first, then the warships', () => {
+    const none = setTechnologies(continent(), N1);
+    expect(shipyardGrid(none, nationOf(none, N1)).items.map(i => i.key)).toEqual(['trader', 'indiaman', 'frigate', 'shipOfTheLine']);
+    const paddle = setTechnologies(continent(), N1, 'paddlewheels');
+    expect(shipyardGrid(paddle, nationOf(paddle, N1)).items.map(i => i.key))
+      .toEqual(['trader', 'indiaman', 'paddlewheeler', 'frigate', 'shipOfTheLine', 'raider']);
+    const all = setTechnologies(continent(), N1, ...ALL);
+    expect(shipyardGrid(all, nationOf(all, N1)).items.map(i => i.key)).toEqual(['trader', 'indiaman', 'clipper', 'paddlewheeler', 'freighter',
+      'frigate', 'shipOfTheLine', 'raider', 'ironclad', 'armouredCruiser', 'advancedIronclad', 'battleCruiser', 'dreadnought']);
+  });
+
+  it('FR-1177 the Paddlewheeler\'s info: 8 holds; lumber, steel and coal only, as "N (M)"; the pack\'s own picture', () => {
+    openShipyard(setWarehouse(setTechnologies(continent(), N1, 'paddlewheels'), N1, { lumber: 10, steel: 1, coal: 12 }));
+    select('Paddlewheeler');
+    expect(text(within(info()).getByTestId('unit-stats'))).toBe('Cargo 8 holds Firepower 0 Ready Next turn');
+    expect([...info().querySelectorAll('li[data-testid^="input-"]')].map(el => el.getAttribute('data-testid'))).toEqual(['input-lumber', 'input-steel', 'input-coal']);
+    expect(amount('steel')).toBe('2 (1)');
+    expect(amount('coal')).toBe('10 (12)');
+    const more = screen.getByRole('button', { name: 'Build one more Paddlewheeler' }) as HTMLButtonElement;
+    expect(more.disabled).toBe(true);
+    expect(reasonOf(more)).toBe('Needs 2 steel (1 on hand)');
+    expect(tiles().getByRole('button', { name: 'Paddlewheeler' }).querySelector('img')?.getAttribute('src')).toMatch(/navy\/paddlewheeler\.png/);
+  });
+
+  it('FR-1177 a Dreadnought\'s info: battle class, the manual\'s stats, armaments, steel and coal', () => {
+    const { orders } = openShipyard(setWarehouse(setTechnologies(continent(), N1, ...ALL), N1, { armaments: 12, steel: 12, coal: 10 }));
+    select('Dreadnought');
+    expect(text(within(info()).getByTestId('unit-subtitle'))).toBe('Warship, battle');
+    expect(text(within(info()).getByTestId('unit-stats'))).toBe('Firepower 20 Range 13 Armour 70 Hull 115 Speed 7 Sea speed 5 zones Landing force 12');
+    expect([...info().querySelectorAll('li[data-testid^="input-"]')].map(el => el.getAttribute('data-testid'))).toEqual(['input-armaments', 'input-steel', 'input-coal']);
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Build one more Dreadnought' })));
+    expect(orders.at(-1)).toEqual({ kind: 'setShipyard', nationId: N1, ship: 'dreadnought', count: 1 });
+    select('Battle Cruiser');
+    expect(text(within(info()).getByTestId('unit-subtitle'))).toBe('Warship, fast');
+  });
+
+  it('FR-1177 the Capital\'s Shipyard rows list the Paddlewheeler and the Raider only with Paddlewheels', () => {
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: setTechnologies(continent(), N1), activeNationId: N1, isCapitalOpen: true, capitalAt: { section: 'shipyard' } });
+    const before = render(<CapitalModal />);
+    expect(screen.queryByRole('button', { name: 'Build one more Paddlewheeler' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Build one more Raider' })).toBeNull();
+    before.unmount();
+    const game = setWarehouse(setTechnologies(continent(), N1, 'paddlewheels'), N1, { armaments: 3, lumber: 6, coal: 9 });
+    useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1, isCapitalOpen: true, capitalAt: { section: 'shipyard' } });
+    render(<CapitalModal />);
+    const yard = within(screen.getByRole('region', { name: 'Shipyard' }));
+    expect(yard.getByRole('button', { name: 'Build one more Paddlewheeler' })).toBeTruthy();
+    expect(text(yard.getByRole('list', { name: 'Warships' }))).toContain('3 armaments · 6 lumber · 10 coal');
+    expect(text(yard.getByRole('list', { name: 'Warships' }))).toContain('Needs 10 coal (9 on hand)');
+    expect(text(screen.getByRole('region', { name: 'Shipyard' }))).toContain('6 lumber · 2 steel · 10 coal');
+  });
+});
