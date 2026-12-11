@@ -133,8 +133,8 @@ describe('FR-1126 prices fall to 10% of their start', () => {
 describe('FR-1127 the rules revision "j8"', () => {
   it('FR-1127 a province map settles under "j8"; two islands stays "m18d" and trades as in v1', () => {
     const s = continent();
-    expect(settlementRevision(s)).toBe('j8');
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j8');
+    expect(settlementRevision(s)).toBe('j9');
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j9');
     const v1 = newGame({ seed: 1, world: 'two-islands' });
     expect(settlementRevision(v1)).toBe('m18d');
     const id = v1.nations[0].id;
