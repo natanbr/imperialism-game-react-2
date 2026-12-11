@@ -107,7 +107,8 @@ test('FR-494 FR-491 FR-492 a saved game where Valdoria bid for 2 steel last turn
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
   await expect(page.getByTestId('news-panel')).toContainText(/Sold 1 Steel to Valdoria for \$[\d,]+\./);
 
-  await page.getByRole('button', { name: 'Deal Book', exact: true }).click();
+  // FR-1183 (J15): the Market book of the round opens first; its Deal Book button goes on to the Deal Book
+  await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Deal Book', exact: true }).click();
   const dealBook = page.getByRole('dialog', { name: 'Deal Book' });
   await expect(dealBook).toBeVisible();
   await expect(dealBook.getByRole('list', { name: 'Sold' }).getByRole('listitem')).toHaveText([/^Sold 1 Steel to Valdoria @ \$[\d,]+$/]);

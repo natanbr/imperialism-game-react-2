@@ -538,6 +538,8 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
     case "merchants-intercepted":
       return `Our merchants were intercepted off ${nameOf(event.provinceId)}: ${interceptedDealText(event, nameOf)}.`;
     case "turn-ended":
+    // FR-1181: the round is the Market book's (FR-1183), not a news line
+    case "trade-round":
       return null;
     case "game-over":
       return `Game over at the end of ${dateText(event.turn, event.year)}.`;

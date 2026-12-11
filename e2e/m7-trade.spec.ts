@@ -141,6 +141,8 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   expect(await cash(page)).toBe(start - 500 - 200 - 100);
   await expect(page.locator('.nation-stats')).toHaveText('Cash: $9,200');
 
+  // FR-1183 (J15): the Market book of the round opens first
+  await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
   const dealBookButton = page.getByRole('button', { name: 'Deal Book', exact: true });
   await dealBookButton.click();
   const dealBook = page.getByRole('dialog', { name: 'Deal Book' });

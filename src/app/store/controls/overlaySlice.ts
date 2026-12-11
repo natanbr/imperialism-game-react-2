@@ -53,6 +53,12 @@ export interface OverlaySlice {
   openDealBook: () => void;
   closeDealBook: () => void;
 
+  // FR-1183: the Market book of the round just settled, opened by End Turn when we traded (after the Battle, Council and
+  // reward screens, before Accept Offer); its "Deal Book" button goes on to the Deal Book
+  isMarketRoundOpen: boolean;
+  closeMarketRound: () => void;
+  marketRoundToDealBook: () => void;
+
   // The Imperial Times (FR-657): the last resolved turn's headlines, opened from the News; it only reads that turn's events
   isImperialTimesOpen: boolean;
   openImperialTimes: () => void;
@@ -163,6 +169,7 @@ export const isDialogOpen = (s: GameStore): boolean =>
   s.cityBuilding !== null ||
   s.isMarketOpen ||
   s.isDealBookOpen ||
+  s.isMarketRoundOpen ||
   s.isImperialTimesOpen ||
   s.isInterceptionsOpen ||
   s.seaBattleShown !== null ||
@@ -210,6 +217,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   isDealBookOpen: false,
   openDealBook: () => set({ isDealBookOpen: true }),
   closeDealBook: () => set({ isDealBookOpen: false }),
+  isMarketRoundOpen: false,
+  closeMarketRound: () => set({ isMarketRoundOpen: false }),
+  marketRoundToDealBook: () => set({ isMarketRoundOpen: false, isDealBookOpen: true }),
   isImperialTimesOpen: false,
   openImperialTimes: () => set({ isImperialTimesOpen: true }),
   closeImperialTimes: () => set({ isImperialTimesOpen: false }),

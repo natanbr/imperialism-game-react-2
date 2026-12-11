@@ -80,6 +80,8 @@ for (const viewport of viewports) {
 
       await page.getByRole('button', { name: /Advance Turn/ }).click();
       await expect.poll(async () => (await snapshot(page)).game.turn).toBe(2);
+      // FR-1183 (J15): the Market book of the round opens first
+      await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
       const after = await rawSlot(page);
       expect(after).toBe(serializeSave(saveOf(control.getState(), new Date(JSON.parse(after).savedAt))));
       await market.click();

@@ -657,18 +657,18 @@ describe('FR-579 the Trade policies map', () => {
 });
 
 describe('FR-907 the tabs', () => {
-  it('FR-907 FR-612 the three Board tabs, Details being no tab; the open tab is selected and alone in the Tab order; the panel is named by it', () => {
+  it('FR-907 FR-612 FR-1185 the four Board tabs (Market since J15), Details being no tab; the open tab is selected and alone in the Tab order; the panel is named by it', () => {
     openBoard(start());
     expect(within(dialog()).getByRole('tablist', { name: 'Board of Trade views' })).toBeTruthy();
-    expect(tabs().map(text)).toEqual(['Board', 'Trade policies', 'Trade Book']);
-    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
-    expect(tabs().map((t) => t.tabIndex)).toEqual([0, -1, -1]);
+    expect(tabs().map(text)).toEqual(['Board', 'Trade policies', 'Trade Book', 'Market']);
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false']);
+    expect(tabs().map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
     expect(panel().getAttribute('aria-labelledby')).toBe(tab('Board').id);
     expect(tab('Board').getAttribute('aria-controls')).toBe(panel().id);
     // M18c review round: the panel is a Tab stop of its own, so the keyboard reaches a tab with nothing to focus in it
     expect(panel().tabIndex).toBe(0);
     openTab('Trade policies');
-    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
     expect(panel().dataset.testid).toBe('board-tab-policies');
     expect(within(dialog()).getByRole('tabpanel', { name: 'Trade policies' })).toBe(panel());
   });
@@ -680,10 +680,12 @@ describe('FR-907 the tabs', () => {
     const expected: [string, string][] = [
       ['ArrowRight', 'Trade policies'],
       ['ArrowRight', 'Trade Book'],
+      ['ArrowRight', 'Market'],
       ['ArrowRight', 'Board'],
-      ['ArrowLeft', 'Trade Book'],
+      ['ArrowLeft', 'Market'],
       ['Home', 'Board'],
-      ['End', 'Trade Book'],
+      ['End', 'Market'],
+      ['ArrowLeft', 'Trade Book'],
       ['ArrowLeft', 'Trade policies'],
       ['ArrowLeft', 'Board'],
     ];

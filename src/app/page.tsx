@@ -11,6 +11,7 @@ import { CityButton, CityView } from './components/city/CityView';
 import { NextArmyButton } from './components/army/NextArmyButton';
 import { CityBuildingModal } from './components/city/CityBuildingModal';
 import { DealBookModal } from './components/DealBookModal';
+import { MarketRoundModal } from './components/MarketRoundModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
 import { InterceptionsModal } from './components/InterceptionsModal';
 import { SeaBattleModal } from './components/navy/SeaBattleModal';
@@ -152,6 +153,8 @@ export default function Home() {
       <InterceptionsModal />
       <SeaBattleModal />
       <RewardModal />
+      {/* FR-1183: after the Battle, Council and reward screens, before Accept Offer */}
+      <MarketRoundModal />
       <DiplomacyModal />
       <ArmouryModal />
       <ArmyModal />
