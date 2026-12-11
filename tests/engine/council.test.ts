@@ -109,8 +109,10 @@ const voteOf = (e: Extract<GameEvent, { type: 'council-met' }>): CouncilVote => 
 describe('FR-290 Council meetings', () => {
   it('FR-290 definisions/council.ts holds the numbers', () => {
     // FR-503 adds the vote shares to the existing Council rule data.
+    // FR-1157, FR-1159 (J5) add the projection's inferred weights and the original calendar.
     expect(COUNCIL).toEqual({ firstTurn: 10, interval: 10, minRelationPoints: 50, provinceWeight: 100, militaryWeight: 10,
-      twoPowerVoteShare: { numerator: 1, denominator: 2 }, standardVoteShare: { numerator: 2, denominator: 3 } });
+      twoPowerVoteShare: { numerator: 1, denominator: 2 }, standardVoteShare: { numerator: 2, denominator: 3 },
+      original: { firstTurn: 41, interval: 40 }, projection: { scale: 1000, allianceLevels: 4, colonyLevel: 8 } });
   });
 
   it('FR-290 the Council meets on turns 10, 20, 30 and 40 of a 40-turn continent game, on no other turn', () => {

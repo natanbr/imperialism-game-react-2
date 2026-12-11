@@ -22,6 +22,31 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-053 The original Council (first meeting turn 41, every 40 turns; nominees by the Council Projection) moves the protected levels (2026-12-11, roadmap J5, FR-1156 to FR-1159, OC-06, OC-47)
+
+- The rules (rules 01 §2, §4, 4a; live pass 4: the first Council met in Winter 1825, about turn 41): meetings in Spring
+  1825, 1835, ... 1915; the two nominees from interior, diplomatic and military strength (weights unknown, gaps E1).
+- Built on branch `wt-j5` behind the game marker `originalCouncil` (`newGame({ originalCouncil: true })`), which New game
+  leaves off: `councilSchedule` gives turn 41 and every 40 turns, `councilStanding` the Council Projection (FR-1157:
+  round(1000 x the mean of the interior, diplomatic and military shares, equal weights, all inferred)). Every other game
+  keeps turn 10, every 10, and FR-291's score + 100 x provinces + 10 x strength.
+- Measured with a probe of `tests/engine/sim/difficultyLevels.test.ts`'s 24 diplomat games per level (app's game, level
+  start; `runGame` now takes `originalCouncil` and `turnLimit`):
+
+| Variant | Easy | Normal | Hard | Computer mean score E / N / H |
+|---|---|---|---|---|
+| pinned (FR-995) | 20 | 13 | 5 | 1069 / 1106 / 893 |
+| projection standing in every game, old calendar | 21 [1-6, 9-22, 24] | 12 [1, 2, 6, 8, 9, 10, 12, 15, 17, 20, 21, 22] | 6 [3, 6, 10, 11, 12, 22] | 1069 / 1106 / 893 |
+| original calendar, 40 turns (no meeting) | 0 | 0 | 0 | 1161 / 1077 / 1090 |
+| original calendar, 41 turns (one meeting) | 21 | **9** | **8** | 1193 / 1116 / 1138 |
+
+- The projection alone stays inside every range but moves the pinned seeds (the final meeting's tie-break "by standing"
+  decides 5 to 10 of the 24 games a level) and one FR-597 row (standard scripted seed 11: winner nation-2 -> nation-1); re-recording
+  the protected pins was not done in the task (it needs the owner). The original calendar takes the Council out of a
+  40-turn game (0 wins); a 41-turn game breaks Normal (9 < 10), Hard (8 > 7) and Easy > Normal > Hard (Hard > Normal).
+- Owner's decision needed: the game length with the original calendar (the original runs to 1915, 400 turns), whether the
+  projection replaces FR-291 in every game (pins re-recorded), and the projection weights. Not tuned.
+
 ### T-046 Deals at this turn's clearing price move the protected levels: Hard 5 -> 9 diplomat wins (2026-12-11, roadmap J8, FR-1125, OC-11)
 
 - The rule (rules 06 section 7.2, confirmed live 2026-12-11: furniture Board $900 sold at $906, hardware $900 at $927):

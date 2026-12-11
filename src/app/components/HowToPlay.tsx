@@ -1,6 +1,6 @@
 "use client";
 import React, { useId } from "react";
-import { COUNCIL, OVERTURE_COST, turnLimitOf, votesNeeded } from "@/engine";
+import { councilSchedule, OVERTURE_COST, turnLimitOf, votesNeeded } from "@/engine";
 import { MINOR_DEMAND } from "@/definisions/partnersMarket";
 import type { GameState } from "@/types/GameState";
 import { useGameStore } from "@/store/rootStore";
@@ -25,7 +25,8 @@ export interface HowToPlayText {
 export function howToPlayText(state: GameState): HowToPlayText {
   const limit = turnLimitOf(state);
   const councilTurns: number[] = [];
-  if (state.provinces.length > 0) for (let turn = COUNCIL.firstTurn; turn <= limit; turn += COUNCIL.interval) councilTurns.push(turn);
+  const { firstTurn, interval } = councilSchedule(state);
+  if (state.provinces.length > 0) for (let turn = firstTurn; turn <= limit; turn += interval) councilTurns.push(turn);
   const votes = state.provinces.length;
   const goal =
     councilTurns.length === 0

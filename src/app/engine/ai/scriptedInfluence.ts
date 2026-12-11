@@ -10,7 +10,7 @@ import { COUNCIL } from "@/definisions/council";
 import { SHIPS } from "@/definisions/ships";
 import { ResourceType } from "@/types/Resource";
 import type { TradeCommodity } from "@/types/Market";
-import { councilNominees, lastCouncilTurn, nextCouncilTurn } from "../council/council";
+import { councilNominees, councilSchedule, lastCouncilTurn, nextCouncilTurn } from "../council/council";
 import { tradeCapacityOf, tradeOrdersOf } from "../market/market";
 import { diplomacyAfterThisTurn, partnerRanking, sellersOf, settledTradeBarrier } from "../market/partners";
 import { turnLimitOf } from "../turn/gameOver";
@@ -31,7 +31,7 @@ export function councilTradeInputs(state: GameState, nationId: NationId, stock: 
   const meeting = lastCouncilTurn(state);
   if (!free || holds <= SHIPS.indiaman.holds || state.gameOver || meeting === undefined) return [];
   // Q141: start on the preceding meeting itself (turn 30 for a turn-40 final Council).
-  if (state.turn < meeting - COUNCIL.interval || state.turn > meeting) return [];
+  if (state.turn < meeting - councilSchedule(state).interval || state.turn > meeting) return [];
   const after = diplomacyAfterThisTurn(state, nationId);
   const bids = tradeOrdersOf(state, nationId).buy;
   return ([ResourceType.Timber, ResourceType.Coal, ResourceType.IronOre, ResourceType.Cotton] as const)
@@ -123,7 +123,7 @@ function councilAhead(state: GameState, nationId: NationId): { meeting: number; 
  */
 function wantedEmbassy(state: GameState, nationId: NationId, record: GameState = state): MinorNationId | undefined {
   const ahead = councilAhead(state, nationId);
-  if (ahead === undefined || ahead.meeting <= COUNCIL.firstTurn) return undefined;
+  if (ahead === undefined || ahead.meeting <= councilSchedule(state).firstTurn) return undefined;
   // FR-941: at most the level's `influence.embassies` in free minors (the computer before tuning 1: 1)
   if (embassiesHeld(record, nationId) >= influenceOf(state, nationId).embassies) return undefined;
   return embassyCandidates(record, nationId, ahead.rivalId)
@@ -222,7 +222,7 @@ export function planInfluence(view: () => GameState, nationId: NationId, reserve
   if (ahead === undefined) return;
   const { meeting, rivalId } = ahead;
 
-  if (meeting > COUNCIL.firstTurn) {
+  if (meeting > councilSchedule(state).firstTurn) {
     const pact = embassyCandidates(state, nationId, rivalId).find((c) => c.pair.embassies.includes(nationId) && !c.pair.pact);
     if (pact) propose({ kind: "proposeOverture", nationId, overture: "pact", targetId: pact.id });
   }

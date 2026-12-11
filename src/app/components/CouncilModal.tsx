@@ -6,6 +6,8 @@ import { CapitolPicture, InkPicture, UiIcon } from "./art/ArtPicture";
 import { COUNCIL_ART } from "./art/inkArt";
 import { COUNCIL_ROW_TEXT, COUNCIL_TABLE_ROWS, councilView, type CouncilColumnView, type CouncilTableRow } from "./council/councilView";
 import styles from "./council/Council.module.css";
+import { BallotMap } from "./council/BallotMap";
+import { ballotMapView } from "./council/ballotMapView";
 import { Modal } from "./Modal";
 import { NationFlag } from "./NationFlag";
 
@@ -19,6 +21,7 @@ const CouncilReport: React.FC<{ event: CouncilMetEvent }> = ({ event }) => {
   const cellIds = useId();
   const abstainedId = useId();
   const view = useMemo(() => councilView(event, game, playerId), [event, game, playerId]);
+  const ballots = useMemo(() => ballotMapView(game, event.ballots), [event, game]);
   const won = view.winnerName !== undefined;
   // FR-299: a winner ended the game, so every way out of its meeting (the button, Escape, the backdrop) leads to the final scores
   const close = won
@@ -75,6 +78,8 @@ const CouncilReport: React.FC<{ event: CouncilMetEvent }> = ({ event }) => {
           after Close (M12 review L3-04), so the arrow keys and Page Down can scroll it to the result line; Close keeps the
           first focus (initialFocus) */}
       <div className={styles.body} data-testid="council-body" tabIndex={0} role="region" aria-label="Votes and result">
+        {/* FR-1161: the original's map with a flag on every province that voted */}
+        <BallotMap view={ballots} />
         <table className={styles.table} aria-label="Votes">
           <thead>
             <tr>

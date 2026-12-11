@@ -7,6 +7,7 @@ import type { AnswerIntent, DiplomacyIntent, Intent } from "@/types/Intent";
 import { regimentsOf, strength } from "../army/armies";
 import { adjacentProvinces, provincesOf } from "../world/provinces";
 import { relationOf } from "./relations";
+import { MINOR_FAMILY } from "@/definisions/diplomacyRules";
 
 /** The overtures of `proposeOverture`, in the Imp1 panel's order (FR-161). */
 export const OVERTURES: readonly Overture[] = ["consulate", "embassy", "pact", "alliance", "war", "peace", "empire"];
@@ -92,4 +93,25 @@ export function hasLandRoute(state: GameState, nationId: CountryId, countryId: C
     }
   }
   return false;
+}
+
+/**
+ * FR-1163 (J11, OC-43): the victim's family: the MINOR_FAMILY - 1 other minor nations whose capital tile lies nearest the
+ * victim's (straight-line distance in tiles, ties by id); every other minor when there are no more than that.
+ */
+export function minorFamily(state: GameState, victimId: CountryId): CountryId[] {
+  const victim = state.minorNations.find((m) => m.id === victimId);
+  const tiles = new Map(state.map.tiles.flat().map((t) => [t.id, t]));
+  const at = victim ? tiles.get(victim.capitalTileId) : undefined;
+  const others = state.minorNations.filter((m) => m.id !== victimId);
+  if (!at) return others.map((m) => m.id);
+  const distance = (tileId: string) => {
+    const t = tiles.get(tileId);
+    return t ? Math.hypot(t.x - at.x, t.y - at.y) : Infinity;
+  };
+  return others
+    .map((m) => ({ id: m.id, d: distance(m.capitalTileId) }))
+    .sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, MINOR_FAMILY - 1)
+    .map((m) => m.id);
 }

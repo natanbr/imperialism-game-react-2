@@ -9,7 +9,8 @@ import type { Province } from "@/types/Province";
 import type { GameOver, Score } from "@/types/Score";
 import type { GameEvent } from "../turn/context";
 import { militaryStrength, warBetween } from "../diplomacy/queries";
-import { relationOf } from "../diplomacy/relations";
+import { levelOfPoints, relationOf } from "../diplomacy/relations";
+import { labourTotal } from "../industry/labour";
 import { scoreOf } from "../score/score";
 import { isGameOver, turnLimitOf } from "../turn/gameOver";
 import { intentOrder } from "../turn/intents";
@@ -21,25 +22,32 @@ export type CouncilMetEvent = Extract<GameEvent, { type: "council-met" }>;
 /** The rows of the vote screen, in its order (rules 11 section 8.1). */
 export const COUNCIL_ROWS: readonly CouncilRow[] = ["controlled", "colonies", "otherGreatPowers", "otherMinorNations"];
 
+/** FR-290, FR-1159: the game's calendar: the original's (turn 41, every 40) in a game begun with `originalCouncil`, else turn 10, every 10. */
+export const councilSchedule = (state: Pick<GameState, "originalCouncil">): { firstTurn: number; interval: number } =>
+  state.originalCouncil === true ? COUNCIL.original : { firstTurn: COUNCIL.firstTurn, interval: COUNCIL.interval };
+
 /** FR-290: the Council meets when turn `firstTurn + k x interval` resolves, up to the turn limit, on a world with provinces. */
 export function isCouncilTurn(state: GameState, turn: number): boolean {
-  if (state.provinces.length === 0 || turn < COUNCIL.firstTurn || turn > turnLimitOf(state)) return false;
-  return (turn - COUNCIL.firstTurn) % COUNCIL.interval === 0;
+  const { firstTurn, interval } = councilSchedule(state);
+  if (state.provinces.length === 0 || turn < firstTurn || turn > turnLimitOf(state)) return false;
+  return (turn - firstTurn) % interval === 0;
 }
 
 /** FR-290: the next meeting turn at or after `state.turn`; undefined without provinces, after the last meeting and after game over. */
 export function nextCouncilTurn(state: GameState): number | undefined {
   if (state.provinces.length === 0 || isGameOver(state)) return undefined;
-  const k = Math.max(0, Math.ceil((state.turn - COUNCIL.firstTurn) / COUNCIL.interval));
-  const turn = COUNCIL.firstTurn + k * COUNCIL.interval;
+  const { firstTurn, interval } = councilSchedule(state);
+  const k = Math.max(0, Math.ceil((state.turn - firstTurn) / interval));
+  const turn = firstTurn + k * interval;
   return turn <= turnLimitOf(state) ? turn : undefined;
 }
 
 /** FR-501: the final scheduled meeting may be earlier than the turn limit. */
 export function lastCouncilTurn(state: GameState): number | undefined {
   const limit = turnLimitOf(state);
-  if (state.provinces.length === 0 || limit < COUNCIL.firstTurn) return undefined;
-  return COUNCIL.firstTurn + Math.floor((limit - COUNCIL.firstTurn) / COUNCIL.interval) * COUNCIL.interval;
+  const { firstTurn, interval } = councilSchedule(state);
+  if (state.provinces.length === 0 || limit < firstTurn) return undefined;
+  return firstTurn + Math.floor((limit - firstTurn) / interval) * interval;
 }
 
 export const isLastMeeting = (state: GameState, turn: number): boolean => lastCouncilTurn(state) === turn;
@@ -58,14 +66,68 @@ function standingWith(state: GameState, score: Score) {
   return { score, provinces, military, standing: score.total + COUNCIL.provinceWeight * provinces + militaryPoints };
 }
 
-/** FR-291 (Q54): score (FR-067) + 100 x the provinces held + floor(10 x military strength (FR-174)). */
+/** FR-1156: interior strength: installed industry capacity + labour + freight cars (rules 01 §4a; weights inferred [?]). */
+export function interiorStrength(state: GameState, nationId: NationId): number {
+  const nation = state.nations.find((n) => n.id === nationId);
+  if (!nation) return 0;
+  return scoreOf(state, nationId).capacity + labourTotal(nation.industry) + nation.transportCapacity;
+}
+
+/**
+ * FR-1156: diplomatic strength: the relation level (0 to 8) with every other country it has relations with, a colony it
+ * rules at the top level and a country at war with it at 0, plus `allianceLevels` for each alliance (inferred [?]).
+ */
+export function diplomaticStrength(state: GameState, nationId: NationId): number {
+  const { allianceLevels, colonyLevel } = COUNCIL.projection;
+  const others: CountryId[] = [...state.nations.map((n) => n.id), ...state.minorNations.map((m) => m.id)];
+  let sum = 0;
+  for (const other of others) {
+    const pair = relationOf(state, nationId, other);
+    if (!pair) continue;
+    if (state.minorNations.some((m) => m.id === other && m.colonyOf === nationId)) sum += colonyLevel;
+    else if (!pair.war) sum += levelOfPoints(pair.points);
+    if (pair.alliance) sum += allianceLevels;
+  }
+  return sum;
+}
+
+/** FR-1156: the Council's military strength: FR-204's land strength + the firepower of its warships (size, not quality; [?]). */
+export function councilMilitaryStrength(state: GameState, nationId: NationId): number {
+  const navy = (state.fleets ?? []).filter((f) => f.ownerNationId === nationId).reduce((sum, f) => sum + f.ships.reduce((n, ship) => n + ship.firepower, 0), 0);
+  return militaryStrength(state, nationId) + navy;
+}
+
+/**
+ * FR-1157: the Council Projection of a Great Power holding a province: round(1000 x the mean of its interior, diplomatic
+ * and military shares among the Great Powers holding a province); 0 for one holding none. Equal weights inferred [?].
+ */
+export function councilProjection(state: GameState, nationId: NationId): number {
+  const holders = state.nations.map((n) => n.id).filter((id) => provincesOf(state, id).length > 0);
+  if (!holders.includes(nationId)) return 0;
+  const share = (strength: (s: GameState, id: NationId) => number): number => {
+    const total = holders.reduce((sum, id) => sum + strength(state, id), 0);
+    return total > 0 ? strength(state, nationId) / total : 0;
+  };
+  const mean = (share(interiorStrength) + share(diplomaticStrength) + share(councilMilitaryStrength)) / 3;
+  return Math.round(COUNCIL.projection.scale * mean);
+}
+
+/**
+ * FR-1158: the Council standing: in a game begun with the original Council (`originalCouncil`, FR-1159) the Council
+ * Projection; in every other game FR-291 (Q54): score (FR-067) + 100 x the provinces held + floor(10 x military strength
+ * (FR-174)).
+ */
 export function councilStanding(state: GameState, nationId: NationId): number {
+  if (state.originalCouncil === true) return councilProjection(state, nationId);
   return standingWith(state, scoreOf(state, nationId)).standing;
 }
 
-/** FR-504: use the scores recorded at game end, including those from an older save. */
+/** FR-504: use the scores recorded at game end, including those from an older save; FR-1158: the projection in an original-Council game. */
 export function finalStandings(state: GameState, over: GameOver) {
-  const rows = over.scores.map(score => standingWith(state, score));
+  const rows = over.scores.map(score => {
+    const row = standingWith(state, score);
+    return state.originalCouncil === true ? { ...row, standing: councilProjection(state, score.nationId) } : row;
+  });
   // A points finish, including in a version-1 save, already records its ranking in scores.
   if (over.winnerId === undefined) return rows;
   return rows.sort((a, b) =>

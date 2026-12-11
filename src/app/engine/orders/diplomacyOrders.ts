@@ -7,7 +7,7 @@ import { canAfford } from "../credit/account";
 import type { Nation } from "@/types/Nation";
 import type { PairDiplomacy } from "@/types/Diplomacy";
 import type { AnswerIntent, DiplomacyIntent, GrantIntent, GrantStopIntent, OvertureIntent, TradePolicyIntent } from "@/types/Intent";
-import { EMPIRE_MIN_POINTS, GRANT_AMOUNTS, OVERTURE_COST, SUBSIDY_PERCENTS } from "@/definisions/diplomacyRules";
+import { GRANT_AMOUNTS, OVERTURE_COST, SUBSIDY_PERCENTS } from "@/definisions/diplomacyRules";
 import { addIntent, removeIntent } from "../turn/intents";
 import { relationOf } from "../diplomacy/relations";
 import { intentCost, isAnswerable, isDiplomacyIntent, isOverture, proposalsOf } from "../diplomacy/queries";
@@ -80,7 +80,7 @@ function held(pair: PairDiplomacy, overture: ProposeOvertureOrder["overture"], n
  * invalid-target; war while at war or declared this turn -> already-in-place; peace while not at war ->
  * not-at-war; any other overture while at war -> at-war; held or ordered this turn -> already-in-place;
  * an embassy without a consulate -> needs-consulate; a pact or Join the Empire without an embassy -> needs-embassy; Join the
- * Empire to a Great Power -> invalid-target, below dark green -> relations-too-low (FR-740); the cost
+ * Empire to a Great Power -> invalid-target (below dark green it is placed and refused at End Turn, FR-1164); the cost
  * above available funds -> insufficient-funds (embassies require cash). A consulate or embassy "established before this turn" is one
  * in the state: the diplomacy phase is the only place that adds them. Any overture to a colony -> colony (FR-224).
  */
@@ -104,8 +104,7 @@ function validateOverture(state: GameState, nation: Nation, { overture, targetId
   if (ordered || held(pair, overture, nation.id)) return reject("already-in-place");
   if (overture === "embassy" && !pair.consulates.includes(nation.id)) return reject("needs-consulate");
   if ((overture === "pact" || overture === "empire") && !pair.embassies.includes(nation.id)) return reject("needs-embassy");
-  // FR-740: dark green with the minor (rules 07 section 7.1)
-  if (overture === "empire" && pair.points < EMPIRE_MIN_POINTS) return reject("relations-too-low");
+  // FR-1164 (OC-45): placed at any relation; below dark green the minor refuses it at End Turn (FR-740's check there)
   return canAfford(nation, OVERTURE_COST[overture], overture === "embassy");
 }
 

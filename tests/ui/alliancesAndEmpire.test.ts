@@ -23,10 +23,11 @@ describe('FR-745 Join the Empire on the Diplomacy screen', () => {
     expect(row(s, N2).overtures.map((o) => o.label)).not.toContain('Join the Empire');
   });
 
-  it('FR-745 FR-740 its help line names what it needs and does; refused below dark green, open at it', () => {
+  // FR-1164 (J11, OC-45): open below dark green too; the minor refuses it at End Turn
+  it('FR-745 FR-740 FR-1164 its help line names what it needs and does; open below dark green and at it', () => {
     const s = setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1], points: 79 });
-    expect(empire(s).help).toBe('Free: needs our embassy and dark green relations (level 9 of 9); at End Turn Arvelia becomes our colony, keeping its land, and trades with us alone.');
-    expect(empire(s).refusal).toBe('relations must be dark green (level 9 of 9)');
+    expect(empire(s).help).toBe('Free: needs our embassy; at End Turn Arvelia accepts only at dark green relations (level 9 of 9), else it remains independent; accepting, it becomes our colony, keeping its land, and trades with us alone.');
+    expect(empire(s).refusal).toBeUndefined();
     expect(empire(setPair(s, N1, ARVELIA, { points: 80 })).refusal).toBeUndefined();
     expect(empire(setPair(s, N1, ARVELIA, { embassies: [], points: 89 })).refusal).toBe('we need an embassy there first');
   });
@@ -69,7 +70,7 @@ describe('FR-745 news lines', () => {
     [{ type: 'proposal-received', nationId: N1, fromId: 'nation-3', proposalId: 'p', kind: 'defence', aggressorId: N2 }, 'Valdoria declared war on our ally Ostmark, which calls on us to defend it.'],
     [{ type: 'alliance-broken', nationId: N1, allyId: 'nation-3', refuserId: N1, reason: 'refused-defence' }, 'Alliance with Ostmark ended: we did not defend Ostmark.'],
     [{ type: 'alliance-broken', nationId: N1, allyId: 'nation-3', refuserId: 'nation-3', reason: 'separate-peace' }, 'Alliance with Ostmark ended: Ostmark made a separate peace.'],
-    [{ type: 'overture-failed', nationId: N1, overture: 'empire', targetId: ARVELIA, reason: 'relations-too-low', refund: 0 }, 'Arvelia joining the Empire failed: relations must be dark green (level 9 of 9).'],
+    [{ type: 'overture-failed', nationId: N1, overture: 'empire', targetId: ARVELIA, reason: 'relations-too-low', refund: 0 }, 'Arvelia remains independent: our relations are not yet dark green.'],
   ] as const)('FR-745 %o', (event, line) => {
     expect(eventText(event as never, nameOf)).toBe(line);
   });

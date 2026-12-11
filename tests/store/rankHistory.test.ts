@@ -155,3 +155,15 @@ it('FR-611 reads known placings from a newer save that adds a measure', () => {
   const places = { ...record.places, futureMeasure: { futureFormat: true } };
   expect(load({ ...save, rankHistory: [{ ...record, places }] }).rankHistory).toEqual([record]);
 });
+
+it('FR-1160 a saved province-map history without Interior Strength and Council Projection still loads; a new settlement ranks them', () => {
+  const game = { ...newGame({ seed: 1, world: 'continent' }), turn: 3 };
+  const record = rankings.projectRankings(game, [], 1);
+  expect(record.places.interior).toHaveLength(2);
+  expect(record.places.projection).toHaveLength(2);
+  const older = { ...record.places };
+  delete older.interior;
+  delete older.projection;
+  const read = rankings.readRankHistory([{ turn: 1, places: older }, { turn: 2, places: record.places }], game);
+  expect(read.map(r => [r.turn, r.places.interior === undefined, r.places.projection === undefined])).toEqual([[1, true, true], [2, false, false]]);
+});
