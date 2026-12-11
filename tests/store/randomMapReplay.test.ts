@@ -121,7 +121,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...original, game: { ...original.game, rulesRevision: 'conquest' } })).toBe('1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5');
     // FR-830: T10 "conquest" -> "ports", only the rules revision changed (no blockade by turn 10):
     // 1a6905fd9073f39f0d73a1db12e5fb1d787bb7f27b24b30b16eda50ff31531e5 -> 5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069.
-    expect(digest(original)).toBe('5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069');
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'ports' } })).toBe('5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069');
+    // FR-1141 (J9): T10 "ports" -> "j9", only the rules revision changed (no port by turn 10, so no depot rides on one):
+    // 5a6a37889155859b563ed9ed229ff45fe613994c5216ae761313402a5e537069 -> 9859e94bcc7c47623df1d3d2d902f49845bd046f453705a6640348f73cc6d59a.
+    expect(digest(original)).toBe('9859e94bcc7c47623df1d3d2d902f49845bd046f453705a6640348f73cc6d59a');
     const slot = read(original);
     if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
     const restored = createGameStore({ seed: 1 });
@@ -160,7 +163,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...after, game: { ...after.game, rulesRevision: 'conquest' } })).toBe('646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33');
     // FR-830, seed 7 turn 11: T11 "conquest" -> "ports", only the rules revision changed again:
     // 646bd96e124c03bb9f8752ba854d4fc09c6f5365e55af06f69e283f61e1eaa33 -> 2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20.
-    expect(digest(after)).toBe('2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20');
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'ports' } })).toBe('2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20');
+    // FR-1141 (J9), seed 7 turn 11: T11 "ports" -> "j9", only the rules revision changed again:
+    // 2916fbed39e9b7f94fbafd0ccf86e592fcc43f28e22475cc67faa64dbd014b20 -> eb7df0a01c614ec7ec86676460710178bf0d4594bbeccbe45867cfcb6798768c.
+    expect(digest(after)).toBe('eb7df0a01c614ec7ec86676460710178bf0d4594bbeccbe45867cfcb6798768c');
   });
 });
 

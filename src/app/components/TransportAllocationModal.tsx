@@ -16,8 +16,6 @@ interface TransportAllocationModalProps {
   onClose: () => void;
 }
 
-/** A row: name, slider, amount, and the Auto button of a set commodity (FR-390), which the 3-column CSS grid has no cell for. */
-const ROW_COLUMNS = { gridTemplateColumns: "minmax(7.5rem, 10rem) minmax(4rem, 1fr) 4rem 3rem" };
 /** FR-1086 (owner 2026-12-10): large goods pictures, as in every City popup (FR-1038 style rules). */
 const ROW_ICON = 36;
 const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) => [material, good]));
@@ -31,10 +29,12 @@ const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) 
  * The header's Allocated counts every row that ships, and Remaining the capacity left over (FR-646).
  * C7 (FR-910 to FR-913): the 'Feed workers first' tick box sends the meal floor with the plan; a set raw food that ships
  * above its set amount under it says so.
+ * J14 (FR-1110 to FR-1112, FR-1139): each row shows "stock / use / haul" from the engine's `transportNeeds`, carries a
+ * red (`short`) or yellow (`drawing`) mark, and a thin line under its slider marks the use against the slider's scale.
  */
 const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ capacity, onClose }) => {
   const {
-    allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax,
+    allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax, figuresOf,
     feedFirst, mealFloor, mealNeed, setFeedFirst,
   } = useTransportAllocations(capacity);
   const titleId = useId();
@@ -81,6 +81,13 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
           </small>
         </div>
 
+        {/* J14 (FR-1139): the key of the figures and the marks */}
+        <p className="tile-note transport-key" data-testid="transport-key">
+          Each row: stock / use a turn / haul a turn. <span className="transport-key-short">Red</span>: the stock will not
+          cover use above haul next turn. <span className="transport-key-drawing">Yellow</span>: use above haul comes out of
+          stock. The line under a slider marks the use.
+        </p>
+
         {kinds.length === 0 && <p className="transport-empty">Nothing to ship this turn.</p>}
         {/* No more columns than groups shown, so two groups share the width instead of leaving a third empty */}
         <div className="transport-groups" style={{ columnCount: Math.min(3, Math.max(1, kinds.length)) }}>
@@ -98,11 +105,14 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
                 const freightId = `${inputId}-freight`;
                 // FR-913: only a meal floor ships a set commodity above its set amount (FR-389's exception)
                 const fedFirst = set && scheduled > cap;
+                const { stock, use, haul, urgency } = figuresOf(key);
+                const needWidth = use <= 0 ? 0 : max <= 0 ? 100 : Math.min(100, Math.round((use / max) * 100));
                 return (
-                  <div key={key} className="transport-row" data-testid={`transport-row-${key}`} style={ROW_COLUMNS}>
+                  <div key={key} className="transport-row" data-testid={`transport-row-${key}`} data-urgency={urgency}>
                     <label htmlFor={inputId} className="transport-name" data-testid="name">
                       <InkPicture src={goodsArt(key)} alt="" size={ROW_ICON} />{commodityName(key)}
                     </label>
+                    <span className="transport-slider">
                     <input
                       id={inputId}
                       type="range"
@@ -114,8 +124,19 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
                       aria-describedby={townFreight ? freightId : undefined}
                       onChange={(e) => handleAllocChange(key, Number(e.target.value) || 0)}
                     />
+                    {/* FR-1112, FR-1139: the need line, use against the slider's scale */}
+                    <span className="transport-need" aria-hidden="true">
+                      <span className="transport-need-line" data-testid="need-line" data-urgency={urgency ?? "covered"}
+                        style={{ width: `${needWidth}%` }} />
+                    </span>
+                    </span>
                     <span className="transport-amount">
                       {set ? (savedAboveSupply ? `Set: ${cap}` : `${cap} / ${max}`) : `Auto: ${scheduled}`}
+                    </span>
+                    <span className="transport-flow" data-testid="transport-flow"
+                      aria-label={`Stock ${stock}, uses ${use} a turn, hauls ${haul} a turn`}
+                      title={`Stock ${stock}, uses ${use} a turn, hauls ${haul} a turn`}>
+                      {`${stock} / ${use} / ${haul}`}
                     </span>
                     {set && (
                       <button type="button" className="btn btn-sm" aria-label={`Auto ${commodityName(key)}`} onClick={() => {

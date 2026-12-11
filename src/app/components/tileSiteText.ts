@@ -10,6 +10,7 @@ import { BUYABLE_LAND_RESOURCES, LAND_PRICE_MULTIPLE } from "@/definisions/devel
 import { ResourceType } from "@/types/Resource";
 import { portMouths } from "@/engine/navy/approaches";
 import type { CollectingHub } from "@/engine/systems/logisticsSystem";
+import { portNeedsDepot } from "@/engine/systems/transportConnectivitySystem";
 import {
   DEVELOPMENT_TERRAINS,
   DEVELOPMENT_WORKER_TYPES,
@@ -462,13 +463,18 @@ export function collectionText(state: GameState, nationId: string, tile: Tile): 
  * with a port needs no rail once that port's route is open, so it reads "not connected. Reopen this port's sea route or
  * connect the depot by rail."; "Port:" "connected" or "not connected" (a port can also lack a sea route; a closed
  * fishing port stays "connected", as its mark does). Nothing on another nation's tile.
+ * FR-1142 (J9): where a port starts the search only with a depot on its tile (`portNeedsDepot`, FR-1140), a lone depot
+ * reads "Rail must join it to the capital or to an open port with a depot on its tile."
  */
 export function stationText(state: GameState, nationId: string, tile: Tile): { label: string; state: string }[] {
   if (tile.ownerNationId !== nationId) return [];
   const network = state.transportNetwork.railroadNetworks?.[nationId];
   const active = (nodes: readonly DepotNode[] | undefined) => nodes?.find((node) => node.x === tile.x && node.y === tile.y)?.isActive ?? false;
   const lines: { label: string; state: string }[] = [];
-  const depotRemedy = tile.port ? "Reopen this port's sea route or connect the depot by rail." : "Rail must join it to the capital or an open port.";
+  const railRemedy = portNeedsDepot(state)
+    ? "Rail must join it to the capital or to an open port with a depot on its tile."
+    : "Rail must join it to the capital or an open port.";
+  const depotRemedy = tile.port ? "Reopen this port's sea route or connect the depot by rail." : railRemedy;
   if (tile.depot) lines.push({ label: "Depot:", state: active(network?.depots) ? "connected" : `not connected. ${depotRemedy}` });
   if (tile.port) lines.push({ label: "Port:", state: active(network?.ports) ? "connected" : "not connected" });
   return lines;
