@@ -1,5 +1,6 @@
 "use client";
 import React, { useMemo } from "react";
+import { ordersGiven, orderStatusText } from "./orderStatus";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
 import type { WorkerGrade } from "@/types/Industry";
@@ -38,15 +39,19 @@ const OrdersButtons: React.FC = () => {
   const openTransport = useGameStore((s) => s.openTransportAllocation);
   const openMarket = useGameStore((s) => s.openMarket);
   const openDiplomacy = useGameStore((s) => s.openDiplomacy);
-  const buttons: { name: string; tip: string; icon: React.ReactNode; onClick: () => void }[] = [
-    { name: "Transport orders", tip: "what the railways carry to the capital", icon: <UiIcon src={buildingArt("railyard")} size={ICON} />, onClick: openTransport },
-    { name: "Board of Trade orders", tip: "buy and sell goods", icon: <UiIcon name="market" size={ICON} />, onClick: openMarket },
-    { name: "Diplomacy orders", tip: "embassies, treaties, grants and trade policy", icon: <UiIcon name="diplomacy" size={ICON} />, onClick: openDiplomacy },
+  // FR-1219: each tooltip ends with whether orders of its kind were given this turn
+  const ordersThisTurn = useGameStore((s) => s.ordersThisTurn);
+  const activeNationId = useGameStore((s) => s.activeNationId);
+  const given = useMemo(() => ordersGiven(ordersThisTurn, activeNationId), [ordersThisTurn, activeNationId]);
+  const buttons: { name: string; tip: string; given: boolean; icon: React.ReactNode; onClick: () => void }[] = [
+    { name: "Transport orders", tip: "what the railways carry to the capital", given: given.transport, icon: <UiIcon src={buildingArt("railyard")} size={ICON} />, onClick: openTransport },
+    { name: "Board of Trade orders", tip: "buy and sell goods", given: given.trade, icon: <UiIcon name="market" size={ICON} />, onClick: openMarket },
+    { name: "Diplomacy orders", tip: "embassies, treaties, grants and trade policy", given: given.diplomacy, icon: <UiIcon name="diplomacy" size={ICON} />, onClick: openDiplomacy },
   ];
   return (
     <div role="group" aria-label="Orders" className={styles.hudOrders}>
       {buttons.map((b) => (
-        <button key={b.name} type="button" className={styles.hudButton} aria-label={b.name} title={`${b.name}: ${b.tip}`} onClick={b.onClick}>
+        <button key={b.name} type="button" className={styles.hudButton} aria-label={b.name} title={`${b.name}: ${b.tip} ${orderStatusText(b.given)}`} data-orders-given={b.given} onClick={b.onClick}>
           {b.icon}
         </button>
       ))}

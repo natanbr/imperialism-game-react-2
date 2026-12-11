@@ -21,6 +21,7 @@ import { ScoutingReport } from "./army/ScoutingReport";
 import { seaRegionAt } from "@/engine/map/seaRegions";
 import { seaRouteText } from "./map/portView";
 import { CivilianWorkList } from "./CivilianWorkList";
+import { completionText } from "./HUD/hudView";
 
 const NO_EVENTS: readonly GameEvent[] = [];
 
@@ -284,6 +285,10 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
                 {!privateStatus && <WorkerStatusIndicator status={showDisband ? WorkerStatus.Moved : w.status} />}
                 <InkPicture src={civilianArt(w.type)} alt="" inline />
                 <span>{privateStatus ? w.type : `${w.type} - ${showDisband ? "Disbanding next turn" : workerJobLabel(selectedTile, w) ?? w.status}`}</span>
+                {/* FR-1220: the original's Civilian Report: how long the job still takes */}
+                {own && !showDisband && w.status === WorkerStatus.Working && completionText(game.turn, selectedTile, w.id) && (
+                  <span className="worker-completion" data-testid="worker-completion">{completionText(game.turn, selectedTile, w.id)}</span>
+                )}
                 {own && (w.status === WorkerStatus.Moved || w.status === WorkerStatus.Working) && (
                   <button
                     onClick={() => setCancelling(w.id)}
