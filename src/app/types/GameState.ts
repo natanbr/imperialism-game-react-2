@@ -107,6 +107,11 @@ export interface GameState {
   turnLimit?: number;
   /** Set when the last turn has resolved; no order or turn changes the state after it (FR-069). */
   gameOver?: GameOver;
+  /**
+   * FR-1158, FR-1159 (J5): a game begun with the original's Council: the first meeting on turn 41, then every 40 turns, the
+   * nominees by the Council Projection; absent in every other game, which keeps turn 10, every 10, and FR-291's standing.
+   */
+  originalCouncil?: true;
   /** FR-760: each Council election the human declined to play on, oldest first; absent until the first. */
   councilDeclined?: { turn: number; nationId: NationId }[];
 
@@ -143,16 +148,17 @@ export interface OverseasHolding {
  * wear down) and the market of J8 ("j8", FR-1126: a price falls to 10% of its start; FR-1123: an offer leaves this turn's
  * industry inputs at home, an order rule the marker keeps off old saves' replays) and fort guns ("j2", FR-1131, FR-1132:
  * a fort fields one free gun per level in battle) and the depot on the port tile ("j9", FR-1140, FR-1141: an open port
- * starts the rail search only with a depot on its tile); every province map has Minor Nations, drilling land and the
+ * starts the rail search only with a depot on its tile) and the relations of J11 ("j11", FR-1163: a war on a minor moves
+ * only the victim's family); every province map has Minor Nations, drilling land and the
  * "partners" market. Two islands, which has no provinces, retains its fishing-era replay semantics: from land edition 5
  * it has oil swamps (FR-930, B-A07), but its refinery stays closed (`refinesOil`).
  */
-export function settlementRevision(state: GameState): "j9" | "m18d" {
-  return state.provinces?.length ? "j9" : "m18d";
+export function settlementRevision(state: GameState): "j11" | "m18d" {
+  return state.provinces?.length ? "j11" : "m18d";
 }
 
 /** The settlement rules a v1 save records, oldest first. */
-export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "m18t", "medals", "conquest", "ports", "j8", "j2", "j9"] as const;
+export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "m18t", "medals", "conquest", "ports", "j8", "j2", "j9", "j11"] as const;
 export type RulesRevision = (typeof RULES_REVISIONS)[number];
 
 /** Whether a turn settled under `revision` ran the rules `since` added; undefined is a live settlement, today's rules. */

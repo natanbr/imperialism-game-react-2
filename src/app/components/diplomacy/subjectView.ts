@@ -8,7 +8,7 @@ import type { TradeCommodity } from "@/types/Market";
 import { money } from "../gameText";
 import { relationText } from "./diplomacyView";
 import { MAJOR_EXPORTS, type DiplomacyScreen } from "./worldMapView";
-import { militaryWordOf, type MilitaryWord } from "../market/diplomaticMapView";
+import { industryWordOf, militaryWordOf, type MilitaryWord } from "../market/diplomaticMapView";
 
 /** One line of a part of the band: a country and what holds between it and the subject. */
 export interface SubjectLine {
@@ -119,6 +119,8 @@ export function subjectBand(game: GameState, viewer: CountryId, subject: Country
       const word: MilitaryWord = militaryWordOf(game, subject, viewer);
       facts.push({ term: "Military", value: word });
     }
+    // FR-1167: a Great Power's Industry word against the viewer's (a minor has no industry)
+    if (!minor) facts.push({ term: "Industry", value: industryWordOf(game, subject, viewer) });
   }
   const parts = screen === "overtures" ? diplomaticParts(game, subject) : screen === "grants" ? relationshipParts(game, subject) : screen === "policies" ? tradeParts(game, subject) : [];
   const trade = (screen === "policies" || screen === "info") && minor && !minor.colonyOf;

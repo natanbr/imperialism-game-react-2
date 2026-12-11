@@ -219,3 +219,29 @@
 .primaryButton:hover {
   background: var(--color-bg-accent-hover);
 }
+
+/* FR-1161 (rules 11 §8.1): the ballot map above the votes, a flag on every province that voted */
+.ballotMap {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  margin-bottom: 8px;
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.ballotProvince {
+  stroke: color-mix(in srgb, var(--color-flag-map-ink) 45%, transparent);
+  stroke-width: 1.2px;
+}
+
+.ballotPole {
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 2px;
+}
+
+.ballotFlag {
+  stroke: var(--color-flag-map-ink);
+  stroke-width: 1.5px;
+}

@@ -379,6 +379,8 @@ function diplomacyText(event: GameEvent, name: (countryId: string) => string): s
     case "overture-refused":
       return `${name(event.targetId)} refused our ${event.overture === "alliance" ? "alliance" : "peace offer"}.`;
     case "overture-failed":
+      // FR-1164 (OC-45): the minor refused the invitation, as the original's newspaper puts it
+      if (event.overture === "empire" && event.reason === "relations-too-low") return `${name(event.targetId)} remains independent: our relations are not yet dark green.`;
       return `${FAILED_OVERTURE[event.overture](name(event.targetId))} failed: ${REFUSAL_TEXT[event.reason]}.`;
     case "war-declared":
       return `War declared on ${name(event.targetId)}! The war starts next turn.`;

@@ -40,6 +40,7 @@ import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { GrantIntent } from "@/types/Intent";
 import { fundsNeededText, money, REFUSAL_TEXT, spendingWarningText } from "../gameText";
+import { industryWordOf } from "../market/diplomaticMapView";
 
 export type CountryKind = "Great Power" | "Minor nation";
 
@@ -225,9 +226,23 @@ export const grantButtons = (state: GameState, nationId: NationId, targetId: Cou
     })
   );
 
-/** FR-1072: "Promised grants": what this turn's grants to every country take from the treasury. */
-export const promisedGrants = (state: GameState, nationId: NationId): number =>
-  state.intents.reduce((sum, i) => (i.nationId === nationId && i.kind === "grant" ? sum + (i as GrantIntent).amount : sum), 0);
+/**
+ * FR-1072, FR-1165 (OC-28): "Promised grants": what this turn's grants to every country take from the treasury, plus each
+ * standing (each-turn) grant of ours that this turn neither stops nor replaces with a new each-turn grant.
+ */
+export function promisedGrants(state: GameState, nationId: NationId): number {
+  const ours = state.intents.filter((i) => i.nationId === nationId);
+  const now = ours.reduce((sum, i) => (i.kind === "grant" ? sum + (i as GrantIntent).amount : sum), 0);
+  const ends = new Set(ours.filter((i) => i.kind === "grant-stop" || (i.kind === "grant" && (i as GrantIntent).locked)).map((i) => (i as GrantIntent).targetId));
+  let standing = 0;
+  for (const [key, pair] of Object.entries(state.diplomacy)) {
+    const amount = pair.lockedGrants[nationId];
+    if (amount === undefined) continue;
+    const [a, b] = key.split("|");
+    if (!ends.has(a === nationId ? b : a)) standing += amount;
+  }
+  return now + standing;
+}
 
 /** FR-1073: a trade policy toggle: the order it sends and whether it is the policy in force. */
 export interface PolicyToggleView extends ControlView {
@@ -498,8 +513,8 @@ function overtureHelp(state: GameState, id: CountryId, kind: CountryKind, overtu
     peace: minor
       ? `${name} always accepts; the war ends at End Turn`
       : `${name} accepts when it is losing, or after ${peaceAfterTurns} turns of war if no province changed hands in the last ${quietTurns}`,
-    // FR-740
-    empire: `needs our embassy and dark green relations (level ${RELATION_SWATCHES.length} of ${RELATION_SWATCHES.length}); at End Turn ${name} becomes our colony, keeping its land, and trades with us alone`,
+    // FR-740, FR-1164: placed at any relation; below dark green the minor refuses it at End Turn
+    empire: `needs our embassy; at End Turn ${name} accepts only at dark green relations (level ${RELATION_SWATCHES.length} of ${RELATION_SWATCHES.length}), else it remains independent; accepting, it becomes our colony, keeping its land, and trades with us alone`,
   };
   return `${cost}: ${effect[overture]}.`;
 }
@@ -522,7 +537,8 @@ function strengthOf(state: GameState, nationId: NationId, id: CountryId, kind: C
   if (kind === "Minor nation") return [provinces, { term: "Militia", value: regimentCount(regiments.filter((r) => isMilitia(r.type)).length) }];
   const word = compareStrength(militaryStrength(state, id), militaryStrength(state, nationId));
   const army = `${regimentCount(regiments.filter((r) => !isMilitia(r.type)).length)}, ${word === "about equal" ? "about equal to" : `${word} than`} ours`;
-  return [provinces, { term: "Army", value: army }, { term: "Industry", value: `capacity ${scoreOf(state, id).capacity}` }];
+  // FR-1167: the Industry word against ours leads the fact
+  return [provinces, { term: "Army", value: army }, { term: "Industry", value: `${industryWordOf(state, id, nationId)}, capacity ${scoreOf(state, id).capacity}` }];
 }
 
 /**
@@ -682,5 +698,11 @@ export function offerEffectText(state: GameState, proposal: Proposal): string {
   }
   const level = relationLevel(state, proposal.toId, proposal.fromId);
   const relations = level === undefined ? "as they are" : RELATION_SWATCHES[level];
-  return `Accepting ends the war at End Turn. Relations stay ${relations}; treaties are not restored.`;
+  const text = `Accepting ends the war at End Turn. Relations stay ${relations}; treaties are not restored.`;
+  // FR-1166 (OC-29; FR-743: a separate peace ends an alliance with a power still at war with them)
+  const allies = state.nations
+    .filter((n) => n.id !== proposal.toId && n.id !== proposal.fromId)
+    .filter((n) => relationOf(state, proposal.toId, n.id)?.alliance && relationOf(state, n.id, proposal.fromId)?.war)
+    .map((n) => n.name);
+  return allies.length === 0 ? text : `${text} Warning: accepting will break our alliances with their enemies (${allies.join(", ")}).`;
 }

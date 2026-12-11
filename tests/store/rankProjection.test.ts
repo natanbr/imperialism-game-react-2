@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { cargoHolds } from '@/definisions/ships';
 import { newGame, type GameEvent } from '@/engine';
-import { councilStanding } from '@/engine/council/council';
+import { councilProjection, councilStanding, interiorStrength } from '@/engine/council/council';
 import { militaryStrength } from '@/engine/diplomacy/queries';
 import { labourTotal } from '@/engine/industry/labour';
 import { scoreOf } from '@/engine/score/score';
@@ -46,6 +46,9 @@ it('FR-610 projects only the permitted competition places from settled sources, 
   expect(record).toEqual({ turn: 5, places: {
     council: ranked(n => councilStanding(game, n.id), game.nations.filter(n => n.id !== third.id)),
     army: ranked(n => militaryStrength(game, n.id)),
+    // FR-1160: the Council Projection (its holders, FR-1157) and the Interior Strength chart (FR-1156)
+    projection: ranked(n => councilProjection(game, n.id), game.nations.filter(n => n.id !== third.id)),
+    interior: ranked(n => interiorStrength(game, n.id)),
     industry: ranked(n => scoreOf(game, n.id).capacity),
     labour: ranked(n => labourTotal(n.industry)),
     transport: [row(first, 1), row(second, 1), row(third, 3)],

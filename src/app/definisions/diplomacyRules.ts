@@ -41,13 +41,23 @@ export const WAR_RELATION = {
    * Power that refuses to defend an ally loses this with every other country.
    */
   refusedDefence: -20,
-  /** Every other minor with an aggressor that attacked a minor. */
+  /**
+   * Every other minor with an aggressor that attacked a minor; FR-1163 (rules "j11", OC-43): only the victim's family,
+   * the MINOR_FAMILY - 1 other minors nearest it.
+   */
   minorSolidarity: -5,
   /** Every other country at level 7 or 8 with the target, with the aggressor. */
   victimFriend: -10,
   /** Every other country at level 0 or 1 with the target, with the aggressor. */
   victimEnemy: 5,
 } as const;
+
+/**
+ * FR-1163 (J11, OC-43; rules 07 §2: the 16 minors form four geographic "families" that move together; live 2026-12-11:
+ * only Sindel's three neighbours turned worse): a family is this many minors, the victim and the others whose capital
+ * tile lies nearest its own. Inferred [?]: our minors never share a land border, so nearness stands for the family.
+ */
+export const MINOR_FAMILY = 4;
 
 /** The levels (0 to 8) at which another country counts as the victim's friend or enemy (FR-168). */
 export const VICTIM_FRIEND_LEVELS: readonly number[] = [7, 8];

@@ -63,8 +63,8 @@ describe('FR-1140 an inland depot reaches the sea only through a port with a dep
 });
 
 describe('FR-1141 rules revision "j9"', () => {
-  it('a province map settles as "j9", appended last', () => {
-    expect(settlementRevision(coast({ depotOnPort: false }))).toBe('j9');
+  it('a province map settles as "j9" or later ("j11" since FR-1162)', () => {
+    expect(settlementRevision(coast({ depotOnPort: false }))).toBe('j11');
     expect(settlementRevision(coast({ depotOnPort: false, onProvinceMap: false }))).toBe('m18d');
   });
 

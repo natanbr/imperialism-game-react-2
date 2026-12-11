@@ -60,6 +60,12 @@ export interface NewGameOptions {
    * omitted, so every engine baseline and every save from before D3 rebuilds as it began; New game turns it on.
    */
   computerDiplomacy?: boolean;
+  /**
+   * J5 (FR-1158, FR-1159): the original's Council: first meeting turn 41 (Spring 1825) then every 40 turns, the nominees by
+   * the Council Projection; the state is marked `originalCouncil`. Off when omitted, so every baseline and every older save
+   * keeps turn 10, every 10, and FR-291's standing. New game leaves it off (BACKLOG T-053: the protected rows move).
+   */
+  originalCouncil?: boolean;
 }
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
@@ -97,7 +103,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   const edition: LandEdition = RECORDED_LAND_EDITIONS.includes(landEdition) ? landEdition : 1;
   // FR-1144: the original's world brings its own counts
@@ -134,6 +140,7 @@ export function newGame(options: number | NewGameOptions): GameState {
     ...(researchGates && { researchGates: true as const }),
     ...(livingMinors && { livingMinors: true as const }),
     ...(computerDiplomacy && { computerDiplomacy: true as const }),
+    ...(originalCouncil && { originalCouncil: true as const }),
   });
   const kitted = difficulty === "demo" ? withDemoStart(start) : start;
   const levelled = levelStart ? withLevelStart(kitted) : kitted;

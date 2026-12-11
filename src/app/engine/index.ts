@@ -200,8 +200,13 @@ export type { BattleFate, BattleRegiment, BattleReport, BattleResult, BattleRoun
 export {
   abstainedProvinces,
   councilCell,
+  councilMilitaryStrength,
   councilNominees,
+  councilProjection,
+  councilSchedule,
   councilStanding,
+  diplomaticStrength,
+  interiorStrength,
   councilVote,
   COUNCIL_ROWS,
   type CouncilMetEvent,

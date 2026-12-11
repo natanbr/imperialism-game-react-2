@@ -69,9 +69,10 @@ describe('FR-740 Join the Empire', () => {
     expect(pair(state, N1, ARVELIA).points).toBe(89);
   });
 
-  it('FR-740 refused when ordered: below dark green (relations-too-low), without an embassy (needs-embassy), to a Great Power (invalid-target), to a colony', () => {
+  // FR-1164 (J11, OC-45): below dark green the order is placed and the minor refuses it at End Turn (relationFixes.test.ts)
+  it('FR-740 FR-1164 refused when ordered: without an embassy (needs-embassy), to a Great Power (invalid-target), to a colony; placed below dark green', () => {
     const s = continent();
-    expect(validateOrder(embassyAt(s, 79), propose(N1, 'empire', ARVELIA))).toEqual({ ok: false, reason: 'relations-too-low' });
+    expect(validateOrder(embassyAt(s, 79), propose(N1, 'empire', ARVELIA))).toEqual({ ok: true });
     expect(validateOrder(setPair(s, N1, ARVELIA, { points: 89 }), propose(N1, 'empire', ARVELIA))).toEqual({ ok: false, reason: 'needs-embassy' });
     expect(validateOrder(s, propose(N1, 'empire', N2))).toEqual({ ok: false, reason: 'invalid-target' });
     const colony = { ...embassyAt(s, 89), minorNations: s.minorNations.map(m => (m.id === ARVELIA ? { ...m, colonyOf: N2 } : m)) };

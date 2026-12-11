@@ -194,8 +194,8 @@ describe('FR-1131 a fort fields one free gun per level', () => {
 describe('FR-1132 rules revision "j2"', () => {
   it('FR-1132 a province map settles as "j2"; a turn replayed under "ports" fields no fort gun', () => {
     const s = newGame({ seed: 1, world: 'continent' });
-    expect(settlementRevision(s)).toBe('j9');
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j9');
+    expect(settlementRevision(s)).toBe('j11');
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j11');
 
     const fortified = attack(setTile(borderWar(), ARVELIA_SEAT, { fortLevel: 1 }));
     const old = stubContext(0.99, 'ports');

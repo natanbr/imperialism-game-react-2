@@ -104,6 +104,8 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
     if (parsed.game.livingMinors !== undefined && parsed.game.livingMinors !== true) delete parsed.game.livingMinors;
     // FR-1028: only `true` marks a game begun with D3's computer answers
     if (parsed.game.computerDiplomacy !== undefined && parsed.game.computerDiplomacy !== true) delete parsed.game.computerDiplomacy;
+    // FR-1159: only `true` marks a game begun with the original Council calendar
+    if (parsed.game.originalCouncil !== undefined && parsed.game.originalCouncil !== true) delete parsed.game.originalCouncil;
     const shared = parsed.game.technologyState;
     if (shared || !parsed.game.rulesRevision) {
       parsed.replayBoundary ??= { turn: parsed.game.turn, appliedOrders: parsed.ordersThisTurn.length,
