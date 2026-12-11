@@ -59,8 +59,9 @@ async function consulateWithArvelia(page: Page) {
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
   // G12 (FR-1067): the overtures stand on their own file card
   await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click(); // FR-1101: our side acts; the map picks the target
-  await diplomacy.getByRole('tabpanel', { name: 'Arvelia', exact: true }).getByRole('button', { name: 'Consulate ($500)' }).click();
+  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map
+  await diplomacy.getByTestId('action-Consulate').click();
+  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await expect(diplomacy).toHaveCount(0);
 }

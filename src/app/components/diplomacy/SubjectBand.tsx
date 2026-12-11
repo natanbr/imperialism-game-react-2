@@ -33,6 +33,8 @@ interface Props {
   /** Back to our own side, where our orders are. */
   onOurs: () => void;
   ourName: string;
+  /** FR-1107: on the Information screen, the country's own band (FR-1070) in place of the short facts. */
+  info?: React.ReactNode;
 }
 
 /**
@@ -41,7 +43,7 @@ interface Props {
  * relations and the grants it pays; Trade: its subsidies, boycotts, and a minor's exports and imports). No order can be
  * given here: one button goes back to our own country, where our orders are (owner 2026-12-10).
  */
-export const SubjectBand: React.FC<Props> = ({ state, viewer, subject, screen, panelId, onOurs, ourName }) => {
+export const SubjectBand: React.FC<Props> = ({ state, viewer, subject, screen, panelId, onOurs, ourName, info }) => {
   const nameId = useId();
   const view = subjectBand(state, viewer, subject, screen);
   const empty = view.facts.length === 0 && view.parts.length === 0 && view.exports.length === 0 && view.imports.length === 0;
@@ -59,6 +61,7 @@ export const SubjectBand: React.FC<Props> = ({ state, viewer, subject, screen, p
             {`Our orders (${ourName})`}
           </button>
         </header>
+        {info ?? (
         <div className={band.infoGrid}>
           {view.facts.length > 0 && (
             <dl className={`${band.column} ${band.facts}`}>
@@ -93,6 +96,7 @@ export const SubjectBand: React.FC<Props> = ({ state, viewer, subject, screen, p
           )}
           {empty && <p className={band.small}>Nothing to show on this screen.</p>}
         </div>
+        )}
       </div>
     </section>
   );

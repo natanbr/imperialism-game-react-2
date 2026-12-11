@@ -12,6 +12,8 @@ interface Props {
   screenName: string;
   selectedId?: string;
   select: (id: string) => void;
+  /** FR-1108: an action picked on our side: each country it cannot go to is dimmed and says why. */
+  armed?: { name: string; reach: Readonly<Record<string, { refusal?: string; help?: string }>> };
 }
 
 /**
@@ -32,7 +34,7 @@ const BADGE = 48;
  * halo, the screen's small pictures under the name, and the selected country outlined. A click or Enter on a country (or
  * its name) selects it (FR-752); our own land is Home and selects nothing.
  */
-export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId, select }: Props) {
+export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId, select, armed }: Props) {
   const rawId = React.useId();
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
   const grain = `${uid}-grain`;
@@ -77,24 +79,34 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
         ))}
       </g>
       <g filter={`url(#${grain})`}>
-        {shapes.map(({ id, land, fill, label, selectable }) => (
+        {shapes.map(({ id, land, fill, label, selectable }) => {
+          const there = armed && selectable ? armed.reach[id] : undefined;
+          // review: a country with no row to act on refuses too, rather than taking a click that does nothing
+          const refused = armed && selectable ? (there ? there.refusal : "not possible there") : undefined;
+          // FR-1108: why the picked action cannot go there, else what it does there (FR-395, FR-416)
+          const says = there ? `${armed!.name}: ${refused ?? there.help ?? "click to apply"}` : undefined;
+          const title = says ? `${label}. ${says}` : label;
+          return (
           <g
             key={id}
             id={`${uid}-${id}`}
-            className={styles.country}
+            className={`${styles.country} ${refused !== undefined ? styles.countryRefused : ""}`}
             data-country={id}
+            data-armed={armed && selectable ? (refused === undefined ? "ok" : "refused") : undefined}
             role={selectable ? "button" : "img"}
             aria-label={label}
+            aria-description={says}
             aria-pressed={selectable ? selectedId === id : undefined}
             tabIndex={selectable ? 0 : undefined}
             onClick={selectable ? () => select(id) : undefined}
             onKeyDown={selectable ? keyDown(id) : undefined}
             onKeyUp={selectable ? keyUp(id) : undefined}
           >
-            <title>{label}</title>
+            <title>{title}</title>
             <path className={styles.land} d={land.d} fill={fill} fillRule="evenodd" filter={`url(#${look}-smooth)`} />
           </g>
-        ))}
+          );
+        })}
       </g>
       {selected && (
         <g aria-hidden="true" className={styles.selectedOutline}>

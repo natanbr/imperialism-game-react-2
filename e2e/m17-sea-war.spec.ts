@@ -98,15 +98,17 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   const openDiplomacy = page.getByRole('button', { name: 'Diplomacy', exact: true });
   const diplomacy = page.getByRole('dialog', { name: /^Diplomacy/ });
   const island = diplomacy.getByRole('group', { name: /map$/ }).getByText('Sundmark', { exact: true });
-  const sundmark = diplomacy.getByTestId('country-minor-2');
-  const declare = sundmark.getByRole('button', { name: 'Declare war', exact: true });
+  // FR-1107 (Q-24 answer C): Declare war is picked on our side; FR-1108 the map marks where it cannot go and why
+  const declare = diplomacy.getByTestId('action-Declare war');
+  const sundmarkOnMap = diplomacy.getByRole('group', { name: /map$/ }).getByRole('button', { name: /^Sundmark,/ });
 
   await openDiplomacy.click();
   // G12 (FR-1067): the overtures stand on their own file card
   await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  await island.click();
-  await expect(declare).toBeDisabled();
-  await expect(declare).toHaveAccessibleDescription(/commission.*warship/i);
+  await declare.click();
+  await expect(sundmarkOnMap).toHaveAttribute('data-armed', 'refused');
+  await expect(sundmarkOnMap).toHaveAttribute('aria-description', /commission.*warship/i);
+  await page.keyboard.press('Escape'); // puts the action down
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
   await openCapital.click();
@@ -126,9 +128,9 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await openDiplomacy.click();
   // G12 (FR-1067): the overtures stand on their own file card
   await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  await island.click();
   await declare.click();
-  await sundmark.getByRole('group', { name: 'Confirm war on Sundmark' }).getByRole('button', { name: 'Declare war' }).click();
+  await island.click();
+  await diplomacy.getByTestId('our-orders-band').getByRole('group', { name: 'Confirm war on Sundmark' }).getByRole('button', { name: 'Declare war' }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
   // FR-1062: the squadron is commanded on the map, not in the Shipyard

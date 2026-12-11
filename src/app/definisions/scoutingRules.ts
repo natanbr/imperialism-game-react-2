@@ -1,5 +1,5 @@
 // The Scouting Report's estimate (FR-900, FR-901; roadmap C2, the owner's Q-04 answer of 2026-12-04 "Estimates, for real
-// game, keep for debug mode", so exact on the Demo level, FR-1107; rules 08 section 8 and 11 section 5.3: "2 Regular
+// game, keep for debug mode", so exact on the Demo level, FR-1120; rules 08 section 8 and 11 section 5.3: "2 Regular
 // Infantry, 2 Heavy Artillery, 1 Demolitionist, 3 units of unknown type").
 // Every number here is INFERRED (gaps.md D9): the original prints an estimate but no source gives its odds.
 

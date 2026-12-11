@@ -8,6 +8,9 @@ import { test, expect, Page } from './seededGame';
 // refused control is disabled with its reason (FR-178). QA fix round: the countries are tabs of a list and the selected
 // one's details are its tab panel (FR-237); the news names the war that moved a relation (FR-239); at 1280x720 the
 // dialog fits the window and only its panes scroll (FR-237).
+// Re-recorded by FR-1107 to FR-1109 (Q-24 answer C): an overture is picked on our side and applied with a click on the
+// country on the map; the map marks a refused country and says why (FR-1108, was a disabled button); the war question,
+// and the orders with Withdraw, stand in our band (FR-1109).
 // Set SCREENSHOT_DIR to also save m6-diplomacy.png (the Diplomacy screen on turn 4) there.
 
 test.use({ viewport: { width: 1280, height: 720 } });
@@ -25,13 +28,20 @@ function collectErrors(page: Page): string[] {
 const cash = async (page: Page) => Number((await page.locator('.nation-stats').innerText()).replace(/[^\d-]/g, ''));
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Diplomacy' });
 const tab = (page: Page, name: string) => dialog(page).getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name, exact: true });
-/** The country's details pane (FR-237); select() shows it first. */
-const country = (page: Page, name: string) => dialog(page).getByRole('tabpanel', { name, exact: true });
-/** FR-1101: our orders stand on our own side (the Testland tab); the map picks the country they go to. */
-async function select(page: Page, name: string) {
+/** Our side's band: the action tiles, the questions and this turn's orders (FR-1109). */
+const ours = (page: Page) => dialog(page).getByTestId('our-orders-band');
+/** A country on the map, by its name. */
+const land = (page: Page, name: string) => dialog(page).getByRole('group', { name: /map$/ }).getByRole('button', { name: new RegExp(`^${name},`) });
+/** FR-1107: pick `action` on our side (the Testland tab), then click `name` on the map. */
+async function order(page: Page, action: string, name: string) {
   await tab(page, 'Testland').click();
+  await ours(page).getByTestId(`action-${action}`).click();
   await dialog(page).getByRole('group', { name: /map$/ }).getByText(name, { exact: true }).click();
-  await expect(country(page, name)).toBeVisible();
+}
+/** FR-1107: with nothing picked, a click on a country on the map shows its side. */
+async function select(page: Page, name: string) {
+  await dialog(page).getByRole('group', { name: /map$/ }).getByText(name, { exact: true }).click();
+  await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
 }
 const treaties = (page: Page, name: string) => tab(page, name).getByTestId('treaty');
 
@@ -64,16 +74,18 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await expect(countries.first()).toHaveAccessibleName('Testland');
   await expect(countries.first()).toHaveAttribute('aria-selected', 'true');
   await expect(tab(page, 'Arvelia').getByTestId('relation')).toHaveText('Yellow, level 4 of 9');
-  await select(page, 'Arvelia');
   await expect(treaties(page, 'Arvelia')).toHaveText(['No treaties']);
-  const embassy = country(page, 'Arvelia').getByRole('button', { name: 'Embassy ($5,000)' });
-  await expect(embassy).toBeDisabled();
-  await expect(embassy).toHaveAccessibleDescription('we need a consulate there first');
+  // FR-1108: with Embassy picked the map marks Arvelia refused, with the reason
+  const embassy = ours(page).getByTestId('action-Embassy');
+  await embassy.click();
+  await expect(land(page, 'Arvelia')).toHaveAttribute('data-armed', 'refused');
+  await expect(land(page, 'Arvelia')).toHaveAttribute('aria-description', 'Embassy: we need a consulate there first');
+  await embassy.click(); // the tile again puts it down
 
-  await country(page, 'Arvelia').getByRole('button', { name: 'Consulate ($500)' }).click();
+  await order(page, 'Consulate', 'Arvelia');
   // toHaveText reads textContent, which has no space between the item's parts
-  await expect(country(page, 'Arvelia').getByTestId('ordered')).toHaveText([/^Consulate\s*\$500\s*Withdraw$/]);
-  await expect(country(page, 'Arvelia').getByRole('button', { name: 'Withdraw consulate' })).toBeEnabled();
+  await expect(ours(page).getByTestId('ordered')).toHaveText([/^Arvelia: Consulate\s*\$500\s*Withdraw$/]);
+  await expect(ours(page).getByRole('button', { name: 'Withdraw consulate (Arvelia)' })).toBeEnabled();
   await expect(dialog(page).getByTestId('diplomacy-cash')).toHaveText(`Cash: $${(start - 500).toLocaleString('en-US')}`);
 
   await endTurn(page, 2);
@@ -82,30 +94,29 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await expect(page.getByTestId('news-panel')).toContainText('Consulate opened in Arvelia.');
   await openDiplomacy(page);
   await expect(treaties(page, 'Arvelia')).toHaveText(['Consulate']);
-  await select(page, 'Arvelia');
-  await expect(country(page, 'Arvelia').getByTestId('ordered')).toHaveCount(0);
+  await expect(ours(page).getByTestId('ordered')).toHaveCount(0);
 
   // Turn 2: the embassy, now allowed
-  await expect(embassy).toBeEnabled();
   await embassy.click();
+  await expect(land(page, 'Arvelia')).toHaveAttribute('data-armed', 'ok');
+  await dialog(page).getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
   await endTurn(page, 3);
   await expect(page.getByTestId('news-panel')).toContainText('Embassy opened in Arvelia.');
   await openDiplomacy(page);
   await expect(treaties(page, 'Arvelia')).toHaveText(['Consulate', 'Embassy']);
 
   // Turn 3: no army can reach Lorran over land (FR-407), so the war is on Arvelia, asked in place first
-  await select(page, 'Lorran');
-  await expect(country(page, 'Lorran').getByRole('button', { name: 'Declare war' })).toBeDisabled();
-  await expect(country(page, 'Lorran').getByRole('button', { name: 'Declare war' })).toHaveAccessibleDescription(
-    'No army can reach Lorran over land. Commission a warship at the Shipyard.'
+  await ours(page).getByTestId('action-Declare war').click();
+  await expect(land(page, 'Lorran')).toHaveAttribute('data-armed', 'refused');
+  await expect(land(page, 'Lorran')).toHaveAttribute(
+    'aria-description',
+    'Declare war: No army can reach Lorran over land. Commission a warship at the Shipyard.'
   );
-  await select(page, 'Arvelia');
-  const arvelia = country(page, 'Arvelia');
-  await arvelia.getByRole('button', { name: 'Declare war' }).click();
-  const ask = arvelia.getByRole('group', { name: 'Confirm war on Arvelia' });
+  await dialog(page).getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
+  const ask = ours(page).getByRole('group', { name: 'Confirm war on Arvelia' });
   await expect(ask.getByTestId('war-question')).toHaveText('Declare war on Arvelia? The war starts next turn.');
   await ask.getByRole('button', { name: 'Declare war' }).click();
-  await expect(arvelia.getByTestId('ordered')).toHaveText([/^Declaration of war\s*free\s*Withdraw$/]);
+  await expect(ours(page).getByTestId('ordered')).toHaveText([/^Arvelia: Declaration of war\s*free\s*Withdraw$/]);
   await endTurn(page, 4);
   await expect(page.getByTestId('news-panel')).toContainText('War declared on Arvelia! The war starts next turn.');
   // FR-569: a refusal is a toast now, not a news line
@@ -117,8 +128,8 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   // The war ends the pair's consulate and embassy (Imp1 manual p80)
   await expect(treaties(page, 'Arvelia')).toHaveText(['At war since turn 4']);
   await expect(tab(page, 'Arvelia').getByTestId('relation')).toHaveText('Dark brown, level 1 of 9');
-  await select(page, 'Arvelia');
-  await expect(country(page, 'Arvelia').getByRole('button', { name: 'Propose peace' })).toBeEnabled();
+  await ours(page).getByTestId('action-Propose peace').click();
+  await expect(land(page, 'Arvelia')).toHaveAttribute('data-armed', 'ok');
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m6-diplomacy.png` });
 
   expect(errors).toEqual([]);
@@ -136,7 +147,7 @@ const fit = (page: Page) =>
       pageScrolls: page.scrollHeight > window.innerHeight + 1,
       listScroll: overflowY(el.querySelector('[role="tablist"][aria-label="Countries"]')),
       // FR-1074: the band scrolls its main part
-      detailsScroll: overflowY(el.querySelector('[data-testid^="country-"] > div')),
+      detailsScroll: overflowY(el.querySelector('[data-testid="our-orders-band"] > div, [data-testid^="subject-"] > div')),
     };
   });
 
@@ -148,20 +159,20 @@ test('FR-237 at 1280x720 the Diplomacy dialog fits the window: neither the page 
   await openDiplomacy(page);
   const fits = { inside: true, dialogScrolls: false, pageScrolls: false, listScroll: 'auto', detailsScroll: 'auto' };
 
-  // Every country on a new game
+  // Our side, then every country's side on a new game (FR-1107: a map click shows it)
+  expect({ name: 'Testland', ...(await fit(page)) }).toEqual({ name: 'Testland', ...fits });
   for (const name of ['Valdoria', 'Arvelia', 'Sundmark', 'Lorran', 'Pellis']) {
     await select(page, name);
     expect({ name, ...(await fit(page)) }).toEqual({ name, ...fits });
   }
 
-  // A fuller details pane: an ordered item with Withdraw, the refusal lines (Lorran's FR-407 line) and the war question open
-  await select(page, 'Lorran');
-  await country(page, 'Lorran').getByRole('button', { name: 'Consulate ($500)' }).click();
+  // A fuller band on our side: ordered items with Withdraw, a refusal line (Lorran's FR-407 line) and the war question open
+  await order(page, 'Consulate', 'Lorran');
   expect(await fit(page)).toEqual(fits);
-  await select(page, 'Arvelia');
-  await country(page, 'Arvelia').getByRole('button', { name: 'Consulate ($500)' }).click();
-  await country(page, 'Arvelia').getByRole('button', { name: 'Declare war' }).click();
-  await expect(country(page, 'Arvelia').getByRole('group', { name: 'Confirm war on Arvelia' })).toBeVisible();
+  await order(page, 'Consulate', 'Arvelia');
+  await order(page, 'Declare war', 'Lorran'); // refused: the notice says why and the action stays picked
+  await dialog(page).getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
+  await expect(ours(page).getByRole('group', { name: 'Confirm war on Arvelia' })).toBeVisible();
   expect(await fit(page)).toEqual(fits);
 
   expect(errors).toEqual([]);

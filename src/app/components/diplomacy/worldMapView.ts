@@ -267,7 +267,7 @@ export function countryInfo(game: GameState, viewer: string, row: CountryRowView
   const grant = pair?.lockedGrants[viewer];
   if (grant) effects.push({ kind: "grant", text: `Our grant ${money(grant)} each turn` });
   if (minor && !colony && marketModeOf(game) === "partners") {
-    // FR-1110: the one the trade phase deals with first, as the Foreign Minister counts (FR-1108); with no partner open
+    // FR-1123: the one the trade phase deals with first, as the Foreign Minister counts (FR-1121); with no partner open
     // yet (no consulate anywhere, as at the start), the ranking's first
     const favoured = firstOpenPartner(game, id) ?? favouritePartner(game, id);
     if (favoured !== undefined) {

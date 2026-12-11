@@ -118,17 +118,17 @@ test('FR-269 FR-261 a $10,000 grant leaves less than the army upkeep: the HUD sh
   await open(page);
   await expect(page.getByTestId('upkeep-warning')).toHaveCount(0);
 
-  // Diplomacy: Valdoria is selected first; a grant of $10,000, once, spends the whole treasury at once (FR-170)
+  // Diplomacy: a grant of $10,000 to Valdoria, once, spends the whole treasury at once (FR-170)
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Diplomacy' });
   await expect(dialog).toBeVisible();
-  const valdoria = dialog.getByRole('tabpanel', { name: 'Valdoria', exact: true });
-  // G12 (FR-1072): the grants on their own file card, one button per amount, once or each turn
+  // G12 (FR-1072): the grants on their own file card, one tile per amount, once or each turn
   await dialog.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Relationships', exact: true }).click();
-  const grant = valdoria.getByRole('group', { name: 'Grant' });
-  await grant.getByRole('button', { name: 'Give $10,000 once', exact: true }).click();
-  // M12 FR-422: a grant asks once first; "Give $10,000" sends it
-  await grant.getByRole('group', { name: 'Confirm grant to Valdoria' }).getByRole('button', { name: 'Give $10,000' }).click();
+  // FR-1107 (Q-24 answer C): pick the grant on our side, then click Valdoria on the map
+  await dialog.getByTestId('action-Give $10,000 once').click();
+  await dialog.getByRole('group', { name: /map$/ }).getByText('Valdoria', { exact: true }).click();
+  // M12 FR-422: a grant asks once first, in our band (FR-1109); "Give $10,000" sends it
+  await dialog.getByTestId('our-orders-band').getByRole('group', { name: 'Confirm grant to Valdoria' }).getByRole('button', { name: 'Give $10,000' }).click();
   await dialog.getByRole('button', { name: 'Close diplomacy' }).click();
   await expect(dialog).toHaveCount(0);
 

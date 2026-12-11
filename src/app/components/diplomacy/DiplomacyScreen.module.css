@@ -922,3 +922,28 @@
 .militaryOverlay {
   pointer-events: none;
 }
+
+/* FR-1107 to FR-1109: a picked action */
+.noticeRefused {
+  color: var(--color-bad);
+  font-weight: 600;
+}
+
+.armedFrame {
+  position: relative;
+  cursor: none;
+}
+
+.armedCursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--color-ink) 60%, transparent));
+}
+
+.countryRefused {
+  opacity: 0.4;
+}

@@ -2,7 +2,8 @@
 // FR-1072 with FR-422: a grant that asks no question (grantAsk undefined, below GRANT_ASK_FROM) is ordered on the click,
 // as the old Grant form did. Every FR-170 amount asks today, so grantAsk is stubbed to answer undefined.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
+import { apply, dialog, showScreen } from './diplomacyPick';
 import { DiplomacyModal } from '@/components/DiplomacyModal';
 import { useGameStore } from '@/store/rootStore';
 import { newGame, type Order } from '@/engine';
@@ -31,14 +32,10 @@ describe('FR-1072 a grant without a question', () => {
     const submitOrder = useGameStore.getState().submitOrder;
     useGameStore.setState({ submitOrder: (order: Order) => (submitted.push(order), submitOrder(order)) });
     render(<DiplomacyModal />);
-    const dialog = screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
-    fireEvent.click(within(dialog).getByRole('tab', { name: 'Relationships' }));
-    // FR-1101 (card Q-24): on our own side a click on the map picks the country our orders go to
-    fireEvent.click(within(within(dialog).getByRole('group', { name: /map$/ })).getByRole('button', { name: /^Arvelia,/ }));
-    const panel = within(within(dialog).getByRole('tabpanel', { name: 'Arvelia' }));
-    fireEvent.click(panel.getByRole('button', { name: 'Give $1,000 once' }));
+    showScreen('Relationships');
+    // FR-1107: pick the grant on our side, then click the country on the map
+    expect(apply('Give $1,000 once', 'Arvelia')).toBe('Give $1,000 once: ordered for Arvelia. It takes effect at End Turn.');
     expect(submitted).toEqual([{ kind: 'giveGrant', nationId: N1, targetId: ARVELIA, amount: 1000, locked: false }]);
-    expect(within(dialog).queryByRole('group', { name: 'Confirm grant to Arvelia' })).toBeNull();
-    expect(panel.getByRole('button', { name: 'Give $1,000 once' }).getAttribute('aria-expanded')).not.toBe('true');
+    expect(within(dialog()).queryByRole('group', { name: 'Confirm grant to Arvelia' })).toBeNull();
   });
 });

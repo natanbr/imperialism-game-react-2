@@ -43,7 +43,8 @@ describe('FR-751 the world map in Diplomacy', () => {
     expect(land(N1).getAttribute('aria-label')).toBe('Testland, Home');
     expect(land(ARVELIA).getAttribute('aria-label')).toBe('Arvelia, Minor nation');
     expect(land('nation-2').getAttribute('aria-label')).toBe('Valdoria, Great Power');
-    const band = within(dialog()).getByRole('tabpanel', { name: 'Valdoria' });
+    // FR-1107: our own side's band, where our orders start
+    const band = within(dialog()).getByTestId('our-orders-band');
     expect(map().compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(map().compareDocumentPosition(countries()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -80,31 +81,33 @@ describe('FR-751 the world map in Diplomacy', () => {
   });
 });
 
+// Re-recorded by FR-1107 (card Q-24 answer C): without an action picked, a map click shows that country's own side, as its
+// list tab does; on our side the map outlines the country a question (war, a large grant) is about.
 describe('FR-752 the map and the list select together', () => {
-  it('a click on a country of the map selects it in the list and shows its details', () => {
+  it('a click on a country of the map selects it in the list and shows its side', () => {
     open();
     expect(selectedCountry().getAttribute('aria-labelledby')).toBeTruthy();
-    expect(within(dialog()).getByRole('tabpanel', { name: 'Valdoria' })).toBeTruthy();
+    expect(within(countries()).getByRole('tab', { name: 'Testland' }).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(land('minor-3'));
-    expect(within(dialog()).getByRole('tabpanel', { name: 'Lorran' })).toBeTruthy();
-    expect(land('minor-3').getAttribute('aria-pressed')).toBe('true');
-    expect(land('nation-2').getAttribute('aria-pressed')).toBe('false');
+    expect(within(countries()).getByRole('tab', { name: 'Lorran' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(dialog()).getByTestId('subject-minor-3')).toBeTruthy();
+    expect(land('minor-3').getAttribute('aria-label')).toBe('Lorran, the country seen');
   });
 
   it('Enter on a focused country selects it too', () => {
     open();
     fireEvent.keyDown(land(ARVELIA), { key: 'Enter' });
-    expect(within(dialog()).getByRole('tabpanel', { name: 'Arvelia' })).toBeTruthy();
+    expect(within(countries()).getByRole('tab', { name: 'Arvelia' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  // Re-recorded by FR-1101 (card Q-24): the country picked on the map for our orders is the one outlined; a list tab shows
-  // that country's own side (its land is then "the country seen", and no country is outlined)
-  it('the country picked on the map for our orders is the one outlined; a list tab shows its own side', () => {
+  it('the country a question is about is the one outlined; a list tab shows its own side, with no outline', () => {
     open();
-    fireEvent.click(land('minor-2'));
-    expect(land('minor-2').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screenTab('Diplomatic'));
+    fireEvent.click(within(dialog()).getByTestId('action-Declare war'));
+    fireEvent.click(land(ARVELIA));
+    expect(land(ARVELIA).getAttribute('aria-pressed')).toBe('true');
     const outline = map().querySelector('[data-testid="selected-outline"]');
-    expect(outline?.getAttribute('d')).toBe(land('minor-2').querySelector('path')?.getAttribute('d'));
+    expect(outline?.getAttribute('d')).toBe(land(ARVELIA).querySelector('path')?.getAttribute('d'));
     fireEvent.click(within(countries()).getByRole('tab', { name: 'Sundmark' }));
     expect(land('minor-2').getAttribute('aria-label')).toBe('Sundmark, the country seen');
     expect(map().querySelector('[data-testid="selected-outline"]')).toBeNull();
@@ -117,6 +120,6 @@ describe('FR-752 the map and the list select together', () => {
     open();
     expect(land(N1).getAttribute('role')).toBe('img');
     fireEvent.click(land(N1));
-    expect(within(dialog()).getByRole('tabpanel', { name: 'Valdoria' })).toBeTruthy();
+    expect(within(dialog()).getByTestId('our-orders-band')).toBeTruthy();
   });
 });
