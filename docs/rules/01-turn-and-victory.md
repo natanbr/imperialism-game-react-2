@@ -43,13 +43,13 @@ Orders are entered by all rulers during the turn and can be cancelled until End 
 | Item | Value | Source |
 |---|---|---|
 | Countries | 7 Great Powers (one human or all AI) + 16 Minor Nations; 120 provinces | [M p17] [M p18] |
-| Cash | $10,000 | [W4] |
+| Cash | $10,000 [W4]; **live 2026-12-11, Normal, patched v1.1: $50,000** (see `docs/report/original-comparison-2026-12-11`, `original/04`) | [W4] [L1] |
 | Population | 4 untrained, 2 trained, 1 expert (12 labour) | [W5] [?] |
 | Merchant marine | 4 holds | [W5] |
 | Transport | about 15 freight cars | [W6] |
 | Civilians | an Engineer, 1-2 Prospectors, sometimes a Miner or Farmer; counts not documented | [W7] [?] |
 | Army / navy | a few starting regiments (about 4 arms points, $100 upkeep per turn), one warship at the capital, militia in every province | [W4] [W7] [?] |
-| Industry | six mills/factories exist (capacity 2 / 1) on Introductory and Easy; Normal and above you build them | [M p61] [M p62] |
+| Industry | six mills/factories exist (capacity 2 / 1) on Introductory and Easy; Normal and above you build them. **Live 2026-12-11: built on Normal** (steel mill "Production 0 / 2"); 16 holds; 5 civilians (2 Prospectors, Engineer, Miner, Farmer); consulates with 4 minors; 4 standing bids; capital site picked by the player | [M p61] [M p62] [L1] |
 | Warehouse | limited stock of commodities (amounts not documented) | [M p9] |
 | Techs | High Pressure Steam Engine, Seed Drill | [M p93] |
 | Embassies | with every other Great Power; no Minor Nation consulates (a few at Introductory) | [M p80] [W8] |
@@ -137,6 +137,7 @@ Version: **Imp1**. The Let's Play (LP, Kangra, nation Visisik) is the 1997 game:
 - [W1] https://imperialism.fandom.com/wiki/Buy_(Imp1) and v1.0 readme https://imperialism.fandom.com/wiki/README.TXT (section I tutorials)
 - [W2] https://imperialism.fandom.com/wiki/Gameplay_(Imp1)
 - [W3] https://lparchive.org/Imperialism/Update%2004/ (first meeting Spring 1825, one vote per province) and wiki game reports Brete_(Imp1), Ocpal_(Imp1), Key_Scotland_(Imp1)_Blue
+- [L1] Live play of the original, Normal, 2026-12-11: `docs/report/original-comparison-2026-12-11/README.md`, screenshots in `original/`
 - [W4] https://imperialism.fandom.com/wiki/Key_1815_purple (cash $10,000, upkeep $100)
 - [W5] https://imperialism.fandom.com/wiki/Brete_(Imp1) (population 4/2/1, 4 holds)
 - [W6] https://imperialism.fandom.com/wiki/Freight_car
