@@ -155,9 +155,25 @@ export function regimentStatus(state: GameState, regimentId: RegimentId): Regime
   return { kind: "available" };
 }
 
-/** Where the nation's regiments in the province may march (FR-205, FR-211 "March to"): its bordering provinces, in state order. */
+/** FR-1192: the Great Power whose colony the country is (a minor with `colonyOf`); undefined for any other country. */
+export const colonyRulerOf = (state: GameState, countryId: CountryId): NationId | undefined =>
+  state.minorNations.find((m) => m.id === countryId)?.colonyOf;
+
+/**
+ * FR-1192 (rules 07 §4: "You control its regiments and may reinforce them"): the province is the nation's own or its
+ * colony's (a joined or protected colony keeps its land, FR-740, FR-742), so its regiments may march or go by rail there.
+ */
+export function reinforceable(state: GameState, nationId: NationId, provinceId: ProvinceId): boolean {
+  const ownerId = provinceById(state, provinceId)?.ownerId;
+  return ownerId !== undefined && (ownerId === nationId || colonyRulerOf(state, ownerId) === nationId);
+}
+
+/**
+ * Where the nation's regiments in the province may march (FR-205, FR-211 "March to"): its bordering provinces and, FR-1192,
+ * its colonies' bordering provinces, in state order.
+ */
 export const marchTargets = (state: GameState, nationId: NationId, provinceId: ProvinceId): Province[] =>
-  adjacentProvinces(state, provinceId).filter((p) => p.ownerId === nationId);
+  adjacentProvinces(state, provinceId).filter((p) => p.ownerId === nationId || colonyRulerOf(state, p.ownerId) === nationId);
 
 export interface PendingMarch {
   fromProvinceId: ProvinceId;

@@ -169,9 +169,9 @@ describe('FR-1159 the original Council calendar, a game marker', () => {
 
 describe('FR-1162 the rules revision "j11"', () => {
   it('FR-1162 "j11" is appended last; a province map settles under it', () => {
-    expect(RULES_REVISIONS.slice(-2)).toEqual(['j9', 'j11']);
+    expect(RULES_REVISIONS.slice(-3)).toEqual(['j9', 'j11', 'j10']); // FR-1198: "j10" after it
     const s = continent('world');
-    expect(settlementRevision(s)).toBe('j11');
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j11');
+    expect(settlementRevision(s)).toBe('j10');
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j10');
   });
 });

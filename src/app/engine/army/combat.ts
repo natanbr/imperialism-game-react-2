@@ -12,7 +12,7 @@ import { entrenches, isMilitia, REGIMENTS } from "@/definisions/regiments";
 import type { Rng } from "../rng";
 import { warActive, warBetween } from "../diplomacy/queries";
 import { adjacentProvinces, provinceById } from "../world/provinces";
-import { armyAt, findRegiment, serialOf, strength } from "./armies";
+import { armyAt, colonyRulerOf, findRegiment, serialOf, strength } from "./armies";
 
 // --- protection and damage (FR-219) ----------------------------------------------------------
 
@@ -167,14 +167,18 @@ export interface Defender {
   fortGun?: true;
 }
 
-/** The province's defenders as they stand now: its owner's regiments there, militia included, by id, with their protection. */
+/**
+ * The province's defenders as they stand now: its owner's regiments there, militia included, by id, with their protection;
+ * FR-1193: in a colony's province then its ruler's regiments there, by id.
+ */
 export function defendersOf(state: GameState, provinceId: ProvinceId): Defender[] {
   const province = provinceById(state, provinceId);
   if (!province) return [];
   const fortLevel = fortLevelOf(state, provinceId);
-  return [...(armyAt(state, province.ownerId, provinceId)?.regiments ?? [])]
+  const ruler = colonyRulerOf(state, province.ownerId);
+  return [province.ownerId, ...(ruler ? [ruler] : [])].flatMap((ownerId) => [...(armyAt(state, ownerId, provinceId)?.regiments ?? [])]
     .sort(byRegimentId)
-    .map((regiment) => ({ regiment, ownerId: province.ownerId, protection: protectionOf(regiment.type, "defender", fortLevel) }));
+    .map((regiment) => ({ regiment, ownerId, protection: protectionOf(regiment.type, "defender", fortLevel) })));
 }
 
 /**
@@ -214,7 +218,7 @@ export function battleEstimate(state: GameState, regimentIds: readonly RegimentI
 
 /** The provinces bordering `provinceId` that another country holds: where its army could attack (FR-211 "Attack Arvelia", FR-230). */
 export const attackTargets = (state: GameState, nationId: NationId, provinceId: ProvinceId): Province[] =>
-  adjacentProvinces(state, provinceId).filter((p) => p.ownerId !== nationId);
+  adjacentProvinces(state, provinceId).filter((p) => p.ownerId !== nationId && colonyRulerOf(state, p.ownerId) !== nationId);
 
 /**
  * May the nation attack the province this turn (FR-230): "ready" with a war active (FR-167), "war-starts-next-turn"

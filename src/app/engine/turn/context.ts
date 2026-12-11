@@ -114,6 +114,18 @@ export type GameEvent =
   | { type: "regiments-upgraded"; nationId: NationId; from: RegimentType; to: RegimentType; count: number }
   /** FR-714: a General joined the nation's army in `provinceId` (its capital province), the army having grown. */
   | { type: "general-awarded"; nationId: NationId; generalId: string; name: string; provinceId: ProvinceId }
+  /**
+   * FR-1191: militia regrew in `provinceIds` (state order), one regiment each; `nationId` is the owner, a Great Power or
+   * a minor nation. Private to the owner, like its Generals.
+   */
+  | { type: "militia-regrown"; nationId: CountryId; provinceIds: ProvinceId[]; count: number }
+  /** FR-1194: five Ships-of-the-Line earned the nation an Admiral, now in squadron `fleetId` with a free flagship. */
+  | { type: "admiral-awarded"; nationId: NationId; fleetId: string; name: string }
+  /**
+   * FR-1196: two squadrons at war met off a coast and did not fight: `withdrawnId`'s refused battle and returned to its
+   * berth, or (none) neither commander accepted battle and both stay. `nationIds` in id order.
+   */
+  | { type: "naval-battle-avoided"; provinceId: ProvinceId; seaId: string; nationIds: [NationId, NationId]; withdrawnId?: NationId }
   /** FR-714: a General whose province fell went to the capital province, or was lost with no capital province left. */
   | { type: "general-withdrawn"; nationId: NationId; name: string; provinceId?: ProvinceId }
   /** FR-710: an upgraded regiment was lost before it changed type; its cost is back. */

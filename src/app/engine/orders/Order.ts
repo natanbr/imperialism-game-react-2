@@ -4,6 +4,7 @@ import type { ConstructionKind } from "@/types/jobs/ConstructionJob";
 import type { BuildingType, ProductionOutput, WorkerGrade } from "@/types/Industry";
 import type { TradeCommodity } from "@/types/Market";
 import type { RegimentType } from "@/types/Unit";
+import type { FleetAggression } from "@/types/Navy";
 import type { MerchantShipType, WarshipType } from "@/definisions/ships";
 import type { UniversityCivilian } from "@/definisions/universityFees";
 
@@ -366,6 +367,16 @@ export interface SetFleetMissionOrder extends OrderBase {
   provinceId?: ProvinceId;
 }
 
+/**
+ * FR-1197 (FR-1116, rules 08 §6): sets the squadron's aggression at once: whether its commander accepts a sea battle
+ * (FR-1196). The computer never sends it, so its squadrons stay "normal".
+ */
+export interface SetFleetAggressionOrder extends OrderBase {
+  kind: "setFleetAggression";
+  fleetId: string;
+  aggression: FleetAggression;
+}
+
 export type CivilianOrder = SetUniversityOrder | DisbandCivilianOrder | CancelDisbandCivilianOrder;
 
 export interface BuyTechnologyOrder extends OrderBase {
@@ -383,6 +394,7 @@ export type TechnologyOrder = BuyTechnologyOrder | WithdrawTechnologyOrder;
 export type Order =
   | OpenCreditOrder
   | SetFleetMissionOrder
+  | SetFleetAggressionOrder
   | TechnologyOrder
   | CivilianOrder
   | SetShipyardOrder

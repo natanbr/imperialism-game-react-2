@@ -2,7 +2,7 @@
 import React, { useId } from "react";
 import { countryName } from "@/engine";
 import { useGameStore } from "../store/rootStore";
-import { GENERAL_ART, MINISTER_ART, civilianArt } from "./art/inkArt";
+import { GENERAL_ART, MINISTER_ART, NAVAL_MARK_ART, civilianArt } from "./art/inkArt";
 import { InkPicture } from "./art/ArtPicture";
 import { NationFlag } from "./NationFlag";
 import { Modal } from "./Modal";
@@ -28,7 +28,8 @@ export const RewardModal: React.FC = () => {
 
   const card = rewardCard(reward, (id) => countryName(game, id) ?? game.provinces.find((p) => p.id === id)?.name ?? id);
   // FR-716, FR-951: the General card shows the pack's mounted General
-  const picture = card.picture.kind === "civilian" ? civilianArt(card.picture.civilian) : GENERAL_ART;
+  // FR-1194: the Admiral's card shows the squadron mark until the pack's admiral picture is found (missing-art)
+  const picture = card.picture.kind === "civilian" ? civilianArt(card.picture.civilian) : card.picture.kind === "admiral" ? NAVAL_MARK_ART.fleet : GENERAL_ART;
 
   return (
     <Modal titleId={titleId} describedBy={textId} onClose={close} focusKey={rewardKey(reward)}

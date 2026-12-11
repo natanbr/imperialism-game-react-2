@@ -7,7 +7,7 @@ import { GENERALS } from "@/definisions/combatRules";
 import { provinceById } from "../world/provinces";
 import type { RegimentId } from "@/types/Common";
 import type { DisbandIntent } from "@/types/Intent";
-import { bestTypeOf, isMilitia, REGIMENT_TYPES, REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
+import { bestTypeOf, isMilitia, REGIMENT_TYPES, REGIMENTS, START_FORCES, UPKEEP_PER_ARMS } from "@/definisions/regiments";
 import type { RegimentType } from "@/types/Unit";
 import {
   armiesOf,
@@ -219,4 +219,42 @@ export const generalSystem: TurnSystem = (state: GameState, ctx: TurnContext): G
     updated.set(nation.id, next);
   }
   return updated.size ? { ...state, nations: state.nations.map((n) => updated.get(n.id) ?? n) } : state;
+};
+
+/**
+ * FR-1191 (rules 08 §2: militia "destroyed or after a conquest they regrow over years"; OC-16). The rate is not in the
+ * rules: one regiment a province every `everyTurns` turns (two years) is inferred `[?]`, up to the owner's start quota
+ * (FR-203: a Great Power's province 4, a minor's 3).
+ */
+export const MILITIA_REGROWTH = {
+  everyTurns: 8,
+  greatPowerQuota: START_FORCES.militiaPerGreatPowerProvince,
+  minorQuota: START_FORCES.militiaPerMinorProvince,
+} as const;
+
+/**
+ * FR-1191: on a turn divisible by `MILITIA_REGROWTH.everyTurns`, after the Generals step, each province whose owner has
+ * fewer militia there than its quota gains one, of the owner's best militia type (FR-711; a minor's Minutemen), at full
+ * health; one `militia-regrown` per owner, owners in the order their first province comes. Only in a game begun with
+ * the marker `militiaRegrowth` (FR-1199; New game leaves it off, BACKLOG T-058), on province maps from rules "j10"
+ * (FR-1198), so a turn replayed under an older revision raises none.
+ */
+export const militiaSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {
+  if (!state.militiaRegrowth || settlementRevision(state) === "m18d" || !settlesUnder(ctx.rulesRevision, "j10")) return state;
+  if (ctx.turn % MILITIA_REGROWTH.everyTurns !== 0) return state;
+  let s = state;
+  const grown = new Map<string, string[]>();
+  for (const province of state.provinces) {
+    const owner = province.ownerId;
+    const nation = state.nations.find((n) => n.id === owner);
+    const quota = nation ? MILITIA_REGROWTH.greatPowerQuota : MILITIA_REGROWTH.minorQuota;
+    const army = state.armies.find((a) => a.ownerId === owner && a.provinceId === province.id);
+    const militia = army?.regiments.filter((r) => isMilitia(r.type)).length ?? 0;
+    if (militia >= quota) continue;
+    const type = bestTypeOf(REGIMENTS.minutemen.category, nation?.technologies ?? []);
+    s = raiseRegiments(s, owner, province.id, type, 1);
+    grown.set(owner, [...(grown.get(owner) ?? []), province.id]);
+  }
+  for (const [nationId, provinceIds] of grown) ctx.emit({ type: "militia-regrown", nationId, provinceIds, count: provinceIds.length });
+  return s;
 };

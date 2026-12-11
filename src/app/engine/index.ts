@@ -121,6 +121,7 @@ export {
   freeWorkersOf,
   isArmyIntent,
   marchTargets,
+  reinforceable,
   militiaCount,
   ordinal,
   pendingArmyIntent,

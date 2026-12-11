@@ -23,7 +23,7 @@ import { applyArmyOrder } from "./armyOrders";
 import { applyCivilianOrder } from "./civilianOrders";
 import { applyTechnologyOrder } from "./technologyOrders";
 import { applyShipyard } from "./shipyardOrders";
-import { applyFleetMission } from "./fleetOrders";
+import { applyFleetAggression, applyFleetMission } from "./fleetOrders";
 import { applyDebugOption, developsFree } from "./debugOrders";
 import { applyDeclineCouncil } from "../council/decline";
 import { addIntent, removeIntent } from "../turn/intents";
@@ -64,6 +64,8 @@ function applyValidOrder(state: GameState, order: Order): GameState {
       return applyShipyard(state, order);
     case "setFleetMission":
       return applyFleetMission(state, order);
+    case "setFleetAggression":
+      return applyFleetAggression(state, order);
     case "setDebugOption":
       return applyDebugOption(state, order);
     case "declineCouncil":

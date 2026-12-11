@@ -5,7 +5,8 @@ import { approachesOf, deployedFleet, fleetApproach, fleetUnderway, homeApproach
 import { sortieOutlet } from "../navy/ports";
 import { addIntent, removeIntent } from "../turn/intents";
 import { provinceById } from "../world/provinces";
-import type { SetFleetMissionOrder, ValidationResult } from "./Order";
+import type { SetFleetAggressionOrder, SetFleetMissionOrder, ValidationResult } from "./Order";
+import { FLEET_AGGRESSIONS } from "@/types/Navy";
 
 export function validateFleetMission(state: GameState, order: SetFleetMissionOrder): ValidationResult {
   const { nationId, fleetId, mission, provinceId } = order;
@@ -78,3 +79,16 @@ export function applyFleetMission(state: GameState, order: SetFleetMissionOrder)
   return addIntent(next, { kind: "fleet-mission", nationId: order.nationId, fleetId: order.fleetId,
     mission: order.mission, ...(order.provinceId && { provinceId: order.provinceId }) });
 }
+
+/** FR-1197: our squadron with ships, one of the three settings, not the one it has. */
+export function validateFleetAggression(state: GameState, order: SetFleetAggressionOrder): ValidationResult {
+  const fleet = state.fleets.find(f => f.id === order.fleetId);
+  if (!fleet?.ships.length) return { ok: false, reason: "invalid-target" };
+  if (fleet.ownerNationId !== order.nationId) return { ok: false, reason: "not-owner" };
+  if (!FLEET_AGGRESSIONS.includes(order.aggression)) return { ok: false, reason: "invalid-target" };
+  return fleet.aggression === order.aggression ? { ok: false, reason: "already-in-place" } : { ok: true };
+}
+
+/** FR-1197: the squadron's aggression set at once. */
+export const applyFleetAggression = (state: GameState, order: SetFleetAggressionOrder): GameState =>
+  ({ ...state, fleets: state.fleets.map(f => (f.id === order.fleetId ? { ...f, aggression: order.aggression } : f)) });

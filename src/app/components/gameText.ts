@@ -65,6 +65,7 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   cancelDisbandCivilian: "Cancel civilian disband",
   setShipyard: "Shipyard",
   setFleetMission: "Fleet order",
+  setFleetAggression: "Fleet aggression",
   buyTechnology: "Buy technology",
   withdrawTechnology: "Cancel technology purchase",
   buyLand: "Buy land",
@@ -561,6 +562,19 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
       return `${regimentCountText(event.from, event.count)} upgraded to ${REGIMENTS[event.to].name}.`;
     case "general-awarded":
       return `The growth of our army has earned us a General. The ${event.name} waits in ${nameOf(event.provinceId)}.`;
+    // FR-1191: private to the owner (newsItems drops another country's)
+    case "militia-regrown":
+      return `Militia regrew in ${event.provinceIds.map(nameOf).join(", ")}: ${regiments(event.count)}.`;
+    // FR-1194, FR-721: the reward card says more
+    case "admiral-awarded":
+      return `Five Ships-of-the-Line have earned us an Admiral. The ${event.name} takes command of our home squadron with a new flagship.`;
+    // FR-1196
+    case "naval-battle-avoided": {
+      const [a, b] = event.nationIds;
+      if (!event.withdrawnId) return `The squadrons of ${nameOf(a)} and ${nameOf(b)} met off ${nameOf(event.provinceId)} and did not engage.`;
+      const other = event.withdrawnId === a ? b : a;
+      return `${nameOf(event.withdrawnId)}'s squadron refused battle with ${nameOf(other)}'s off ${nameOf(event.provinceId)} and returned to its berth.`;
+    }
     case "general-withdrawn":
       return event.provinceId ? `The ${event.name} withdrew to ${nameOf(event.provinceId)}.` : `The ${event.name} was lost with our last province.`;
     case "upgrade-refunded":
@@ -800,7 +814,9 @@ export function newsItems(events: readonly GameEvent[], playerId: string, nameOf
     // FR-629, FR-633, FR-636, FR-637, FR-640: another nation's Developer arrival, land purchases, profit and losses are private to it;
     // FR-714, FR-722: so are its Generals
     if ((event.type === "developer-arrived" || event.type === "land-purchased" || event.type === "land-purchase-refused" || event.type === "overseas-profit"
-      || event.type === "overseas-land-lost" || event.type === "general-awarded" || event.type === "general-withdrawn")
+      || event.type === "overseas-land-lost" || event.type === "general-awarded" || event.type === "general-withdrawn"
+      // FR-1191, FR-1194: so are its militia and its Admiral
+      || event.type === "militia-regrown" || event.type === "admiral-awarded")
       && event.nationId !== playerId) continue;
     if (event.type === "overture-done" && event.targetId === playerId && ownDone.has(`${event.overture}|${event.nationId}`)) continue;
     if (event.type === "relation-changed" && event.otherId === playerId && ownRelations.has(event.nationId)) continue;
@@ -828,6 +844,8 @@ export function newsItems(events: readonly GameEvent[], playerId: string, nameOf
     if (line === null) continue;
     if (event.type === "council-met") council.push({ text: line, ...opens });
     else if (event.type === "naval-engagement") (event.sides.some(side => side.nationId === playerId) ? own : general).push({ text: line, seaBattle: event });
+    // FR-1196: a meeting without battle is ours when one of the squadrons was ours
+    else if (event.type === "naval-battle-avoided") (event.nationIds.includes(playerId) ? own : general).push({ text: line });
     else if (nationId === undefined) general.push({ text: line, ...opens });
     else if (nationId === playerId) own.push({ text: line, ...opens });
     else others.push({ text: `${nameOf(nationId)}: ${line}`, nationId, ...opens });

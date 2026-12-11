@@ -275,7 +275,7 @@ it('FR-1127 FR-1123 a save settled under "ports" whose log holds an over-sell lo
   expect(reload.getState().game).toEqual(old.game);
   reload.getState().advanceTurn();
   expect(reload.getState().game.turn).toBe(3);
-  expect(reload.getState().game.rulesRevision).toBe('j11'); // the turns played from here settle under this build's rules
+  expect(reload.getState().game.rulesRevision).toBe('j10'); // the turns played from here settle under this build's rules
   const next = saveOf(reload.getState(), new Date(0));
   expect(replaySession(read(write(next)))).toEqual(next.game);
 });

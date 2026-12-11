@@ -127,7 +127,11 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...original, game: { ...original.game, rulesRevision: 'j9' } })).toBe('9859e94bcc7c47623df1d3d2d902f49845bd046f453705a6640348f73cc6d59a');
     // FR-1162 (J11): T10 "j9" -> "j11", only the rules revision changed (no war on a minor by turn 10):
     // 9859e94bcc7c47623df1d3d2d902f49845bd046f453705a6640348f73cc6d59a -> d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4.
-    expect(digest(original)).toBe('d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4');
+    expect(digest({ ...original, game: { ...original.game, rulesRevision: 'j11' } })).toBe('d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4');
+    // FR-1198 (J10): T10 "j11" -> "j10", only the rules revision changed (no militia regrowth marker, no colony march,
+    // Admiral or aggression by turn 10):
+    // d81d7ab6aeb216f2bd0a804164af105cd5caee20fa8756e520fb9b0cb6c1e1d4 -> 421a7fe48c0c216c7814b794d20e45e0ac5ab8e00e57a408007ac903ef259a31.
+    expect(digest(original)).toBe('421a7fe48c0c216c7814b794d20e45e0ac5ab8e00e57a408007ac903ef259a31');
     const slot = read(original);
     if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
     const restored = createGameStore({ seed: 1 });
@@ -172,7 +176,10 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...after, game: { ...after.game, rulesRevision: 'j9' } })).toBe('eb7df0a01c614ec7ec86676460710178bf0d4594bbeccbe45867cfcb6798768c');
     // FR-1162 (J11), seed 7 turn 11: T11 "j9" -> "j11", only the rules revision changed again:
     // eb7df0a01c614ec7ec86676460710178bf0d4594bbeccbe45867cfcb6798768c -> f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0.
-    expect(digest(after)).toBe('f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0');
+    expect(digest({ ...after, game: { ...after.game, rulesRevision: 'j11' } })).toBe('f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0');
+    // FR-1198 (J10), seed 7 turn 11: T11 "j11" -> "j10", only the rules revision changed again:
+    // f8a2f13c90eefadab8845a62b1d64a676e0d9c9acd27bba1c725bea9f9d5bff0 -> e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400.
+    expect(digest(after)).toBe('e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400');
   });
 });
 

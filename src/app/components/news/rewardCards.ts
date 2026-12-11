@@ -8,7 +8,7 @@ export interface RewardCard {
   title: string;
   text: string;
   /** The pack's figure of the civilian the reward brings, or the mounted General (rules 11 §9: "rider, statue"; FR-951). */
-  picture: { kind: "civilian"; civilian: WorkerType } | { kind: "general" };
+  picture: { kind: "civilian"; civilian: WorkerType } | { kind: "general" } | { kind: "admiral" };
 }
 
 /** FR-721: the card of one reward. `nameOf` names a Minor Nation or a province. */
@@ -20,6 +20,15 @@ export function rewardCard(event: RewardEvent, nameOf: (countryId: string) => st
       title: "A General for the Army",
       text: `The growth of our army has earned us a General. The ${event.name} waits in ${nameOf(event.provinceId)}. The regiments he commands, defending his province or attacking from it, fight with one more medal. Move him from the Army screen.`,
       picture: { kind: "general" },
+    };
+  }
+  // FR-1194: the Admiral and his flagship (stand-in picture: the squadron mark; missing-art)
+  if (event.type === "admiral-awarded") {
+    return {
+      minister: "Defense Minister",
+      title: "An Admiral for the Fleet",
+      text: `Five Ships-of-the-Line have earned us an Admiral and a new Ship-of-the-Line as his flagship. The ${event.name} commands our squadron at the home berth; in a sea battle his squadron fires first when the ranges are equal. Set its aggression on the map's Fleet operations.`,
+      picture: { kind: "admiral" },
     };
   }
   return {

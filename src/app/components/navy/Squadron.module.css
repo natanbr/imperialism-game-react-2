@@ -175,3 +175,28 @@
     width: 48px;
   }
 }
+
+/* FR-1197: the aggression choice, one line of what each setting does */
+.aggression {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.aggression legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.aggressionOption {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 6px;
+  align-items: start;
+}
+
+.aggressionOption input {
+  margin: 3px 0 0;
+}
