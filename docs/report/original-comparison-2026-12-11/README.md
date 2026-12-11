@@ -128,6 +128,15 @@ Full turn-by-turn log: `long-game-log.md` (about 60 findings). The ones that cha
 
 New gap from pass 4: OC-47 (Council timing). Confirmed: OC-30 (Status and Council screens), OC-33 (technology by year).
 
+### Playing together (2026-12-11, the owner drives, I take over on request)
+
+| Topic | What the original showed | Ours | Screenshot |
+|---|---|---|---|
+| Market between turns | after End Turn, a book pages through each commodity: offering nations with units (us: 1 hardware), bidding nations with flags | no such view (OC-22); roadmap J15, card Q-28 | `together/t01` |
+| Purchases | what you can buy in a turn is capped by your holds (owner) | OC-05, J4 | (owner) |
+| Transport needs | the panel marks a commodity red only when stock runs low and use exceeds transport | FR-1110 to FR-1112, roadmap J14 | (owner) |
+| Civilian work list | clicking a resource in the list cycles through the tiles that have it | FR-1114, J12 (OC-41) | (owner) |
+
 ## Gaps (new work)
 
 Impact: P1 = changes how the game plays or is wrong; P2 = missing information or control; P3 = minor. "Rules" cites `docs/rules/<file> §section`. Code paths are under `src/app/`.
@@ -216,6 +225,8 @@ Back up `Save\` first, and pick the level on the setup screen explicitly (Introd
 01 new-game setup (Introductory selected) · 02 select the city site · 03 Imperial Times at the start · 04 map with $50,000 · 05 Farmer panel · 06 city and steel mill · 07 Capitol (8 provinces) · 08 Board of Trade at the start · 09 three offers above the holds · 10 Diplomacy Information · 11 Civilian Units book (F5) · 12 Engineer panel and prices · 13 Engineer lays track on the move · 14 alliance offer · 15 Deal Book after turn 1 · 16 Transport · 17 Board of Trade on turn 2.
 
 `intro/` (pass 4, Introductory): i01 alliance offer from Haxaco · i02 Council Projection in 1820 · i03 Council of Governors, Winter 1825.
+
+`together/`: t01 market between turns (hardware: offering and bidding nations).
 
 `easy/`: e01 setup (Introductory is the default) · e02 Easy map, $10,000 · e03 civilians · e04 Board of Trade · e05 mills built · e06 Diplomacy Information · e07 overtures with a consulate placed · e08 embassy refused · e09 war placed · e10 grants map · e11 grant refused · e12 trade policies · e13 army list · e14 capital army · e15 war declared (newspaper) · e16 scouting report · e17 defender prompt · e18 battle field · e19 Province Taken · e20 battle report · e21 embassy $5,000 · e22 relations after the war · e23 Attack Failed · e24 peace and pact (newspaper) · e25 relations after peace · e26 help menu.
 
