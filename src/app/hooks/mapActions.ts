@@ -6,6 +6,7 @@ import { findWorker } from "@/engine/orders/queries";
 import { NEW_GAME_WORLD } from "@/store/gameSlice";
 import { useGameStore } from "@/store/rootStore";
 import type { NewGameOptions } from "@/engine";
+import type { MapLayer } from "@/store/controls/cameraSlice";
 
 /** The capital back in the middle of the map area (FR-083), scrolled even if the store already agrees (FR-092). */
 export function centreOnCapital(): void {
@@ -49,4 +50,39 @@ export function selectNextCivilian(): void {
   const camera = cameraOnTileId(game, found.tile.id);
   if (camera) moveCamera(camera.x, camera.y);
   showMapStatus(civilianSelectedText(found.worker.type, placeText(game, found.tile.id)));
+}
+
+/** FR-1226: where the browser tab keeps the map's layer for its session (a reload keeps it; a new tab starts on the terrain). */
+export const MAP_LAYER_KEY = "imperialism-remake.map-layer";
+
+/** The tab's sessionStorage, or undefined where there is none or the browser blocks it (reading it can throw). */
+function tabStorage(): Storage | undefined {
+  try {
+    return typeof window === "undefined" ? undefined : window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+/** FR-1222, FR-1226: the "Tactical map" switch: the province layer in place of the terrain, or back; remembered for the tab. */
+export function toggleMapLayer(): void {
+  const { mapLayer, setMapLayer } = useGameStore.getState();
+  const next: MapLayer = mapLayer === "provinces" ? "terrain" : "provinces";
+  setMapLayer(next);
+  try {
+    tabStorage()?.setItem(MAP_LAYER_KEY, next);
+  } catch {
+    // FR-1226: blocked storage: the switch still works, unremembered
+  }
+}
+
+/** FR-1226: the layer this tab chose before a reload, read when the map mounts; anything else leaves the store's layer. */
+export function restoreMapLayer(): void {
+  let saved: string | null = null;
+  try {
+    saved = tabStorage()?.getItem(MAP_LAYER_KEY) ?? null;
+  } catch {
+    return;
+  }
+  if (saved === "provinces" || saved === "terrain") useGameStore.getState().setMapLayer(saved);
 }

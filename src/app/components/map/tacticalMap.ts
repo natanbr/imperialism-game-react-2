@@ -84,7 +84,7 @@ export const fleetSelectedHere = (name: string): string =>
 export const TACTICAL_HELP =
   "Click our squadron or a province with regiments of ours to select them; then click where they go. Patrols, blockades and landing sites are given on the main map once the squadron is there.";
 
-/** FR-1205: the dialog's status line for the selection. */
+/** FR-1205: the tactical map's status line for the selection. */
 export function tacticalStatusText(state: GameState, nationId: string, selection: TacticalSelection): string {
   const fleet = selection.fleetId ? state.fleets.find((f) => f.id === selection.fleetId) : undefined;
   if (fleet) return fleetSelectedHere(fleetName(state, fleet));

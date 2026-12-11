@@ -124,7 +124,8 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await page.getByRole('button', { name: /Open Market/ }).click();
   const board = page.getByRole('dialog', { name: /Board of Trade/ });
   // Re-recorded by M18c FR-573: old "Holds: 8 (2 Indiamen)" and "Holds: 8 of 8 free", one figure now
-  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 0 of 8 used (2 Indiamen)');
+  // Re-recorded by J4 FR-1230: old "Holds: 0 of 8 used (2 Indiamen)"
+  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 0 of 8 for buying; selling up to 8 a row (2 Indiamen)');
   // Re-targeted by M18c FR-575 and FR-906: the sellers with their units are in the Details under the Board's table
   await expect(board.getByTestId('detail-row-horses')).toContainText('Arvelia: 1 unit');
   await board.getByRole('tab', { name: 'Board', exact: true }).click();
@@ -139,7 +140,8 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
     for (let n = 0; n < amount; n++) await board.getByRole('button', { name: `Buy one more ${commodity}` }).click();
   }
   // Re-recorded by M18c FR-573: old "Holds: 0 of 8 free"
-  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 8 of 8 used (2 Indiamen)');
+  // Re-recorded by J4 FR-1230: old "Holds: 8 of 8 used (2 Indiamen)"
+  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 8 of 8 for buying; selling up to 8 a row (2 Indiamen)');
   await page.keyboard.press('Escape');
   await openCapital(page);
   await openSection(page, 'Shipyard');
@@ -161,6 +163,7 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await page.keyboard.press('Escape');
   await capital.getByRole('button', { name: 'Trade', exact: true }).click();
   // Re-recorded by M18c FR-573: old "Holds: 10 (1 Trader, 2 Indiamen)"
-  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 0 of 10 used (1 Trader, 2 Indiamen)');
+  // Re-recorded by J4 FR-1230: old "Holds: 0 of 10 used (1 Trader, 2 Indiamen)"
+  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 0 of 10 for buying; selling up to 10 a row (1 Trader, 2 Indiamen)');
   expect(errors).toEqual([]);
 });

@@ -166,9 +166,10 @@ it('FR-515 FR-573 names the merchant fleet in the holds figure and keeps the liv
   const state = start();
   const nations = state.nations.map(n => n.id === N1 ? { ...n, merchantMarine: { ...n.merchantMarine, holds: 8, ships: { indiaman: 2 } } } : n);
   openBoard(withConsulate({ ...state, nations }, N1, ARVELIA));
-  expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 0 of 8 used (2 Indiamen)');
+  // Re-recorded by J4 FR-1230 (rules "j4"): old "Holds: 0 of 8 used (2 Indiamen)", "Holds: 1 of 8 used (2 Indiamen)"
+  expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 0 of 8 for buying; selling up to 8 a row (2 Indiamen)');
   fireEvent.click(button('coal', 'Buy one more Coal'));
-  expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 1 of 8 used (2 Indiamen)');
+  expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 1 of 8 for buying; selling up to 8 a row (2 Indiamen)');
 });
 /** Test setup: the nation holds a consulate in the minor (FR-163). */
 const withConsulate = (s: GameState, nationId: string, minorId: string): GameState =>
@@ -384,7 +385,8 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     expect(text(within(dialog()).getByTestId('market-cash'))).toBe('Cash before purchases: $10,000');
     expect(text(within(dialog()).getByTestId('market-committed'))).toBe('Committed: $0');
     expect(text(within(dialog()).getByTestId('market-power'))).toBe('Buying power: $10,000');
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 0 of 4 used (1 Indiaman)');
+    // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
     expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Buying 0 of 4 commodities');
   });
 });
@@ -569,7 +571,8 @@ describe('FR-194 the Board of Trade: orders', () => {
     expect(text(within(dialog()).getByTestId('market-cash'))).toBe('Cash before purchases: $10,000');
     expect(text(within(dialog()).getByTestId('market-committed'))).toBe('Committed: $200');
     expect(text(within(dialog()).getByTestId('market-power'))).toBe('Buying power: $9,800');
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 2 of 4 used (1 Indiaman)');
+    // Re-recorded by J4 FR-1230: old "Holds: 2 of 4 used (1 Indiaman)"
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 2 of 4 for buying; selling up to 4 a row (1 Indiaman)');
     expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Buying 1 of 4 commodities');
   });
 
@@ -585,14 +588,15 @@ describe('FR-194 the Board of Trade: orders', () => {
     expect(within(row('coal')).queryByRole('button', { name: 'Buy one less Coal' })).toBeNull();
   });
 
-  it('FR-194 FR-061 Offer + sends sellCommodity one higher: the unit leaves the warehouse and takes a hold; − gives it back', () => {
+  it('FR-194 FR-061 Offer + sends sellCommodity one higher: the unit leaves the warehouse; − gives it back', () => {
     openBoard(setWarehouse(open(), N1, { clothing: 2 }));
     fireEvent.click(button('clothing', 'Sell one more Clothing'));
     expect(submitted).toEqual([{ kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 1 }]);
     expect(cell('clothing', 'offer')).toBe('1');
     expect(cell('clothing', 'available')).toBe('1');
-    // Re-recorded by M18c FR-573: old "Holds: 3 of 4 free"
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 1 of 4 used (1 Indiaman)');
+    // Re-recorded by M18c FR-573: old "Holds: 3 of 4 free"; by J4 FR-1230: old "Holds: 1 of 4 used (1 Indiaman)", a sale
+    // takes no hold when placed (the deal spends one at End Turn)
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
 
     fireEvent.click(button('clothing', 'Sell one less Clothing'));
     expect(submitted.at(-1)).toEqual({ kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 0 });
@@ -625,19 +629,22 @@ describe('FR-194 the Board of Trade: orders', () => {
     expect(within(row('clothing')).queryByTestId('offer')).toBeNull();
   });
 
-  it('FR-194 FR-248 FR-257 every hold taken: "Holds: 4 of 4 used", each "+" open to trade refused saying so in its tooltip and description, and a press sends nothing', () => {
+  it('FR-194 FR-248 FR-257 every hold taken by purchases: each Buy "+" open to trade refused saying so in its tooltip and description, and a press sends nothing; a sale still may (FR-1230)', () => {
     openBoard(setWarehouse(open(), N1, { clothing: 2 }));
     for (const c of ['coal', 'timber', 'ironOre', 'cotton']) fireEvent.click(button(c, `Buy one more ${cell(c, 'name')}`));
     // Re-recorded by M18c FR-573: old "Buying: 4 of 4", "Holds: 0 of 4 free"
     expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Buying 4 of 4 commodities');
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 4 of 4 used (1 Indiaman)');
+    // Re-recorded by J4 FR-1230: old "Holds: 4 of 4 used (1 Indiaman)"
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 4 of 4 for buying; selling up to 4 a row (1 Indiaman)');
     const sent = submitted.length;
 
     const holds = 'No free hold this turn';
-    // The clothing row opened on Sell: its offer was open (a consulate with Arvelia, 2 in the warehouse)
-    for (const [commodity, name] of [['coal', 'Buy one more Coal'], ['timber', 'Buy one more Timber'], ['clothing', 'Sell one more Clothing']]) {
+    for (const [commodity, name] of [['coal', 'Buy one more Coal'], ['timber', 'Buy one more Timber']]) {
       expect(plus(commodity, name)).toEqual(refused(holds));
     }
+    // Re-recorded by J4 FR-1230 (rules "j4"): the clothing row opened on Sell (a consulate with Arvelia, 2 in the warehouse)
+    // was refused with the holds; a sale may now use every hold, which the deals spend at End Turn
+    expect(plus('clothing', 'Sell one more Clothing')).toEqual(OPEN);
     // Re-recorded by M13 FR-494: old 'No minor nation sells this', new 'No free hold this turn'. Wool, sold by no minor, may
     // be bid toward Valdoria (FR-492), so the market no longer refuses it; the holds do.
     expect(plus('wool', 'Buy one more Wool').title).toBe('No free hold this turn');
@@ -659,8 +666,8 @@ describe('FR-194 the Board of Trade: orders', () => {
     s = { ...s, nations: s.nations.map((n) => (n.id === N1 ? { ...n, merchantMarine: { ...n.merchantMarine, ships: { indiaman: 1, trader: 1 }, holds: 6 } } : n)) };
     openBoard(s);
     for (const c of ['coal', 'timber', 'ironOre', 'cotton']) fireEvent.click(button(c, `Buy one more ${cell(c, 'name')}`));
-    // Re-recorded by M18c FR-573: old "Holds: 2 of 6 free"
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 4 of 6 used (1 Trader, 1 Indiaman)');
+    // Re-recorded by M18c FR-573: old "Holds: 2 of 6 free"; by J4 FR-1230: old "Holds: 4 of 6 used (1 Trader, 1 Indiaman)"
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 4 of 6 for buying; selling up to 6 a row (1 Trader, 1 Indiaman)');
 
     const bids = 'Already buying 4 commodities this turn, the most';
     expect(plus('wool', 'Buy one more Wool')).toEqual(refused(bids));
@@ -1042,7 +1049,8 @@ describe('FR-194 boardView, the screen\'s rows without React', () => {
     expect(partnerText({ minorId: ARVELIA, units: 1 }, (id) => names[id] ?? id)).toBe('Arvelia: 1 unit');
     const view = boardView(s, s.nations[0]);
     // Re-recorded by M18c FR-573: old holdsText "Holds: 4 of 4 free"; the bar's figures are new
-    expect(view.holdsText).toBe('Holds: 0 of 4 used (1 Indiaman)');
+    // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
+    expect(view.holdsText).toBe('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
     expect(view.bidsText).toBe('Buying 0 of 4 commodities');
     expect([view.cash, view.committed, view.treasury]).toEqual([10000, 0, 10000]);
     expect(view.bids).toEqual({ used: 0, max: 4 });

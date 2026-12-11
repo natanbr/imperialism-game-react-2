@@ -83,7 +83,7 @@ export function TradeBook({ game, nationId, view }: BookProps & { view: BoardVie
           const row = current.find(r => r.commodity === commodity)!;
           const known = diplomacyAfterThisTurn(game, nationId);
           return <>
-            <p>Our remaining holds: <strong>{view.capacity.free}</strong></p>
+            <p>Our remaining holds: <strong>{view.bidHoldsFree}</strong></p>
             <h4>Minor sellers</h4>
             {row.sellers.length ? <ul className={styles.ledger}>
               {row.sellers.map(seller => (

@@ -207,9 +207,9 @@ describe('FR-1159 the marker is kept by saves and replays', () => {
 
 describe('FR-1162 the rules revision "j11"', () => {
   it('FR-1162 "j11" is appended last; a province map settles under it', () => {
-    expect(RULES_REVISIONS.slice(-3)).toEqual(['j9', 'j11', 'j10']); // FR-1198: "j10" after it
+    expect(RULES_REVISIONS.slice(-4)).toEqual(['j9', 'j11', 'j10', 'j4']); // FR-1198: "j10" after it; FR-1231: "j4" after that
     const s = continent('world');
-    expect(settlementRevision(s)).toBe('j10');
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j10');
+    expect(settlementRevision(s)).toBe('j4');
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j4');
   });
 });
