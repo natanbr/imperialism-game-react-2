@@ -46,8 +46,10 @@ import {
   isLand,
   isConstructionSite,
   isWorkerBusy,
+  FORT_LEVEL_TECHNOLOGY,
   nationById,
   neededDevelopmentTechnology,
+  nextFortLevel,
   nextResourceLevel,
   owns,
   railConstructionStart,
@@ -270,7 +272,11 @@ const constructionCheck = (structure: ConstructionKind, fromTileId?: string): Jo
       ? !!railConstructionStart(state, worker.nationId, tile, fromTileId)
       : isConstructionSite(state, tile, structure, worker.nationId);
   if (!site) return reject("invalid-site");
-  return canAfford(nationById(state, worker.nationId)!, constructionCost(structure, tile.terrain));
+  // FR-1130: a fort's next level, and the invention it needs above level 1
+  const fortLevel = structure === "fort" ? nextFortLevel(state, tile)! : 1;
+  const techId = fortLevel > 1 ? FORT_LEVEL_TECHNOLOGY[fortLevel as 2 | 3] : undefined;
+  if (techId && !owns(state, worker.nationId, techId)) return { ok: false, reason: "missing-technology", techId };
+  return canAfford(nationById(state, worker.nationId)!, constructionCost(structure, tile.terrain, fortLevel));
 };
 
 function validateCancel(state: GameState, order: CancelWorkerActionOrder): ValidationResult {

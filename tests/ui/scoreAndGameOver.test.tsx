@@ -188,6 +188,7 @@ describe('FR-076 game-over screen', () => {
     let s = transferProvince(continent('world'), NW2, N1);
     s = relocate(clearArmy(clearArmy(s, N2, NW2), N2, SW2), ['regiment-1'], NW2);
     s = setPair(s, N1, N2, { war: { aggressors: [N1], since: 1 }, consulates: [], embassies: [] });
+    s = setTile(s, '14-9', { fortLevel: 0 }); // FR-1131: no fort, so no fort gun defends it
     s = applyOrder(s, { kind: 'moveArmy', nationId: N1, fromProvinceId: NW2, regimentIds: ['regiment-1'], toProvinceId: SW2 });
     const over = resolveTurn(s, {}, s.seed).state;
     expect(over.gameOver).toMatchObject({ reason: 'conquest', winnerId: N1 });

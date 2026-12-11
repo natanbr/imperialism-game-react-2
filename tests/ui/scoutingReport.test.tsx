@@ -166,7 +166,9 @@ describe('FR-650 the Scouting report in Tile Info', () => {
     expect(text(dialog)).toContain('Estimated by our army in Valdoria North-West');
     const defenders = attackView(game, N1, { fromProvinceId: NW2, toProvinceId: SW2, regimentIds: [] }).defenders;
     const counts = new Map<string, number>();
-    for (const d of defenders) counts.set(d.typeName, (counts.get(d.typeName) ?? 0) + 1);
+    // FR-1131: the capital's fort gun is no regiment; the report counts regiments
+    expect(defenders.filter((d) => d.fortGun).map((d) => d.name)).toEqual(['Fort gun 1']);
+    for (const d of defenders.filter((d) => !d.fortGun)) counts.set(d.typeName, (counts.get(d.typeName) ?? 0) + 1);
     expect([...forcesOf(dialog)].sort()).toEqual([...counts].map(([name, n]) => `${n} ${name}`).sort());
   });
 

@@ -67,7 +67,7 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // first, turn 10, the capital keep is set to defend (one more Order, and the stance on 3 regiments): T11 111690 ->
     // 111984, replay overhead 2370 -> 2455. T40 207464 -> 207787, replay overhead 10958 (unchanged).
     // FR-1023 (no war fleet the treasury cannot pay the army beside): T40 207787 -> 207673.
-    // FR-1123, FR-1126 (J8): the "j8" marker is 3 characters shorter than "ports" (T11 111984 -> 111981, T40 207673 -> 207670).
+    // FR-1132: the "j2" marker is 3 characters shorter than "ports" (T11 111984 -> 111981, T40 207673 -> 207670).
     expect(raw.length).toBe(turn === 40 ? 207670 : 111981);
     expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2455);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
@@ -108,7 +108,7 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // Tuning 2 (FR-993): the turns after the load plan with Normal's tuned row. 250522 -> 252520, replay overhead 14080 -> 14063.
   // D4 (FR-1014 to FR-1020, FR-1022): the turns after the load plan with Normal's D4 row. 252520 -> 254453, replay
   // overhead 14063 -> 14134.
-  // FR-1123, FR-1126 (J8): the "j8" marker (-3). 254453 -> 254450.
+  // FR-1132: the "j2" marker (-3). 254453 -> 254450.
   expect(raw.length).toBe(254450);
   expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14134);
   expect(raw.length).toBeLessThan(2_000_000);
@@ -131,7 +131,7 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-830: the "ports" marker (-3), 255880 -> 255877.
   // Tuning 2 (FR-993): the turns after the load plan with Normal's tuned row, 255877 -> 253366, replay overhead 14117 -> 14064.
   // D4 (FR-1014 to FR-1020, FR-1022): the turns after the load plan with Normal's D4 row, 253366 -> 255143, replay overhead 14064 -> 14080.
-  // FR-1123, FR-1126 (J8): the "j8" marker (-3), 255143 -> 255140.
+  // FR-1132: the "j2" marker (-3), 255143 -> 255140.
   expect(finalRaw.length).toBe(255140);
   expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14080);
   expect(finalRaw.length).toBeLessThan(2_000_000);

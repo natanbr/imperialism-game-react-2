@@ -168,6 +168,7 @@ export {
   battleEstimate,
   defenceOf,
   defendersOf,
+  fortGunsOf,
   fortLevelOf,
   protectionOf,
   shotDamage,

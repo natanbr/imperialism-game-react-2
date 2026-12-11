@@ -8,6 +8,7 @@ import {
   COMBAT,
   countryName,
   defendersOf,
+  fortGunsOf,
   ESTIMATE,
   findRegiment,
   fortLevelOf,
@@ -43,6 +44,8 @@ export interface AttackRegimentView {
 export interface DefenderView extends AttackRegimentView {
   /** "entrenched", "fort level 1", or "" without protection (FR-219). */
   protection: string;
+  /** FR-1131: one of the fort's free guns, not a regiment (the Scouting Report counts regiments only). */
+  fortGun?: true;
 }
 
 export interface AttackView {
@@ -131,8 +134,9 @@ export function attackView(state: GameState, nationId: string, plan: AttackPlanV
     const found = findRegiment(state, id);
     return found ? [regimentView(found.regiment)] : [];
   });
-  const standing = defendersOf(state, plan.toProvinceId);
-  const defenders = standing.map((d): DefenderView => ({ ...regimentView(d.regiment), protection: protectionText(d.protection) }));
+  // FR-1131: the fort's free guns defend after the regiments
+  const standing = [...defendersOf(state, plan.toProvinceId), ...fortGunsOf(state, plan.toProvinceId)];
+  const defenders = standing.map((d): DefenderView => ({ ...regimentView(d.regiment), protection: protectionText(d.protection), ...(d.fortGun && { fortGun: true as const }) }));
   const entrenched = standing.some((d) => d.protection.kind === "entrenched");
   const fortLevel = fortLevelOf(state, plan.toProvinceId);
   const estimate = battleEstimate(state, plan.regimentIds, plan.toProvinceId);
@@ -153,7 +157,7 @@ export function attackView(state: GameState, nationId: string, plan: AttackPlanV
     defenders,
     fortLevel,
     ...(fortLevel >= 1
-      ? { fortText: `Fort level ${fortLevel}: our hits do ${COMBAT.fortBasePercent + COMBAT.fortPercentPerLevel * fortLevel}% less damage` }
+      ? { fortText: `Fort level ${fortLevel}: our hits do ${COMBAT.fortBasePercent + COMBAT.fortPercentPerLevel * fortLevel}% less damage; its ${fortLevel} free ${fortLevel === 1 ? "gun defends" : "guns defend"} with the garrison` }
       : {}),
     ...(defenders.length === 0 ? { noDefenders: `No one defends ${provinceName}: it falls without a battle.` } : {}),
     estimate,

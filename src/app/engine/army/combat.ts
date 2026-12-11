@@ -51,6 +51,28 @@ export function fortLevelOf(state: GameState, provinceId: ProvinceId): number {
   return state.map.tiles.flat().reduce((most, t) => (tiles.has(t.id) ? Math.max(most, t.fortLevel ?? 0) : most), 0);
 }
 
+// --- fort guns (FR-1131) ---------------------------------------------------------------------
+
+/**
+ * FR-1131 (rules 08 §4: "one free immobile heavy artillery per level"; inferred, no type of its own in the sources): a
+ * fort of level L fields L fort guns, each the era-1 Artillery at full health, named "Fort gun 1" to "Fort gun L".
+ */
+export const FORT_GUN_TYPE: RegimentType = "artillery";
+
+/** The fort guns of the province's fort (none without one), as defenders with the fort's protection. */
+export function fortGunsOf(state: GameState, provinceId: ProvinceId): Defender[] {
+  const province = provinceById(state, provinceId);
+  if (!province) return [];
+  const level = fortLevelOf(state, provinceId);
+  const protection = protectionOf(FORT_GUN_TYPE, "defender", level);
+  return Array.from({ length: level }, (_, i) => ({
+    regiment: { id: `fort-gun-${provinceId}-${i + 1}`, type: FORT_GUN_TYPE, name: `Fort gun ${i + 1}`, health: 100 },
+    ownerId: province.ownerId,
+    protection,
+    fortGun: true as const,
+  }));
+}
+
 // --- one battle (FR-218 to FR-220) ---------------------------------------------------------
 
 /** A regiment as a battle sees it. */
@@ -63,6 +85,8 @@ export interface BattleUnit {
   side: BattleSide;
   /** FR-713, FR-715: its medals for this battle (a General on its side adds one, at most 4); absent with none. */
   medals?: number;
+  /** FR-1131: a fort's gun: it never routs. */
+  fortGun?: true;
 }
 
 export interface BattleFight {
@@ -84,7 +108,7 @@ const groupOf = (type: RegimentType): number => FIRING_ORDER.indexOf(REGIMENTS[t
  * One battle (FR-218 to FR-220): at most 8 rounds; in each the defenders fire, then the attackers; within a side cavalry,
  * then infantry, then artillery, each group in regiment id order. Each standing regiment (health above 0, not routed)
  * fires once at the standing enemy with the lowest health (ties: lowest id); one draw per shot, a hit below 0.70. A hit
- * that leaves a non-militia regiment at 25 or less routs it. The battle ends when a side has no standing regiment, or
+ * that leaves a non-militia regiment at 25 or less routs it (a fort gun never routs, FR-1131). The battle ends when a side has no standing regiment, or
  * after the last round; the attackers win only when no defender is standing. No defender at all: no round and no draw.
  */
 export function fightBattle(input: { units: readonly BattleUnit[]; fortLevel: number }, rng: Rng, maxRounds: number = COMBAT.maxRounds): BattleFight {
@@ -118,7 +142,7 @@ export function fightBattle(input: { units: readonly BattleUnit[]; fortLevel: nu
           damage = Math.min(left, shotDamage(shooter.type, target.type, protection.get(target.id)!, shooter.medals ?? 0));
           const now = left - damage;
           health.set(target.id, now);
-          if (now > 0 && now <= COMBAT.routHealth && !isMilitia(target.type)) routed.push(target.id);
+          if (now > 0 && now <= COMBAT.routHealth && !isMilitia(target.type) && !target.fortGun) routed.push(target.id);
         }
         shots.push({ shooterId: shooter.id, targetId: target.id, hit, damage });
       }
@@ -139,6 +163,8 @@ export interface Defender {
   regiment: Regiment;
   ownerId: CountryId;
   protection: Protection;
+  /** FR-1131: one of the fort's guns (`fortGunsOf`), not a regiment. */
+  fortGun?: true;
 }
 
 /** The province's defenders as they stand now: its owner's regiments there, militia included, by id, with their protection. */
@@ -151,9 +177,12 @@ export function defendersOf(state: GameState, provinceId: ProvinceId): Defender[
     .map((regiment) => ({ regiment, ownerId: province.ownerId, protection: protectionOf(regiment.type, "defender", fortLevel) }));
 }
 
-/** FR-226: the sum over the province's defenders of FPN x health / 100 / (1 - R); 18.75 for Arvelia's 3 entrenched Minutemen. */
+/**
+ * FR-226: the sum over the province's defenders of FPN x health / 100 / (1 - R); 18.75 for Arvelia's 3 entrenched
+ * Minutemen. FR-1131: its fort's guns count too.
+ */
 export const defenceOf = (state: GameState, provinceId: ProvinceId): number =>
-  defendersOf(state, provinceId).reduce(
+  [...defendersOf(state, provinceId), ...fortGunsOf(state, provinceId)].reduce(
     (sum, d) => sum + (REGIMENTS[d.regiment.type].stats.fpNormal * d.regiment.health) / (100 - d.protection.percent),
     0
   );

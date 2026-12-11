@@ -52,6 +52,20 @@ the commands, and every number that moved. Newest first.
   row's advantage leans on it. Decide with the owner whether the levels are re-tuned around the original's deal price
   (the rule itself is confirmed live) or the deal price waits; then FR-1125's rows and the pins above are re-recorded.
 
+### T-048 The computer never builds or raises a fort; fort guns enter its war measure (2026-12-11, roadmap J2, FR-1130, FR-1131)
+
+- J2 lets an Engineer build forts of level 2 (Bessemer Converter, $7,500) and 3 (Large Artillery, $10,000), and every
+  fort level fields one free fort gun (Artillery stats) in battle, under rules revision "j2". The computer's planners
+  (`engine/ai/`) never order a fort at any level: `grep -rni fort src/app/engine/ai` finds nothing. The original's
+  computer fortifies its capitals (rules 08 §2: "capital fortified and stronger").
+- `defenceOf` (the computer's war measure, `scriptedWar.ts`) now counts the guns: a capital with no regiment reads
+  22.86 (16 / 0.7) instead of 0 (`tests/engine/scriptedWar.test.ts` FR-488 re-recorded). No pinned sim moved: the full
+  `npm test` on `wt-j2` (5852 tests) failed only on hand-built cases (capitals emptied for a conquest, the save-marker
+  pins); FR-125, FR-247, FR-597, M13, M14 and the difficulty win counts held. Reason: minor capitals carry no fort (Q30)
+  and the campaign leaves capitals out of its measure (FR-488), so no measured target has a fort.
+- To decide at tuning: whether the computer raises its capital's fort when a rival borders it or once it owns the
+  Bessemer Converter, and its price against recruiting. Measure the diplomat's wins per level and FR-597 rows after.
+
 ### T-045 BEFORE_TUNING's world-market pair loop can buy half a pair while it saves for research (2026-12-09, review of D2, FR-128, FR-1001)
 
 - In "world", after the first bid, `planTrade` bids for whole pairs while the treasury less the recruit floor

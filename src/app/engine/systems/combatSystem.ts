@@ -20,7 +20,7 @@ import {
   removeRegiments,
   waitingTroops,
 } from "../army/armies";
-import { byRegimentId, fightBattle, fortLevelOf, type BattleUnit } from "../army/combat";
+import { byRegimentId, fightBattle, fortGunsOf, fortLevelOf, type BattleUnit } from "../army/combat";
 import { GENERALS, MEDALS } from "@/definisions/combatRules";
 import { capitalOwnerOf, fallCapital, takeProvince } from "../army/conquest";
 import { validateRailDeployment } from "../army/railDeployment";
@@ -171,6 +171,8 @@ function battles(state: GameState, ctx: TurnContext): GameState {
   const medalsOn = settlesUnder(ctx.rulesRevision, "medals");
   // FR-689: a turn replayed under an older revision left conquered land at its levels (FR-641)
   const conquestRules = { undevelopMinorLand: settlesUnder(ctx.rulesRevision, "conquest") };
+  // FR-1131, FR-1132: a turn replayed under an older revision fielded no fort gun
+  const fortGunsOn = settlesUnder(ctx.rulesRevision, "j2");
   const plans = [...sorties.keys()].sort(compareIds).flatMap(provinceId =>
     attackWaves(state, sorties.get(provinceId)!).map((wave, i) => ({ provinceId, wave, waiting: i > 0 })));
   // A contingent awaiting its ally's result stays at its origin until actually dispatched.
@@ -211,7 +213,10 @@ function battles(state: GameState, ctx: TurnContext): GameState {
       const medals = medalsOn ? Math.min(MEDALS.max, (r.medals ?? 0) + (commanded(owner, from) ? GENERALS.medals : 0)) : 0;
       return { id: r.id, ownerId: owner, type: r.type, name: r.name, health: r.health, side, ...(medals && { medals }) };
     };
-    const fight = fightBattle({ units: [...attackers.map((x) => unit(x.regiment, x.nationId, "attacker", x.fromProvinceId)), ...defenders.map((r) => unit(r, ownerId, "defender", provinceId))], fortLevel }, rng);
+    // FR-1131: the fort's guns fight after the defenders; they are no regiment, so nothing below moves or keeps them
+    const guns = fortGunsOn ? fortGunsOf(s, provinceId).map((g) => g.regiment) : [];
+    const gunUnits = guns.map((r): BattleUnit => ({ id: r.id, ownerId, type: r.type, name: r.name, health: r.health, side: "defender", fortGun: true }));
+    const fight = fightBattle({ units: [...attackers.map((x) => unit(x.regiment, x.nationId, "attacker", x.fromProvinceId)), ...defenders.map((r) => unit(r, ownerId, "defender", provinceId)), ...gunUnits], fortLevel }, rng);
     const fate = (id: RegimentId): BattleFate => (fight.health[id] === 0 ? "destroyed" : fight.routed.includes(id) ? "routed" : "standing");
     const attackerIds = rank.filter((id) => attackers.some((x) => x.nationId === id));
     const winner = fight.result === "attacker-won" ? attackerIds.find((id) => attackers.some((x) => x.nationId === id && fate(x.regiment.id) === "standing")) : undefined;
@@ -225,6 +230,7 @@ function battles(state: GameState, ctx: TurnContext): GameState {
     const lines = [
       ...attackers.map((x) => reportLine(x.regiment, x.nationId, "attacker", fight.health[x.regiment.id], fate(x.regiment.id))),
       ...defenders.map((r) => reportLine(r, ownerId, "defender", fight.health[r.id], fate(r.id))),
+      ...guns.map((r) => ({ ...reportLine(r, ownerId, "defender", fight.health[r.id], fate(r.id)), fortGun: true as const })),
     ];
     const lineOf = (id: RegimentId) => lines.find((l) => l.id === id)!;
     const report: BattleReport = {

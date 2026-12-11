@@ -34,8 +34,16 @@ const RAIL_COST_BY_TERRAIN: Partial<Record<TerrainType, number>> = {
   [TerrainType.Mountains]: 300,
 };
 
-/** What a construction job of this kind costs on a tile of this terrain. */
-export function constructionCost(kind: keyof typeof CONSTRUCTION_COST, terrain: TerrainType): number {
+/** FR-1130 (rules 03 §6, 08 §7.1): a fort of level 1, 2 or 3. */
+export const FORT_COST: Record<1 | 2 | 3, number> = {
+  1: 5000,
+  2: 7500,
+  3: 10000,
+};
+
+/** What a construction job of this kind costs on a tile of this terrain; a fort at `fortLevel` (FR-1130; 1 when absent). */
+export function constructionCost(kind: keyof typeof CONSTRUCTION_COST, terrain: TerrainType, fortLevel = 1): number {
   if (kind === "rail") return RAIL_COST_BY_TERRAIN[terrain] ?? CONSTRUCTION_COST.rail;
+  if (kind === "fort") return FORT_COST[Math.min(3, Math.max(1, Math.floor(fortLevel))) as 1 | 2 | 3];
   return CONSTRUCTION_COST[kind];
 }

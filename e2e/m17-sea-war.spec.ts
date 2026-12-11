@@ -371,7 +371,7 @@ test.describe('phone', () => {
     const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
     // FR-773: no rail panel; the transport line says the rail allowance, and the one button goes
     const transport = army.getByTestId('transport-line');
-    await expect(transport).toHaveText(/^Rail: 0 of 3 ARMS used this turn\./);
+    await expect(transport).toHaveText(/^Rail: up to 3 \(transport capacity \d+ \/ 5\), 0 used this turn\./);
     for (const troop of await army.getByRole('checkbox').all()) await troop.check();
     await army.getByRole('combobox', { name: 'March to' }).selectOption({ label: 'Testland North-West' });
     const go = army.getByRole('button', { name: 'March', exact: true });
