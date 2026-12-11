@@ -24,6 +24,7 @@ import {
 import { bidSellersOf, lastTradeOrdersOf, unsoldOffersOf } from "@/engine/market/partners";
 import { livesMinors, marketPercentOf } from "@/engine/market/minorMarkets";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
+import { bidHoldsOf, holdsSpentByDeals } from "@/engine/market/holds";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
 import { RECIPES } from "@/definisions/ResourceConversions";
 import { SHIPS, SHIP_TYPES, shipsOf } from "@/definisions/ships";
@@ -56,6 +57,8 @@ export const MORE_REFUSAL_TEXT = {
   noSeller: "No minor nation sells this",
   noBuyer: "No one buys this",
   holds: "No free hold this turn",
+  /** FR-1230 (rules "j4"): one offer is larger than every hold the merchant marine has. */
+  offerHolds: "No sale can be larger than the holds",
   bids: `Already buying ${MAX_BUY_BIDS} commodities this turn, the most`,
   stock: "None left in the warehouse",
   /** FR-1124: the warehouse holds more, but this turn's production orders use it (FR-1123). */
@@ -81,7 +84,13 @@ export const rivalSellerText = (names: readonly string[], minorsBuy: boolean): s
  * reason, the limit the header counts ("Holds", "Bids"), the warehouse, the money. Also what a repeated unit was refused
  * for (FR-398). "limit-reached" is either limit, told apart by the free holds.
  */
-export function moreRefusalText(state: GameState, nationId: string, commodity: TradeCommodity, result: Extract<ValidationResult, { ok: false }>): string {
+export function moreRefusalText(
+  state: GameState,
+  nationId: string,
+  commodity: TradeCommodity,
+  result: Extract<ValidationResult, { ok: false }>,
+  side?: "bid" | "offer"
+): string {
   const { reason } = result;
   switch (reason) {
     case "no-seller":
@@ -94,6 +103,8 @@ export function moreRefusalText(state: GameState, nationId: string, commodity: T
     case "buyers-barred":
       return barredText(state, nationId, buyersOf(state, nationId, commodity), "buyer");
     case "limit-reached":
+      // FR-1230 (rules "j4"): an offer is refused only above the holds; a bid when the bids take every hold
+      if (holdsSpentByDeals(state)) return side === "offer" ? MORE_REFUSAL_TEXT.offerHolds : bidHoldsOf(state, nationId).free === 0 ? MORE_REFUSAL_TEXT.holds : MORE_REFUSAL_TEXT.bids;
       return tradeCapacityOf(state, nationId).free === 0 ? MORE_REFUSAL_TEXT.holds : MORE_REFUSAL_TEXT.bids;
     case "insufficient-resources": {
       const held = (state.nations.find((n) => n.id === nationId)?.warehouse as Record<string, number> | undefined)?.[commodity] ?? 0;
@@ -172,7 +183,7 @@ export function repeatTrades(
       const check = validateOrder(state, order);
       const result = check.ok ? submit(order) : check;
       if (!result.ok) {
-        const why = lowerFirst(moreRefusalText(state, nationId, trade.commodity, result));
+        const why = lowerFirst(moreRefusalText(state, nationId, trade.commodity, result, trade.side));
         refused.push(`${commodityName(trade.commodity)} ${SIDE_TEXT[trade.side]}: ${why}.`);
         break;
       }
@@ -259,8 +270,15 @@ export interface BoardView {
   /** FR-573: the cash before this turn's purchases: the treasury with `committed` added back. */
   cash: number;
   capacity: TradeCapacity;
-  /** FR-573 (replaces FR-251's two hold lines): "Holds: 1 of 4 used (1 Indiaman)" */
+  /** FR-1230: the holds left for more bids (`bidHoldsOf`); under FR-063 (two islands) what offers and bids leave. */
+  bidHoldsFree: number;
+  /**
+   * FR-573 (replaces FR-251's two hold lines): "Holds: 1 of 4 used (1 Indiaman)"; FR-1230 (rules "j4"): "Holds: 1 of 4 for
+   * buying; selling up to 4 a row (1 Indiaman)".
+   */
   holdsText: string;
+  /** FR-1230: the holds figure's tooltip, the rule it counts by. */
+  holdsTitle: string;
   /** FR-573: "Buying 1 of 4 commodities" */
   bidsText: string;
   /** Commodities bid on this turn, of the most the engine accepts (FR-062). */
@@ -350,6 +368,7 @@ export function boardView(state: GameState, nation: Nation): BoardView {
     ...(p.barrier ? { barrier: BARRIER_TEXT[p.barrier] } : {}),
   });
   const capacity = tradeCapacityOf(state, nation.id);
+  const bidHolds = bidHoldsOf(state, nation.id);
   const ships = shipsOf(nation.merchantMarine);
   const fleet = SHIP_TYPES.flatMap(type => {
     const count = ships[type] ?? 0;
@@ -361,7 +380,7 @@ export function boardView(state: GameState, nation: Nation): BoardView {
   /** The refusal of one more unit on that side, as validateOrder judges it now. */
   const moreRefusal = (kind: "buyCommodity" | "sellCommodity", row: (typeof board)[number], current: number): string | undefined => {
     const result = validateOrder(state, { kind, nationId: nation.id, commodity: row.commodity, amount: current + 1 });
-    return result.ok ? undefined : moreRefusalText(state, nation.id, row.commodity, result);
+    return result.ok ? undefined : moreRefusalText(state, nation.id, row.commodity, result, kind === "buyCommodity" ? "bid" : "offer");
   };
   /** "Arvelia favours Valdoria": the open counterparties that serve another Great Power first (FR-252). */
   const rivalFavourites = (partners: readonly (BoardSeller | BoardBuyer)[]): string | undefined => {
@@ -432,13 +451,26 @@ export function boardView(state: GameState, nation: Nation): BoardView {
     committed,
     cash: nation.treasury + committed,
     capacity,
-    holdsText: `Holds: ${capacity.used} of ${capacity.holds} used (${fleet.join(", ") || "no ships"})`,
+    bidHoldsFree: bidHolds.free,
+    ...holdsLine(state, capacity, bidHolds.bid, fleet.join(", ") || "no ships"),
     bidsText: `Buying ${bids.used} of ${bids.max} commodities`,
     bids,
     favouritesText: favourites.length > 0 ? `${favouritesSentence(favourites, nameOf)}.` : "",
     ...(firstSaleText ? { firstSaleText } : {}),
     ...(minorMarketsText ? { minorMarketsText } : {}),
   };
+}
+
+/** FR-1230: the holds title of the rules before J4 (FR-063, two islands). */
+export const HOLDS_SHARED_TITLE = "Every unit traded takes one hold this turn";
+/** FR-1230 (rules "j4", rules 06 sections 2 and 3): how the holds are spent. */
+export const HOLDS_SPENT_TITLE =
+  "Your purchases together take at most the holds; each row's sale may use all of them. At End Turn the deals that happen spend the holds row by row in the Board's order, top row first; a deal that finds no hold left fails and its goods or money come back.";
+
+/** FR-573, FR-1230: the holds figure and its tooltip, by the rule the nation trades under. */
+function holdsLine(state: GameState, capacity: TradeCapacity, bid: number, fleet: string): { holdsText: string; holdsTitle: string } {
+  if (!holdsSpentByDeals(state)) return { holdsText: `Holds: ${capacity.used} of ${capacity.holds} used (${fleet})`, holdsTitle: HOLDS_SHARED_TITLE };
+  return { holdsText: `Holds: ${bid} of ${capacity.holds} for buying; selling up to ${capacity.holds} a row (${fleet})`, holdsTitle: HOLDS_SPENT_TITLE };
 }
 
 /** FR-1010: the minors' market sizes against 1815, in id order; undefined without living minors, without minors or outside the "partners" market. */

@@ -72,7 +72,8 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   // M18c review round: a radio, aria-checked (was a toggle button, aria-pressed)
   await expect(furniture.getByRole('radio', { name: 'Sell Furniture', exact: true })).toHaveAttribute('aria-checked', 'true');
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
-  await expect(market.getByTestId('market-holds')).toHaveText('Holds: 0 of 4 used (1 Indiaman)');
+  // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
+  await expect(market.getByTestId('market-holds')).toHaveText('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   // Re-targeted by M18c FR-575: the buyers with their units and the favourites (FR-251, once, in the note) are in the Details under the Board (FR-906)
   await expect(market.getByTestId('detail-row-furniture').getByRole('list', { name: 'Buyers' }).getByRole('listitem').last()).toHaveText('Pellis: 2 units');
   await expect(market.getByTestId('board-favourites')).toHaveText(/\bPellis\b.* favours? (Testland|Valdoria)/);
@@ -82,7 +83,8 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   await expect(furniture.getByTestId('offer')).toHaveText('1');
   await expect(furniture.getByTestId('available')).toHaveText('0');
   // Re-recorded by M18c FR-573: old "Holds: 3 of 4 free"
-  await expect(market.getByTestId('market-holds')).toHaveText('Holds: 1 of 4 used (1 Indiaman)');
+  // Re-recorded by J4 FR-1230: old "Holds: 1 of 4 used (1 Indiaman)"; a sale takes no hold when placed
+  await expect(market.getByTestId('market-holds')).toHaveText('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   await expect(page.getByTestId('toast')).toHaveCount(0);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m3-market.png` });
   await page.getByRole('button', { name: 'Close Board of Trade' }).click();

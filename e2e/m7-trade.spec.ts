@@ -5,7 +5,7 @@ import { test, expect, Page } from './seededGame';
 // 30 points with Arvelia; since M12 (FR-401) the tie order comes from the game's seed, but the scripted Valdoria bids
 // only for 2 timber on turn 1 (FR-245; seeds 1 to 12 checked), so both coal units are ours at $100 whatever the seed.
 // On the way (FR-194): the coal's sellers in units (FR-251), the "no consulate" mark and the reason of the disabled "+"
-// that the consulate ordered this turn lifts (FR-185, FR-252, FR-257), "Holds: 2 of 4 used" after the bid and no offer
+// that the consulate ordered this turn lifts (FR-185, FR-252, FR-257), "Holds: 2 of 4 for buying" after the bid and no offer
 // control on a row with a bid; the HUD's Deal Book button (FR-195) with the Trade net and the Treasury, where the
 // consulate's $500 explains the rest of the cash change (FR-256).
 // FR-194 at 1280x720 (the M6 QA lesson, FR-237): the Board of Trade fits the window; neither the page nor the dialog
@@ -97,7 +97,8 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   await expect(row(page, 'coal').getByTestId('bid')).toHaveText('0');
   await expect(page.getByTestId('toast')).toHaveCount(0);
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
-  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 0 of 4 used (1 Indiaman)');
+  // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
+  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   // FR-931 re-recorded (land edition 5): Arvelia's coal hill 10-4 is now a gems mountain, one coal fewer; old 3 units
   await expect(sellers(page, 'coal').first()).toHaveText('Arvelia: 2 units (no consulate)');
   // M12 FR-401: whom each minor favours at equal points depends on the game's seed (until M12: all Testland on turn 1)
@@ -123,7 +124,8 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   await expect(row(page, 'coal').getByRole('button', { name: /^Sell one/ })).toHaveCount(0);
   // Re-recorded by M18c FR-573: old "Holds: 2 of 4 free", "Buying: 1 of 4" and "Cash: $<start − 700>"; that last figure,
   // the treasury once the consulate and the coal are paid, is "Buying power" now, Cash the treasury before the coal
-  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 2 of 4 used (1 Indiaman)');
+  // Re-recorded by J4 FR-1230: old "Holds: 2 of 4 used (1 Indiaman)"
+  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 2 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   await expect(board(page).getByTestId('market-bids')).toHaveText('Buying 1 of 4 commodities');
   await expect(board(page).getByTestId('market-power')).toHaveText(`Buying power: $${(start - 700).toLocaleString('en-US')}`);
   await expect(board(page).getByTestId('market-committed')).toHaveText('Committed: $200');
@@ -247,7 +249,8 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   // FR-585 re-recorded: Pellis sells Wool on land edition 2 and we have no consulate there; old 'No free hold this turn'
   await expect(row(page, 'wool').getByRole('button', { name: 'Buy one more Wool' })).toHaveAttribute('title', 'We need a consulate with a seller');
   // Re-recorded by M18c FR-573: old "Holds: 0 of 4 free"
-  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 4 of 4 used (1 Indiaman)');
+  // Re-recorded by J4 FR-1230: old "Holds: 4 of 4 used (1 Indiaman)"
+  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 4 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   expect(await fit(page)).toEqual(fits);
   const oil = row(page, 'oil');
   await oil.scrollIntoViewIfNeeded();

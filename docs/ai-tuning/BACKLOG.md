@@ -22,6 +22,22 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-063 The computer does not use the J4 holds rule: it still offers only into holds its bids leave (2026-12-11, roadmap J4, OC-05, FR-1228, FR-1232)
+
+- J4 (rules revision "j4") lets a Great Power offer up to all its holds per commodity, the bids together capped by the
+  holds, and spends the holds at End Turn on the deals that happen, in the Board's order (`engine/market/holds.ts`,
+  `orders/tradeOrders.ts`, `market/settlePartners.ts`). The computer's trade plan (`engine/ai/economy.ts` `offer`, `bid`,
+  `offerSurplus`, the late standing bid; `scriptedInfluence.ts`, `scriptedPartners.ts`) still budgets with
+  `tradeCapacityOf(...).free`, holds less offers and bids together, so it offers and bids exactly as before J4: its
+  unsold offers still keep holds from its bids, which a person no longer suffers.
+- Measured with J4 built (branch `wt-j4`): every protected row passes unchanged, because no computer order changed and
+  the looser order check accepts everything the old one did: `difficultyLevels`, `m13Acceptance`, `m14Acceptance`
+  (`Tests 57 passed (57)`); `randomMaps` (FR-597), `scriptedScore` (FR-125), `scriptedWar`, `continentScore`, `v2Trade40`,
+  `scriptedTrade`, `livingMinors` (FR-247) (`Tests 267 passed (267)`). Only the marker pins moved ("j10" -> "j4").
+- Not tried: letting the computer offer up to its holds per commodity (e.g. `offer` capped by `holds` instead of `free`,
+  bids by `bidHoldsOf(...).free`). It would raise the computer's sales, and with them its cash and score, so it moves the
+  difficulty bands; it belongs to the tuning phase, measured per level with the rows above.
+
 ### T-061 Two trade and industry rules of the original not built: colony buy price and one can for one labour (2026-12-11, roadmap J12, OC-23, OC-25)
 
 - OC-23 (rules 06 §7.3, a [?] reading of one Fall 1838 ledger): a colony sells to its ruler at min(base, market) and buys
