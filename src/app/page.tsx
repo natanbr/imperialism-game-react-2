@@ -13,7 +13,6 @@ import { CityBuildingModal } from './components/city/CityBuildingModal';
 import { DealBookModal } from './components/DealBookModal';
 import { MarketRoundModal } from './components/MarketRoundModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
-import { TacticalMapModal } from './components/map/TacticalMapModal';
 import { InterceptionsModal } from './components/InterceptionsModal';
 import { SeaBattleModal } from './components/navy/SeaBattleModal';
 import { RewardModal } from './components/RewardModal';
@@ -161,7 +160,6 @@ export default function Home() {
       <MarketModal />
       <DealBookModal />
       <ImperialTimesModal />
-      <TacticalMapModal />
       <InterceptionsModal />
       <SeaBattleModal />
       <RewardModal />

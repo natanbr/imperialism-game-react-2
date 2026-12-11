@@ -77,6 +77,9 @@ export function useMapKeyboard(): void {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isField(e.target) || isDialogOpen() || useGameStore.getState().isCityOpen) return;
       if (e.key === "Escape") {
         deselectOneStep();
+      } else if (useGameStore.getState().mapLayer === "provinces") {
+        // FR-1225: the zoom works on the terrain only
+        return;
       } else if (e.key === "+" || e.key === "=") {
         e.preventDefault();
         zoomBy(1);
