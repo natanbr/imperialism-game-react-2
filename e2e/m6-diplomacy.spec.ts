@@ -170,7 +170,7 @@ test('FR-237 at 1280x720 the Diplomacy dialog fits the window: neither the page 
   await order(page, 'Consulate', 'Lorran');
   expect(await fit(page)).toEqual(fits);
   await order(page, 'Consulate', 'Arvelia');
-  await order(page, 'Declare war', 'Lorran'); // refused: the notice says why and the action stays picked
+  await order(page, 'Declare war', 'Lorran'); // refused: "not allowed", the click does nothing and the action stays picked (FR-1143)
   await dialog(page).getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
   await expect(ours(page).getByRole('group', { name: 'Confirm war on Arvelia' })).toBeVisible();
   expect(await fit(page)).toEqual(fits);

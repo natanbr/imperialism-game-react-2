@@ -13,15 +13,33 @@ const HOTSPOT = CURSOR_PX / 2;
 
 /**
  * What a click on a tile would do, for its cursor (FR-379): a job or a construction (its picture), a plain move (`move`:
- * the pointer, no picture), or nothing the engine would take (null: `auto`).
+ * the pointer, no picture), a click the game would refuse (`blocked`: "not allowed", FR-1140), or a plain click (null:
+ * `auto`).
  */
-export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind };
+export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind } | BlockedCursor;
+
+/**
+ * FR-1140 (owner 2026-12-11: "avoid showing non allowed actions, replace them with non allowed icon and disable the
+ * action"): a tile whose click the game would refuse while a unit is selected. It shows the "not allowed" cursor, its
+ * click does nothing, and `reason` is the tile's tooltip instead of an error line after the click.
+ */
+export interface BlockedCursor {
+  type: "blocked";
+  reason: string;
+}
+
+/** The CSS cursor of a refused click (FR-1140). */
+export const BLOCKED_CURSOR = "not-allowed";
+
+/** FR-1140: whether a tile's click is refused. */
+export const isBlocked = (action: CursorAction | undefined): action is BlockedCursor => action?.type === "blocked";
 
 /** The picture a tile's cursor is drawn from, by the action a click there would take (FR-330); none without one. */
 export function cursorArtOf(action: CursorAction): string | undefined {
   if (!action) return undefined;
   switch (action.type) {
     case "move":
+    case "blocked":
       return undefined;
     // FR-776: ticked regiments, the way a click sends them (march, rail, sea, attack)
     case "army":
@@ -110,13 +128,14 @@ export function requestCursor(url: string): void {
  */
 export function cursorOf(action: CursorAction): string {
   if (!action) return "auto";
+  if (action.type === "blocked") return BLOCKED_CURSOR;
   const url = cursorArtOf(action);
   const entry = url ? drawn.get(url) : undefined;
   return entry?.state === "ready" ? entry.cursor : "pointer";
 }
 
 /** The cursor in a server render (and the first client render it hydrates): nothing is drawn there. */
-export const serverCursorOf = (action: CursorAction): string => (action ? "pointer" : "auto");
+export const serverCursorOf = (action: CursorAction): string => (!action ? "auto" : action.type === "blocked" ? BLOCKED_CURSOR : "pointer");
 
 /** Calls `listener` whenever a cursor becomes ready; returns the unsubscribe (for React's useSyncExternalStore). */
 export function subscribeCursors(listener: () => void): () => void {

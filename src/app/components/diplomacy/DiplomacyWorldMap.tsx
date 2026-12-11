@@ -67,6 +67,9 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
   });
   const selected = shapes.find((c) => c.id === selectedId);
   const sizes = nameSizes(shapes.map(({ id, name, land }) => ({ id, name, ...land.label })));
+  // FR-1108, FR-1143: with an action picked, why it cannot go to a country (undefined where it can); a country with no
+  // row to act on refuses too (review), rather than taking a click that does nothing
+  const refusedOf = (id: string): string | undefined => (armed ? (armed.reach[id] ? armed.reach[id].refusal : "not possible there") : undefined);
   const keyDown = (id: string) => (event: React.KeyboardEvent) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
@@ -102,8 +105,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
       <g filter={`url(#${grain})`}>
         {shapes.map(({ id, land, fill, label, selectable }) => {
           const there = armed && selectable ? armed.reach[id] : undefined;
-          // review: a country with no row to act on refuses too, rather than taking a click that does nothing
-          const refused = armed && selectable ? (there ? there.refusal : "not possible there") : undefined;
+          const refused = selectable ? refusedOf(id) : undefined;
           // FR-1108: why the picked action cannot go there, else what it does there (FR-395, FR-416)
           const says = there ? `${armed!.name}: ${refused ?? there.help ?? "click to apply"}` : undefined;
           const title = says ? `${label}. ${says}` : label;
@@ -118,6 +120,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
             aria-label={label}
             aria-description={says}
             aria-pressed={selectable ? selectedId === id : undefined}
+            aria-disabled={refused !== undefined ? true : undefined}
             tabIndex={selectable ? 0 : undefined}
             onClick={selectable ? () => select(id) : undefined}
             onKeyDown={selectable ? keyDown(id) : undefined}
@@ -145,7 +148,8 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
             <g
               key={id}
               data-annotation-for={id}
-              className={selectable ? styles.annotationButton : undefined}
+              className={selectable ? `${styles.annotationButton} ${refusedOf(id) !== undefined ? styles.countryRefused : ""}` : undefined}
+              data-armed={armed && selectable ? (refusedOf(id) === undefined ? "ok" : "refused") : undefined}
               onClick={
                 selectable
                   ? () => {

@@ -12,15 +12,16 @@ const selectNations = (state: GameStore) => state.game.nations;
 const selectActiveNationId = (state: GameStore) => state.activeNationId;
 
 /**
- * Every tile's cursor while a civilian is selected (FR-379, FR-380): worked out once for the whole map when the game, the
+ * Every tile's cursor while a civilian, regiments or a squadron are selected (FR-379, FR-380, FR-1140): worked out once for the whole map when the game, the
  * player or the selection changes, not per tile on every store change (the camera moves the store on every scroll).
  */
 export const selectClickCursors = createSelector(
   [(state: GameStore) => state.game, selectActiveNationId, (state: GameStore) => state.selectedWorkerId, (state: GameStore) => state.armySelection,
     (state: GameStore) => state.fleetSelection],
   (game, nationId, workerId, army, fleet) =>
-    // FR-892: a selected squadron shows the sea way's mark over every tile whose click sends it to a coast
-    fleet ? fleetCursors(game) : army ? armyCursors(game, nationId, army.provinceId) : clickCursors(game, nationId, workerId)
+    // FR-892: a selected squadron shows the sea way's mark over every tile whose click sends it to a coast; FR-1140 to
+    // FR-1142: a refused click shows "not allowed" for a squadron, regiments or a civilian alike
+    fleet ? fleetCursors(game, fleet) : army ? armyCursors(game, nationId, army) : clickCursors(game, nationId, workerId)
 );
 
 export const selectActiveNation = createSelector(

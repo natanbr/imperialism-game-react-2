@@ -23,9 +23,11 @@ import type { PossibleAction } from "@/types/actions";
 import type { Tile } from "@/types/Tile";
 import { WorkerType, type Worker } from "@/types/Workers";
 import type { CursorAction } from "./tileCursor";
-import { moveKindTo, type MoveKind } from "@/components/army/moveChoice";
+import { moveChoice } from "@/components/army/moveChoice";
+import { attackPlanAt } from "@/components/army/attackView";
+import { ARMY_REASON, selectedRegimentIds } from "@/components/army/armyView";
 import { getPossibleAction } from "./useTileActions";
-import { fleetTargetTiles } from '@/components/navy/fleetOnMap';
+import { NO_COAST_TEXT, coastalProvinceIds, fleetClickOrder, fleetRefusalText } from '@/components/navy/fleetOnMap';
 
 /**
  * The orders a plain move tries, best first. An engineer stepping onto a neighbour builds rail on
@@ -211,17 +213,19 @@ const NO_CURSORS: ReadonlyMap<string, CursorAction> = new Map();
  * Every tile's cursor while the player's civilian `workerId` is selected (FR-379, FR-380): what its click would do, the
  * same choice useTileClickHandler makes (the tile's action, Construction Options on the engineer's own tile, else
  * moveOrders), and of those orders the first the engine would accept, as submitFirstAccepted sends them: a job's or a
- * construction's picture (the rail piece where the click lays rail), `move` for a plain move, and nothing (null) where
- * the engine would take no order of the click (the sea, another country's land, a job without the money). Tiles with
- * null are left out. Empty with no civilian selected.
+ * construction's picture (the rail piece where the click lays rail), `move` for a plain move. FR-1140: where the engine
+ * would take no order of the click (the sea, a job without the money) the tile is `blocked`, with the refusal as its
+ * reason, and its click does nothing. Another country's land keeps the plain cursor: its click views it (FR-108).
+ * Empty with no civilian selected, or one about to disband (a click there only drops it).
  */
 export function clickCursors(state: GameState, nationId: string, workerId: string | undefined): ReadonlyMap<string, CursorAction> {
   const at = workerId ? findWorker(state, workerId) : undefined;
-  if (!at || at.worker.nationId !== nationId) return NO_CURSORS;
+  if (!at || at.worker.nationId !== nationId || at.worker.pendingDisband) return NO_CURSORS;
   const cursors = new Map<string, CursorAction>();
   for (const tile of state.map.tiles.flat()) {
     // Another country's tile is only viewed (FR-108, FR-155), save the Minor Nation land the civilian may enter (FR-639)
     const country = countryOfTile(state, tile);
+    // (a click there selects it for viewing, so it keeps the plain cursor and is not blocked)
     if (country && country !== nationId && !mayEnterOverseas(state, at.worker, tile)) continue;
     const action = getPossibleAction(tile, at.worker, state.map, nextFortLevel(state, tile) !== undefined);
     if (action?.type === "open-construct-modal" && at.worker.assignedTileId === tile.id) {
@@ -229,15 +233,19 @@ export function clickCursors(state: GameState, nationId: string, workerId: strin
       continue;
     }
     const orders = action ? tileClickOrders(state, nationId, at.worker.id, tile.id, action) : moveOrders(state, nationId, at.worker.id, tile.id);
+    let refused: { order: Order; reason: RejectReason } | undefined;
+    let cursor: CursorAction = null;
     for (const order of orders) {
       const result = validateOrder(state, order);
       if (result.ok) {
-        const cursor = cursorOfOrder(order, action);
-        if (cursor) cursors.set(tile.id, cursor);
+        cursor = cursorOfOrder(order, action);
         break;
       }
+      refused ??= { order, reason: result.reason };
       if (result.reason === "insufficient-funds") break;
     }
+    if (cursor) cursors.set(tile.id, cursor);
+    else if (refused) cursors.set(tile.id, { type: "blocked", reason: refusalLine(state, refused.order, refused.reason) });
   }
   return cursors;
 }
@@ -284,23 +292,59 @@ export function submitOrAsk(order: Order, selectTileId?: string): void {
 /**
  * FR-776 (owner 2026-12-02: "with a 'choose on map' option show an 'attack' or 'March' or 'by rail' mouse icon"): while
  * regiments are selected, every tile of a province they may go to shows the way a click sends them (moveKindTo: on foot,
- * by rail, by sea, or an attack). Their own province and anywhere they cannot go keep the plain cursor.
+ * by rail, by sea, or an attack). FR-1141: a province they could go to but the game refuses now (none ticked, the rail
+ * allowance spent, the engine's refusal) and another country's province they do not border are `blocked`, with the
+ * reason; their own province and the rest keep the plain cursor (a click there drops the selection).
  */
-export function armyCursors(state: GameState, nationId: string, fromProvinceId: string): ReadonlyMap<string, CursorAction> {
-  const kinds = new Map<string, MoveKind | undefined>();
+export function armyCursors(state: GameState, nationId: string, selection: { provinceId: string; regimentIds: readonly string[] }): ReadonlyMap<string, CursorAction> {
+  const byProvince = new Map<string, CursorAction>();
   const cursors = new Map<string, CursorAction>();
+  const regimentIds = selectedRegimentIds(state, nationId, selection);
   for (const tile of state.map.tiles.flat()) {
     if (!tile.provinceId) continue;
-    if (!kinds.has(tile.provinceId)) kinds.set(tile.provinceId, moveKindTo(state, nationId, fromProvinceId, tile.provinceId));
-    const kind = kinds.get(tile.provinceId);
-    if (kind) cursors.set(tile.id, { type: "army", kind });
+    if (!byProvince.has(tile.provinceId)) byProvince.set(tile.provinceId, armyCursorTo(state, nationId, selection, regimentIds, tile.provinceId));
+    const cursor = byProvince.get(tile.provinceId);
+    if (cursor) cursors.set(tile.id, cursor);
   }
   return cursors;
 }
 
-/** FR-892: with a squadron selected, every tile whose click sends it to a coast shows the sea way's mark (the ship). */
-export function fleetCursors(state: GameState): ReadonlyMap<string, CursorAction> {
+function armyCursorTo(state: GameState, nationId: string, selection: { provinceId: string; regimentIds: readonly string[] }, regimentIds: readonly string[], toProvinceId: string): CursorAction {
+  const choice = moveChoice(state, nationId, selection.provinceId, regimentIds, toProvinceId);
+  if (choice) {
+    // An attack opens the Attack screen only with regiments ticked (attackPlanAt)
+    if (choice.kind === "attack") return attackPlanAt(state, nationId, selection, toProvinceId) ? { type: "army", kind: "attack" } : { type: "blocked", reason: choice.control.refusal ?? ARMY_REASON.tickToAttack };
+    return choice.control.refusal ? { type: "blocked", reason: choice.control.refusal } : { type: "army", kind: choice.kind };
+  }
+  const notNext = notNextToText(state, nationId, selection, toProvinceId);
+  return notNext ? { type: "blocked", reason: notNext } : null;
+}
+
+/**
+ * FR-892, FR-1142: with our squadron `fleetId` selected, every tile whose click gives it an Order the engine takes shows
+ * the sea way's mark (the ship); every other tile is `blocked`: the land away from the coast and the open sea (no coast
+ * there), and a coast the engine refuses (other waters, out of reach, already bound there), each with its reason.
+ */
+export function fleetCursors(state: GameState, fleetId: string): ReadonlyMap<string, CursorAction> {
+  const fleet = state.fleets.find((f) => f.id === fleetId);
   const cursors = new Map<string, CursorAction>();
-  for (const id of fleetTargetTiles(state)) cursors.set(id, { type: "army", kind: "sea" });
+  if (!fleet) return cursors;
+  const coastal = coastalProvinceIds(state);
+  // One Order per coast and mission: validated once, not per tile
+  const judged = new Map<string, CursorAction>();
+  const noCoast: CursorAction = { type: "blocked", reason: NO_COAST_TEXT };
+  for (const tile of state.map.tiles.flat()) {
+    const order = fleetClickOrder(state, fleet, tile, coastal);
+    if (!order) {
+      cursors.set(tile.id, noCoast);
+      continue;
+    }
+    const key = `${order.mission}:${order.provinceId}`;
+    if (!judged.has(key)) {
+      const result = validateOrder(state, order);
+      judged.set(key, result.ok ? { type: "army", kind: "sea" } : { type: "blocked", reason: fleetRefusalText(state, fleet, order, result) });
+    }
+    cursors.set(tile.id, judged.get(key)!);
+  }
   return cursors;
 }

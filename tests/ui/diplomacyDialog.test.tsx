@@ -339,8 +339,8 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
     s = setPair(s, N1, 'minor-4', { war: { aggressors: [N1], since: 1 } });
     openDiplomacy(s);
 
-    expect(apply('Consulate', 'Sundmark')).toBe('Consulate for Sundmark: that is already in place');
-    expect(submitted).toEqual([]); // refused: nothing sent, the action stays picked
+    expect(apply('Consulate', 'Sundmark')).toBe('Consulate: click a country on the map to apply it. Escape, or the tile again, puts it down.');
+    expect(submitted).toEqual([]); // refused (FR-1143): nothing sent or said, the action stays picked
     expect(tile('Consulate').getAttribute('aria-pressed')).toBe('true');
     apply('Consulate', 'Lorran');
     expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false'); // applied: put down
@@ -378,8 +378,8 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
     // FR-241 (QA fix round): at war, "Declare war" says so (was "that is already in place")
     expect(refusal('Declare war', 'Lorran')).toBe('we are already at war with them');
     expect(refusal('Propose peace', 'Lorran')).toBe('');
-    // The refusal is shown on the screen too, not only to a screen reader: a click on the country says it
-    expect(apply('Embassy', 'Arvelia')).toBe('Embassy for Arvelia: we need a consulate there first');
+    // FR-1143: the refusal is the country's tooltip; a click on it does nothing and says nothing
+    expect(apply('Embassy', 'Arvelia')).toBe('Embassy: click a country on the map to apply it. Escape, or the tile again, puts it down.');
     expect(submitted).toEqual([]);
   });
 
@@ -653,7 +653,7 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
 
   // Re-recorded by FR-1107: the refusal lines under each control group went with the per-country controls; with an action
   // picked, each country on the map carries its own refusal, and a click there says it in the status line
-  it('FR-237 FR-1107 with an action picked, every country on the map is marked ok or refused, the refusal its description; a click on a refused one says why and keeps the action', () => {
+  it('FR-237 FR-1107 with an action picked, every country on the map is marked ok or refused, the refusal its description; a click on a refused one does nothing and keeps the action (FR-1143)', () => {
     openDiplomacy(setPair(start(), N1, LORRAN, { war: { aggressors: [N1], since: 1 }, points: 0 }));
     const marks = (label: string) => {
       pick(label);
@@ -670,8 +670,8 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
     expect(marks('Give $1,000 once')).toMatchObject({ Arvelia: 'we need an embassy there first' });
     expect(within(within(dialog()).getByRole('group', { name: /map$/ })).getByRole('button', { name: /^Lorran,/ }).dataset.armed).toBe('refused');
 
-    expect(apply('Embassy', 'Lorran')).toBe('Embassy for Lorran: we are at war with them');
-    expect(within(dialog()).getByTestId('armed-hint').className).toMatch(/noticeRefused/);
+    expect(apply('Embassy', 'Lorran')).toBe('Embassy: click a country on the map to apply it. Escape, or the tile again, puts it down.');
+    expect(within(dialog()).getByTestId('armed-hint').className).not.toMatch(/noticeRefused/);
     expect(tile('Embassy').getAttribute('aria-pressed')).toBe('true');
     expect(submitted).toEqual([]);
   });
@@ -1151,7 +1151,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     openDiplomacy(start());
     const line = 'No army can reach Sundmark over land. Commission a warship at the Shipyard.';
     expect(refusal('Declare war', 'Sundmark')).toBe(line);
-    expect(apply('Declare war', 'Sundmark')).toBe(`Declare war for Sundmark: ${line}`);
+    expect(apply('Declare war', 'Sundmark')).toBe('Declare war: click a country on the map to apply it. Escape, or the tile again, puts it down.');
     expect(within(ours()).queryByRole('group', { name: 'Confirm war on Sundmark' })).toBeNull();
     expect(submitted).toEqual([]);
 

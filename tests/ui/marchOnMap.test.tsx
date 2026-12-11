@@ -135,16 +135,18 @@ describe('FR-773 rail deployment is a way of going, not a panel', () => {
 });
 
 describe('FR-773 the rail allowance still refuses', () => {
-  it('FR-773 four ARMS to a far province with 3 of rail allowance: the map says why and the selection stays', () => {
+  it('FR-773 FR-1141 four ARMS to a far province with 3 of rail allowance: "not allowed" with why as the tooltip; the click sends nothing and the selection stays', () => {
     const s0 = continent();
     const ids = ['1st Regulars', '2nd Regulars', '1st Artillery'].map((n) => idOf(s0, N1, n));
     const state = relocate(s0, ids, NW1);
     show(state);
     render(<MapView />);
     act(() => useGameStore.getState().selectRegiments(NW1, ids));
-    fireEvent.click(tile(tileOf(state, SE1).id));
-    // FR-1135: the original's words
-    expect(text(screen.getByTestId('map-status'))).toBe('Our internal transport network can only handle a force of size 3 this turn (the selected troops are size 4).');
+    const far = tile(tileOf(state, SE1).id);
+    expect(far.style.cursor).toBe('not-allowed');
+    expect(far.title).toBe('Our internal transport network can only handle a force of size 3 this turn (the selected troops are size 4).'); // FR-1135: the original's words
+    fireEvent.click(far);
+    expect(text(screen.getByTestId('map-status'))).toBe('');
     expect(pendingMarches()).toEqual([]);
     expect(useGameStore.getState().armySelection).toEqual({ provinceId: NW1, regimentIds: ids });
   });
@@ -188,5 +190,27 @@ describe('FR-776 the map cursor says how a click sends the selected regiments', 
     expect(cursorArtOf({ type: 'army', kind: 'attack' })).toBe(MOVE_KIND_ART.attack);
     act(() => useGameStore.getState().clearArmySelection());
     expect(selectClickCursors(useGameStore.getState()).size).toBe(0);
+  });
+});
+
+// FR-1141 (owner 2026-12-11: "avoid showing non allowed actions, replace them with non allowed icon and disable the
+// action"): a province the selection could go to but the game refuses now is "not allowed", with the reason.
+describe('FR-1141 a refused move is "not allowed" on the map', () => {
+  it('FR-1141 the selected regiment already has its order: Testland North-West shows "not allowed" with why as its tooltip; the click orders nothing more and keeps the selection', () => {
+    const state = continent();
+    show(state);
+    const regiment = idOf(state, N1, '1st Regulars');
+    act(() => void useGameStore.getState().submitOrder({ kind: 'moveArmy', nationId: N1, fromProvinceId: SW1, regimentIds: [regiment], toProvinceId: NW1 }));
+    render(<MapView />);
+    act(() => useGameStore.getState().selectRegiments(SW1, [regiment]));
+    const cursor = selectClickCursors(useGameStore.getState()).get(tileOf(state, NW1).id);
+    expect(cursor).toEqual({ type: 'blocked', reason: expect.any(String) });
+    const target = tile(tileOf(state, NW1).id);
+    expect(target.style.cursor).toBe('not-allowed');
+    expect(target.title).toBe(cursor?.type === 'blocked' ? cursor.reason : '');
+    fireEvent.click(target);
+    expect(pendingMarches()).toHaveLength(1);
+    expect(text(screen.getByTestId('map-status'))).toBe('');
+    expect(useGameStore.getState().armySelection).toEqual({ provinceId: SW1, regimentIds: [regiment] });
   });
 });

@@ -3,6 +3,7 @@ import { test, expect, Page } from './seededGame';
 // FR-330 (M11, NR-032): the map's cursors are drawn from the art pack's pictures (the prospector, the developing civilian,
 // the fort, the rail piece, the engineer) into a 32 px canvas and used as a PNG data URL with its hotspot in the middle;
 // until a picture is drawn the cursor is `pointer`, and a tile with no action keeps `auto`. The emoji cursors are gone.
+// FR-1140: with a civilian selected, a tile whose click the game would refuse shows `not-allowed`.
 
 /** The tray of the player's civilians on the capital 2-9 (FR-110); picking one closes it. */
 const openCapitalTray = (page: Page) => page.locator('[data-tile-id="2-9"] [data-testid="worker-stack"]').click();
@@ -100,7 +101,7 @@ test.describe('Cursor Icon Functionality', () => {
     await expect.poll(() => cursorOf(page, '2-9'), { timeout: 10000 }).toContain('data:image/png');
   });
 
-  test('FR-330 switching between worker types keeps every cursor a drawn picture, the pointer or auto', async ({ page }) => {
+  test('FR-330 FR-1140 switching between worker types keeps every cursor a drawn picture, the pointer, auto or not-allowed', async ({ page }) => {
     const workers = page.locator('[data-worker-type]');
     expect(await workers.count()).toBeGreaterThanOrEqual(2);
 
@@ -115,13 +116,13 @@ test.describe('Cursor Icon Functionality', () => {
     await testTile.hover();
     const cursor2 = await testTile.evaluate((el) => window.getComputedStyle(el).cursor);
 
-    const known = (c: string) => c.includes('data:image/png') || c === 'auto' || c === 'pointer';
+    const known = (c: string) => c.includes('data:image/png') || c === 'auto' || c === 'pointer' || c === 'not-allowed';
     expect(known(cursor1)).toBe(true);
     expect(known(cursor2)).toBe(true);
     expect(await countTilesWithEmojiCursor(page)).toBe(0);
   });
 
-  test('FR-330 a tile where the action is not valid shows the default or pointer cursor', async ({ page }) => {
+  test('FR-330 FR-1140 a tile where the action is not valid shows "not allowed" (or the default on another country\'s land)', async ({ page }) => {
     const worker = page.locator('[data-worker-type]').first();
     expect(await worker.count(), 'worker must exist in the initial game state').toBeGreaterThan(0);
     await worker.click();
@@ -132,6 +133,6 @@ test.describe('Cursor Icon Functionality', () => {
     // the assertion reads the tile's computed cursor, which does not depend on the pointer position
     await farTile.hover({ force: true });
     const cursor = await farTile.evaluate((el) => window.getComputedStyle(el).cursor);
-    expect(['auto', 'pointer']).toContain(cursor);
+    expect(['auto', 'not-allowed']).toContain(cursor);
   });
 });

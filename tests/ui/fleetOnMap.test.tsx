@@ -162,31 +162,40 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron blockades ${name} at End Turn.`);
   });
 
-  it('FR-1093 open sea far from a coast orders nothing, says where ships go, and keeps the squadron selected', () => {
+  it('FR-1093 FR-1142 open sea far from a coast shows "not allowed" with where ships go as its tooltip; its click orders nothing, says nothing and keeps the squadron selected', () => {
     const game = useGameStore.getState().game;
     const land = noCoast(game);
     render(<MapView />);
     act(() => fireEvent.click(ours()));
+    const selectedLine = text(screen.getByTestId('map-status'));
+    expect(tile(land.id).style.cursor).toBe('not-allowed');
+    expect(tile(land.id).dataset.blocked).toBe('true');
+    expect(tile(land.id).title).toBe(NO_COAST_TEXT);
     act(() => fireEvent.click(tile(land.id)));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(text(screen.getByTestId('map-status'))).toBe(NO_COAST_TEXT);
+    expect(text(screen.getByTestId('map-status'))).toBe(selectedLine);
+    expect(useGameStore.getState().game.fleets[0]).toEqual(game.fleets[0]);
     expect(useGameStore.getState().fleetSelection).toBe(game.fleets[0].id);
   });
 
-  it('FR-1093 a refused click is said and the squadron stays selected', () => {
+  it('FR-1142 a click the engine would refuse shows "not allowed" with the refusal as its tooltip; the click sends nothing and the squadron stays selected', () => {
     const { away, target } = arrive();
     render(<MapView />);
     act(() => useGameStore.getState().selectFleet(away.id));
     // a water click at the coast it holds: "move" there again is the mission it has already
     const water = useGameStore.getState().game.map.tiles.flat().find(t => isOcean(t) && coastAt(useGameStore.getState().game, t.id) === target.provinceId)!;
+    expect(tile(water.id).style.cursor).toBe('not-allowed');
+    expect(tile(water.id).title).toMatch(/^Testland squadron is already bound for or holding off /);
+    const before = useGameStore.getState().game;
     act(() => fireEvent.click(tile(water.id)));
-    expect(text(screen.getByTestId('map-status'))).toMatch(/^Testland squadron is already bound for or holding off /);
+    expect(useGameStore.getState().game).toBe(before);
+    expect(text(screen.getByTestId('map-status'))).toBe('');
     expect(useGameStore.getState().fleetSelection).toBe(away.id);
   });
 });
 
 describe('FR-892 the sea way\'s cursor while a squadron is selected', () => {
-  it('FR-892 the ship over coasts and the water beside them, none on open sea; gone with the selection', () => {
+  it('FR-892 FR-1142 the ship over coasts and the water beside them, "not allowed" on open sea; gone with the selection', () => {
     const game = withOurSquadron();
     useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
     act(() => useGameStore.getState().selectFleet(game.fleets[0].id));
@@ -194,8 +203,10 @@ describe('FR-892 the sea way\'s cursor while a squadron is selected', () => {
     const coast = capitalTileOf(game, N2);
     expect(cursors.get(coast.id)).toEqual({ type: 'army', kind: 'sea' });
     expect(cursorArtOf(cursors.get(coast.id)!)).toBe(MOVE_KIND_ART.sea);
-    expect(cursors.get(noCoast(game).id)).toBeUndefined();
-    expect(cursors.size).toBe(fleetTargetTiles(game).size);
+    expect(cursors.get(noCoast(game).id)).toEqual({ type: 'blocked', reason: NO_COAST_TEXT });
+    const ship = [...cursors.values()].filter(c => c?.type === 'army');
+    expect(ship.length).toBe(fleetTargetTiles(game).size);
+    expect(cursors.size).toBe(game.map.tiles.flat().length);
     act(() => useGameStore.getState().selectFleet(null));
     expect(selectClickCursors(useGameStore.getState()).get(coast.id)).toBeUndefined();
   });

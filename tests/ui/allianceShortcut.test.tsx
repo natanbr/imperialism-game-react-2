@@ -50,14 +50,14 @@ describe('FR-1095 Propose alliance from the map', () => {
     expect(land(N2).getAttribute('aria-description')).toMatch(/^Alliance: ./);
   });
 
-  it('refused toward a minor nation and while allied: the map says why and nothing is sent', () => {
+  it('refused toward a minor nation and while allied: the map says why, the click does nothing (FR-1143) and nothing is sent', () => {
     open(setPair(start(), N1, N2, { alliance: true }));
     fireEvent.click(shortcut()!);
     expect(land(N2).getAttribute('data-armed')).toBe('refused');
     expect(land(ARVELIA).getAttribute('data-armed')).toBe('refused');
     fireEvent.click(land(ARVELIA));
     expect(submitted).toEqual([]);
-    expect(within(dialog()).getByTestId('armed-hint').textContent).toMatch(/^Alliance for Arvelia: /);
+    expect(within(dialog()).getByTestId('armed-hint').textContent).toBe('Alliance: click a country on the map to apply it. Escape, or the tile again, puts it down.');
   });
 
   it('the Diplomatic overtures screen keeps only its Alliance tile', () => {

@@ -119,10 +119,8 @@ export const DiplomacyModal: React.FC = () => {
     const row = rows.find((r) => r.id === id);
     if (!armed || !nation || !row) return;
     const target = armedTarget(game, nation.id, row, armed);
-    if (target.refusal !== undefined || !target.control) {
-      setNotice({ text: `${armed.name} for ${row.name}: ${target.refusal ?? "not possible"}`, refused: true });
-      return;
-    }
+    // FR-1143 (owner 2026-12-11): a refused country shows "not allowed" and its click does nothing (no error notice)
+    if (target.refusal !== undefined || !target.control) return;
     if (target.inForce) {
       setNotice({ text: `${armed.name} is already in force with ${row.name}.` });
       setArmed(undefined);
@@ -170,6 +168,11 @@ export const DiplomacyModal: React.FC = () => {
     const box = e.currentTarget.getBoundingClientRect();
     const at = e.currentTarget;
     if (!cursor.current) return;
+    // FR-1143: over a country the action cannot go to, the "not allowed" cursor shows instead of the action's picture
+    if (e.target instanceof Element && e.target.closest('[data-armed="refused"]')) {
+      cursor.current.style.opacity = "0";
+      return;
+    }
     cursor.current.style.transform = `translate(${e.clientX - box.left - at.clientLeft - 4}px, ${e.clientY - box.top - at.clientTop - 4}px)`;
     cursor.current.style.opacity = "1";
   };
