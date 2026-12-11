@@ -214,16 +214,18 @@ describe('FR-383 ask before a large spend', () => {
     expect(submitted.map((o) => o.kind)).toEqual(['moveAndStartDevelopment']);
   });
 
-  it('FR-383 a job the engine would refuse asks nothing: without the money the click is refused and said on the map', () => {
+  it('FR-383 FR-1140 a job the engine would refuse asks nothing: without the money the tile shows "not allowed" with why, and its click sends nothing', () => {
     const start = setTreasury(newGame({ seed: 1 }), N1, 500);
     const farmer = civilian(start, WorkerType.Farmer);
     show(start);
     render(<MapView />);
     act(() => useGameStore.getState().selectWorker(farmer));
+    expect(tile('3-9').style.cursor).toBe('not-allowed');
+    expect(tile('3-9').title).toBe('Move and develop refused: not enough money.');
     fireEvent.click(tile('3-9'));
     expect(question()).toBeNull();
-    expect(submitted.map((o) => o.kind)).toEqual(['moveAndStartDevelopment']);
-    expect(text(screen.getByTestId('map-status'))).toBe('Move and develop refused: not enough money.');
+    expect(submitted).toEqual([]);
+    expect(text(screen.getByTestId('map-status'))).toBe('');
   });
 
   it('FR-383 Construction Options: Build Depot closes the options and asks; Spend sends the depot order', () => {

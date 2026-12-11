@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// FR-1140, FR-1141 (owner 2026-12-11): a map click the game would refuse is now blocked ("not allowed" cursor, the reason
+// as the tooltip) instead of said after the click; the line keeps Tile Info's refusals and what a click did.
 // M12 (NR-033), lane L2. FR-373 (UIV-05, ARMY-WAR-15, card Q81): a refused order from a map click, Tile Info or a map
 // dialog shows its refusal in a status line (role="status", polite) at the bottom centre of the map area, for 6 seconds
 // or until the next map click; the HUD keeps its own refusal line. With regiments selected, a click on another country's
@@ -36,7 +38,7 @@ const seaOf = (state: GameState) => state.map.tiles.flat().find((t) => t.terrain
 describe('FR-373 the map status line', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('FR-373 a prospector sent onto the sea: "Move refused: not possible on that tile." in a polite status line', () => {
+  it('FR-373 FR-1140 a prospector over the sea: "not allowed" with "Move refused: not possible on that tile." as the tooltip; the click sends nothing and says nothing', () => {
     const state = newGame({ seed: 1 });
     show(state);
     render(<MapView />);
@@ -44,21 +46,28 @@ describe('FR-373 the map status line', () => {
     expect(status().getAttribute('aria-live')).toBe('polite');
     expect(text(status())).toBe('');
     act(() => useGameStore.getState().selectWorker(workerOf(state, WorkerType.Prospector)));
-    fireEvent.click(tile(seaOf(state).id));
-    expect(text(status())).toBe('Move refused: not possible on that tile.');
-    // The HUD keeps its own line
-    expect(useGameStore.getState().lastRejection?.reason).toBe('invalid-target');
+    const sea = tile(seaOf(state).id);
+    expect(sea.style.cursor).toBe('not-allowed');
+    expect(sea.title).toBe('Move refused: not possible on that tile.');
+    fireEvent.click(sea);
+    expect(text(status())).toBe('');
+    expect(useGameStore.getState().lastRejection).toBeFalsy();
+    expect(useGameStore.getState().game).toBe(state);
+    expect(useGameStore.getState().selectedWorkerId).toBe(workerOf(state, WorkerType.Prospector));
   });
+
+  /** A refusal said on the line: an order from Tile Info the engine refuses (prospecting the sea). */
+  const sayRefusal = (state: GameState) =>
+    act(() => void submitAndSay({ kind: 'startProspecting', nationId: N1, workerId: workerOf(state, WorkerType.Prospector), tileId: seaOf(state).id }));
 
   it('FR-373 the line goes after 6 seconds', () => {
     vi.useFakeTimers();
     const state = newGame({ seed: 1 });
     show(state);
     render(<MapView />);
-    act(() => useGameStore.getState().selectWorker(workerOf(state, WorkerType.Prospector)));
-    fireEvent.click(tile(seaOf(state).id));
+    sayRefusal(state);
     act(() => void vi.advanceTimersByTime(5999));
-    expect(text(status())).toBe('Move refused: not possible on that tile.');
+    expect(text(status())).toBe('Prospect refused: not possible on that tile.');
     act(() => void vi.advanceTimersByTime(1));
     expect(text(status())).toBe('');
   });
@@ -67,8 +76,7 @@ describe('FR-373 the map status line', () => {
     const state = newGame({ seed: 1 });
     show(state);
     render(<MapView />);
-    act(() => useGameStore.getState().selectWorker(workerOf(state, WorkerType.Prospector)));
-    fireEvent.click(tile(seaOf(state).id));
+    sayRefusal(state);
     expect(text(status())).not.toBe('');
     act(() => useGameStore.getState().selectWorker(undefined));
     fireEvent.click(tile('5-8'));
@@ -114,7 +122,7 @@ describe('FR-373 the map status line', () => {
 describe('FR-373 regiments selected and a province they do not border', () => {
   beforeEach(() => show(continent()));
 
-  it('FR-373 the line says "Not next to <province>: the selected regiments are in <their province>." and the selection stays', () => {
+  it('FR-373 FR-1141 "not allowed" with "Not next to <province>: the selected regiments are in <their province>." as the tooltip; the click says nothing and the selection stays', () => {
     const state = useGameStore.getState().game;
     const army = state.armies.find((a) => a.ownerId === N1 && a.regiments.length > 0)!;
     const near = new Set(adjacentProvinces(state, army.provinceId).map((p) => p.id));
@@ -123,8 +131,10 @@ describe('FR-373 regiments selected and a province they do not border', () => {
     render(<MapView />);
     const selection = { provinceId: army.provinceId, regimentIds: army.regiments.map((r) => r.id) };
     act(() => useGameStore.getState().selectRegiments(selection.provinceId, selection.regimentIds));
+    expect(tile(target.id).style.cursor).toBe('not-allowed');
+    expect(tile(target.id).title).toBe(`Not next to ${far.name}: the selected regiments are in ${provinceById(state, army.provinceId)!.name}.`);
     fireEvent.click(tile(target.id));
-    expect(text(status())).toBe(`Not next to ${far.name}: the selected regiments are in ${provinceById(state, army.provinceId)!.name}.`);
+    expect(text(status())).toBe('');
     expect(useGameStore.getState().armySelection).toEqual(selection);
     expect(useGameStore.getState().attackPlan).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();

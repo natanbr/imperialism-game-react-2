@@ -7,7 +7,9 @@ import { useGameStore } from '@/store/rootStore';
 import { attackPlanAt } from '@/components/army/attackView';
 import { moveChoice, movedText } from '@/components/army/moveChoice';
 import { selectedRegimentIds } from '@/components/army/armyView';
-import { NO_COAST_TEXT, fleetClickOrder, fleetOrderedText, fleetRefusalText } from '@/components/navy/fleetOnMap';
+import { fleetClickOrder, fleetOrderedText } from '@/components/navy/fleetOnMap';
+import { selectClickCursors } from '@/store/selectors';
+import { isBlocked } from './tileCursor';
 import { clickStatusText, mayEnterOverseas, moveOrders, notNextToText, spendAskOf, submitFirstAccepted, tileClickOrders } from './tileClickOrders';
 
 /**
@@ -27,6 +29,9 @@ export function useTileClickHandler(
   possibleAction: PossibleAction
 ) {
   return useCallback(() => {
+    // FR-1140 (owner 2026-12-11): a click the game would refuse shows "not allowed" and does nothing: no error line, the
+    // selection stays
+    if (isBlocked(selectClickCursors(useGameStore.getState()).get(tile.id))) return;
     const {
       game,
       activeNationId,
@@ -49,26 +54,24 @@ export function useTileClickHandler(
     };
 
     // FR-1093 (replaces FR-891's Task Force orders dialog): with a squadron of ours selected (FR-890), a click on a coast
-    // gives its one Order there (sail and hold; or, arrived, land, blockade or patrol); any other tile says where ships
-    // go, and the squadron stays selected. An accepted Order drops the selection and is said; a refusal is said.
+    // gives its one Order there (sail and hold; or, arrived, land, blockade or patrol). An accepted Order drops the
+    // selection and is said; FR-1142: any other tile shows "not allowed" and its click does nothing.
     if (fleetSelection) {
       const fleet = game.fleets.find((f) => f.id === fleetSelection);
       const order = fleet ? fleetClickOrder(game, fleet, tile) : undefined;
-      if (fleet && order) {
-        const result = submitOrder(order);
-        if (result.ok) {
-          useGameStore.getState().selectFleet(null);
-          showMapStatus(fleetOrderedText(game, fleet, order.mission, order.provinceId));
-        } else showMapStatus(fleetRefusalText(game, fleet, order, result));
-      } else if (fleet) showMapStatus(NO_COAST_TEXT);
+      if (fleet && order && submitOrder(order).ok) {
+        useGameStore.getState().selectFleet(null);
+        showMapStatus(fleetOrderedText(game, fleet, order.mission, order.provinceId));
+      }
       if (fleet) return;
       // A squadron gone since it was selected (sunk, scrapped): the selection goes, and the click is as usual
       useGameStore.getState().selectFleet(null);
     }
 
     // FR-230: with regiments of ours selected, a tile of a bordering enemy province opens the Attack screen (no order
-    // yet: its Attack button orders it); FR-770, FR-773: one of ours sends them there; FR-373: another country's province they do not border is said, and the
-    // selection stays; any other tile drops the selection and is clicked as usual
+    // yet: its Attack button orders it); FR-770, FR-773: one of ours sends them there; FR-1141: a refused move and another
+    // country's province they do not border show "not allowed" (the gate above); any other tile drops the selection and
+    // is clicked as usual
     if (armySelection) {
       const plan = tile.provinceId ? attackPlanAt(game, activeNationId, armySelection, tile.provinceId) : undefined;
       if (plan) {
@@ -77,15 +80,12 @@ export function useTileClickHandler(
         return;
       }
       // FR-770: a province of ours sends them there (no list to pick from), FR-773: on foot when it borders theirs, by
-      // rail on the same land, by sea to our squadron's coast; a refusal is said and the selection stays
+      // rail on the same land, by sea to our squadron's coast; a refusal does nothing and the selection stays (FR-1141)
       const move = tile.provinceId
         ? moveChoice(game, activeNationId, armySelection.provinceId, selectedRegimentIds(game, activeNationId, armySelection), tile.provinceId)
         : undefined;
       if (move && move.kind !== 'attack') {
-        if (move.control.refusal) {
-          showMapStatus(move.control.refusal);
-          return;
-        }
+        if (move.control.refusal) return;
         if (submitOrder(move.control.order).ok) {
           clearArmySelection();
           showMapStatus(movedText(game, move.kind, move.control.order));
@@ -93,11 +93,7 @@ export function useTileClickHandler(
         selectTile(tile.id);
         return;
       }
-      const notNext = tile.provinceId ? notNextToText(game, activeNationId, armySelection, tile.provinceId) : undefined;
-      if (notNext) {
-        showMapStatus(notNext);
-        return;
-      }
+      if (tile.provinceId && notNextToText(game, activeNationId, armySelection, tile.provinceId)) return;
       clearArmySelection();
     }
 

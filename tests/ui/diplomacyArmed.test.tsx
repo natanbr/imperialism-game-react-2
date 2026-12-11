@@ -59,15 +59,16 @@ describe('FR-1107 pick an action, then click the map', () => {
     expect(within(dialog()).getAllByTestId('ordered').map(text)[0]).toMatch(/^Arvelia: Consulate/);
   });
 
-  it('FR-1108 the map marks where it can go and says why not elsewhere; a refused click keeps the action picked', () => {
+  it('FR-1108 FR-1143 the map marks where it can go and says why not elsewhere; a refused country is "not allowed": its click does nothing and keeps the action picked', () => {
     open();
     showScreen('Diplomatic');
     fireEvent.click(tile('Embassy'));
     expect(land('Arvelia').getAttribute('data-armed')).toBe('refused');
     expect(land('Arvelia').getAttribute('aria-description')).toBe('Embassy: we need a consulate there first');
+    expect(land('Arvelia').getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(land('Arvelia'));
     expect(submitted).toEqual([]);
-    expect(hint()).toBe('Embassy for Arvelia: we need a consulate there first');
+    expect(hint()).toBe('Embassy: click a country on the map to apply it. Escape, or the tile again, puts it down.');
     expect(tile('Embassy').getAttribute('aria-pressed')).toBe('true');
     // A country it can go to says what it does there (FR-416)
     fireEvent.click(tile('Consulate'));

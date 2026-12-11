@@ -58,6 +58,13 @@ test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map an
   await expect(ours).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('map-status')).toContainText('Testland squadron selected.');
+  // FR-1142: a tile its click cannot send it to shows "not allowed" with why, and its click does nothing
+  const blocked = page.locator('[data-testid="tile"][data-blocked="true"]').first();
+  await expect(blocked).toHaveAttribute('title', /.+/);
+  expect(await blocked.evaluate((el) => getComputedStyle(el).cursor)).toBe('not-allowed');
+  await blocked.dispatchEvent('click');
+  await expect(ours).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('map-status')).toContainText('Testland squadron selected.');
   const capitalTile = page.locator('[data-testid="tile"][data-terrain="capital"]').first();
   await capitalTile.dispatchEvent('click');
   await expect(page.getByRole('dialog')).toHaveCount(0);

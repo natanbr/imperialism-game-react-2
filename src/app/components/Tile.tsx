@@ -168,6 +168,7 @@ const TileComponentInner: React.FC<TileProps> = ({
       tileId={tile.id}
       label={fishing ? `${tileLabel(tile, ownerName, holderName)}, fishing ground` : tileLabel(tile, ownerName, holderName)}
       description={townMarker?.label}
+      blockedReason={cursorAction?.type === 'blocked' ? cursorAction.reason : undefined}
       fishing={fishing}
       terrain={tile.terrain}
       border={tileVisuals.border}
