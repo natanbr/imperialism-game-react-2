@@ -67,6 +67,12 @@ export const PRICE_FLOOR = 0.5;
  * stood at $30, 10% of their $300 start, on three boards 22 years apart (rules 06 section 7.2, OC-11). The ceiling stays.
  */
 export const PRICE_FLOOR_J8 = 0.1;
+/**
+ * FR-1125, FR-1273 (rules "j25", OC-11; rules 06 section 7.2: the Board shows last turn's price, the deals settle at this
+ * turn's): on a province map the price step runs before the deals, on the units the Great Powers offered and bid for, and
+ * every deal settles at that price. Off: the deals stay at the board price and the step follows them, as before "j25".
+ */
+export const DEALS_AT_CLEARING_PRICE: boolean = true;
 export const PRICE_CEILING = 2.5;
 
 /** A nation bids for at most 4 commodities a turn (rules 06 section 2). */

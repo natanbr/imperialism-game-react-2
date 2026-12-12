@@ -25,6 +25,7 @@ import {
 } from '@/engine/market/partners';
 import { readSave, saveOf, SAVE_KEY, SAVE_VERSION, writeSave } from '@/store/persistence';
 import { dealBook } from '@/engine/market/dealBook';
+import { dealPrice } from '@/engine/market/settlePartners';
 import { pairKey } from '@/engine/diplomacy/relations';
 import { START_PRICES, TRADE_COMMODITIES } from '@/definisions/marketPrices';
 import { BOARD_ORDER } from '@/definisions/partnersMarket';
@@ -89,6 +90,11 @@ const deals = (events: GameEvent[]) =>
 const ofType = <T extends GameEvent['type']>(events: GameEvent[], type: T) =>
   events.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type);
 const deliveries = (s: GameState, nationId: string) => marketOf(s).deliveries[nationId] ?? {};
+/**
+ * T2 (FR-1125, rules "j25"): the deals settle at this turn's clearing price, which the Board shows once the trade phase
+ * is over; the tests below read it from the state after the phase (`tests/engine/t2DealPrice.test.ts` checks the step).
+ */
+const P = (after: GameState, commodity: string) => marketOf(after).prices[commodity as TradeCommodity]!;
 
 it('FR-497 a private steel bid cannot reveal whether a rival can still fund its standing grant', () => {
   let before = setTreasury(continent(), N1, 1000);
@@ -219,26 +225,30 @@ describe('FR-184 what minors buy', () => {
     expect(ofType(events, 'offer-unsold')).toEqual([{ type: 'offer-unsold', nationId: N1, commodity: GoodsType.Clothing, amount: 2, cause: { kind: 'barred', barred } }]);
   });
 
-  it('FR-224 the owner sells to its colony without a consulate, at max(start price, board price) a unit', () => {
+  // T2 (FR-1125): this turn's price in place of the board price
+  it('FR-224 FR-1125 the owner sells to its colony without a consulate, at max(start price, this turn\'s price) a unit', () => {
     const start = START_PRICES[GoodsType.Clothing];
     const withPrice = (price: number): GameState => {
       const s = colonyOfValdoria(continent());
       return { ...s, market: { ...s.market!, prices: { ...s.market!.prices, [GoodsType.Clothing]: price } } };
     };
-    for (const [price, paid] of [[start - 40, start], [start + 40, start + 40]]) {
+    for (const [price, paidAtStart] of [[start - 40, true], [start + 40, false]]) {
       const s = placed(setWarehouse(withPrice(price), N2, { clothing: 2 }), sell(N2, GoodsType.Clothing, 2));
-      expect(deals(trade(s).events)).toEqual([['sold', N2, ARVELIA, GoodsType.Clothing, 2, paid]]);
+      const { state, events } = trade(s);
+      expect(P(state, GoodsType.Clothing) < start).toBe(paidAtStart);
+      expect(deals(events)).toEqual([['sold', N2, ARVELIA, GoodsType.Clothing, 2, Math.max(start, P(state, GoodsType.Clothing))]]);
     }
   });
 
-  it('FR-184 a minor always pays: a nation with $0 sells it 2 furniture for $1,800', () => {
+  // T2 (FR-1125): was $1,800 at the board's $900; now at this turn's price
+  it('FR-184 FR-1125 a minor always pays: a nation with $0 sells it 2 furniture at this turn\'s price', () => {
     let s = setTreasury(setWarehouse(consulates(continent(), N1, ARVELIA), N1, { furniture: 2 }), N1, 0);
     s = ordered(s, sell(N1, GoodsType.Furniture, 2));
 
     const { state, events } = trade(s);
 
-    expect(deals(events)).toEqual([['sold', N1, ARVELIA, GoodsType.Furniture, 2, 900]]);
-    expect(treasury(state, N1)).toBe(1800);
+    expect(deals(events)).toEqual([['sold', N1, ARVELIA, GoodsType.Furniture, 2, P(state, GoodsType.Furniture)]]);
+    expect(treasury(state, N1)).toBe(2 * P(state, GoodsType.Furniture));
   });
 });
 
@@ -255,9 +265,9 @@ describe('FR-185 who may trade', () => {
     const s = ordered(continent(), { kind: 'proposeOverture', nationId: N1, overture: 'consulate', targetId: ARVELIA }, buy(N1, ResourceType.Coal, 2));
     expect(tradeBarrier(s, N1, ARVELIA)).toBeUndefined();
 
-    const { events } = resolveTurn(s, {}, s.seed);
+    const { state, events } = resolveTurn(s, {}, s.seed);
 
-    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Coal, 2, 100]]);
+    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Coal, 2, P(state, ResourceType.Coal)]]);
   });
 
   it('FR-185 FR-167 at war: no deal even with a consulate; a war declared this turn already stops this turn\'s trade', () => {
@@ -281,7 +291,9 @@ describe('FR-185 who may trade', () => {
     const open = setPair(continent(), N1, N2, { consulates: [], embassies: [] });
     expect(tradeBarrier(open, N1, N2)).toBeUndefined();
     const steel = (s: GameState) => placed(s, sell(N2, MaterialType.Steel, 1), buy(N1, MaterialType.Steel, 1));
-    expect(deals(trade(steel(open)).events)).toEqual([['sold', N2, N1, MaterialType.Steel, 1, 300], ['bought', N1, N2, MaterialType.Steel, 1, 300]]);
+    const traded = trade(steel(open));
+    const p = P(traded.state, MaterialType.Steel);
+    expect(deals(traded.events)).toEqual([['sold', N2, N1, MaterialType.Steel, 1, p], ['bought', N1, N2, MaterialType.Steel, 1, p]]);
 
     for (const patch of [{ war: { aggressors: [N2], since: 1 } }, { boycotts: [N2] }]) {
       const s = setPair(open, N1, N2, patch);
@@ -313,7 +325,8 @@ describe('FR-246 tradeBarrier sees this turn\'s diplomacy as the diplomacy phase
   it('FR-246 a boycott lifted this turn: no barrier before End Turn, and the deal goes ahead', () => {
     const s = ordered(setPair(consulates(continent(), N1, ARVELIA), N1, ARVELIA, { boycotts: [N1] }), policy(false), buy(N1, ResourceType.Coal, 2));
     expect(tradeBarrier(s, N1, ARVELIA)).toBeUndefined();
-    expect(deals(resolveTurn(s, {}, s.seed).events)).toEqual([['bought', N1, ARVELIA, ResourceType.Coal, 2, 100]]);
+    const { state, events } = resolveTurn(s, {}, s.seed);
+    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Coal, 2, P(state, ResourceType.Coal)]]);
   });
 
   it('FR-246 a boycott set this turn: "boycott" before End Turn, and no deal', () => {
@@ -352,24 +365,27 @@ describe('FR-186 matching in the Board of Trade order', () => {
 
     const { state, events } = trade(s);
 
-    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Coal, 2, 100], ['bought', N2, ARVELIA, ResourceType.Coal, 1, 100]]);
+    const coal = P(state, ResourceType.Coal);
+    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Coal, 2, coal], ['bought', N2, ARVELIA, ResourceType.Coal, 1, coal]]);
     expect(ofType(events, 'offer-missed')).toEqual([]);
     expect([deliveries(state, N1), deliveries(state, N2)]).toEqual([{ coal: 2 }, { coal: 1 }]);
-    expect([treasury(state, N1), treasury(state, N2)]).toEqual([9800, 9900]);
+    expect([treasury(state, N1), treasury(state, N2)]).toEqual([10000 - 2 * coal, 10000 - coal]);
   });
 
   it('FR-186 FR-188 example: Valdoria offers 2 steel, Testland bids 3 and no minor sells steel: Testland buys the 2 with its own holds', () => {
     // The seller's holds are not used: Valdoria has none left at settlement
     let s = setHolds(placed(continent(), sell(N2, MaterialType.Steel, 2), buy(N1, MaterialType.Steel, 3)), N2, 0);
     let { state, events } = trade(s);
-    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 2, 300], ['bought', N1, N2, MaterialType.Steel, 2, 300]]);
-    expect([treasury(state, N1), treasury(state, N2)]).toEqual([9400, 10600]);
+    let steel = P(state, MaterialType.Steel);
+    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 2, steel], ['bought', N1, N2, MaterialType.Steel, 2, steel]]);
+    expect([treasury(state, N1), treasury(state, N2)]).toEqual([10000 - 2 * steel, 10000 + 2 * steel]);
     expect(stockOf(state, N2, MaterialType.Steel)).toBe(8);
 
     // The buyer's holds are: with 1 hold left Testland takes 1 and the other reached it and passed on
     s = setHolds(placed(continent(), sell(N2, MaterialType.Steel, 2), buy(N1, MaterialType.Steel, 3)), N1, 1);
     ({ state, events } = trade(s));
-    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 1, 300], ['bought', N1, N2, MaterialType.Steel, 1, 300]]);
+    steel = P(state, MaterialType.Steel);
+    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 1, steel], ['bought', N1, N2, MaterialType.Steel, 1, steel]]);
     expect(ofType(events, 'offer-missed')).toEqual([
       { type: 'offer-missed', nationId: N1, counterpartyId: N2, commodity: MaterialType.Steel, amount: 1, reason: 'no-hold' },
     ]);
@@ -382,11 +398,11 @@ describe('FR-186 matching in the Board of Trade order', () => {
 
     const { state, events } = trade(s);
 
-    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Cotton, 1, 100]]);
+    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Cotton, 1, P(state, ResourceType.Cotton)]]);
     expect(ofType(events, 'offer-missed')).toEqual([
       { type: 'offer-missed', nationId: N1, counterpartyId: ARVELIA, commodity: ResourceType.Coal, amount: 1, reason: 'no-hold' },
     ]);
-    expect(treasury(state, N1)).toBe(9900);
+    expect(treasury(state, N1)).toBe(10000 - P(state, ResourceType.Cotton));
   });
 
   // M13 review fix round, FR-540: Valdoria's coal offer was ordered through the order-time check, which counted
@@ -397,10 +413,11 @@ describe('FR-186 matching in the Board of Trade order', () => {
 
     const { state, events } = trade(s);
 
+    const coal = P(state, ResourceType.Coal);
     expect(deals(events)).toEqual([
-      ['bought', N1, ARVELIA, ResourceType.Coal, 3, 100],
-      ['sold', N2, N1, ResourceType.Coal, 1, 100],
-      ['bought', N1, N2, ResourceType.Coal, 1, 100],
+      ['bought', N1, ARVELIA, ResourceType.Coal, 3, coal],
+      ['sold', N2, N1, ResourceType.Coal, 1, coal],
+      ['bought', N1, N2, ResourceType.Coal, 1, coal],
     ]);
     // FR-255: Testland, the one buyer, wanted no more
     expect(ofType(events, 'offer-unsold')).toEqual([{ type: 'offer-unsold', nationId: N2, commodity: ResourceType.Coal, amount: 1, cause: { kind: 'used-up' } }]);
@@ -413,8 +430,8 @@ describe('FR-186 matching in the Board of Trade order', () => {
 
     const { state, events } = trade(s);
 
-    expect(deals(events)).toEqual([['sold', N1, ARVELIA, GoodsType.Clothing, 2, 900]]);
-    expect([treasury(state, N1), treasury(state, N2)]).toEqual([11800, 10000]);
+    expect(deals(events)).toEqual([['sold', N1, ARVELIA, GoodsType.Clothing, 2, P(state, GoodsType.Clothing)]]);
+    expect([treasury(state, N1), treasury(state, N2)]).toEqual([10000 + 2 * P(state, GoodsType.Clothing), 10000]);
   });
 
   it('FR-186 minors in id order, one event per counterparty: 4 coal from Arvelia (3) and Sundmark (1), not Pellis', () => {
@@ -432,7 +449,7 @@ describe('FR-186 matching in the Board of Trade order', () => {
 
     const { state, events } = trade(s);
 
-    expect(deals(events)).toEqual([['sold', N1, ARVELIA, GoodsType.Clothing, 1, 900]]);
+    expect(deals(events)).toEqual([['sold', N1, ARVELIA, GoodsType.Clothing, 1, P(state, GoodsType.Clothing)]]);
     // FR-255: Arvelia still wanted one, but Testland had no hold left
     expect(ofType(events, 'offer-unsold')).toEqual([{ type: 'offer-unsold', nationId: N1, commodity: GoodsType.Clothing, amount: 1, cause: { kind: 'no-hold' } }]);
     expect(stockOf(state, N1, GoodsType.Clothing)).toBe(1);
@@ -443,7 +460,9 @@ describe('FR-186 matching in the Board of Trade order', () => {
     s = ordered(s, sell(N1, GoodsType.Furniture, 1), sell(N2, GoodsType.Furniture, 1));
 
     // M12 FR-401: at equal points seed 1's Arvelia favours Valdoria (until M12 turn 1's intentOrder put Testland first)
-    expect(deals(trade(s).events)).toEqual([['sold', N2, ARVELIA, GoodsType.Furniture, 1, 900], ['sold', N1, ARVELIA, GoodsType.Furniture, 1, 900]]);
+    const { state, events } = trade(s);
+    const furniture = P(state, GoodsType.Furniture);
+    expect(deals(events)).toEqual([['sold', N2, ARVELIA, GoodsType.Furniture, 1, furniture], ['sold', N1, ARVELIA, GoodsType.Furniture, 1, furniture]]);
   });
 
   it('FR-186 FR-013 the trade phase leaves a deep-frozen input unchanged', () => {
@@ -506,7 +525,9 @@ describe('FR-187 the favourite partner', () => {
     let s = { ...consulates(consulates(continent(), N1, ARVELIA), N2, ARVELIA), turn };
     s = ordered(s, buy(N1, ResourceType.Coal, 2), buy(N2, ResourceType.Coal, 2));
 
-    expect(deals(trade(s).events)).toEqual([['bought', N2, ARVELIA, ResourceType.Coal, 2, 100], ['bought', N1, ARVELIA, ResourceType.Coal, 1, 100]]);
+    const { state, events } = trade(s);
+    const coal = P(state, ResourceType.Coal);
+    expect(deals(events)).toEqual([['bought', N2, ARVELIA, ResourceType.Coal, 2, coal], ['bought', N1, ARVELIA, ResourceType.Coal, 1, coal]]);
   });
 });
 
@@ -522,7 +543,8 @@ describe('FR-188 holds', () => {
   it('FR-188 4 holds carry 4 units: bids of 2 coal and 2 timber are all bought in one turn', () => {
     let s = consulates(continent(), N1, ARVELIA);
     s = ordered(s, buy(N1, ResourceType.Coal, 2), buy(N1, ResourceType.Timber, 2));
-    expect(deals(trade(s).events)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 2, 100], ['bought', N1, ARVELIA, ResourceType.Coal, 2, 100]]);
+    const { state, events } = trade(s);
+    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 2, P(state, ResourceType.Timber)], ['bought', N1, ARVELIA, ResourceType.Coal, 2, P(state, ResourceType.Coal)]]);
   });
 
   it('FR-188 each hold carries one unit a turn: with 3 holds at settlement the fourth unit passes on, the rest of the offer to Valdoria', () => {
@@ -530,9 +552,10 @@ describe('FR-188 holds', () => {
     let s = setPair(consulates(consulates(continent(), N1, ARVELIA), N2, ARVELIA), N1, ARVELIA, { points: 31 });
     s = setHolds(ordered(s, buy(N1, ResourceType.Timber, 4), buy(N2, ResourceType.Timber, 1)), N1, 3);
 
-    const { events } = trade(s);
+    const { state, events } = trade(s);
 
-    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 3, 100], ['bought', N2, ARVELIA, ResourceType.Timber, 1, 100]]);
+    const timber = P(state, ResourceType.Timber);
+    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 3, timber], ['bought', N2, ARVELIA, ResourceType.Timber, 1, timber]]);
     expect(ofType(events, 'offer-missed')).toEqual([
       { type: 'offer-missed', nationId: N1, counterpartyId: ARVELIA, commodity: ResourceType.Timber, amount: 1, reason: 'no-hold' },
     ]);
@@ -542,70 +565,86 @@ describe('FR-188 holds', () => {
 describe('FR-189 prices and cash', () => {
   const subsidised = (percent: 5 | 10 | 25) => setPair(consulates(continent(), N1, ARVELIA), N1, ARVELIA, { subsidies: { [N1]: percent } });
 
-  it('FR-189 example: 10% subsidy toward Arvelia, 2 coal at P = 100 cost $220 ($200 reserved, $20 more paid)', () => {
+  // T2 (FR-1125) re-recorded the FR-189 examples: the formula's own numbers (P = 100, 900, 105, 1,369) are checked on
+  // `dealPrice`; the trades settle at this turn's price P, read from the state after the phase.
+  it('FR-189 FR-1125 example: 10% subsidy toward Arvelia, 2 coal cost floor(P x 1.1) each ($110 at P = 100), $200 reserved and the rest paid', () => {
+    expect(dealPrice(100, 10)).toBe(110);
     const s = ordered(subsidised(10), buy(N1, ResourceType.Coal, 2));
     expect(treasury(s, N1)).toBe(9800);
 
     const { state, events } = trade(s);
 
+    const price = dealPrice(P(state, ResourceType.Coal), 10);
     expect(ofType(events, 'goods-bought')).toEqual([
-      { type: 'goods-bought', nationId: N1, commodity: ResourceType.Coal, amount: 2, price: 110, cost: 220, counterpartyId: ARVELIA },
+      { type: 'goods-bought', nationId: N1, commodity: ResourceType.Coal, amount: 2, price, cost: 2 * price, counterpartyId: ARVELIA },
     ]);
-    expect(treasury(state, N1)).toBe(9780);
+    expect(treasury(state, N1)).toBe(10000 - 2 * price);
   });
 
-  it('FR-189 example: 1 clothing at P = 900 sells for $810 with a 10% subsidy', () => {
+  it('FR-189 FR-1125 example: 1 clothing sells for floor(P x 0.9) with a 10% subsidy ($810 at P = 900)', () => {
+    expect(dealPrice(900, -10)).toBe(810);
     const s = ordered(setWarehouse(subsidised(10), N1, { clothing: 1 }), sell(N1, GoodsType.Clothing, 1));
 
     const { state, events } = trade(s);
 
+    const price = dealPrice(P(state, GoodsType.Clothing), -10);
     expect(ofType(events, 'goods-sold')).toEqual([
-      { type: 'goods-sold', nationId: N1, commodity: GoodsType.Clothing, amount: 1, price: 810, income: 810, counterpartyId: ARVELIA },
+      { type: 'goods-sold', nationId: N1, commodity: GoodsType.Clothing, amount: 1, price, income: price, counterpartyId: ARVELIA },
     ]);
-    expect(treasury(state, N1)).toBe(10810);
+    expect(treasury(state, N1)).toBe(10000 + price);
   });
 
-  it('FR-189 the price is rounded down: wool-like P = 105 with 10% is $115, sold with 5% at P = 1,369 is $1,300', () => {
+  it('FR-189 FR-1125 the price is rounded down: wool-like P = 105 with 10% is $115, sold with 5% at P = 1,369 is $1,300', () => {
+    expect([dealPrice(105, 10), dealPrice(1369, -10), dealPrice(1369, -5)]).toEqual([115, 1232, 1300]);
     let s = subsidised(10);
     s = { ...s, market: { ...marketOf(s), prices: { ...marketOf(s).prices, timber: 105, furniture: 1369 } } };
     s = ordered(setWarehouse(s, N1, { furniture: 1 }), buy(N1, ResourceType.Timber, 1), sell(N1, GoodsType.Furniture, 1));
-    expect(deals(trade(s).events)).toEqual([['sold', N1, ARVELIA, GoodsType.Furniture, 1, 1232], ['bought', N1, ARVELIA, ResourceType.Timber, 1, 115]]);
+    const ten = trade(s);
+    expect(deals(ten.events)).toEqual([
+      ['sold', N1, ARVELIA, GoodsType.Furniture, 1, Math.floor(P(ten.state, GoodsType.Furniture) * 0.9)],
+      ['bought', N1, ARVELIA, ResourceType.Timber, 1, Math.floor(P(ten.state, ResourceType.Timber) * 1.1)],
+    ]);
 
     const five = { ...subsidised(5), market: { ...marketOf(continent()), prices: { ...START_PRICES, furniture: 1369 } } };
-    const sold = ordered(setWarehouse(five, N1, { furniture: 1 }), sell(N1, GoodsType.Furniture, 1));
-    expect(deals(trade(sold).events)).toEqual([['sold', N1, ARVELIA, GoodsType.Furniture, 1, 1300]]);
+    const sold = trade(ordered(setWarehouse(five, N1, { furniture: 1 }), sell(N1, GoodsType.Furniture, 1)));
+    expect(deals(sold.events)).toEqual([['sold', N1, ARVELIA, GoodsType.Furniture, 1, Math.floor(P(sold.state, GoodsType.Furniture) * 0.95)]]);
   });
 
-  it('FR-189 between Great Powers the buyer pays P less the seller\'s subsidy toward it; the unused reserve comes back', () => {
+  it('FR-189 FR-1125 between Great Powers the buyer pays P less the seller\'s subsidy toward it; the unused reserve comes back', () => {
     let s = setPair(continent(), N1, N2, { subsidies: { [N2]: 10 } });
     s = placed(s, sell(N2, MaterialType.Steel, 2), buy(N1, MaterialType.Steel, 3));
 
     const { state, events } = trade(s);
 
-    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 2, 270], ['bought', N1, N2, MaterialType.Steel, 2, 270]]);
-    expect([treasury(state, N1), treasury(state, N2)]).toEqual([10000 - 540, 10540]);
+    const price = dealPrice(P(state, MaterialType.Steel), -10);
+    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 2, price], ['bought', N1, N2, MaterialType.Steel, 2, price]]);
+    expect([treasury(state, N1), treasury(state, N2)]).toEqual([10000 - 2 * price, 10000 + 2 * price]);
   });
 
-  it('FR-189 the buyer\'s own subsidy toward the seller changes nothing between Great Powers', () => {
+  it('FR-189 FR-1125 the buyer\'s own subsidy toward the seller changes nothing between Great Powers', () => {
     let s = setPair(continent(), N1, N2, { subsidies: { [N1]: 25 } });
     s = placed(s, sell(N2, MaterialType.Steel, 1), buy(N1, MaterialType.Steel, 1));
-    expect(deals(trade(s).events)).toEqual([['sold', N2, N1, MaterialType.Steel, 1, 300], ['bought', N1, N2, MaterialType.Steel, 1, 300]]);
+    const { state, events } = trade(s);
+    const steel = P(state, MaterialType.Steel);
+    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 1, steel], ['bought', N1, N2, MaterialType.Steel, 1, steel]]);
   });
 
-  it('FR-189 FR-244 a unit the treasury cannot cover is not bought: offer-missed "no-cash", the rest of the reserve refunded', () => {
-    // 25%: $125 a coal. After the bid of 2 ($200 reserved) $30 is left: the first coal comes out of the reserve,
-    // the second needs $50 more than the $75 left of it.
+  it('FR-189 FR-244 FR-1125 a unit the treasury cannot cover is not bought: offer-missed "no-cash", the rest of the reserve refunded', () => {
+    // 25%: floor(P x 1.25) a coal, about $125. After the bid of 2 ($200 reserved) $30 is left: the first coal comes out of
+    // the reserve, the second needs more than the rest of it and the $30.
     let s = setTreasury(subsidised(25), N1, 230);
     s = ordered(s, buy(N1, ResourceType.Coal, 2));
     expect(treasury(s, N1)).toBe(30);
 
     const { state, events } = trade(s);
 
-    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Coal, 1, 125]]);
+    const price = dealPrice(P(state, ResourceType.Coal), 25);
+    expect(price > 230 - price).toBe(true);
+    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Coal, 1, price]]);
     expect(ofType(events, 'offer-missed')).toEqual([
       { type: 'offer-missed', nationId: N1, counterpartyId: ARVELIA, commodity: ResourceType.Coal, amount: 1, reason: 'no-cash' },
     ]);
-    expect(treasury(state, N1)).toBe(105);
+    expect(treasury(state, N1)).toBe(230 - price);
   });
 
   it('FR-189 offered units left the warehouse when ordered; unsold ones are back at the end of the phase; bought ones arrive with the deliveries', () => {
@@ -670,8 +709,10 @@ describe('FR-243 prices follow the Great Powers\' deals (replaces FR-190)', () =
   it('FR-243 a deal between two Great Powers nets out: Valdoria sells Testland 2 steel, the steel price moves by its drift only', () => {
     const s = placed(continent(), sell(N2, MaterialType.Steel, 2), buy(N1, MaterialType.Steel, 2));
     const { state, events } = trade(s);
-    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 2, 300], ['bought', N1, N2, MaterialType.Steel, 2, 300]]);
-    expect(marketOf(state).prices.steel).toBe(Math.round(300 * (1 + driftOf(s, MaterialType.Steel))));
+    const steel = Math.round(300 * (1 + driftOf(s, MaterialType.Steel)));
+    expect(marketOf(state).prices.steel).toBe(steel);
+    // T2 (FR-1125): the deal settles at that price
+    expect(deals(events)).toEqual([['sold', N2, N1, MaterialType.Steel, 2, steel], ['bought', N1, N2, MaterialType.Steel, 2, steel]]);
   });
 });
 
@@ -747,13 +788,16 @@ describe('FR-244 deal events and the Deal Book data (replaces FR-192)', () => {
   });
 
   it('FR-244 FR-255 dealBook returns data: the sales, the purchases, the missed offer under Not traded, and the bottom line', () => {
-    const { events } = ledgerTurn();
+    const { state, events } = ledgerTurn();
+    // T2 (FR-1125): at this turn's prices, with the 10% subsidy (was $810 and $110 at the board's $900 and $100)
+    const clothing = dealPrice(P(state, GoodsType.Clothing), -10);
+    const coal = dealPrice(P(state, ResourceType.Coal), 10);
 
     expect(dealBook(events, N1)).toEqual({
-      sold: [{ kind: 'sold', commodity: GoodsType.Clothing, amount: 1, price: 810, total: 810, counterpartyId: ARVELIA }],
-      bought: [{ kind: 'bought', commodity: ResourceType.Coal, amount: 2, price: 110, total: 220, counterpartyId: ARVELIA }],
+      sold: [{ kind: 'sold', commodity: GoodsType.Clothing, amount: 1, price: clothing, total: clothing, counterpartyId: ARVELIA }],
+      bought: [{ kind: 'bought', commodity: ResourceType.Coal, amount: 2, price: coal, total: 2 * coal, counterpartyId: ARVELIA }],
       notTraded: [{ kind: 'missed', commodity: ResourceType.IronOre, amount: 1, counterpartyId: ARVELIA, reason: 'no-hold' }],
-      bottomLine: { sold: 810, bought: 220, militaryUpkeep: 0, net: 590 },
+      bottomLine: { sold: clothing, bought: 2 * coal, militaryUpkeep: 0, net: clothing - 2 * coal },
       diplomacy: [],
       recruits: [],
       overseasProfits: [],
@@ -1009,7 +1053,8 @@ describe('FR-492 trade with the other Great Power is allowed (replaces FR-252\'s
 
   it('FR-492 FR-186 step 3: Valdoria bid steel last turn, Testland offers 1 and Valdoria bids 2 this turn: the unit is sold to Valdoria', () => {
     const s = ordered(lastTurn(setWarehouse(continent(), N1, { steel: 5 }), { [N2]: { sell: {}, buy: { steel: 2 } } }), sell(N1, MaterialType.Steel, 1), buy(N2, MaterialType.Steel, 2));
-    const { events } = trade(s);
-    expect(deals(events)).toEqual([['sold', N1, N2, MaterialType.Steel, 1, 300], ['bought', N2, N1, MaterialType.Steel, 1, 300]]);
+    const { state, events } = trade(s);
+    const steel = P(state, MaterialType.Steel);
+    expect(deals(events)).toEqual([['sold', N1, N2, MaterialType.Steel, 1, steel], ['bought', N2, N1, MaterialType.Steel, 1, steel]]);
   });
 });

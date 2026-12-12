@@ -88,6 +88,8 @@ const subsidyOf = (state: GameState, nationId: NationId, otherId: CountryId): nu
  * what that seller does not have for it is then sought from the others, with a `pick-short` event (absent: picks ignored).
  * `revision` (FR-1263, FR-1264): the turn's rules; from "j21" on a minor trades with a Great Power that holds no consulate
  * there, and only a pair with the Great Power's consulate gains relations (absent: this build's rules).
+ * `dealPrices` (FR-1125, FR-1273, rules "j25"): this turn's clearing prices; every deal of a commodity settles at its price
+ * (subsidy and colony rules on it) while each bid's reserve stays at the board price it was paid at (absent: the board's).
  */
 export function settlePartnerTrade(
   state: GameState,
@@ -95,7 +97,9 @@ export function settlePartnerTrade(
   emit: (event: GameEvent) => void,
   intercept?: Interceptor,
   standing?: Readonly<Record<NationId, TradeAmounts>>,
-  { holdShortfall = false, honourPicks = false, revision }: { holdShortfall?: boolean; honourPicks?: boolean; revision?: RulesRevision } = {}
+  { holdShortfall = false, honourPicks = false, revision, dealPrices }: {
+    holdShortfall?: boolean; honourPicks?: boolean; revision?: RulesRevision; dealPrices?: Readonly<Partial<Record<TradeCommodity, number>>>;
+  } = {}
 ): PartnerSettlement {
   const market = marketOf(state);
   const order = intentOrder(state, turn);
@@ -154,7 +158,9 @@ export function settlePartnerTrade(
   };
 
   for (const commodity of BOARD_ORDER) {
-    const price = priceOf(market, commodity);
+    const boardPrice = priceOf(market, commodity);
+    // FR-1125 (rules "j25"): the deals settle at this turn's clearing price
+    const price = dealPrices?.[commodity] ?? boardPrice;
     // FR-1181: who offered and who bid, before any deal; a minor's bidders are those that bid and may trade with it, in its order
     const bidders = powersById.filter((id) => (orderedBids.get(id)![commodity] ?? 0) > 0);
     const roundOffers: RoundOffer[] = [
@@ -167,8 +173,8 @@ export function settlePartnerTrade(
       ...bidders.map((id) => ({ countryId: id, units: orderedBids.get(id)![commodity]! })),
       ...minors.filter((m) => (demandOf.get(m)![commodity] ?? 0) > 0).map((m) => ({ countryId: m, units: demandOf.get(m)![commodity]! })),
     ];
-    // A bid reserved amount x P when ordered (FR-062); each deal is paid from it first (FR-189).
-    const reserve = new Map(order.map((id) => [id, (accounts.get(id)!.bid[commodity] ?? 0) * price]));
+    // A bid reserved amount x P when ordered (FR-062), P the board price; each deal is paid from it first (FR-189).
+    const reserve = new Map(order.map((id) => [id, (accounts.get(id)!.bid[commodity] ?? 0) * boardPrice]));
     const deals = new Map<string, Extract<GameEvent, { type: "goods-sold" | "goods-bought" }>>();
     const missed = new Map<string, Extract<GameEvent, { type: "offer-missed" }>>();
     const intercepted: Extract<GameEvent, { type: "merchants-intercepted" }>[] = [];

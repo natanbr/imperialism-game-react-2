@@ -17,6 +17,7 @@ import { greatPowerTradeCaps } from '@/engine/ai/scriptedGreatPowerTrade';
 import { cashReserve, planEconomy } from '@/engine/ai/economy';
 import { upkeepReserve } from '@/engine/ai/scriptedArmy';
 import { turnLimitOf } from '@/engine/turn/gameOver';
+import { BEFORE_TUNING, COMPUTER_SETTINGS } from '@/engine/ai/computerSettings';
 import type { GameState } from '@/types/GameState';
 import { GoodsType, MaterialType } from '@/types/Resource';
 import { emptyWarehouse, N1, N2, setPair, setTreasury, setWarehouse, treasury } from './fixtures';
@@ -495,11 +496,13 @@ describe('FR-539 the standing steel bid toward a Great Power a person plays', ()
   // D7 (FR-1012): with living minors the stock-paired standing bid missed FR-539 (Board) on 6 of 24 games (18 -> 15, the
   // same mean of 9.1 steel bids in turns 7 to 19); the late one bids on the turns the stock pairs without steel
   const living = (s: GameState): GameState => ({ ...s, livingMinors: true });
-  it('FR-1012 greatPowerTradeCaps.lateStanding: with living minors, 1 steel from turn 7 while the pairs need no steel; none without them, while `standing` bids, on turn 6, on the last turn, while a pair costs PAIR_VALUE or more, or toward a computer Great Power', () => {
+  /** T2 (FR-1274): Normal places the late standing bid in every game, so "without living minors" is shown on Hard. */
+  const hard = (s: GameState): GameState => ({ ...s, difficulty: 'hard' });
+  it('FR-1012 greatPowerTradeCaps.lateStanding: with living minors, 1 steel from turn 7 while the pairs need no steel; none without them (Hard; T2: Normal places it, FR-1274), while `standing` bids, on turn 6, on the last turn, while a pair costs PAIR_VALUE or more, or toward a computer Great Power', () => {
     const s7 = atTurn(holdsFree(), 7);
     const noSteel = { lumber: 0, steel: 3 };
     expect(greatPowerTradeCaps(living(s7), N2, noSteel)).toMatchObject({ buy: { lumber: 2 }, standing: {}, lateStanding: { steel: 1 } });
-    expect(greatPowerTradeCaps(s7, N2, noSteel).lateStanding).toEqual({});
+    expect(greatPowerTradeCaps(hard(s7), N2, noSteel).lateStanding).toEqual({});
     expect(greatPowerTradeCaps(living(s7), N2, { lumber: 1, steel: 1 })).toMatchObject({ standing: { steel: 1 }, lateStanding: {} });
     expect(greatPowerTradeCaps(living(atTurn(holdsFree(), 6)), N2, noSteel).lateStanding).toEqual({});
     expect(greatPowerTradeCaps(living(atTurn(holdsFree(), turnLimitOf(continent()))), N2, noSteel).lateStanding).toEqual({});
@@ -507,10 +510,10 @@ describe('FR-539 the standing steel bid toward a Great Power a person plays', ()
     expect(greatPowerTradeCaps(living(scriptedRival(s7)), N2, noSteel).lateStanding).toEqual({});
   });
 
-  it('FR-1012 the late standing bid comes last, after the pair bids, with its price above upkeepReserve; a game begun before D7 places none', () => {
+  it('FR-1012 the late standing bid comes last, after the pair bids, with its price above upkeepReserve; a game begun before D7 places none (Hard; T2: Normal does, FR-1274)', () => {
     const s = atTurn(emptyWarehouse(continent(), N2, { timber: 99, coal: 99, ironOre: 99, cotton: 99, wool: 99, steel: 6 }), 7);
     expect(bids(scriptedPlayer(living(s), N2))).toEqual([['lumber', 2], ['steel', 1]]);
-    expect(bids(scriptedPlayer(s, N2))).toEqual([['lumber', 2]]);
+    expect(bids(scriptedPlayer(hard(s), N2))).toEqual([['lumber', 2]]);
     const price = priceOf(marketOf(s), MaterialType.Steel);
     const floor = upkeepReserve(s, N2);
     expect(finalBids(scriptedPlayer(setTreasury(living(s), N2, floor + price), N2))).toEqual({ steel: 1 });
@@ -525,6 +528,26 @@ describe('FR-539 the standing steel bid toward a Great Power a person plays', ()
     const proposed: Order[] = [];
     planEconomy(() => taken.state, N2, order => { proposed.push(order); return false; });
     expect(bids(proposed).filter(([commodity]) => commodity === 'steel')).toEqual([]);
+  });
+
+  // T2 (FR-1274): on Normal the late standing bid is placed without living minors too
+  it('FR-1274 Normal places the late standing bid in every game, Easy and Hard and the computer before tuning only with living minors', () => {
+    const s7 = atTurn(holdsFree(), 7);
+    const noSteel = { lumber: 0, steel: 3 };
+    expect(s7.livingMinors).toBeFalsy();
+    expect(s7.difficulty).toBe('normal');
+    expect(COMPUTER_SETTINGS.normal.trade.lateStanding).toBe(true);
+    expect(greatPowerTradeCaps(s7, N2, noSteel)).toMatchObject({ buy: { lumber: 2 }, standing: {}, lateStanding: { steel: 1 } });
+    for (const level of ['easy', 'hard'] as const) {
+      expect(COMPUTER_SETTINGS[level].trade.lateStanding, level).toBe(false);
+      expect(greatPowerTradeCaps({ ...s7, difficulty: level }, N2, noSteel).lateStanding, level).toEqual({});
+      expect(greatPowerTradeCaps(living({ ...s7, difficulty: level }), N2, noSteel).lateStanding, level).toEqual({ steel: 1 });
+    }
+    expect(BEFORE_TUNING.trade.lateStanding).toBe(false);
+    // the rest of FR-1012's conditions hold on Normal: none while `standing` bids, on turn 6, toward a computer Great Power
+    expect(greatPowerTradeCaps(s7, N2, { lumber: 1, steel: 1 })).toMatchObject({ standing: { steel: 1 }, lateStanding: {} });
+    expect(greatPowerTradeCaps(atTurn(holdsFree(), 6), N2, noSteel).lateStanding).toEqual({});
+    expect(greatPowerTradeCaps(scriptedRival(s7), N2, noSteel).lateStanding).toEqual({});
   });
 
   it('FR-539 FR-516 End Turn, continent seed 1: Valdoria buys the steel offered in response to its first public steel bid after building an Indiaman', () => {
@@ -544,7 +567,8 @@ describe('FR-539 the standing steel bid toward a Great Power a person plays', ()
       }
     }
     // The turn-7 Indiaman uses the lumber that previously paired with steel on that turn.
-    expect(steelBids).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]);
+    // T2 (FR-1274): Normal's late standing bid (its pairs need no steel) bids from turn 8: was [0 x 9, 1, 1, 1]
+    expect(steelBids).toEqual([0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]);
   });
 });
 

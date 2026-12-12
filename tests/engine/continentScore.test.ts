@@ -219,11 +219,14 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // 1: dd674c62… → d9f28753…, 2: 2dc97680… → 107e957b…, 3: e8b16eef… → 990d7715…, 4: 10fdbf66… → db2c3e0f….
     // T1 (FR-1271): the app's game regrows militia (FR-1191); seed 1's Orders change (its turn-40 score does not):
     // 1: d9f28753… → f4f21b18…; seeds 2 to 4 unchanged.
+    // T2 (FR-1275): Normal's recruit floor $2,000 -> $1,500 ("world" market: the clearing price, FR-1125, does not apply);
+    // seeds 1, 2 and 4 recruit sooner: 1: f4f21b18… → 2fcfd2a2…, 2: 107e957b… → fec25cb4…, 4: db2c3e0f… → c097d8bb…;
+    // seed 3 unchanged.
     expect(SEEDS.map(seed => createHash('sha256').update(JSON.stringify(games.get(seed)!.first.orders)).digest('hex'))).toEqual([
-      'f4f21b189eabab41f86e650452cd2ab4fb3fd4961cfdaf73b735b2f0feee9d56',
-      '107e957ba141771374be82078e074f7c3e9b9688559a2055e47ca937c719c494',
+      '2fcfd2a23d6e5ae52c81c0f3c39de29f9d0da44e2e9b22faac4398d9fb3453d7',
+      'fec25cb4479a79753d971860e4cee4037579b765fe638c664504f670dab215b7',
       '990d77150d94cd7987070ef71b33ecafddd07d7b747752b21eb1d6cf6318f2fa',
-      'db2c3e0fb19ef9e459e4ab4f7df6611ecc348f047c3de57352c34e3abfc6eeaa',
+      'c097d8bb459fa41de6a6db6ee585aafd394b78f14ce42e61ea543412cbe06cfc',
     ]);
   });
 
@@ -286,8 +289,14 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
       // 1 [[100,11],[125,1],[150,10],[175,1],[200,10],[225,7]] -> [[100,11],[125,1],[150,3],[175,12],[200,5],[225,8]];
       // 2 [[100,11],[125,1],[150,9],[175,19]], 3 [[100,11],[125,1],[150,10],[175,1],[200,15],[225,2]] and
       // 4 [[100,11],[125,1],[150,9],[175,4],[200,13],[225,2]] -> [[100,11],[125,1],[150,3],[175,7],[200,2],[225,16]].
-      { seed: 1, upkeep: UPKEEP([[100, 11], [125, 1], [150, 3], [175, 12], [200, 5], [225, 8]]), noPay: 0 },
-      ...[2, 3, 4].map(seed => ({ seed, upkeep: UPKEEP([[100, 11], [125, 1], [150, 3], [175, 7], [200, 2], [225, 16]]), noPay: 0 })),
+      // T2 (FR-1275): Normal's floor $2,000 -> $1,500, the recruits sooner, nothing disbanded. Old -> new [upkeep, turns]:
+      // 1 [[100,11],[125,1],[150,3],[175,12],[200,5],[225,8]] -> [[100,11],[125,1],[150,3],[175,12],[200,1],[225,12]];
+      // 2 and 4 [[100,11],[125,1],[150,3],[175,7],[200,2],[225,16]] -> [[100,11],[125,1],[150,2],[175,9],[200,1],[225,16]];
+      // 3 unchanged.
+      { seed: 1, upkeep: UPKEEP([[100, 11], [125, 1], [150, 3], [175, 12], [200, 1], [225, 12]]), noPay: 0 },
+      { seed: 2, upkeep: UPKEEP([[100, 11], [125, 1], [150, 2], [175, 9], [200, 1], [225, 16]]), noPay: 0 },
+      { seed: 3, upkeep: UPKEEP([[100, 11], [125, 1], [150, 3], [175, 7], [200, 2], [225, 16]]), noPay: 0 },
+      { seed: 4, upkeep: UPKEEP([[100, 11], [125, 1], [150, 2], [175, 9], [200, 1], [225, 16]]), noPay: 0 },
     ]);
     const capitalArms = (s: GameState) => forceSize(s.armies.find(a => a.ownerId === N2 && a.provinceId === 'province-nation-2-sw') ?? { regiments: [] });
     expect(SCRIPTED_GARRISON.capitalArms).toBe(4);
@@ -328,7 +337,8 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // last meeting, paying $225 a turn to the end.
     // D4 (FR-1014 to FR-1020, Normal's row) moves the endgame of its war with Testland from turn 30:
     // [1143,1237,1260,1245] -> [1143,1233,1260,1206], seeds 2 and 4 down, 1 and 3 unchanged.
-    expect(scores('first')).toEqual([1143, 1233, 1260, 1206]);
+    // T2 (FR-1275, Normal's floor $2,000 -> $1,500): [1143,1233,1260,1206] -> [1186,1261,1260,1255], seeds 1, 2 and 4 up.
+    expect(scores('first')).toEqual([1186, 1261, 1260, 1255]);
   });
 
   it('FR-260 FR-215 FR-518 pins the army-less continent and protected two-islands turn-40 scores', () => {

@@ -144,9 +144,12 @@ describe('FR-486 the mills it builds are staffed', () => {
     expect(idleForWantOfLabour(state, N2)).toBeGreaterThanOrEqual(MIGRANT_IDLE_CAPACITY);
     const orders = scriptedPlayer(state, N2);
     expect(orders).toContainEqual({ kind: 'proposeOverture', nationId: N2, overture: 'consulate', targetId: 'minor-1' });
-    const sales = resolveTurn(state, { [N2]: orders }, state.seed).events.flatMap(event =>
+    const settled = resolveTurn(state, { [N2]: orders }, state.seed);
+    const sales = settled.events.flatMap(event =>
       event.type === 'goods-sold' && event.nationId === N2 && event.counterpartyId === 'minor-1' ? [event.income] : []);
-    expect(sales.reduce((sum, income) => sum + income, 0)).toBe(2700);
+    // T2 (FR-1125, rules "j25"): 2 clothing and 1 furniture at this turn's clearing prices (was 3 x $900 = $2,700)
+    const prices = settled.state.market!.prices;
+    expect(sales.reduce((sum, income) => sum + income, 0)).toBe(2 * prices.clothing + prices.furniture);
     expect(migrants(orders)).toEqual([]);
   });
 

@@ -23,7 +23,8 @@ const eventsOf = <T extends GameEvent['type']>(events: GameEvent[], type: T) =>
   events.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type);
 
 describe('FR-601 posted limit', () => {
-  it.each([['world', 3612], ['partners', 2706]] as const)('%s counts actual receipts and four settled turns including zero sales', (mode, receipts) => {
+  // T2 (FR-1125, rules "j25"): the partners deals settle at this turn's clearing price, $2,706 at the board's -> $2,668
+  it.each([['world', 3612], ['partners', 2668]] as const)('%s counts actual receipts and four settled turns including zero sales', (mode, receipts) => {
     const base = setPair(setWarehouse(continent(mode), N1, { clothing: 2, furniture: 2 }), N1, ARVELIA,
       { consulates: [N1], subsidies: { [N1]: 25 } });
     const market = marketOf(base);
@@ -171,7 +172,8 @@ describe('FR-603 forced sale', () => {
     expect(eventsOf(events, 'goods-sold').map(e => e.amount)).toEqual([2]);
     expect(eventsOf(events, 'offer-unsold').map(e => e.amount)).toEqual([1]);
     expect(eventsOf(events, 'forced-sale').map(e => [e.commodity, e.amount])).toEqual([['clothing', 1]]);
-    expect(nationOf(state, N1).creditAccount?.saleReceipts).toEqual([1800]);
+    // T2 (FR-1125): 2 clothing at this turn's price ($1,800 at the board's $900 before "j25")
+    expect(nationOf(state, N1).creditAccount?.saleReceipts).toEqual([2 * marketOf(state).prices.clothing]);
     expect(stockOf(state, N1, 'furniture')).toBe(1);
     expect(nationOf(state, N1).merchantMarine.tradeHistory?.at(-1)?.used).toBe(2);
   });
