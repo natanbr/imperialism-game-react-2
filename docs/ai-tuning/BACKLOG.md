@@ -22,6 +22,23 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-068 On the start kit's stock the computer never bids for lumber, so M13's FR-541 has nothing to answer (2026-12-12, tuning T4, FR-541, FR-1235, FR-1288)
+
+- Measured (`docs/journal/task-tune-startkit.md`; probe of the follower scenario, Normal, the app's game): without the kit
+  Valdoria bids for lumber on turns 1 to 9 to 13 (seeds 1 to 3: 7, 6, 9 lumber bought from the follower); with the kit
+  (lumber 15, steel 10, coal 5, iron 5) it bids for lumber on no turn in 40 (0 bought, the follower keeps its 15), so
+  FR-541 measured 0 of 24 (bar 18). Two causes: FR-493 (a)'s pair bid pairs the stock first, and with more lumber than
+  steel it bids steel only; and the mills' raw-input bids fill all 4 holds before the pair bids (`economy.ts`), the kit's
+  raw stock being thin.
+- Tried (reverted): a Normal knob that keeps one lumber in the pair bid and places it before the mills' inputs. FR-541's
+  follower then sold 15 of 15 offers, but the computer stopped recruiting: in the diplomat game (seed 1) its regiments
+  stayed at 15 to 16 from turn 10, it declared no war in 40 turns and its treasury grew to $36,396 (without the knob: war
+  on Arvelia turn 13, on Testland turn 30, 23 regiments). Likely cause (not confirmed): the bought lumber pairs with its
+  steel into capacity (FR-128's pairs), so no steel is left for armaments. The diplomat then won 24 of 24 on Normal,
+  with any computer start cash (+2,000, +5,000) or relation points (+4, +8).
+- Running the follower scenario on the start before the kit was refused (it would exempt a protected row from the rule).
+- To do: a computer that keeps its steel for armaments while it buys lumber, or an owner decision on FR-541 under the kit.
+
 ### T-067 The person loses a regiment for want of pay on turn 11 under "j25": the upkeep forecast and the overseas profit read the board price (2026-12-12, tuning T2, FR-1125, FR-1273)
 
 - Measured (`docs/journal/task-tune-dealprice.md`, pins re-recorded): in the random-map sims (`randomMaps.test.ts`,
@@ -119,7 +136,34 @@ the commands, and every number that moved. Newest first.
   bids by `bidHoldsOf(...).free`). It would raise the computer's sales, and with them its cash and score, so it moves the
   difficulty bands; it belongs to the tuning phase, measured per level with the rows above.
 
-### T-064 The original's Easy start kit breaks the protected bands, so it waits behind a game marker (2026-12-11, roadmap J7, FR-1235 to FR-1239, OC-09, OC-44, card Q-27)
+### T-064 The original's Easy start kit breaks the protected bands, so it waits behind a game marker (2026-12-11, roadmap J7, FR-1235 to FR-1239, OC-09, OC-44, card Q-27) — UPDATED 2026-12-12 (tuning T4, FR-1288 to FR-1290): still off
+
+- **T4 (2026-12-12, branch `wt-t4`, owner "Yes, one rule at a time"): re-measured on today's game (T1 militia regrowth and
+  T2 deals at this turn's price on) and tuned; left off.** Built only the militia quota (FR-1290: a kit game refills a
+  Great Power province to 3). Probe: 24 diplomat games a level (the app's game, level start, the kit on, the quota 3 where
+  noted in the table), each knob a patch of `COMPUTER_SETTINGS` for the run; `kitStart` was a trial per-level start for kit games
+  (cash, minor relation points; reverted):
+
+| Level (band) | Kit, no knob | Tries (diplomat wins of 24) |
+|---|---|---|
+| Easy (18 to 22) | 24 (measured with quota 4; idle: no war on the human, 0 provinces taken; tries below with quota 3) | computer relation points +1: 16, +2: 11, +3: 4, +4: 17, +5: 23; cash +3,000: 24; +1 and +1,000: 10 |
+| Normal (10 to 14) | 0 (quota 3 and quota 4; war on the diplomat turn 30 in all 24, votes 7-5 or 8-4) | treasury floor 2,000: 0; relation points -5: 1, -10: 1; Great Power war declared from 35: 1, from 38: 5; no Great Power war: 8; no Great Power war and minor factor 2: 7; attack ratio 1.6: 0, 1.65 to 4: 23 (no minor or province taken); with T-068's lumber knob: 24 whatever else |
+| Hard (3 to 7) | 0 (measured with quota 4; war on the diplomat turns 19 to 22; tries below with quota 3) | relation points 12 -> 0: 1; 0 and Great Power war from 25: **6**; 4 and from 25: 8; 8 and from 25: 1 |
+
+- Why it fails: with the kit every seed plays alike (the 24 games of a setting give the same vote split, 12 votes, 7
+  needed, ties to the higher standing), so each knob is a step: Normal's computer either takes the diplomat's province
+  on turn 30 (0 wins) or takes nothing at all (23 wins); without its war the ties at 6 to 6 go to its higher standing
+  (8 wins). Easy's start points are not monotonic (0: 24, 3: 4, 5: 23). And M13's FR-541 fails with the kit on every game
+  (0 of 24, bar 18; T-068). Hard alone reached its band (6 with a kit start of 0 points and Great Power war from 25),
+  but not below Normal.
+- Protected sims with the kit on (harness default and the app's-game sims flipped, quota 3, no knob): `npx vitest run
+  tests/engine/sim/m13Acceptance.test.ts tests/engine/sim/m14Acceptance.test.ts tests/engine/scriptedWar.test.ts
+  tests/engine/v2Trade40.test.ts tests/engine/scriptedInfluence.test.ts tests/engine/sim/harness.test.ts` -> `Tests  14
+  failed | 147 passed (161)`: bars FR-541 (0 of 24, bar 18) and FR-545/FR-994 (0 of 24, band 10 to 14); pins FR-546
+  (20 -> 24, bar 13), FR-274's fourth Council row, FR-247's baseline, two FR-542 examples, 7 FR-481 harness rows. FR-488,
+  FR-274's acceptance and FR-247's floors held.
+- Next: T-068 first (a computer that can buy lumber and still arm), then a graded Normal knob; or the owner's answer on
+  Q-27 (per-level kits: the original's Normal start may be richer).
 
 - The original's Easy start, seen live (rules 01 §3 [L1]): 2 civilians (Prospector, Engineer); warehouse clothing 5,
   furniture 5, canned food 20, fabric 10, lumber 15, paper 8, steel 10, cotton 5, wool 5, timber 10, coal 5, iron 5,
@@ -203,7 +247,9 @@ the commands, and every number that moved. Newest first.
   turn 20 and 6 at turn 30; provinces at the end 7 or 8 to 1 or 2 either way); cause not traced (a probe of
   `runGame({ human: 'aggressor', militiaRegrowth })`, seeds 1 to 12). Pins in `docs/journal/task-tune-militia.md`.
 - Still open: the J7 start kit (T-064, off) gives 3 militia a province while this rule refills a Great Power's province
-  to 4 (`MILITIA_REGROWTH.greatPowerQuota`): the start-kit task decides whether the quota follows the kit.
+  to 4 (`MILITIA_REGROWTH.greatPowerQuota`): the start-kit task decides whether the quota follows the kit. Decided by T4
+  (FR-1290): it follows the kit, the original's 3 (`MILITIA_REGROWTH.kitGreatPowerQuota`), in a game begun with the kit;
+  a game begun without it refills to 4 as before.
 
 
 - Rules 08 §2: militia "regrow over years" after a loss or a conquest; no rate in any source. Built (branch `wt-j10`):
