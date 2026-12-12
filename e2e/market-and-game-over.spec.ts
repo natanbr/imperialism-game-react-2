@@ -1,14 +1,15 @@
-import { test, expect, Page, startSeededGame, expectFreshGameSeed, openHelp } from './seededGame';
+import { test, expect, Page, startSeededGame, expectFreshGameSeed, oldCouncilCalendar, openHelp } from './seededGame';
 import { closeWarScreens } from './idleWar';
 
 // FR-078: the market and the end of the game in the running app. A new game starts with $10,000 and 4 holds, and lasts
-// 40 turns (FR-068). Since M7 the app's continent trades with partners (FR-242): nobody buys lumber any more and a minor
+// 41 turns (FR-068; T5, FR-1291: the original Council meets once, on turn 41). Since M7 the app's continent trades with partners (FR-242): nobody buys lumber any more and a minor
 // buys only clothing, furniture and hardware, and only from a Great Power holding a consulate there (FR-184, FR-185), so
 // the sale takes two turns: a consulate with Pellis and 1 furniture made on turn 1, the furniture offered on the Board of
 // Trade (FR-194) on turn 2. Pellis because the scripted Valdoria opens a consulate only with a minor whose offer or demand
 // it will use, the first such in id order (FR-245): Arvelia on turn 1 and not Pellis by turn 2, so Pellis buys our furniture.
 // FR-106, FR-109: the game-over screen names both nations beside their colours and starts a new game.
-// FR-304, FR-502: on seed 1 the Council opens after turns 10, 20, 30 and 40, then elects Valdoria.
+// FR-304, FR-502: on seed 1 the Council opens after turns 10, 20, 30 and 40, then elects Valdoria (T5: that game plays the
+// old calendar, as an older save does; FR-1291).
 // Set SCREENSHOT_DIR to also save m3-market.png and m4-game-over.png there.
 
 const cash = (page: Page) => page.locator('.nation-stats');
@@ -23,11 +24,11 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-async function expectStart(page: Page) {
+async function expectStart(page: Page, turnLimit = 41) {
   // In view once the page is live and the first view has scrolled to the capital (FR-083)
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await expect(page.locator('[data-tile-id="2-9"]')).toBeInViewport({ timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: 1 of ${turnLimit}`);
 }
 
 /** The HUD's cash as a number. */
@@ -58,7 +59,7 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   await expect(capital.getByTestId('order-furniture')).toHaveText(/^1 of/);
   await page.getByRole('button', { name: 'Close capital' }).click();
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   // the consulate's $500 and the start army's $100 upkeep (FR-202)
   await expect(cash(page)).toContainText('Cash: $9,400');
 
@@ -91,7 +92,7 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
 
   const before = await cashOf(page);
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 41');
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const news = page.getByTestId('news-panel');
   await expect(news).toContainText(/Sold 1 Furniture to Pellis for \$[\d,]+\./);
@@ -106,8 +107,8 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
 test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nations\' final scores; Advance Turn is disabled; New game starts again', async ({ page }) => {
   test.setTimeout(240000);
   const errors = collectErrors(page);
-  await startSeededGame(page);
-  await expectStart(page);
+  await startSeededGame(page, oldCouncilCalendar);
+  await expectStart(page, 40);
 
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   for (let turn = 1; turn <= 40; turn++) {
@@ -163,7 +164,7 @@ test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nati
   await over.getByRole('button', { name: /New game/ }).click();
   await expectFreshGameSeed(page);
   await expect(over).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   await expect(advance(page)).toBeEnabled();
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText('News for turn 1');

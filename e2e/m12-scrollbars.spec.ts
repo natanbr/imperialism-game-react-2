@@ -26,7 +26,7 @@ async function open(page: Page) {
 
 async function endTurn(page: Page, next: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
 }
 
 const savedTurn = (page: Page) =>
@@ -54,7 +54,7 @@ async function continueEdited(page: Page, edit: string) {
   const saved = page.getByRole('dialog', { name: 'Saved game' });
   await saved.getByRole('button', { name: 'Continue' }).click();
   await expect(saved).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
 }
 
 

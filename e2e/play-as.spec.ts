@@ -16,7 +16,7 @@ test('FR-811 to FR-813 "You play" Valdoria: the top bar, Stats and orders are Va
   await expect(page.getByTestId('topbar')).toContainText('Valdoria');
   for (let turn = 2; turn <= 3; turn++) {
     await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
-    await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 40`);
+    await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 41`);
   }
   await page.getByRole('button', { name: 'Stats', exact: true }).click();
   const stats = page.getByRole('dialog', { name: 'Stats' });

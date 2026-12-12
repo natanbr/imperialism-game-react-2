@@ -17,7 +17,7 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 }
 
 const tile = (page: Page, id: string) => page.locator(`[data-tile-id="${id}"]`);
@@ -61,13 +61,13 @@ test('FR-447 the Saved game dialog hides the new game behind it (an opaque backd
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Saved game' });
   await expect(dialog).toBeVisible({ timeout: 15000 });
   expect(await backgroundAlpha(page, '[data-testid="dialog-backdrop"]')).toBe(1);
   await dialog.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
 });
 
 // FR-1302 replaces FR-448 and FR-463: the offers moved from Tile Info to the civilian's orders at the top of the pane
@@ -81,7 +81,7 @@ test('FR-1302 FR-453 at 1280x720 the engineer picked on the farm 7-8: the pane s
   await tile(page, '7-8').click({ position: { x: 6, y: 6 } });
   await expect(tile(page, '7-8').getByTestId('worker-button')).toHaveAttribute('data-worker-type', 'engineer');
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
 
   // FR-453: the civilian's own button selects its tile too
   await tile(page, '7-8').getByTestId('worker-button').click();

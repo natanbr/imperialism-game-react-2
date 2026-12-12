@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame } from './seededGame';
+import { test, expect, Page, startSeededGame, oldCouncilCalendar } from './seededGame';
 
 // M12 lane L3 in the running app: the dialogs say what they do and fit the window.
 // FR-175 FR-410 FR-411: the first browser test of Accept Offer. The scripted Great Power proposes nothing on turn 1, so the
@@ -25,7 +25,7 @@ async function open(page: Page) {
 
 async function endTurn(page: Page, next: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of `);
 }
 
 const savedTurn = (page: Page) =>
@@ -53,7 +53,7 @@ async function continueEdited(page: Page, edit: string) {
   const saved = page.getByRole('dialog', { name: 'Saved game' });
   await saved.getByRole('button', { name: 'Continue' }).click();
   await expect(saved).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
 }
 
 const diplomacy = (page: Page) => page.getByRole('dialog', { name: 'Diplomacy' });
@@ -78,12 +78,12 @@ test.describe('at 1280x720', () => {
   test('FR-423 a double click on Advance Turn on turn 1 ends one turn: turn 2', async ({ page }) => {
     const errors = collectErrors(page);
     await open(page);
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
     await page.getByRole('button', { name: /Advance Turn/ }).dblclick();
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
     // the lock (600 ms) has passed: still turn 2, and the button works again
     await expect(page.getByRole('button', { name: /Advance Turn/ })).not.toHaveAttribute('aria-busy', 'true');
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
     await endTurn(page, 3);
     expect(errors).toEqual([]);
   });
@@ -127,7 +127,7 @@ test.describe('at 1280x720', () => {
     await select(page, 'Sundmark');
     const sundmark = country(page, 'Sundmark');
     // FR-1070: the Information band
-    await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria; a vote needs 50 and more than the rival$/);
+    await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria\. At the last meeting the nominee at peace with this minor with more relation points gets its vote\./); // T5 (FR-1291): the one original meeting is the last
     await expect(sundmark.getByRole('group', { name: 'Strength' }).getByTestId('fact')).toHaveText([/^Provinces\s*\d+$/, /^Military\s*\w+$/, /^Militia\s*\d+ regiments?$/]);
     // FR-1071: the overtures as tiles on our side, each saying what it does as its tooltip, one line for the tile in focus
     // FR-1107/FR-1108 (Q-24 answer C): Declare war picked, the map marks Sundmark refused and says why
@@ -186,7 +186,7 @@ test.describe('at 800x600', () => {
   test('FR-425 the Council screen shows its title and picture while Close has the focus; Tab and End scroll its body to the result', async ({ page }) => {
     test.setTimeout(120000);
     const errors = collectErrors(page);
-    await startSeededGame(page);
+    await startSeededGame(page, oldCouncilCalendar); // T5 (FR-1291): the old calendar, its turn-10 Council
     await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
     const council = page.getByRole('dialog', { name: 'Council of Governors' });
     for (let turn = 1; turn <= 10; turn++) await endTurn(page, turn + 1);

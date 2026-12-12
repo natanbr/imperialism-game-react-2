@@ -7,7 +7,7 @@ import { createGameStore } from '../src/app/store/rootStore';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import type { Fleet } from '../src/app/types/Navy';
 import { GoodsType, MaterialType, ResourceType } from '../src/app/types/Resource';
-import { continueSavedGame, expect, startFreshSeededGame, test, type Locator, type Page, openHelp } from './seededGame';
+import { continueSavedGame, expect, oldCouncilCalendar, startFreshSeededGame, test, type Locator, type Page, openHelp } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -15,6 +15,10 @@ test.use({ viewport: { width: 1280, height: 720 } });
 // commissioning and all naval, diplomatic and deployment decisions go through the visible controls.
 function shipyardSave() {
   const store = createGameStore({ seed: 1 });
+  // T5 (FR-1291): the old calendar (a Council on turn 10), as an older save has it: this flow meets the turn-10 Council
+  const game = { ...store.getState().game };
+  oldCouncilCalendar(game);
+  store.setState({ game });
   const { activeNationId: nationId, submitOrder, advanceTurn } = store.getState();
   expect(submitOrder({ kind: 'setProduction', nationId, building: 'metalWorks', output: GoodsType.Armaments, amount: 1 }).ok).toBe(true);
   expect(submitOrder({ kind: 'setProduction', nationId, building: 'textileMill', output: MaterialType.Fabric, amount: 1 }).ok).toBe(true);
@@ -28,7 +32,7 @@ function shipyardSave() {
 
 async function advance(page: Page, turn: number) {
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of `);
 }
 
 // The release smoke loads a production-only save. M17_FRESH_START=1 instead plays the funding
@@ -40,7 +44,7 @@ async function startShipyardGame(page: Page) {
     return;
   }
   await startFreshSeededGame(page);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   await page.getByRole('button', { name: /Open Capital/ }).click();
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   await capital.getByTestId('building-metalWorks').getByRole('button', { name: 'More Armaments' }).click();

@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame } from './seededGame';
+import { test, expect, Page, startSeededGame, oldCouncilCalendar } from './seededGame';
 import { councilLineSeen } from './councilNews';
 import { closeWarScreens } from './idleWar';
 
@@ -25,7 +25,7 @@ const MEETING_DATES = ['Summer 1817', 'Winter 1819', 'Summer 1822', 'Winter 1824
 test('FR-315 FR-306 FR-316 after the turn-40 meeting and Back to the map, the Council line is whole above the Final scores button', async ({ page }, testInfo) => {
   test.setTimeout(240000);
   const errors = collectErrors(page);
-  await startSeededGame(page);
+  await startSeededGame(page, oldCouncilCalendar); // T5 (FR-1291): the old calendar, as an older save
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
 

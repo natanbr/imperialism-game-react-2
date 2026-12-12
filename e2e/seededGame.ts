@@ -29,7 +29,18 @@ export async function startFreshSeededGame(page: Page) {
   await expectFreshGameSeed(page);
 }
 
-/** On seed 1 an idle continent game reaches the last Council, which elects Valdoria on turn 40. */
+/**
+ * T5 (FR-1291): the app's game holds the original Council (one meeting, on turn 41) and lasts 41 turns. A spec written for
+ * the old calendar (meetings on turns 10, 20, 30 and 40, 40 turns) passes this to `startSeededGame` to play the game as an
+ * older save does, which still replays unchanged.
+ */
+export function oldCouncilCalendar(game: GameState) {
+  const mutable = game as { originalCouncil?: true; turnLimit?: number };
+  delete mutable.originalCouncil;
+  mutable.turnLimit = 40;
+}
+
+/** On seed 1 an idle continent game reaches the last Council, which elects Valdoria on its last turn. */
 export async function startSeededGame(page: Page, prepare?: (game: GameState) => void) {
   const save = saveOf(createGameStore({ seed: 1 }).getState());
   prepare?.(save.game);

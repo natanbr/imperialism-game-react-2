@@ -1,6 +1,8 @@
 import { setImmediate as yieldToRunner } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { newGame } from '@/engine/newGame';
+import { turnLimitOf } from '@/engine/turn/gameOver';
+import { lastCouncilTurn } from '@/engine/council/council';
 import { relationOf } from '@/engine/diplomacy/relations';
 import { setPair, setTreasury } from '../fixtures';
 import { runGame, type GameRecord } from './harness';
@@ -17,9 +19,10 @@ async function games(human: HumanName | HumanPolicy) {
   return records;
 }
 
+/** T5 (FR-1292): a Council ending by the game's last turn (41 in the app's game with the original Council; was 40). */
 function councilBy40(game: GameRecord) {
   const result = game.final.gameOver;
-  return result?.reason === 'council' && result.turn <= 40;
+  return result?.reason === 'council' && result.turn <= turnLimitOf(game.final);
 }
 
 const idle = await games('idle');
@@ -50,7 +53,7 @@ describe('FR-509 a passive Testland loses to the rival on the continent', () => 
   const council = idle.filter(councilBy40).length;
   const losses = idle.filter(g => g.final.gameOver?.winnerId === COMPUTER_ID).length;
 
-  it(`idle ends by Council by turn 40 in ${council}/24 games (required 23)`, () => {
+  it(`idle ends by Council by its last turn (41) in ${council}/24 games (required 23)`, () => {
     expect(council).toBeGreaterThanOrEqual(23);
   });
   it(`Valdoria wins ${losses}/24 idle games (required 20)`, () => {
@@ -72,14 +75,15 @@ describe('FR-509 a diplomat can win peacefully using normal orders', () => {
   // FR-616: coastal Fish changes freight and trade income. Wins with a paid grant rose from 10 to 12 (of 15 peaceful wins
   // then; 12 of 14 since FR-652).
   const fundedWins = winners.filter(g => g.turns.some(t => t.grants.some(p => p.fromId === HUMAN_ID && p.amount === 1000))).length;
-  const earlyWins = winners.filter(g => g.final.gameOver!.turn < 40).length;
+  // T5 (FR-1292): before the game's last meeting (turn 41; was turn 40)
+  const earlyWins = winners.filter(g => g.final.gameOver!.turn < (lastCouncilTurn(g.final) ?? 0)).length;
   it('opens one consulate every turn on turns 1–4, makes only domestic marches, and receives no order refusal', () => {
     expect(diplomat.setup).toBeUndefined();
     expect(violations).toEqual([]);
     expect(wars).toEqual([]);
     expect(diplomaticGames.flatMap(g => g.turns.flatMap(t => t.humanRefused))).toEqual([]);
   });
-  it(`Testland wins by Council by turn 40 in ${winners.length}/24 games (${peacefulWinTarget}), ${fundedWins} with a paid grant and ${earlyWins} before the last meeting`, () => {
+  it(`Testland wins by Council by its last turn (41) in ${winners.length}/24 games (${peacefulWinTarget}), ${fundedWins} with a paid grant and ${earlyWins} before the last meeting`, () => {
     expect(winners.length, peacefulWinTarget).toBeGreaterThanOrEqual(fewestPeacefulWins);
     expect(winners.length, peacefulWinTarget).toBeLessThanOrEqual(mostPeacefulWins);
     expect(fundedWins).toBeGreaterThan(0);

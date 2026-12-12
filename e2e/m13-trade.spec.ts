@@ -104,7 +104,7 @@ test('FR-494 FR-491 FR-492 a saved game where Valdoria bid for 2 steel last turn
   await closeBoard(page);
 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await openHelp(page); // FR-1309: the news sits in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText(/Sold 1 Steel to Valdoria for \$[\d,]+\./);
 

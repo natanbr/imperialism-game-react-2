@@ -109,7 +109,7 @@ describe('FR-357 autosave at End Turn', () => {
 
     const store = createGameStore({ seed: 2 });
 
-    expect(store.getState().game).toEqual(newGame({ seed: 2, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true }));
+    expect(store.getState().game).toEqual(newGame({ seed: 2, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }));
     expect(getItem).not.toHaveBeenCalled();
     getItem.mockRestore();
   });
@@ -162,7 +162,7 @@ describe('FR-358 autosave after orders', () => {
     store.getState().startNewGame({ seed: 7 });
 
     expect(setItem).toHaveBeenCalledTimes(1);
-    expect(slotOf(storage).game).toEqual(json(newGame({ seed: 7, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true })));
+    expect(slotOf(storage).game).toEqual(json(newGame({ seed: 7, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true })));
     autosave.stop();
   });
 });
@@ -332,7 +332,7 @@ describe('FR-359 FR-360 the start of the page', () => {
     render(React.createElement(Home));
 
     const dialog = screen.getByRole('dialog', { name: 'Saved game' });
-    expect(text(dialog)).toContain('Testland, turn 6 of 40, Summer 1816');
+    expect(text(dialog)).toContain('Testland, turn 6 of 41, Summer 1816'); // T5 (FR-1291): the store's game lasts 41 turns
     expect(within(dialog).getAllByRole('button').map((b) => text(b))).toEqual(['Continue', 'New game']);
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Continue' }));
   });
@@ -353,7 +353,7 @@ describe('FR-359 FR-360 the start of the page', () => {
     expect(s.ordersThisTurn).toEqual(played.ordersThisTurn);
     expect(s.turnStartTreasuries).toEqual(played.turnStartTreasuries);
     expect([s.selectedTileId, s.selectedWorkerId, s.isCapitalOpen, s.isDiplomacyOpen, s.battleQueue, s.councilShown]).toEqual([undefined, undefined, false, false, [], null]);
-    expect(text(screen.getByTestId('turn-indicator'))).toContain('Turn: 6 of 40');
+    expect(text(screen.getByTestId('turn-indicator'))).toContain('Turn: 6 of 41');
     expect(slotOf(window.localStorage).game).toEqual(json(played.game));
   });
 

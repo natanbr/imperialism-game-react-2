@@ -8,7 +8,7 @@ test('FR-506 the entire winning threshold is visible in the 1280px HUD before op
   const line = page.getByTestId('next-council');
   const width = await line.evaluate(el => {
     const text = el.firstChild!;
-    const target = '7 of 12 votes wins · Council: turn 10';
+    const target = '7 of 12 votes wins · Council: turn 41'; // T5 (FR-1291): the original Council
     const index = text.textContent!.indexOf(target);
     if (index < 0) throw new Error('HUD is missing the vote threshold and next Council turn');
     const range = document.createRange();
@@ -18,7 +18,7 @@ test('FR-506 the entire winning threshold is visible in the 1280px HUD before op
   });
   // Leave a full ellipsis after the threshold. An assertion on textContent alone passed while the number was clipped.
   expect(width.leadRight + 13).toBeLessThanOrEqual(width.lineRight);
-  await expect(line).toContainText('Council: turn 10 (Summer 1817)');
+  await expect(line).toContainText('Council: turn 41 (Spring 1825)');
 });
 
 test('FR-504 FR-506 FR-507 Continue at turn 39, resolve the last Council, and open the final standings', async ({ page }, testInfo) => {
