@@ -119,11 +119,11 @@ describe('FR-1000 FR-1001 the invention it wants and buys', () => {
       expect(proposals(setTreasury(s, N2, 3000 + pay)), difficulty).toEqual([{ kind: 'buyTechnology', nationId: N2, techId: 'steelAndIronPlows' }]);
     }
     // The pay kept shrinks with the turns left: on turn 28 (of 40), 13 turns of $100, below the reserves (the campaign's
-    // recruit, FR-988), which bind again
+    // recruit, FR-988), which bind again. T2 (FR-1275): Normal's floor $2,000 -> $1,500, so the keep 2700 -> 2200
     const late = atTurn(plowsWanted(), 28);
     expect(upkeepOf(late, N2) * (turnsAfter(late) + 1)).toBe(1300);
     const keep = Math.max(upkeepReserve(late, N2) + embassySaving(late, N2) + campaignSaving(late, N2), 1000);
-    expect(keep).toBe(2700);
+    expect(keep).toBe(2200);
     expect(proposals(setTreasury(late, N2, 3000 + keep - 1))).toEqual([]);
     expect(proposals(setTreasury(late, N2, 3000 + keep))).toEqual([{ kind: 'buyTechnology', nationId: N2, techId: 'steelAndIronPlows' }]);
   });

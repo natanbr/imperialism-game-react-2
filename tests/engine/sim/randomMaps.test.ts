@@ -9,6 +9,85 @@ import { atTurn, runGame } from './harness';
 import { COMPUTER_ID, HUMAN_ID } from './humans';
 import baseline from './randomMapsBaseline.json';
 
+// T2 (FR-1125, FR-1273 to FR-1275, 2026-12-12) re-recorded FR-597: Great Power deals settle at this turn's clearing price
+// (rules revision j25), Normal's computer stands its late offers to the person everywhere and Normal's and Hard's computers
+// recruit above $1,500 (was $2,000). Prices, treasuries and so every later Order move, so all 72 rows changed.
+// No rejection, violation or idle no-pay disband. No-pay disbands (every nation's) 16 -> 22; the diplomat person's own:
+// standard diplomat 3 lost one on turn 11 (none before). Winners changed in 12 games; the diplomat person's peaceful wins
+// standard 1 -> 4 of 12, large 2 -> 3 of 12. Per-row changes:
+// standard idle 1: firstCapture 32 -> 25, compulsory 0 -> 1, scores [461,667,1061] -> [460,564,1023], submitted 512 -> 544, townDelivered 14 -> 9, computerTownDelivered 14 -> 9
+// standard idle 2: firstCapture 28 -> 23, scores [449,599,841] -> [428,519,832], submitted 556 -> 571, townOffered 20 -> 18, townDelivered 8 -> 9, computerTownDelivered 8 -> 9
+// standard idle 3: firstCapture 25 -> 22, scores [495,590,1014] -> [500,577,960], submitted 528 -> 563, townDelivered 14 -> 6, computerTownDelivered 14 -> 6
+// standard idle 4: firstPact 35 -> 36, scores [486,652,993] -> [494,601,963], submitted 507 -> 511
+// standard idle 5: firstCapture 29 -> 25, compulsory 0 -> 1, scores [428,569,994] -> [408,539,971], submitted 550 -> 568, townDelivered 7 -> 4, computerTownDelivered 7 -> 4
+// standard idle 6: firstCapture 34 -> 29, scores [476,722,964] -> [475,720,1075], submitted 528 -> 524
+// standard idle 7: firstCapture 29 -> 26, scores [475,692,1233] -> [494,649,1131], submitted 534 -> 541
+// standard idle 8: compulsory 0 -> 1, scores [441,599,931] -> [450,569,943], submitted 530 -> 533, townDelivered 13 -> 17, computerTownDelivered 13 -> 17
+// standard idle 9: firstCapture 28 -> 24, firstPact null -> 38, compulsory 0 -> 1, scores [504,647,1129] -> [502,623,928], submitted 532 -> 537
+// standard idle 10: firstCapture 25 -> 30, scores [482,646,1003] -> [484,725,1055], submitted 497 -> 487
+// standard idle 11: firstCapture 21 -> 27, scores [457,598,941] -> [456,667,1013], submitted 536 -> 540
+// standard idle 12: firstCapture 26 -> 23, compulsory 1 -> 0, scores [457,572,846] -> [449,580,860], submitted 519 -> 526
+// standard scripted 1: submitted 525 -> 537, townDelivered 14 -> 13, computerTownDelivered 14 -> 13
+// standard scripted 2: submitted 522 -> 503, townOffered 19 -> 18, townDelivered 6 -> 8, computerTownDelivered 6 -> 8
+// standard scripted 3: submitted 600 -> 563, townDelivered 10 -> 12, computerTownDelivered 10 -> 12
+// standard scripted 4: submitted 535 -> 565
+// standard scripted 5: submitted 501 -> 527, townOffered 21 -> 16, townDelivered 14 -> 7, computerTownDelivered 14 -> 7
+// standard scripted 6: winner "nation-1" -> "nation-2", submitted 508 -> 494, townDelivered 15 -> 13
+// standard scripted 7: submitted 528 -> 525
+// standard scripted 8: submitted 556 -> 538, townDelivered 17 -> 13, computerTownDelivered 17 -> 13
+// standard scripted 9: winner "nation-1" -> "nation-2", submitted 510 -> 514
+// standard scripted 10: winner "nation-1" -> "nation-2", submitted 490 -> 514
+// standard scripted 11: submitted 469 -> 503
+// standard scripted 12: submitted 497 -> 536
+// standard diplomat 1: winner "nation-2" -> "nation-1", peacefulWin false -> true, submitted 517 -> 558, townDelivered 13 -> 12, computerTownDelivered 13 -> 12
+// standard diplomat 2: submitted 522 -> 506, townOffered 19 -> 18, townDelivered 6 -> 8, computerTownDelivered 6 -> 8
+// standard diplomat 3: noPay 0 -> 1, submitted 527 -> 565, townDelivered 14 -> 11, computerTownDelivered 14 -> 11, humanNoPayTurns [] -> [11]
+// standard diplomat 4: winner "nation-2" -> "nation-1", peacefulWin false -> true, noPay 3 -> 2, submitted 545 -> 547
+// standard diplomat 5: submitted 555 -> 546, townDelivered 10 -> 13, computerTownDelivered 10 -> 13
+// standard diplomat 6: winner "nation-2" -> "nation-1", peacefulWin false -> true, submitted 505 -> 494, townOffered 26 -> 28, townDelivered 12 -> 14
+// standard diplomat 7: submitted 528 -> 548
+// standard diplomat 8: submitted 556 -> 544, townDelivered 6 -> 7, computerTownDelivered 6 -> 7
+// standard diplomat 9: submitted 570 -> 497
+// standard diplomat 10: winner "nation-1" -> "nation-2", peacefulWin true -> false, submitted 498 -> 527
+// standard diplomat 11: winner "nation-2" -> "nation-1", peacefulWin false -> true, noPay 0 -> 4, submitted 547 -> 522
+// standard diplomat 12: submitted 497 -> 536
+// large idle 1: firstCapture 26 -> 22, scores [446,603,1109] -> [463,633,1114], submitted 549 -> 567
+// large idle 2: scores [507,794,1209] -> [506,802,1158], submitted 450 -> 452
+// large idle 3: firstCapture 19 -> 23, firstPact null -> 39, compulsory 0 -> 1, scores [485,604,1165] -> [504,660,1207], submitted 611 -> 582
+// large idle 4: scores [522,636,1312] -> [487,645,1270], submitted 592 -> 573, townOffered 0 -> 36, townDelivered 0 -> 3, computerTownDelivered 0 -> 3
+// large idle 5: scores [501,625,1051] -> [499,610,1129], submitted 549 -> 579, townDelivered 2 -> 1, computerTownDelivered 2 -> 1
+// large idle 6: scores [545,637,1126] -> [545,638,1154], submitted 589 -> 573
+// large idle 7: firstCapture 19 -> 18, compulsory 0 -> 1, scores [518,646,1227] -> [472,630,1233], submitted 574 -> 599, townOffered 13 -> 0
+// large idle 8: scores [511,703,916] -> [511,665,791], submitted 563 -> 544
+// large idle 9: firstCapture 29 -> 20, scores [497,614,1112] -> [522,649,1099], submitted 522 -> 588
+// large idle 10: firstCapture 20 -> 23, firstPact 35 -> 34, compulsory 0 -> 1, scores [435,599,1104] -> [416,688,1184], submitted 589 -> 588
+// large idle 11: firstPact 38 -> null, earned 1 -> 0, compulsory 0 -> 1, scores [539,746,1109] -> [538,745,1111], submitted 556 -> 548
+// large idle 12: firstCapture 38 -> 19, scores [485,782,1190] -> [519,595,1057], submitted 488 -> 552
+// large scripted 1: submitted 518 -> 578
+// large scripted 2: submitted 463 -> 499
+// large scripted 3: submitted 599 -> 591
+// large scripted 4: submitted 538 -> 547, townOffered 36 -> 32, townDelivered 22 -> 10, computerTownDelivered 22 -> 10
+// large scripted 5: submitted 577 -> 571
+// large scripted 6: submitted 445 -> 459
+// large scripted 7: submitted 554 -> 524, townOffered 15 -> 0, townDelivered 15 -> 0, computerTownDelivered 15 -> 0
+// large scripted 8: turns 30 -> 40, submitted 436 -> 554
+// large scripted 9: noPay 4 -> 0, submitted 519 -> 538, townOffered 20 -> 0, townDelivered 20 -> 0, computerTownDelivered 20 -> 0
+// large scripted 10: winner "nation-1" -> "nation-2", submitted 572 -> 591
+// large scripted 11: noPay 0 -> 6, submitted 551 -> 524
+// large scripted 12: submitted 573 -> 580
+// large diplomat 1: submitted 527 -> 589
+// large diplomat 2: noPay 0 -> 3, submitted 462 -> 496
+// large diplomat 3: submitted 580 -> 606
+// large diplomat 4: submitted 539 -> 550, townOffered 36 -> 32, townDelivered 13 -> 6, computerTownDelivered 13 -> 6
+// large diplomat 5: submitted 578 -> 597
+// large diplomat 6: winner "nation-2" -> "nation-1", peacefulWin false -> true, submitted 583 -> 563, townOffered 0 -> 39
+// large diplomat 7: winner "nation-2" -> "nation-1", peacefulWin false -> true, submitted 610 -> 585, townOffered 9 -> 0
+// large diplomat 8: submitted 578 -> 583, townOffered 5 -> 6, townDelivered 5 -> 6
+// large diplomat 9: noPay 3 -> 0, submitted 601 -> 591
+// large diplomat 10: winner "nation-1" -> "nation-2", peacefulWin true -> false, submitted 572 -> 592
+// large diplomat 11: submitted 557 -> 586
+// large diplomat 12: submitted 577 -> 587
+//
 // T1 (FR-1270, FR-1271, 2026-12-12) re-recorded FR-597: the app's game regrows militia (FR-1191, one a province every 8
 // turns up to the start quota), so wars on minors take longer and the computer's later Orders move. No rejection, violation
 // or idle no-pay disband; the other 58 games matched. Per-row changes:
@@ -377,7 +456,9 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // trade with the scripted person changed its freight).
   // T1 (FR-1271, militia regrowth): delivered 273 -> 270, to the computer 241 -> 238 (standard idle 2 10 -> 8, scripted 2
   // 7 -> 6, diplomat 2 7 -> 6, diplomat 5 9 -> 10).
-  expect(towns).toEqual({ offered: 548, delivered: 270, gamesWithDelivery: 23, computerDelivered: 238 });
+  // T2 (FR-1125, FR-1273 to FR-1275, deals at this turn's price): offered 548 -> 552, delivered 270 -> 202, games 23 -> 22,
+  // to the computer 238 -> 169 (every row moved; listed at the top of this file). FR-628 has no floor beyond delivery.
+  expect(towns).toEqual({ offered: 552, delivered: 202, gamesWithDelivery: 22, computerDelivered: 169 });
   // The freight changes alter subsequent plans and available payroll. Each seed above checks zero refused Orders.
   // FR-627 / FR-628: 37,557 -> 37,522 accepted computer Orders; Task 60 per-offer cars (large diplomat 8): 37,522 -> 37,526.
   // FR-688 / FR-689: conquered land feeds the computer's freight and later Orders: 37,526 -> 37,717.
@@ -388,8 +469,10 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // D2 (FR-1031 to FR-1035): 38,597 -> 38,737: the computer's surplus offers to the scripted and diplomat persons (27 rows,
   // -31 to +65, listed at the top of this file); the idle games unchanged. Review of D2: 38,737 -> 38,736 (large diplomat 8).
   // T1 (FR-1271, militia regrowth): 38,736 -> 38,678 (13 rows, -13 to +6, listed at the top of this file).
-  expect(sum(g => g.submitted)).toBe(38_678);
+  // T2 (FR-1125, FR-1273 to FR-1275): 38,678 -> 39,380 (all 72 rows, -73 to +118, listed at the top of this file).
+  expect(sum(g => g.submitted)).toBe(39_380);
   // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-992, FR-993): 51 -> 19 (none in an idle game); D2: 19 -> 16
-  // (standard scripted 3 3 -> 0).
-  expect(sum(g => g.noPay)).toBe(16);
+  // (standard scripted 3 3 -> 0). T2 (deals at this turn's price): 16 -> 22 (standard diplomat 3 0 -> 1, 4 3 -> 2, 11 0 -> 4;
+  // large scripted 9 4 -> 0, 11 0 -> 6; large diplomat 2 0 -> 3, 9 3 -> 0; none in an idle game).
+  expect(sum(g => g.noPay)).toBe(22);
 });

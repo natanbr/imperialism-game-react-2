@@ -317,12 +317,13 @@ describe('FR-274 scripted war on minors', () => {
   // Re-recorded in M13 by FR-482 (card Q119 (a)): was "$2,999 -> nothing" and "no horse -> no recruit"; the campaign now
   // raises the next of its list it can pay for: below Cuirassiers' $500 above the floor the $100 Hussars, with no horse
   // the Grenadiers (a trained worker, no horse). Re-recorded by tuning 2 (FR-993): Normal's floor $2,500 -> $2,000
-  // (Hard's, FR-946), so $3,000 / $2,999 / $2,600 / $2,599 -> $2,500 / $2,499 / $2,100 / $2,099.
-  it('FR-274 FR-482 FR-993 recruiting keeps the level\'s floor: not below $2,000 after the order on Normal ($2,500 Cuirassiers, $2,499 and $2,100 Hussars, $2,099 nothing)', () => {
+  // (Hard's, FR-946), so $3,000 / $2,999 / $2,600 / $2,599 -> $2,500 / $2,499 / $2,100 / $2,099. Re-recorded by T2
+  // (FR-1275): Normal's floor $2,000 -> $1,500, so $2,500 / $2,499 / $2,100 / $2,099 -> $2,000 / $1,999 / $1,600 / $1,599.
+  it('FR-274 FR-482 FR-993 FR-1275 recruiting keeps the level\'s floor: not below $1,500 after the order on Normal ($2,000 Cuirassiers, $1,999 and $1,600 Hussars, $1,599 nothing)', () => {
     const ordered = (cash: number) => warOrders(scriptedPlayer(setTreasury(onTurn(10), N2, cash), N2));
-    expect(ordered(2500)).toEqual([recruitOne]);
-    expect([ordered(2499), ordered(2100)]).toEqual([[{ ...recruitOne, regiment: 'hussars' }], [{ ...recruitOne, regiment: 'hussars' }]]);
-    expect(ordered(2099)).toEqual([]);
+    expect(ordered(2000)).toEqual([recruitOne]);
+    expect([ordered(1999), ordered(1600)]).toEqual([[{ ...recruitOne, regiment: 'hussars' }], [{ ...recruitOne, regiment: 'hussars' }]]);
+    expect(ordered(1599)).toEqual([]);
     // a horse is part of the cost (FR-200): none in the warehouse, so the Grenadiers
     expect(warOrders(scriptedPlayer(setWarehouse(onTurn(10), N2, { horses: 0 }), N2))).toEqual([{ ...recruitOne, regiment: 'grenadiers' }]);
   });
@@ -432,13 +433,14 @@ describe('FR-274 scripted war on minors', () => {
 
     // Re-recorded by tuning 2 (FR-988): on Normal training also keeps the next recruit's cash while the campaign wants
     // one ($2,000 floor + $500 Cuirassiers), so the $1,500 case moves to Hard, where it is as before.
-    it('FR-460 FR-988 a nation with an army trains below its reserve as before (Hard: with $1,500 and a reserve of $2,500 one worker trains); Normal keeps the recruit\'s $2,500 too', () => {
+    // T2 (FR-1275): Normal's floor $2,000 -> $1,500, so it keeps $2,000 and trains from $4,000 (was $4,500, none at $4,000)
+    it('FR-460 FR-988 FR-1275 a nation with an army trains below its reserve as before (Hard: with $1,500 and a reserve of $2,500 one worker trains); Normal keeps the recruit\'s $2,000 too', () => {
       const hard = setTreasury(campaign(0, 10, 'hard'), N2, 1500);
       expect(cashReserve(hard, N2)).toBe(2500);
       expect(training(hard)).toEqual([trainTrained(1)]);
       expect(training(setTreasury(campaign(0), N2, 1500))).toEqual([]);
-      expect(training(setTreasury(campaign(0), N2, 4000))).toEqual([]);
-      expect(training(setTreasury(campaign(0), N2, 4500))).toEqual([trainTrained(1)]);
+      expect(training(setTreasury(campaign(0), N2, 3999))).toEqual([]);
+      expect(training(setTreasury(campaign(0), N2, 4000))).toEqual([trainTrained(1)]);
     });
   });
 
@@ -533,7 +535,10 @@ describe('FR-274 scripted war on minors', () => {
         // 21/21/20/22, lowest treasury 51/981/484/853, no-pay 0); the meeting cells do not move.
         // T1 (FR-1271): the app's game regrows militia (FR-1191): seed 2 takes Arvelia a turn later, 26 -> 27 (declared 21,
         // lowest treasury 981, no-pay 0 unchanged); the meeting cells do not move.
-        [22, 27, 22, 24].map((turn, index) => [SEEDS[index], turn, [[10, []], [20, []], [30, [ARVELIA_P]], [40, [ARVELIA_P]]]])
+        // T2 (FR-1125, FR-1274, FR-1275): deals at this turn's clearing price and Normal's $1,500 floor: captures
+        // [22, 27, 22, 24] -> [23, 27, 22, 21] (declared 22/21/21/20, lowest treasury 451/752/837/826, no-pay 0); the
+        // meeting cells do not move.
+        [23, 27, 22, 21].map((turn, index) => [SEEDS[index], turn, [[10, []], [20, []], [30, [ARVELIA_P]], [40, [ARVELIA_P]]]])
       );
     });
   });

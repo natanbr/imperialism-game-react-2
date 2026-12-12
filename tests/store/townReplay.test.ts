@@ -108,7 +108,7 @@ it('FR-626 FR-628 continues a paid M18h save from its saved position and replays
   expect(settled.version).toBe(1);
   // Chain m18h -> m18i -> m18j: the first settlement after the import carried 'm18i' on main (FR-627 / FR-628) and
   // carries 'm18j' (FR-641 / FR-642), since M18j settles towns-first freight together with the Developer; 'm18q' since FR-662 and 'm18r' since FR-671.
-  expect(settled.game.rulesRevision).toBe('j21'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18; FR-1266: j21 since J21
+  expect(settled.game.rulesRevision).toBe('j25'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
   // FR-627 / FR-628: continuing the same saved position on M18h delivered 0 Lumber, 0 Steel.
@@ -161,7 +161,7 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   live.getState().advanceTurn();
   const settled = load(serializeSave(saveOf(continued.getState())));
   // Chain m18h -> m18i -> m18j (FR-641 / FR-642): the first settlement after the import records 'm18i' -> 'm18j', and 'm18q' since FR-662 and 'm18r' since FR-671.
-  expect(settled.game.rulesRevision).toBe('j21'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18; FR-1266: j21 since J21
+  expect(settled.game.rulesRevision).toBe('j25'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
   // Main 521a7b4 continuing the same save with the same Order gives these receipts, this warehouse and these treasuries.
@@ -171,19 +171,20 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   }]);
   expect(report.events.filter(e => e.type === 'developer-arrived')).toEqual([]);
   expect(settled.game.nations[1].warehouse).toMatchObject({ cotton: 18, lumber: 8, steel: 9, furniture: 0, armaments: 1 });
-  expect(settled.game.nations.map(n => n.treasury)).toEqual([5100, 4844]);
+  // T2 (FR-1125, rules "j25"): Valdoria's deals of the continued turn settle at this turn's clearing price: 4844 -> 4856
+  expect(settled.game.nations.map(n => n.treasury)).toEqual([5100, 4856]);
   // No Developer arrives, so M18j settles this turn as M18i did: with the marker set back to 'm18i', the settled game
   // and the event log match main's continuation byte for byte.
   // FR-688 (rules "conquest"): Valdoria holds a minor's former capital (13,2), which now collects and is recorded in its
   // network, so the settled game differs from main's M18i continuation: 9a20dc71… -> 27228a02….
   // D4 (FR-1019, FR-1022): the continued turn plans with Normal's D4 row, which sets the capital keep to defend (the
   // receipts, warehouse and treasuries above are unchanged): 27228a02… -> f87efb9e….
-  expect(digest({ ...settled.game, rulesRevision: 'm18i' })).toBe('f87efb9e07f3bfbbd73ae0666e00a6d813a26d4fb2d22999b7d113a91a5f2ea6');
+  expect(digest({ ...settled.game, rulesRevision: 'm18i' })).toBe('0306d2e73d3e54f3d19f6b9bd42b5347a791f1811752c99b89e50588826d1766'); // T2 (FR-1125): Valdoria's deals at this turn's clearing price, f87efb9e… -> 0306d2e7…
   // FR-1181 (J15): the continued turn's log gains its public `trade-round` event alone; without it the log is main's:
   // 98c015ea… -> 17ce7824….
-  expect(digest(settled.eventLog.map(r => ({ ...r, events: r.events.filter(e => e.type !== 'trade-round') })))).toBe('98c015ea9860d536502639ad3a8e4c1bc676327aad1cb57af76c773c36f7e206');
+  expect(digest(settled.eventLog.map(r => ({ ...r, events: r.events.filter(e => e.type !== 'trade-round') })))).toBe('5afeaa5a94a5518ebed30664965294da0b0af0f39de8cf840230609e69decd36'); // T2 (FR-1125): Valdoria's deals at this turn's clearing price, 98c015ea… -> 5afeaa5a…
   // FR-1254 (J20): the event also records each Great Power's holds: 17ce7824… -> e4e019e1….
-  expect(digest(settled.eventLog)).toBe('e4e019e1b6f92994d26b6de5a8d89fa0c15904bcb07a294e3ac7c2e2564bdd84');
+  expect(digest(settled.eventLog)).toBe('fca095baf9f82a030293bde026ef4a0a39fb9ef79af853673fdd72ebafedeb0c'); // T2 (FR-1125): Valdoria's deals at this turn's clearing price, e4e019e1… -> fca095ba…
   expect(settled.eventLog).toEqual(live.getState().eventLog);
   expect(settled.game).toEqual(live.getState().game);
   expect(settled.replayBoundary).toEqual(imported.replayBoundary);

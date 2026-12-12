@@ -177,12 +177,15 @@ describe('FR-361 a restored game plays on exactly', () => {
       { kind: 'sellCommodity', nationId: N1, commodity: GoodsType.Clothing, amount: 4 },
     ] satisfies Order[]) expect(store.getState().submitOrder(order)).toEqual({ ok: true });
     store.getState().advanceTurn();
-    expect(store.getState().game.nations[0].creditAccount).toEqual({ limit: 360, saleReceipts: [3600] });
+    // T2 (FR-1125, rules "j25"): the partners deals settle at this turn's clearing price, $900 -> $855 a clothing here
+    const receipts = market === 'partners' ? 3420 : 3600;
+    const limit = receipts / 10;
+    expect(store.getState().game.nations[0].creditAccount).toEqual({ limit, saleReceipts: [receipts] });
     const slot = readSave({ getItem: () => JSON.stringify(saveOf(store.getState())) });
     if (slot.kind !== 'usable') throw new Error('The settled credit save must load');
     const restored = createGameStore({ seed: 99 });
     restored.getState().restoreGame(slot.save);
-    for (const expectedLimit of [360, 360, 360, 200]) {
+    for (const expectedLimit of [limit, limit, limit, 200]) {
       store.getState().advanceTurn();
       restored.getState().advanceTurn();
       expect(restored.getState().game).toEqual(store.getState().game);
