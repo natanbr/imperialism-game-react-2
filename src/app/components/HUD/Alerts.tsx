@@ -5,6 +5,7 @@ import { foodWarningText, upkeepWarningText } from "../gameText";
 import { FoodWarning } from "./FoodWarning";
 import { UpkeepWarning } from "./UpkeepWarning";
 import { NOT_SAVED_TEXT } from "./NationStats";
+import { asideOf } from "../nextCivilian";
 import { atWarText, idleCiviliansText } from "./TurnIndicator";
 import { borderThreat, borderThreatText, idleCivilianCount, playerWars } from "./hudView";
 
@@ -24,7 +25,10 @@ export const Alerts: React.FC = () => {
   const isOver = game.gameOver !== undefined;
   const wars = useMemo(() => (isOver ? [] : playerWars(game, playerId)), [game, playerId, isOver]);
   const threat = useMemo(() => (isOver ? undefined : borderThreat(game, playerId)), [game, playerId, isOver]);
-  const idle = useMemo(() => (isOver ? 0 : idleCivilianCount(game, playerId)), [game, playerId, isOver]);
+  const skipped = useGameStore((s) => s.skippedUnitIds);
+  const sleeping = useGameStore((s) => s.sleepingUnitIds);
+  // FR-1302, FR-1303: the civilians put aside have their orders, as far as this line goes
+  const idle = useMemo(() => (isOver ? 0 : idleCivilianCount(game, playerId, asideOf({ skippedUnitIds: skipped, sleepingUnitIds: sleeping }))), [game, playerId, isOver, skipped, sleeping]);
   const shortFood = !isOver && foodWarningText(food) !== null;
   const shortUpkeep = !isOver && upkeepWarningText(upkeep) !== null;
   if (!saveFailed && !shortFood && !shortUpkeep && wars.length === 0 && !threat && idle === 0) return null;

@@ -46,7 +46,7 @@ describe('FR-383 ask before a large spend', () => {
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<HUD />);
-    const depot = within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Construct Depot' });
+    const depot = within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Construct Depot' });
     expect(document.getElementById(depot.getAttribute('aria-describedby')!)?.textContent).toMatch(/\$2,000.*\$225 buying power/i);
   });
   it('FR-605 the large-spend question projects debt before the player commits', () => {
@@ -54,7 +54,7 @@ describe('FR-383 ask before a large spend', () => {
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
-    fireEvent.click(within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Construct Depot' }));
+    fireEvent.click(within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Construct Depot' }));
     expect(text(question()!)).toMatch(/debt.*\$100|\$100.*debt/i);
     expect(submitted).toEqual([]);
     expect(cash()).toBe(1900);
@@ -66,7 +66,7 @@ describe('FR-383 ask before a large spend', () => {
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
-    fireEvent.click(within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Construct Depot' }));
+    fireEvent.click(within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Construct Depot' }));
     const dialog = question()!;
     expect(dialog).toBeTruthy();
     expect(dialog.getAttribute('aria-modal')).toBe('true');
@@ -81,7 +81,7 @@ describe('FR-383 ask before a large spend', () => {
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
-    const build = () => within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Construct Depot' });
+    const build = () => within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Construct Depot' });
     fireEvent.click(build());
     fireEvent.click(within(question()!).getByRole('button', { name: 'Keep the money' }));
     expect(question()).toBeNull();
@@ -100,7 +100,7 @@ describe('FR-383 ask before a large spend', () => {
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
-    fireEvent.click(within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Construct Depot' }));
+    fireEvent.click(within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Construct Depot' }));
     expect(document.activeElement).toBe(within(question()!).getByRole('button', { name: 'Keep the money' }));
     expect(answers(question()!)).toEqual(['Spend $2,000', 'Keep the money']);
   });
@@ -113,7 +113,7 @@ describe('FR-383 ask before a large spend', () => {
     const found = setTile(put(start, miner, '5-2'), '5-2', { resource: { ...tileAt(start, '5-2').resource!, discovered: true } });
     show(found, { selectedTileId: '5-2', selectedWorkerId: miner });
     render(<><HUD /><ConfirmSpend /></>);
-    fireEvent.click(within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Develop miner L1' }));
+    fireEvent.click(within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Develop miner L1' }));
     expect(submitted.map((o) => o.kind)).toEqual(['startDevelopment']);
     expect(useGameStore.getState().selectedWorkerId).toBeUndefined();
     expect(useGameStore.getState().selectedTileId).toBe('5-2');
@@ -124,7 +124,7 @@ describe('FR-383 ask before a large spend', () => {
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
-    const build = () => within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Construct Depot' });
+    const build = () => within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Construct Depot' });
     fireEvent.click(build());
     fireEvent.click(within(question()!).getByRole('button', { name: 'Keep the money' }));
     expect(useGameStore.getState().selectedWorkerId).toBe(engineer);
@@ -140,7 +140,7 @@ describe('FR-383 ask before a large spend', () => {
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
-    fireEvent.click(within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Construct Depot' }));
+    fireEvent.click(within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Construct Depot' }));
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(question()).toBeNull();
     expect(submitted).toEqual([]);
@@ -152,7 +152,7 @@ describe('FR-383 ask before a large spend', () => {
     const levelTwo = setTile(put(start, forester, '4-2'), '4-2', { resource: { ...tileAt(start, '4-2').resource!, level: 2 } });
     show(levelTwo, { selectedTileId: '4-2', selectedWorkerId: forester });
     render(<><HUD /><ConfirmSpend /></>);
-    fireEvent.click(within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Develop forester L3' }));
+    fireEvent.click(within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Develop forester L3' }));
     const dialog = question()!;
     expect(text(dialog)).toContain('Develop forester to level 3 at 4-2 for $5,000 (3 turns)? Cancelled this turn, the money comes back; later, it is lost.');
     expect(answers(dialog)).toEqual(['Spend $5,000', 'Keep the money']);
@@ -164,7 +164,7 @@ describe('FR-383 ask before a large spend', () => {
     const found = setTile(put(start, miner, '5-2'), '5-2', { resource: { ...tileAt(start, '5-2').resource!, discovered: true } });
     show(found, { selectedTileId: '5-2', selectedWorkerId: miner });
     render(<><HUD /><ConfirmSpend /></>);
-    fireEvent.click(within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Develop miner L1' }));
+    fireEvent.click(within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Develop miner L1' }));
     expect(question()).toBeNull();
     expect(submitted.map((o) => o.kind)).toEqual(['startDevelopment']);
   });

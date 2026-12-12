@@ -122,6 +122,26 @@
   font-size: 13px;
 }
 
+/* FR-1306: a refused order shows "not allowed" and says why on hover, never as an error line */
+.secondaryButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.hiddenReason {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* FR-1307: the Fleet operations inside the Details card: no frame or header of their own */
+.barePanel {
+  display: block;
+}
+
 .secondaryButton:hover:not(:disabled) {
   background: var(--color-bg-button-hover);
 }

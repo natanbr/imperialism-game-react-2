@@ -138,13 +138,13 @@ describe('FR-115 stacks on any tile', () => {
 
   // M12 QA fix round (track C): a click on a lone civilian's own button selected the civilian only; with no tile selected
   // the HUD kept the news, so its job offers ("Develop rancher L2, $1,000, 3 turns") showed only after a click on the tile
-  it("FR-453 a click on a lone civilian's button selects its tile too, so Tile Info shows the civilian and its offers", () => {
+  it("FR-453 a click on a lone civilian's button selects its tile too, so the right pane shows the civilian and its offers (FR-1302)", () => {
     show(put(newGame({ seed: 1 }), FORESTER, '4-2'));
     const { container } = render(<><MapView /><HUD /></>);
     fireEvent.click(within(tileEl(container, '4-2')).getByTestId('worker-button'));
     expect(useGameStore.getState().selectedWorkerId).toBe(FORESTER);
     expect(useGameStore.getState().selectedTileId).toBe('4-2');
-    const info = screen.getByTestId('tile-info');
+    const info = screen.getByTestId('civilian-orders');
     expect(within(info).getAllByTestId('job-offer').map((o) => within(o).getByRole('button').textContent)).toContain('Develop forester L1');
     // Its second click deselects the civilian (FR-115); the tile stays selected
     fireEvent.click(within(tileEl(container, '4-2')).getByTestId('worker-button'));

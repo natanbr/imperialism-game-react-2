@@ -239,7 +239,7 @@ describe('FR-376 a news line leads to its place', () => {
       activeNationId: N1,
       eventLog: [{ turn: 3, year: 1815, events: EVENTS, treasuries: {} } as never],
     });
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(screen.queryByTestId('tile-info')).toBeNull();
     const line = within(screen.getByTestId('news-list')).getByRole('button', { name: 'Valdoria: Rail finished at 14-9.' });
     line.focus();

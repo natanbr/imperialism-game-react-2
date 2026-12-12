@@ -1,6 +1,6 @@
 // UI actions shared by the HUD and the game-over screen. Plain functions on the store, no React.
 import { cameraOnCapital, cameraOnTileId, mapAreaOf, openingView } from "@/components/camera";
-import { civilianSelectedText, nextCivilian, NO_CIVILIAN_TEXT } from "@/components/nextCivilian";
+import { asideOf, civilianSelectedText, nextCivilian, NO_CIVILIAN_TEXT } from "@/components/nextCivilian";
 import { placeText } from "@/components/gameText";
 import { findWorker } from "@/engine/orders/queries";
 import { NEW_GAME_WORLD } from "@/store/gameSlice";
@@ -37,8 +37,10 @@ export function startNewGameOnCapital(): void {
  * one: the civilian and its tile (Tile Info shows its jobs and work list), the map centred on it, the map line naming it.
  */
 export function selectNextCivilian(): void {
-  const { game, activeNationId, selectedWorkerId, selectWorker, selectTile, selectRegiments, moveCamera, showMapStatus } = useGameStore.getState();
-  const id = nextCivilian(game, activeNationId, selectedWorkerId);
+  const state = useGameStore.getState();
+  const { game, activeNationId, selectedWorkerId, selectWorker, selectTile, selectRegiments, moveCamera, showMapStatus } = state;
+  // FR-1302, FR-1303: a civilian put to sleep or given "No orders this turn" is passed over
+  const id = nextCivilian(game, activeNationId, selectedWorkerId, asideOf(state));
   const found = id ? findWorker(game, id) : undefined;
   if (!found) {
     showMapStatus(NO_CIVILIAN_TEXT);

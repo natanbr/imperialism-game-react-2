@@ -6,6 +6,9 @@ import { cameraOnTileId } from "../camera";
 import { groupSelectedText, nextArmyGroup } from "./armyView";
 import { armyUnit, idleSquadrons, nextUnit, NO_ARMY_TEXT, NO_SQUADRON_TEXT, NO_UNIT_TEXT, squadronSelectedText, type NextUnit, type UnitCursor } from "./nextUnit";
 import styles from "./Army.module.css";
+import type { GameState } from "@/types/GameState";
+import { asideOf } from "../nextCivilian";
+import { armyKey } from "@/store/controls/unitOrdersSlice";
 
 const cursorOf = (s: { armySelection: { provinceId: string } | null; fleetSelection: string | null }): UnitCursor =>
   s.fleetSelection ? { fleetId: s.fleetSelection } : s.armySelection ? { provinceId: s.armySelection.provinceId } : {};
@@ -17,7 +20,22 @@ const cursorOf = (s: { armySelection: { provinceId: string } | null; fleetSelect
  */
 export function selectNextArmy(): void {
   const state = useGameStore.getState();
-  selectUnit(nextUnit(state.game, state.activeNationId, cursorOf(state)), NO_UNIT_TEXT);
+  selectUnit(nextUnitNotAside(state.game, state.activeNationId, cursorOf(state), asideOf(state)), NO_UNIT_TEXT);
+}
+
+/** FR-1302, FR-1303: `nextUnit`, passing over the armies and squadrons put to sleep or given no orders this turn. */
+export function nextUnitNotAside(game: GameState, nationId: string, cursor: UnitCursor, aside: ReadonlySet<string>): NextUnit | undefined {
+  let at = cursor;
+  const seen = new Set<string>();
+  for (;;) {
+    const unit = nextUnit(game, nationId, at);
+    if (!unit) return undefined;
+    const key = unit.kind === "army" ? armyKey(unit.group.provinceId) : unit.fleetId;
+    if (!aside.has(key)) return unit;
+    if (seen.has(key)) return undefined;
+    seen.add(key);
+    at = unit.kind === "army" ? { provinceId: unit.group.provinceId } : { fleetId: unit.fleetId };
+  }
 }
 
 /**
@@ -57,16 +75,18 @@ function selectUnit(unit: NextUnit | undefined, noneText: string): void {
   }
 }
 
-/** FR-719, FR-1092: "Next unit" over the map's bottom left, above the City button (FR-726), with the next unit's picture. */
-export const NextArmyButton: React.FC = () => {
+/** FR-719, FR-1092: "Next unit" with the next unit's picture; FR-1301: in the HUD's Orders when nothing is selected. */
+export const NextArmyButton: React.FC<{ className?: string }> = ({ className }) => {
   const game = useGameStore((s) => s.game);
   const activeNationId = useGameStore((s) => s.activeNationId);
   const armySelection = useGameStore((s) => s.armySelection);
   const fleetSelection = useGameStore((s) => s.fleetSelection);
-  const unit = nextUnit(game, activeNationId, cursorOf({ armySelection, fleetSelection }));
+  const skippedUnitIds = useGameStore((s) => s.skippedUnitIds);
+  const sleepingUnitIds = useGameStore((s) => s.sleepingUnitIds);
+  const unit = nextUnitNotAside(game, activeNationId, cursorOf({ armySelection, fleetSelection }), asideOf({ skippedUnitIds, sleepingUnitIds }));
   const tip = unit ? `Select the next unit with no orders yet: ${unit.name}` : NO_UNIT_TEXT;
   return (
-    <button type="button" className={styles.nextArmyButton} title={tip} onClick={selectNextArmy} data-edge-scroll="" data-testid="next-unit">
+    <button type="button" className={className ?? styles.nextArmyButton} title={tip} onClick={selectNextArmy} data-edge-scroll="" data-testid="next-unit">
       {unit && <InkPicture src={unit.art} alt="" size={32} className={styles.nextUnitPicture} data-unit={unit.kind} />}
       Next unit
     </button>

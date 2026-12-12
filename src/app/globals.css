@@ -1831,3 +1831,74 @@ img[data-art-anchor="bottom-center"] {
   outline-offset: 2px;
 }
 
+
+/* FR-1301, FR-1308, FR-1309: the right pane like the original's: the mini map at its top, the Orders and Help tabs, End
+   Turn at its foot (components/HUD.tsx) */
+.hud-container > .hud-minimap {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.hud-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin-bottom: 6px;
+  border-bottom: 2px solid var(--chrome-brass);
+}
+
+.hud-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hud-tab[aria-selected="true"] {
+  background: var(--chrome-ribbon);
+  color: var(--chrome-ribbon-ink);
+  border-color: var(--chrome-ribbon);
+}
+
+.hud-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.hud-tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--color-bad);
+  color: var(--color-surface);
+  font-family: var(--font-body, inherit);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.hud-end-turn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 17px;
+}

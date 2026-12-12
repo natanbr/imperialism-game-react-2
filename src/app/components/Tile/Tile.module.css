@@ -395,10 +395,17 @@
   outline: 2px solid var(--color-accent);
 }
 
-/* The civilian's pack figure (FR-325): standing on the bottom of its target, with a light halo (FR-680) */
+/* The civilian's pack figure (FR-325): standing on the bottom of its target, with a light halo (FR-680). FR-1310 (owner
+   2026-12-11, "when zoomed out the player icon is too small, I asked you before"): the figure grows as the map zooms out,
+   so it is about 45 screen px at 100% and below (MapView sets --map-zoom on the viewport); from 125% on it keeps its size.
+   It only rises further up and left out of its target and takes no pointer, so the clicks stay as they were. */
+.tile {
+  --civ-scale: clamp(1, calc(1.25 / var(--map-zoom, 1)), 1.8);
+}
+
 .workerFigure {
-  width: 20px;
-  height: 20px;
+  width: calc(20px * var(--civ-scale, 1));
+  height: calc(20px * var(--civ-scale, 1));
   align-self: end;
   justify-self: center;
   filter: drop-shadow(0 0 1px var(--color-surface-raised)) drop-shadow(0 0 1px var(--color-surface-raised));
@@ -411,8 +418,8 @@
   position: absolute;
   right: -2px;
   bottom: 0;
-  width: 36px;
-  height: 36px;
+  width: calc(36px * var(--civ-scale, 1));
+  height: calc(36px * var(--civ-scale, 1));
   pointer-events: none;
 }
 
@@ -423,8 +430,8 @@
   position: absolute;
   right: -1px;
   bottom: 0;
-  width: 32px;
-  height: 32px;
+  width: calc(32px * var(--civ-scale, 1));
+  height: calc(32px * var(--civ-scale, 1));
   pointer-events: none;
 }
 

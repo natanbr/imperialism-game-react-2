@@ -53,9 +53,11 @@ function showOffers(state: GameState, type: WorkerType, tileId: string) {
 }
 
 const tileInfo = () => screen.getByTestId('tile-info');
+/** FR-1302: the selected civilian's jobs are its HUD orders, not Tile Info's. */
+const civilianOrders = () => screen.getByTestId('civilian-orders');
 const offerOf = (button: HTMLElement) => button.closest('[data-testid="job-offer"]') as HTMLElement;
 /** A job button, its price line and its reason line (empty when the engine would accept it). */
-function offer(name: string, root: HTMLElement = tileInfo()) {
+function offer(name: string, root: HTMLElement = civilianOrders()) {
   const button = within(root).getByRole('button', { name });
   const row = offerOf(button);
   const price = row.querySelector('[data-testid="job-price"]');
@@ -79,9 +81,10 @@ it('FR-513 a foreign civilian keeps its public status and indicator when its own
   expect(within(row).queryByRole('button')).toBeNull();
 });
 
-it('FR-513 Disband asks about the lost fee and paper, and allows a confirmed order to be undone', () => {
+it('FR-513 FR-1302 Disband asks about the lost fee and paper, and allows a confirmed order to be undone', () => {
   const { id } = showOffers(newGame({ seed: 1 }), WorkerType.Farmer, CAPITAL);
-  const row = within(tileInfo()).getByText('farmer - available').closest('li')!;
+  // FR-1302: Disband is the selected civilian's HUD button; its state line says what it does
+  const row = civilianOrders();
   const disband = within(row).getByRole('button', { name: 'Disband' });
   fireEvent.click(disband);
   const question = screen.getByRole('dialog', { name: 'Disband farmer?' });
@@ -90,10 +93,13 @@ it('FR-513 Disband asks about the lost fee and paper, and allows a confirmed ord
   expect(submitted).toEqual([]);
   fireEvent.click(disband);
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Disband farmer' }));
-  expect(text(row)).toContain('Disbanding next turn');
-  expect(within(row).queryByTestId('job-offer')).toBeNull();
+  expect(text(screen.getByTestId('civilian-state'))).toBe('Disbanding next turn');
+  expect(within(civilianOrders()).queryByTestId('job-offer')).toBeNull();
+  fireEvent.click(screen.getByTestId('hud-tab-help'));
   expect(text(screen.getByTestId('idle-civilians'))).toBe('6 civilians without orders');
-  fireEvent.click(within(row).getByRole('button', { name: 'Undo disband' }));
+  fireEvent.click(screen.getByTestId('hud-tab-orders'));
+  fireEvent.click(within(civilianOrders()).getByRole('button', { name: 'Undo disband' }));
+  fireEvent.click(screen.getByTestId('hud-tab-help'));
   expect(text(screen.getByTestId('idle-civilians'))).toBe('7 civilians without orders');
   expect(submitted).toEqual([{ kind: 'disbandCivilian', nationId: N1, workerId: id }, { kind: 'cancelDisbandCivilian', nationId: N1, workerId: id }]);
 });
@@ -597,42 +603,24 @@ describe('FR-448 the selected civilian\'s offers come into view', () => {
     Object.defineProperty(Element.prototype, 'scrollTop', scrollTop);
   });
 
-  it('FR-448 the engineer selected on 7-8: the first of its four offers is scrolled into view ("nearest")', () => {
+  // FR-1302 (replaces FR-448's and FR-463's scroll to the first offer): the selected civilian's picture, buttons and jobs
+  // stand at the pane's top, so each new selection only scrolls the pane back to its top
+  it('FR-1302 a new selection scrolls the HUD to its top, where the civilian\'s orders and its four offers are', () => {
     showOffers(newGame({ seed: 1 }), WorkerType.Engineer, '7-8');
-    const first = offerOf(within(tileInfo()).getByRole('button', { name: 'Construct Depot' }));
-    expect(within(first.closest('li')!).getAllByTestId('job-offer')).toHaveLength(4);
-    expect(within(first.closest('li')!).getAllByTestId('job-offer')[0]).toBe(first);
-    expect(scrolled).toContainEqual({ el: first, options: { block: 'nearest' } });
-  });
-
-  it('FR-448 another civilian picked in Tile Info is scrolled into view too: its first offer, else its row', () => {
-    showOffers(newGame({ seed: 1 }), WorkerType.Engineer, CAPITAL);
-    scrolled.length = 0;
-    const rowOf = (type: string) => within(tileInfo()).getAllByRole('listitem').find((li) => text(li).includes(`${type} - `))!;
-    for (const type of ['farmer', 'prospector']) {
-      fireEvent.click(rowOf(type));
-      const row = rowOf(type);
-      expect(scrolled.map((s) => s.el)).toContain(row.querySelector('[data-testid="job-offer"]') ?? row);
-    }
-  });
-
-  // FR-463's bound (e2e/m12-qa.spec.ts) found the heading at y -8 against the HUD's top at 12: the engineer picked at the
-  // capital (its seventh civilian row) had scrolled the HUD 196 px down to its first offer; on turn 2, picked on 7-8, its
-  // first offer was already in view, so "nearest" did not scroll, and the HUD stayed scrolled past Tile Info's heading.
-  // Each new selection starts from the HUD's top, then scrolls only as far as the first offer needs ("only that far")
-  it('FR-448 FR-463 a new selection scrolls the HUD from its top, then to the first offer: an earlier scroll does not hide the heading', () => {
-    showOffers(newGame({ seed: 1 }), WorkerType.Engineer, '7-8');
-    const hud = tileInfo().closest('.hud-content')!;
-    const first = offerOf(within(tileInfo()).getByRole('button', { name: 'Construct Depot' }));
-    expect(scrolled).toEqual([
-      { el: hud, scrollTop: 0 },
-      { el: first, options: { block: 'nearest' } },
-    ]);
-    // A tile selected with no civilian: the HUD from its top, nothing more
+    const orders = screen.getByTestId('civilian-orders');
+    const hud = orders.closest('.hud-content')!;
+    expect(within(orders).getAllByTestId('job-offer')).toHaveLength(4);
+    expect(scrolled).toEqual([{ el: hud, scrollTop: 0 }]);
+    // Another civilian picked from Tile Info: the pane from its top again
     cleanup();
     scrolled.length = 0;
-    showTile(newGame({ seed: 1 }), '7-8');
+    showTile(newGame({ seed: 1 }), CAPITAL);
     expect(scrolled).toEqual([{ el: tileInfo().closest('.hud-content')!, scrollTop: 0 }]);
+    const farmer = within(tileInfo()).getAllByRole('listitem').find((li) => text(li).includes('farmer - '))!;
+    scrolled.length = 0;
+    fireEvent.click(farmer);
+    expect(screen.getByTestId('civilian-orders')).toBeTruthy();
+    expect(scrolled).toEqual([{ el: screen.getByTestId('civilian-orders').closest('.hud-content')!, scrollTop: 0 }]);
   });
 
   it('FR-448 the HUD keeps the fade\'s height as its bottom scroll padding, so a row scrolled into view ends above the fade', () => {

@@ -17,9 +17,10 @@ export const createTileSelectionSlice: StateCreator<GameStore, [], [], TileSelec
   selectedTileId: undefined,
   hoveredTileId: undefined,
   selectedWorkerId: undefined,
-  selectTile: (tileId) => set({ selectedTileId: tileId }),
+  // FR-1305: a tile selected shows its Tile Info in the HUD in place of an army's actions
+  selectTile: (tileId) => set(tileId ? { selectedTileId: tileId, hudArmyProvinceId: null } : { selectedTileId: tileId }),
   hoverTile: (tileId) => set({ hoveredTileId: tileId }),
   selectWorker: (workerId) =>
     // FR-890: a civilian selected drops a selected squadron
-    set((s) => (workerId === undefined ? { selectedWorkerId: undefined } : isPlayersWorker(s, workerId) ? { selectedWorkerId: workerId, fleetSelection: null } : {})),
+    set((s) => (workerId === undefined ? { selectedWorkerId: undefined } : isPlayersWorker(s, workerId) ? { selectedWorkerId: workerId, fleetSelection: null, hudArmyProvinceId: null } : {})),
 });
