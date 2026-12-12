@@ -189,10 +189,10 @@ describe('FR-1244 a seller short of the pick: the rest by the automatic rule, wi
 });
 
 describe('FR-1245 rules revision "j18"', () => {
-  it('FR-1245 "j18" is the last revision and a province map settles under it; two islands stays "m18d"', () => {
-    expect(RULES_REVISIONS.at(-1)).toBe('j18');
-    expect(RULES_REVISIONS.slice(-2)).toEqual(['j4', 'j18']);
-    expect(settlementRevision(continent())).toBe('j18');
+  it('FR-1245 "j18" is in the list ("j21" after it) and a province map settles under it or later; two islands stays "m18d"', () => {
+    expect(RULES_REVISIONS.at(-1)).toBe('j21');
+    expect(RULES_REVISIONS.slice(-3)).toEqual(['j4', 'j18', 'j21']); // FR-1266: "j21" after it
+    expect(settlementRevision(continent())).toBe('j21');
     expect(settlementRevision(game())).toBe('m18d');
   });
 

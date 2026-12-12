@@ -54,6 +54,43 @@ the commands, and every number that moved. Newest first.
   an embassy or the Council). It would move its prices paid and its minor relations, so the Council votes and the
   difficulty bands; it belongs to the tuning phase, measured per level with the rows above.
 
+### T-066 Trade with minors without a consulate breaks FR-247's garrison floor, so it waits behind a game marker (2026-12-11, roadmap J21, OC-46, FR-1263 to FR-1268)
+
+- The original (live passes 3 and 4): minors with no consulate of ours bought our clothing and furniture (Zinlu, Loke) and
+  sent us offer sheets ("Purchase Not Recommended": no consulate, no diplomatic purpose). The consulate gives the trade its
+  relation gain, subsidies and the embassy, not the right to trade (rules 06 sections 2 and 7.4, 07 sections 1 and 2).
+- Built on branch `wt-j21` under rules "j21" behind the game marker `tradeWithoutConsulate`
+  (`newGame({ tradeWithoutConsulate: true })`): no "no-consulate" barrier with a free minor (FR-1263), and only a trade
+  where the Great Power holds a consulate raises relations (FR-1264). New game leaves it off; no protected row moved with
+  it off.
+- The computer is unchanged (FR-1267): it plans its consulates, bid caps and offer caps by `plannedTradeBarrier`, the old
+  consulate barrier, so it orders as before; the trade phase lets every Great Power deal with any open minor.
+- Measured with the rule on in every game (variant A, the computer unchanged), the protected sims
+  (`npx vitest run tests/engine/sim/difficultyLevels.test.ts tests/engine/sim/m13Acceptance.test.ts
+  tests/engine/sim/m14Acceptance.test.ts` and `tests/engine/sim/randomMaps.test.ts tests/engine/scriptedScore.test.ts
+  tests/engine/scriptedWar.test.ts tests/engine/continentScore.test.ts tests/engine/v2Trade40.test.ts
+  tests/engine/scriptedTrade.test.ts tests/engine/livingMinors.test.ts`):
+
+| Row | Off (pinned) | On, variant A |
+|---|---|---|
+| Easy diplomat wins (band 18 to 22) | 20 | 20 (unchanged record) |
+| Normal diplomat wins (band 10 to 14) | 13, computer mean 1106 | 13, computer mean 1101 |
+| Hard diplomat wins (band 3 to 7) | 5 [3, 6, 10, 11, 22], mean 893 | 6 [3, 6, 11, 13, 18, 22], mean 895 |
+| M13, M14 acceptance | pass | pass (48 tests) |
+| FR-125 (scriptedScore), FR-247 bounds, FR-597 legality | pass | pass |
+| **FR-247 FR-213 garrison** (no regiment lost for want of money) | 0 everywhere | **fails: seed 2 Testland 3 no-pay disbands, capital arms 4 -> 0** |
+| FR-247 baseline, Testland (minor deals / purchases / treasury) | seed 1 80 / 48 / 2258; seed 2 102 / 56 / 11706; seed 3 103 / 51 / 19332 | 65 / 35 / 455; 66 / 31 / 7664; 77 / 39 / 9868 (Valdoria about the same) |
+| FR-597 records | pinned | 38 of 72 rows moved (scores, submitted); 0 rejections, 0 violations, idle no-pay 0 |
+
+- Testland loses most: Valdoria, which held no consulate in Testland's minors, now buys there when it is the favourite,
+  and Testland's bids, still sized on its consulate minors, come back unfilled.
+- Variant B (measured, not built: the computer plans with every open minor and opens a consulate wherever it has none):
+  worse. Easy 20 -> 14 [1, 4, 5, 6, 7, 11, 12, 13, 15, 17, 18, 19, 20, 23], Normal 13 -> 9, Hard 5 -> 3 [12, 13, 14] (mean
+  963), FR-993 one idle Normal game no longer won by the computer, FR-247 baseline moved (garrison held).
+- For the tuning phase: teach the computer that every minor is open (variant B's planning) and re-tune the consulate,
+  favourite and Council-influence rows around it; then switch New game on (one line in `store/gameSlice.ts`'s
+  `startNewGame` options) and re-record the protected rows.
+
 ### T-063 The computer does not use the J4 holds rule: it still offers only into holds its bids leave (2026-12-11, roadmap J4, OC-05, FR-1228, FR-1232)
 
 - J4 (rules revision "j4") lets a Great Power offer up to all its holds per commodity, the bids together capped by the

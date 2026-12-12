@@ -69,6 +69,8 @@ function payOverseasProfits(board: GameState, traded: GameState, ctx: TurnContex
  * FR-1126 (rules "j8", OC-11): on a province map a price may fall to PRICE_FLOOR_J8, 10% of its start (was PRICE_FLOOR).
  * FR-1229 (rules "j4", OC-05): the deals spend the holds in the Board's order, and a sale they cut short reports "no-hold".
  * FR-1243 (rules "j18", J18): a buyer's picked sellers fill its picks first.
+ * FR-1263, FR-1264 (rules "j21", OC-46): a minor trades with a Great Power without its consulate; only a trade where the
+ * Great Power holds one raises relations.
  */
 function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   const lastOrders = publicOrders(state);
@@ -89,10 +91,12 @@ function partnersTrade(state: GameState, ctx: TurnContext): GameState {
     }
     : ctx.emit;
   // FR-1229 (rules "j4"): a sale the holds cut short says so
-  const holdShortfall = holdsSpentByDeals(state, ctx.rulesRevision ?? settlementRevision(state));
+  const revision = ctx.rulesRevision ?? settlementRevision(state);
+  const holdShortfall = holdsSpentByDeals(state, revision);
   // FR-1243, FR-1244 (rules "j18"): the sellers a buyer picked (`buyFrom`) are served first, a short one said
   const honourPicks = settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "j18");
-  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, emit, interceptor(state, ctx), standing, { holdShortfall, honourPicks });
+  // FR-1263, FR-1264 (rules "j21"): minors trade without our consulate; only a consulate's trade raises relations
+  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, emit, interceptor(state, ctx), standing, { holdShortfall, honourPicks, revision });
   const market = { ...marketOf(settled) };
   delete market.unsoldOffers;
   const unsoldOffers = m18t && Object.keys(unsold).length > 0 ? { unsoldOffers: unsold } : {};

@@ -79,6 +79,12 @@ export interface NewGameOptions {
    * before; New game passes `NEW_GAME_ORIGINAL_START_KIT` (FR-1239, off while Q-27 is open; BACKLOG T-064).
    */
   originalStartKit?: boolean;
+  /**
+   * J21 (FR-1263, FR-1268): minors trade with a Great Power that holds no consulate there; the state is marked
+   * `tradeWithoutConsulate`. Off when omitted, so every baseline and every older save keeps FR-185's consulate barrier.
+   * New game leaves it off (BACKLOG T-066: the protected rows move).
+   */
+  tradeWithoutConsulate?: boolean;
 }
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
@@ -116,7 +122,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false, originalStartKit = false }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false, originalStartKit = false, tradeWithoutConsulate = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   // FR-1237: Demo keeps its own kit
   const kit = originalStartKit && difficulty !== "demo";
@@ -158,6 +164,7 @@ export function newGame(options: number | NewGameOptions): GameState {
     ...(originalCouncil && { originalCouncil: true as const }),
     ...(militiaRegrowth && { militiaRegrowth: true as const }),
     ...(kit && { originalStartKit: true as const }),
+    ...(tradeWithoutConsulate && { tradeWithoutConsulate: true as const }),
   });
   const kitted = difficulty === "demo" ? withDemoStart(start) : kit ? withOriginalStartKit(start) : start;
   const levelled = levelStart ? withLevelStart(kitted) : kitted;
