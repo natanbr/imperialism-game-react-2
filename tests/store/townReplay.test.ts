@@ -182,7 +182,8 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   // FR-1181 (J15): the continued turn's log gains its public `trade-round` event alone; without it the log is main's:
   // 98c015ea… -> 17ce7824….
   expect(digest(settled.eventLog.map(r => ({ ...r, events: r.events.filter(e => e.type !== 'trade-round') })))).toBe('98c015ea9860d536502639ad3a8e4c1bc676327aad1cb57af76c773c36f7e206');
-  expect(digest(settled.eventLog)).toBe('17ce782435aa088ff5a558507c63e1635a6b9fd61c2dfb9be727a91f6d0ed2b2');
+  // FR-1254 (J20): the event also records each Great Power's holds: 17ce7824… -> e4e019e1….
+  expect(digest(settled.eventLog)).toBe('e4e019e1b6f92994d26b6de5a8d89fa0c15904bcb07a294e3ac7c2e2564bdd84');
   expect(settled.eventLog).toEqual(live.getState().eventLog);
   expect(settled.game).toEqual(live.getState().game);
   expect(settled.replayBoundary).toEqual(imported.replayBoundary);

@@ -384,7 +384,9 @@ export function settlePartnerTrade(
     for (const event of [...deals.values(), ...intercepted, ...missed.values(), ...leftEvents]) emit(event);
     if (roundOffers.length + roundBids.length > 0) pages.push({ commodity, offers: roundOffers, bids: roundBids });
   }
-  emit({ type: "trade-round", pages });
+  // FR-1254: the holds each Great Power had and those its deals left (the original's "Remaining Merchant Marine")
+  const holds = powersById.map((nationId) => ({ nationId, holds: cargoHolds(accounts.get(nationId)!.nation.merchantMarine), left: accounts.get(nationId)!.holds }));
+  emit({ type: "trade-round", pages, holds });
 
   const diplomacy = raiseRelations(state, dealt, emit);
   const nations = state.nations.map((nation): Nation => {

@@ -14,7 +14,7 @@ import type { CouncilVote } from "@/types/Council";
 import type { MerchantShipType } from "@/definisions/ships";
 import type { Order, OrderRejection, RejectReason } from "../orders/Order";
 import type { TradeBarrier } from "../market/partners";
-import type { MarketRoundPage } from "../market/marketRound";
+import type { MarketRoundPage, RoundHolds } from "../market/marketRound";
 import type { TownCommodity } from "../world/towns";
 import type { HoldingLoss, LandRefusal } from "../overseas/holdings";
 import type { OverseasProfit } from "../overseas/profit";
@@ -74,7 +74,7 @@ export type GameEvent =
    * FR-1181, "partners" only: the round the trade phase settled, who offered and who bid, per commodity (market/marketRound.ts).
    * Public, so no `nationId`, and no news line: the Market book reads it (FR-1183). One per phase, after its deals.
    */
-  | { type: "trade-round"; pages: MarketRoundPage[] }
+  | { type: "trade-round"; pages: MarketRoundPage[]; /** FR-1254: each Great Power's holds, at the start and left (absent before J20). */ holds?: RoundHolds[] }
   | { type: "turn-ended"; turn: number; year: number }
   /**
    * The game ended (FR-068): the fields of `state.gameOver`: the last turn played, its year and the final scores; with

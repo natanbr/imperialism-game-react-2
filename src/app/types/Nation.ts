@@ -21,6 +21,11 @@ export interface Nation {
   treasury: number;
   /** Purchased technologies (FR-520). Orders paid this turn take effect after End Turn. */
   technologies?: string[];
+  /**
+   * FR-1257 (J20, OC-33): the turn each technology was bought (its order paid), recorded when it became the nation's.
+   * Display only ("Purchased in"); none for a starting technology or one bought in a save from before J20.
+   */
+  technologyTurns?: Record<string, number>;
   /** Set only during replay of the old rules that allowed imported oil to feed a refinery. */
   legacyOilSupply?: true;
   pendingTechnologies?: string[];

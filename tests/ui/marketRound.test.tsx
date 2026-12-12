@@ -13,7 +13,7 @@ import type { GameState } from '@/types/GameState';
 import type { BattleReport } from '@/types/Battle';
 import { GoodsType, MaterialType, ResourceType } from '@/types/Resource';
 import { councilVote, type GameEvent } from '@/engine';
-import { marketRound } from '@/engine/market/marketRound';
+import { marketRound, marketRoundHolds } from '@/engine/market/marketRound';
 import type { RewardEvent } from '@/store/controls/rewardQueue';
 import { setPair, setWarehouse } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
@@ -227,5 +227,34 @@ describe('FR-1185 a Market tab on the Board of Trade', () => {
     act(() => store().advanceTurn());
     const rounds = store().eventLog.map(report => report.events.filter(e => e.type === 'trade-round').length);
     expect(rounds).toEqual([0, 1]);
+  });
+});
+
+describe('FR-1255 the Market book shows each Great Power\'s holds (OC-22, "Remaining Merchant Marine")', () => {
+  const holdsLines = () => [...within(dialog()).getByRole('list', { name: 'Remaining Merchant Marine' }).querySelectorAll(':scope > li')].map(li => text(li));
+
+  it('FR-1255 one line per Great Power with its flag, ours "(us)": the holds the deals left of those it had', () => {
+    endTurnWith(start(), bidTimber);
+    render(<MarketRoundModal />);
+    const holds = marketRoundHolds(store().eventLog[0].events)!;
+    const ours = holds.find(h => h.nationId === N1)!;
+    expect(ours.left).toBe(ours.holds - 2);
+    const shown = holdsLines();
+    expect(shown).toHaveLength(holds.length);
+    expect(shown[0]).toBe(`Testland (us): ${ours.left} of ${ours.holds} holds left`);
+    expect(within(dialog()).getByRole('heading', { name: 'Remaining Merchant Marine' })).toBeTruthy();
+    // the same list on every page: the round's, not the commodity's
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Next commodity' }));
+    expect(holdsLines()).toEqual(shown);
+  });
+
+  it('FR-1255 a round recorded before J20 (no holds in the event) shows no such list', () => {
+    endTurnWith(start(), bidTimber);
+    const [report] = store().eventLog;
+    const events = report.events.map(e => (e.type === 'trade-round' ? { type: e.type, pages: e.pages } : e));
+    act(() => useGameStore.setState({ eventLog: [{ ...report, events }] }));
+    render(<MarketRoundModal />);
+    expect(commodity()).toBe('Timber');
+    expect(within(dialog()).queryByRole('list', { name: 'Remaining Merchant Marine' })).toBeNull();
   });
 });
