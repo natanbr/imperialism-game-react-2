@@ -79,20 +79,23 @@ export const HudOrders: React.FC = () => {
   return (
     <>
       <span ref={top} hidden />
-      <SelectedOrders selection={selection} map={map} tile={tile} />
+      <SelectedOrders selection={selection} map={map} tile={tile} selectedTileId={selectedTileId} />
     </>
   );
 };
 
-const SelectedOrders: React.FC<{ selection: HudSelection; map: GameState["map"]; tile: Tile | undefined }> = ({ selection, map, tile }) => {
+const SelectedOrders: React.FC<{ selection: HudSelection; map: GameState["map"]; tile: Tile | undefined; selectedTileId: string | undefined }> = ({ selection, map, tile, selectedTileId }) => {
   switch (selection.kind) {
     case "civilian": {
-      // FR-1302: the tile it stands on, folded under its orders (the original shows the unit, not the tile)
+      // FR-1302: the tile it stands on, folded under its orders (the original shows the unit, not the tile); another tile
+      // clicked for viewing with the civilian kept (FR-149, FR-155) shows open, since the player asked to see it
       const at = map.tiles.flat().find((t) => t.workers.some((w) => w.id === selection.workerId));
+      const viewed = selectedTileId && selectedTileId !== at?.id ? map.tiles.flat().find((t) => t.id === selectedTileId) : undefined;
       return (
         <>
           <CivilianOrders workerId={selection.workerId} />
-          {at && (
+          {viewed && <TileInfoPanel selectedTile={viewed} />}
+          {!viewed && at && (
             <details className={styles.tileDetails} data-testid="civilian-tile">
               <summary>About this tile</summary>
               <TileInfoPanel selectedTile={at} />

@@ -404,8 +404,9 @@
 }
 
 .workerFigure {
-  width: calc(20px * var(--civ-scale, 1));
-  height: calc(20px * var(--civ-scale, 1));
+  /* FR-1310: the tray's figures stay 20 px inside their 24 px targets (FR-325); only the open tile's figure grows */
+  width: 20px;
+  height: 20px;
   align-self: end;
   justify-self: center;
   filter: drop-shadow(0 0 1px var(--color-surface-raised)) drop-shadow(0 0 1px var(--color-surface-raised));
@@ -430,8 +431,9 @@
   position: absolute;
   right: -1px;
   bottom: 0;
-  width: calc(32px * var(--civ-scale, 1));
-  height: calc(32px * var(--civ-scale, 1));
+  /* FR-1310: not scaled on a town, so the town's picture stays on top at its middle (FR-346) */
+  width: 32px;
+  height: 32px;
   pointer-events: none;
 }
 

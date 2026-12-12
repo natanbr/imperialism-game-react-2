@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // FR-090 (M3.5 part B, NR-008, NR-009): on the default 1280x720 screen the whole 24x16 map shows left
 // of the 250 px HUD at 42 px tiles (FR-088), every land tile shows a picture and the sea none (FR-085;
@@ -286,6 +286,7 @@ test.describe('rendered at three times the pixel density', () => {
       await expect(tile(page, id).getByTitle('Construction in progress')).toBeVisible();
       await endTurn(page, i + 2);
       // M12 FR-375: the news line names the province of the tile
+      await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
       await expect(page.getByTestId('news-panel')).toContainText(`Rail finished at ${id} in Testland South-West.`);
     }
     await pickWorker(page, 'engineer');
@@ -340,7 +341,8 @@ test.describe('rendered at three times the pixel density', () => {
     await expect(tile(page, '2-7')).toHaveAttribute('data-selected', 'true');
     await engineer.click();
     await expect(engineer).toHaveAttribute('aria-pressed', 'true');
-    await page.getByTestId('tile-info').getByRole('button', { name: 'Construct Port' }).click();
+    // FR-1302: the selected engineer's offers sit in its orders in the right pane
+    await page.getByTestId('civilian-orders').getByRole('button', { name: 'Construct Port' }).click();
     await page.getByRole('button', { name: 'Spend $3,000' }).click();
     await expect(tile(page, '2-7').getByTitle('Construction in progress')).toBeVisible();
     // Three turns to build (workerDurations.ts)

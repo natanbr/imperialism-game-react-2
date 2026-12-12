@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame } from './seededGame';
+import { test, expect, Page, startSeededGame, openHelp } from './seededGame';
 
 // M4.3 in the running app. FR-133 FR-135: on the default 1280x720 screen the Transportation of Commodities
 // popup shows the commodities with their pictures (M11 FR-331), grouped by kind in columns, without scrolling; on a
@@ -114,6 +114,7 @@ test.describe('rendered at twice the pixel density', () => {
     await expect(tile(page, '3-9').getByTitle('Construction in progress')).toBeVisible();
     await endTurn(page, 2);
     // M12 FR-375: the line names the province (the news panel passes `tilePlaces`)
+    await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
     await expect(page.getByTestId('news-panel')).toContainText('Rail finished at 3-9 in Testland South-West.');
 
     // Turn 2: he walks back to the capital (the section 2-9/3-9 exists, so the click is a plain move)
@@ -129,6 +130,7 @@ test.describe('rendered at twice the pixel density', () => {
     await tile(page, '3-8').click();
     await expect(tile(page, '3-8').getByTitle('Construction in progress')).toBeVisible();
     await endTurn(page, 4);
+    await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
     await expect(page.getByTestId('news-panel')).toContainText('Rail finished at 3-8 in Testland South-West.');
 
     // Two lines from the capital; the third side 3-8/3-9 is not drawn

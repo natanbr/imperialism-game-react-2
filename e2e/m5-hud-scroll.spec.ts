@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // FR-235 (M5 QA fix round, items 1 and 2) at 1280x720, the QA screenshots' size. The HUD's content area
 // (`.hud-content`) scrolls while the action buttons stay pinned. M12b: the buttons are the top bar's now (FR-466), the
@@ -57,7 +57,9 @@ const boxes = (page: Page) => Promise.all(ACTIONS.map((name) => page.getByRole('
  * button into view first; in the gate's first run the Details box then started at y 683, inside the area).
  */
 async function openGroups(page: Page) {
-  for (const name of ['Nation', 'Details for bug reports']) {
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
+  // FR-1309: Tile Info left this tab for Orders, so Work in progress opens too to keep the content taller than its area
+  for (const name of ['Nation', /^Work in progress/, 'Details for bug reports']) {
     const button = page.getByRole('button', { name, exact: true });
     await button.click();
     await expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -71,7 +73,8 @@ async function openGroups(page: Page) {
 /** Scrolls the area to its end with the mouse wheel, as a player would. */
 async function scrollToEnd(page: Page) {
   const before = await area(page);
-  await page.mouse.move(before.left + before.width / 2, before.top + 100);
+  // FR-1309: over the pane's lower part (the groups), not the news list, which scrolls by itself
+  await page.mouse.move(before.left + before.width / 2, before.bottom - 40);
   await page.mouse.wheel(0, 4000);
   await expect.poll(async () => { const a = await area(page); return a.scrollTop >= a.maxScroll - 1; }).toBe(true);
   await page.mouse.move(640, 360);
@@ -134,6 +137,7 @@ test('FR-235 (1) the HUD content area shows a thin scrollbar in the palette, scr
   }).toEqual({ thin: true, thumbPainted: true, trackPainted: true });
 
   const pinned = await boxes(page);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const news = page.getByTestId('news-panel');
   const debug = page.locator('.hud-debug-section');
   await expect(page.getByTestId('turn-indicator')).toBeInViewport();
@@ -157,6 +161,8 @@ test('FR-235 (1) the HUD content area shows a thin scrollbar in the palette, scr
 
 test('FR-235 (2) no cut box edge is drawn above the action buttons while more lies below; at the end the Debug box is whole', async ({ page }) => {
   test.setTimeout(90000);
+  // FR-1309: Tile Info left the Help tab, so a 640 px window keeps the Debug box under the fade at the start
+  await page.setViewportSize({ width: 1280, height: 640 });
   await open(page);
   await selectArvelia(page);
   await openGroups(page);
