@@ -90,3 +90,11 @@ FR-1115 (owner), FR-1241 to FR-1247. BACKLOG T-065. Rules 06 §2, §3; 11 §1.1,
 
 e2e environment: `npx next dev --port 3318` (webpack, `NEXT_DIST_DIR=.next-e2e`) and an untracked `pw.local.config.ts`
 (chromium at `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`), not committed.
+
+## Review fixes
+
+- Bug: the pick-short fallback re-ran `serveMinor` / `serveGreatPowerOffers`, so a seller that had already intercepted a buyer reported `merchants-intercepted` twice. All three serve loops now skip a (buyer, seller) pair already in `intercepted` (`caughtBy`, as `serveStanding` did).
+- Test first: `tests/engine/buyFrom.test.ts` "Arvelia catches our merchants; the pick of Sundmark is short..." failed with two `merchants-intercepted` events (`expected [ ...(2) ] to deeply equal [ [ 'nation-1', 'minor-1', ...(2) ] ]`); with the fix it passes.
+- Gap: a pick from a seller without our consulate in a `tradeWithoutConsulate` game, and its "j18" replay (barrier holds, `pick-short`): three new cases in `buyFrom.test.ts` (FR-1244).
+- Doc: `settlementRevision` comment names "j18" (picked sellers, FR-1243).
+- Evidence: `npx vitest run tests/engine/buyFrom.test.ts ... (15 files)`: `Test Files  15 passed (15)`, `Tests  272 passed (272)`; `npx tsc --noEmit`: no output; `npm run lint`: no output.

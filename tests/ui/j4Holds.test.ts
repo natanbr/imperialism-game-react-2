@@ -3,15 +3,16 @@
 // all, and at End Turn the deals that happen spend them in the Board's order; a sale they stopped says "no free hold".
 import { describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
+import { technologyTurn } from '@/engine/technology';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
-import { boardView, HOLDS_SHARED_TITLE, HOLDS_SPENT_TITLE, MORE_REFUSAL_TEXT } from '@/components/market/boardView';
+import { boardView, HOLDS_SHARED_TITLE, HOLDS_SPENT_FUEL_NOTE, HOLDS_SPENT_TITLE, MORE_REFUSAL_TEXT } from '@/components/market/boardView';
 import { holdsItem } from '@/components/city/holdsItem';
 import { eventText } from '@/components/gameText';
 import { dealLineText } from '@/components/market/dealBookView';
 import type { GameState } from '@/types/GameState';
 import type { TradeCommodity } from '@/types/Market';
-import { GoodsType, ResourceType } from '@/types/Resource';
+import { GoodsType, MaterialType, ResourceType } from '@/types/Resource';
 import { game, N1, setPair, setWarehouse } from '../engine/fixtures';
 
 const ARVELIA = 'minor-1';
@@ -38,6 +39,18 @@ describe('FR-1230 the Board of Trade counts the bids against the holds and says 
     expect(view.holdsTitle).toBe(HOLDS_SPENT_TITLE);
     expect(HOLDS_SPENT_TITLE).toMatch(/Board's order, top row first; a deal that finds no hold left fails/);
     expect(view.bidHoldsFree).toBe(3);
+  });
+
+  it('FR-1259 in the oil era the Fuel row stands after Steel but settles after Horses: the tooltip says so; before it, no note', () => {
+    const before = trader();
+    expect(boardView(before, nationOf(before)).rows.some(r => r.commodity === MaterialType.Fuel)).toBe(false);
+    expect(boardView(before, nationOf(before)).holdsTitle).toBe(HOLDS_SPENT_TITLE);
+    const era: GameState = { ...before, turn: technologyTurn(before, 'oilDrilling') };
+    const view = boardView(era, nationOf(era));
+    const commodities = view.rows.map(r => r.commodity);
+    expect(commodities.indexOf(MaterialType.Fuel)).toBe(commodities.indexOf(MaterialType.Steel) + 1);
+    expect(view.holdsTitle).toBe(HOLDS_SPENT_TITLE + HOLDS_SPENT_FUEL_NOTE);
+    expect(view.holdsTitle).toMatch(/Fuel settles after Horses/);
   });
 
   it('FR-1230 an offer at the holds: its "+" says no sale can be larger than the holds; the other rows may still offer', () => {

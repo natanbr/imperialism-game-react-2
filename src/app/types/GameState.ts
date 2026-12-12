@@ -170,7 +170,8 @@ export interface OverseasHolding {
  * decides whether it accepts battle) and the holds of J4 ("j4", FR-1228 to FR-1231: each offer may use every hold, the
  * bids together fit them, the deals spend them in the Board's order and a sale the holds stopped says so) and the trade of
  * J21 ("j21", FR-1263, FR-1264: a minor trades with a Great Power that holds no consulate there, and only a trade where it
- * holds one raises relations); every province map has Minor Nations, drilling land and the
+ * holds one raises relations) and the picked sellers of J18 ("j18", FR-1243: units a buyer picks from a seller are kept for
+ * it, and what that seller cannot fill is sought from the others with a note); every province map has Minor Nations, drilling land and the
  * "partners" market. Two islands, which has no provinces, retains its fishing-era replay semantics: from land edition 5
  * it has oil swamps (FR-930, B-A07), but its refinery stays closed (`refinesOil`).
  */

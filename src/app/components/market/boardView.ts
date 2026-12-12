@@ -445,8 +445,9 @@ export function boardView(state: GameState, nation: Nation): BoardView {
   const minorMarketsText = minorMarketsLine(state, nameOf);
   const committed = rows.reduce((sum, r) => sum + r.bid * r.price, 0);
   const bids = { used: rows.filter((r) => r.bid > 0).length, max: MAX_BUY_BIDS };
+  const shownRows = rowsOfTheEra(state, nation, rows);
   return {
-    rows: rowsOfTheEra(state, nation, rows),
+    rows: shownRows,
     treasury: nation.treasury,
     buyingPower: buyingPower(nation),
     ...(hasOpenCredit(nation) && { creditLimit: nation.creditAccount.limit }),
@@ -454,7 +455,7 @@ export function boardView(state: GameState, nation: Nation): BoardView {
     cash: nation.treasury + committed,
     capacity,
     bidHoldsFree: bidHolds.free,
-    ...holdsLine(state, capacity, bidHolds.bid, fleet.join(", ") || "no ships"),
+    ...holdsLine(state, capacity, bidHolds.bid, fleet.join(", ") || "no ships", shownRows.some((r) => r.commodity === MaterialType.Fuel)),
     bidsText: `Buying ${bids.used} of ${bids.max} commodities`,
     bids,
     favouritesText: favourites.length > 0 ? `${favouritesSentence(favourites, nameOf)}.` : "",
@@ -489,11 +490,13 @@ export const HOLDS_SHARED_TITLE = "Every unit traded takes one hold this turn";
 /** FR-1230 (rules "j4", rules 06 sections 2 and 3): how the holds are spent. */
 export const HOLDS_SPENT_TITLE =
   "Your purchases together take at most the holds; each row's sale may use all of them. At End Turn the deals that happen spend the holds row by row in the Board's order, top row first; a deal that finds no hold left fails and its goods or money come back.";
+/** FR-1259: with a Fuel row shown it sits after Steel, but its deals settle after Horses, so the order of the holds differs there. */
+export const HOLDS_SPENT_FUEL_NOTE = " (Fuel settles after Horses, not where its row stands.)";
 
 /** FR-573, FR-1230: the holds figure and its tooltip, by the rule the nation trades under. */
-function holdsLine(state: GameState, capacity: TradeCapacity, bid: number, fleet: string): { holdsText: string; holdsTitle: string } {
+function holdsLine(state: GameState, capacity: TradeCapacity, bid: number, fleet: string, fuelRow: boolean): { holdsText: string; holdsTitle: string } {
   if (!holdsSpentByDeals(state)) return { holdsText: `Holds: ${capacity.used} of ${capacity.holds} used (${fleet})`, holdsTitle: HOLDS_SHARED_TITLE };
-  return { holdsText: `Holds: ${bid} of ${capacity.holds} for buying; selling up to ${capacity.holds} a row (${fleet})`, holdsTitle: HOLDS_SPENT_TITLE };
+  return { holdsText: `Holds: ${bid} of ${capacity.holds} for buying; selling up to ${capacity.holds} a row (${fleet})`, holdsTitle: fuelRow ? HOLDS_SPENT_TITLE + HOLDS_SPENT_FUEL_NOTE : HOLDS_SPENT_TITLE };
 }
 
 /** FR-1010: the minors' market sizes against 1815, in id order; undefined without living minors, without minors or outside the "partners" market. */

@@ -11,6 +11,7 @@ import { validateOrder } from '@/engine/orders/validate';
 import type { Order } from '@/engine/orders/Order';
 import { createTurnContext, type GameEvent } from '@/engine/turn/context';
 import { tradeSystem } from '@/engine/systems/tradeSystem';
+import { settlePartnerTrade, type Interception } from '@/engine/market/settlePartners';
 import { marketOf, tradeOrdersOf } from '@/engine/market/market';
 import { applyBuyCommodity, applySellCommodity } from '@/engine/orders/tradeOrders';
 import { pairKey } from '@/engine/diplomacy/relations';
@@ -185,6 +186,45 @@ describe('FR-1244 a seller short of the pick: the rest by the automatic rule, wi
       { type: 'offer-missed', nationId: N1, counterpartyId: PELLIS, commodity: 'cotton', amount: 1, reason: 'no-hold' },
     ]);
     expect(ofType(events, 'pick-short')).toEqual([]);
+  });
+});
+
+describe('FR-1244 a seller that intercepts the buyer: reported once, though the fallback seeks the units again', () => {
+  it('FR-1244 Arvelia catches our merchants; the pick of Sundmark is short; the fallback does not report Arvelia a second time', () => {
+    const s = withoutConsulate(ordered(trader(), buy(N1, ResourceType.Coal, 2), from(N1, ResourceType.Coal, SUNDMARK, 1)), N1, SUNDMARK);
+    const events: GameEvent[] = [];
+    const exposure = { approach: { provinceId: 'p', seaId: 'sea' }, blockaderId: N2, ships: 1, chance: 1 } as unknown as Interception;
+    settlePartnerTrade(s, s.turn, e => events.push(e), (carrierId, counterpartyId) => (carrierId === N1 && counterpartyId === ARVELIA ? exposure : undefined),
+      undefined, { honourPicks: true });
+    expect(ofType(events, 'pick-short')).toHaveLength(1);
+    expect(ofType(events, 'merchants-intercepted').map(e => [e.nationId, e.counterpartyId, e.side, e.amount])).toEqual([[N1, ARVELIA, 'bought', 1]]);
+  });
+});
+
+describe('FR-1244 a pick from a seller without our consulate, in a game that trades without one (FR-1263)', () => {
+  /** The marked game: Testland holds a consulate in Arvelia only, bids 2 coal and picks 1 of it from Sundmark. */
+  const marked = (): GameState => {
+    const s = consulates(newGame({ seed: 1, world: 'continent', tradeWithoutConsulate: true }), N1, ARVELIA);
+    return ordered(s, buy(N1, ResourceType.Coal, 2), from(N1, ResourceType.Coal, SUNDMARK, 1));
+  };
+
+  it('FR-1244 the order is accepted and the pick is served by Sundmark, no consulate there', () => {
+    const s = marked();
+    expect(s.diplomacy[pairKey(N1, SUNDMARK)].consulates).not.toContain(N1);
+    const { events } = trade(s);
+    expect(bought(events)).toEqual([[ARVELIA, 'coal', 1], [SUNDMARK, 'coal', 1]]);
+    expect(ofType(events, 'pick-short')).toEqual([]);
+  });
+
+  it('FR-1244 replayed under "j18" the consulate barrier holds: Sundmark is barred, the pick is short, Arvelia sells both', () => {
+    const { events } = trade(marked(), 'j18');
+    expect(bought(events)).toEqual([[ARVELIA, 'coal', 2]]);
+    expect(ofType(events, 'pick-short')).toEqual([{ type: 'pick-short', nationId: N1, commodity: 'coal', sellerId: SUNDMARK, picked: 1, amount: 1 }]);
+  });
+
+  it('FR-1244 without the marker the order itself is refused (barrier as before)', () => {
+    const s = ordered(consulates(continent(), N1, ARVELIA), buy(N1, ResourceType.Coal, 2));
+    expect(validateOrder(s, from(N1, ResourceType.Coal, SUNDMARK, 1))).toEqual({ ok: false, reason: 'sellers-barred' });
   });
 });
 

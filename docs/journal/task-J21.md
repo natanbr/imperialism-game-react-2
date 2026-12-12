@@ -80,6 +80,22 @@ FR-1267 (the computer's plan, unchanged by design).
 
 No protected sim floor or record moved (marker off).
 
+## Merged pins (after J18, J20 and J21 met on main; read from `tests/store/randomMapReplay.test.ts`)
+
+The two `randomMapReplay` saves carry J20's `trade-round` holds as well as "j21", so the two "digest" rows above (J21's own
+worktree, before J20 merged) were superseded by these. The stripped digests are as above.
+
+| Pin | Value |
+|---|---|
+| T10 stripped, "j4" | 96e899b4...bdb31fc |
+| T10 stripped, "j18" | 63f9c32b...0cadea |
+| T10 stripped, "j21" | d28b6398...153a5e9 |
+| T10 save (with `trade-round`) | f6b3a2c7fdeb762fc552ff08f91a1c6a5bb562c542c3ba5b866a639997bb98fe |
+| T11 stripped, "j4" | 34846499...957cb600d |
+| T11 stripped, "j18" | afcfcf7f...8f3 |
+| T11 stripped, "j21" | a0738643...21792de3 |
+| T11 save (with `trade-round`) | 5115053d000babad0db6de3eb8bc3648bf4aeafd580f5f6c4e36b5d47c0f1bbc |
+
 ## Evidence
 
 | Claim | Command | Result (quoted) |
@@ -103,3 +119,9 @@ only `e2e/m12-save.spec.ts`'s marker line was re-recorded, and that spec ran (ab
 - The minister's "Purchase Not Recommended" advice (no consulate, no diplomatic purpose) is not on our Board; with the
   marker on, a Board row could say the trade will not improve relations.
 - A possible favourite effect of the consulate (rules 06 7.3, "hidden favourite effect still unknown") stays unmodelled.
+
+## Review fixes
+
+- FR-1267 reworded: the computer orders as before with the marker OFF; with it on, `scriptedInfluence` (lines 42, 46) reads `settledTradeBarrier`, so its ranking differs.
+- Merged `randomMapReplay` pins recorded above ("Merged pins"), read from the test.
+- Pick from a seller without a consulate in a marked game (and its "j18" replay): `tests/engine/buyFrom.test.ts` FR-1244, see the J18 journal. `tests/engine/j21Consulate.test.ts` and `tests/store/randomMapReplay.test.ts` still pass: `Test Files  15 passed (15)`, `Tests  272 passed (272)` (with the related files); `npx tsc --noEmit` and `npm run lint`: no output.

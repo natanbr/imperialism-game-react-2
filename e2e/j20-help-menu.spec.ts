@@ -2,7 +2,7 @@ import { expect, startSeededGame, test } from './seededGame';
 
 // FR-1260 to FR-1262 (roadmap J20; the original's "Help" menu, live Easy pass easy/e26): the top bar's Help button opens,
 // from the keyboard, one menu of the existing screens (Advice, Tips, Newspaper, Deal Book, Battle Report, Status) under the
-// button and inside the window, over the map; Escape closes it with the focus back on Help; a choice opens its screen.
+// button and inside the window, over the map; Escape closes it with the focus back on Help; a choice opens its screen, and closing that screen returns the focus to Help.
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
@@ -35,6 +35,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.keyboard.press('Enter');
       await expect(menu).toHaveCount(0);
       await expect(page.getByRole('dialog', { name: 'Stats' })).toBeVisible();
+      // FR-1261: the screen opens from Help, so closing it by Escape gives the focus back to Help
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog', { name: 'Stats' })).toHaveCount(0);
+      await expect(help).toBeFocused();
       expect(errors).toEqual([]);
     });
   });

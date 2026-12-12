@@ -196,6 +196,10 @@ export function settlePartnerTrade(
       return true;
     };
 
+    /** FR-1244: a buyer whose merchants this seller already caught is not caught twice when the fallback seeks the units again. */
+    const caughtBy = (buyerId: NationId, sellerId: CountryId): boolean =>
+      intercepted.some((e) => e.nationId === buyerId && e.counterpartyId === sellerId && e.side === "bought");
+
     const deal = (type: "goods-sold" | "goods-bought", nationId: NationId, counterpartyId: CountryId, unitPrice: number, amount: number) => {
       const key = `${type}|${nationId}|${counterpartyId}`;
       const total = (deals.get(key)?.amount ?? 0) + amount;
@@ -275,7 +279,7 @@ export function settlePartnerTrade(
       for (const nationId of ranking.get(minorId)!) {
         const wanted = want(nationId, minorId, accounts.get(nationId)!.bid[commodity] ?? 0);
         if (left <= 0) break;
-        if (wanted <= 0 || blocked(nationId, minorId)) continue;
+        if (wanted <= 0 || blocked(nationId, minorId) || caughtBy(nationId, minorId)) continue;
         const unitPrice = dealPrice(price, subsidyOf(state, nationId, minorId));
         offered(nationId, minorId, Math.min(left, wanted));
         if (caught(nationId, minorId, "bought", carried(nationId, unitPrice, Math.min(left, wanted)))) continue;
@@ -321,7 +325,7 @@ export function settlePartnerTrade(
           const seller = accounts.get(sellerId)!;
           if ((seller.offer[commodity] ?? 0) <= 0) break;
           const wanted = want(buyerId, sellerId, accounts.get(buyerId)!.bid[commodity] ?? 0);
-          if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
+          if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId) || caughtBy(buyerId, sellerId)) continue;
           // The buyer's holds carry a deal between two Great Powers (rules 06 section 3)
           const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
           offered(buyerId, sellerId, Math.min(seller.offer[commodity]!, wanted));
@@ -363,7 +367,7 @@ export function settlePartnerTrade(
           const wanted = want(buyerId, sellerId, (accounts.get(buyerId)!.bid[commodity] ?? 0) - passed);
           if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
           // a buyer whose merchants were caught on the way to this seller (step 3) is not caught twice
-          if (intercepted.some((e) => e.nationId === buyerId && e.counterpartyId === sellerId && e.side === "bought")) continue;
+          if (caughtBy(buyerId, sellerId)) continue;
           const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
           offered(buyerId, sellerId, Math.min(left, wanted));
           if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(left, wanted)))) continue;

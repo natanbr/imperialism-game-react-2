@@ -129,4 +129,17 @@ describe('FR-1261 the menu by keyboard', () => {
     expect(store().isHowToPlayOpen).toBe(true);
     expect(screen.queryByRole('menu')).toBeNull();
   });
+
+  it('FR-1261 a chosen screen opens with the focus on Help, so closing it by Escape returns the focus there', () => {
+    show(continent());
+    help().focus();
+    fireEvent.keyDown(help(), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(item('Status'));
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    const stats = screen.getByRole('dialog', { name: 'Stats' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.keyDown(stats, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Stats' })).toBeNull();
+    expect(document.activeElement).toBe(help());
+  });
 });

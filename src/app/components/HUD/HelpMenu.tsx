@@ -89,6 +89,8 @@ export const HelpMenu: React.FC<{ onStatus: () => void }> = ({ onStatus }) => {
   const choose = (entry: Entry) => {
     if (entry.refusal) return;
     setOpen(false);
+    // The focused item leaves with the menu: Help takes the focus first, so the screen opens from it and gives it back on close
+    button.current?.focus();
     entry.run();
   };
 
