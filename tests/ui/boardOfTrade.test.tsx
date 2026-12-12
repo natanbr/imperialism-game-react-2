@@ -18,7 +18,7 @@
 // steppers that were info (not refusals), the deal prices, the rivals' last turn, the first-sale line and the note under
 // the title moved to the Details tab, where these tests now read them. New FR-573 to FR-577 tests: boardOfTradeTabs.test.tsx.
 import { describe, it, expect } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MarketModal } from '@/components/MarketModal';
 import { CapitalModal } from '@/components/CapitalModal';
 import { ActionButtons } from '@/components/HUD/index';
@@ -27,6 +27,7 @@ import { barredText } from '@/components/goodsSources';
 import { useGameStore } from '@/store/rootStore';
 import { BOARD_ORDER, marketOf, newGame, pairKey, tradeOrdersOf, type Order } from '@/engine';
 import { TRADE_COMMODITIES } from '@/definisions/marketPrices';
+import { technologyTurn } from '@/engine/technology';
 import type { GameState } from '@/types/GameState';
 import type { SubsidyPercent } from '@/types/Diplomacy';
 import { GoodsType, ResourceType } from '@/types/Resource';
@@ -48,6 +49,8 @@ let submitted: Order[] = [];
 
 /** A new continent game: "partners" (FR-242). Testland is nation-1. */
 const start = (): GameState => newGame({ seed: 1, world: 'continent' });
+/** FR-1259: the same game on the turn Oil Drilling comes, when the Board has its Fuel and Oil rows. */
+const oilEra = (s: GameState): GameState => ({ ...s, turn: technologyTurn(s, 'oilDrilling') });
 /**
  * M12 FR-401: at equal points each minor's tie order is fixed from the seed and its id; on seed 1 Arvelia, Sundmark and
  * Lorran favour Valdoria, Pellis Testland (until M12 every minor favoured Testland on turn 1, FR-187's intentOrder).
@@ -123,7 +126,7 @@ const boardTable = () => dialog().querySelector('table')!;
 it('FR-608 shows public sources through bids, full holds, the final reserved stock and cancellation', () => {
   const state = setWarehouse(start(), N1, { wool: 1 });
   const market = { ...marketOf(state), lastOrders: { [N2]: { buy: { wool: 1 }, sell: {} } } };
-  openBoard({ ...state, market });
+  openBoard({ ...oilEra(state), market }); // FR-1259: in the oil era, where the Oil and Fuel rows show
   // FR-563: “may offer” → “may sell”, preserving the uncertain supplier.
   const source = 'No known local source · Another power may sell this';
   for (const key of ['wool', 'oil', 'fuel']) expect(text(row(key)), key).toContain(source);
@@ -211,14 +214,41 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     expect(dialog()).toBeTruthy();
   });
 
-  it('FR-194 FR-186 one row per tradeable commodity in the Board order: clothing first, then fuel and oil last', () => {
-    openBoard(start());
+  // Re-recorded by FR-1259 (J20, OC-26): every row from turn 1 is now the oil era's board; before it the 15 rows
+  it('FR-194 FR-186 FR-1259 one row per tradeable commodity in the oil era: clothing first, Fuel between Steel and Cotton, Oil last', () => {
+    openBoard(oilEra(start()));
     const rows = within(dialog()).getAllByTestId(/^trade-row-/).map((el) => el.dataset.testid);
-    expect(rows).toEqual(BOARD_ORDER.map((c) => `trade-row-${c}`));
+    const order: string[] = BOARD_ORDER.filter((c) => c !== 'fuel');
+    order.splice(order.indexOf('steel') + 1, 0, 'fuel');
+    expect(rows).toEqual(order.map((c) => `trade-row-${c}`));
     expect(rows[0]).toBe('trade-row-clothing');
-    expect(rows.slice(-2)).toEqual(['trade-row-fuel', 'trade-row-oil']);
+    expect(rows.slice(8, 11)).toEqual(['trade-row-steel', 'trade-row-fuel', 'trade-row-cotton']);
+    expect(rows.at(-1)).toBe('trade-row-oil');
     expect(rows).toHaveLength(TRADE_COMMODITIES.length);
     expect(cell('ironOre', 'name')).toBe('Iron Ore');
+  });
+
+  it('FR-1259 before the oil era the original\'s 15 rows, Horses last; from the turn Oil Drilling comes, 17', () => {
+    const s = start();
+    const era = technologyTurn(s, 'oilDrilling');
+    expect(era).toBeGreaterThan(1);
+    openBoard({ ...s, turn: era - 1 });
+    const rows = () => within(dialog()).getAllByTestId(/^trade-row-/).map((el) => el.dataset.testid);
+    expect(rows()).toHaveLength(15);
+    expect(rows().at(-1)).toBe('trade-row-horses');
+    expect(screen.queryByTestId('trade-row-fuel')).toBeNull();
+    expect(screen.queryByTestId('trade-row-oil')).toBeNull();
+    cleanup();
+    openBoard({ ...s, turn: era });
+    expect(rows()).toHaveLength(17);
+  });
+
+  it('FR-1259 before the era a Fuel or Oil row we hold shows, in its place, so no stock or order hides', () => {
+    openBoard(setWarehouse(start(), N1, { fuel: 2 }));
+    const rows = within(dialog()).getAllByTestId(/^trade-row-/).map((el) => el.dataset.testid);
+    expect(rows).toHaveLength(16);
+    expect(rows.slice(8, 11)).toEqual(['trade-row-steel', 'trade-row-fuel', 'trade-row-cotton']);
+    expect(screen.queryByTestId('trade-row-oil')).toBeNull();
   });
 
   // Re-recorded by M18c FR-574: the heads were Commodity, Price, In warehouse, Buy, Sell, Minor nations; a row showed a
@@ -270,7 +300,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
 
   // Re-targeted by M18c FR-575: on the Details tab; the Board tab marks a row no minor trades with a dash named so
   it('FR-194 FR-184 FR-251 FR-254 Buyers, for goods: each minor\'s demand in units; a row no minor trades has neither list and says "No minor trades this"', () => {
-    openBoard(start());
+    openBoard(oilEra(start())); // re-recorded by FR-1259: the oil era, for its Fuel and Oil rows
     for (const good of ['clothing', 'furniture', 'hardware']) {
       expect(partners(good, 'buyers')).toEqual([
         'Arvelia: 2 units (no consulate)',
@@ -404,7 +434,7 @@ describe('FR-252 FR-253 FR-257 the reasons beside the controls', () => {
   // beside an open "+" (info, not a refusal) moved to the row's Notes on the Details tab. A Sell "+" is reached by picking
   // Sell first where the row opens on Buy (its offer refused).
   it('FR-252 FR-257 FR-494 a new game: a bid no minor sells is open toward Valdoria, "Money back if Valdoria does not sell." (in full where minors buy it); a bid without a consulate "We need a consulate with a seller", in the refused "+"\'s title and description', () => {
-    openBoard(start());
+    openBoard(oilEra(start())); // re-recorded by FR-1259: the oil era, for its Fuel and Oil rows
     const rival = 'Money back if Valdoria does not sell.';
     const full = `No minor nation sells this; money back if Valdoria does not sell.`;
     expect(plus('clothing', 'Buy one more Clothing')).toEqual(OPEN);
@@ -522,7 +552,7 @@ describe('FR-252 FR-253 FR-257 the reasons beside the controls', () => {
   // are (5 + 17 = the old 22). Each says its reason in its title and its accessible description. M18c review round: a
   // refused "+" is aria-disabled and stays focusable (was disabled, the reason at the end of its name).
   it('FR-257 FR-574 no refused control without its reason: every refused "+" is focusable with it as its tooltip and description, and there is no "−" at 0', () => {
-    openBoard(start());
+    openBoard(oilEra(start())); // re-recorded by FR-1259: the oil era, for its Fuel and Oil rows
     const steppers = () => within(dialog()).getAllByRole('button').filter((b) => /one (more|less)/.test(b.getAttribute('aria-label') ?? ''));
     const refusedPlus = () => steppers().filter((b) => b.getAttribute('aria-disabled') === 'true');
     const check = () => {
@@ -950,7 +980,7 @@ describe('M13 FR-494 the Board shows the other Great Power\'s last turn', () => 
 
   // Re-recorded by M13 review UTH-2: 'clothing' left this list (its line is now in full, the test below)
   it('FR-494 FR-492 the Bid "+" of a row no minor trades is enabled with "Money back if Valdoria does not sell."; a press sends the bid', () => {
-    openBoard(start());
+    openBoard(oilEra(start())); // re-recorded by FR-1259: the oil era, for its Fuel and Oil rows
     for (const [c, name] of [['lumber', 'Lumber'], ['steel', 'Steel'], ['armaments', 'Armaments'], ['oil', 'Oil']]) {
       expect(plus(c, `Buy one more ${name}`)).toEqual(OPEN);
       expect(detail(c, 'bid-note')).toBe(RIVAL_BID);
@@ -1055,7 +1085,8 @@ describe('FR-194 boardView, the screen\'s rows without React', () => {
     expect([view.cash, view.committed, view.treasury]).toEqual([10000, 0, 10000]);
     expect(view.bids).toEqual({ used: 0, max: 4 });
     expect(view.favouritesText).toBe(FAVOURITES_SEED_1);
-    expect(view.rows.map((r) => r.commodity)).toEqual([...BOARD_ORDER]);
+    // Re-recorded by FR-1259: turn 1 is before the oil era, so the original's 15 rows (was BOARD_ORDER's 17)
+    expect(view.rows.map((r) => r.commodity)).toEqual(BOARD_ORDER.filter((c) => c !== 'fuel' && c !== 'oil'));
     const coal = view.rows.find((r) => r.commodity === 'coal')!;
     expect(coal.sellers.map((p) => p.minorId)).toEqual([ARVELIA, SUNDMARK, PELLIS]);
     // M18c FR-574: the name alone too, for the flag's tooltip

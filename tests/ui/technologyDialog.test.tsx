@@ -67,3 +67,16 @@ it('FR-1217 (J12, OC-33) a coming invention names its season and year, as the or
   // seed 1 starts in Spring 1815 on turn 1: turn 5 is Spring 1816
   expect(coming.getByText('Spinning Jenny').closest('li')!.textContent).toContain('From Spring 1816 (turn 5)');
 });
+
+it('FR-1258 (J20, OC-33) an owned technology bought in this game says when: "Purchased in" its season and year, then its turn; one without a turn shows none', () => {
+  const start = newGame({ seed: 1 });
+  const nation = start.nations.find(n => n.id === N1)!;
+  nation.technologies = [...(nation.technologies ?? []), 'cottonGin'];
+  nation.technologyTurns = { cottonGin: 5 };
+  useGameStore.setState({ ...useGameStore.getInitialState(), game: start, activeNationId: N1, isCapitalOpen: true });
+  render(<CapitalModal />);
+  fireEvent.click(screen.getByRole('button', { name: 'Technology' }));
+  const owned = within(within(screen.getByRole('dialog', { name: 'Invest in Technology' })).getByRole('region', { name: 'Owned' }));
+  expect(owned.getByText('Cotton Gin').closest('li')!.textContent).toContain('Purchased in Spring 1816 (turn 5)');
+  expect(owned.getByText('Seed Drill').closest('li')!.textContent).not.toContain('Purchased');
+});

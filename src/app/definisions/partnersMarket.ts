@@ -24,9 +24,10 @@ const IMP1_BOARD: readonly TradeCommodity[] = [
 ];
 
 /**
- * The order the trade phase settles the commodities in, and the Board of Trade lists them (FR-186): the
- * Imp1 board, then any other tradeable commodity in `TRADE_COMMODITIES` order (fuel, oil). Holds are spent
- * top-down, so the order decides who gets scarce holds first.
+ * The order the trade phase settles the commodities in (FR-186): the Imp1 board, then any other tradeable commodity in
+ * `TRADE_COMMODITIES` order (fuel, oil). Holds are spent top-down, so the order decides who gets scarce holds first. The
+ * Board of Trade lists the rows in this order, except that in the oil era it shows Fuel between Steel and Cotton (FR-1259,
+ * display only): Fuel still settles after Horses.
  */
 export const BOARD_ORDER: readonly TradeCommodity[] = [...IMP1_BOARD, ...TRADE_COMMODITIES.filter((c) => !IMP1_BOARD.includes(c))];
 

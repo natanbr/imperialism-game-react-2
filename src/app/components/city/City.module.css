@@ -632,6 +632,22 @@
   gap: 8px;
 }
 
+/* J19 (FR-1251): a shared row's two pictures, the second over the first's right half; the name wraps beside them */
+.transportBody :global(.transport-pair-art) {
+  display: inline-flex;
+  flex: none;
+}
+
+.transportBody :global(.transport-pair-art > :not(:first-child)) {
+  margin-left: -18px;
+}
+
+.transportBody :global(.transport-pair-name) {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.15;
+}
+
 .buildingBody {
   display: flex;
   flex-direction: column;

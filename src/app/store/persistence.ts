@@ -110,6 +110,8 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
     if (parsed.game.militiaRegrowth !== undefined && parsed.game.militiaRegrowth !== true) delete parsed.game.militiaRegrowth;
     // FR-1238: only `true` marks a game begun with the original's start kit
     if (parsed.game.originalStartKit !== undefined && parsed.game.originalStartKit !== true) delete parsed.game.originalStartKit;
+    // FR-1268: only `true` marks a game begun with trade without a consulate
+    if (parsed.game.tradeWithoutConsulate !== undefined && parsed.game.tradeWithoutConsulate !== true) delete parsed.game.tradeWithoutConsulate;
     const shared = parsed.game.technologyState;
     if (shared || !parsed.game.rulesRevision) {
       parsed.replayBoundary ??= { turn: parsed.game.turn, appliedOrders: parsed.ordersThisTurn.length,

@@ -20,6 +20,15 @@ import { game, N1, nationOf, setBuilding, setIndustry, setTechnologies } from '.
 import { labourView, powerPlantView, productionCards } from '@/components/capital/capitalView';
 import { useMapKeyboard } from '@/hooks/useMapKeyboard';
 import { text } from './domText';
+import { knownFreightPlan } from '@/engine/systems/freightForecast';
+import { transportNeeds } from '@/engine/industry/transportNeeds';
+
+/** FR-1256: per commodity what the transport plan hauls this turn (J14's figures over the Transport dialog's plan). */
+const hauls = (state: GameState): Record<string, number> => {
+  const nation = nationOf(state, N1);
+  const rows = transportNeeds(state, N1, knownFreightPlan(state, N1, nation.transportCapacity ?? 0).shipments);
+  return Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, r.haul]));
+};
 
 const ROOT = join(__dirname, '..', '..');
 
@@ -251,12 +260,14 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     const state = game();
     openCity(state);
     const items = within(hud()).getByRole('list', { name: "Food for this turn's meal" });
-    const food = cityFood(nationOf(state, N1));
+    // FR-1256 re-recorded: with what the transport plan hauls of each raw food
+    const food = cityFood(nationOf(state, N1), hauls(state));
     expect(food.map((f) => f.id)).toEqual(['grain', 'fruit', 'meat', 'cannedFood']);
     for (const f of food) {
       const item = within(items).getByTestId(`hud-food-${f.id}`);
-      expect(value(item), f.id).toBe(`${f.short ? '✗' : ''}${f.held}/${f.needed}`);
-      expect(item.getAttribute('title'), f.id).toBe(`${f.name}: ${f.held} held, ${f.needed} needed this turn${f.short ? ', short' : ''}`);
+      const on = f.transporting ? ` +${f.transporting}` : '';
+      expect(value(item), f.id).toBe(`${f.short ? '✗' : ''}${f.held}/${f.needed}${on}`);
+      expect(item.getAttribute('title'), f.id).toBe(`${f.name}: ${f.held} held, ${f.needed} needed this turn${f.short ? ', short' : ''}${f.transporting !== undefined ? `, ${f.transporting} transporting` : ''}`);
       expect(within(item).getByRole('img', { name: f.name }), f.id).toBeTruthy();
     }
     const meat = within(items).getByTestId('hud-food-meat');
@@ -285,7 +296,7 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     for (const c of ['coal', 'ironOre', 'steel', 'lumber', 'armaments']) expect(within(hud()).queryByTestId(`hud-${c}`), c).toBeNull();
     // The visible text is numbers and marks only
     const visible = [...hud().querySelectorAll('[class*="hudValue"]')].map((el) => el.textContent).join(' ');
-    expect(visible).toMatch(/^[\d/✗ ]+$/);
+    expect(visible).toMatch(/^[\d/✗ +]+$/);
     // Every picture has a name
     for (const img of hud().querySelectorAll('img')) expect(img.getAttribute('alt') !== '' || img.closest('[role="img"][aria-label], button[aria-label]'), img.getAttribute('src')!).toBeTruthy();
     // The Foreign Office (the Capitol's right half) opens Diplomacy; the Railyard its freight cars
@@ -535,5 +546,37 @@ describe('FR-1210 the cargo holds in the City HUD', () => {
     expect(value(item)).toBe('✗0/4');
     expect(item.getAttribute('data-short')).toBe('true');
     expect(item.getAttribute('title')).toMatch(/^Holds 4 \(0 left\)/);
+  });
+});
+
+describe('FR-1256 food on the way (OC-42: the original\'s "Needed 4, Transporting 7")', () => {
+  const hud = () => screen.getByRole('complementary', { name: 'City summary' });
+  const value = (el: HTMLElement) => el.querySelector('[class*="hudValue"]')!.textContent;
+
+  it('FR-1256 each raw food adds what the transport plan hauls this turn: grain 4, fruit 3, livestock or fish 1 (fish); canned food none', () => {
+    const state = newGame({ seed: 1, world: 'continent' });
+    openCity(state);
+    const nation = nationOf(state, N1);
+    const needs = cityFood(nation);
+    const grain = within(hud()).getByTestId('hud-food-grain');
+    const g = needs.find((f) => f.id === 'grain')!;
+    expect(value(grain)).toBe(`${g.held}/${g.needed} +4`);
+    expect(grain.getAttribute('title')).toBe(`Grain: ${g.held} held, ${g.needed} needed this turn, 4 transporting`);
+    expect(value(within(hud()).getByTestId('hud-food-fruit'))!.endsWith(' +3')).toBe(true);
+    const meat = within(hud()).getByTestId('hud-food-meat');
+    expect(value(meat)!.endsWith(' +1')).toBe(true);
+    expect(meat.getAttribute('title')).toMatch(/, 1 transporting$/);
+    const cans = within(hud()).getByTestId('hud-food-cannedFood');
+    expect(value(cans)).not.toContain('+');
+    expect(cans.getAttribute('title')).not.toContain('transporting');
+  });
+
+  it('FR-1256 a plan that ships no grain: "0 transporting" in words, no "+" in the number; the shortage mark is still FR-981\'s', () => {
+    const s = newGame({ seed: 1, world: 'continent' });
+    const state: GameState = { ...s, transportAllocationsByNation: { ...s.transportAllocationsByNation, [N1]: { [ResourceType.Grain]: 0 } } };
+    openCity(state);
+    const grain = within(hud()).getByTestId('hud-food-grain');
+    expect(value(grain)).not.toContain('+');
+    expect(grain.getAttribute('title')).toMatch(/, 0 transporting$/);
   });
 });

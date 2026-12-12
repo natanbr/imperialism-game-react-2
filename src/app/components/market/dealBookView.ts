@@ -1,7 +1,7 @@
 // What the Deal Book screen shows (FR-244, FR-195, FR-255, FR-256): the engine's `dealBook` data as Imp1 ledger lines
 // ("Sold 1 Clothing to Arvelia @ $810"; rules 06 section 7.5) and the money of the turn. No React, no store.
 import { regimentCountText, type BarredCounterparty, type DealBook, type DealEntry, type DiplomacyCost, type TradeBarrier, type TradeMissCause } from "@/engine";
-import { commodityName, MISSED_TEXT, money } from "../gameText";
+import { commodityName, MISSED_TEXT, money, pickShortText } from "../gameText";
 
 export interface MoneyLine {
   label: string;
@@ -101,6 +101,8 @@ export function dealLineText(entry: DealEntry, nameOf: (countryId: string) => st
       return entry.cause
         ? `Nobody sold us ${goods} (${causeText(entry.cause, "bid", nameOf)}; money back)`
         : `Nobody sold us ${goods} (money back)`;
+    case "short":
+      return `${pickShortText({ sellerId: entry.counterpartyId, commodity: entry.commodity, picked: entry.picked, amount: entry.amount }, nameOf)} (${entry.amount} sought from the other sellers)`;
   }
 }
 

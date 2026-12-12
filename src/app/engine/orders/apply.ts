@@ -17,7 +17,7 @@ import {
   applySetProduction,
   applyTrainWorkers,
 } from "./industryOrders";
-import { applyBuyCommodity, applySellCommodity } from "./tradeOrders";
+import { applyBuyCommodity, applyBuyFrom, applySellCommodity } from "./tradeOrders";
 import { applyDiplomacyOrder } from "./diplomacyOrders";
 import { applyArmyOrder } from "./armyOrders";
 import { applyCivilianOrder } from "./civilianOrders";
@@ -132,6 +132,8 @@ function applyValidOrder(state: GameState, order: Order): GameState {
       return applySellCommodity(state, order);
     case "buyCommodity":
       return applyBuyCommodity(state, order);
+    case "buyFrom":
+      return applyBuyFrom(state, order);
     case "proposeOverture":
     case "giveGrant":
     case "setTradePolicy":

@@ -44,7 +44,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
 
       await page.getByRole('button', { name: /Transportation of Commodities/ }).click();
       const freight = page.getByRole('dialog', { name: 'Transportation of Commodities' });
-      const fish = freight.getByRole('slider', { name: 'Fish', exact: true });
+      // J19 (FR-1251): Fish shares its slider with Livestock; the opening capital collects no Livestock
+      const fish = freight.getByRole('slider', { name: 'Livestock and Fish', exact: true });
       await expect(fish).toHaveAttribute('max', String(catchCount));
       await fish.scrollIntoViewIfNeeded();
       await capture(page, info, 'transport-fish');

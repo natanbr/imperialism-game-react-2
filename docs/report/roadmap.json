@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-11",
+ "updated": "2026-12-12",
  "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
  "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you). Live passes on the original: the first was Introductory, not Normal (corrected); an Easy game measured the start kit, diplomacy stages and a war on a minor. Pass 3 added OC-45 (empire invitation) and OC-46 (trade without a consulate). New rule K1 (built): a \"not allowed\" cursor replaces error popups on the map and Diplomacy.",
  "unit": "hours of agent work: build, tests and review",
@@ -386,7 +386,7 @@
   {
    "id": "J",
    "name": "Gaps against the original (2026-12-11)",
-   "when": "2026-12-11: J1 to J17 built (PR 163 and the night PR); J18 to J21 are follow-ups for the night shift.",
+   "when": "Done 2026-12-12: J1 to J21 built. Switched off until the tuning phase: deals at this turn's price, original Council, militia regrowth, original start kit, trade without a consulate.",
    "note": "From the night-shift comparison of our game with the original's rules and screens (docs/report/original-comparison-2026-12-11/README.md). The original was not played live: J13 is that pass, waiting for you to accept the PC control card."
   },
   {
@@ -2079,7 +2079,7 @@
    ],
    "title": "[Trade] Choose what to buy and from whom",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "currently": "Purchases go to the minors' preferred sellers automatically; the Market book only shows who offers.",
    "expected": "As in the original: pick the seller and the units per commodity (FR-1115).",
@@ -2087,7 +2087,7 @@
     "Seller choice in the Market book",
     "Order and settlement honour it"
    ],
-   "notes": "Follow-up of J15 (docs/journal/task-J15.md).",
+   "notes": "Built 2026-12-12 (FR-1241 to FR-1247, rules \"j18\"): a \"Buy from\" stepper per minor seller in the Trade Book (new buyFrom order); picks are served first, a short pick says so and falls back to the automatic rule. The computer does not pick (T-065). Earlier: Follow-up of J15 (docs/journal/task-J15.md).",
    "hours": 5
   },
   {
@@ -2098,7 +2098,7 @@
    ],
    "title": "[Transport] One slider for cotton and wool, one for fish and livestock",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
    "currently": "Each commodity has its own slider.",
    "expected": "As in the original (OC-15): the pairs share one slider and one cap.",
@@ -2106,7 +2106,7 @@
     "Pair cap in the allocation",
     "Shared rows in the Transport dialog"
    ],
-   "notes": "Follow-up of J9 (T-049).",
+   "notes": "Built 2026-12-12 (FR-1248 to FR-1253): one \"Cotton and Wool\" and one \"Livestock and Fish\" slider sharing a cap; the haul splits by what is left of each (inferred). Old plans and the computer's ship as before. Earlier: Follow-up of J9 (T-049).",
    "hours": 3
   },
   {
@@ -2117,14 +2117,14 @@
    ],
    "title": "[Polish] Group J leftovers: holds in the market round, Fuel row, Purchased in, food Transporting, help menu",
    "screen": "panel",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
    "currently": "Skipped in J12 for size (FR-1221).",
    "expected": "OC-22 holds, OC-26 Fuel/Oil rows by era, OC-33 Purchased in, OC-42 food Needed/Transporting, one help menu.",
    "changes": [
     "Each item as in FR-1221"
    ],
-   "notes": "Follow-up of J12 (docs/journal/task-J12.md).",
+   "notes": "Built 2026-12-12 (FR-1254 to FR-1262): holds left per Great Power in the Market book, food Transporting in the City HUD, \"Purchased in\" on technologies, Fuel and Oil rows only from the oil era, a Help menu (Advice, Tips, Newspaper, Deal Book, Battle Report, Status). Earlier: Follow-up of J12 (docs/journal/task-J12.md).",
    "hours": 6
   },
   {
@@ -2136,7 +2136,7 @@
    ],
    "title": "[Trade] Minors buy without a consulate; subsidy lowers our sale price",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P3",
    "currently": "Ours blocks trade with a minor without our consulate; a subsidy does not change our sale price.",
    "expected": "As seen live (OC-46): minors without our consulate bought our goods; a 10% subsidy came off our sale price.",
@@ -2145,7 +2145,7 @@
     "Subsidy price",
     "Measure the difficulty levels"
    ],
-   "notes": "Follow-up of J8 (docs/journal/task-J8.md).",
+   "notes": "Built 2026-12-12 (FR-1263 to FR-1268, rules \"j21\"): trade with a minor without a consulate is behind a switch left off, because with it on the FR-247 garrison floor fails (seed 2 loses 3 regiments for want of pay) and Hard goes 5 -> 6 (T-066). The subsidy price was already right (floor(973 x 0.9) = 875, now pinned). Earlier: Follow-up of J8 (docs/journal/task-J8.md).",
    "hours": 4
   }
  ],

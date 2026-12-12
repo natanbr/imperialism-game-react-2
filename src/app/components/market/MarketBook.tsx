@@ -1,7 +1,7 @@
 "use client";
 import React, { useId, useMemo, useRef, useState } from "react";
 import { countryName } from "@/engine";
-import { marketRound, marketRoundOf } from "@/engine/market/marketRound";
+import { marketRound, marketRoundHolds, marketRoundOf } from "@/engine/market/marketRound";
 import type { GameState } from "@/types/GameState";
 import type { TradeCommodity } from "@/types/Market";
 import type { TurnReport } from "../../store/gameSlice";
@@ -9,7 +9,7 @@ import { dateText } from "../gameText";
 import { InkPicture } from "../art/ArtPicture";
 import { goodsArt } from "../art/inkArt";
 import { NationFlag } from "../NationFlag";
-import { marketBookView, type MarketBookLine, type MarketBookPage } from "./marketBookView";
+import { marketBookView, marketHoldsView, type MarketBookLine, type MarketBookPage } from "./marketBookView";
 import styles from "./Market.module.css";
 import book from "./MarketBook.module.css";
 
@@ -19,6 +19,8 @@ interface Props {
   startAt?: TradeCommodity;
   /** "Turn 3, Fall 1815": the round's turn and date. */
   dateLine: string;
+  /** FR-1255: each Great Power's holds in the round ("Remaining Merchant Marine"); none for an older round. */
+  holds?: MarketBookLine[];
   /** The selected tab takes the dialog's first focus (`data-initial-focus`, Modal), so the paging keys work on opening. */
   focusTab?: boolean;
 }
@@ -46,7 +48,7 @@ const Line: React.FC<{ line: MarketBookLine; prefersLabel?: string }> = ({ line,
  * seller's units and its preferred bidders' flags, "Bidding Nations" with each bidder. Previous and Next, a tab per
  * commodity on the spine (click, Up and Down) and Left / Right, Page Up / Page Down on the book turn the pages.
  */
-export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine, focusTab }) => {
+export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine, focusTab, holds = [] }) => {
   const id = useId();
   const [chosen, setChosen] = useState<TradeCommodity | undefined>(startAt);
   const tabs = useRef(new Map<TradeCommodity, HTMLButtonElement>());
@@ -94,6 +96,15 @@ export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine, focusTab
               {page.bids.map((line) => <Line key={line.countryId} line={line} />)}
             </ul>
           ) : <p className={styles.nothing}>Nobody bid for {page.name}.</p>}
+          {/* FR-1255: the round's holds, the same on every page (the original shows them on its first sheet) */}
+          {holds.length > 0 && (
+            <>
+              <h4 className={book.heading} id={`${id}-holds`}>Remaining Merchant Marine</h4>
+              <ul className={book.lines} aria-labelledby={`${id}-holds`} data-testid="market-round-holds">
+                {holds.map((line) => <Line key={line.countryId} line={line} />)}
+              </ul>
+            </>
+          )}
         </section>
       </div>
       <div role="tablist" aria-label="Commodities" aria-orientation="vertical" className={book.spine} onKeyDown={onTabKey}>
@@ -134,12 +145,14 @@ export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine, focusTab
 export function LatestMarketBook({ game, nationId, report, focusTab }: { game: GameState; nationId: string; report: TurnReport | undefined; focusTab?: boolean }) {
   const pages = useMemo(() => marketRound(report?.events ?? []), [report]);
   const view = useMemo(() => marketBookView(pages ?? [], nationId, (id) => countryName(game, id) ?? id), [pages, nationId, game]);
+  const holds = useMemo(() => marketHoldsView(marketRoundHolds(report?.events ?? []), nationId, (id) => countryName(game, id) ?? id), [report, nationId, game]);
   return (
     <MarketBook
       key={report?.turn}
       pages={view}
       startAt={marketRoundOf(pages, nationId)[0]}
       focusTab={focusTab}
+      holds={holds}
       dateLine={report ? `Turn ${report.turn}, ${dateText(report.turn, report.year)}` : ""}
     />
   );

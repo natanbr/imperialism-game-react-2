@@ -1,5 +1,5 @@
 // The world market (FR-060): one per game, shared by every nation.
-import type { NationId } from "./Common";
+import type { CountryId, NationId } from "./Common";
 import type { GoodsType, MaterialType, ResourceType } from "./Resource";
 
 /** What the world market trades: every warehouse commodity except raw food, gold and gems (rules 06). */
@@ -21,6 +21,11 @@ export type TradeAmounts = Partial<Record<TradeCommodity, number>>;
 export interface TradeOrders {
   sell: TradeAmounts;
   buy: TradeAmounts;
+  /**
+   * FR-1241 (J18): per commodity bid for, the units of the bid picked from each seller (a minor or another Great Power),
+   * positive amounts only, together at most the bid. Private like the bid (never in `lastOrders`); absent without a pick.
+   */
+  from?: Partial<Record<TradeCommodity, Record<CountryId, number>>>;
 }
 
 /**

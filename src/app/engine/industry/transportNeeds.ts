@@ -7,6 +7,7 @@ import { BUILDING_ORDER, BUILDINGS } from "@/definisions/industryBuildings";
 import { RECIPES } from "@/definisions/ResourceConversions";
 import { mealNeeds } from "../systems/foodSystem";
 import { acceptsProductionInputs, refinesOil } from "./productionPlan";
+import { TRANSPORT_PAIRS } from "../systems/transportPairs";
 
 type Stock = Record<string, number>;
 
@@ -84,6 +85,7 @@ export function unitsUsedPerTurn(nation: Nation, available: Stock, oil: boolean)
 /**
  * FR-1110, FR-1137, FR-1138: per commodity the nation stocks, uses or ships, its stock, use per turn, haul per turn
  * (`shipments`, the transport plan the dialog shows) and urgency. Only the nation's own warehouse and orders are read.
+ * J19 (FR-1252): each pair key (`cotton+wool`, `livestock+fish`) has a row too, the members' sums and their urgency.
  */
 export function transportNeeds(state: GameState, nationId: string, shipments: Readonly<Stock>): Record<string, TransportRowFigures> {
   const nation = state.nations.find(n => n.id === nationId);
@@ -98,6 +100,12 @@ export function transportNeeds(state: GameState, nationId: string, shipments: Re
     const figures = { stock: stock[key] ?? 0, use: use[key] ?? 0, haul: shipments[key] ?? 0 };
     const urgency = transportUrgency(figures.stock, figures.use, figures.haul);
     rows[key] = urgency ? { ...figures, urgency } : figures;
+  }
+  for (const [pair, members] of Object.entries(TRANSPORT_PAIRS)) {
+    const sum = (field: "stock" | "use" | "haul") => members.reduce((total, m) => total + (rows[m]?.[field] ?? 0), 0);
+    const figures = { stock: sum("stock"), use: sum("use"), haul: sum("haul") };
+    const urgency = transportUrgency(figures.stock, figures.use, figures.haul);
+    rows[pair] = urgency ? { ...figures, urgency } : figures;
   }
   return rows;
 }

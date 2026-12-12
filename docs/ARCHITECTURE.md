@@ -160,7 +160,9 @@ src/app/
     market/                market.ts (the world market, nextPrices), partners.ts (M7 reads: marketModeOf,
                            minorOffers, minorDemand, partnerTieOrder (M12), partnerRanking, favouritePartner, tradeBarrier,
                            settledTradeBarrier, diplomacyAfterThisTurn, boardOfTrade; M13: lastTradeOrdersOf,
-                           bidSellersOf; D7: minorMarketPressure), settlePartners.ts (the "partners" deals;
+                           bidSellersOf; D7: minorMarketPressure; J21, FR-1263, FR-1267: tradesWithoutConsulate, true in a
+                           game marked `tradeWithoutConsulate` from rules "j21", and plannedTradeBarrier, the old consulate
+                           barrier the computer plans by), settlePartners.ts (the "partners" deals;
                            `dealPrice`, FR-189), dealBook.ts (FR-244 data), marketRound.ts (J15, FR-1181/1182: the
                            `trade-round` event's pages, marketRound, marketRoundOf), minorMarkets.ts (D7, FR-1005 to FR-1010:
                            livesMinors, growthFactor, the price answers, withMinorGrowth; numbers in
@@ -570,7 +572,10 @@ ships at most that amount (0 ships nothing), in the allocation's order, and only
 entry ("Auto") share the capacity left, in tile order. Since FR-628 the Auto share loads mature town offers first, by
 province and chain, then tile and Fish supply. `transportShipments(capacity, collected, plan, collectionOrder)` is that
 one rule, and the transport popup reads the same numbers (rows "Grain Auto: 4", an Auto button that drops the key,
-FR-390). `collectingHub(state, nationId, tileId)` names the hub that collects a tile (`{ tileId, kind }`: the
+FR-390). Since J19 (FR-1248 to FR-1253, `systems/transportPairs.ts`) a plan key may also be a pair, `cotton+wool` or
+`livestock+fish` (the original's shared sliders): it caps both members together at its place in plan order, split by
+what is left of each (`splitPairHaul`, largest remainder), and the food pair is raw food for the meal floor. The popup
+shows one row per pair (`transportRowKeys`) and sends the pair key; the computer still sets members one by one. `collectingHub(state, nationId, tileId)` names the hub that collects a tile (`{ tileId, kind }`: the
 tile's own hub, else the first hub next to it, in the order capital, active depots, active ports; the logistics
 phase's own rule, `hubOf`), and Tile Info's "Collected by ..." line reads it (FR-391). Capacity is freight cars from
 the railyard: 1 lumber + 1 steel each when ordered and 2 labour each in the production phase
@@ -679,7 +684,10 @@ saves without the reason retain their historic result.
   in `intentOrder`; only where `settledTradeBarrier` (war, boycott, no consulate with a minor) allows:
   the diplomacy phase ran first, so the record is this turn's. Deal price floor(P x (1 ± s)); a bid's
   reserve pays first, the treasury the rest; a unit nobody can take passes on (`offer-missed`), bid units
-  no seller let it have are `bid-unfilled`, unsold offers come home (`offer-unsold`). Each pair gains a
+  no seller let it have are `bid-unfilled`, unsold offers come home (`offer-unsold`). Under rules "j18" (J18,
+  FR-1243, FR-1244) a buyer's picks (`buyFrom`, kept in its `TradeOrders.from`) narrow what each seller may fill
+  (`Want`: the pick there plus the unpicked units); a pick its seller cannot fill is released (`pick-short`) and a
+  fallback pass offers it the minors', Great Powers' and standing offers left. Each pair gains a
   relation point per commodity type dealt. Then `tradeSystem` moves the prices by FR-065 on the units
   the Great Powers bought minus those they sold (FR-243), the same draws as "world": the minors' fixed
   offers and demand alone move nothing. `boardOfTrade` and `dealBook` (`engine/market/dealBook.ts`)

@@ -9,7 +9,7 @@ export interface OrdersGiven {
 }
 
 const TRANSPORT: ReadonlySet<Order["kind"]> = new Set(["setTransportAllocations"]);
-const TRADE: ReadonlySet<Order["kind"]> = new Set(["sellCommodity", "buyCommodity"]);
+const TRADE: ReadonlySet<Order["kind"]> = new Set(["sellCommodity", "buyCommodity", "buyFrom"]);
 const DIPLOMACY: ReadonlySet<Order["kind"]> = new Set(["proposeOverture", "giveGrant", "setTradePolicy", "withdrawOverture", "answerProposal"]);
 
 /** FR-1219: which kinds of orders `nationId` gave among `orders` (this turn's, as the store keeps them). */

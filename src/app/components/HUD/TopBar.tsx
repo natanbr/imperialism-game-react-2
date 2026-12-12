@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { UiIcon } from "../art/ArtPicture";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
@@ -7,6 +7,7 @@ import { AboutPanel } from "./AboutPanel";
 import { ActionButtons, BarButton } from "./ActionButtons";
 import { CONFIRM_NEW_GAME_ID, ConfirmNewGame } from "./ConfirmNewGame";
 import { DebugDashboard } from "./DebugDashboard";
+import { HelpMenu } from "./HelpMenu";
 import { CashChange, NationStats } from "./NationStats";
 import { StatsDialog } from "./StatsDialog";
 import { TurnIndicator } from "./TurnIndicator";
@@ -16,7 +17,8 @@ import styles from "./TopBar.module.css";
  * New game and About (FR-109, FR-089). The question and the credits are view state only, so they live here; the question
  * opens under New game (FR-480), right after it in the page (the Tab order, M12b review A11Y-1), and gives the focus back
  * to New game when it closes. FR-562: on the Demo level only, Dashboard after About; whether it is open is view state too.
- * FR-568: Stats first, the score, standing and Council dialog, view state too.
+ * FR-568: Stats first, the score, standing and Council dialog, view state too. FR-1260: Help after About, the one menu
+ * of the original's help entries (HelpMenu.tsx).
  */
 const GameButtons: React.FC = () => {
   const [isConfirming, setConfirming] = useState(false);
@@ -25,6 +27,7 @@ const GameButtons: React.FC = () => {
   const [isStatsOpen, setStatsOpen] = useState(false);
   const isDemo = useGameStore((s) => s.game.difficulty === "demo");
   const newGame = useRef<HTMLButtonElement>(null);
+  const openStats = useCallback(() => setStatsOpen(true), []);
   return (
     <div className="topbar-group">
       <BarButton
@@ -55,6 +58,8 @@ const GameButtons: React.FC = () => {
       )}
       <BarButton name="About" title="About and credits" icon={<UiIcon name="about" />} onClick={() => setAboutOpen((open) => !open)} />
       {isAboutOpen && <AboutPanel onClose={() => setAboutOpen(false)} />}
+      {/* FR-1260: the original's one Help menu; its Status is the Stats dialog above */}
+      <HelpMenu onStatus={openStats} />
       {isDemo && (
         <BarButton
           name="Dashboard"

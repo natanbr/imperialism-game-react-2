@@ -71,7 +71,7 @@ const gameOver = (): GameState => resolveTurn({ ...newGame({ seed: 1, world: 'co
 const barButtons = () => within(screen.getByTestId('topbar-actions')).getAllByRole('button').map(text);
 
 const DIALOGS = ['Open Warehouse', 'Open Capital', 'Open Market', 'Deal Book', 'Diplomacy', 'Transportation of Commodities'];
-const BUTTONS = [...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Advance Turn'];
+const BUTTONS = [...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Help', 'Advance Turn'];
 
 it('FR-605 the named treasury group exposes signed live cash independently of the previous settlement', () => {
   const game = setTreasury(continent(), N1, -25);
@@ -177,7 +177,7 @@ describe('FR-466 the top bar: nation, turn, cash, score, then the buttons, Advan
     render(<TopBar />);
     expect(text(screen.getByTestId('turn-indicator'))).toBe('Game over after turn 1 of 1 Spring 1815');
     expect(screen.queryByTestId('next-council')).toBeNull();
-    expect(barButtons()).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Final scores', 'Advance Turn']);
+    expect(barButtons()).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Help', 'Final scores', 'Advance Turn']);
     expect((screen.getByRole('button', { name: 'Advance Turn' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Final scores' }));
     expect(useGameStore.getState().isGameOverHidden).toBe(false);
@@ -210,7 +210,7 @@ describe('FR-467 the fit rules jsdom can read (the boxes: e2e/m13-hud.spec.ts)',
     const strip = screen.getByTestId('topbar-strip');
     const advance = screen.getByRole('button', { name: 'Advance Turn' });
     expect(strip.contains(advance)).toBe(false);
-    expect(within(strip).getAllByRole('button').map(text)).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Final scores']);
+    expect(within(strip).getAllByRole('button').map(text)).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Help', 'Final scores']);
     // Strip and Advance Turn are siblings, Advance Turn last
     expect(advance.parentElement).toBe(strip.parentElement);
     expect(advance.parentElement!.lastElementChild).toBe(advance);

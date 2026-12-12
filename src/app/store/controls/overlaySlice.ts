@@ -115,6 +115,8 @@ export interface OverlaySlice {
   // the player fought, a news line one battle
   battleQueue: BattleReport[];
   showBattle: (report: BattleReport) => void;
+  /** FR-1260: the help menu's Battle Report shows last turn's battles again, one after another. */
+  showBattles: (reports: readonly BattleReport[]) => void;
   closeBattle: () => void;
 
   // The Council screen (FR-298, FR-299): the meeting it shows, or null. End Turn sets the meeting just held, so it opens by
@@ -271,6 +273,7 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
 
   battleQueue: [],
   showBattle: (report) => set({ battleQueue: [report] }),
+  showBattles: (reports) => set({ battleQueue: [...reports] }),
   closeBattle: () => set((s) => ({ battleQueue: s.battleQueue.slice(1) })),
 
   rewardQueue: [],

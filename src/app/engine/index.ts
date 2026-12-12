@@ -2,6 +2,7 @@
 export type { DiplomacyOrder, Order, OrderKind, RejectReason, ValidationResult } from "./orders/Order";
 export { ORDER_KINDS } from "./orders/Order";
 export { validateOrder } from "./orders/validate";
+export { picksOf, sellerPicksAllowed } from "./orders/tradeOrders";
 export { applyOrder, tryApplyOrder } from "./orders/apply";
 export { resolveTurn, type OrdersByNation, type TurnResult } from "./turn/resolveTurn";
 export type { GameEvent, GrantStopReason, TurnContext, TurnSystem } from "./turn/context";

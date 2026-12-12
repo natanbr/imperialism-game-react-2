@@ -259,8 +259,8 @@ describe('FR-830 rules revision "ports"', () => {
   // FR-1202 (J9): a province map now settles as "j9", which keeps every "ports" rule
   it('a province map settles as "j9" (after "ports"); under "conquest" no reroute, loot, capture or wear', () => {
     const state = setWarehouse(railToPort(capitalBlockaded()), N1, { clothing: 2 });
-    expect(settlementRevision(state)).toBe('j4');
-    expect(run(state, 1).state.rulesRevision).toBe('j4');
+    expect(settlementRevision(state)).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
+    expect(run(state, 1).state.rulesRevision).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
     const oldRuns = SEEDS.slice(0, 40).map(seed => run(state, seed, [sellClothing], 'conquest'));
     const oldCaught = oldRuns.flatMap(r => caught(r.events));
     expect(oldCaught.length).toBeGreaterThan(0); // the capital's blockade still catches them

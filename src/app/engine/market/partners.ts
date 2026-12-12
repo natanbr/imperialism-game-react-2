@@ -1,7 +1,7 @@
 // Nation-to-nation trade (M7): who offers and wants what, who may trade with whom, and whom a minor favours.
 // Pure reads shared by the trade phase, the scripted player and the Board of Trade screen.
 import type { CountryId, MinorNationId, NationId } from "@/types/Common";
-import type { GameState } from "@/types/GameState";
+import { settlementRevision, settlesUnder, type GameState, type RulesRevision } from "@/types/GameState";
 import type { MarketMode, TradeAmounts, TradeCommodity, TradeOrders } from "@/types/Market";
 import { BOARD_ORDER, MINOR_DEMAND, MINOR_OFFER_CAP } from "@/definisions/partnersMarket";
 import { pairKey, relationOf } from "../diplomacy/relations";
@@ -200,12 +200,22 @@ export const autoSubsidyStep = (state: GameState, nationId: NationId, minorId: M
 export type TradeBarrier = "not-a-partner" | "at-war" | "boycott" | "no-consulate";
 
 /**
- * Why `nationId` (a Great Power) may not trade with `countryId` on the diplomacy record as it stands, or
- * undefined when it may (FR-185): at war, a boycott by either side, or, with a minor, no consulate. Minors never
- * trade with each other, nor anyone with itself or an unknown country. A colony trades with its owner alone
- * (FR-224). The trade phase reads this: the diplomacy phase before it has already settled this turn's intents.
+ * FR-1263, FR-1268 (rules "j21", OC-46; rules 06 sections 2 and 7.4): whether a Great Power trades with a minor where it
+ * holds no consulate: in a game begun with the marker `tradeWithoutConsulate` (New game leaves it off, BACKLOG T-066), on
+ * a province map, from rules "j21" on (orders and views ask under this build's rules, the trade phase under the turn's).
+ * Every other game, two islands and older revisions keep FR-185's consulate barrier.
  */
-export function settledTradeBarrier(state: GameState, nationId: NationId, countryId: CountryId): TradeBarrier | undefined {
+export const tradesWithoutConsulate = (state: GameState, revision: RulesRevision = settlementRevision(state)): boolean =>
+  state.tradeWithoutConsulate === true && settlementRevision(state) !== "m18d" && settlesUnder(revision, "j21");
+
+/**
+ * Why `nationId` (a Great Power) may not trade with `countryId` on the diplomacy record as it stands, or
+ * undefined when it may (FR-185): at war, a boycott by either side, or, with a minor, no consulate (FR-1263: not from
+ * rules "j21" on, `tradesWithoutConsulate`). Minors never trade with each other, nor anyone with itself or an unknown
+ * country. A colony trades with its owner alone (FR-224). The trade phase reads this with the turn's `revision`: the
+ * diplomacy phase before it has already settled this turn's intents.
+ */
+export function settledTradeBarrier(state: GameState, nationId: NationId, countryId: CountryId, revision?: RulesRevision): TradeBarrier | undefined {
   if (!isGreatPower(state, nationId) || nationId === countryId) return "not-a-partner";
   // FR-224: a colony trades with its owner only, with no consulate needed (Imp1: it buys only from its conqueror)
   const colonyOf = minorNationById(state, countryId)?.colonyOf;
@@ -215,7 +225,20 @@ export function settledTradeBarrier(state: GameState, nationId: NationId, countr
   if (entry.war) return "at-war";
   if (entry.boycotts.length > 0) return "boycott";
   if (isGreatPower(state, countryId)) return undefined;
-  return entry.consulates.includes(nationId) ? undefined : "no-consulate";
+  if (entry.consulates.includes(nationId) || tradesWithoutConsulate(state, revision)) return undefined;
+  return "no-consulate";
+}
+
+/**
+ * FR-1267 (J21, BACKLOG T-066): the barrier the computer plans its minor trade by: `tradeBarrier`, and "no-consulate"
+ * with a free minor where it holds no consulate (as the trade phase will find it, FR-246), so that under rules "j21" its
+ * consulates, bid caps and offer caps stay as before; the trade phase itself lets it deal with any open minor.
+ */
+export function plannedTradeBarrier(state: GameState, nationId: NationId, countryId: CountryId): TradeBarrier | undefined {
+  const barrier = tradeBarrier(state, nationId, countryId);
+  if (barrier !== undefined || !tradesWithoutConsulate(state) || isGreatPower(state, countryId) || minorNationById(state, countryId)?.colonyOf !== undefined) return barrier;
+  const entry = relationOf(diplomacyAfterThisTurn(state, nationId), nationId, countryId);
+  return entry && !entry.consulates.includes(nationId) ? "no-consulate" : undefined;
 }
 
 /** By state (states are never changed), then by the nation whose intents were resolved: the state after this turn's diplomacy phase. */
