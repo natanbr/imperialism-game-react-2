@@ -313,6 +313,8 @@ the commands, and every number that moved. Newest first.
 
 ### T-053 The original Council (first meeting turn 41, every 40 turns; nominees by the Council Projection) moves the protected levels (2026-12-11, roadmap J5, FR-1156 to FR-1159, OC-06, OC-47)
 
+- CLOSED 2026-12-12: owner chose "Keep 40 turns, rule off". `originalCouncil` stays off for new games.
+
 - The rules (rules 01 §2, §4, 4a; live pass 4: the first Council met in Winter 1825, about turn 41): meetings in Spring
   1825, 1835, ... 1915; the two nominees from interior, diplomatic and military strength (weights unknown, gaps E1).
 - Built on branch `wt-j5` behind the game marker `originalCouncil` (`newGame({ originalCouncil: true })`), which New game
