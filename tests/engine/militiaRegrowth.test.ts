@@ -87,7 +87,7 @@ describe('FR-1191 militia regrow slowly', () => {
 });
 
 describe('FR-1199 the game marker', () => {
-  it('FR-1199 a game begun without it (New game, every older save) never regrows militia', () => {
+  it('FR-1199 a game begun without it (every game begun before T1, FR-1272) never regrows militia', () => {
     const plain = newGame({ seed: 1, world: 'continent' });
     expect(plain.militiaRegrowth).toBeUndefined();
     expect(continent().militiaRegrowth).toBe(true);
@@ -116,9 +116,68 @@ describe('FR-1199 the game marker', () => {
     const dropped = readSave({ getItem: () => JSON.stringify(tampered) });
     expect(dropped.kind === 'usable' && dropped.save.game.militiaRegrowth).toBeUndefined();
     const plain = createGameStore({ seed: 5 });
-    plain.getState().startNewGame({ seed: 5, world: 'continent' });
+    plain.getState().startNewGame({ seed: 5, world: 'continent', militiaRegrowth: false }); // T1 (FR-1270): New game is marked unless asked off
     plain.getState().advanceTurn();
     expect(replaySession(plain.getState()).militiaRegrowth).toBeUndefined();
+  });
+});
+
+describe('FR-1270 New game regrows militia (T1)', () => {
+  it('FR-1270 the store\'s first game and New game are marked; New game\'s settings may turn it off', () => {
+    const store = createGameStore({ seed: 5 });
+    expect(store.getState().game.militiaRegrowth).toBe(true);
+    store.getState().startNewGame();
+    expect(store.getState().game.militiaRegrowth).toBe(true);
+    store.getState().startNewGame({ seed: 3, world: 'continent' });
+    expect(store.getState().game.militiaRegrowth).toBe(true);
+    store.getState().startNewGame({ seed: 3, world: 'continent', militiaRegrowth: false });
+    expect(store.getState().game.militiaRegrowth).toBeUndefined();
+  });
+
+  it('FR-1270 a New game regrows a province short of its quota on turn 8', () => {
+    const store = createGameStore({ seed: 5 });
+    store.getState().startNewGame({ seed: 5, world: 'continent' });
+    const s = cutMilitia(store.getState().game, N1, NE1, 1);
+    const { state, events } = run(s, 8);
+    expect(militiaIn(state, N1, NE1)).toHaveLength(2);
+    expect(events.some(e => e.type === 'militia-regrown' && e.nationId === N1)).toBe(true);
+  });
+});
+
+describe('FR-1272 older games keep their rules', () => {
+  it('FR-1272 a save begun before T1 (no marker) loads, plays to turn 9 and replays without regrowing militia', () => {
+    // A game begun before T1: New game had no marker (FR-1199)
+    const old = createGameStore({ game: newGame({ seed: 5, world: 'continent', landEdition: 1 }) });
+    expect(old.getState().game.militiaRegrowth).toBeUndefined();
+    old.getState().advanceTurn();
+    const raw = serializeSave(saveOf(old.getState()));
+    const slot = readSave({ getItem: () => raw });
+    expect(slot.kind).toBe('usable');
+    if (slot.kind !== 'usable') return;
+    // loading the save (the app's start with a saved slot) keeps it unmarked
+    const loaded = createGameStore({ game: slot.save.game });
+    expect(loaded.getState().game.militiaRegrowth).toBeUndefined();
+    // continue to turn 9 with a province short of its quota: the turn-8 step regrows nothing (marked, it would)
+    const playTo9 = (start: GameState) => {
+      const regrown: GameEvent[] = [];
+      let s = cutMilitia(start, N1, NE1, 1);
+      while (s.turn <= 8) {
+        const result = resolveTurn(s, {}, s.seed);
+        regrown.push(...result.events.filter(e => e.type === 'militia-regrown'));
+        s = result.state;
+      }
+      return { s, regrown };
+    };
+    const { s, regrown } = playTo9(slot.save.game);
+    expect(s.turn).toBe(9);
+    expect(s.militiaRegrowth).toBeUndefined();
+    expect(regrown).toEqual([]);
+    expect(militiaIn(s, N1, NE1)).toHaveLength(1);
+    const marked = playTo9({ ...slot.save.game, militiaRegrowth: true });
+    expect(marked.regrown.map(e => e.type === 'militia-regrown' && e.nationId)).toContain(N1);
+    expect(militiaIn(marked.s, N1, NE1)).toHaveLength(2);
+    expect(replaySession(slot.save).militiaRegrowth).toBeUndefined();
+    expect(replaySession(slot.save)).toEqual(slot.save.game);
   });
 });
 

@@ -168,7 +168,7 @@ export interface RunOptions {
   computerDiplomacy?: boolean;
   /** J5 (FR-1159): a game begun with the original Council calendar; off when omitted, as New game begins every game. */
   originalCouncil?: boolean;
-  /** J10 (FR-1199): a game begun with militia regrowth; off when omitted, as New game begins every game. */
+  /** J10 (FR-1199): a game begun with militia regrowth. T1 (FR-1271): on when omitted, as New game begins every game. */
   militiaRegrowth?: boolean;
   /** J7 (FR-1239): a game begun with the original's start kit; off when omitted, as New game begins every game. */
   originalStartKit?: boolean;
@@ -189,7 +189,7 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, originalCouncil = false, militiaRegrowth = false, originalStartKit = false, turnLimit, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, originalCouncil = false, militiaRegrowth = true, originalStartKit = false, turnLimit, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
   const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),

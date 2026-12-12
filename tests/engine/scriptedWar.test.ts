@@ -461,7 +461,7 @@ describe('FR-274 scripted war on minors', () => {
     const runs: Run[] = [];
     beforeAll(() => {
       for (const seed of SEEDS) {
-        let s = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true });
+        let s = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, militiaRegrowth: true }); // T1 (FR-1271)
         const run: Run = { seed, refused: 0, lowestTreasury: Infinity, warsOnGreatPowers: 0, noPay: 0, councils: [] };
         for (let turn = 1; turn <= 40; turn++) {
           const { state, events } = resolveTurn(s, { [N2]: scriptedPlayer(s, N2) }, s.seed);
@@ -531,7 +531,9 @@ describe('FR-274 scripted war on minors', () => {
         // Tuning 2 (FR-992): the block plays the app's land (edition 5, with the level's start) and Normal's tuned row
         // (FR-989: the war on Arvelia at 1.5 times its defence): captures [26, 26, 26, 25] -> [22, 26, 22, 24] (declared
         // 21/21/20/22, lowest treasury 51/981/484/853, no-pay 0); the meeting cells do not move.
-        [22, 26, 22, 24].map((turn, index) => [SEEDS[index], turn, [[10, []], [20, []], [30, [ARVELIA_P]], [40, [ARVELIA_P]]]])
+        // T1 (FR-1271): the app's game regrows militia (FR-1191): seed 2 takes Arvelia a turn later, 26 -> 27 (declared 21,
+        // lowest treasury 981, no-pay 0 unchanged); the meeting cells do not move.
+        [22, 27, 22, 24].map((turn, index) => [SEEDS[index], turn, [[10, []], [20, []], [30, [ARVELIA_P]], [40, [ARVELIA_P]]]])
       );
     });
   });

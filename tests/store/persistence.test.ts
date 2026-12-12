@@ -109,7 +109,7 @@ describe('FR-357 autosave at End Turn', () => {
 
     const store = createGameStore({ seed: 2 });
 
-    expect(store.getState().game).toEqual(newGame({ seed: 2, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true }));
+    expect(store.getState().game).toEqual(newGame({ seed: 2, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true }));
     expect(getItem).not.toHaveBeenCalled();
     getItem.mockRestore();
   });
@@ -162,7 +162,7 @@ describe('FR-358 autosave after orders', () => {
     store.getState().startNewGame({ seed: 7 });
 
     expect(setItem).toHaveBeenCalledTimes(1);
-    expect(slotOf(storage).game).toEqual(json(newGame({ seed: 7, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true })));
+    expect(slotOf(storage).game).toEqual(json(newGame({ seed: 7, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true })));
     autosave.stop();
   });
 });

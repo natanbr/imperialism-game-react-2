@@ -166,7 +166,33 @@ the commands, and every number that moved. Newest first.
 - To do it: one task per rule behind a rules revision (OC-24) or a world edition (OC-35), protected rows run before and
   after, numbers recorded here.
 
-### T-058 Militia regrowth moves the protected rows, so it waits behind a game marker (2026-12-11, roadmap J10, FR-1191, FR-1199, OC-16)
+### T-058 Militia regrowth moves the protected rows, so it waits behind a game marker (2026-12-11, roadmap J10, FR-1191, FR-1199, OC-16) — DONE 2026-12-12 (tuning T1, FR-1270 to FR-1272)
+
+- **T1 (2026-12-12, branch `wt-t1`, owner "Yes, one rule at a time"): switched on, no knob changed.** The store's first
+  game and New game pass `militiaRegrowth: true` (FR-1270); the harness and the app's-game sims built without it
+  (`continentScore` FR-260, `scriptedWar` FR-274, `v2Trade40` FR-247, `scriptedInfluence` FR-542) begin with it (FR-1271);
+  an older unmarked save stays unmarked (FR-1272). FR-260's army-less game (`bare`, FR-215) keeps it off: regrowth would
+  raise FR-203's start forces again. Final numbers (24 diplomat and 8 idle games a level, the app's game), before -> after:
+
+| Level (band) | Diplomat wins | Seeds | Computer mean score | Unsound | Idle games |
+|---|---|---|---|---|---|
+| Easy (18 to 22) | 20 -> 20 | same | 1069 -> 1069 | 0 -> 0 | unchanged |
+| Normal (10 to 14) | 13 -> 13 | 5, 17 -> 4, 16 | 1106 -> 1113 | 0 -> 0 | seed 2: war on the human 32 -> 33, score 1144 -> 1151 |
+| Hard (3 to 7) | 5 -> 5 | same | 893 -> 893 | 0 -> 0 | unchanged |
+
+- Protected rows after: FR-928 Testland as a computer sound, every Council won, means 1,212 to 1,176 -> 1,213 to 1,177
+  (seed 2: war 32 -> 33, 1188 -> 1194); FR-545 13 of 24 (band 10 to 14); FR-125 unchanged (two islands, no provinces,
+  lowest ratio 1.55); FR-247's floors hold (no-pay 0, 4 capital arms, treasury >= 0, no refusal), its measured baseline
+  seed 1 Testland treasury 2258 -> 2433; FR-274's acceptance holds (seed 2 takes Arvelia on turn 26 -> 27); FR-597 0
+  rejections, 0 violations, 0 idle no-pay in 72 games (14 rows re-recorded, accepted computer Orders 38,736 -> 38,678,
+  town deliveries 273 -> 270); every M13 row meets its bar, but **FR-488 is now at its bar: 19 -> 18 of 24** (Valdoria's
+  war on the idle Testland by turn 32), and FR-484 (ii)'s spread fell (attacks a game min 2 / median 5 / max 6 -> 1 / 2 /
+  3, still 12 of 12). In M13's 12 aggressor games the aggressor person wins the Council at turn 20 in all 12 (was 6 at
+  turn 20 and 6 at turn 30; provinces at the end 7 or 8 to 1 or 2 either way); cause not traced (a probe of
+  `runGame({ human: 'aggressor', militiaRegrowth })`, seeds 1 to 12). Pins in `docs/journal/task-tune-militia.md`.
+- Still open: the J7 start kit (T-064, off) gives 3 militia a province while this rule refills a Great Power's province
+  to 4 (`MILITIA_REGROWTH.greatPowerQuota`): the start-kit task decides whether the quota follows the kit.
+
 
 - Rules 08 §2: militia "regrow over years" after a loss or a conquest; no rate in any source. Built (branch `wt-j10`):
   one militia a province every 8 turns (two years, inferred) up to the start quota (Great Power 4, minor 3), the owner's
