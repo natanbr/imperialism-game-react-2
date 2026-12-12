@@ -15,7 +15,7 @@ import { diplomacyAfterThisTurn, marketModeOf } from "../market/partners";
 import { settlePartnerTrade } from "../market/settlePartners";
 import type { GiveGrantOrder } from "../orders/Order";
 import { applyDiplomacyOrder } from "../orders/diplomacyOrders";
-import { applyBuyCommodity } from "../orders/tradeOrders";
+import { applyBuyCommodity, sellerPicksAllowed } from "../orders/tradeOrders";
 import { armyAt, isArmyIntent, regimentsOf, serialOf } from "./armies";
 
 export interface UpkeepForecast {
@@ -73,7 +73,7 @@ function bidExtraOf(state: GameState, nationId: NationId): number {
   settlePartnerTrade(diplomacyAfterThisTurn(state, nationId), state.turn, (event) => {
     if (event.type !== "goods-bought" || event.nationId !== nationId) return;
     extra += Math.max(0, event.cost - event.amount * priceOf(market, event.commodity));
-  });
+  }, undefined, undefined, { honourPicks: sellerPicksAllowed(state) }); // FR-1243: the sellers picked set the price
   return extra;
 }
 

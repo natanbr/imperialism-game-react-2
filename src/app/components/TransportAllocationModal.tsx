@@ -2,7 +2,8 @@
 import React, { useId, useLayoutEffect, useRef } from "react";
 import { useTransportAllocations } from "../hooks/useTransportAllocations";
 import { townChains } from "@/engine/world/towns";
-import { transportKinds } from "./commodityKinds";
+import { transportKinds, transportRowKeys } from "./commodityKinds";
+import { commoditiesOf, pairMembers, pairOf } from "@/engine/systems/transportPairs";
 import { GOODS_WITH_SOURCE_NOTES } from "./goodsSources";
 import { commodityName } from "./gameText";
 import { Modal } from "./Modal";
@@ -10,6 +11,7 @@ import { InkPicture } from "./art/ArtPicture";
 import { buildingArt, goodsArt } from "./art/inkArt";
 import { BuildingBanner } from "./city/BuildingBanner";
 import cityStyles from "./city/City.module.css";
+import type { WarehouseCommodities } from "@/types/Resource";
 
 interface TransportAllocationModalProps {
   capacity: number;
@@ -19,6 +21,8 @@ interface TransportAllocationModalProps {
 /** FR-1086 (owner 2026-12-10): large goods pictures, as in every City popup (FR-1038 style rules). */
 const ROW_ICON = 36;
 const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) => [material, good]));
+/** FR-1251: a row's name, "Cotton and Wool" for a pair. */
+const rowName = (key: string) => commoditiesOf(key).map(commodityName).join(" and ");
 
 /**
  * The transport plan (FR-133, FR-135): one slider per commodity, the commodities grouped by kind
@@ -31,15 +35,20 @@ const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) 
  * above its set amount under it says so.
  * J14 (FR-1110 to FR-1112, FR-1139): each row shows "stock / use / haul" from the engine's `transportNeeds`, carries a
  * red (`short`) or yellow (`drawing`) mark, and a thin line under its slider marks the use against the slider's scale.
+ * J19 (FR-1251, FR-1252, OC-15): cotton and wool share one row, livestock and fish another, as in the original: one
+ * slider over both, both pictures, the figures summed.
  */
 const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ capacity, onClose }) => {
   const {
-    allocations, handleAllocChange, setAuto, isSet, scheduledAmount, shippedTotal, spare, sliderMax, figuresOf,
+    allocations, handleAllocChange, setAuto, isSet, capOf, scheduledAmount, shippedTotal, spare, sliderMax, figuresOf,
     feedFirst, mealFloor, mealNeed, setFeedFirst,
   } = useTransportAllocations(capacity);
   const titleId = useId();
   const feedId = useId();
-  const kinds = transportKinds((key) => sliderMax(key) > 0 || (allocations[key] ?? 0) > 0 || (GOODS_WITH_SOURCE_NOTES.includes(key) && isSet(key)));
+  const kinds = transportKinds((key) => {
+    const row = pairOf(key) ?? key;
+    return sliderMax(row) > 0 || capOf(row) > 0 || (GOODS_WITH_SOURCE_NOTES.includes(key) && isSet(row));
+  });
   const closeButton = useRef<HTMLButtonElement>(null);
   const clearedSlider = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -94,12 +103,13 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
           {kinds.map((kind) => (
             <section key={kind.title} className="transport-group" aria-label={kind.title}>
               <h4 className="transport-group-title">{kind.title}</h4>
-              {kind.keys.map((key) => {
+              {transportRowKeys(kind.keys).map((key) => {
                 const inputId = `transport-${key}`;
                 const set = isSet(key);
                 const max = sliderMax(key);
                 const scheduled = scheduledAmount(key);
-                const cap = allocations[key] ?? 0;
+                const cap = capOf(key);
+                const name = rowName(key);
                 const savedAboveSupply = set && cap > max;
                 const townFreight = townCommodities.has(key) && (max > 0 || set);
                 const freightId = `${inputId}-freight`;
@@ -110,7 +120,17 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
                 return (
                   <div key={key} className="transport-row" data-testid={`transport-row-${key}`} data-urgency={urgency}>
                     <label htmlFor={inputId} className="transport-name" data-testid="name">
-                      <InkPicture src={goodsArt(key)} alt="" size={ROW_ICON} />{commodityName(key)}
+                      {pairMembers(key) ? (
+                        // FR-1251: a pair's two pictures overlap by half, and its name may take two lines
+                        <>
+                          <span className="transport-pair-art">
+                            {commoditiesOf(key).map((c) => <InkPicture key={c} src={goodsArt(c as WarehouseCommodities)} alt="" size={ROW_ICON} />)}
+                          </span>
+                          <span className="transport-pair-name">{name}</span>
+                        </>
+                      ) : (
+                        <><InkPicture src={goodsArt(key as WarehouseCommodities)} alt="" size={ROW_ICON} />{name}</>
+                      )}
                     </label>
                     <span className="transport-slider">
                     <input
@@ -139,7 +159,7 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
                       {`${stock} / ${use} / ${haul}`}
                     </span>
                     {set && (
-                      <button type="button" className="btn btn-sm" aria-label={`Auto ${commodityName(key)}`} onClick={() => {
+                      <button type="button" className="btn btn-sm" aria-label={`Auto ${name}`} onClick={() => {
                         clearedSlider.current = inputId;
                         if (!setAuto(key)) clearedSlider.current = null;
                       }}>

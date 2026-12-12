@@ -81,3 +81,21 @@ describe('FR-522 technology orders', () => {
     expect(validateOrder(pending.state, buy('spinningJenny'))).toEqual({ ok: true });
   });
 });
+
+describe('FR-1257 the turn a technology was bought (OC-33)', () => {
+  it('FR-1257 the technology phase records the turn the order was paid; a withdrawn order and a starting technology record none', () => {
+    const s = { ...setTreasury(newGame(1), N2, 200000), turn: 5 };
+    const start = nationOf(s, N1);
+    expect(start.technologies!.length).toBeGreaterThan(0);
+    const paid = tryApplyOrder(s, buy('cottonGin')).state;
+    // the order alone records nothing: only the phase that makes it ours
+    expect(nationOf(paid, N1).technologyTurns).toBeUndefined();
+    const withdrawn = tryApplyOrder(tryApplyOrder(paid, buy('feedGrasses', N2)).state, { ...cancel('cottonGin'), nationId: N1 }).state;
+    const next = resolveTurn(withdrawn, {}).state;
+    expect(nationOf(next, N2).technologyTurns).toEqual({ feedGrasses: 5 });
+    expect(nationOf(next, N1).technologyTurns).toBeUndefined();
+    // a later purchase adds its own turn and keeps the earlier one
+    const later = resolveTurn(tryApplyOrder({ ...next, turn: 7 }, buy('streamlinedHulls', N2)).state, {}).state;
+    expect(nationOf(later, N2).technologyTurns).toEqual({ feedGrasses: 5, streamlinedHulls: 7 });
+  });
+});

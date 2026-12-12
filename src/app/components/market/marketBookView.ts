@@ -2,7 +2,7 @@
 // React, no store: the book renders this view.
 import type { CountryId, NationId } from "@/types/Common";
 import type { TradeCommodity } from "@/types/Market";
-import type { MarketRoundPage } from "@/engine/market/marketRound";
+import type { MarketRoundPage, RoundHolds } from "@/engine/market/marketRound";
 import { commodityName } from "../gameText";
 
 export interface MarketBookLine {
@@ -41,5 +41,18 @@ export function marketBookView(pages: readonly MarketRoundPage[], nationId: Nati
       ours: bid.countryId === nationId,
       prefers: [],
     })),
+  }));
+}
+
+/**
+ * FR-1255 (OC-22; rules 11 section 1.2, the original's "Remaining Merchant Marine"): one line per Great Power of the round,
+ * in its (id) order, "Testland (us): 2 of 4 holds left"; none for a round recorded before J20.
+ */
+export function marketHoldsView(holds: readonly RoundHolds[] | undefined, nationId: NationId, nameOf: (id: CountryId) => string): MarketBookLine[] {
+  return (holds ?? []).map((h) => ({
+    countryId: h.nationId,
+    text: `${h.nationId === nationId ? `${nameOf(h.nationId)} (us)` : nameOf(h.nationId)}: ${h.left} of ${h.holds} ${h.holds === 1 ? "hold" : "holds"} left`,
+    ours: h.nationId === nationId,
+    prefers: [],
   }));
 }

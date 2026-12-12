@@ -183,9 +183,9 @@ test('FR-331 FR-334 the Board of Trade, the Warehouse and the Transport popup: e
   await page.getByRole('button', { name: /Open Market/ }).click();
   const board = page.getByRole('dialog', { name: 'Board of Trade' });
   await expect(board).toBeVisible();
-  await expect(board.locator('[data-testid^="trade-row-"] [data-testid="name"] > img:first-child')).toHaveCount(17);
-  await expectLoaded(board, 17);
-  // FR-354 (QA): the 17 names start at one x: "Armaments" began 0.9 px left of the others, the space before it kerned
+  await expect(board.locator('[data-testid^="trade-row-"] [data-testid="name"] > img:first-child')).toHaveCount(15);
+  await expectLoaded(board, 15);
+  // FR-354 (QA): the 15 names start at one x (FR-1259: the oil era adds Fuel and Oil, 17): "Armaments" began 0.9 px left of the others, the space before it kerned
   const starts = await board.locator('[data-testid^="trade-row-"] [data-testid="name"]').evaluateAll((cells) =>
     cells.map((cell) => {
       const label = [...cell.childNodes].find((n) => n.nodeType === 3 && (n.textContent ?? '').trim())!;
@@ -196,7 +196,7 @@ test('FR-331 FR-334 the Board of Trade, the Warehouse and the Transport popup: e
       return { name: (label.textContent ?? '').trim(), x: Math.round(range.getBoundingClientRect().left * 100) / 100 };
     })
   );
-  expect(starts).toHaveLength(17);
+  expect(starts).toHaveLength(15);
   expect(starts.filter((s) => s.x !== starts[0].x)).toEqual([]);
   // FR-353 (QA): each goods picture lies on the one parchment backing, so the pale ones (paper, canned food, wool, fish) read
   await expectBacked(board, 17);

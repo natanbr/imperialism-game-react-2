@@ -14,7 +14,9 @@ export type DealEntry =
   | { kind: "unsold"; commodity: TradeCommodity; amount: number; cause?: TradeMissCause }
   | { kind: "bought"; commodity: TradeCommodity; amount: number; price: number; total: number; counterpartyId?: CountryId }
   | { kind: "missed"; commodity: TradeCommodity; amount: number; counterpartyId: CountryId; reason: OfferMissedReason }
-  | { kind: "unfilled"; commodity: TradeCommodity; amount: number; cause?: TradeMissCause };
+  | { kind: "unfilled"; commodity: TradeCommodity; amount: number; cause?: TradeMissCause }
+  /** FR-1244: the seller we picked (`counterpartyId`) had `amount` of the `picked` units fewer for us; sought from the others. */
+  | { kind: "short"; commodity: TradeCommodity; amount: number; picked: number; counterpartyId: CountryId };
 
 /** A diplomacy cost the nation paid for that turn (FR-256): a consulate or an embassy opened, a grant paid. */
 export interface DiplomacyCost {
@@ -71,7 +73,10 @@ export interface DealBook {
   sold: DealEntry[];
   /** The purchases, in event order (FR-255). */
   bought: DealEntry[];
-  /** What was not traded (FR-255): the units not sold, then the offers that passed the nation by, then the bid units nobody filled. */
+  /**
+   * What was not traded (FR-255): the units not sold, then the offers that passed the nation by, then the bid units nobody
+   * filled, then the picked sellers that had fewer than picked (FR-1244).
+   */
   notTraded: DealEntry[];
   bottomLine: DealBottomLine;
   /** The diplomacy costs of the turn, in event order (FR-256). */
@@ -86,7 +91,7 @@ export interface DealBook {
 
 /**
  * The nation's Deal Book from one turn's events (FR-244, FR-255, FR-256): `goods-sold` under Sold, `goods-bought` under
- * Bought, `offer-unsold`, `offer-missed` and `bid-unfilled` under Not traded, each kind in event order; the bottom line;
+ * Bought, `offer-unsold`, `offer-missed`, `bid-unfilled` and `pick-short` (FR-1244) under Not traded, each kind in event order; the bottom line;
  * the army upkeep (`army-upkeep`, FR-202) in the bottom line;
  * the consulates and embassies opened (`overture-done`, at their FR-161 cost) and the grants paid (`grant-paid`); the
  * regiments raised (`regiments-recruited`, at their FR-199 cash; FR-262); the overseas profits (`overseas-profit`,
@@ -100,6 +105,7 @@ export function dealBook(events: readonly GameEvent[], nationId: NationId, treas
   const purchases: DealEntry[] = [];
   const missed: DealEntry[] = [];
   const unfilled: DealEntry[] = [];
+  const short: DealEntry[] = [];
   const diplomacy: DiplomacyCost[] = [];
   let militaryUpkeep = 0;
   let interest: TreasuryChange["interest"];
@@ -126,6 +132,9 @@ export function dealBook(events: readonly GameEvent[], nationId: NationId, treas
         break;
       case "bid-unfilled":
         unfilled.push({ kind: "unfilled", commodity: e.commodity, amount: e.amount, ...cause(e.cause) });
+        break;
+      case "pick-short":
+        short.push({ kind: "short", commodity: e.commodity, amount: e.amount, picked: e.picked, counterpartyId: e.sellerId });
         break;
       case "overture-done":
         if ((e.overture === "consulate" || e.overture === "embassy") && OVERTURE_COST[e.overture] > 0) {
@@ -166,7 +175,7 @@ export function dealBook(events: readonly GameEvent[], nationId: NationId, treas
   return {
     sold: sales,
     bought: purchases,
-    notTraded: [...unsold, ...missed, ...unfilled],
+    notTraded: [...unsold, ...missed, ...unfilled, ...short],
     bottomLine: { sold, bought, militaryUpkeep, net },
     diplomacy,
     recruits,

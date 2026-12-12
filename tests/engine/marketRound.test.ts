@@ -10,7 +10,8 @@ import { createTurnContext, type GameEvent } from '@/engine/turn/context';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { tradeSystem } from '@/engine/systems/tradeSystem';
 import { pairKey } from '@/engine/diplomacy/relations';
-import { marketRound, marketRoundOf } from '@/engine/market/marketRound';
+import { marketRound, marketRoundHolds, marketRoundOf } from '@/engine/market/marketRound';
+import { cargoHolds } from '@/definisions/ships';
 import type { GameState } from '@/types/GameState';
 import type { TradeCommodity } from '@/types/Market';
 import { GoodsType, MaterialType, ResourceType } from '@/types/Resource';
@@ -119,5 +120,30 @@ describe('FR-1182 the selectors', () => {
   it('FR-1182 no round in the events: undefined', () => {
     expect(marketRound([])).toBeUndefined();
     expect(marketRoundOf(undefined, N1)).toEqual([]);
+  });
+});
+
+describe('FR-1254 the round records each Great Power\'s holds (OC-22, "Remaining Merchant Marine")', () => {
+  it('FR-1254 per Great Power in id order: its holds when the phase began and those left after the deals', () => {
+    const s = placed(consulates(continent(), N1, ARVELIA), buy(N1, ResourceType.Timber, 2));
+    const { events } = trade(s);
+    const holds = marketRoundHolds(events)!;
+    const powers = s.nations.filter(n => holds.some(h => h.nationId === n.id));
+    expect(holds.map(h => h.nationId)).toEqual([...holds.map(h => h.nationId)].sort());
+    expect(holds.map(h => h.nationId)).toContain(N1);
+    for (const h of holds) expect(h.holds, h.nationId).toBe(cargoHolds(powers.find(n => n.id === h.nationId)!.merchantMarine));
+    const bought = events.filter((e): e is Extract<GameEvent, { type: 'goods-bought' }> => e.type === 'goods-bought' && e.nationId === N1)
+      .reduce((sum, e) => sum + e.amount, 0);
+    expect(bought).toBe(2);
+    const ours = holds.find(h => h.nationId === N1)!;
+    expect(ours.left).toBe(ours.holds - 2);
+    // a Great Power with no deal keeps all of them
+    const idle = holds.find(h => h.nationId === N2)!;
+    expect(idle.left).toBe(idle.holds);
+  });
+
+  it('FR-1254 an older log without the field: undefined', () => {
+    expect(marketRoundHolds([])).toBeUndefined();
+    expect(marketRoundHolds([{ type: 'trade-round', pages: [] }])).toBeUndefined();
   });
 });

@@ -193,14 +193,15 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   await openBoard(page);
   const fits = { inside: true, dialogScrolls: false, pageScrolls: false, boardScroll: 'auto', headSticky: 'sticky' };
   expect(await fit(page)).toEqual(fits);
-  // On a new game all 17 rows show at once: the Board's table ends inside the pane. The Details (FR-906) follow it, so the
+  // FR-1259 (J20): before the oil era the Board has the original's 15 rows, Horses last (was 17, Oil last)
+  // On a new game all 15 rows show at once: the Board's table ends inside the pane. The Details (FR-906) follow it, so the
   // pane may scroll for them; only the open tab does (the dialog and the page do not, checked by fit)
   const tableOverflow = () => board(page).evaluate((el) => {
     const pane = el.querySelector('[role="tabpanel"]')!;
     return el.querySelector('table')!.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom;
   });
   expect(await tableOverflow()).toBeLessThanOrEqual(1);
-  await expect(row(page, 'oil')).toBeInViewport({ ratio: 1 });
+  await expect(row(page, 'horses')).toBeInViewport({ ratio: 1 });
   // M18c review round: on a new game every flag is barred (no consulate) and was grey at 0.45, so the nations looked
   // alike; a barred flag keeps its colours (no filter), a little faded and outlined, at the usual 14x18, and the rows fit
   const barredFlag = await row(page, 'coal').locator('li[data-barred="true"]').first().evaluate((li) => {
@@ -212,15 +213,16 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   // Re-recorded by M13 FR-494: old 'No minor nation sells this' (a refusal), new 'A purchase is refunded if Valdoria does not
   // sell.' beside an enabled "+" (a bid where no minor sells goes to Valdoria, FR-492). Re-targeted by M18c: that line is
   // in the Details under the table (FR-906); the refused Sell "+" says 'No one buys this' in its tooltip (FR-574), once Sell is chosen
-  await expect(row(page, 'oil').getByRole('button', { name: 'Buy one more Oil', exact: true })).toBeEnabled();
+  // FR-1259 (J20): no Oil row before the oil era; Steel is a row no minor trades as well (was Oil)
+  await expect(row(page, 'steel').getByRole('button', { name: 'Buy one more Steel', exact: true })).toBeEnabled();
   // M18c review round: Buy and Sell are radios (were toggle buttons)
-  await row(page, 'oil').getByRole('radio', { name: 'Sell Oil', exact: true }).click();
-  await expect(row(page, 'oil').getByRole('button', { name: 'Sell one more Oil' })).toHaveAttribute('title', 'No one buys this');
-  await expect(row(page, 'oil').getByRole('img', { name: 'No minor trades this' })).toBeVisible();
+  await row(page, 'steel').getByRole('radio', { name: 'Sell Steel', exact: true }).click();
+  await expect(row(page, 'steel').getByRole('button', { name: 'Sell one more Steel' })).toHaveAttribute('title', 'No one buys this');
+  await expect(row(page, 'steel').getByRole('img', { name: 'No minor trades this' })).toBeVisible();
   // FR-251: our own stock, now "Available" (FR-574; in capitals on the screen, by CSS)
   await expect(board(page).locator('thead th').nth(2)).toHaveText(/^Available$/i);
-  await expect(detailRow(page, 'oil').getByTestId('bid-note')).toHaveText('Money back if Valdoria does not sell.');
-  await expect(detailRow(page, 'oil').getByTestId('no-minor')).toHaveText('No minor trades this');
+  await expect(detailRow(page, 'steel').getByTestId('bid-note')).toHaveText('Money back if Valdoria does not sell.');
+  await expect(detailRow(page, 'steel').getByTestId('no-minor')).toHaveText('No minor trades this');
   expect(await fit(page)).toEqual(fits);
   await openTab(page, 'Trade policies');
   await expect(board(page).getByRole('button', { name: 'Map', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -252,9 +254,10 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   // Re-recorded by J4 FR-1230: old "Holds: 4 of 4 used (1 Indiaman)"
   await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 4 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   expect(await fit(page)).toEqual(fits);
-  const oil = row(page, 'oil');
-  await oil.scrollIntoViewIfNeeded();
-  await expect(oil).toBeInViewport();
+  // FR-1259 (J20): the last row is Horses before the oil era (was Oil)
+  const last = row(page, 'horses');
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
   expect(await fit(page)).toEqual(fits);
   expect(errors).toEqual([]);
 });

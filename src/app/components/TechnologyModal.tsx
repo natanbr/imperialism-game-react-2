@@ -76,7 +76,12 @@ export function TechnologyModal({ onClose }: { onClose: () => void }) {
         <section aria-label="Owned">
           <h3>Owned</h3>
           {owned.length === 0 && <p>No technologies owned.</p>}
-          <ul className={styles.owned}>{owned.map(tech => <li key={tech.id}><TechPicture id={tech.id} />{tech.name}</li>)}</ul>
+          {/* FR-1258 (OC-33): "Purchased in" for one bought in this game (FR-1257); none for a starting one or an older save's */}
+          <ul className={styles.owned}>{owned.map(tech => {
+            const bought = nation.technologyTurns?.[tech.id];
+            return <li key={tech.id}><TechPicture id={tech.id} />{tech.name}
+              {bought !== undefined && <small className={styles.purchased}> Purchased in {comingDate(game, bought)}</small>}</li>;
+          })}</ul>
         </section>
         <section aria-label="Coming">
           <h3>Coming</h3>

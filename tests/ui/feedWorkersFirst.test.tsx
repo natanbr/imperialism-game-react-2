@@ -56,9 +56,9 @@ describe('FR-910 FR-911 the tick sends the floor with the Order', () => {
     expect(floors()).toEqual({ [N1]: 7 });
     expect(tick().checked).toBe(true);
 
-    fireEvent.change(screen.getByRole('slider', { name: 'Cotton' }), { target: { value: '1' } });
-    expect(lastOrder()).toMatchObject({ allocations: { grain: 0, fruit: 0, livestock: 0, fish: 0, cotton: 1 }, mealFloor: 7 });
-    fireEvent.click(within(row('cotton')).getByRole('button', { name: 'Auto Cotton' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'Cotton and Wool' }), { target: { value: '1' } });
+    expect(lastOrder()).toMatchObject({ allocations: { grain: 0, fruit: 0, livestock: 0, fish: 0, 'cotton+wool': 1 }, mealFloor: 7 });
+    fireEvent.click(within(row('cotton+wool')).getByRole('button', { name: 'Auto Cotton and Wool' }));
     expect(lastOrder()).toMatchObject({ allocations: { grain: 0, fruit: 0, livestock: 0, fish: 0 }, mealFloor: 7 });
     expect(tick().checked).toBe(true);
 
@@ -87,11 +87,12 @@ describe('FR-913 the rows read the forecast under the floor', () => {
       "Feed workers first The workers' meal needs 7 raw food from this turn's freight.");
 
     // The floor of 7 is met by Grain 4 and Fruit 3; a car still free at the end carries the last Fruit (FR-652's end
-    // fill). No Livestock is collected, so its row stays at 0.
+    // fill). J19 (FR-1251, FR-1253): Livestock and Fish share one row, set at 0 by the plan's member keys; no Livestock
+    // is collected, and the end fill carries the 1 Fish.
     fireEvent.click(tick());
     expect(text(row('grain'))).toBe('Grain 0 / 4 Auto Ships 4: workers fed first');
     expect(text(row('fruit'))).toBe('Fruit 0 / 4 Auto Ships 4: workers fed first');
-    expect(text(row('livestock'))).toBe('Livestock 0 / 0 Auto');
+    expect(text(row('livestock+fish'))).toBe('Livestock and Fish 0 / 1 Auto Ships 1: workers fed first');
     expect(text(screen.getByTestId('feed-workers-first'))).toBe(
       'Feed workers first Raw food takes the cars first, up to 7, before a mill or a town.');
   });
