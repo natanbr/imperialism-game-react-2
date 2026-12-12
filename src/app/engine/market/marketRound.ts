@@ -28,10 +28,25 @@ export interface MarketRoundPage {
   bids: RoundBid[];
 }
 
+/** FR-1254 (OC-22, the original's "Remaining Merchant Marine"): a Great Power's cargo holds in the round. */
+export interface RoundHolds {
+  nationId: NationId;
+  /** Its holds when the phase began. */
+  holds: number;
+  /** Those the round's deals left. */
+  left: number;
+}
+
 /** FR-1182: the round's pages from a turn's events, in Board order; undefined when the turn recorded none ("world", older logs). */
 export function marketRound(events: readonly GameEvent[]): MarketRoundPage[] | undefined {
   const event = events.find((e): e is Extract<GameEvent, { type: "trade-round" }> => e.type === "trade-round");
   return event?.pages;
+}
+
+/** FR-1254: each Great Power's holds in the turn's round, in id order; undefined for a log recorded before J20 or none. */
+export function marketRoundHolds(events: readonly GameEvent[]): RoundHolds[] | undefined {
+  const event = events.find((e): e is Extract<GameEvent, { type: "trade-round" }> => e.type === "trade-round");
+  return event?.holds;
 }
 
 /**

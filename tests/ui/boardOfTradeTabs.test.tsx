@@ -13,6 +13,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MarketModal } from '@/components/MarketModal';
 import { DiplomacyModal } from '@/components/DiplomacyModal';
 import { useGameStore } from '@/store/rootStore';
+import { technologyTurn } from '@/engine/technology';
 import { applyOrder, BOARD_ORDER, marketOf, newGame, pairKey, tradeOrdersOf, transferProvince, type Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import { GoodsType, ResourceType } from '@/types/Resource';
@@ -177,7 +178,7 @@ describe('FR-573 the status bar', () => {
 
 describe('FR-574 the Board tab: columns, one order per row, flags', () => {
   it('FR-574 the columns Commodity, Price, Available, Order, Quantity, Market; each row a Buy/Sell choice and one stepper', () => {
-    openBoard(start());
+    openBoard({ ...start(), turn: technologyTurn(start(), 'oilDrilling') }); // re-recorded by FR-1259: the oil era, every row
     expect(within(panel().querySelector('table')!).getAllByRole('columnheader').map(text)).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
     for (const c of BOARD_ORDER) {
       const r = row(c);
@@ -251,7 +252,8 @@ describe('FR-574 the Board tab: columns, one order per row, flags', () => {
   // warehouse"), out of the Tab order. Now aria-disabled and focusable, the name plain and the reason its description;
   // the row draws no reason until the "+" has focus or is pressed (next test)
   it('FR-574 why a "+" is refused is its tooltip and its description, never text drawn in the row ("None left in the warehouse" is gone: Available says 0)', () => {
-    openBoard(withConsulate(start(), ARVELIA));
+    const s = withConsulate(start(), ARVELIA);
+    openBoard({ ...s, turn: technologyTurn(s, 'oilDrilling') }); // re-recorded by FR-1259: the oil era, every row
     fireEvent.click(choice('clothing', 'Sell'));
     const sell = plus('clothing', 'Sell one more Clothing');
     expect([sell.getAttribute('aria-disabled'), sell.disabled, sell.title, sell.getAttribute('aria-label'), description(sell)]).toEqual([

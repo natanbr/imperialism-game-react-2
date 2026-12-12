@@ -79,7 +79,9 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // FR-1181, FR-1185 (J15): the latest logged turn's public `trade-round` event (older reports drop theirs):
     // T11 112146 -> 113715, T40 212591 -> 213803.
     // FR-1231 (J4): the marker "j10" -> "j4", one character shorter: T11 113715 -> 113714, T40 213803 -> 213802.
-    expect(raw.length).toBe(turn === 40 ? 213802 : 113714);
+    // FR-1254 (J20): each Great Power's holds in the latest `trade-round` event (+96; FR-1257's purchase turns add
+    // nothing here): T11 113714 -> 113810, T40 213802 -> 213898.
+    expect(raw.length).toBe(turn === 40 ? 213898 : 113810);
     expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2455);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
@@ -123,7 +125,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings and the "j11" marker. 254450 -> 260847.
   // FR-1181, FR-1185 (J15): the latest logged turn's public `trade-round` event (older reports drop theirs): 260847 -> 262166.
   // FR-1231 (J4): the marker "j10" -> "j4": 262166 -> 262165.
-  expect(raw.length).toBe(262165);
+  // FR-1254 (J20): each Great Power's holds in the latest `trade-round` event: 262165 -> 262263.
+  expect(raw.length).toBe(262263);
   expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14134);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
@@ -149,7 +152,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings and the "j11" marker, 255140 -> 261701.
   // FR-1181, FR-1185 (J15): the last turn's public `trade-round` event, 261701 -> 263020.
   // FR-1231 (J4): the "j4" marker (-1), 263020 -> 263019.
-  expect(finalRaw.length).toBe(263019);
+  // FR-1254 (J20): each Great Power's holds in the last `trade-round` event, 263019 -> 263117.
+  expect(finalRaw.length).toBe(263117);
   expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14080);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);

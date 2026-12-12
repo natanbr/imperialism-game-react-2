@@ -139,7 +139,8 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest(withoutRound(original))).toBe('96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc');
     // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else:
     // FR-1231 (J4): was e257052337f18484e618f551efffa40264412fa017c1262a79d50eebcdf96328 under "j10"
-    expect(digest(original)).toBe('b02ed34ee14592dc28a622240439b218808e40a4bef535f32e35068c97bc257e');
+    // FR-1254 (J20): the event also records each Great Power's holds: b02ed34e… -> c1c4c84f…
+    expect(digest(original)).toBe('c1c4c84f8ee95c6622bfdccfa4198dc848792ff99857d571c9adcd739305a845');
     const slot = read(original);
     if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
     const restored = createGameStore({ seed: 1 });
@@ -193,7 +194,8 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest(withoutRound(after))).toBe('348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d');
     // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else:
     // FR-1231 (J4): was 4460021cf8a07cee5a8673ad146a4f2cebacaf354de4ac280f85173119ebb9b0 under "j10"
-    expect(digest(after)).toBe('ef77e7987fced16c3f0af7369b0f5aac95070bb4c59463085630c9ad19127508');
+    // FR-1254 (J20): the event also records each Great Power's holds: ef77e798… -> 4b2eee9c…
+    expect(digest(after)).toBe('4b2eee9c6251e16b6c1df9d85f67652470862db7efbb59e0f28840c4441ae629');
   });
 });
 

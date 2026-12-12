@@ -531,7 +531,8 @@ test('FR-467 at 800x600 a keyboard focus ring on each strip button lies inside t
   await tabIntoTheButtons(page);
   const strip = (await page.getByTestId('topbar-strip').boundingBox())!;
   const count = await page.getByTestId('topbar-strip').getByRole('button').count();
-  expect(count).toBe(10);
+  // FR-1262 (J20): the Help menu button after About, 10 -> 11
+  expect(count).toBe(11);
   for (let i = 0; i < count; i++) {
     if (i > 0) await page.keyboard.press('Tab');
     const ring = await page.evaluate(() => {
@@ -555,7 +556,8 @@ test('FR-468 at 1280x720 a keyboard focus on an icon button shows its name under
   await open(page);
   await tabIntoTheButtons(page);
   const count = await page.getByTestId('topbar-strip').getByRole('button').count();
-  expect(count).toBe(10);
+  // FR-1262 (J20): the Help menu button after About, 10 -> 11
+  expect(count).toBe(11);
   for (let i = 0; i < count; i++) {
     if (i > 0) await page.keyboard.press('Tab');
     const shown = await page.evaluate(() => {

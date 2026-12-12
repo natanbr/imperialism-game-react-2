@@ -105,7 +105,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 640 }
     await page.getByRole('button', { name: 'Open Warehouse' }).focus();
     const strip = page.getByTestId('topbar-strip');
     const count = await strip.getByRole('button').count();
-    expect(count).toBe(10);
+    // FR-1262 (J20): the Help menu button after About, 10 -> 11
+    expect(count).toBe(11);
     const stripBox = (await strip.boundingBox())!;
     const seen: string[] = [];
     for (let i = 0; i < count; i++) {
@@ -117,8 +118,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 640 }
       seen.push(focused.name ?? '');
       expect(inside(focused.box, stripBox), `${focused.name} at ${Math.round(focused.box.x)} to ${Math.round(focused.box.x + focused.box.width)}, the strip ${Math.round(stripBox.x)} to ${Math.round(stripBox.x + stripBox.width)}`).toBe(true);
     }
-    // The strip's last button is About (its title "About and credits")
-    expect(seen.at(-1)).toBe('About and credits');
+    // The strip's last button is Help (FR-1262, J20; was About, its title "About and credits")
+    expect(seen.at(-2)).toBe('About and credits');
+    expect(seen.at(-1)).toBe('Help: advice, tips, the newspaper, the Deal Book, the last battle and the status');
     // Then Advance Turn, outside the strip (card Q113), whole inside the window
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Advance Turn' })).toBeFocused();
@@ -198,7 +200,8 @@ test('FR-535 at 1280x720 the first Tab stop is the bar\'s first button, Advance 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Open Warehouse' })).toBeFocused();
   // FR-568: the ten strip buttons (Stats added, the score gone), then Advance Turn: the eleventh stop
-  for (let i = 0; i < 10; i++) await page.keyboard.press('Tab');
+  // FR-1262 (J20): eleven strip buttons with Help, Advance Turn the twelfth stop
+  for (let i = 0; i < 11; i++) await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Advance Turn' })).toBeFocused();
   await page.keyboard.press('Tab');
   expect(await where()).toBe('map');

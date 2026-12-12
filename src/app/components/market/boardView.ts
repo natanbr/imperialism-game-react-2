@@ -26,6 +26,8 @@ import { livesMinors, marketPercentOf } from "@/engine/market/minorMarkets";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
 import { bidHoldsOf, holdsSpentByDeals } from "@/engine/market/holds";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
+import { technologyTurn } from "@/engine/technology";
+import { MaterialType, ResourceType } from "@/types/Resource";
 import { RECIPES } from "@/definisions/ResourceConversions";
 import { SHIPS, SHIP_TYPES, shipsOf } from "@/definisions/ships";
 import type { Recipe } from "@/definisions/RecipeTypes";
@@ -444,7 +446,7 @@ export function boardView(state: GameState, nation: Nation): BoardView {
   const committed = rows.reduce((sum, r) => sum + r.bid * r.price, 0);
   const bids = { used: rows.filter((r) => r.bid > 0).length, max: MAX_BUY_BIDS };
   return {
-    rows,
+    rows: rowsOfTheEra(state, nation, rows),
     treasury: nation.treasury,
     buyingPower: buyingPower(nation),
     ...(hasOpenCredit(nation) && { creditLimit: nation.creditAccount.limit }),
@@ -459,6 +461,27 @@ export function boardView(state: GameState, nation: Nation): BoardView {
     ...(firstSaleText ? { firstSaleText } : {}),
     ...(minorMarketsText ? { minorMarketsText } : {}),
   };
+}
+
+/** FR-1259: the two rows the original's Board adds in the oil era. */
+const OIL_ERA_ROWS: readonly TradeCommodity[] = [MaterialType.Fuel, ResourceType.Oil];
+
+/**
+ * FR-1259 (J20, OC-26; rules 06 section 7.1, gaps B5 and H6): the original's Board has 15 rows to 1855 and 17 by 1875, an
+ * extra row between Steel and Cotton (Fuel, a [?] reading) and Oil last; the oil era here is the turn Oil Drilling comes
+ * (`technologyTurn`, 1856; inferred from those boards and the oil tab of Fall 1860). Before it Fuel and Oil show only
+ * when we hold, bid for or offer them or a minor trades them, so no stock or order hides. Display only: the trade phase
+ * still settles in BOARD_ORDER (Fuel after Horses), which decides who gets scarce holds.
+ */
+function rowsOfTheEra(state: GameState, nation: Nation, rows: BoardRowView[]): BoardRowView[] {
+  const oilEra = state.turn >= technologyTurn(state, "oilDrilling");
+  const shown = rows.filter((r) => oilEra || !OIL_ERA_ROWS.includes(r.commodity) || r.bid > 0 || r.offer > 0
+    || ((nation.warehouse as Record<string, number>)[r.commodity] ?? 0) > 0 || r.sellers.length > 0 || r.buyers.length > 0);
+  const fuel = shown.find((r) => r.commodity === MaterialType.Fuel);
+  if (!fuel) return shown;
+  const rest = shown.filter((r) => r !== fuel);
+  const at = rest.findIndex((r) => r.commodity === MaterialType.Steel);
+  return [...rest.slice(0, at + 1), fuel, ...rest.slice(at + 1)];
 }
 
 /** FR-1230: the holds title of the rules before J4 (FR-063, two islands). */

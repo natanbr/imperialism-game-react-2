@@ -10,6 +10,8 @@ import { LABOUR_ART, buildingArt, goodsArt, gradeArt, shipArt } from "../art/ink
 import { holdsItem } from "./holdsItem";
 import { labourView } from "../capital/capitalView";
 import { cityFood } from "./cityFood";
+import { knownFreightPlan } from "@/engine/systems/freightForecast";
+import { transportNeeds } from "@/engine/industry/transportNeeds";
 import { SickIcon } from "./SickIcon";
 import styles from "./City.module.css";
 
@@ -70,7 +72,12 @@ export const CityHud: React.FC = () => {
   const game = useGameStore((s) => s.game);
   const nation = useGameStore(selectActiveNation);
   const labour = useMemo(() => (nation ? labourView(game, nation) : null), [game, nation]);
-  const food = useMemo(() => (nation ? cityFood(nation) : []), [nation]);
+  // FR-1256 (OC-42): J14's haul per commodity over the plan the Transport dialog shows
+  const food = useMemo(() => {
+    if (!nation) return [];
+    const rows = transportNeeds(game, nation.id, knownFreightPlan(game, nation.id, nation.transportCapacity ?? 0).shipments);
+    return cityFood(nation, Object.fromEntries(Object.entries(rows).map(([key, row]) => [key, row.haul])));
+  }, [game, nation]);
   // FR-1119, FR-1210: the cargo holds, and what this turn's offers and bids leave of them; FR-1230 (rules "j4"): what the bids leave
   const holds = useMemo(() => (nation ? holdsItem(game, nation.id) : null), [game, nation]);
   if (!nation || !labour || !holds) return null;
@@ -124,8 +131,8 @@ export const CityHud: React.FC = () => {
             key={item.id}
             testId={`hud-food-${item.id}`}
             short={item.short}
-            value={`${item.held}/${item.needed}`}
-            sentence={`${item.name}: ${item.held} held, ${item.needed} needed this turn${item.short ? ", short" : ""}`}
+            value={`${item.held}/${item.needed}${item.transporting ? ` +${item.transporting}` : ""}`}
+            sentence={`${item.name}: ${item.held} held, ${item.needed} needed this turn${item.short ? ", short" : ""}${item.transporting !== undefined ? `, ${item.transporting} transporting` : ""}`}
           >
             {item.commodities.length === 1 ? (
               <InkPicture src={goodsArt(item.commodities[0])} alt={item.name} size={ICON} />

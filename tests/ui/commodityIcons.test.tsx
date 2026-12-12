@@ -11,6 +11,7 @@ import { commodityName } from '@/components/gameText';
 import { TRADE_COMMODITIES } from '@/definisions/marketPrices';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
+import { technologyTurn } from '@/engine/technology';
 import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from '@/types/Resource';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
@@ -33,7 +34,8 @@ describe('FR-331 goods pictures', () => {
 
   it.each([
     ['the World market (market mode "world")', () => newGame({ seed: 1 })],
-    ['the Board of Trade (the continent, "partners")', () => newGame({ seed: 1, world: 'continent' })],
+    // re-recorded by FR-1259: in the oil era, when the Board has all 17 rows
+    ['the Board of Trade (the continent, "partners")', () => { const s = newGame({ seed: 1, world: 'continent' }); return { ...s, turn: technologyTurn(s, 'oilDrilling') }; }],
   ])("FR-331 %s shows each commodity's picture before its name, decorative; the name stays text", (_name, game) => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: game(), activeNationId: N1, isMarketOpen: true });
     render(<MarketModal />);
