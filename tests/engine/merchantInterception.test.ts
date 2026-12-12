@@ -95,9 +95,9 @@ describe('FR-669 an interception cancels the deal', () => {
 describe('FR-671 the rules a turn settled under', () => {
   it('a province map settles as "m18r"; a turn replayed under "m18q" intercepts nothing', () => {
     const state = blockaded();
-    expect(settlementRevision(state)).toBe('j4'); // FR-748, FR-713, FR-830; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10
+    expect(settlementRevision(state)).toBe('j18'); // FR-748, FR-713, FR-830; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1245: j18 since J18
     const seed = firstSeed(state, true);
-    expect(run(state, seed).state.rulesRevision).toBe('j4'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4
+    expect(run(state, seed).state.rulesRevision).toBe('j18'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18
     const old = run(state, seed, [buyCotton], 'm18q');
     expect(caught(old.events)).toEqual([]);
     expect(old.events).toContainEqual(expect.objectContaining({ type: 'goods-bought', nationId: N1, commodity: 'cotton', amount: 2 }));

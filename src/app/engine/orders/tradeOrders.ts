@@ -1,21 +1,23 @@
 // Market orders (FR-061 to FR-063; in "partners" also FR-252, FR-253; on a province map FR-1228). Validation reads the state; apply returns a new one.
 // An order sets this turn's amount for one commodity: goods offered leave the warehouse and bids
 // are paid at once, and a lower amount gives the difference back, as for every other order.
-import type { GameState } from "@/types/GameState";
+import { settlementRevision, type GameState } from "@/types/GameState";
+import type { CountryId } from "@/types/Common";
 import { canAfford } from "../credit/account";
 import type { Nation } from "@/types/Nation";
 import type { TradeCommodity, TradeOrders } from "@/types/Market";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
 import { isTradeCommodity, marketOf, priceOf, tradeCapacityOf, tradeOrdersOf, unitsOf, worldMarketSupplies } from "../market/market";
 import { holdsSpentByDeals } from "../market/holds";
-import { marketModeOf, partnerRefusal } from "../market/partners";
+import { lastTradeOrdersOf, marketModeOf, minorOffers, partnerRefusal, tradeBarrier, unsoldOffersOf } from "../market/partners";
+import { isGreatPower, isMinorNation } from "../world/countries";
 import { sellableStock } from "../market/sellable";
-import type { BuyCommodityOrder, OrdinaryRejectReason, SellCommodityOrder, ValidationResult } from "./Order";
+import type { BuyCommodityOrder, BuyFromOrder, OrdinaryRejectReason, SellCommodityOrder, ValidationResult } from "./Order";
 
 const OK: ValidationResult = { ok: true };
 const reject = (reason: OrdinaryRejectReason): ValidationResult => ({ ok: false, reason });
 
-type Side = keyof TradeOrders;
+type Side = "sell" | "buy";
 type TradeOrder = SellCommodityOrder | BuyCommodityOrder;
 
 const sideOf = (order: TradeOrder): Side => (order.kind === "sellCommodity" ? "sell" : "buy");
@@ -55,19 +57,91 @@ export function validateTradeOrder(state: GameState, nation: Nation, order: Trad
   return canAfford(nation, added * priceOf(marketOf(state), commodity));
 }
 
-/** Sets the nation's amount for the commodity on one side; empty entries are dropped. */
-function withTradeOrder(state: GameState, nationId: string, side: Side, commodity: TradeCommodity, amount: number): GameState {
+/** FR-1241: whether `buyFrom` may be ordered: a province map in the partners market (rules "j18" on); never two islands. */
+export const sellerPicksAllowed = (state: GameState): boolean => settlementRevision(state) !== "m18d" && marketModeOf(state) === "partners";
+
+/** FR-1241: the units of the commodity's bid picked from each seller; empty without a pick. */
+export const picksOf = (orders: TradeOrders, commodity: TradeCommodity): Readonly<Record<CountryId, number>> => orders.from?.[commodity] ?? {};
+const pickedUnits = (picks: Readonly<Record<CountryId, number>>): number => Object.values(picks).reduce((sum, n) => sum + n, 0);
+
+/**
+ * FR-1241: who may be picked as a seller of the commodity: a minor that offers it this turn (the most its offer), or another
+ * Great Power that offered it last turn (FR-491) or still has it unsold (FR-747), with no limit (its offer of this turn is private).
+ */
+function pickableUnits(state: GameState, nationId: string, sellerId: CountryId, commodity: TradeCommodity): number {
+  if (isMinorNation(state, sellerId)) return minorOffers(state, sellerId)[commodity] ?? 0;
+  const offered = (lastTradeOrdersOf(state, sellerId).sell[commodity] ?? 0) > 0 || (unsoldOffersOf(state, sellerId)[commodity] ?? 0) > 0;
+  return sellerId !== nationId && offered ? Infinity : 0;
+}
+
+export function validateBuyFrom(state: GameState, nation: Nation, order: BuyFromOrder): ValidationResult {
+  const { commodity, sellerId, amount } = order;
+  if (!sellerPicksAllowed(state) || !isTradeCommodity(commodity)) return reject("invalid-target");
+  if (typeof sellerId !== "string" || sellerId === nation.id || !(isMinorNation(state, sellerId) || isGreatPower(state, sellerId))) return reject("invalid-target");
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) return reject("invalid-amount");
+  const orders = tradeOrdersOf(state, nation.id);
+  const picks = picksOf(orders, commodity);
+  const current = picks[sellerId] ?? 0;
+  if (amount <= current) return OK; // lowering a pick is always allowed
+  const offered = pickableUnits(state, nation.id, sellerId, commodity);
+  if (offered <= 0) return reject("no-seller");
+  if (tradeBarrier(state, nation.id, sellerId) !== undefined) return reject("sellers-barred");
+  // the picks are units of the bid: together at most the bid, and never more than a minor offers
+  if (pickedUnits(picks) - current + amount > (orders.buy[commodity] ?? 0) || amount > offered) return reject("limit-reached");
+  return OK;
+}
+
+/** FR-1241: sets the seller's picked units of the commodity; 0 removes the pick. Nothing is paid: the bid was (FR-062). */
+export function applyBuyFrom(state: GameState, order: BuyFromOrder): GameState {
+  const current = tradeOrdersOf(state, order.nationId);
+  const picks = { ...picksOf(current, order.commodity) };
+  if (order.amount > 0) picks[order.sellerId] = order.amount;
+  else delete picks[order.sellerId];
+  return withOrders(state, order.nationId, withPicks(current, order.commodity, picks));
+}
+
+/** The orders with the commodity's picks replaced; no `from` key without a pick. */
+function withPicks(orders: TradeOrders, commodity: TradeCommodity, picks: Record<CountryId, number>): TradeOrders {
+  const from = { ...(orders.from ?? {}) };
+  if (Object.keys(picks).length > 0) from[commodity] = picks;
+  else delete from[commodity];
+  const next: TradeOrders = { ...orders, from };
+  if (Object.keys(from).length === 0) delete next.from;
+  return next;
+}
+
+/** FR-1242: the commodity's picks trimmed to the bid, the highest seller id first. */
+function trimmedPicks(orders: TradeOrders, commodity: TradeCommodity): TradeOrders {
+  const picks = { ...picksOf(orders, commodity) };
+  let over = pickedUnits(picks) - (orders.buy[commodity] ?? 0);
+  if (over <= 0) return orders;
+  for (const sellerId of Object.keys(picks).sort().reverse()) {
+    if (over <= 0) break;
+    const cut = Math.min(over, picks[sellerId]);
+    over -= cut;
+    if (picks[sellerId] === cut) delete picks[sellerId];
+    else picks[sellerId] -= cut;
+  }
+  return withPicks(orders, commodity, picks);
+}
+
+/** The nation's orders replaced; an empty entry is dropped. */
+function withOrders(state: GameState, nationId: string, next: TradeOrders): GameState {
   const market = marketOf(state);
+  const orders = { ...market.orders };
+  if (Object.keys(next.sell).length === 0 && next.from === undefined && Object.keys(next.buy).length === 0) delete orders[nationId];
+  else orders[nationId] = next;
+  return { ...state, market: { ...market, orders } };
+}
+
+/** Sets the nation's amount for the commodity on one side; empty entries are dropped; a lower bid trims its picks (FR-1242). */
+function withTradeOrder(state: GameState, nationId: string, side: Side, commodity: TradeCommodity, amount: number): GameState {
   const current = tradeOrdersOf(state, nationId);
   const amounts = { ...current[side] };
   if (amount > 0) amounts[commodity] = amount;
   else delete amounts[commodity];
   const next: TradeOrders = { ...current, [side]: amounts };
-
-  const orders = { ...market.orders };
-  if (Object.keys(next.sell).length === 0 && Object.keys(next.buy).length === 0) delete orders[nationId];
-  else orders[nationId] = next;
-  return { ...state, market: { ...market, orders } };
+  return withOrders(state, nationId, side === "buy" ? trimmedPicks(next, commodity) : next);
 }
 
 function updateNation(state: GameState, nationId: string, fn: (nation: Nation) => Nation): GameState {

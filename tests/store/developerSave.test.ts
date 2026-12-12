@@ -80,7 +80,7 @@ it.each([
   const after = saveOf(live.getState());
   expect(after.game.turn).toBe(turn + 2);
   // Chain m18h -> m18i -> m18j -> m18q -> m18r: either older marker becomes 'm18r' at the first continued settlement (FR-641 / FR-642, FR-662).
-  expect(after.game.rulesRevision).toBe('j4'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4
+  expect(after.game.rulesRevision).toBe('j18'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18
   expect(after.replayBoundary).toEqual(imported.replayBoundary);
   expect(after.eventLog.slice(0, original.eventLog.length)).toEqual(original.eventLog);
   expect(m18jEvents(after)).toEqual([]);
@@ -102,7 +102,7 @@ it('FR-641 FR-629 an imported save whose embassy already qualifies gets its Deve
   expect(developers(after.game).map(w => [w.id, w.status, w.assignedTileId])).toEqual([[`developer-${N1}-7`, WorkerStatus.Available, capital]]);
   expect(m18jEvents(after)).toEqual([expect.objectContaining({ type: 'developer-arrived', nationId: N1 })]);
   expect(after.game).not.toHaveProperty('overseasLand');
-  expect(after.game.rulesRevision).toBe('j4'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4
+  expect(after.game.rulesRevision).toBe('j18'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18
   expect(after.replayBoundary).toEqual(imported.replayBoundary);
 });
 
@@ -134,7 +134,7 @@ it('FR-641 a genuine M18i campaign replays under its own rules, and its first co
   live.getState().restoreGame(imported);
   continueBeside(live, 1);
   const after = saveOf(live.getState());
-  expect(after.game.rulesRevision).toBe('j4'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4
+  expect(after.game.rulesRevision).toBe('j18'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18
   expect(developers(after.game).map(w => w.id)).toEqual([`developer-${N2}-39`]);
   expect(after.replayBoundary).toEqual(imported.replayBoundary);
 });
@@ -287,5 +287,5 @@ it('FR-641 saves, reloads and replays an M18j game with a cancelled and a pendin
   expect(tileAt(after.game, IRON)).toMatchObject({ ownerNationId: N1, resource: { level: 1 } });
   expect(locate(after.game, developer(N1))).toBeDefined();
   expect(events.some(e => e.type === 'overseas-profit' && e.nationId === N1)).toBe(true);
-  expect(after.game.rulesRevision).toBe('j4'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4
+  expect(after.game.rulesRevision).toBe('j18'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18
 });

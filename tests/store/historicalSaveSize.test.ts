@@ -79,7 +79,8 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // FR-1181, FR-1185 (J15): the latest logged turn's public `trade-round` event (older reports drop theirs):
     // T11 112146 -> 113715, T40 212591 -> 213803.
     // FR-1231 (J4): the marker "j10" -> "j4", one character shorter: T11 113715 -> 113714, T40 213803 -> 213802.
-    expect(raw.length).toBe(turn === 40 ? 213802 : 113714);
+    // FR-1245 (J18): the marker "j4" -> "j18", one character longer: T11 113714 -> 113715, T40 213802 -> 213803.
+    expect(raw.length).toBe(turn === 40 ? 213803 : 113715);
     expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2455);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
@@ -123,7 +124,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings and the "j11" marker. 254450 -> 260847.
   // FR-1181, FR-1185 (J15): the latest logged turn's public `trade-round` event (older reports drop theirs): 260847 -> 262166.
   // FR-1231 (J4): the marker "j10" -> "j4": 262166 -> 262165.
-  expect(raw.length).toBe(262165);
+  // FR-1245 (J18): the marker "j4" -> "j18": 262165 -> 262166.
+  expect(raw.length).toBe(262166);
   expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14134);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
@@ -149,7 +151,8 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-1160, FR-1162 (J5, J11): the Council Projection and Interior Strength placings and the "j11" marker, 255140 -> 261701.
   // FR-1181, FR-1185 (J15): the last turn's public `trade-round` event, 261701 -> 263020.
   // FR-1231 (J4): the "j4" marker (-1), 263020 -> 263019.
-  expect(finalRaw.length).toBe(263019);
+  // FR-1245 (J18): the "j18" marker (+1), 263019 -> 263020.
+  expect(finalRaw.length).toBe(263020);
   expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14080);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);
@@ -282,7 +285,7 @@ it('FR-1127 FR-1123 a save settled under "ports" whose log holds an over-sell lo
   expect(reload.getState().game).toEqual(old.game);
   reload.getState().advanceTurn();
   expect(reload.getState().game.turn).toBe(3);
-  expect(reload.getState().game.rulesRevision).toBe('j4'); // the turns played from here settle under this build's rules
+  expect(reload.getState().game.rulesRevision).toBe('j18'); // the turns played from here settle under this build's rules; FR-1245: j18 since J18
   const next = saveOf(reload.getState(), new Date(0));
   expect(replaySession(read(write(next)))).toEqual(next.game);
 });

@@ -10,6 +10,7 @@
 }
 
 .picker,
+.buyFrom,
 .preference,
 .preference ol {
   display: flex;
@@ -37,4 +38,9 @@
   margin: 0;
   padding: 0;
   list-style: decimal inside;
+}
+
+.buyFrom {
+  margin-left: var(--spacing-sm);
+  font-size: var(--font-size-sm);
 }

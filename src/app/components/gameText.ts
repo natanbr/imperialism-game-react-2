@@ -47,6 +47,7 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   recruitWorkers: "Migration",
   sellCommodity: "Sale",
   buyCommodity: "Purchase",
+  buyFrom: "Buy from",
   proposeOverture: "Overture",
   giveGrant: "Grant",
   setTradePolicy: "Trade policy",
@@ -537,6 +538,8 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
       return `${event.amount} ${commodityName(event.commodity)} not sold${event.cause?.kind === "no-hold" ? `: ${MISSED_TEXT["no-hold"]}` : ""}; back in the warehouse.`;
     case "bid-unfilled":
       return `Nobody sold us ${event.amount} ${commodityName(event.commodity)}; the money is back.`;
+    case "pick-short":
+      return `${pickShortText(event, nameOf)}; ${event.amount} sought from the other sellers.`;
     case "merchants-intercepted":
       return `Our merchants were intercepted off ${nameOf(event.provinceId)}: ${interceptedDealText(event, nameOf)}.`;
     case "turn-ended":
@@ -738,6 +741,10 @@ export function interceptedDealText(event: Extract<GameEvent, { type: "merchants
   const ship = event.captured ? `; ${articleOf(SHIPS[event.captured].name)} ${SHIPS[event.captured].name} captured` : "";
   return deal + prize + ship;
 }
+
+/** FR-1244: "Sundmark had 1 of the 2 Coal we chose", the news line's and the Deal Book's start. */
+export const pickShortText = (short: { sellerId: string; commodity: string; picked: number; amount: number }, nameOf: (countryId: string) => string): string =>
+  `${nameOf(short.sellerId)} had ${short.picked - short.amount} of the ${short.picked} ${commodityName(short.commodity)} we chose`;
 
 const articleOf = (word: string) => (/^[AEIOU]/.test(word) ? "an" : "a");
 
