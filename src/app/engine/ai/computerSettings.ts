@@ -344,19 +344,25 @@ const COMPUTER_RESEARCH: ComputerSettings["technology"] = { paybackTurns: 10, ca
  * minor's defence (FR-989) and, from turn 18, leaves nothing for the embassy (FR-985); its army gathers at a Great
  * Power's border from turn 20 as before and declares from turn 30 (FR-990), so an idle human's war costs it 10 turns'
  * upkeep, not 20; training keeps one recruit for that war (FR-986), only the workers its short campaign still misses
- * (FR-991) and the next recruit's cash (FR-988); it recruits above $2,000 (FR-946's Hard floor) and, in its last 16
- * turns, sells its way out of a cash crunch (FR-987). Full crunch sales (Easy's, Hard's) and an earlier campaign were
+ * (FR-991; off since T5, FR-1294) and the next recruit's cash (FR-988); it recruits above $2,000 (FR-946's Hard floor) and, in its last 16
+ * turns (17 since T5), sells its way out of a cash crunch (FR-987). Full crunch sales (Easy's, Hard's) and an earlier campaign were
  * measured and not built (docs/journal/task-tuning-2.md).
  */
 const NORMAL: ComputerSettings = {
   ...BEFORE_TUNING,
   war: {
     ...BEFORE_TUNING.war, minorStrengthFactor: 1.5, greatPowerDeclareFromTurn: 30, campaignFirstFromTurn: 18, keepRecruits: 1,
-    keepNeededOnly: true, campaignSaving: true, generalToFront: true,
+    // T5 (FR-1294; BACKLOG T-053): in the 41-turn game with the original Council and courting for its meeting (FR-1293)
+    // the diplomat won 9 of 24; training keeps every worker its army wants again (FR-991 off): 11 of 24. A recruiting
+    // floor above FR-1275's $1,500 reached 11 to 13 of 24 from $1,700 but let the idle game's army capture a
+    // province on the last turn (M13's FR-489); fewer recruits kept broke FR-488
+    keepNeededOnly: false, campaignSaving: true, generalToFront: true,
   },
   // T2 (FR-1275; BACKLOG T-046): with deals at this turn's price (FR-1125) the diplomat kept more regiments and won 17 of 24;
-  // its campaign recruits above $1,500 (was $2,000): 12 of 24
-  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 1500, endgameCrunchTurns: 16, guardCapital: true },
+  // its campaign recruits above $1,500 (was $2,000): 12 of 24. T5 (FR-1294): the crunch sales start on turn 25 of the
+  // 41-turn game as of the 40-turn one (17 turns before the end, was 16): with 16 an idle random-map game (FR-597, large
+  // seed 2) lost 3 regiments for want of pay on turn 26; the diplomat's 11 of 24 unchanged
+  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 1500, endgameCrunchTurns: 17, guardCapital: true },
   // D4 (FR-1014, FR-1015, FR-1017): a war fleet of 1 at war while its army wants no arms, up to 2 against a squadron
   // on its approach, a worn blockader home below half its hull: the diplomat still wins 13 of 24
   navy: { ...BEFORE_TUNING.navy, warFrigates: 1, contestFrigates: 2, repairBelowHull: 0.5 },
@@ -379,6 +385,8 @@ const NORMAL: ComputerSettings = {
 const EASY: ComputerSettings = {
   ...BEFORE_TUNING,
   war: { ...BEFORE_TUNING.war, fromTurn: 12, attackRatio: 1.75, greatPowerFromTurn: 25, greatPowerPeaceTurns: 12, generalToFront: true },
+  // T5 (BACKLOG T-053): in the 41-turn game with the original Council and courting for its meeting (FR-1293) the diplomat
+  // wins 21 of 24 with this row unchanged
   garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2750, crunchSales: true, guardCapital: true },
   // D4 (FR-1021): no war fleet (with Normal's the diplomat won 21 of 24, was 20); a worn blockader comes home
   navy: { ...BEFORE_TUNING.navy, repairBelowHull: 0.5 },
@@ -422,9 +430,12 @@ const HARD: ComputerSettings = {
   // D3 (FR-1024 to FR-1029): allies more readily than Normal (from level 3), Join the Empire, an intervention when as strong
   overtures: { threatAllianceLevel: 3, personAllianceLevel: 3, joinEmpire: true, interveneStrength: 1 },
   // FR-941, FR-942: contests the Council: courts a minor where the rival leads by up to 15 points (from 25), outbids it
-  // by 3, may hold three embassies and pushes for the last meeting from 14 turns before it (grants up to $10,000)
+  // by 3, may hold three embassies and pushes for the last meeting from 14 turns before it (grants up to $10,000).
+  // T5 (FR-1295; BACKLOG T-053): in the 41-turn game with the original Council and courting for its meeting (FR-1293) the
+  // diplomat won 9 of 24; the push from 18 turns before the last meeting (turn 23 of 41): 6 of 24 (16: 8, 19 and 20: 6,
+  // 22: 7, 24: 10)
   influence: {
-    ...BEFORE_TUNING.influence, fromPoints: 25, rivalLead: 15, outbid: 3, embassies: 3, finalTurns: 14, finalGrant: 10000,
+    ...BEFORE_TUNING.influence, fromPoints: 25, rivalLead: 15, outbid: 3, embassies: 3, finalTurns: 18, finalGrant: 10000,
   },
   // FR-944 (rules 01 section 3: Hard gives the computer the human's Introductory advantages, better minor relations)
   start: { minorRelations: 12, cash: 0 },

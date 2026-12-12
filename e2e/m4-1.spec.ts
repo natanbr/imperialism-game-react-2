@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame } from './seededGame';
+import { test, expect, Page, startSeededGame, oldCouncilCalendar } from './seededGame';
 
 // M4.1 in the running app. FR-122 after 15 End Turns Valdoria (island 2, capital 14-9) has a depot joined
 // to its capital by a few rail lines; FR-121 the market and the capital show commodity pictures (M11 FR-331: the art
@@ -25,7 +25,7 @@ async function expectStart(page: Page) {
 test('FR-122 after 15 End Turns Valdoria has a connected depot and a few rail lines, no mesh', async ({ page }) => {
   test.setTimeout(150000);
   const errors = collectErrors(page);
-  await startSeededGame(page);
+  await startSeededGame(page, oldCouncilCalendar); // T5 (FR-1291): the old calendar, its turn-10 Council
   await expectStart(page);
   for (let turn = 2; turn <= 16; turn++) {
     await page.getByRole('button', { name: /Advance Turn/ }).click();

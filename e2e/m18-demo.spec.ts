@@ -24,7 +24,7 @@ test('FR-561 Start Demo game on the New game question starts a Demo game with th
 
   const demoCash = (START_TREASURY * DEMO_START.cashMultiplier).toLocaleString('en-US');
   await expect(cash).toContainText(`$${demoCash}`);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   await expectFreshGameSeed(page);
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}').game?.difficulty, SAVE_KEY)).toBe('demo');
   expect(errors).toEqual([]);

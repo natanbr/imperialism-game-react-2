@@ -15,7 +15,7 @@ test('FR-1117 FR-1205 FR-1207 a squadron sails to another coast and regiments ma
     const frigate = (n: number) => ({ ...WARSHIPS.frigate, id: `nation-1-0-frigate-${n}`, experience: 0 });
     game.fleets = [newHomeSquadron(game.nations[0], [frigate(1), frigate(2)])];
   });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 
   await page.getByRole('button', { name: 'Tactical map' }).click();
   const dialog = page.getByRole('region', { name: 'Tactical map' });
@@ -51,7 +51,7 @@ test('FR-1117 FR-1205 FR-1207 a squadron sails to another coast and regiments ma
   await expect(page.getByTestId('march-arrow')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await expect(page.getByTestId('squadrons').getByRole('button', { name: /^Testland squadron, 2 Frigates: .*Valdoria South-East/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });

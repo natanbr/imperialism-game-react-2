@@ -111,7 +111,7 @@ test('FR-235 (1) the HUD content area shows a thin scrollbar in the palette, scr
   // that state; since the M6 QA fix round (FR-236) it is a modal dialog over the page, not part of the HUD's content,
   // so it is opened and closed again here and the HUD is measured without it.
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await selectArvelia(page);
   await page.getByRole('button', { name: /About/ }).click();
   await expect(page.getByRole('dialog', { name: 'About' })).toBeVisible();

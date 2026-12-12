@@ -16,7 +16,7 @@ test('FR-1227 the province layer on the main map: keyboard switch, a march, a re
     const frigate = (n: number) => ({ ...WARSHIPS.frigate, id: `nation-1-0-frigate-${n}`, experience: 0 });
     game.fleets = [newHomeSquadron(game.nations[0], [frigate(1), frigate(2)])];
   });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   const terrain = page.getByTestId('map-scroll');
   await expect(terrain).toHaveAttribute('data-ready', 'true');
 

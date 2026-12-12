@@ -23,12 +23,12 @@ test('FR-670 a blockade catches enemy merchants and the News opens the intercept
     game.fleets = [{ id: 'fleet-blockade', ownerNationId: 'nation-1', name: 'Frigates', location: approach.seaId, approach,
       aggression: 'normal', ships: [{ ...WARSHIPS.frigate, id: 'ship-blockade', experience: 0 }] }];
   });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   // On seed 1 Valdoria's one purchase of turn 1 gets through (an even chance); on turn 2 the squadron catches one
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 41');
 
   const line = page.getByRole('button', { name: /^Our squadron intercepted Valdoria's merchants off / }).first();
   await expect(line).toBeVisible();

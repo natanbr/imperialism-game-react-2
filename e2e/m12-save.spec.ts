@@ -50,23 +50,23 @@ test('FR-357 FR-359 FR-360 End Turn saves; a reload offers the saved game; Conti
   await expectFreshGameSeed(page);
 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(turnLine(page)).toContainText('Turn: 2 of 40');
+  await expect(turnLine(page)).toContainText('Turn: 2 of 41');
   await expect.poll(() => savedTurn(page)).toBe(2);
 
   // The slot is up to date, so the reload does not ask (FR-363)
   await page.reload();
   await expect(savedGame(page)).toBeVisible({ timeout: 15000 });
-  await expect(savedGame(page).getByTestId('saved-game-text')).toHaveText(/^Testland, turn 2 of 40, /);
+  await expect(savedGame(page).getByTestId('saved-game-text')).toHaveText(/^Testland, turn 2 of 41, /);
   await expect(savedGame(page).getByRole('button', { name: 'Continue' })).toBeFocused();
   await savedGame(page).getByRole('button', { name: 'Continue' }).click();
   await expect(savedGame(page)).toHaveCount(0);
-  await expect(turnLine(page)).toContainText('Turn: 2 of 40');
+  await expect(turnLine(page)).toContainText('Turn: 2 of 41');
 
   await page.reload();
   await savedGame(page).getByRole('button', { name: 'New game' }).click();
   await expect(savedGame(page)).toHaveCount(0);
   await expectFreshGameSeed(page);
-  await expect(turnLine(page)).toContainText('Turn: 1 of 40');
+  await expect(turnLine(page)).toContainText('Turn: 1 of 41');
   await expect.poll(() => savedTurn(page)).toBe(1);
   expect(errors).toEqual([]);
 });
@@ -139,8 +139,9 @@ test.describe('FR-430 a browser that has not seen How to play', () => {
     await expect(howTo).toBeVisible({ timeout: 15000 });
     await expect(howTo.getByRole('button', { name: 'Close' })).toBeFocused();
     // FR-503/506: the old score-or-nine-votes goal became a seven-vote threshold and a forced last vote.
+    // T5 (FR-1291): the first game holds the original Council, one meeting on turn 41 (was turns 10, 20, 30 and 40)
     await expect(howTo.getByTestId('howto-goal')).toHaveText(
-      'The Council of Governors meets on turns 10, 20, 30 and 40. 7 of 12 votes wins at any meeting. At the last meeting (turn 40) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).'
+      'The Council of Governors meets on turn 41. 7 of 12 votes wins at any meeting. At the last meeting (turn 41) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).'
     );
     await expect(howTo.getByTestId('howto-money')).toContainText('Open a consulate with a minor nation in Diplomacy ($500).');
     await expect(howTo.getByTestId('howto-first-turn').getByRole('listitem')).toHaveCount(3);

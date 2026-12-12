@@ -28,7 +28,7 @@ import { pairKey } from '@/engine/diplomacy/relations';
 import { settlePartnerTrade } from '@/engine/market/settlePartners';
 import type { GameEvent } from '@/engine/turn/context';
 import type { Order } from '@/engine/orders/Order';
-import type { GameState } from '@/types/GameState';
+import type { Difficulty, GameState } from '@/types/GameState';
 import { CURRENT_LAND_EDITION } from '@/types/World';
 import { N1, N2, setIndustry, setPair, setTile, setTreasury, setWarehouse, tileAt } from './fixtures';
 import { addRegiments, NE2, SUNDMARK } from './armyFixtures';
@@ -445,8 +445,9 @@ describe('FR-542 the embassy and the pact before a Council (card Q117 (b))', () 
  * Valdoria's embassy and pact were made and its grants paid, and its Other Minor Nations votes at each meeting.
  * Tuning 2 (FR-992): the app's game, land `CURRENT_LAND_EDITION` with the level's start (was land 1, no `levelStart`).
  */
-function idleGame(seed: number, turns: number) {
-  let s: GameState = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, militiaRegrowth: true }); // T1 (FR-1271)
+function idleGame(seed: number, turns: number, originalCouncil = false) {
+  // T1 (FR-1271): militia regrowth; T5 (FR-1292): `originalCouncil` for the app's 41-turn game, else the old calendar
+  let s: GameState = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, militiaRegrowth: true, originalCouncil });
   const done: string[] = [];
   const votes: Record<number, number> = {};
   const startEmbassies = s.minorNations.filter(m => s.diplomacy[pairKey(N2, m.id)]?.embassies.includes(N2)).length;
@@ -471,12 +472,15 @@ describe('FR-490 FR-542 real games from the start, no embassy preset (the row\'s
   // example moves seed 13 -> 1: embassy 17, pact 18 and grant 28 as before, points 44 -> 45.
   // T2 (FR-1125, FR-1274, FR-1275): seed 1 pays no grant before turn 30 (its first, $1,000, on turn 38; points 44), so the
   // example moves seed 1 -> 12: embassy 17 and pact 18 as before, grant 28 -> 29, points 45 -> 47.
-  it('FR-542 seed 12: a funded grant to Sundmark before the turn-30 meeting still leaves it below the vote threshold', () => {
+  // T5 (FR-1292): these games keep the old calendar (no `originalCouncil`), as an older save does; FR-1294 (Normal keeps
+  // every worker its army wants, sells in a crunch from 17 turns before the end) moves the grant 29 -> 26 and Sundmark's
+  // points at turn 30 47 -> 46.
+  it('FR-542 seed 12 (old calendar): a funded grant to Sundmark before the turn-30 meeting still leaves it below the vote threshold', () => {
     const g = idleGame(12, 30);
     expect(g.startEmbassies).toBe(0);
-    expect(g.done).toEqual([`embassy ${SUNDMARK} 17`, `pact ${SUNDMARK} 18`, `grant ${SUNDMARK} $1000 29`]);
+    expect(g.done).toEqual([`embassy ${SUNDMARK} 17`, `pact ${SUNDMARK} 18`, `grant ${SUNDMARK} $1000 26`]);
     expect(g.votes[30]).toBe(0);
-    expect(g.points(SUNDMARK)).toBe(47);
+    expect(g.points(SUNDMARK)).toBe(46);
   }, 60_000);
 
   // FR-516/517: spare cargo supports the embassy; embassy 23 -> 17, pact 24 -> 18, grants [36,37] -> [29].
@@ -488,18 +492,28 @@ describe('FR-490 FR-542 real games from the start, no embassy preset (the row\'s
   // Tuning 2 (FR-992, the app's game): seed 1 now pays a grant on turn 28 (the example above), so this one moves
   // seed 1 -> 7: embassy 17 -> 18, pact 18 -> 19, votes {10:0, 20:1, 30:0, 40:2} -> {10:0, 20:1, 30:1, 40:2}.
   // T2 (FR-1125, FR-1274, FR-1275): embassy and pact as before, votes {10:0, 20:1, 30:1, 40:2} -> {10:0, 20:0, 30:1, 40:3}.
-  it('FR-542 FR-510 seed 7: commerce and a pact earn Sundmark without a grant', () => {
+  it('FR-542 FR-510 seed 7 (old calendar): commerce and a pact earn Sundmark without a grant', () => {
     const g = idleGame(7, 40);
     expect(g.startEmbassies).toBe(0);
     expect(g.done).toEqual([`embassy ${SUNDMARK} 18`, `pact ${SUNDMARK} 19`]);
     expect(g.votes).toEqual({ 10: 0, 20: 0, 30: 1, 40: 3 });
     expect(councilCell(councilVote(g.state, COUNCIL.firstTurn)!, N2, 'otherMinorNations')).toEqual(['province-minor-2']);
   }, 60_000);
+
+  // T5 (FR-1292, FR-1293): the app's game, 41 turns with the original Council, courted from turn 11
+  it('FR-542 FR-1293 seed 2 (the app\'s 41-turn game): the embassy and the pact on turns 17 and 18, no grant, 2 Other Minor Nations votes at the turn-41 meeting', () => {
+    const g = idleGame(2, 41, true);
+    expect(g.startEmbassies).toBe(0);
+    expect(g.done).toEqual([`embassy ${SUNDMARK} 17`, `pact ${SUNDMARK} 18`]);
+    expect(g.votes).toEqual({ 41: 2 });
+    expect(g.state.gameOver).toMatchObject({ turn: 41, reason: 'council', winnerId: N2 });
+  }, 60_000);
 });
 
 // FR-1159 (J5 review): the computer's Council plans read the game's schedule. Under `originalCouncil` the first meeting is
 // turn 41 and the next 81 (every 40); the grants run on the 4 turns before each, and the pact (free, +10 points) comes
-// only before a meeting after the first (FR-542), so turns 77 to 80 here, not 37 to 40.
+// only before a meeting after the first (FR-542), so turns 77 to 80 here, not 37 to 40 — until T5 (FR-1293): every scripted
+// nation courts the original Council's first meeting too, from turn 11.
 describe('FR-1159 planInfluence under the original Council calendar', () => {
   const original = (s: GameState): GameState => ({ ...s, originalCouncil: true, turnLimit: 130 });
 
@@ -510,10 +524,17 @@ describe('FR-1159 planInfluence under the original Council calendar', () => {
     expect(turns(false).slice(0, 8)).toEqual([6, 7, 8, 9, 16, 17, 18, 19]);
   });
 
-  it('FR-1159 the pact with an embassy minor comes before the second meeting (turn 78), not the first (turn 38)', () => {
-    const embassyHeld = (turn: number) => original(before(turn, 30, 20));
-    expect(pacts(influence(embassyHeld(38)))).toEqual([]);
+  // Re-recorded by T5 (FR-1293): was "before the second meeting (turn 78), not the first (turn 38)"; the first meeting is
+  // now courted from turn 11 (the turn after the old calendar's first meeting) on every level and by the yardstick
+  it('FR-1159 FR-1293 the pact with an embassy minor comes before the first meeting from turn 11 (turn 38, turn 11; not turn 10) and before the second (turn 78)', () => {
+    const embassyHeld = (turn: number, difficulty: Difficulty = 'normal') => ({ ...original(before(turn, 30, 20)), difficulty });
+    expect(pacts(influence(embassyHeld(38)))).toEqual([pactWith(SUNDMARK)]);
+    expect(pacts(influence(embassyHeld(11)))).toEqual([pactWith(SUNDMARK)]);
+    expect(pacts(influence(embassyHeld(10)))).toEqual([]);
+    expect(pacts(influence(embassyHeld(38, 'hard')))).toEqual([pactWith(SUNDMARK)]);
     expect(pacts(influence(embassyHeld(78)))).toEqual([pactWith(SUNDMARK)]);
+    // an unmarked game never courts its first meeting (turn 10), whatever the level
+    expect(pacts(influence({ ...before(8, 30, 20), difficulty: 'normal' }))).toEqual([]);
     // the unmarked game's second meeting is turn 20: turn 18 proposes the pact
     expect(pacts(influence(before(18, 30, 20)))).toEqual([pactWith(SUNDMARK)]);
   });

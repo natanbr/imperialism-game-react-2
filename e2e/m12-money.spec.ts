@@ -26,7 +26,7 @@ const row = (page: Page, commodity: string) => board(page).getByTestId(`trade-ro
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 }
 
 async function openBoard(page: Page) {
@@ -70,7 +70,7 @@ test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10%
   await closeBoard(page);
 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   // FR-1183 (J15): the Market book of the round opens first
   await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
 

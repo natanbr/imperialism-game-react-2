@@ -85,7 +85,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       page.on('pageerror', (err) => errors.push(err.message));
       await startSeededGame(page);
       const bar = page.getByTestId('topbar');
-      await expect(bar.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+      await expect(bar.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
       await expect(bar.locator('.nation-stats')).toContainText('$');
       for (const id of ['hud-score', 'score-rank', 'next-council']) await expect(page.getByTestId(id), id).toHaveCount(0);
       await page.getByRole('button', { name: 'Stats', exact: true }).click();
@@ -93,7 +93,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(stats.getByTestId('hud-score')).toHaveText(/^Score: \d+$/);
       await expect(stats.getByTestId('score-rank')).toHaveText(/^(1st|2nd) of 2$/);
       await expect(stats.getByTestId(/^score-row-/)).toHaveCount(2);
-      await expect(stats.getByTestId('next-council')).toContainText('7 of 12 votes wins · Council: turn 10 (Summer 1817)');
+      await expect(stats.getByTestId('next-council')).toContainText('7 of 12 votes wins · Council: turn 41 (Spring 1825)'); // T5 (FR-1291): the original Council, one meeting
       await expect(stats.getByTestId('council-projection')).toHaveText(/^If it met now: Testland \d+, Valdoria \d+, abstain \d+ of 12; 7 needed$/);
       await expectInsideWindow(page, (await stats.boundingBox())!);
       await expectNoSidewaysScroll(page);

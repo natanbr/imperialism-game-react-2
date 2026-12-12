@@ -132,8 +132,10 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-1245 (J18): the marker "j4" -> "j18", +1 after J20 (J21's "j21" keeps the length): 262263 -> 262264.
   // T2 (FR-1273 to FR-1275): "j25" keeps the length; the turns after the load trade at this turn's clearing price and plan
   // with Normal's T2 row: 262264 -> 257936, replay overhead 14134 -> 14014.
-  expect(raw.length).toBe(257936);
-  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14014);
+  // T5 (FR-1294; an unmarked older save, the old calendar): the turns after the load plan with Normal's T5 row (FR-991 off,
+  // crunch sales 17 turns before the end): 257936 -> 257524, replay overhead 14014 -> 14150.
+  expect(raw.length).toBe(257524);
+  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14150);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
   store.getState().advanceTurn();
@@ -162,8 +164,9 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-1245 (J18): the "j18" marker (+1) after J20 ("j21" keeps the length), 263117 -> 263118.
   // T2 (FR-1273 to FR-1275): "j25" keeps the length; this turn's clearing price and Normal's T2 row, 263118 -> 258480,
   // replay overhead 14080 -> 14016.
-  expect(finalRaw.length).toBe(258480);
-  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14016);
+  // T5 (FR-1294; the old calendar): Normal's T5 row, 258480 -> 257765, replay overhead 14016 -> 14030.
+  expect(finalRaw.length).toBe(257765);
+  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14030);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);
 });

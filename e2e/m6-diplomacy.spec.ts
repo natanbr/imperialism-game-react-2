@@ -57,7 +57,7 @@ async function endTurn(page: Page, next: number) {
   await dialog(page).getByRole('button', { name: 'Close diplomacy' }).click();
   await expect(dialog(page)).toHaveCount(0);
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
 }
 
 test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomacy show up the next turn', async ({ page }) => {

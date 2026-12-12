@@ -3,11 +3,13 @@
 // more; at peace, from turn 10, it picks the weakest bordering minor, recruits until its field army is twice that minor's
 // defence, declares war and takes it. M13: from turn 20, with no minor left, the other Great Power (FR-488); in that war
 // one province, then peace offers (FR-489). Valdoria (nation-2) is the scripted player throughout.
-import { beforeAll, describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
+import { turnLimitOf } from '@/engine/turn/gameOver';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
 import { campaignTarget, capitalKeep, workersKeptForCampaign } from '@/engine/ai/scriptedWar';
 import { cashReserve } from '@/engine/ai/economy';
+import { COMPUTER_SETTINGS, type ComputerSettings } from '@/engine/ai/computerSettings';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
@@ -126,9 +128,21 @@ const colonised = (turn: number, s: GameState = continent('world')): GameState =
 };
 const REGULARS_5: RegimentType[] = ['regulars', 'regulars', 'regulars', 'regulars', 'regulars'];
 
+/**
+ * T5 (FR-1294): FR-991's `keepNeededOnly` is off on every level (Normal's was its only use), so its tests switch it on in
+ * Normal's row for the describe that holds them, and back afterwards.
+ */
+function withKeepNeededOnly(): void {
+  const settings = COMPUTER_SETTINGS as Record<string, ComputerSettings>;
+  const normal = settings.normal;
+  beforeAll(() => { settings.normal = { ...normal, war: { ...normal.war, keepNeededOnly: true } }; });
+  afterAll(() => { settings.normal = normal; });
+}
+
   // FR-991 on a Great Power: the strength must pass the need (FR-538), so each regiment is floor(short / 15) + 1 (Cuirassiers
   // 15 each), not the minor's ceil(short / 15). Testland North-East is 25, so the need is 2 x 25 = 50.
   describe('FR-991 the workers kept for a campaign on a Great Power still short', () => {
+    withKeepNeededOnly();
     const kept = (regiments: RegimentType[], horses = 5): number =>
       workersKeptForCampaign(setIndustry(setWarehouse(addRegiments(colonised(20), N2, ARVELIA_P, regiments), N2, { armaments: 1, horses }), N2, { workers: { untrained: 0, trained: 6, expert: 0 } }), N2, 'trained');
 
@@ -398,10 +412,20 @@ describe('FR-274 scripted war on minors', () => {
 
     // Tuning 2 (FR-991): Normal keeps only the regiments still missing: 1.5 x Arvelia's 18.75 is 2 Cuirassiers (15 each),
     // so 5 horses keep 2 trained workers there (Hard keeps one for each horse, 5)
-    it('FR-458 FR-991 on Normal only the workers of the Cuirassiers still missing are kept: 2 for 28.125, with 5 horses (Hard 5)', () => {
-      expect(workersKeptForCampaign(campaign(5), N2, 'trained')).toBe(2);
-      expect(workersKeptForCampaign(campaign(5, 10, 'hard'), N2, 'trained')).toBe(5);
-      expect(workersKeptForCampaign(campaign(1), N2, 'trained')).toBe(1);
+    // T5 (FR-1294): with `keepNeededOnly` off (every level now) Normal keeps one for each horse too, 5; switched on, 2
+    describe('FR-991 keepNeededOnly', () => {
+      it('FR-458 FR-1294 off (every level since T5): Normal keeps one trained worker for each horse, as Hard does: 5', () => {
+        expect(workersKeptForCampaign(campaign(5), N2, 'trained')).toBe(5);
+        expect(workersKeptForCampaign(campaign(5, 10, 'hard'), N2, 'trained')).toBe(5);
+      });
+      describe('switched on', () => {
+        withKeepNeededOnly();
+        it('FR-458 FR-991 only the workers of the Cuirassiers still missing are kept: 2 for 28.125, with 5 horses (Hard 5)', () => {
+          expect(workersKeptForCampaign(campaign(5), N2, 'trained')).toBe(2);
+          expect(workersKeptForCampaign(campaign(5, 10, 'hard'), N2, 'trained')).toBe(5);
+          expect(workersKeptForCampaign(campaign(1), N2, 'trained')).toBe(1);
+        });
+      });
     });
 
     // Re-recorded in M13 by FR-482 (card Q119 (a)): was "with no horse every trained worker may train" -> trainTrained(3);
@@ -445,7 +469,8 @@ describe('FR-274 scripted war on minors', () => {
   });
 
   // Tuning 2 (FR-992): on the app's land (edition 5, the level's start), as the app plays it; was the original land
-  describe('FR-274 acceptance: the continent, seeds 1 to 4, 40 turns, Testland idle', () => {
+  // T5 (FR-1292): and the original Council (FR-1159), so 41 turns and one meeting, on turn 41
+  describe('FR-274 acceptance: the continent, seeds 1 to 4, 41 turns, Testland idle', () => {
     const SEEDS = [1, 2, 3, 4];
     interface Run {
       seed: number;
@@ -463,9 +488,9 @@ describe('FR-274 scripted war on minors', () => {
     const runs: Run[] = [];
     beforeAll(() => {
       for (const seed of SEEDS) {
-        let s = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, militiaRegrowth: true }); // T1 (FR-1271)
+        let s = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, militiaRegrowth: true, originalCouncil: true }); // T1 (FR-1271), T5 (FR-1292)
         const run: Run = { seed, refused: 0, lowestTreasury: Infinity, warsOnGreatPowers: 0, noPay: 0, councils: [] };
-        for (let turn = 1; turn <= 40; turn++) {
+        for (let turn = 1; turn <= turnLimitOf(s); turn++) {
           const { state, events } = resolveTurn(s, { [N2]: scriptedPlayer(s, N2) }, s.seed);
           for (const e of events) {
             if (e.type === 'council-met') run.councils.push(e);
@@ -501,7 +526,7 @@ describe('FR-274 scripted war on minors', () => {
       );
     });
 
-    it('FR-274 FR-275 Valdoria loses no regiment for want of pay: the army that took Arvelia is paid to turn 40 (review R1)', () => {
+    it('FR-274 FR-275 Valdoria loses no regiment for want of pay: the army that took Arvelia is paid to the last turn, 41 (review R1)', () => {
       expect(runs.map(r => [r.seed, r.noPay])).toEqual(SEEDS.map(seed => [seed, 0]));
     });
 
@@ -510,10 +535,12 @@ describe('FR-274 scripted war on minors', () => {
       expect(met.length, JSON.stringify(runs.map(r => [r.seed, r.declared, r.colonised]))).toBeGreaterThanOrEqual(3);
     });
 
-    it('FR-302 FR-305 FR-510 the fourth partners-market Council elects Valdoria; conquered Arvelia votes as its colony', () => {
-      // FR-501/502: no winners and four turn-limit endings -> four final Council wins for Valdoria.
+    // Re-recorded by T5 (FR-1292): the original Council meets once, on turn 41 (was turns 10, 20, 30 and 40, Valdoria
+    // elected at the fourth)
+    it('FR-302 FR-305 FR-510 FR-1292 the partners-market Council of turn 41 elects Valdoria; conquered Arvelia votes as its colony', () => {
+      // FR-501/502: the one meeting is the last, its ballot compulsory -> four final Council wins for Valdoria.
       expect(runs.map(r => [r.seed, r.councils.map(c => [c.turn, c.winnerId ?? null]), r.endReason ?? null])).toEqual(
-        SEEDS.map(seed => [seed, [[10, null], [20, null], [30, null], [40, N2]], 'council'])
+        SEEDS.map(seed => [seed, [[41, N2]], 'council'])
       );
       const colonies = (r: Run) => r.councils.map(c => [c.turn, councilCell(c, N2, 'colonies')]);
       // Every seed colonises Arvelia on turn 18 (FR-274's acceptance), so Valdoria votes for it from the turn-20 meeting.
@@ -538,7 +565,9 @@ describe('FR-274 scripted war on minors', () => {
         // T2 (FR-1125, FR-1274, FR-1275): deals at this turn's clearing price and Normal's $1,500 floor: captures
         // [22, 27, 22, 24] -> [23, 27, 22, 21] (declared 22/21/21/20, lowest treasury 451/752/837/826, no-pay 0); the
         // meeting cells do not move.
-        [23, 27, 22, 21].map((turn, index) => [SEEDS[index], turn, [[10, []], [20, []], [30, [ARVELIA_P]], [40, [ARVELIA_P]]]])
+        // T5 (FR-1292, FR-1293, FR-1294): the original Council, 41 turns: the captures do not move; the one meeting, turn 41,
+        // counts Arvelia as Valdoria's colony on every seed.
+        [23, 27, 22, 21].map((turn, index) => [SEEDS[index], turn, [[41, [ARVELIA_P]]]])
       );
     });
   });

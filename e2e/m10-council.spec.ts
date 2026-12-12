@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, startSeededGame } from './seededGame';
+import { test, expect, Page, Locator, startSeededGame, oldCouncilCalendar } from './seededGame';
 import { councilLineSeen } from './councilNews';
 
 // FR-303 (M10 done) in the running app, on a new seed-1 game at 1280x720: on turn 1 the HUD reads "Next Council: turn 10
@@ -152,7 +152,7 @@ async function unusedRowGreyed(council: Locator) {
 test('FR-303 the Council meets on turn 10: its screen opens by itself on turn 11, closes, and reopens from the news', async ({ page }, testInfo) => {
   test.setTimeout(240000);
   const errors = collectErrors(page);
-  await startSeededGame(page);
+  await startSeededGame(page, oldCouncilCalendar); // T5 (FR-1291): the old calendar, as an older save
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
 

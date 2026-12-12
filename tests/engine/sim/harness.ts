@@ -13,6 +13,7 @@ import { applyTurnOrders, resolveTurn, type TurnResult } from '@/engine/turn/res
 import { tryApplyOrder } from '@/engine/orders/apply';
 import { scoreOf } from '@/engine/score/score';
 import { councilVote } from '@/engine/council/council';
+import { turnLimitOf } from '@/engine/turn/gameOver';
 import { COUNCIL } from '@/definisions/council';
 import { capitalProvinceOf, regimentsOf } from '@/engine/army/armies';
 import { GRADES, healthyWorkers, labourTotal } from '@/engine/industry/labour';
@@ -166,17 +167,17 @@ export interface RunOptions {
   livingMinors?: boolean;
   /** D3 (FR-1028): a game begun with D3's computer answers (FR-1027); on when omitted, as the app begins every game. */
   computerDiplomacy?: boolean;
-  /** J5 (FR-1159): a game begun with the original Council calendar; off when omitted, as New game begins every game. */
+  /** J5 (FR-1159): a game begun with the original Council calendar. T5 (FR-1292): on when omitted, as New game begins every game. */
   originalCouncil?: boolean;
   /** J10 (FR-1199): a game begun with militia regrowth. T1 (FR-1271): on when omitted, as New game begins every game. */
   militiaRegrowth?: boolean;
   /** J7 (FR-1239): a game begun with the original's start kit; off when omitted, as New game begins every game. */
   originalStartKit?: boolean;
-  /** The game's turn limit (FR-068); 40 when omitted. */
+  /** The game's turn limit (FR-068); newGame's when omitted (41 with the original Council, FR-1291, else 40). */
   turnLimit?: number;
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
   human: HumanName | HumanPolicy;
-  /** Turns to play at most (default 40, the game's limit). */
+  /** Turns to play at most (default: the game's limit, 41 in the app's game since T5, FR-1292). */
   turns?: number;
   /** Compute `invariantViolations` each turn (default true); false skips them for a faster game (the field is then empty). */
   checkInvariants?: boolean;
@@ -189,16 +190,17 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, originalCouncil = false, militiaRegrowth = true, originalStartKit = false, turnLimit, human, turns = 40, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, originalCouncil = true, militiaRegrowth = true, originalStartKit = false, turnLimit, human, turns, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
   const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),
     ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart, researchGates, livingMinors, computerDiplomacy, originalCouncil, militiaRegrowth, originalStartKit, ...(turnLimit !== undefined && { turnLimit }) });
   let state = start;
+  const played = turns ?? turnLimitOf(start);
   let lastTrade: Record<string, TradeOrders> = {};
   const records: TurnRecord[] = [];
 
-  for (let played = 0; played < turns && !state.gameOver; played++) {
+  for (let n = 0; n < played && !state.gameOver; n++) {
     const turn = state.turn;
     if (policy.setup) state = policy.setup(state);
 

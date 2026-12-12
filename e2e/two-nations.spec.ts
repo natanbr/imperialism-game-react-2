@@ -78,7 +78,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   const store = createGameStore({ seed: 1 });
   store.getState().advanceTurn();
   await continueSavedGame(page, saveOf(store.getState()));
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText(/^News from last turn \(turn 1,/);
   await tile(page, '3-9').click({ position: { x: 6, y: 6 } });
   await expect(page.getByTestId('tile-info')).toBeVisible();
@@ -88,7 +88,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   await expect(confirm).toContainText('Start a new game? This game will be lost.');
   await confirm.getByRole('button', { name: 'Keep playing' }).click();
   await expect(confirm).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await expect(tile(page, '3-9')).toHaveAttribute('data-selected', 'true');
 
   await page.getByRole('button', { name: /New game/ }).click();
@@ -96,7 +96,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   await confirm.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
   await confirm.getByRole('button', { name: 'Start new game' }).click();
   await expectFreshGameSeed(page);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText('News for turn 1');
   await expect(page.getByTestId('news-list').getByRole('listitem')).toHaveText(['New Invention: Cotton Gin']);
   await expect(page.getByTestId('tile-info')).toHaveCount(0);

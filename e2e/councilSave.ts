@@ -10,6 +10,9 @@ export async function continueCouncilSave(page: Page, scenario: 'last' | 'grant'
     const save: SavedGame = JSON.parse(localStorage.getItem(key)!);
     const { game } = save;
     game.seed = 1;
+    // T5 (FR-1291): these scenarios are written for the old calendar (meetings on turns 10 to 40), as an older save has it
+    delete (game as { originalCouncil?: true }).originalCouncil;
+    (game as { turnLimit?: number }).turnLimit = 40;
     game.turn = scenario === 'last' ? 39 : 10;
     game.year = scenario === 'last' ? 1824 : 1817;
     if (scenario === 'last') {

@@ -23,14 +23,14 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 }
 
 const advance = (page: Page) => page.getByRole('button', { name: 'Advance Turn' });
 
 async function endTurn(page: Page, next: number) {
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
 }
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -143,7 +143,7 @@ for (const viewport of [...ONE_ROW, ...TWO_ROWS]) {
       expect(inside(box, window_), `${await part.innerText()} inside the window`).toBe(true);
       expect(inside(box, barBox), 'inside the bar').toBe(true);
     }
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
     await expect(page.getByRole('button', { name: 'Stats', exact: true })).toBeVisible();
     await advanceInSight(page, viewport, 'turn 1');
 
@@ -360,6 +360,9 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
     const save = JSON.parse(localStorage.getItem(key)!);
     save.game.turn = 39;
     save.game.year = 1824;
+    // T5 (FR-1291): the old calendar (its last meeting turn 40), as an older save has it
+    delete save.game.originalCouncil;
+    save.game.turnLimit = 40;
     save.game.nations[0].treasury = 1234567;
     localStorage.setItem(key, JSON.stringify(save));
   }, SAVE_KEY);
@@ -485,7 +488,7 @@ test('FR-480 FR-111 the question sits in the Tab order right after New game (Shi
   await expect(newGame).toBeFocused();
   await expect(newGame).toHaveAttribute('aria-expanded', 'false');
   await expect(plain).toHaveAttribute('data-selected', 'true');
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   expect(errors).toEqual([]);
 });
 

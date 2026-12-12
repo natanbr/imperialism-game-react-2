@@ -28,7 +28,7 @@ function collectErrors(page: Page): string[] {
 
 async function endTurn(page: Page, next: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
 }
 
 /** The dialog lies inside the 1280x720 window, does not scroll itself, and the page does not scroll either. */
@@ -225,7 +225,7 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   const errors = collectErrors(page);
   await startSeededGame(page);
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   // Before the war Testland's outline, in its colour, stops west of Arvelia's capital tile (review R7)
   const before = await outlineAround(page, 'nation-1', '11-4');
   expect({ stroke: before.stroke, drawnThere: Number.isFinite(before.east), westOfIt: before.east < before.centre }).toEqual({
@@ -320,7 +320,7 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   expect(taken, 'Arvelia taken within 3 attacks').toBe(true);
 
   // FR-280 (M9 QA item 5): the news are last turn's, and their heading says so beside the HUD's current turn
-  const turnNow = Number((await page.getByTestId('turn-indicator').innerText()).match(/Turn: (\d+) of 40/)![1]);
+  const turnNow = Number((await page.getByTestId('turn-indicator').innerText()).match(/Turn: (\d+) of 41/)![1]);
   await expect(page.getByRole('heading', { level: 3, name: new RegExp(`^News from last turn \\(turn ${turnNow - 1}, (Spring|Summer|Fall|Winter) 1815\\)$`) })).toBeVisible();
 
   // FR-232: the battle's news line opens its Battle screen again

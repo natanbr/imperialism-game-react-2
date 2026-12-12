@@ -5,6 +5,8 @@ import { computerOrders } from '@/engine/ai/players';
 import { capitalComponent, yieldOf } from '@/engine/ai/railPlan';
 import { collectingHub } from '@/engine/systems/logisticsSystem';
 import type { GameState } from '@/types/GameState';
+import { ORIGINAL_COUNCIL_TURN_LIMIT } from '@/engine/newGame';
+import { turnLimitOf } from '@/engine/turn/gameOver';
 import { atTurn, runGame } from './harness';
 import { COMPUTER_ID, HUMAN_ID } from './humans';
 import baseline from './randomMapsBaseline.json';
@@ -267,6 +269,14 @@ import baseline from './randomMapsBaseline.json';
 // games the human (nation-1) wins: standard idle 0/0/3 -> 0/0/0, standard scripted 10/0/4 -> 6/0/5, standard diplomat
 // 10/5/5 -> 3/1/1, large idle 0/0/0 -> 0/0/0, large scripted 16/0/7 -> 4/0/5, large diplomat 15/3/3 -> 6/2/2. Large
 // scripted 6 and 8 end on turn 30 (a Council win), as no game did before.
+//
+// T5 (FR-1291 to FR-1294; docs/journal/task-tune-council.md): the harness plays the app's game with the original Council,
+// so every game lasts 41 turns and its one meeting is turn 41 (was turns 10 to 40): all 72 rows moved (turns 40 -> 41,
+// every game to the last turn; the final ballot read on turn 41). No rejection, violation, starvation, changed scripted
+// plan or unpaid idle disband (with Normal's crunch sales from 16 turns before the end, large idle 2 lost 3 regiments on
+// turn 27, so FR-1294 starts them 17 turns before). Unpaid disbands 22 -> 22 (the same rows). Winners moved: standard
+// scripted 1 nation-1 -> nation-2, 10 nation-2 -> nation-1; standard diplomat 1, 4 and 11, large diplomat 7 nation-1 ->
+// nation-2. Games the human wins per group: standard diplomat 4 -> 1, large diplomat 3 -> 2, the others unchanged.
 
 const sizes = ['standard', 'large'] as const;
 const policies = ['idle', 'scripted', 'diplomat'] as const;
@@ -340,7 +350,8 @@ function measure(size: Size, policy: Policy, seed: number) {
   });
   const turns = game.turns;
   const last = turns.at(-1)!;
-  const finalBallot = atTurn(game, 40)?.council;
+  // T5 (FR-1292): the harness plays the app's game, the original Council's one meeting on turn 41, its last
+  const finalBallot = atTurn(game, turnLimitOf(game.final))?.council;
   const earned = finalBallot?.earnedMinorVotes[COMPUTER_ID];
   const allFreeVotes = finalBallot?.nominees.find(n => n.nationId === COMPUTER_ID)?.otherMinorNations;
   const captures = turns.flatMap(t => t.minorsColonised.filter(c => c.nationId === COMPUTER_ID).map(() => t.turn));
@@ -387,7 +398,7 @@ for (const size of sizes) {
         gamesBySeed.set(seed, game);
         console.log('FR-597 game ' + JSON.stringify(game));
         expect(game.reason).not.toBe('unfinished');
-        expect(game.turns).toBeLessThanOrEqual(40);
+        expect(game.turns).toBeLessThanOrEqual(ORIGINAL_COUNCIL_TURN_LIMIT);
         expect(game.submitted).toBeGreaterThan(0);
         expect(game.rejections).toEqual([]);
         expect(game.violations).toEqual([]);
@@ -416,13 +427,13 @@ for (const size of sizes) {
           starvedGames: count(g => g.starved > 0), foodShortGames: count(g => g.sick + g.starved > 0),
           firstDepot: measured(g => g.firstDepot), firstCapture: measured(g => g.firstCapture),
           traded: count(g => g.units > 0), units: sum(g => g.units), pacts: count(g => g.firstPact !== null),
-          reached40: count(g => g.turns === 40), voted40: count(g => g.earned !== null),
+          reachedLimit: count(g => g.turns === ORIGINAL_COUNCIL_TURN_LIMIT), voted40: count(g => g.earned !== null),
           earnedGames: count(g => (g.earned ?? 0) > 0), earnedVotes: sum(g => g.earned ?? 0),
           compulsoryGames: count(g => (g.compulsory ?? 0) > 0), compulsoryVotes: sum(g => g.compulsory ?? 0),
           peacefulWins: count(g => g.peacefulWin),
           towns: { offered: sum(g => g.townOffered), delivered: sum(g => g.townDelivered), games: count(g => g.townDelivered > 0) },
           scores: [0, 1, 2].map(i => measured(g => g.scores[i])),
-          early: games.filter(g => g.turns < 40).map(g => [g.seed, g.turns, g.reason, g.winner]),
+          early: games.filter(g => g.turns < ORIGINAL_COUNCIL_TURN_LIMIT).map(g => [g.seed, g.turns, g.reason, g.winner]),
         }));
       });
     });
@@ -458,7 +469,9 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // 7 -> 6, diplomat 2 7 -> 6, diplomat 5 9 -> 10).
   // T2 (FR-1125, FR-1273 to FR-1275, deals at this turn's price): offered 548 -> 552, delivered 270 -> 202, games 23 -> 22,
   // to the computer 238 -> 169 (every row moved; listed at the top of this file). FR-628 has no floor beyond delivery.
-  expect(towns).toEqual({ offered: 552, delivered: 202, gamesWithDelivery: 22, computerDelivered: 169 });
+  // T5 (FR-1291 to FR-1294, 41 turns, the original Council): offered 552 -> 593, delivered 202 -> 209, games 22 -> 20, to the
+  // computer 169 -> 170.
+  expect(towns).toEqual({ offered: 593, delivered: 209, gamesWithDelivery: 20, computerDelivered: 170 });
   // The freight changes alter subsequent plans and available payroll. Each seed above checks zero refused Orders.
   // FR-627 / FR-628: 37,557 -> 37,522 accepted computer Orders; Task 60 per-offer cars (large diplomat 8): 37,522 -> 37,526.
   // FR-688 / FR-689: conquered land feeds the computer's freight and later Orders: 37,526 -> 37,717.
@@ -470,9 +483,10 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // -31 to +65, listed at the top of this file); the idle games unchanged. Review of D2: 38,737 -> 38,736 (large diplomat 8).
   // T1 (FR-1271, militia regrowth): 38,736 -> 38,678 (13 rows, -13 to +6, listed at the top of this file).
   // T2 (FR-1125, FR-1273 to FR-1275): 38,678 -> 39,380 (all 72 rows, -73 to +118, listed at the top of this file).
-  expect(sum(g => g.submitted)).toBe(39_380);
+  // T5 (FR-1291 to FR-1294): 39,380 -> 40,361 (all 72 rows: a 41st turn, and the original Council's calendar).
+  expect(sum(g => g.submitted)).toBe(40_361);
   // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-992, FR-993): 51 -> 19 (none in an idle game); D2: 19 -> 16
   // (standard scripted 3 3 -> 0). T2 (deals at this turn's price): 16 -> 22 (standard diplomat 3 0 -> 1, 4 3 -> 2, 11 0 -> 4;
-  // large scripted 9 4 -> 0, 11 0 -> 6; large diplomat 2 0 -> 3, 9 3 -> 0; none in an idle game).
+  // large scripted 9 4 -> 0, 11 0 -> 6; large diplomat 2 0 -> 3, 9 3 -> 0; none in an idle game). T5: 22 -> 22, the same rows.
   expect(sum(g => g.noPay)).toBe(22);
 });

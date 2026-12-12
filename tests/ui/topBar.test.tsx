@@ -441,7 +441,7 @@ describe('FR-480 New game in the bar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Confirm new game' })).getByRole('button', { name: 'Start new game' }));
     expect(useGameStore.getState().game.turn).toBe(1);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 40 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 41 Spring 1815'); // T5 (FR-1291): New game lasts 41 turns
     expect(screen.queryByRole('group', { name: 'Confirm new game' })).toBeNull();
     expect(useGameStore.getState().game.difficulty).toBe('normal');
   });
