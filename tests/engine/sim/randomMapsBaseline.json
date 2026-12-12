@@ -2,7 +2,7 @@
   "standard": {
     "idle": [
       {"seed":1,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":32,"firstPact":null,"earned":1,"compulsory":0,"scores":[461,667,1061],"noPay":0,"submitted":512,"townOffered":17,"townDelivered":14,"computerTownDelivered":14},
-      {"seed":2,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":26,"firstPact":null,"earned":1,"compulsory":0,"scores":[449,599,870],"noPay":0,"submitted":566,"townOffered":20,"townDelivered":10,"computerTownDelivered":10},
+      {"seed":2,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":28,"firstPact":null,"earned":1,"compulsory":0,"scores":[449,599,841],"noPay":0,"submitted":556,"townOffered":20,"townDelivered":8,"computerTownDelivered":8},
       {"seed":3,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":25,"firstPact":null,"earned":1,"compulsory":0,"scores":[495,590,1014],"noPay":0,"submitted":528,"townOffered":25,"townDelivered":14,"computerTownDelivered":14},
       {"seed":4,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":27,"firstPact":35,"earned":1,"compulsory":1,"scores":[486,652,993],"noPay":0,"submitted":507,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":5,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":29,"firstPact":null,"earned":1,"compulsory":0,"scores":[428,569,994],"noPay":0,"submitted":550,"townOffered":21,"townDelivered":7,"computerTownDelivered":7},
@@ -16,12 +16,12 @@
     ],
     "scripted": [
       {"seed":1,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":525,"townOffered":17,"townDelivered":14,"computerTownDelivered":14},
-      {"seed":2,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":523,"townOffered":19,"townDelivered":7,"computerTownDelivered":7},
+      {"seed":2,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":522,"townOffered":19,"townDelivered":6,"computerTownDelivered":6},
       {"seed":3,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":600,"townOffered":25,"townDelivered":10,"computerTownDelivered":10},
       {"seed":4,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":535,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":5,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":501,"townOffered":21,"townDelivered":14,"computerTownDelivered":14},
-      {"seed":6,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":502,"townOffered":29,"townDelivered":15,"computerTownDelivered":0},
-      {"seed":7,"turns":40,"reason":"council","winner":"nation-2","noPay":3,"submitted":534,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
+      {"seed":6,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":508,"townOffered":29,"townDelivered":15,"computerTownDelivered":0},
+      {"seed":7,"turns":40,"reason":"council","winner":"nation-2","noPay":3,"submitted":528,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":8,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":556,"townOffered":25,"townDelivered":17,"computerTownDelivered":17},
       {"seed":9,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":510,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":10,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":490,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
@@ -30,22 +30,22 @@
     ],
     "diplomat": [
       {"seed":1,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":517,"townOffered":20,"townDelivered":13,"computerTownDelivered":13},
-      {"seed":2,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":522,"townOffered":19,"townDelivered":7,"computerTownDelivered":7},
-      {"seed":3,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":534,"townOffered":25,"townDelivered":14,"computerTownDelivered":14,"humanNoPayTurns":[]},
+      {"seed":2,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":522,"townOffered":19,"townDelivered":6,"computerTownDelivered":6},
+      {"seed":3,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":527,"townOffered":25,"townDelivered":14,"computerTownDelivered":14,"humanNoPayTurns":[]},
       {"seed":4,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":3,"submitted":545,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
-      {"seed":5,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":556,"townOffered":21,"townDelivered":9,"computerTownDelivered":9},
+      {"seed":5,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":555,"townOffered":21,"townDelivered":10,"computerTownDelivered":10},
       {"seed":6,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":505,"townOffered":26,"townDelivered":12,"computerTownDelivered":0},
-      {"seed":7,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":530,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
+      {"seed":7,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":528,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":8,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":556,"townOffered":25,"townDelivered":6,"computerTownDelivered":6},
       {"seed":9,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":570,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
-      {"seed":10,"turns":40,"reason":"council","winner":"nation-1","peacefulWin":true,"noPay":0,"submitted":511,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
+      {"seed":10,"turns":40,"reason":"council","winner":"nation-1","peacefulWin":true,"noPay":0,"submitted":498,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":11,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":547,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":12,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":497,"townOffered":0,"townDelivered":0,"computerTownDelivered":0}
     ]
   },
   "large": {
     "idle": [
-      {"seed":1,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":25,"firstPact":null,"earned":1,"compulsory":0,"scores":[446,608,1049],"noPay":0,"submitted":557,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
+      {"seed":1,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":26,"firstPact":null,"earned":1,"compulsory":0,"scores":[446,603,1109],"noPay":0,"submitted":549,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":2,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":34,"firstPact":null,"earned":1,"compulsory":0,"scores":[507,794,1209],"noPay":0,"submitted":450,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":3,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":19,"firstPact":null,"earned":1,"compulsory":0,"scores":[485,604,1165],"noPay":0,"submitted":611,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":4,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":21,"firstPact":null,"earned":1,"compulsory":0,"scores":[522,636,1312],"noPay":0,"submitted":592,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
@@ -56,19 +56,19 @@
       {"seed":9,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":29,"firstPact":null,"earned":1,"compulsory":0,"scores":[497,614,1112],"noPay":0,"submitted":522,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":10,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":6,"firstCapture":20,"firstPact":35,"earned":1,"compulsory":0,"scores":[435,599,1104],"noPay":0,"submitted":589,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":11,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":27,"firstPact":38,"earned":1,"compulsory":0,"scores":[539,746,1109],"noPay":0,"submitted":556,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
-      {"seed":12,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":36,"firstPact":null,"earned":1,"compulsory":0,"scores":[485,782,1140],"noPay":0,"submitted":492,"townOffered":0,"townDelivered":0,"computerTownDelivered":0}
+      {"seed":12,"turns":40,"reason":"council","winner":"nation-2","sick":0,"starved":0,"firstDepot":5,"firstCapture":38,"firstPact":null,"earned":1,"compulsory":0,"scores":[485,782,1190],"noPay":0,"submitted":488,"townOffered":0,"townDelivered":0,"computerTownDelivered":0}
     ],
     "scripted": [
       {"seed":1,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":518,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":2,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":463,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":3,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":599,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
-      {"seed":4,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":533,"townOffered":36,"townDelivered":22,"computerTownDelivered":22},
+      {"seed":4,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":538,"townOffered":36,"townDelivered":22,"computerTownDelivered":22},
       {"seed":5,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":577,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":6,"turns":30,"reason":"council","winner":"nation-1","noPay":0,"submitted":445,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":7,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":554,"townOffered":15,"townDelivered":15,"computerTownDelivered":15},
       {"seed":8,"turns":30,"reason":"council","winner":"nation-1","noPay":0,"submitted":436,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":9,"turns":40,"reason":"council","winner":"nation-1","noPay":4,"submitted":519,"townOffered":20,"townDelivered":20,"computerTownDelivered":20},
-      {"seed":10,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":582,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
+      {"seed":10,"turns":40,"reason":"council","winner":"nation-1","noPay":0,"submitted":572,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":11,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":551,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":12,"turns":40,"reason":"council","winner":"nation-2","noPay":0,"submitted":573,"townOffered":0,"townDelivered":0,"computerTownDelivered":0}
     ],
@@ -83,7 +83,7 @@
       {"seed":8,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":578,"townOffered":5,"townDelivered":5,"computerTownDelivered":0},
       {"seed":9,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":3,"submitted":601,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":10,"turns":40,"reason":"council","winner":"nation-1","peacefulWin":true,"noPay":0,"submitted":572,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
-      {"seed":11,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":564,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
+      {"seed":11,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":0,"submitted":557,"townOffered":0,"townDelivered":0,"computerTownDelivered":0},
       {"seed":12,"turns":40,"reason":"council","winner":"nation-2","peacefulWin":false,"noPay":3,"submitted":577,"townOffered":0,"townDelivered":0,"computerTownDelivered":0}
     ]
   }

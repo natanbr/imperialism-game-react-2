@@ -9,6 +9,24 @@ import { atTurn, runGame } from './harness';
 import { COMPUTER_ID, HUMAN_ID } from './humans';
 import baseline from './randomMapsBaseline.json';
 
+// T1 (FR-1270, FR-1271, 2026-12-12) re-recorded FR-597: the app's game regrows militia (FR-1191, one a province every 8
+// turns up to the start quota), so wars on minors take longer and the computer's later Orders move. No rejection, violation
+// or idle no-pay disband; the other 58 games matched. Per-row changes:
+// standard idle 2: firstCapture 26 -> 28, scores [449,599,870] -> [449,599,841], submitted 566 -> 556, townDelivered 10 -> 8, computerTownDelivered 10 -> 8
+// standard scripted 2: submitted 523 -> 522, townDelivered 7 -> 6, computerTownDelivered 7 -> 6
+// standard scripted 6: submitted 502 -> 508
+// standard scripted 7: submitted 534 -> 528
+// standard diplomat 2: townDelivered 7 -> 6, computerTownDelivered 7 -> 6
+// standard diplomat 3: submitted 534 -> 527
+// standard diplomat 5: submitted 556 -> 555, townDelivered 9 -> 10, computerTownDelivered 9 -> 10
+// standard diplomat 7: submitted 530 -> 528
+// standard diplomat 10: submitted 511 -> 498
+// large idle 1: firstCapture 25 -> 26, scores [446,608,1049] -> [446,603,1109], submitted 557 -> 549
+// large idle 12: firstCapture 36 -> 38, scores [485,782,1140] -> [485,782,1190], submitted 492 -> 488
+// large scripted 4: submitted 533 -> 538
+// large scripted 10: submitted 582 -> 572
+// large diplomat 11: submitted 564 -> 557
+//
 // D2 (FR-1031 to FR-1035, 2026-12-09) re-recorded FR-597: the computer now offers the person its surplus lumber, steel and
 // raw inputs the person bid for last turn and counts the person's offers of raw inputs in its bids, so it submits a few more
 // Orders in the games of the scripted and diplomat persons (the idle rows did not move). Units sold between the Great Powers:
@@ -357,7 +375,9 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // scripted 5 12 -> 14, diplomat 5 8 -> 9, diplomat 1 14 -> 13).
   // D2 (FR-1031 to FR-1035): delivered 277 -> 273, to the computer 245 -> 241 (standard scripted 3 14 -> 10: the computer's
   // trade with the scripted person changed its freight).
-  expect(towns).toEqual({ offered: 548, delivered: 273, gamesWithDelivery: 23, computerDelivered: 241 });
+  // T1 (FR-1271, militia regrowth): delivered 273 -> 270, to the computer 241 -> 238 (standard idle 2 10 -> 8, scripted 2
+  // 7 -> 6, diplomat 2 7 -> 6, diplomat 5 9 -> 10).
+  expect(towns).toEqual({ offered: 548, delivered: 270, gamesWithDelivery: 23, computerDelivered: 238 });
   // The freight changes alter subsequent plans and available payroll. Each seed above checks zero refused Orders.
   // FR-627 / FR-628: 37,557 -> 37,522 accepted computer Orders; Task 60 per-offer cars (large diplomat 8): 37,522 -> 37,526.
   // FR-688 / FR-689: conquered land feeds the computer's freight and later Orders: 37,526 -> 37,717.
@@ -367,7 +387,8 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // 38,597 (standard idle 11 540 -> 536, its computer's score 926 -> 941; standard diplomat 11 548 -> 547).
   // D2 (FR-1031 to FR-1035): 38,597 -> 38,737: the computer's surplus offers to the scripted and diplomat persons (27 rows,
   // -31 to +65, listed at the top of this file); the idle games unchanged. Review of D2: 38,737 -> 38,736 (large diplomat 8).
-  expect(sum(g => g.submitted)).toBe(38_736);
+  // T1 (FR-1271, militia regrowth): 38,736 -> 38,678 (13 rows, -13 to +6, listed at the top of this file).
+  expect(sum(g => g.submitted)).toBe(38_678);
   // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-992, FR-993): 51 -> 19 (none in an idle game); D2: 19 -> 16
   // (standard scripted 3 3 -> 0).
   expect(sum(g => g.noPay)).toBe(16);
