@@ -183,10 +183,10 @@ describe('FR-1272 older games keep their rules', () => {
 
 describe('FR-1198 rules revision "j10" keeps old turns unchanged', () => {
   it('FR-1198 "j10" is appended last; a province map settles under it, two islands keeps "m18d"', () => {
-    expect(RULES_REVISIONS.slice(-4)).toEqual(['j10', 'j4', 'j18', 'j21']); // FR-1231: "j4" after it; FR-1245: "j18" after that
+    expect(RULES_REVISIONS.slice(-5)).toEqual(['j10', 'j4', 'j18', 'j21', 'j25']); // FR-1231: "j4" after it; FR-1245: "j18" after that; FR-1266: "j21"; FR-1273: "j25"
     const s = newGame({ seed: 1, world: 'continent' });
-    expect(settlementRevision(s)).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
+    expect(settlementRevision(s)).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
     expect(settlementRevision(newGame({ seed: 1, world: 'two-islands' }))).toBe('m18d');
   });
 

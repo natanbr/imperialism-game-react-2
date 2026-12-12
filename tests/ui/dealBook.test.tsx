@@ -187,7 +187,9 @@ describe('FR-195 the Deal Book', () => {
 });
 
 describe('FR-197 FR-195 in the store: a consulate and a bid on turn 1, then End Turn', () => {
-  it('FR-197 a consulate with Arvelia and 2 coal bid: the Deal Book reads "Bought 2 Coal from Arvelia @ $100"', () => {
+  // T2 (FR-1125, rules "j25"): the coal is bought at this turn's clearing price, $99 (was the board's $100): every figure
+  // below re-recorded ($200 -> $198, $9,200 -> $9,202)
+  it('FR-197 FR-1125 a consulate with Arvelia and 2 coal bid: the Deal Book reads "Bought 2 Coal from Arvelia @ $99"', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: start(), activeNationId: N1 });
     const orders: Order[] = [
       { kind: 'proposeOverture', nationId: N1, overture: 'consulate', targetId: ARVELIA },
@@ -198,14 +200,14 @@ describe('FR-197 FR-195 in the store: a consulate and a bid on turn 1, then End 
     useGameStore.getState().openDealBook();
 
     render(<DealBookModal />);
-    expect(lines('Bought')).toEqual(['Bought 2 Coal from Arvelia @ $100']);
+    expect(lines('Bought')).toEqual(['Bought 2 Coal from Arvelia @ $99']);
     // M12 FR-396: the bottom line is the trade only; the start army's $100 upkeep (FR-202) is a Treasury line
-    expect(bottomLine()).toEqual(['Sold $0', 'Bought $200', 'Trade net -$200']);
+    expect(bottomLine()).toEqual(['Sold $0', 'Bought $198', 'Trade net -$198']);
     expect(text(within(dialog()).getByTestId('deal-book-turn'))).toBe('Turn 1, Spring 1815');
-    // FR-256: the consulate's $500 and the trade net explain the whole change of the treasury, $10,000 to $9,200
-    expect(treasuryLines()).toEqual(['Trade net -$200', 'Army upkeep -$100', 'Consulate in Arvelia -$500', 'Treasury change -$800']);
-    expect(text(within(dialog()).getByTestId('treasury'))).toMatch(/From \$10,000 to \$9,200$/);
-    expect(useGameStore.getState().game.nations[0].treasury).toBe(9200);
+    // FR-256: the consulate's $500 and the trade net explain the whole change of the treasury, $10,000 to $9,202
+    expect(treasuryLines()).toEqual(['Trade net -$198', 'Army upkeep -$100', 'Consulate in Arvelia -$500', 'Treasury change -$798']);
+    expect(text(within(dialog()).getByTestId('treasury'))).toMatch(/From \$10,000 to \$9,202$/);
+    expect(useGameStore.getState().game.nations[0].treasury).toBe(9202);
   });
 
   it('FR-256 the store\'s turn report holds each nation\'s treasury at the turn\'s start (before the first order) and after it', () => {

@@ -191,7 +191,7 @@ const order = (o: Order) => {
 const DURATION = 'Buy and sell orders last one turn; production orders in the Capital stay.';
 const NOTE_START =
   DURATION +
-  ' Deals settle at End Turn at the board price; bought goods arrive next turn. Minor nations sell what their land yields and buy only clothing, furniture and hardware. A minor trades only where we hold a consulate (one ordered this turn counts) and serves the Great Power it favours first';
+  " Deals settle at End Turn at this turn's price, which can differ from the board price (a purchase reserves the board price; End Turn refunds or charges the difference); bought goods arrive next turn. Minor nations sell what their land yields and buy only clothing, furniture and hardware. A minor trades only where we hold a consulate (one ordered this turn counts) and serves the Great Power it favours first";
 
 describe('FR-194 the Board of Trade: what it shows', () => {
   it('FR-194 in "partners" the market dialog is named "Board of Trade", not "World market"', () => {

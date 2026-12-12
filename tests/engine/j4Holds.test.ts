@@ -107,9 +107,10 @@ describe('FR-1229 the deals spend the holds top-down in the Board order; a deal 
     expect(ofType(events, 'offer-missed')).toEqual([
       { type: 'offer-missed', nationId: N1, counterpartyId: N2, commodity: MaterialType.Steel, amount: 1, reason: 'no-hold' },
     ]);
-    // the steel that found no hold stays with its seller, and the reserve for it comes back to Testland
+    // the steel that found no hold stays with its seller, and the reserve for it comes back to Testland. T2 (FR-1125, rules
+    // "j25"): the unit bought is paid at this turn's price, so its reserve (the board price) returns less that price
     expect(stockOf(state, N2, MaterialType.Steel)).toBe(stockOf(start, N2, MaterialType.Steel) + 1);
-    expect(treasury(state, N1)).toBe(paid + priceOf(marketOf(start), MaterialType.Steel));
+    expect(treasury(state, N1)).toBe(paid + 2 * priceOf(marketOf(start), MaterialType.Steel) - priceOf(marketOf(state), MaterialType.Steel));
   });
 
   it('FR-1229 clothing (row 1) takes all 4 holds; the furniture finds none and comes back; the coal bid finds none and its money comes back', () => {
@@ -194,8 +195,8 @@ describe('FR-1231 rules revision "j4"', () => {
   });
 
   it('FR-1231 "j4" is the last revision and a province map settles under it; two islands stays "m18d"', () => {
-    expect(RULES_REVISIONS.slice(-3)).toEqual(['j4', 'j18', 'j21']); // FR-1245: "j18" after it
-    expect(settlementRevision(continent())).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
+    expect(RULES_REVISIONS.slice(-4)).toEqual(['j4', 'j18', 'j21', 'j25']); // FR-1245: "j18" after it; FR-1273: "j25" since T2
+    expect(settlementRevision(continent())).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
     expect(settlementRevision(game())).toBe('m18d');
     expect(holdsSpentByDeals(continent())).toBe(true);
     expect(holdsSpentByDeals(continent(), 'j10')).toBe(false);

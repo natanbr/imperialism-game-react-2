@@ -122,13 +122,17 @@ describe('FR-635 output, and what the Minor Nation offers', () => {
     // Valdoria holds a consulate with the colony and bids; only Testland, the owner, buys the colony's units
     let s = setPair(colony, N2, ARVELIA, { consulates: [N2] });
     s = applyBuyCommodity(applyBuyCommodity(s, buy(N2, ResourceType.Timber, 2) as never), buy(N1, ResourceType.Timber, 2) as never);
-    expect(deals(trade(s).events).filter(d => d[2] === ARVELIA)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 2, 100]]);
+    // T2 (FR-1125, rules "j25"): at this turn's price (was the board's $100)
+    const traded = trade(s);
+    expect(deals(traded.events).filter(d => d[2] === ARVELIA)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 2, marketOf(traded.state).prices.timber]]);
   });
 
   it('FR-635 the developed units sell like the Minor Nation\'s own: Testland buys all 5 of Arvelia\'s timber (3 + 2 developed)', () => {
     let s = setHolds(hold(embassy(continent()), TIMBER, N2, 1), N1, 5);
     s = ordered(s, buy(N1, ResourceType.Timber, 5));
-    expect(deals(trade(s).events)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 5, 100]]);
+    // T2 (FR-1125): at this turn's price (was the board's $100)
+    const traded = trade(s);
+    expect(deals(traded.events)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 5, marketOf(traded.state).prices.timber]]);
   });
 
   it('FR-635 FR-636 an End Turn after the purchase: coal offer 3, then 2, then 4 once the holder\'s Miner opens the mine, paid from that End Turn', () => {
@@ -233,18 +237,21 @@ describe('FR-636 overseas profit', () => {
     }
   });
 
-  it('FR-636 buying 1 of its own timber at $110 with level 6 costs $110 and returns $82; Valdoria buying it or nobody pays the same $82', () => {
+  // T2 (FR-1125, rules "j25"): the purchase settles at this turn's clearing price (was the board's $110); the overseas
+  // profit still reads the board price, so it is the same $82 whoever buys
+  it('FR-636 FR-1125 buying 1 of its own timber with the board at $110 and level 6 costs this turn\'s price and returns $82; Valdoria buying it or nobody pays the same $82', () => {
     const own = hold(embassy(setPrice(setTreasury(continent(), N1, 10_000), ResourceType.Timber, 110)), TIMBER);
     const s = ordered(own, buy(N1, ResourceType.Timber, 1));
     expect(treasury(s, N1)).toBe(10_000 - 110);
     const { state, events } = trade(s);
-    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 1, 110]]);
+    const price = marketOf(state).prices.timber;
+    expect(deals(events)).toEqual([['bought', N1, ARVELIA, ResourceType.Timber, 1, price]]);
     expect(profitsOf(events)).toEqual([profit(ResourceType.Timber, 1, 110, 75, 82)]);
-    expect(treasury(state, N1)).toBe(10_000 - 110 + 82);
+    expect(treasury(state, N1)).toBe(10_000 - price + 82);
 
     const byRival = ordered(setPair(own, N2, ARVELIA, { consulates: [N2] }), buy(N2, ResourceType.Timber, 1));
     const rival = trade(byRival);
-    expect(deals(rival.events)).toEqual([['bought', N2, ARVELIA, ResourceType.Timber, 1, 110]]);
+    expect(deals(rival.events)).toEqual([['bought', N2, ARVELIA, ResourceType.Timber, 1, marketOf(rival.state).prices.timber]]);
     expect(profitsOf(rival.events)).toEqual([profit(ResourceType.Timber, 1, 110, 75, 82)]);
     expect(profitsOf(trade(own).events)).toEqual([profit(ResourceType.Timber, 1, 110, 75, 82)]);
   });
