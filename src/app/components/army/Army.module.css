@@ -22,8 +22,14 @@
   color: var(--color-text-primary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-dialog);
-  padding: 12px var(--spacing-lg);
   width: 860px;
+}
+
+/* FR-1300: the Army card's body: the lists and controls under the banner, as the dialog's padding was */
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  padding: 12px var(--spacing-lg);
 }
 
 .dialog:focus {
@@ -61,7 +67,7 @@
 /* FR-266: the whole army's upkeep, under the header's "Upkeep here", right-aligned with it */
 .subSummary {
   flex: none;
-  margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
+  margin: 0 0 var(--spacing-md);
   text-align: right;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

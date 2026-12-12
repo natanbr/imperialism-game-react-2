@@ -5,8 +5,9 @@
 // M12b FR-471: those lines and the warnings are the right pane's alerts block now.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { ActionButtons, NOT_SAVED_TEXT } from '@/components/HUD/index';
+import { NOT_SAVED_TEXT } from '@/components/HUD/index';
 import { HUD } from '@/components/HUD';
+import { EndTurnButton } from '@/components/HUD/EndTurnButton';
 import { useGameStore } from '@/store/rootStore';
 import { END_TURN_LOCK_MS } from '@/store/gameSlice';
 import { HOW_TO_PLAY_SEEN_KEY } from '@/store/persistence';
@@ -74,7 +75,8 @@ describe('FR-423 Advance Turn cannot run twice by accident', () => {
   it('FR-423 a double click ends one turn; the button is aria-busy until 600 ms after the turn, then ends the next', () => {
     vi.useFakeTimers();
     show(continent());
-    render(<ActionButtons />);
+    // FR-1308: the one Advance Turn is the HUD's foot
+    render(<EndTurnButton />);
 
     fireEvent.click(advanceButton());
     fireEvent.click(advanceButton());
@@ -134,27 +136,27 @@ const alerts = () => screen.getByTestId('hud-alerts');
 describe('FR-432 idle civilians are counted', () => {
   it('FR-432 FR-471 a new game: "7 civilians without orders" in the alerts', () => {
     show(continent());
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(text(within(alerts()).getByTestId('idle-civilians'))).toBe('7 civilians without orders');
   });
 
   it('FR-432 a civilian that moved or works is not counted; one left says "1 civilian"; none left, no line', () => {
     show(withStatus(continent(), WorkerStatus.Moved, 4));
-    const { rerender } = render(<HUD />);
+    const { rerender } = render(<HUD initialTab="help" />);
     expect(text(screen.getByTestId('idle-civilians'))).toBe('3 civilians without orders');
 
     act(() => show(withStatus(continent(), WorkerStatus.Working, 6)));
-    rerender(<HUD />);
+    rerender(<HUD initialTab="help" />);
     expect(text(screen.getByTestId('idle-civilians'))).toBe('1 civilian without orders');
 
     act(() => show(withStatus(continent(), WorkerStatus.Working, 7)));
-    rerender(<HUD />);
+    rerender(<HUD initialTab="help" />);
     expect(screen.queryByTestId('idle-civilians')).toBeNull();
   });
 
   it('FR-432 an order given counts at once: a move leaves 6', () => {
     show(continent());
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const capital = useGameStore.getState().game.map.tiles.flat().find((t) => t.workers.some((w) => w.nationId === N1))!;
     const farmer = capital.workers.find((w) => w.type === 'farmer')!;
     act(() => void useGameStore.getState().submitOrder({ kind: 'moveWorker', nationId: N1, workerId: farmer.id, toTileId: '3-9' }));
@@ -164,7 +166,7 @@ describe('FR-432 idle civilians are counted', () => {
 
   it('FR-432 none after game over (nor a war line)', () => {
     show(setPair({ ...continent(), gameOver: { turn: 40, year: 1824, scores: [] } }, N1, N2, { war: { aggressors: [N2], since: 3 } }));
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(screen.queryByTestId('idle-civilians')).toBeNull();
     expect(screen.queryByTestId('at-war')).toBeNull();
   });
@@ -176,25 +178,24 @@ describe('FR-412 the HUD says we are at war', () => {
     g = setPair(g, N1, 'minor-2', { war: { aggressors: [N1], since: 4 } });
     g = setPair(g, N1, N2, { war: { aggressors: [N2], since: 3 } });
     show(g);
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
 
     const lines = within(alerts()).getAllByTestId('at-war').map(text);
     expect(lines).toEqual(['At war with Valdoria (since turn 3)', 'At war with Sundmark (since turn 4)']);
-    // In page order: the Tile Info placeholder, the war lines, the news (M12 had them under the turn line)
+    // In page order: the war lines, then the news (FR-1309: both on the Help tab; M12 had them under the turn line)
     const war = screen.getAllByTestId('at-war')[0];
-    expect(screen.getByTestId('tile-info-none').compareDocumentPosition(war) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(war.compareDocumentPosition(screen.getByTestId('news-panel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('FR-412 at peace with everyone: no war line', () => {
     show(continent());
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(screen.queryByTestId('at-war')).toBeNull();
   });
 
   it('FR-412 a war between two other countries is not ours', () => {
     show(setPair(continent(), N2, 'minor-1', { war: { aggressors: [N2], since: 1 } }));
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(screen.queryByTestId('at-war')).toBeNull();
   });
 });
@@ -217,11 +218,10 @@ describe('FR-495 the Defense Minister warns', () => {
     expect(adjacentProvinces(g, NE1).map((p) => p.id)).toContain(ARVELIA_P);
     expect(warBetween(g, N1, N2)).toBeUndefined();
     show(g);
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(within(alerts()).getAllByTestId('border-threat').map(text)).toEqual([LINE]);
     const line = screen.getByTestId('border-threat');
     expect(line.closest('[data-testid="hud-groups"]')).toBeNull();
-    expect(screen.getByTestId('tile-info-none').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(line.compareDocumentPosition(screen.getByTestId('news-panel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -229,7 +229,7 @@ describe('FR-495 the Defense Minister warns', () => {
     const g = threat(continent(), 50);
     expect(strengthIn(g, N2, ARVELIA_P)).toBe(50);
     show(g);
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(borderLines()).toEqual([]);
   });
 
@@ -239,38 +239,38 @@ describe('FR-495 the Defense Minister warns', () => {
     g = addRegiments(clearArmy(g, N1, SE1), N2, SE1, ['cuirassiers', 'cuirassiers', 'cuirassiers', 'cuirassiers']);
     expect(strengthIn(g, N2, SE1)).toBe(60);
     show(g);
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(borderLines()).toEqual(["Valdoria's army at our border: Testland North-East (60 against our 25)"]);
   });
 
   it("FR-495 only a Great Power's army counts: Arvelia's own of 60, or ours there, is no line; nor is a weaker one", () => {
     show(addRegiments(continent(), ARVELIA, ARVELIA_P, ['cuirassiers', 'cuirassiers', 'cuirassiers', 'cuirassiers']));
-    const { rerender } = render(<HUD />);
+    const { rerender } = render(<HUD initialTab="help" />);
     expect(borderLines()).toEqual([]);
     act(() => show(addRegiments(continent(), N1, ARVELIA_P, ['cuirassiers', 'cuirassiers', 'cuirassiers', 'cuirassiers'])));
-    rerender(<HUD />);
+    rerender(<HUD initialTab="help" />);
     expect(borderLines()).toEqual([]);
     act(() => show(addRegiments(continent(), N2, ARVELIA_P, ['cuirassiers'])));
-    rerender(<HUD />);
+    rerender(<HUD initialTab="help" />);
     expect(borderLines()).toEqual([]);
   });
 
   it('FR-495 at war too, beside the war line; none after game over; none on two-islands (no provinces)', () => {
     show(setPair(threat(), N1, N2, { war: { aggressors: [N2], since: 3 } }));
-    const { rerender } = render(<HUD />);
+    const { rerender } = render(<HUD initialTab="help" />);
     expect(borderLines()).toEqual([LINE]);
     expect(screen.getAllByTestId('at-war').map(text)).toEqual(['At war with Valdoria (since turn 3)']);
     act(() => show({ ...threat(), gameOver: { turn: 40, year: 1824, scores: [] } }));
-    rerender(<HUD />);
+    rerender(<HUD initialTab="help" />);
     expect(borderLines()).toEqual([]);
     act(() => show(newGame({ seed: 1 })));
-    rerender(<HUD />);
+    rerender(<HUD initialTab="help" />);
     expect(borderLines()).toEqual([]);
   });
 
   it('FR-495 FR-471 with only this line the alerts block shows, holding it', () => {
     show(withStatus(threat(), WorkerStatus.Working, 7));
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(within(alerts()).getAllByTestId('border-threat').map(text)).toEqual([LINE]);
     expect(screen.queryByTestId('idle-civilians')).toBeNull();
   });
@@ -292,7 +292,7 @@ describe('FR-471 the alerts stay in sight', () => {
     g = emptyWarehouse(withoutFreight(g, N1), N1);
     show(g);
     useGameStore.setState({ saveFailed: true });
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const block = alerts();
     for (const id of ['not-saved', 'food-warning', 'upkeep-warning', 'at-war', 'idle-civilians']) {
       const line = within(block).getByTestId(id);
@@ -306,7 +306,7 @@ describe('FR-471 the alerts stay in sight', () => {
     for (const id of ['not-saved', 'food-warning', 'upkeep-warning', 'idle-civilians']) expect(screen.getAllByTestId(id), id).toHaveLength(1);
   });
 
-  it('FR-471 FR-466 on the whole page (Home) one Not saved line, in the alerts; the pane holds no Advance Turn (card Q113: the top bar\'s is the only one)', () => {
+  it('FR-471 FR-466 FR-1308 on the whole page (Home) one Not saved line, in the alerts; one Advance Turn, at the pane\'s foot (card Q113)', () => {
     show(continent());
     // The page's autosave writes at once; a browser that refuses every write (storage full) makes it say Not saved
     const refuse = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -315,16 +315,19 @@ describe('FR-471 the alerts stay in sight', () => {
     render(<Home />);
     refuse.mockRestore();
     expect(useGameStore.getState().saveFailed).toBe(true);
+    // FR-1309: the alerts are the Help tab's, its badge counting them
+    expect(text(screen.getByTestId('hud-alert-count'))).toBe('1');
+    fireEvent.click(screen.getByTestId('hud-tab-help'));
     const notSaved = screen.getAllByTestId('not-saved');
     expect(notSaved).toHaveLength(1);
     expect(alerts().contains(notSaved[0])).toBe(true);
-    expect(within(document.querySelector('.hud-container') as HTMLElement).queryByRole('button', { name: /Advance Turn/ })).toBeNull();
+    expect(within(document.querySelector('.hud-container') as HTMLElement).getAllByRole('button', { name: /Advance Turn/ })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: /Advance Turn/ })).toHaveLength(1);
   });
 
   it('FR-471 with none of them the alerts block is absent', () => {
     show(withStatus(continent(), WorkerStatus.Working, 7));
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     expect(screen.queryByTestId('hud-alerts')).toBeNull();
   });
 });

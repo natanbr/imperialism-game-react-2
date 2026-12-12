@@ -37,12 +37,10 @@ const showFocusedButton = (e: React.FocusEvent<HTMLDivElement>) => {
 /**
  * The top bar's buttons (FR-466): the six dialogs (Warehouse, Capital and Transport show their buildings, FR-334, the
  * others their interface icons; all from the one interface sheet, FR-664), Center, then `children` (the bar's New game and About), Final
- * scores at game over, all in a strip that scrolls sideways in a narrow window; Advance Turn last, outside the strip, so
- * it never scrolls away: the one End Turn control on the screen (card Q113).
+ * scores at game over, all in a strip that scrolls sideways in a narrow window. FR-1308: Advance Turn moved to the HUD's
+ * foot (HUD/EndTurnButton.tsx), still the one End Turn control on the screen (card Q113).
  */
 export const ActionButtons: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
-  const endTurn = useGameStore((s) => s.endTurn);
-  const locked = useGameStore((s) => s.endTurnLocked);
   const openWarehouse = useGameStore((s) => s.openWarehouse);
   const openCapital = useGameStore((s) => s.openCapital);
   const openMarket = useGameStore((s) => s.openMarket);
@@ -52,7 +50,6 @@ export const ActionButtons: React.FC<{ children?: React.ReactNode }> = ({ childr
   const showGameOver = useGameStore((s) => s.showGameOver);
   const isOver = useGameStore((s) => s.game.gameOver !== undefined);
 
-  // One accent colour for the primary action, Advance Turn (FR-086); the rest are plain.
   return (
     <div className="topbar-buttons">
       <div className="topbar-strip" data-testid="topbar-strip" onFocus={showFocusedButton}>
@@ -73,20 +70,6 @@ export const ActionButtons: React.FC<{ children?: React.ReactNode }> = ({ childr
         {children}
         {isOver && <BarButton name="Final scores" onClick={showGameOver} icon={<UiIcon name="finalScores" />} />}
       </div>
-      {/* The store ignores advanceTurn after the end too (FR-077); the button says so (FR-076). FR-423: locked for
-          600 ms after each turn; aria-disabled, not disabled, so it keeps the focus (Playwright waits for it too). */}
-      <button
-        type="button"
-        onClick={endTurn}
-        className="btn btn-primary topbar-advance"
-        data-tutorial="advance-turn"
-        disabled={isOver}
-        aria-busy={locked || undefined}
-        aria-disabled={locked || undefined}
-        title={isOver ? "The game is over" : undefined}
-      >
-        Advance Turn <UiIcon name="advanceTurn" />
-      </button>
     </div>
   );
 };

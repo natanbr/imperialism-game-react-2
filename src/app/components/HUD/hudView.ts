@@ -110,9 +110,9 @@ export const uncollectedScoreText = (score: Score): string | undefined => {
 export const leftInWindow = (anchorLeft: number, width: number, windowWidth: number, margin = 8): number =>
   Math.max(margin, Math.min(anchorLeft, windowWidth - margin - width));
 
-/** FR-432: the player's civilians with no move or job this turn. */
-export const idleCivilianCount = (game: GameState, playerId: string): number =>
-  game.map.tiles.flat().reduce((n, tile) => n + tile.workers.filter((w) => w.nationId === playerId && w.status === WorkerStatus.Available && !w.pendingDisband).length, 0);
+/** FR-432: the player's civilians with no move or job this turn; FR-1302, FR-1303: not those put aside (`aside`). */
+export const idleCivilianCount = (game: GameState, playerId: string, aside: ReadonlySet<string> = new Set()): number =>
+  game.map.tiles.flat().reduce((n, tile) => n + tile.workers.filter((w) => w.nationId === playerId && w.status === WorkerStatus.Available && !w.pendingDisband && !aside.has(w.id)).length, 0);
 
 export type WorkKind = "development" | "rail" | "depot" | "port" | "fort" | "prospecting" | "training";
 

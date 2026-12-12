@@ -56,6 +56,8 @@ describe('FR-569 a refused order is a toast', () => {
     expect(toasts).toHaveLength(1);
     expect(text(within(toasts[0]).getByTestId('toast-text'))).toBe(refusalText(rejection));
     expect(screen.queryByTestId('order-refusal')).toBeNull();
+    // FR-1309: the news panel sits in the Help tab
+    fireEvent.click(screen.getByTestId('hud-tab-help'));
     expect(within(screen.getByTestId('news-panel')).queryByText(refusalText(rejection))).toBeNull();
   });
 

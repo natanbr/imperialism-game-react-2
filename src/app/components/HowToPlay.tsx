@@ -1,11 +1,11 @@
 "use client";
-import React, { useId } from "react";
+import React from "react";
 import { councilSchedule, OVERTURE_COST, turnLimitOf, votesNeeded } from "@/engine";
 import { MINOR_DEMAND } from "@/definisions/partnersMarket";
 import type { GameState } from "@/types/GameState";
 import { useGameStore } from "@/store/rootStore";
 import { commodityName, councilEndRule, money } from "./gameText";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 
 /** "a", "a and b", "a, b and c". */
 const andList = (items: readonly string[]): string =>
@@ -53,15 +53,29 @@ export function howToPlayText(state: GameState): HowToPlayText {
 export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const game = useGameStore((s) => s.game);
   const startTutorial = useGameStore((s) => s.startTutorial);
-  const titleId = useId();
   const text = howToPlayText(game);
   return (
-    <Modal titleId={titleId} onClose={onClose} initialFocus="last-control" overlayClassName="about-overlay" className="about-panel howto-panel">
-      <div className="about-header">
-        <h2 id={titleId} className="about-title">
-          How to play
-        </h2>
-      </div>
+    // FR-1300: the one card banner; the two answers are its footer
+    <Card title="How to play" onClose={onClose} showClose={false} initialFocus="last-control" overlayClassName="about-overlay"
+      className="about-panel" bodyClassName="about-body howto-panel"
+      footer={
+        <>
+          {/* FR-790: the tutorial takes over from here; closing How to play this way records it as seen too */}
+          <button
+            type="button"
+            className="btn btn-plain btn-sm"
+            onClick={() => {
+              onClose();
+              startTutorial();
+            }}
+          >
+            Start the tutorial
+          </button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
+            Close
+          </button>
+        </>
+      }>
       <div className="howto-body" tabIndex={0} role="region" aria-label="How to play text">
         <h3>The goal</h3>
         <p data-testid="howto-goal">{text.goal}</p>
@@ -74,23 +88,7 @@ export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           ))}
         </ol>
       </div>
-      <div className="confirm-actions">
-        {/* FR-790: the tutorial takes over from here; closing How to play this way records it as seen too */}
-        <button
-          type="button"
-          className="btn btn-plain btn-sm"
-          onClick={() => {
-            onClose();
-            startTutorial();
-          }}
-        >
-          Start the tutorial
-        </button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </Modal>
+    </Card>
   );
 };
 

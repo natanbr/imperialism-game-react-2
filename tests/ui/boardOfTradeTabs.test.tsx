@@ -127,7 +127,8 @@ describe('FR-573 the status bar', () => {
   it('FR-573 a new game: Cash before purchases, Committed, Buying power, holds as one figure and the purchases, in one bar under the title', () => {
     openBoard(start());
     const bar = within(dialog()).getByTestId('board-status');
-    expect(dialog().querySelector('header')!.nextElementSibling).toBe(bar);
+    // FR-1300: the bar is the first thing of the card's body, right under the one banner
+    expect(dialog().querySelector('header')!.nextElementSibling!.firstElementChild).toBe(bar);
     expect(['market-cash', 'market-committed', 'market-power', 'market-holds', 'market-bids'].map(figure)).toEqual([
       'Cash before purchases: $10,000',
       'Committed: $0',

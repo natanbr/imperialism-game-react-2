@@ -17,11 +17,12 @@ import {
   type GeneralRowView,
   type RegimentRowView,
 } from "./army/armyView";
-import { InkPicture, RegimentPicture, UiIcon } from "./art/ArtPicture";
+import { InkPicture, RegimentPicture } from "./art/ArtPicture";
 import { GENERAL_ART, MARK_ART } from "./art/inkArt";
 import { moveButtonText, moveChoice, selectedForceText, transportText } from "./army/moveChoice";
 import styles from "./army/Army.module.css";
-import { Modal, useEscapeFirst } from "./Modal";
+import { useEscapeFirst } from "./Modal";
+import { BannerFigure, Card } from "./card/Card";
 
 interface ConfirmDisbandProps {
   question: string;
@@ -369,21 +370,16 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
   }, [returnedTo]);
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dialog}>
-      <header className={styles.header}>
-        <h2 id={titleId}>
-          <UiIcon src={MARK_ART.army} />{view.title}
-        </h2>
-        <span className={styles.summary} data-testid="force-size">
-          Force Size: <strong>{view.forceSize}</strong>
-        </span>
-        <span className={styles.summary} data-testid="army-upkeep-here">
-          {view.upkeepHere}
-        </span>
-        <button className={styles.closeButton} onClick={close} aria-label="Close army">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
+    <Card titleId={titleId} title={view.title} icon={MARK_ART.army} onClose={close} closeLabel="Close army"
+      overlayClassName={styles.overlay} className={styles.dialog} bodyClassName={styles.cardBody}
+      actions={
+        <>
+          <BannerFigure testId="force-size">
+            Force Size: <strong>{view.forceSize}</strong>
+          </BannerFigure>
+          <BannerFigure testId="army-upkeep-here">{view.upkeepHere}</BannerFigure>
+        </>
+      }>
       {/* FR-266: the whole army's upkeep apart from this province's, so a militia-only province reads $0 above */}
       <p className={styles.subSummary} data-testid="army-upkeep">
         {view.upkeep}
@@ -588,7 +584,7 @@ const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {
           onKeep={keep}
         />
       )}
-    </Modal>
+    </Card>
   );
 };
 

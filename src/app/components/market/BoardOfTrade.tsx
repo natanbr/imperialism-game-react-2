@@ -12,9 +12,9 @@ import { TradePolicies, type MapMode } from "./TradePolicies";
 import { TradeBook } from "./TradeBook";
 import { LatestMarketBook } from "./MarketBook";
 import styles from "./Market.module.css";
-import { Modal } from "../Modal";
-import { InkPicture, UiIcon } from "../art/ArtPicture";
-import { goodsArt, MARKET_ART } from "../art/inkArt";
+import { Card } from "../card/Card";
+import { InkPicture } from "../art/ArtPicture";
+import { goodsArt, MARKET_ART, UI_ART } from "../art/inkArt";
 import { NationFlag } from "../NationFlag";
 
 type TabId = "board" | "policies" | "book" | "market";
@@ -193,17 +193,10 @@ export const BoardOfTrade: React.FC = () => {
   const panelId = `${tabsId}-panel`;
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.board}>
-      <header className={styles.header}>
-        <h2 id={titleId}>
-          <UiIcon name="market" />Board of Trade — {nation && <NationFlag nationId={nation.id} />}
-          {nation?.name ?? "Unknown"}
-        </h2>
-        <button onClick={close} className={styles.closeButton} aria-label="Close Board of Trade">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
-
+    // FR-1300: the one card banner with its ×
+    <Card titleId={titleId} title={<>Board of Trade — {nation && <NationFlag nationId={nation.id} />}{nation?.name ?? "Unknown"}</>}
+      icon={UI_ART.market} onClose={close} closeLabel="Close Board of Trade"
+      overlayClassName={styles.overlay} className={styles.board} bodyClassName={styles.boardBody}>
       {view && (
         <div className={styles.statusBar} data-testid="board-status">
           <span data-testid="market-cash" title="The treasury before this turn's purchases">
@@ -351,7 +344,7 @@ export const BoardOfTrade: React.FC = () => {
           {tab === "market" && <LatestMarketBook game={game} nationId={nation.id} report={latestReport} />}
         </div>
       )}
-    </Modal>
+    </Card>
   );
 };
 

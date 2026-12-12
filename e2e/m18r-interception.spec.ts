@@ -1,7 +1,7 @@
 import { WARSHIPS } from '../src/app/definisions/ships';
 import { pairKey } from '../src/app/engine';
 import { homeApproach } from '../src/app/engine/navy/fleets';
-import { expect, startSeededGame, test } from './seededGame';
+import { expect, startSeededGame, test, openHelp } from './seededGame';
 
 // FR-670 (M18r): Testland's Frigate holds Valdoria's home approach uncontested in a war Testland started, and Valdoria
 // trades with every minor through its consulates. After two turns the News names the merchants our squadron caught, and
@@ -30,6 +30,7 @@ test('FR-670 a blockade catches enemy merchants and the News opens the intercept
   await page.getByRole('button', { name: 'Advance Turn' }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 41');
 
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const line = page.getByRole('button', { name: /^Our squadron intercepted Valdoria's merchants off / }).first();
   await expect(line).toBeVisible();
   await line.click();

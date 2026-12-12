@@ -107,12 +107,11 @@ describe('FR-298 the Council screen: what it shows', () => {
 
   it("FR-298 the pack's buildings/capitol.png as a decorative header picture, at most 96 px high", () => {
     open(meeting(continent('world')));
-    // FR-664: the title's council icon is an inline picture too; FR-666 the ballot, abstention and result marks on their
-    // lines; the header picture is the one other
+    // FR-666 the ballot, abstention and result marks on their lines; the banner's picture (FR-1300) is the one other
     const pictures = dialog().querySelectorAll('img:not([data-art-inline])');
     expect(pictures).toHaveLength(1);
+    expect(dialog().querySelectorAll('[data-popup-banner] img')).toHaveLength(1);
     expect([...dialog().querySelectorAll('img[data-art-inline]')].map((i) => i.getAttribute('data-art'))).toEqual([
-      'ui/council.png',
       'council/ballot.png',
       'council/abstain.png',
       'council/vote-for.png',
@@ -571,9 +570,13 @@ describe('FR-425 the Council screen at 800x600', () => {
 
   it('FR-425 the dialog is a column whose body alone scrolls', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/council/Council.module.css'), 'utf8');
-    expect(css).toMatch(/\.dialog \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*overflow: hidden;/);
+    // FR-1300: the dialog is a Card: its banner and footer are fixed (the card's own css), its body a column that clips,
+    // and the council's own body the one part that scrolls
+    expect(css).toMatch(/\.cardBody \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*overflow: hidden;/);
     expect(css).toMatch(/\.body \{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
-    expect(css).toMatch(/\.header \{[^}]*flex: none;/);
-    expect(css).toMatch(/\.footer \{[^}]*flex: none;/);
+    const card = readFileSync(join(ROOT, 'src/app/components/card/Card.module.css'), 'utf8');
+    expect(card).toMatch(/:where\(\.card\) \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*overflow: hidden;/);
+    expect(card).toMatch(/:where\(\.banner\) \{[^}]*flex: none;/);
+    expect(card).toMatch(/:where\(\.footer\) \{[^}]*flex: none;/);
   });
 });

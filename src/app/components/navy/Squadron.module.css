@@ -1,61 +1,6 @@
-/* FR-1062 (roadmap G3): the Fleet operations of the squadron selected on the map, at the map area's top right (beside the
-   HUD; the top left would cover the west coasts, where a squadron often lies), and the
-   Task Force Report (FR-706) it shares with the coast's orders dialog (FR-891). Moved from the Capital's Fleet panel. */
-
-.panel {
-  position: absolute;
-  top: calc(var(--topbar-height) + 12px);
-  right: calc(var(--hud-width) + 12px);
-  z-index: 9;
-  width: 340px;
-  max-width: calc(100% - var(--hud-width) - 24px);
-  max-height: calc(100% - var(--topbar-height) - 80px);
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-panel);
-  color: var(--color-ink);
-  font-size: 14px;
-  overflow: hidden;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 12px;
-  background: var(--chrome-ribbon);
-  color: var(--chrome-ribbon-ink);
-}
-
-.title {
-  flex: 1;
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.close {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-button);
-  color: var(--color-text-primary);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.close:hover {
-  background: var(--color-bg-button-hover);
-}
+/* FR-1062 (roadmap G3), FR-1307: the Fleet operations of the squadron selected on the map, in the card the right pane's
+   Details opens (they floated over the map before), and the Task Force Report (FR-706) it shares with the coast's orders
+   dialog (FR-891). Moved from the Capital's Fleet panel. */
 
 .body {
   display: grid;
@@ -122,6 +67,22 @@
   font-size: 13px;
 }
 
+/* FR-1306: a refused order is disabled ("not allowed", the .secondaryButton:disabled rule below) and says why on hover,
+   never as an error line */
+.hiddenReason {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* FR-1307: the Fleet operations inside the Details card: no frame or header of their own */
+.barePanel {
+  display: block;
+}
+
 .secondaryButton:hover:not(:disabled) {
   background: var(--color-bg-button-hover);
 }
@@ -165,14 +126,9 @@
 
 @media (pointer: coarse) {
   .fleetSelect,
-  .fleetAction button,
-  .close {
+  .fleetAction button {
     min-block-size: 48px;
     font-size: max(1rem, 1em);
-  }
-
-  .close {
-    width: 48px;
   }
 }
 

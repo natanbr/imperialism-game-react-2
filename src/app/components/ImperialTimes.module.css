@@ -1,35 +1,15 @@
 /* FR-657: the Imperial Times, a newspaper page: a masthead, the date line under a rule, one headline per line */
+/* FR-1300: the paper dialogs are Cards (card/Card.tsx): the banner is the card's (title, date, ×), the paper's padding is the
+   body's */
 .paper {
   box-sizing: border-box;
   width: 560px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
-  overflow-y: auto;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-dialog);
+}
+
+.paperBody {
   padding: var(--spacing-lg);
-}
-
-.paper:focus {
-  outline: none;
-}
-
-.masthead {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  border-bottom: 3px double var(--color-border-strong);
-  padding-bottom: var(--spacing-sm);
-}
-
-.masthead h2 {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 28px;
-  letter-spacing: 0.02em;
 }
 
 .date {
@@ -64,6 +44,7 @@
   color: var(--color-text-muted);
 }
 
+/* The Sea Battle's Close button */
 .close {
   color: var(--color-text-primary);
   border: none;
@@ -136,13 +117,6 @@
   width: 440px;
 }
 
-.reward .masthead h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  font-size: 24px;
-}
-
 .rewardBody {
   display: flex;
   align-items: center;
@@ -154,12 +128,6 @@
   font-family: Georgia, "Times New Roman", serif;
   font-size: 17px;
   line-height: 1.45;
-}
-
-.rewardFooter {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--spacing-md);
 }
 
 @media (max-width: 480px) {

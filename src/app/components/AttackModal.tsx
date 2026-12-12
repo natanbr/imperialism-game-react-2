@@ -3,8 +3,9 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { useGameStore } from "../store/rootStore";
 import { attackView, type AttackRegimentView, type AttackView, type DefenderView } from "./army/attackView";
 import styles from "./army/War.module.css";
-import { FortPicture, RegimentPicture, UiIcon } from "./art/ArtPicture";
-import { Modal } from "./Modal";
+import { FortPicture, RegimentPicture } from "./art/ArtPicture";
+import { UI_ART } from "./art/inkArt";
+import { Card } from "./card/Card";
 
 const VERDICT_CLASS: Record<AttackView["estimate"]["verdict"], string> = {
   "likely-victory": styles.likelyVictory,
@@ -113,13 +114,34 @@ const AttackScreen: React.FC = () => {
   };
 
   return (
-    <Modal titleId={titleId} describedBy={estimateId} onClose={close} overlayClassName={styles.overlay} className={styles.attack}>
-      <header className={styles.header}>
-        <h2 id={titleId}>
-          <UiIcon name="attack" />{view.title}
-        </h2>
-      </header>
-
+    // FR-1300: the one card banner; Cancel and Attack answer in its footer
+    <Card titleId={titleId} title={view.title} icon={UI_ART.attack} showClose={false} describedBy={estimateId} onClose={close}
+      overlayClassName={styles.overlay} className={styles.attack} bodyClassName={styles.cardBody} footerClassName={styles.footer}
+      footer={
+        <>
+          {view.attack && (
+            <>
+              <button
+                type="button"
+                className={`${styles.button} ${styles.attackButton}`}
+                disabled={view.attack.refusal !== undefined}
+                aria-describedby={view.attack.refusal ? reasonId : undefined}
+                onClick={attack}
+              >
+                Attack
+              </button>
+              {view.attack.refusal && (
+                <span id={reasonId} className={styles.reason} data-testid="attack-reason">
+                  {view.attack.refusal}
+                </span>
+              )}
+            </>
+          )}
+          <button type="button" className={`${styles.button} ${styles.footerEnd}`} onClick={close}>
+            Cancel
+          </button>
+        </>
+      }>
       {view.warNote && (
         <p className={styles.warNote} role="status" data-testid="attack-war-note">
           {view.warNote}
@@ -177,31 +199,7 @@ const AttackScreen: React.FC = () => {
       <p className={styles.explanation} data-testid="estimate-explanation">
         {view.estimateExplanation}
       </p>
-
-      <footer className={styles.footer}>
-        {view.attack && (
-          <>
-            <button
-              type="button"
-              className={`${styles.button} ${styles.attackButton}`}
-              disabled={view.attack.refusal !== undefined}
-              aria-describedby={view.attack.refusal ? reasonId : undefined}
-              onClick={attack}
-            >
-              Attack
-            </button>
-            {view.attack.refusal && (
-              <span id={reasonId} className={styles.reason} data-testid="attack-reason">
-                {view.attack.refusal}
-              </span>
-            )}
-          </>
-        )}
-        <button type="button" className={`${styles.button} ${styles.footerEnd}`} onClick={close}>
-          Cancel
-        </button>
-      </footer>
-    </Modal>
+    </Card>
   );
 };
 

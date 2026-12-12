@@ -4,8 +4,9 @@ import type { BattleReport } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { battleView, FATE_TEXT, stepText, type BattleTokenView } from "./army/battleView";
 import styles from "./army/War.module.css";
-import { FortPicture, RegimentPicture, UiIcon } from "./art/ArtPicture";
-import { Modal } from "./Modal";
+import { FortPicture, RegimentPicture } from "./art/ArtPicture";
+import { UI_ART } from "./art/inkArt";
+import { BannerFigure, Card } from "./card/Card";
 import { MoreBelow, useMoreBelow } from "./AttackModal";
 
 /** One round a second while "Play" runs (FR-231). */
@@ -85,16 +86,31 @@ const BattleReplay: React.FC<{ report: BattleReport; remaining: number }> = ({ r
   const won = view.resultText === "Province Taken!" || view.resultText === "Enemy Beaten Back!";
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.battleOverlay} className={styles.battle}>
-      <header className={styles.header}>
-        <h2 id={titleId}>
-          <UiIcon name="battle" />{view.title}
-        </h2>
-        <span className={styles.summary}>
-          {view.attackersName} attacked {view.defenderName}
-        </span>
-      </header>
-
+    // FR-1300: the one card banner, "X attacked Y" at its right; the replay's buttons are its footer
+    <Card titleId={titleId} title={view.title} icon={UI_ART.battle} showClose={false} onClose={close}
+      overlayClassName={styles.battleOverlay} className={styles.battle} bodyClassName={styles.cardBody} footerClassName={styles.footer}
+      actions={<BannerFigure>{view.attackersName} attacked {view.defenderName}</BannerFigure>}
+      footer={
+        <>
+          <button type="button" className={styles.button} disabled={atResult} onClick={() => setStep((s) => Math.min(s + 1, result))}>
+            Next round
+          </button>
+          <button type="button" className={styles.button} disabled={atResult} onClick={() => setPlaying(!running)}>
+            {running ? "Pause" : "Play"}
+          </button>
+          <button type="button" className={styles.button} disabled={atResult} onClick={() => setStep(result)}>
+            Skip to result
+          </button>
+          {remaining > 0 && (
+            <span className={`${styles.more} ${styles.footerEnd}`} data-testid="battles-left">
+              {remaining === 1 ? "1 more battle to see" : `${remaining} more battles to see`}
+            </span>
+          )}
+          <button ref={closeButton} type="button" className={`${styles.button} ${remaining > 0 ? "" : styles.footerEnd}`} onClick={close}>
+            Close
+          </button>
+        </>
+      }>
       <div className={styles.battleBody}>
         {/* FR-276: each side under a visible heading in the Attack screen's style, so the swatches are not the only cue */}
         <div className={styles.fieldColumn}>
@@ -162,27 +178,7 @@ const BattleReplay: React.FC<{ report: BattleReport; remaining: number }> = ({ r
           )}
         </div>
       </div>
-
-      <footer className={styles.footer}>
-        <button type="button" className={styles.button} disabled={atResult} onClick={() => setStep((s) => Math.min(s + 1, result))}>
-          Next round
-        </button>
-        <button type="button" className={styles.button} disabled={atResult} onClick={() => setPlaying(!running)}>
-          {running ? "Pause" : "Play"}
-        </button>
-        <button type="button" className={styles.button} disabled={atResult} onClick={() => setStep(result)}>
-          Skip to result
-        </button>
-        {remaining > 0 && (
-          <span className={`${styles.more} ${styles.footerEnd}`} data-testid="battles-left">
-            {remaining === 1 ? "1 more battle to see" : `${remaining} more battles to see`}
-          </span>
-        )}
-        <button ref={closeButton} type="button" className={`${styles.button} ${remaining > 0 ? "" : styles.footerEnd}`} onClick={close}>
-          Close
-        </button>
-      </footer>
-    </Modal>
+    </Card>
   );
 };
 

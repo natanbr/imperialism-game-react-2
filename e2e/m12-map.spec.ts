@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // M12 (NR-033) "Honest game", lane L2: the map and the HUD in the running app. A new game; nation 1 (Testland) has its
 // capital at 2-9 with its seven civilians. Written by the lane, run by the integration step (the lane runs no browser).
@@ -210,9 +210,11 @@ test('FR-372 FR-472 at 1280x720 on turn 2 with no tile selected and the groups c
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await expect(page.getByTestId('tile-info')).toHaveCount(0);
   await expect(page.getByTestId('tile-info-none')).toBeVisible();
+  await openHelp(page); // FR-1309: the news and the groups sit in the Help tab
   for (const name of ['Nation', /^Work in progress/, 'Details for bug reports']) {
     await expect(page.getByRole('button', { name })).toHaveAttribute('aria-expanded', 'false');
   }
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const list = await page.getByTestId('news-list').evaluate((el) => ({ height: el.clientHeight, line: parseFloat(getComputedStyle(el).lineHeight) }));
   console.log(`FR-372 news list ${list.height} px, ${list.height / list.line} lines of ${list.line} px`);
   expect(list.height % list.line).toBe(0);
@@ -226,6 +228,7 @@ test('FR-377 FR-476 the "Details for bug reports" group shows without ?debug: cl
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await select(page, '5-8');
+  await openHelp(page); // FR-1309: the groups sit in the Help tab
   const details = page.getByRole('button', { name: 'Details for bug reports' });
   await expect(details).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.hud-debug-section')).toBeHidden();
@@ -240,6 +243,7 @@ test('FR-377 FR-476 the "Details for bug reports" group shows without ?debug: cl
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await select(page, '5-8');
+  await openHelp(page);
   // A reload closes the groups (FR-473): open it again
   await page.getByRole('button', { name: 'Details for bug reports' }).click();
   await expect(page.locator('.hud-debug-section')).toContainText('Tile: 5,8 (id 5-8)');
@@ -290,9 +294,9 @@ async function endTurn(page: Page, nextTurn: number) {
   await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${nextTurn} of`);
 }
 
-/** A job offer in Tile Info: its button, its price line and its reason line. */
+/** A job offer in the civilian's orders (FR-1302; was Tile Info): its button, its price line and its reason line. */
 const offerIn = (page: Page, name: string) => {
-  const row = page.getByTestId('tile-info').getByTestId('job-offer').filter({ has: page.getByRole('button', { name }) });
+  const row = page.getByTestId('civilian-orders').getByTestId('job-offer').filter({ has: page.getByRole('button', { name }) });
   return { button: row.getByRole('button', { name }), price: row.getByTestId('job-price'), reason: row.getByTestId('job-reason') };
 };
 
@@ -459,6 +463,7 @@ test('FR-376 the news line of the prospector\'s find at 5-2 is a button: it sele
   await tile(page, '5-2').click({ position: { x: 6, y: 6 } });
   await confirmSpendIfAsked(page);
   await page.keyboard.press('Escape');
+  await openHelp(page); // FR-1309: the news sits in the Help tab
   const line = page.getByTestId('news-list').getByRole('button', { name: /5-2/ });
   for (let turn = 2; turn <= 4 && !(await line.count()); turn++) await endTurn(page, turn);
   await expect(line).toBeVisible();

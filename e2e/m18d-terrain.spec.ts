@@ -85,10 +85,12 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const panel = page.getByTestId('tile-info');
       await expect(panel).toContainText('Coal (L1)');
       await panel.getByText('miner - available', { exact: true }).click();
-      const improve = panel.getByRole('button', { name: 'Develop miner L2' });
+      // FR-1302: the selected civilian's offers sit in its orders at the top of the pane
+      const orders = page.getByTestId('civilian-orders');
+      const improve = orders.getByRole('button', { name: 'Develop miner L2' });
       await expect(improve).toBeDisabled();
       await expect(improve).toHaveAccessibleDescription('Needs Square-Set Timbering.');
-      await panel.getByText('Needs Square-Set Timbering.', { exact: true }).scrollIntoViewIfNeeded();
+      await orders.getByText('Needs Square-Set Timbering.', { exact: true }).scrollIntoViewIfNeeded();
       await capture(page, info, 'mountain-mine-refusal');
     });
   });

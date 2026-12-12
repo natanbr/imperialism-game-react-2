@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // M13 FR-494 in the running app (card Q118 (a)): the Great Powers' bids and offers of last turn are public (FR-491). A
 // saved game, crafted in the slot `imperialism-remake.save`, where Valdoria bid for 2 steel last turn (`market.lastOrders`)
@@ -105,6 +105,7 @@ test('FR-494 FR-491 FR-492 a saved game where Valdoria bid for 2 steel last turn
 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await openHelp(page); // FR-1309: the news sits in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText(/Sold 1 Steel to Valdoria for \$[\d,]+\./);
 
   // FR-1183 (J15): the Market book of the round opens first; its Deal Book button goes on to the Deal Book
@@ -156,6 +157,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 800, height: 600 
     await expect(savedGame).toHaveCount(0);
     await ready(page);
 
+    // FR-1309: the alerts sit in the Help tab
+    await openHelp(page);
     const line = page.getByTestId('hud-alerts').getByTestId('border-threat');
     await expect(line).toHaveText("Valdoria's army at our border: Testland North-East (52 against our 25)");
     const advance = page.getByRole('button', { name: 'Advance Turn' });
@@ -163,7 +166,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 800, height: 600 
       await expect(advance, when).toHaveCount(1);
       const box = (await advance.boundingBox())!;
       expect(inside(box, { x: 0, y: 0, ...viewport }), `${when}: Advance Turn ${JSON.stringify(box)} inside the window`).toBe(true);
-      expect(inside(box, (await page.getByTestId('topbar').boundingBox())!), `${when}: inside the top bar`).toBe(true);
+      // FR-1308: at the foot of the right pane (was the top bar)
+      expect(inside(box, (await page.locator('.hud-container').boundingBox())!), `${when}: inside the right pane`).toBe(true);
       const page_ = await page.evaluate(() => ({ x: document.scrollingElement!.scrollLeft, y: document.scrollingElement!.scrollTop }));
       expect(page_, `${when}: the page is not scrolled`).toEqual({ x: 0, y: 0 });
     };

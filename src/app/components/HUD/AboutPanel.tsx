@@ -5,7 +5,7 @@ import { useUiTheme } from "@/hooks/useUiTheme";
 import { nationColor, THEME } from "@/styles/theme";
 import { isUiTheme, UI_THEMES } from "@/styles/uiTheme";
 import mapStyles from "../MapView.module.css";
-import { Modal } from "../Modal";
+import { Card } from "../card/Card";
 
 /** A short sample of a map border line, drawn with the map's own class (line style) and colour token, on its halo (FR-327). */
 const LineSample: React.FC<{ stroke: string; className: string }> = ({ stroke, className }) => (
@@ -24,20 +24,12 @@ export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const nation = useGameStore(selectActiveNation);
   const openHowToPlay = useGameStore((s) => s.openHowToPlay);
   const startTutorial = useGameStore((s) => s.startTutorial);
-  const titleId = useId();
   const legendId = useId();
   const themeId = useId();
   const [theme, setTheme] = useUiTheme();
   return (
-    <Modal titleId={titleId} onClose={onClose} overlayClassName="about-overlay" className="about-panel" portal>
-      <div className="about-header">
-        <h2 id={titleId} className="about-title">
-          About
-        </h2>
-        <button className="icon-button" onClick={onClose} aria-label="Close about">
-          <span aria-hidden="true">×</span>
-        </button>
-      </div>
+    // FR-1300: the one card banner with its ×
+    <Card title="About" onClose={onClose} closeLabel="Close about" overlayClassName="about-overlay" className="about-panel" bodyClassName="about-body" portal>
       <p>A web remake of Imperialism (1997).</p>
       {/* FR-430: How to play at any time; About closes first, one dialog at a time */}
       <p>
@@ -107,6 +99,6 @@ export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <span>Dotted line: province border</span>
         </li>
       </ul>
-    </Modal>
+    </Card>
   );
 };

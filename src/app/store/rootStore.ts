@@ -5,6 +5,7 @@ import { createCameraSlice, CameraSlice } from './controls/cameraSlice';
 import { createOverlaySlice, OverlaySlice } from './controls/overlaySlice';
 import { ControlsSlice, createControlsSlice } from './controls/controlsSlice';
 import { createToastSlice, ToastSlice } from './controls/toastSlice';
+import { createUnitOrdersSlice, UnitOrdersSlice } from './controls/unitOrdersSlice';
 
 export { EVENT_LOG_TURNS, randomSeed, type OrderLogEntry, type OrderRejection, type TurnReport } from './gameSlice';
 
@@ -15,7 +16,8 @@ export type GameStore =
   & CameraSlice
   & OverlaySlice
   & ControlsSlice
-  & ToastSlice;
+  & ToastSlice
+  & UnitOrdersSlice;
 
 export type GameStoreOptions = GameSliceOptions;
 
@@ -28,6 +30,7 @@ export function createGameStore(options: GameStoreOptions = {}) {
     ...createTileSelectionSlice(...a),
     ...createControlsSlice(...a),
     ...createToastSlice(...a),
+    ...createUnitOrdersSlice(...a),
   }));
 }
 

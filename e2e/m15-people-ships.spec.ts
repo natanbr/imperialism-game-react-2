@@ -55,8 +55,8 @@ test('FR-513 train an Engineer and return a Prospector to industry after continu
   const tray = home.getByRole('group', { name: 'Civilians on this tile' });
   await expect(tray.getByText('Engineer', { exact: true })).toHaveCount(2);
   await tray.getByText('Prospector', { exact: true }).click();
-  const info = page.getByTestId('tile-info');
-  const prospector = info.getByRole('listitem').filter({ hasText: /^prospector -/ });
+  // FR-1302, FR-1304: Disband is the selected civilian's action in the right pane, asked on one question card
+  const prospector = page.getByTestId('civilian-orders');
   await prospector.getByRole('button', { name: 'Disband', exact: true }).click();
   const question = page.getByRole('dialog', { name: 'Disband prospector?' });
   await expect(question).toHaveAccessibleDescription('The prospector becomes an expert worker next turn. The money and paper spent on it are not returned.');

@@ -11,7 +11,7 @@ import { homeApproach } from '@/engine/navy/fleets';
 import { voyageRoute } from '@/engine/navy/voyages';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { newGame } from '@/engine/newGame';
-import { MapSquadronPanel } from '@/components/navy/SquadronPanel';
+import { HUD } from '@/components/HUD';
 import { MapView } from '@/components/MapView';
 import { squadronMarks, squadronSea } from '@/components/navy/squadronView';
 import { transportText } from '@/components/army/moveChoice';
@@ -68,10 +68,11 @@ describe('FR-784 a squadron at sea on the map', () => {
   });
 });
 
-/** FR-1062: our squadron selected on the map shows its Fleet operations there (they left the Shipyard). */
+/** FR-1062, FR-1307: our squadron selected shows its orders in the right pane; Details opens its Fleet operations. */
 function openFleetOperations() {
-  render(<MapSquadronPanel />);
+  render(<HUD />);
   act(() => useGameStore.getState().selectFleet(useGameStore.getState().game.fleets[0].id));
+  fireEvent.click(screen.getByTestId('fleet-details'));
   return screen.getByRole('region', { name: 'Fleet operations' });
 }
 

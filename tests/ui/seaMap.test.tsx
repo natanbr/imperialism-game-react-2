@@ -14,6 +14,7 @@ import { seaRegionAt, seaRegionsOf } from '@/engine/map/seaRegions';
 import { isOcean } from '@/engine/map/mapHelpers';
 import { CapitalModal } from '@/components/CapitalModal';
 import { MapView } from '@/components/MapView';
+import { HUD } from '@/components/HUD';
 import { TileInfoPanel } from '@/components/TileInfoPanel';
 import { NAVAL_MARK_ART, shipArt } from '@/components/art/inkArt';
 import { seaLabels, seaRegionBorderPath, squadronMarks, squadronSea } from '@/components/navy/squadronView';
@@ -113,7 +114,7 @@ describe('FR-697 squadrons on the map', () => {
 
   it('FR-890 (replaces FR-698\'s Shipyard): the map draws ours as a toggle that selects it, theirs as a named picture', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: withSquadrons(), activeNationId: N1 });
-    render(<><MapView /><CapitalModal /></>);
+    render(<><MapView /><HUD /><CapitalModal /></>);
     const squadrons = within(screen.getByTestId('squadrons'));
     expect(squadrons.getAllByTestId('squadron')).toHaveLength(2);
     const theirs = squadrons.getByRole('img', { name: /^Valdoria squadron/ });
@@ -124,11 +125,14 @@ describe('FR-697 squadrons on the map', () => {
     // FR-890: selected on the map; no Capital opens
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(ours.getAttribute('aria-pressed')).toBe('true');
-    // FR-699, FR-1062: the Task Force Report in the squadron's Fleet operations on the map (no longer the Shipyard's) names the sea
+    // FR-699, FR-1062: the Task Force Report in the squadron's Fleet operations (no longer the Shipyard's) names the sea;
+    // FR-1307: they open from the right pane's Details action
+    fireEvent.click(screen.getByTestId('fleet-details'));
     const panel = screen.getByRole('region', { name: 'Fleet operations' });
     const sea = squadronSea(useGameStore.getState().game, useGameStore.getState().game.fleets[0])!;
     expect(within(panel).getByRole('region', { name: 'Task Force Report' }).textContent).toContain(`Force currently located at the home berth, in the ${sea}.`);
     // The Capital button still opens on Industry
+    fireEvent.click(screen.getByRole('button', { name: 'Close Fleet operations' }));
     act(() => useGameStore.getState().closeCapital());
     act(() => useGameStore.getState().openCapital());
     expect(within(screen.getByRole('dialog', { name: /^Capital/ })).getByRole('button', { name: 'Industry' }).getAttribute('aria-expanded')).toBe('true');

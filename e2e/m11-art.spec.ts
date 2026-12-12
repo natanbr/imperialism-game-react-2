@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from './seededGame';
+import { test, expect, Page, Locator, openHelp } from './seededGame';
 
 // FR-338 (M11 done, NR-032; FR-090's role for the ink-and-wash look): on a new continent game at 1280x720 there is no
 // console error and every pack picture (`img[data-art]`) is loaded (complete, natural width above 0) on the map, in the
@@ -150,6 +150,7 @@ test('FR-338 the map after a rail link and a depot built through the UI: every p
     await expect(tile(page, id).getByTitle('Construction in progress')).toBeVisible();
     await endTurn(page, i + 2);
     // M12 FR-375: the news line names the province of the tile
+    await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
     await expect(page.getByTestId('news-panel')).toContainText(`Rail finished at ${id} in Testland South-West.`);
   }
   await pickWorker(page, 'engineer');

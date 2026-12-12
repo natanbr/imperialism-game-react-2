@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, startSeededGame, oldCouncilCalendar } from './seededGame';
+import { test, expect, Page, Locator, startSeededGame, oldCouncilCalendar, openHelp } from './seededGame';
 import { councilLineSeen } from './councilNews';
 
 // FR-303 (M10 done) in the running app, on a new seed-1 game at 1280x720: on turn 1 the HUD reads "Next Council: turn 10
@@ -233,6 +233,7 @@ test('FR-303 the Council meets on turn 10: its screen opens by itself on turn 11
 
   // FR-297: the meeting's news line opens its screen again. FR-306 (review R1): it is the list's first line, so the player
   // sees it without scrolling: the list and the HUD are at the top, and the line lies inside the list's visible box
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const newsList = page.getByTestId('news-list');
   const line = newsList.getByRole('button', { name: /^Council of Governors: (Testland|Valdoria) \d+, (Testland|Valdoria) \d+ of 12 votes; no winner \(7 needed\)\.$/ });
   await expect(line).toHaveCount(1);

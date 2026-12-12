@@ -171,7 +171,8 @@ describe('FR-639 Buy land with the Developer selected', () => {
     const game = world();
     show(game, { selectedWorkerId: OUR_DEVELOPER, selectedTileId: FOR_SALE });
     const { rerender } = render(<Home />);
-    const offer = within(panel()).getByTestId('job-offer');
+    // FR-1302: the Developer's orders in the HUD offer the land selected
+    const offer = within(screen.getByTestId('civilian-buy-land')).getByTestId('job-offer');
     const button = within(offer).getByRole('button', { name: 'Buy land' });
     expect((button as HTMLButtonElement).disabled).toBe(false);
     expect(text(within(offer).getByTestId('job-price'))).toBe('$2,220');
@@ -188,7 +189,7 @@ describe('FR-639 Buy land with the Developer selected', () => {
     // Horses: the offer stays, refused, with the engine's reason
     act(() => useGameStore.setState({ game, selectedWorkerId: OUR_DEVELOPER, selectedTileId: HORSES }));
     rerender(<Home />);
-    const refused = within(panel()).getByTestId('job-offer');
+    const refused = within(screen.getByTestId('civilian-buy-land')).getByTestId('job-offer');
     expect((within(refused).getByRole('button', { name: 'Buy land' }) as HTMLButtonElement).disabled).toBe(true);
     expect(text(within(refused).getByTestId('job-reason'))).toBe('Food and horses are never for sale.');
   });
@@ -342,6 +343,7 @@ describe('FR-639 FR-640 the News of the Developer', () => {
   it('FR-639 each line leads to its tile in the News panel', () => {
     show(world(), { eventLog: [report(ownEvents(N1))] });
     render(<Home />);
+    fireEvent.click(screen.getByTestId('hud-tab-help'));
     const news = screen.getByTestId('news-list');
     expect(within(news).getAllByRole('button').map(b => text(b))).toEqual([
       'A Developer arrived at 2-9 in Testland South-West: our relations with Arvelia earned it.',
@@ -363,7 +365,7 @@ describe('FR-640 a rival\'s private facts change none of the viewer\'s views', (
     const seen = {
       map: stable(screen.getByTestId('map-viewport').innerHTML),
       tileInfo: stable(panel().outerHTML),
-      news: stable(screen.getByTestId('news-panel').outerHTML),
+      news: (fireEvent.click(screen.getByTestId('hud-tab-help')), stable(screen.getByTestId('news-panel').outerHTML)),
       dealBook: stable(screen.getByRole('dialog', { name: /Deal Book/ }).outerHTML),
       names: [...container.querySelectorAll('[aria-label]')].map(el => el.getAttribute('aria-label')).join('|'),
     };

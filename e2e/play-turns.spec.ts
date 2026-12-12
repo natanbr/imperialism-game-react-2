@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // FR-025: three turns played through the UI on the order API, with no console errors.
 // Start of the two-island game (FR-080, FR-081): capital 2-9 on island 1's west shore with all seven
@@ -45,6 +45,7 @@ test('FR-025 move a worker, start a job and end the turn, three times', async ({
   await expect(tile(page, '3-9').getByTitle('Development in progress')).toBeVisible();
   await expect(cash(page)).toContainText('Cash: $9,000');
   await endTurn(page, 2);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('News from last turn (turn 1, Spring 1815)');
 
   // Turn 2: the engineer steps north next to the capital and builds rail there ($100).
@@ -56,6 +57,7 @@ test('FR-025 move a worker, start a job and end the turn, three times', async ({
   await expect(cash(page)).toContainText('Cash: $8,800');
   await endTurn(page, 3);
   // M12 FR-375: the news line names the province of the tile
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Rail finished at 2-8 in Testland South-West.');
 
   // Turn 3: the prospector moves onto the hills in the north and prospects them ($100).
@@ -66,6 +68,7 @@ test('FR-025 move a worker, start a job and end the turn, three times', async ({
   await expect(tile(page, '5-2').getByTitle('Prospecting in progress')).toBeVisible();
   await expect(cash(page)).toContainText('Cash: $8,600');
   await endTurn(page, 4);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Prospectors found coal at 5-2 in Testland North-West.');
 
   expect(errors).toEqual([]);
@@ -103,8 +106,10 @@ test('FR-053 order canned food in the capital, end turns until it is made, see i
   for (let turn = 2; turn <= 4; turn++) {
     await endTurn(page, turn);
     if (turn === 2) await expect(page.getByTestId('turn-indicator')).toContainText('Summer 1815');
+    await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
     if (await page.getByTestId('news-panel').getByText('Produced 2 Canned Food.').count()) break;
   }
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Produced 2 Canned Food.');
 
   await page.getByRole('button', { name: /Open Warehouse/ }).click();

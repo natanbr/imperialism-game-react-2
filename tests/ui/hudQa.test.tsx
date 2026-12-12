@@ -71,7 +71,8 @@ describe('FR-529 How to play fits a short window', () => {
   it('FR-529 CSS: the dialog is at most the window less 32 px high; only its text scrolls; About never exceeds the window either', () => {
     const css = read('src/app/globals.css');
     expect(rule(css, '.about-panel')).toMatch(/max-height: calc\(100vh - 32px\);/);
-    expect(rule(css, '.about-panel')).toMatch(/overflow-y: auto;/);
+    // FR-1300: the dialog is a Card, whose body scrolls under the flush banner (what does not fit scrolls, the title stays)
+    expect(rule(read('src/app/components/card/Card.module.css'), ':where(.body)')).toMatch(/overflow: auto;/);
     const panel = rule(css, '.howto-panel');
     expect(panel).toMatch(/display: flex;/);
     expect(panel).toMatch(/flex-direction: column;/);
@@ -135,9 +136,8 @@ describe('FR-531 a focused strip button is scrolled whole into the strip', () =>
       render(<ActionButtons />);
       act(() => screen.getByRole('button', { name: 'Center' }).focus());
       expect(scrolled).toEqual([['Center Camera', { block: 'nearest', inline: 'nearest' }]]);
-      // Advance Turn is outside the strip and never scrolls (card Q113)
-      act(() => screen.getByRole('button', { name: 'Advance Turn' }).focus());
-      expect(scrolled).toHaveLength(1);
+      // FR-1308: Advance Turn left the bar for the foot of the right pane
+      expect(screen.queryByRole('button', { name: 'Advance Turn' })).toBeNull();
     } finally {
       delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
     }
@@ -180,8 +180,8 @@ describe('FR-534 the war and idle lines look like alerts', () => {
     expect(rule(css, '\n.food-warning')).toMatch(/var\(--color-warn\)/);
   });
 
-  it('FR-534 FR-471 the idle line is an alert line in the alerts block, its text unchanged', () => {
-    render(<HUD />);
+  it('FR-534 FR-471 the idle line is an alert line in the alerts block (Help tab, FR-1309), its text unchanged', () => {
+    render(<HUD initialTab="help" />);
     const idle = screen.getByTestId('idle-civilians');
     expect(idle.classList.contains('hud-alert-line')).toBe(true);
     expect(idle.closest('[data-testid="hud-alerts"]')).not.toBeNull();
@@ -199,17 +199,20 @@ describe('FR-535 the page order is the bar, the map, the pane', () => {
     const pane = document.querySelector('.hud-container')!;
     expect(bar.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING, 'map after the bar').toBeTruthy();
     expect(map.compareDocumentPosition(pane) & Node.DOCUMENT_POSITION_FOLLOWING, 'pane after the map').toBeTruthy();
-    // The first focusable thing of the page is the bar's first button (FR-568: the score moved to Stats), Advance Turn the bar's last
+    // The first focusable thing of the page is the bar's first button (FR-568: the score moved to Stats); FR-1308: Advance
+    // Turn is the pane's last, after the map
     const focusable = [...document.querySelectorAll<HTMLElement>('button, [tabindex="0"]')].filter((el) => !el.closest('[hidden]'));
     expect(focusable[0]).toBe(screen.getByRole('button', { name: 'Open Warehouse' }));
-    expect(focusable.indexOf(screen.getByRole('button', { name: 'Advance Turn' }))).toBeLessThan(focusable.indexOf(within(map).getByRole('button')));
+    const advance = screen.getByRole('button', { name: 'Advance Turn' });
+    expect(focusable.indexOf(advance)).toBeGreaterThan(focusable.indexOf(within(map).getByRole('button')));
+    expect(focusable.filter((el) => pane.contains(el)).at(-1)).toBe(advance);
   });
 });
 
 // QA extra E7: most layout findings depend on the window's size, which the copied details did not hold.
 describe('FR-536 Details for bug reports tells the window size', () => {
   it('FR-536 a "Window: W x H" line after the camera, kept current when the window is resized', () => {
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     fireEvent.click(screen.getByRole('button', { name: 'Details for bug reports' }));
     const lines = () => screen.getAllByTestId('hud-debug-line').map(text);
     expect(lines()).toContain(`Window: ${window.innerWidth} x ${window.innerHeight}`);

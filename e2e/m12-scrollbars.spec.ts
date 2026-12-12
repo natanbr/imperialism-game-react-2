@@ -76,6 +76,7 @@ test.describe('at 1280x720', () => {
     );
 
     await page.locator('[data-tile-id="7-3"]').getByTestId('army-marker').first().click();
+    await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
     const army = page.getByRole('dialog', { name: 'Army in Testland North-East' });
     await expect(army).toBeVisible();
     const boxes = army.getByRole('checkbox');

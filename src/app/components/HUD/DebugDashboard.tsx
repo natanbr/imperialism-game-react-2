@@ -2,7 +2,7 @@ import React, { useId, useMemo, useState } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { developsFree } from "@/engine/orders/debugOrders";
 import { nationColor } from "@/styles/theme";
-import { Modal } from "../Modal";
+import { BannerFigure, Card } from "../card/Card";
 import { NationFlag } from "../NationFlag";
 import { councilForecastText, DASHBOARD_SECTIONS, dashboardCards, type DashboardCard, type DashboardSectionId } from "./dashboardView";
 import { DetailsGroupContent } from "./HudGroups";
@@ -52,14 +52,10 @@ export const DebugDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const freeDevelopment = developsFree(game, playerId);
 
   return (
-    <Modal titleId={titleId} onClose={onClose} overlayClassName="about-overlay" className={styles.dialog} portal>
-      <header className={styles.header}>
-        <h2 id={titleId}>Dashboard</h2>
-        <span className={styles.note}>Demo level: every nation&apos;s numbers, this turn</span>
-        <button type="button" className="icon-button" onClick={onClose} aria-label="Close dashboard">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
+    // FR-1300: the one card banner with its ×; the note is its figure
+    <Card titleId={titleId} title="Dashboard" onClose={onClose} closeLabel="Close dashboard" overlayClassName="about-overlay"
+      className={styles.dialog} bodyClassName={styles.cardBody} portal
+      actions={<BannerFigure>Demo level: every nation&apos;s numbers, this turn</BannerFigure>}>
       <div className={styles.sections} role="group" aria-label="Dashboard sections">
         {DASHBOARD_SECTIONS.map((s) => (
           <button key={s.id} type="button" className={`btn btn-plain btn-sm ${styles.sectionButton}`} aria-pressed={s.id === section} onClick={() => setSection(s.id)}>
@@ -99,6 +95,6 @@ export const DebugDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
           </>
         )}
       </div>
-    </Modal>
+    </Card>
   );
 };

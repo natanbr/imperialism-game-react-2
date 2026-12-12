@@ -13,7 +13,7 @@ import { UniversityPanel } from "./capital/UniversityPanel";
 import { ShipyardPanel } from "./capital/ShipyardPanel";
 import { TechnologyButton } from "./TechnologyModal";
 import styles from "./capital/Capital.module.css";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { CAPITOL_ART, buildingArt } from "./art/inkArt";
 import type { CapitalSectionId } from "./city/cityView";
@@ -107,33 +107,28 @@ const CapitalDialog: React.FC = () => {
   });
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dialog}>
-        <header className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
-            <InkPicture src={CAPITOL_ART} alt="" inline />Capital — {nation?.name ?? "Unknown"}
-          </h2>
-          <nav className={styles.headerButtons}>
-            <button className={styles.secondaryButton} onClick={openWarehouse}>
-              <InkPicture src={buildingArt("warehouse")} alt="" inline />Warehouse
-            </button>
-            <button className={styles.secondaryButton} onClick={openMarket}>
-              <UiIcon name="market" />Trade
-            </button>
-            <button className={styles.secondaryButton} onClick={openDiplomacy}>
-              <UiIcon name="diplomacy" />Diplomacy
-            </button>
-            {hasProvinces && (
-              <button className={styles.secondaryButton} onClick={openArmoury}>
-                <InkPicture src={buildingArt("armoury")} alt="" inline />Armoury
-              </button>
-            )}
-            <TechnologyButton />
-          </nav>
-          <button className={styles.closeButton} onClick={close} aria-label="Close capital">
-            <span aria-hidden="true">×</span>
+    // FR-1300: the one card banner; the section buttons sit at its right, before the ×
+    <Card titleId={titleId} title={`Capital — ${nation?.name ?? "Unknown"}`} icon={CAPITOL_ART} onClose={close} closeLabel="Close capital"
+      overlayClassName={styles.overlay} className={styles.dialog} bannerClassName={styles.banner} bodyClassName={styles.cardBody}
+      actions={
+        <nav className={styles.headerButtons}>
+          <button className={styles.secondaryButton} onClick={openWarehouse}>
+            <InkPicture src={buildingArt("warehouse")} alt="" inline />Warehouse
           </button>
-        </header>
-
+          <button className={styles.secondaryButton} onClick={openMarket}>
+            <UiIcon name="market" />Trade
+          </button>
+          <button className={styles.secondaryButton} onClick={openDiplomacy}>
+            <UiIcon name="diplomacy" />Diplomacy
+          </button>
+          {hasProvinces && (
+            <button className={styles.secondaryButton} onClick={openArmoury}>
+              <InkPicture src={buildingArt("armoury")} alt="" inline />Armoury
+            </button>
+          )}
+          <TechnologyButton />
+        </nav>
+      }>
         {nation && labour && (
           <div className={styles.body} data-testid="capital-body">
             <div className={`${styles.column} ${styles.sections}`}>
@@ -190,7 +185,7 @@ const CapitalDialog: React.FC = () => {
         )}
 
         {isAllocOpen && <TransportAllocationModal capacity={nation?.transportCapacity ?? 0} onClose={() => setAllocOpen(false)} />}
-    </Modal>
+    </Card>
   );
 };
 

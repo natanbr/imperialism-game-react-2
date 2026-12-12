@@ -1,4 +1,4 @@
-import { expect, startFreshSeededGame, test } from './seededGame';
+import { expect, startFreshSeededGame, test, openHelp } from './seededGame';
 
 // FR-653 (play-test 2026-11-28, P1): on the continent the capital 2-9 lies two columns from the map's west edge. Its
 // seven civilians' tray, centred under it, ran 11 px past the visible map at 1366x768 and cut "Prospector".
@@ -33,6 +33,7 @@ test('FR-656 FR-657 a declared war is a headline: the News line opens the Imperi
   await ours.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: /Advance Turn/ }).click();
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const line = page.getByTestId('news-list').getByRole('button', { name: /^The Imperial Times: \d+ headlines?$/ });
   await line.click();
   const paper = page.getByRole('dialog', { name: 'The Imperial Times' });

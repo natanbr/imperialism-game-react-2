@@ -299,22 +299,27 @@ describe('FR-371 FR-377 FR-424 the HUD column', () => {
     return state.map.tiles.flat().find((t) => t.cityId === cityId)!;
   };
   const parts = (container: HTMLElement) =>
-    [...container.querySelector('.hud-content')!.children].map((el) => el.getAttribute('data-testid') ?? el.className);
+    [...container.querySelector('.hud-content')!.children].map((el) => el.getAttribute('data-testid') ?? el.className).filter(Boolean);
 
   // M12b FR-470 (replaces the FR-371 order test, whose "right after the score line" order was
   // [turn, cash, score, tile-info, score-table, next-council, council-projection, warnings, news]: the turn, cash and
   // score went to the top bar, the score table and the projection to the Nation group, so Tile Info comes first)
-  it('FR-470 the pane holds, in order, Tile Info, the alerts, the news and the groups', () => {
+  // FR-1309 (replaces FR-470's one-column order): the pane has two tabs. Orders holds the selection (Tile Info for a
+  // plain tile, or a "nothing selected" block); Help holds the alerts, the news and the groups, in that order.
+  it('FR-470 FR-1309 Orders shows Tile Info for a selected tile; Help holds, in order, the alerts, the news and the groups', () => {
     // No cash: the upkeep warning shows too
     const state = setTreasury(continent(), N1, 0);
     show(state, { selectedTileId: capitalTile(state).id });
-    const { container } = render(<HUD />);
-    expect(parts(container)).toEqual(['tile-info', 'hud-alerts', 'news-panel', 'hud-groups']);
-    expect(screen.getByTestId('upkeep-warning').closest('[data-testid="hud-alerts"]')).not.toBeNull();
+    const { container, unmount } = render(<HUD />);
+    expect(parts(container)).toEqual(['tile-info']);
     expect(screen.queryByTestId('tile-info-none')).toBeNull();
+    unmount();
+    const help = render(<HUD initialTab="help" />);
+    expect(parts(help.container)).toEqual(['hud-alerts', 'news-panel', 'hud-groups']);
+    expect(screen.getByTestId('upkeep-warning').closest('[data-testid="hud-alerts"]')).not.toBeNull();
   });
 
-  it('FR-470 with no tile selected a placeholder line stands first (TileInfoPanel itself still draws nothing, FR-315); no alert, no alerts block', () => {
+  it('FR-470 FR-1309 with nothing selected the Orders tab shows a hint line; with no alert, Help has no alerts block', () => {
     // Every civilian of the player at work, no army (two-islands), the meal covered: nothing to alert
     const state = game();
     const busy = {
@@ -327,10 +332,13 @@ describe('FR-371 FR-377 FR-424 the HUD column', () => {
       },
     };
     show(busy);
-    const { container } = render(<HUD />);
-    expect(parts(container)).toEqual(['tile-info-none', 'news-panel', 'hud-groups']);
-    expect(text(screen.getByTestId('tile-info-none'))).toBe('No tile selected: click a tile on the map.');
+    const { container, unmount } = render(<HUD />);
+    expect(parts(container)).toEqual(['hud-nothing-selected']);
+    expect(text(screen.getByTestId('tile-info-none'))).toBe('Select a civilian, an army or a squadron on the map, or a tile to see it.');
     expect(screen.queryByTestId('tile-info')).toBeNull();
+    unmount();
+    const help = render(<HUD initialTab="help" />);
+    expect(parts(help.container)).toEqual(['news-panel', 'hud-groups']);
   });
 
   it('FR-371 the river is on the terrain line, not a line of its own: "Terrain: <terrain>, river"', () => {
@@ -356,7 +364,7 @@ describe('FR-371 FR-377 FR-424 the HUD column', () => {
     for (const path of ['/', '/?debug']) {
       window.history.replaceState(null, '', path);
       try {
-        const { container, unmount } = render(<HUD />);
+        const { container, unmount } = render(<HUD initialTab="help" />);
         const debug = container.querySelector('.hud-debug-section') as HTMLElement;
         expect(debug, path).not.toBeNull();
         expect(debug.hidden, path).toBe(true);

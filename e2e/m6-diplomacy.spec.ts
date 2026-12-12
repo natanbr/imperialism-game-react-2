@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // FR-180 (M6 done) in the running app, on a new game: open Diplomacy, order a consulate with Arvelia, end the turn and
 // see "Consulate" and a treasury $500 lower; order an embassy, end the turn and see "Embassy"; declare war on Arvelia
@@ -91,6 +91,7 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await endTurn(page, 2);
   // and the start army's $100 upkeep at End Turn (FR-202)
   expect(await cash(page)).toBe(start - 500 - 100);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Consulate opened in Arvelia.');
   await openDiplomacy(page);
   await expect(treaties(page, 'Arvelia')).toHaveText(['Consulate']);
@@ -101,6 +102,7 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await expect(land(page, 'Arvelia')).toHaveAttribute('data-armed', 'ok');
   await dialog(page).getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
   await endTurn(page, 3);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Embassy opened in Arvelia.');
   await openDiplomacy(page);
   await expect(treaties(page, 'Arvelia')).toHaveText(['Consulate', 'Embassy']);
@@ -118,10 +120,12 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await ask.getByRole('button', { name: 'Declare war' }).click();
   await expect(ours(page).getByTestId('ordered')).toHaveText([/^Arvelia: Declaration of war\s*free\s*Withdraw$/]);
   await endTurn(page, 4);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('War declared on Arvelia! The war starts next turn.');
   // FR-569: a refusal is a toast now, not a news line
   await expect(page.getByTestId('toast')).toHaveCount(0);
   // FR-239: the relation lines name the war that moved them
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Relations with Sundmark: yellow to orange (our war on Arvelia).');
 
   await openDiplomacy(page);

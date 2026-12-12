@@ -104,7 +104,9 @@ describe('FR-210 army markers on the seat tiles', () => {
     expect(within(markersIn(container, '2-9')[0]).getByTestId('army-force').style.backgroundColor).toBe(NATION_COLORS[0]);
   });
 
-  it('FR-210 FR-211 a click on our marker opens the Army screen of its province and does not select the tile', () => {
+  // FR-1305 (replaces FR-211's "opens the Army screen"): the click shows the army in the right pane; the Army screen
+  // opens only from the pane's Details action
+  it('FR-210 FR-1305 a click on our marker shows its army in the right pane, not the Army screen, and does not select the tile', () => {
     show(continent());
     const { container } = render(
       <>
@@ -113,9 +115,10 @@ describe('FR-210 army markers on the seat tiles', () => {
       </>
     );
     fireEvent.click(within(tileEl(container, '2-9')).getByRole('button', { name: /^Testland army/ }));
-    expect(useGameStore.getState().armyProvinceId).toBe(SW1);
+    expect(useGameStore.getState().hudArmyProvinceId).toBe(SW1);
+    expect(useGameStore.getState().armyProvinceId).toBeFalsy();
     expect(useGameStore.getState().selectedTileId).toBeUndefined();
-    expect(screen.getByRole('dialog', { name: 'Army in Testland South-West' })).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Army in Testland South-West' })).toBeNull();
   });
 
   it("FR-210 two countries in one province: two markers on its seat, the province's owner first", () => {

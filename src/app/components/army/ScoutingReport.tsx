@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { GameState } from "@/types/GameState";
-import { Modal } from "../Modal";
+import { Card } from "../card/Card";
 import { NO_FORCES_SEEN, scoutingView } from "./scoutingView";
 
 interface Props {
@@ -42,10 +42,14 @@ export function ScoutingReport({ game, viewerId, provinceId }: Props) {
         )}
       </div>
       {open && !view.refusal && (
-        <Modal titleId={titleId} describedBy={`${estimatorId} ${accuracyId}`} onClose={() => setOpen(false)} overlayClassName="question-overlay" className="question-dialog" portal>
-          <h2 id={titleId} className="question-title">
-            {view.title}
-          </h2>
+        // FR-1300: the one card banner; OK is its footer
+        <Card titleId={titleId} describedBy={`${estimatorId} ${accuracyId}`} title={view.title} onClose={() => setOpen(false)} showClose={false}
+          overlayClassName="question-overlay" className="question-card" bodyClassName="question-body" portal
+          footer={
+            <button type="button" className="btn btn-action" onClick={() => setOpen(false)}>
+              OK
+            </button>
+          }>
           <div className="scouting-estimate">
             {view.forces.length > 0 ? (
               // role="list": Safari drops the list role of a list styled list-style: none
@@ -65,12 +69,7 @@ export function ScoutingReport({ game, viewerId, provinceId }: Props) {
           <p id={accuracyId} className="question-text" data-testid="scouting-accuracy">
             {view.accuracy}
           </p>
-          <div className="question-answers">
-            <button type="button" className="btn btn-action" onClick={() => setOpen(false)}>
-              OK
-            </button>
-          </div>
-        </Modal>
+        </Card>
       )}
     </div>
   );

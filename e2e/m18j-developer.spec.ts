@@ -3,7 +3,7 @@
 // holds the timber at 13-4. The map draws both flags and names the holders; Tile Info prices a tile for sale and offers
 // Buy land with the Developer selected; End Turn settles the purchase and pays the overseas profit, which the Deal Book
 // lists and counts in the treasury. At 1280 x 720 and 390 x 844, by the keyboard too, with screenshots.
-import { expect, startSeededGame, test, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Page, openHelp } from './seededGame';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 import type { GameState } from '../src/app/types/GameState';
 import { WorkerStatus, WorkerType } from '../src/app/types/Workers';
@@ -69,6 +69,7 @@ test('FR-639 FR-640 flags, Tile Info, Buy land, News and the Deal Book\'s Overse
 
   // End Turn settles the purchase right after the development phase (FR-633), so its trade phase pays both timber tiles
   await page.getByRole('button', { name: /Advance Turn/ }).click();
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-list')).toContainText(/Our Developer bought 10-3 in Arvelia for \$[\d,]+\./);
   await expect(tile(page, '10-3')).toHaveAttribute('aria-label', 'Hardwood forest, timber, level 0, owned by Arvelia, held by Testland');
   await page.getByRole('button', { name: 'Deal Book', exact: true }).click();
