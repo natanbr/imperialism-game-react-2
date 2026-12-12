@@ -39,8 +39,8 @@ interface Game {
 }
 
 function play(seed: number): Game {
-  // Tuning 2 (FR-992): on the land the app starts, with the level's start (FR-944)
-  const start = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true });
+  // Tuning 2 (FR-992): on the land the app starts, with the level's start (FR-944); T1 (FR-1271): and militia regrowth
+  const start = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, militiaRegrowth: true });
   const minors = new Set(start.minorNations.map(m => m.id));
   const game: Game = {
     consulateBy: { [N1]: undefined, [N2]: undefined },
@@ -213,7 +213,8 @@ const BASELINE = [
   // FR-652 (protein reservation, owner decision 2026-11-27): from turn 29 Valdoria's freight Orders carry one Fish car for the meal's missing protein slot. minorDeals [85, 104] -> [85, 107], minorPurchases [47, 66] -> [47, 68], treasury [3217, 12403] -> [3214, 12278].
   // FR-688 / FR-689 (rules "conquest"): conquered minor land ships through its former capital at level 0. minorDeals [85,  107] -> [85,  103], minorPurchases [47,  68] -> [47,  66], treasury [3214,  12278] -> [3501,  8862].
   // Tuning 2 (FR-992 the app's land, FR-993 Normal's row for Valdoria; Testland, a person's nation, plays BEFORE_TUNING, FR-943): minorDeals [85, 103] -> [80, 104], minorPurchases [47, 66] -> [48, 68], minorsDealt [4, 4] -> [3, 4], treasury [3501, 8862] -> [2258, 9884].
-  { seed: 1, minorDeals: [80, 104], minorPurchases: [48, 68], minorsDealt: [3, 4], treasury: [2258, 9884], noPay: [0, 0], capitalArms: [4, 4] },
+  // T1 (FR-1271, militia regrowth on the app's game): treasury [2258, 9884] -> [2433, 9884]; deals, purchases and minors unchanged.
+  { seed: 1, minorDeals: [80, 104], minorPurchases: [48, 68], minorsDealt: [3, 4], treasury: [2433, 9884], noPay: [0, 0], capitalArms: [4, 4] },
   // FR-616: Fish changes cargo, trade and recruitment. minorDeals [78, 118] -> [78, 102], minorPurchases [43, 78] -> [44, 63], treasury [4894, 1959] -> [3055, 2896], capitalArms [5, 4] -> [4, 5].
   // FR-627 under FR-628: towns ship before automatic freight. minorDeals [78, 102] -> [82, 101], minorPurchases [44, 63] -> [46, 62], treasury [3055, 2896] -> [4475, 2889].
   // FR-652 (protein reservation, owner decision 2026-11-27): from turn 29 Valdoria's freight Orders carry one Fish car for the meal's missing protein slot. minorDeals [82, 101] -> [77, 114], minorPurchases [46, 62] -> [41, 74], treasury [4475, 2889] -> [5373, 3281], capitalArms [4, 5] -> [4, 6].

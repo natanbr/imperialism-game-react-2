@@ -180,7 +180,8 @@ describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Va
   // Re-recorded by tuning 2 (FR-992, FR-995): on the app's game (was the original land: Testland's mean 1,197 to
   // Valdoria's 1,132), still every Council won by the computer's seat
   // D4 (2026-12-09): the means 1,212 to 1,175 -> 1,212 to 1,176
-  it('FR-928 FR-995 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,212 to 1,176)', async () => {
+  // T1 (FR-1271, militia regrowth): 1,212 to 1,176 -> 1,213 to 1,177 (seed 2 of each seat: the war on the human a turn later)
+  it('FR-928 FR-995 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,213 to 1,177)', async () => {
     const testland: IdleGame[] = [];
     let unsound = 0;
     for (const seed of IDLE_SEEDS) {
@@ -196,7 +197,7 @@ describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Va
     expect(testland.every(g => g.winner === `${TESTLAND} by council on 40`)).toBe(true);
     expect(valdoria.every(g => g.winner === `${VALDORIA} by council on 40`)).toBe(true);
     const mean = (games: IdleGame[]) => Math.round(games.reduce((n, g) => n + g.score, 0) / games.length);
-    expect([mean(testland), mean(valdoria)]).toEqual([1212, 1176]);
+    expect([mean(testland), mean(valdoria)]).toEqual([1213, 1177]);
   }, MEASURE_MS);
 });
 
@@ -216,10 +217,12 @@ const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComp
   // D4 (FR-1014 to FR-1021; 2026-12-09) moves the idle games only: scores
   // [1120, 1172, 1167, 1177, 1183, 1151, 1174, 1254] -> [1160, 1144, 1141, 1177, 1164, 1151, 1168, 1303], the same
   // wars; the diplomat's 13 wins and the mean 1106 unchanged (its war fleet waits while its army wants arms); 0 unsound.
+  // T1 (FR-1270, FR-1271; 2026-12-12): the app's game regrows militia (FR-1191): still 13 wins, seeds 5, 17 -> 4, 16;
+  // mean computer score 1106 -> 1113; idle seed 2: war on the human turn 32 -> 33, score 1144 -> 1151; 0 unsound.
   normal: {
-    diplomatWins: [1, 2, 5, 6, 8, 9, 10, 12, 15, 17, 20, 21, 22],
-    computerScoreVsDiplomat: 1106,
-    idle: [appRow(1, 31, 1160), appRow(2, 32, 1144), appRow(3, 30, 1141), appRow(4, 36, 1177),
+    diplomatWins: [1, 2, 4, 6, 8, 9, 10, 12, 15, 16, 20, 21, 22],
+    computerScoreVsDiplomat: 1113,
+    idle: [appRow(1, 31, 1160), appRow(2, 33, 1151), appRow(3, 30, 1141), appRow(4, 36, 1177),
       appRow(5, 30, 1164), appRow(6, 40, 1151, 40, 0), appRow(7, 30, 1168), appRow(8, 33, 1303)],
     unsound: 0,
   },
@@ -249,10 +252,11 @@ const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComp
   // B-A08: Testland's seat played by the computer against an idle Valdoria. Tuning 2 (FR-992): on the app's game, at
   // Normal; was, on the original land before tuning 2, wars [38, 31, 32, 30, 30, 33, 29, 27] and scores [1193, 1165,
   // 1177, 1127, 1173, 1304, 1225, 1214]. D4 (2026-12-09): the same wars, scores [1166, 1214, 1140, 1217, 1204, 1242,
-  // 1216, 1296] -> [1148, 1188, 1153, 1217, 1219, 1216, 1212, 1345]
+  // 1216, 1296] -> [1148, 1188, 1153, 1217, 1219, 1216, 1212, 1345]. T1 (FR-1271, militia regrowth): seed 2 war on the
+  // human 32 -> 33, score 1188 -> 1194; the other seeds unchanged.
   testlandAsComputer: [
     idleRow(1, 31, 1148, TESTLAND),
-    idleRow(2, 32, 1188, TESTLAND),
+    idleRow(2, 33, 1194, TESTLAND),
     idleRow(3, 30, 1153, TESTLAND),
     idleRow(4, 36, 1217, TESTLAND),
     idleRow(5, 30, 1219, TESTLAND),

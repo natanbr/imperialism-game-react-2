@@ -444,7 +444,7 @@ describe('FR-542 the embassy and the pact before a Council (card Q117 (b))', () 
  * Tuning 2 (FR-992): the app's game, land `CURRENT_LAND_EDITION` with the level's start (was land 1, no `levelStart`).
  */
 function idleGame(seed: number, turns: number) {
-  let s: GameState = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true });
+  let s: GameState = newGame({ seed, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, militiaRegrowth: true }); // T1 (FR-1271)
   const done: string[] = [];
   const votes: Record<number, number> = {};
   const startEmbassies = s.minorNations.filter(m => s.diplomacy[pairKey(N2, m.id)]?.embassies.includes(N2)).length;

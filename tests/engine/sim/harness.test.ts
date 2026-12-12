@@ -82,8 +82,9 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
   it('FR-481 it plays as the store does: orders one by one with submitOrder, then End Turn (computerOrders and resolveTurn)', () => {
     const turns = 12;
     const game = runGame({ seed: 3, human: 'scripted', turns });
-    // Tuning 2 (FR-992): the harness plays the app's land with the level's start, as New game does; D3 (FR-1028): and D3's answers
-    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true }) });
+    // Tuning 2 (FR-992): the harness plays the app's land with the level's start, as New game does; D3 (FR-1028): and D3's answers;
+    // T1 (FR-1271): and militia regrowth
+    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true, militiaRegrowth: true }) });
     for (let i = 0; i < turns; i++) {
       for (const order of HUMANS.scripted.orders(store.getState().game, { turn: store.getState().game.turn, lastTrade: {} })) {
         expect(store.getState().submitOrder(order)).toEqual({ ok: true });
@@ -92,6 +93,15 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
     }
     expect(store.getState().game).toEqual(game.final);
     expect(game.final.turn).toBe(turns + 1);
+  });
+
+  it('FR-1271 the harness begins the app\'s New game: militia regrowth on unless asked off', () => {
+    const store = createGameStore({ seed: 1 });
+    store.getState().startNewGame({ seed: 3, world: 'continent' });
+    const start = runGame({ seed: 3, human: 'idle', turns: 0 }).final;
+    expect(start.militiaRegrowth).toBe(true);
+    expect(start).toEqual(store.getState().game);
+    expect(runGame({ seed: 3, human: 'idle', turns: 0, militiaRegrowth: false }).final.militiaRegrowth).toBeUndefined();
   });
 
   it('FR-481 a game is deterministic: the same seed and human give the same record but for the wall times', () => {

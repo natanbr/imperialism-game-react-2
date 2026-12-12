@@ -85,7 +85,7 @@ function play(
   market?: MarketMode,
   prepare: (s: GameState) => GameState = s => s,
   resolve: typeof resolveTurn = resolveTurn,
-  land: Pick<NewGameOptions, 'landEdition' | 'levelStart'> = {}
+  land: Pick<NewGameOptions, 'landEdition' | 'levelStart' | 'militiaRegrowth'> = {}
 ): Game {
   const start = prepare(newGame({ seed, world, ...(market ? { market } : {}), ...land }));
   let state = start;
@@ -136,7 +136,7 @@ const frozenM4Both = (s: GameState) => ({ [N1]: m4ScriptedPlayer(s, N1), [N2]: m
  * Tuning 2 (FR-992): FR-260's games are played on the land the app starts (`CURRENT_LAND_EDITION`, with the level's start,
  * FR-944); the FR-215 seams below (the frozen M4 player on both worlds) stay on the original land they compare.
  */
-const APP_LAND = { landEdition: CURRENT_LAND_EDITION, levelStart: true } as const;
+const APP_LAND = { landEdition: CURRENT_LAND_EDITION, levelStart: true, militiaRegrowth: true } as const; // T1 (FR-1271): and militia regrowth
 
 describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scripted, nation 1 idle, seeds 1 to 4', () => {
   /** `bare`: the continent without its FR-203 start forces (FR-215); `noCouncil`: the engine without the Council (FR-302). */
@@ -148,7 +148,8 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
         first: play('continent', current, seed, 'world', undefined, undefined, APP_LAND),
         again: play('continent', current, seed, 'world', undefined, undefined, APP_LAND),
         twoIslands: play('two-islands', current, seed, undefined, undefined, undefined, APP_LAND),
-        bare: play('continent', current, seed, 'world', withoutStartForces, undefined, APP_LAND),
+        // T1: the army-less continent stays army-less: militia regrowth would raise FR-203's start forces again
+        bare: play('continent', current, seed, 'world', withoutStartForces, undefined, { ...APP_LAND, militiaRegrowth: false }),
         noCouncil: play('continent', s => off.computerOrders(s), seed, 'world', s => s, off.resolveTurn, APP_LAND),
       });
       // Let the worker answer Vitest's RPC between seeds: the 20 games ran 37 s in one block under a full run.
@@ -216,8 +217,10 @@ describe('FR-260 (replaces FR-157) the continent plays: 40 turns, nation 2 scrip
     // D4 (FR-1014 to FR-1020, Normal's row): the capital keep's guard order on turn 1 (FR-1019) and, at war with Testland,
     // D4's other plans change every seed's Orders.
     // 1: dd674c62… → d9f28753…, 2: 2dc97680… → 107e957b…, 3: e8b16eef… → 990d7715…, 4: 10fdbf66… → db2c3e0f….
+    // T1 (FR-1271): the app's game regrows militia (FR-1191); seed 1's Orders change (its turn-40 score does not):
+    // 1: d9f28753… → f4f21b18…; seeds 2 to 4 unchanged.
     expect(SEEDS.map(seed => createHash('sha256').update(JSON.stringify(games.get(seed)!.first.orders)).digest('hex'))).toEqual([
-      'd9f287537a704aecba2e5963a89334017d60552a725a144fd928a2b81bb5fbfc',
+      'f4f21b189eabab41f86e650452cd2ab4fb3fd4961cfdaf73b735b2f0feee9d56',
       '107e957ba141771374be82078e074f7c3e9b9688559a2055e47ca937c719c494',
       '990d77150d94cd7987070ef71b33ecafddd07d7b747752b21eb1d6cf6318f2fa',
       'db2c3e0fb19ef9e459e4ab4f7df6611ecc348f047c3de57352c34e3abfc6eeaa',
