@@ -4,9 +4,9 @@ import { countryName, pendingProposalsFor, provinceById } from "@/engine";
 import { defenceDeployment, deploymentSize, threatenedProvinces } from "@/engine/army/defence";
 import { useGameStore } from "../store/rootStore";
 import { isDialogOpen } from "../store/controls/overlaySlice";
-import { UiIcon } from "./art/ArtPicture";
+import { UI_ART } from "./art/inkArt";
 import styles from "./diplomacy/Diplomacy.module.css";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 
 /**
  * The defender prompt (FR-707; Imp1, rules 11 section 5.3: "Our garrison in X is being attacked by the forces of Y. Do
@@ -53,14 +53,16 @@ export const DefenderPrompt: React.FC = () => {
   };
 
   return (
-    <Modal titleId={titleId} describedBy={`${textId} ${planId}`} initialFocus="dialog" focusKey={`${game.turn}-${threat.provinceId}`}
-      onClose={close} overlayClassName={styles.offerOverlay} className={styles.offer}>
-      <header className={styles.header}>
-        <h2 id={titleId}><UiIcon name="attack" />Garrison Threatened</h2>
-        <button onClick={close} className={styles.closeButton} aria-label="Close garrison threatened">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
+    // FR-1300: the one card banner with its ×; the two answers are its footer
+    <Card titleId={titleId} title="Garrison Threatened" icon={UI_ART.attack} closeLabel="Close garrison threatened"
+      describedBy={`${textId} ${planId}`} initialFocus="dialog" focusKey={`${game.turn}-${threat.provinceId}`}
+      onClose={close} overlayClassName={styles.offerOverlay} className={styles.offer} bodyClassName={styles.offerBody} footerClassName={styles.offerFooter}
+      footer={
+        <>
+          <button className={styles.button} onClick={deployMyself}>I will deploy</button>
+          <button className={styles.primaryButton} onClick={deploy}>Deploy for me</button>
+        </>
+      }>
       <p id={textId} className={styles.offerText} data-testid="defender-text">
         Our garrison in {province} is threatened by the forces of {enemy}
         {threat.kind === "landing" ? ", whose squadron holds a landing site off the coast" : ", stronger across the border"}.
@@ -71,11 +73,7 @@ export const DefenderPrompt: React.FC = () => {
           ? `I would send ${size.regiments} ${size.regiments === 1 ? "regiment" : "regiments"} (strength ${size.strength}) by rail from provinces not under threat.`
           : "No free regiment can reach it by rail this turn; you may still recruit or march troops yourself."}
       </p>
-      <footer className={styles.offerFooter}>
-        <button className={styles.button} onClick={deployMyself}>I will deploy</button>
-        <button className={styles.primaryButton} onClick={deploy}>Deploy for me</button>
-      </footer>
-    </Modal>
+    </Card>
   );
 };
 

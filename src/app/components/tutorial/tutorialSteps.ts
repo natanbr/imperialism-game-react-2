@@ -129,7 +129,7 @@ export function tutorialSteps(game: GameState, playerId: string): TutorialStep[]
       id: "army",
       title: "Your army",
       text: [
-        'Your regiments stand by the capital under their army mark. To march, click the mark, tick regiments, press "Choose on map", then click a province on the map.',
+        'Your regiments stand by the capital under their army mark. To march, click the mark: the army shows in the right pane. Pick its regiments there, press "Choose on map", then click a province on the map.',
         "Battles are fought out at End Turn and reported to you. Next skips this for now.",
       ],
       target: `button[data-testid="army-marker"][data-owner-id="${playerId}"]`,

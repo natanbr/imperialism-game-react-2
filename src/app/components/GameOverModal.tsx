@@ -1,6 +1,7 @@
 "use client";
 import React, { useId } from "react";
 import { UiIcon } from "./art/ArtPicture";
+import { UI_ART } from "./art/inkArt";
 import type { GameOver } from "@/types/Score";
 import { canDeclineCouncil, finalStandings, isLastMeeting, nextCouncilTurn, turnLimitOf } from "@/engine";
 import { useGameStore } from "../store/rootStore";
@@ -8,7 +9,7 @@ import { dateText, groupedNumber } from "./gameText";
 import styles from "./market/Market.module.css";
 import { NationFlag } from "./NationFlag";
 import { ScoreSheetPanel } from "./ScoreSheet";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 import { startNewGameOnCapital } from "@/hooks/mapActions";
 
 /**
@@ -67,13 +68,25 @@ export const GameOverModal: React.FC = () => {
   const declined = (game.councilDeclined ?? []).filter((d) => d.nationId === activeNationId).map((d) => d.turn);
 
   return (
-    // No onClose: neither Escape nor the backdrop ends the game-over screen (FR-236); "Back to the map" does
-    <Modal titleId={titleId} overlayClassName={styles.overlay} className={styles.dialog}>
-        <header className={styles.header}>
-          <h2 id={titleId}>
-            <UiIcon name="finalScores" />Game over
-          </h2>
-        </header>
+    // FR-1300: the one card banner, no × and no onClose: neither Escape nor the backdrop ends the game-over screen (FR-236); "Back to the map" does
+    <Card titleId={titleId} title="Game over" icon={UI_ART.finalScores} showClose={false}
+      overlayClassName={styles.overlay} className={styles.dialog} bodyClassName={styles.cardBody}
+      footer={
+        <>
+          <button className={styles.plainButton} onClick={hide}>
+            Back to the map
+          </button>
+          {mayDecline && (
+            <button className={styles.plainButton} data-testid="decline-council"
+              onClick={() => submitOrder({ kind: "declineCouncil", nationId: activeNationId })}>
+              Decline and play on
+            </button>
+          )}
+          <button className={styles.primaryButton} onClick={startNewGameOnCapital}>
+            <UiIcon name="newGame" />New game
+          </button>
+        </>
+      }>
         {lastCouncil && vote && winner && (
           <p className={styles.note} style={defeat ? { color: "var(--color-text-danger)", fontWeight: 700 } : undefined} data-testid="game-over-council">
             {defeat ? "Defeat: " : ""}The Council of Governors chose {nationOf(winner.nationId)?.name ?? winner.nationId} at the last meeting:{" "}
@@ -166,22 +179,7 @@ export const GameOverModal: React.FC = () => {
             </tbody>
           </table>
         </div>
-
-        <div className={styles.footer}>
-          <button className={styles.plainButton} onClick={hide}>
-            Back to the map
-          </button>
-          {mayDecline && (
-            <button className={styles.plainButton} data-testid="decline-council"
-              onClick={() => submitOrder({ kind: "declineCouncil", nationId: activeNationId })}>
-              Decline and play on
-            </button>
-          )}
-          <button className={styles.primaryButton} onClick={startNewGameOnCapital}>
-            <UiIcon name="newGame" />New game
-          </button>
-        </div>
-    </Modal>
+    </Card>
   );
 };
 

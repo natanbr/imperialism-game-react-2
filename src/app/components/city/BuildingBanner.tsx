@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { InkPicture } from "../art/ArtPicture";
+import { CardBanner } from "../card/Card";
 import styles from "./City.module.css";
 
 /** FR-1040: the Upgrade icon's action: the Expand (or Build) order of today's button, its cost as the tooltip. */
@@ -60,43 +60,49 @@ const UndoIcon: React.FC = () => (
 /**
  * FR-1038: the one banner of every City building popup, flush at its top and its full width: the building's picture, its
  * name (the dialog's title), "Level N" where it has one (FR-1039), the Upgrade icon where it can be upgraded (FR-1040) and
- * the Close ×.
+ * the Close ×. FR-1300: it is the generic card banner (card/Card.tsx) with the level and Upgrade passed in.
  */
 export const BuildingBanner: React.FC<BuildingBannerProps> = ({ titleId, name, art, level, levelTitle, upgrade, onClose, extra, closeLabel, closeRef }) => (
-  <header className={styles.banner} data-testid="popup-banner" data-popup-banner="">
-    <InkPicture src={art} alt="" size={48} className={styles.bannerPicture} />
-    {/* FR-1087 (owner 2026-12-10): the level and the pending expansion sit on the title's baseline */}
-    <span className={styles.bannerHeading}>
-      <h2 id={titleId} className={styles.bannerTitle}>{name}</h2>
-      {level != null && (
-        <span className={styles.bannerLevel} data-testid="popup-level" title={levelTitle}>{`Level ${level}`}</span>
-      )}
-      {upgrade && upgrade.pending > 0 && (
-        <span className={styles.bannerPending} data-testid="popup-pending">{`+${upgrade.pending} next turn`}</span>
-      )}
-    </span>
-    <span className={styles.bannerSpacer} />
-    {extra}
-    {upgrade && upgrade.pending > 0 && (
-      <button
-        type="button"
-        className={styles.bannerIconButton}
-        aria-label={`Cancel expansion of ${upgrade.name}`}
-        title="Cancel this turn's expansion"
-        onClick={upgrade.onCancel}
-      >
-        <UndoIcon />
-      </button>
-    )}
-    {upgrade && (
-      // FR-1088 (owner 2026-12-10, "the upgrade icon is not clear"): the icon over a one-word caption, Upgrade or Build
-      <button type="button" className={styles.bannerUpgrade} aria-label={upgrade.label} title={upgrade.tooltip} onClick={upgrade.onClick}>
-        <UpgradeIcon />
-        <span className={styles.bannerUpgradeCaption} aria-hidden="true">{upgrade.label.split(" ")[0]}</span>
-      </button>
-    )}
-    <button ref={closeRef} type="button" className={styles.bannerClose} onClick={onClose} aria-label={closeLabel ?? `Close ${name}`}>
-      <span aria-hidden="true">×</span>
-    </button>
-  </header>
+  <CardBanner
+    titleId={titleId}
+    title={name}
+    icon={art}
+    onClose={onClose}
+    closeLabel={closeLabel ?? `Close ${name}`}
+    closeRef={closeRef}
+    heading={
+      <>
+        {/* FR-1087 (owner 2026-12-10): the level and the pending expansion sit on the title's baseline */}
+        {level != null && (
+          <span className={styles.bannerLevel} data-testid="popup-level" title={levelTitle}>{`Level ${level}`}</span>
+        )}
+        {upgrade && upgrade.pending > 0 && (
+          <span className={styles.bannerPending} data-testid="popup-pending">{`+${upgrade.pending} next turn`}</span>
+        )}
+      </>
+    }
+    actions={
+      <>
+        {extra}
+        {upgrade && upgrade.pending > 0 && (
+          <button
+            type="button"
+            className={styles.bannerIconButton}
+            aria-label={`Cancel expansion of ${upgrade.name}`}
+            title="Cancel this turn's expansion"
+            onClick={upgrade.onCancel}
+          >
+            <UndoIcon />
+          </button>
+        )}
+        {upgrade && (
+          // FR-1088 (owner 2026-12-10, "the upgrade icon is not clear"): the icon over a one-word caption, Upgrade or Build
+          <button type="button" className={styles.bannerUpgrade} aria-label={upgrade.label} title={upgrade.tooltip} onClick={upgrade.onClick}>
+            <UpgradeIcon />
+            <span className={styles.bannerUpgradeCaption} aria-hidden="true">{upgrade.label.split(" ")[0]}</span>
+          </button>
+        )}
+      </>
+    }
+  />
 );

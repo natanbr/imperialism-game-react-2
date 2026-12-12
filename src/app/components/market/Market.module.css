@@ -10,32 +10,18 @@
   z-index: 75;
 }
 
+/* FR-1300: the market, Deal Book, Board of Trade and game-over screens are Cards (card/Card.tsx): the banner is the card's,
+   the padding is the body's */
 .dialog {
   width: 720px;
   max-width: calc(100vw - 32px);
   max-height: 90vh;
-  overflow-y: auto;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-dialog);
+}
+
+.cardBody {
   padding: var(--spacing-lg);
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: var(--spacing-md);
-}
-
-.header h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.closeButton,
 .stepButton,
 .plainButton,
 .primaryButton {
@@ -46,12 +32,6 @@
   cursor: pointer;
 }
 
-.closeButton {
-  border: none;
-  padding: 6px 10px;
-}
-
-.closeButton:hover,
 .stepButton:hover:not(:disabled, [aria-disabled="true"]),
 .plainButton:hover,
 .primaryButton:hover {
@@ -159,13 +139,6 @@
   background: var(--color-bg-you);
 }
 
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--spacing-md);
-  margin-top: var(--spacing-lg);
-}
-
 .note {
   margin: 0 0 var(--spacing-md);
   color: var(--color-text-muted);
@@ -179,24 +152,14 @@
   width: min(1180px, calc(100vw - 32px));
   height: min(760px, calc(100vh - 16px));
   max-height: calc(100vh - 16px);
+}
+
+/* FR-1300: the Board's body under the banner: the status bar, the tabs, then the one pane that scrolls */
+.boardBody {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-dialog);
   padding: 12px var(--spacing-lg);
-}
-
-.board:focus,
-.dealBook:focus {
-  outline: none;
-}
-
-.board .header {
-  flex: none;
-  margin-bottom: var(--spacing-sm);
 }
 
 /* FR-573: the Board's figures in one bar under the title, in place of the explanation (now on the Details tab) */
@@ -646,12 +609,6 @@
   width: 760px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
-  overflow-y: auto;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-dialog);
-  padding: var(--spacing-lg);
 }
 
 .dealTurn {
@@ -827,11 +784,10 @@
   .board {
     width: calc(100vw - 16px);
     max-height: calc(100vh - 16px);
-    padding: 8px 10px;
   }
 
-  .board .header {
-    flex-wrap: wrap;
+  .boardBody {
+    padding: 8px 10px;
   }
 
   .board .tab {

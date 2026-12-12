@@ -22,6 +22,8 @@ import { WarehouseModal } from '@/components/WarehouseModal';
 import capitalStyles from '@/components/capital/Capital.module.css';
 import { ConstructionOptionsModal } from '@/components/ConstructionOptionsModal';
 import TransportAllocationModal from '@/components/TransportAllocationModal';
+import { CivilianOrders } from '@/components/HUD/orders/CivilianOrders';
+import { EndTurnButton } from '@/components/HUD/EndTurnButton';
 import { TileInfoPanel } from '@/components/TileInfoPanel';
 import { TopBar } from '@/components/HUD/TopBar';
 import { artFileOf, buildingArt, civilianArt } from '@/components/art/inkArt';
@@ -95,8 +97,11 @@ describe('FR-333 the capital\'s buildings', () => {
     render(<CapitalModal />);
     const dialog = screen.getByRole('dialog', { name: 'Capital — Testland' });
     const title = within(dialog).getByRole('heading', { level: 2 });
-    expect(title.firstElementChild?.tagName.toLowerCase()).toBe('img');
-    expect(art(title)).toEqual(['buildings/capitol.png']);
+    // FR-1300: the capitol is the one card banner's picture, before the title
+    const picture = within(dialog).getByTestId('popup-banner').firstElementChild;
+    expect(picture?.tagName.toLowerCase()).toBe('img');
+    expect(picture?.getAttribute('data-art')).toBe('buildings/capitol.png');
+    expect(art(title)).toEqual([]);
     expect(icons(title)).toEqual([]);
     expect(text(title)).toBe('Capital — Testland');
     const button = (name: string) => within(dialog).getByRole('button', { name });
@@ -128,7 +133,11 @@ describe('FR-334 HUD and dialog titles', () => {
     expect([art(button('Deal Book')), icons(button('Deal Book'))]).toEqual([['ui/deal-book.png'], []]);
     expect([art(button('Diplomacy')), icons(button('Diplomacy'))]).toEqual([['ui/diplomacy.png'], []]);
     expect([art(button('Center')), icons(button('Center'))]).toEqual([['ui/center.png'], []]);
+    // FR-1308: Advance Turn left the bar for the foot of the right pane, with the same icon
+    expect(screen.queryByRole('button', { name: 'Advance Turn' })).toBeNull();
+    const { unmount } = render(<EndTurnButton />);
     expect([art(button('Advance Turn')), icons(button('Advance Turn'))]).toEqual([['ui/advance-turn.png'], []]);
+    unmount();
     for (const img of screen.getAllByRole('button').flatMap((b) => [...b.querySelectorAll('img')])) {
       expect(img.getAttribute('src'), img.getAttribute('data-art') ?? '').toBe('/assets/map-atlases/ui-icons.webp');
     }
@@ -157,8 +166,10 @@ describe('FR-334 HUD and dialog titles', () => {
     render(<ConstructionOptionsModal />);
     const dialog = screen.getByRole('dialog', { name: 'Construction Options' });
     const title = within(dialog).getByRole('heading', { level: 2 });
-    expect(art(title)).toEqual([artFileOf(civilianArt(WorkerType.Engineer))]);
-    expect(art(title)).toEqual(['workers/engineer.png']);
+    // FR-1300: the engineer is the one card banner's picture, before the title
+    const banner = within(dialog).getByTestId('popup-banner');
+    expect(art(banner)).toEqual([artFileOf(civilianArt(WorkerType.Engineer))]);
+    expect(art(banner)).toEqual(['workers/engineer.png']);
     expect(icons(title)).toEqual([]);
     expect(text(title)).toBe('Construction Options');
     expect(art(within(dialog).getByRole('button', { name: 'Build Depot' }))).toEqual(['infrastructure/depot.png']);
@@ -202,9 +213,11 @@ describe('FR-331 FR-332 the tile info panel', () => {
     const prospector = tileAt(s, '2-9').workers.find((w) => w.type === WorkerType.Prospector)!;
     // Barren hills with hidden coal: a prospecting site
     const hills = { ...tileAt(s, '5-2'), workers: [{ ...prospector, assignedTileId: '5-2' }] };
-    show(s, { selectedTileId: '5-2', selectedWorkerId: prospector.id });
-    render(<TileInfoPanel selectedTile={hills} />);
-    const prospect = screen.getByRole('button', { name: 'Prospect' });
+    const moved = { ...s, map: { ...s.map, tiles: s.map.tiles.map((row) => row.map((t) => (t.id === '5-2' ? hills : t.id === '2-9' ? { ...t, workers: t.workers.filter((w) => w.id !== prospector.id) } : t))) } };
+    show(moved, { selectedTileId: '5-2', selectedWorkerId: prospector.id });
+    // FR-1302: the civilian's offers sit in the right pane's civilian orders, Tile Info keeps the tile's lines
+    render(<><CivilianOrders workerId={prospector.id} /><TileInfoPanel selectedTile={hills} /></>);
+    const prospect = within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Prospect' });
     expect(art(prospect)).toEqual(['workers/prospector.png']);
     expect(icons(prospect)).toEqual([]);
     expect(prospect.querySelector('img')?.getAttribute('alt')).toBe('');

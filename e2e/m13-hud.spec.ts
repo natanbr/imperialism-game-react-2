@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // M12b (NR-034) "better HUD" in the running app (docs/specs/hud.md; the file keeps the name the spec gave it although the
 // milestone is M12b). A new game; nation 1 (Testland) has its capital at 2-9.
@@ -62,13 +62,17 @@ const scrolls = (page: Page) =>
   });
 const UNSCROLLED = { pageX: 0, pageY: 0, pageWide: 0, appX: 0, appY: 0, appWide: 0, pane: 0, strip: 0 };
 
-/** Advance Turn: the only one on the page, its whole box inside the window and the bar, the page, pane and bar unscrolled. */
+/**
+ * Advance Turn: the only one on the page, its whole box inside the window and (FR-1308, was the top bar) at the foot of the
+ * right pane, the page, pane and bar unscrolled.
+ */
 async function advanceInSight(page: Page, viewport: { width: number; height: number }, when: string) {
   await expect(advance(page), when).toHaveCount(1);
   const box = (await advance(page).boundingBox())!;
-  const bar = (await page.getByTestId('topbar').boundingBox())!;
+  const pane = (await page.locator('.hud-container').boundingBox())!;
   expect(inside(box, { x: 0, y: 0, ...viewport }), `${when}: Advance Turn ${JSON.stringify(box)} inside the window`).toBe(true);
-  expect(inside(box, bar), `${when}: inside the top bar`).toBe(true);
+  expect(inside(box, pane), `${when}: inside the right pane`).toBe(true);
+  expect(box.y + box.height, `${when}: at the pane's foot`).toBeGreaterThan(pane.y + pane.height - 60);
   expect(await scrolls(page), when).toEqual(UNSCROLLED);
 }
 
@@ -210,6 +214,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 800, height: 600 
     await page.setViewportSize(viewport);
     await open(page);
     await advanceInSight(page, viewport, 'turn 1');
+    await openHelp(page); // FR-1309: the news sits in the Help tab
     // Read at once (a locator would wait for a list that turn 1 does not have yet)
     const overflows = () =>
       page.evaluate(() => {
@@ -229,6 +234,7 @@ test('FR-473 the groups: closed on load, a click and Enter and Space toggle one,
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
+  await openHelp(page); // FR-1309: the groups sit in the Help tab
   const nation = page.getByRole('button', { name: 'Nation', exact: true });
   const work = page.getByRole('button', { name: /^Work in progress \(\d+\)$/ });
   const details = page.getByRole('button', { name: 'Details for bug reports', exact: true });
@@ -277,6 +283,7 @@ test('FR-473 the groups: closed on load, a click and Enter and Space toggle one,
   await page.reload();
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await openHelp(page);
   for (const button of [nation, work, details]) await expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(errors).toEqual([]);
 });

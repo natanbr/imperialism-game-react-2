@@ -4,7 +4,7 @@ import { countryName } from "@/engine";
 import type { GameEvent } from "@/engine/turn/context";
 import { useGameStore } from "../store/rootStore";
 import { dateText, interceptedDealText } from "./gameText";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 import marketStyles from "./market/Market.module.css";
 import styles from "./ImperialTimes.module.css";
 
@@ -27,13 +27,9 @@ export const InterceptionsModal: React.FC = () => {
   const caught = (report?.events ?? []).filter((e): e is Interception => e.type === "merchants-intercepted");
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={marketStyles.overlay} className={styles.paper}>
-      <header className={styles.masthead}>
-        <h2 id={titleId}>Enemy Merchants Intercepted!</h2>
-        <button type="button" onClick={close} className={styles.close} aria-label="Close Enemy Merchants Intercepted">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
+    // FR-1300: the one card banner with its ×
+    <Card titleId={titleId} title="Enemy Merchants Intercepted!" onClose={close} closeLabel="Close Enemy Merchants Intercepted"
+      overlayClassName={marketStyles.overlay} className={styles.paper} bodyClassName={styles.paperBody}>
       {report && <p className={styles.date}>{dateText(report.turn, report.year)}</p>}
       {caught.length > 0 ? (
         <ul className={styles.interceptions} aria-labelledby={titleId}>
@@ -52,7 +48,7 @@ export const InterceptionsModal: React.FC = () => {
       ) : (
         <p className={styles.nothing}>No merchants were intercepted last turn.</p>
       )}
-    </Modal>
+    </Card>
   );
 };
 

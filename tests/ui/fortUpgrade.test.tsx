@@ -128,11 +128,11 @@ describe('FR-1133 Tile Info names the fort\'s guns and next level', () => {
     expect(text(within(info).getByTestId('tile-fort-next'))).toBe('3 free fort guns. Level 3 is the highest.');
   });
 
-  it('FR-1133 Tile Info\'s engineer offer reads "Construct Fort L2" on the capital', () => {
+  it('FR-1133 the right pane\'s engineer offer (FR-1302) reads "Construct Fort L2" on the capital', () => {
     const s = continent();
     useGameStore.setState({ ...useGameStore.getInitialState(), game: s, activeNationId: N1, selectedTileId: CAPITAL, selectedWorkerId: engineerId(s) });
     render(<HUD />);
-    const button = within(screen.getByTestId('tile-info')).getByRole('button', { name: 'Construct Fort L2' });
+    const button = within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Construct Fort L2' });
     expect(text(button.closest('[data-testid="job-offer"]') as HTMLElement)).toContain('Needs Bessemer Converter.');
   });
 });

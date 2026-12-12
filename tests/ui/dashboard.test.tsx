@@ -200,6 +200,8 @@ describe('FR-562 the debug dashboard on the Demo level', () => {
     const game = demoGame();
     show(game);
     render(<Screen />);
+    // FR-1309: the groups sit in the pane's Help tab
+    fireEvent.click(screen.getByTestId('hud-tab-help'));
     // The pane keeps Nation and Work in progress; Details for bug reports moved
     expect(screen.queryByRole('button', { name: 'Details for bug reports' })).toBeNull();
     expect(within(screen.getByTestId('hud-groups')).getAllByRole('heading', { level: 3 }).map(text)).toEqual(['Nation', 'Work in progress (0)']);
@@ -229,6 +231,7 @@ describe('NR-037 FR-562 the other levels are unchanged', () => {
     show(demoGame('normal'));
     render(<Screen />);
     expect(dashboardButton()).toBeNull();
+    fireEvent.click(screen.getByTestId('hud-tab-help'));
     expect(within(screen.getByTestId('hud-groups')).getAllByRole('heading', { level: 3 }).map(text)).toEqual([
       'Nation',
       'Work in progress (0)',

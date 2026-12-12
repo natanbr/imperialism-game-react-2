@@ -1,7 +1,6 @@
 import { fishingGroundsOf } from "@/engine/systems/logisticsSystem";
 import { railLinksOf } from "@/engine";
 import { useEdgeScroll } from "@/hooks/useEdgeScroll";
-import { MapSquadronPanel } from "./navy/SquadronPanel";
 import { useGameStore } from "@/store/rootStore";
 import { selectPortMarks } from "./map/portView";
 import { selectArmyMarkersBySeat, selectAttackArrows, selectMarchArrows } from "@/store/selectors";
@@ -158,6 +157,8 @@ export const MapView: React.FC = () => {
   // and clicks stay together); the offset and the HUD padding are screen pixels, so they are divided by the zoom
   const viewportStyle: React.CSSProperties = {};
   if (zoom !== 1) Object.assign(viewportStyle, { zoom, paddingRight: HUD_PX / zoom });
+  // FR-1310 (owner 2026-12-11, asked twice): the map's zoom for the civilians' figures, drawn larger as the map zooms out
+  Object.assign(viewportStyle, { "--map-zoom": zoom });
   if (offset.x > 0) viewportStyle.marginLeft = offset.x / zoom;
   if (offset.y > 0) viewportStyle.marginTop = offset.y / zoom;
   // The sea past the map continues the ground's water from the map's origin, at the map's zoom (FR-340)
@@ -401,7 +402,6 @@ export const MapView: React.FC = () => {
       <MapStatus />
       {/* FR-1062: the Fleet operations of our squadron selected on the map (FR-890). FR-1222: not over the province layer,
           whose provinces they would cover; its missions are given on the terrain (FR-1207) */}
-      {!provinceLayer && <MapSquadronPanel />}
       {/* FR-383: the question before a costly order, from a map click, Tile Info or Construction Options */}
       <ConfirmSpend />
       {/* FR-429: below 700 px of width (the CSS shows it there only) one line says the game wants a wider window */}

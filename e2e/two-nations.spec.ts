@@ -1,4 +1,4 @@
-import { test, expect, Page, continueSavedGame, expectFreshGameSeed } from './seededGame';
+import { test, expect, Page, continueSavedGame, expectFreshGameSeed, openHelp } from './seededGame';
 import { createGameStore } from '../src/app/store/rootStore';
 import { saveOf } from '../src/app/store/persistence';
 
@@ -46,6 +46,7 @@ test('FR-106 FR-107 FR-108 after five End Turns the HUD ranks both nations, the 
 
   // Valdoria grows on island 2: its own rail, and its lines in the news under its name
   expect(await page.locator('[data-testid="rail-segment"][data-nation-id="nation-2"]').count()).toBeGreaterThan(0);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Valdoria: ');
   await page.getByRole('button', { name: 'Stats', exact: true }).click();
   await expect(scores(page).getByTestId('score-row-nation-2').getByTestId('nation-flag')).toBeVisible();
@@ -79,6 +80,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   store.getState().advanceTurn();
   await continueSavedGame(page, saveOf(store.getState()));
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText(/^News from last turn \(turn 1,/);
   await tile(page, '3-9').click({ position: { x: 6, y: 6 } });
   await expect(page.getByTestId('tile-info')).toBeVisible();
@@ -97,6 +99,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   await confirm.getByRole('button', { name: 'Start new game' }).click();
   await expectFreshGameSeed(page);
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText('News for turn 1');
   await expect(page.getByTestId('news-list').getByRole('listitem')).toHaveText(['New Invention: Cotton Gin']);
   await expect(page.getByTestId('tile-info')).toHaveCount(0);

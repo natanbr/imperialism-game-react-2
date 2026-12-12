@@ -1,7 +1,11 @@
+/* FR-1300: the Stats card's width; its body holds the tabs and the one pane that scrolls */
 .dialog:global(.about-panel) {
+  width: 540px;
+}
+
+.body:global(.about-body) {
   display: flex;
   flex-direction: column;
-  width: 540px;
   overflow: hidden;
   gap: 10px;
 }

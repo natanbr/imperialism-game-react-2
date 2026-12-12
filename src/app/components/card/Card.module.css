@@ -1,0 +1,145 @@
+/* FR-1300: the one card of every popup (Card.tsx). The frame is the kit's (globals.css .game-dialog); the banner sits flush
+   at the card's top across its whole width, the body scrolls under it. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 76;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-backdrop);
+}
+
+/* :where() keeps the card's defaults at no specificity, so a popup's own class (its width, its body's padding) wins
+   whichever stylesheet loads last */
+:where(.card) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(860px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-md);
+}
+
+.card:focus {
+  outline: none;
+}
+
+/* at no specificity, as the card and its body */
+:where(.banner) {
+  flex: none;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 8px 6px 14px;
+  background: var(--chrome-ribbon);
+  color: var(--chrome-ribbon-ink);
+  border-bottom: 2px solid var(--chrome-brass);
+}
+
+.picture {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.figure {
+  flex: none;
+  color: var(--chrome-ribbon-ink);
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--chrome-ribbon-ink);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--chrome-ribbon-ink) 12%, transparent);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--chrome-ribbon-ink);
+  outline-offset: -2px;
+}
+
+:where(.body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 16px 16px;
+}
+
+/* at no specificity, as the card and its body */
+:where(.footer) {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+/* A narrow or short window: a 40 px banner (globals.css's small-window dialog rules) */
+@media (max-width: 640px), (max-height: 499.98px) {
+  :where(.banner) {
+    min-height: 40px;
+    padding: 2px 4px 2px 10px;
+  }
+
+  .picture {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* a long title ("Board of Trade — Testland") wraps to a second line rather than ending in an ellipsis */
+  .title {
+    font-size: 20px;
+    line-height: 1.15;
+    white-space: normal;
+    text-overflow: clip;
+  }
+}

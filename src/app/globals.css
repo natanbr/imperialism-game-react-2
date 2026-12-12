@@ -397,21 +397,23 @@ img[data-art-anchor="bottom-center"] {
   background: var(--color-surface-sunken);
 }
 
-/* FR-529: never taller than the window less 32 px; what does not fit scrolls (How to play scrolls only its text, below) */
+/* FR-529: never taller than the window less 32 px; what does not fit scrolls under the banner (How to play scrolls only its
+   text, below). FR-1300: About, Stats, How to play and Saved game are Cards (card/Card.tsx): the banner is flush at the
+   top, the padding and the grid are the body's (.about-body) */
 .about-panel {
   width: 360px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
-  overflow-y: auto;
   box-sizing: border-box;
-  padding: 12px 16px 16px;
-  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: var(--shadow-dialog);
   font-size: 13px;
+}
+
+.about-body {
   display: grid;
   gap: 6px;
+  padding: 12px 16px 16px;
 }
 
 .about-panel p {
@@ -445,18 +447,6 @@ img[data-art-anchor="bottom-center"] {
   outline-offset: -2px;
 }
 
-.about-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.about-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-
 /* Construction Options (FR-236: the shared dialog; the look of the inline styles it had before) */
 .construction-overlay {
   position: fixed;
@@ -468,32 +458,20 @@ img[data-art-anchor="bottom-center"] {
   z-index: 100;
 }
 
+/* FR-1300: a Card (card/Card.tsx): the banner is the card's, Cancel its footer */
 .construction-dialog {
   width: 300px;
   max-width: calc(100vw - 32px);
-  padding: 20px;
-  border-radius: 8px;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  box-shadow: var(--shadow-dialog);
 }
 
-.construction-title {
-  margin: 0 0 20px;
-  text-align: center;
-  font-size: 18px;
-  font-weight: 700;
+.construction-body {
+  padding: 16px 20px;
 }
 
 .construction-options {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.construction-cancel {
-  margin-top: 20px;
-  text-align: center;
 }
 
 /* A job offer: its button, the price beside it, the reason under a refused one (FR-381, FR-382) */
@@ -568,30 +546,23 @@ img[data-art-anchor="bottom-center"] {
   z-index: 110;
 }
 
-.question-dialog {
+/* FR-1300: a question as a Card (ConfirmSpend, the Scouting report): the banner holds the title, the answers are the footer */
+.question-card {
   width: 360px;
   max-width: calc(100vw - 32px);
-  padding: 20px;
-  border-radius: 8px;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  box-shadow: var(--shadow-dialog);
 }
 
-.question-title {
-  margin: 0 0 12px;
-  font-size: 18px;
-  font-weight: 700;
+.question-body {
+  padding: 16px 20px;
+}
+
+.question-body .question-text {
+  margin: 0;
 }
 
 .question-text {
   margin: 0 0 16px;
   line-height: 1.4;
-}
-
-.question-answers {
-  display: flex;
-  gap: 8px;
 }
 
 /* FR-650: the Scouting report's boxed estimate (Imp1 rules 11 section 5.3) */
@@ -1314,21 +1285,9 @@ img[data-art-anchor="bottom-center"] {
   padding: 3.5px;
 }
 
-.btn.topbar-advance {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: auto;
-  height: 32px;
-  padding: 0 12px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-/* Advance Turn's icon after its label (FR-664): the 1em box the Game Icon had, so the bar's widest states still fit
-   (FR-467); the gap is the button's */
-.btn.topbar-advance > img[data-art-inline] {
+/* Advance Turn's icon after its label (FR-664), at the foot of the pane since FR-1308: a 1em box; the gap is the
+   button's */
+.btn.hud-end-turn > img[data-art-inline] {
   width: 1em;
   height: 1em;
   margin: 0;
@@ -1839,3 +1798,74 @@ img[data-art-anchor="bottom-center"] {
   outline-offset: 2px;
 }
 
+
+/* FR-1301, FR-1308, FR-1309: the right pane like the original's: the mini map at its top, the Orders and Help tabs, End
+   Turn at its foot (components/HUD.tsx) */
+.hud-container > .hud-minimap {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.hud-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin-bottom: 6px;
+  border-bottom: 2px solid var(--chrome-brass);
+}
+
+.hud-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hud-tab[aria-selected="true"] {
+  background: var(--chrome-ribbon);
+  color: var(--chrome-ribbon-ink);
+  border-color: var(--chrome-ribbon);
+}
+
+.hud-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.hud-tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--color-bad);
+  color: var(--color-surface);
+  font-family: var(--font-body, inherit);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.hud-end-turn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 17px;
+}

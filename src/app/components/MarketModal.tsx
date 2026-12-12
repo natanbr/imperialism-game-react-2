@@ -9,9 +9,9 @@ import { marketView, type MarketRowView } from "./market/marketView";
 import { BoardOfTrade } from "./market/BoardOfTrade";
 import { Stepper } from "./market/Stepper";
 import styles from "./market/Market.module.css";
-import { Modal } from "./Modal";
-import { InkPicture, UiIcon } from "./art/ArtPicture";
-import { goodsArt } from "./art/inkArt";
+import { Card } from "./card/Card";
+import { InkPicture } from "./art/ArtPicture";
+import { goodsArt, UI_ART } from "./art/inkArt";
 import { NationFlag } from "./NationFlag";
 
 /**
@@ -34,17 +34,10 @@ const WorldMarket: React.FC = () => {
   };
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dialog}>
-        <header className={styles.header}>
-          <h2 id={titleId}>
-            <UiIcon name="market" />World market — {nation && <NationFlag nationId={nation.id} />}
-            {nation?.name ?? "Unknown"}
-          </h2>
-          <button onClick={close} className={styles.closeButton} aria-label="Close market">
-            <span aria-hidden="true">×</span>
-          </button>
-        </header>
-
+    // FR-1300: the one card banner with its ×
+    <Card titleId={titleId} title={<>World market — {nation && <NationFlag nationId={nation.id} />}{nation?.name ?? "Unknown"}</>}
+      icon={UI_ART.market} onClose={close} closeLabel="Close market"
+      overlayClassName={styles.overlay} className={styles.dialog} bodyClassName={styles.cardBody}>
         {view && (
           <div className={styles.summary}>
             <span data-testid="market-cash">
@@ -103,7 +96,7 @@ const WorldMarket: React.FC = () => {
             </tbody>
           </table>
         )}
-    </Modal>
+    </Card>
   );
 };
 

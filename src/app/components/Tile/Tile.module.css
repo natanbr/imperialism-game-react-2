@@ -395,8 +395,16 @@
   outline: 2px solid var(--color-accent);
 }
 
-/* The civilian's pack figure (FR-325): standing on the bottom of its target, with a light halo (FR-680) */
+/* The civilian's pack figure (FR-325): standing on the bottom of its target, with a light halo (FR-680). FR-1310 (owner
+   2026-12-11, "when zoomed out the player icon is too small, I asked you before"): the figure grows as the map zooms out,
+   so it is about 45 screen px at 100% and below (MapView sets --map-zoom on the viewport); from 125% on it keeps its size.
+   It only rises further up and left out of its target and takes no pointer, so the clicks stay as they were. */
+.tile {
+  --civ-scale: clamp(1, calc(1.25 / var(--map-zoom, 1)), 1.8);
+}
+
 .workerFigure {
+  /* FR-1310: the tray's figures stay 20 px inside their 24 px targets (FR-325); only the open tile's figure grows */
   width: 20px;
   height: 20px;
   align-self: end;
@@ -411,8 +419,8 @@
   position: absolute;
   right: -2px;
   bottom: 0;
-  width: 36px;
-  height: 36px;
+  width: calc(36px * var(--civ-scale, 1));
+  height: calc(36px * var(--civ-scale, 1));
   pointer-events: none;
 }
 
@@ -423,6 +431,7 @@
   position: absolute;
   right: -1px;
   bottom: 0;
+  /* FR-1310: not scaled on a town, so the town's picture stays on top at its middle (FR-346) */
   width: 32px;
   height: 32px;
   pointer-events: none;

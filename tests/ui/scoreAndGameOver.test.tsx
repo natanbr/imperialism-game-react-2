@@ -5,6 +5,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { TopBar } from '@/components/HUD/TopBar';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { ActionButtons, FoodWarning, ScoreIndicator, TurnIndicator } from '@/components/HUD/index';
+import { EndTurnButton } from '@/components/HUD/EndTurnButton';
 import { HUD } from '@/components/HUD';
 import { GameOverModal } from '@/components/GameOverModal';
 import { useGameStore } from '@/store/rootStore';
@@ -308,12 +309,13 @@ describe('FR-076 game-over screen', () => {
 
   it('FR-076 the Advance Turn button is enabled during the game and disabled after game over', () => {
     show(game());
-    const { rerender } = render(<ActionButtons />);
+    // FR-1308: Advance Turn sits at the foot of the right pane
+    const { rerender } = render(<><ActionButtons /><EndTurnButton /></>);
     expect((screen.getByRole('button', { name: /Advance Turn/ }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByRole('button', { name: /Final scores/ })).toBeNull();
 
     act(() => show(finished()));
-    rerender(<ActionButtons />);
+    rerender(<><ActionButtons /><EndTurnButton /></>);
     expect((screen.getByRole('button', { name: /Advance Turn/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

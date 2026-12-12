@@ -5,7 +5,7 @@ import { seaRegionAt } from "@/engine/map/seaRegions";
 import { useGameStore } from "../../store/rootStore";
 import { InkPicture } from "../art/ArtPicture";
 import { NAVAL_MARK_ART, shipArt } from "../art/inkArt";
-import { Modal } from "../Modal";
+import { Card } from "../card/Card";
 import { NationFlag } from "../NationFlag";
 import marketStyles from "../market/Market.module.css";
 import paper from "../ImperialTimes.module.css";
@@ -56,16 +56,14 @@ export const SeaBattleModal: React.FC = () => {
   if (!view) return null;
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={marketStyles.overlay} className={`${paper.paper} ${styles.report}`}>
-      <header className={paper.masthead}>
-        <h2 id={titleId} className={styles.title}>
-          <InkPicture src={NAVAL_MARK_ART.seaBattle} alt="" size={40} />
-          {view.title}
-        </h2>
-        <button type="button" onClick={close} className={paper.close} aria-label="Close Sea Battle">
-          <span aria-hidden="true">×</span>
+    // FR-1300: the one card banner with its ×; the Close button is its footer
+    <Card titleId={titleId} title={view.title} icon={NAVAL_MARK_ART.seaBattle} onClose={close} closeLabel="Close Sea Battle"
+      overlayClassName={marketStyles.overlay} className={`${paper.paper} ${styles.report}`} bodyClassName={paper.paperBody}
+      footer={
+        <button type="button" onClick={close} className={paper.close}>
+          Close
         </button>
-      </header>
+      }>
       <p className={paper.date} data-testid="sea-battle-place">{view.place}</p>
       <p className={`${styles.result} ${view.tone === "won" ? styles.won : view.tone === "lost" ? styles.lost : ""}`} role="status" data-testid="sea-battle-result">
         {view.resultText}
@@ -95,12 +93,7 @@ export const SeaBattleModal: React.FC = () => {
           );
         })}
       </div>
-      <div className={styles.footer}>
-        <button type="button" onClick={close} className={paper.close}>
-          Close
-        </button>
-      </div>
-    </Modal>
+    </Card>
   );
 };
 

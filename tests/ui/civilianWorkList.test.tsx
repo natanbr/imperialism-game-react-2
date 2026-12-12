@@ -4,10 +4,10 @@
 // seed 1: every N1 civilian on 1-1; the Farmer's grain is on 0-0, 2-1 and 1-4.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { TileInfoPanel } from '@/components/TileInfoPanel';
+import { CivilianOrders } from '@/components/HUD/orders/CivilianOrders';
 import { useGameStore } from '@/store/rootStore';
 import { WorkerType } from '@/types/Workers';
-import { game, N1, tileAt, workerId } from '../engine/fixtures';
+import { game, N1, workerId } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 
 failOnActWarnings();
@@ -16,7 +16,8 @@ afterEach(cleanup);
 const select = (type: WorkerType) => {
   const s = game();
   useGameStore.setState({ ...useGameStore.getInitialState(), game: s, activeNationId: N1, selectedTileId: '1-1', selectedWorkerId: workerId(N1, type) });
-  return render(<TileInfoPanel selectedTile={tileAt(s, '1-1')} />);
+  // FR-1302: the list is the selected civilian's HUD orders, under a count of the tiles
+  return render(<CivilianOrders workerId={workerId(N1, type)} />);
 };
 
 describe('FR-1114 FR-1214 the civilian work list', () => {
@@ -24,6 +25,7 @@ describe('FR-1114 FR-1214 the civilian work list', () => {
     select(WorkerType.Farmer);
     const list = screen.getByRole('list', { name: 'Farmer can work' });
     expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Grain 3', 'Cotton 1', 'Fruit 2']);
+    expect(screen.getByTestId('work-site-count').textContent).toBe('6 tiles to work');
   });
 
   it('a click centres the map on the next grain tile, three tiles then back to the first', () => {

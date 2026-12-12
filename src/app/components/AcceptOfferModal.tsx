@@ -1,12 +1,12 @@
 "use client";
 import React, { useCallback, useEffect, useId, useMemo } from "react";
-import { UiIcon } from "./art/ArtPicture";
+import { UI_ART } from "./art/inkArt";
 import { pendingProposalsFor } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { isDialogOpen } from "../store/controls/overlaySlice";
 import { offerEffectText, proposalText } from "./diplomacy/diplomacyView";
 import styles from "./diplomacy/Diplomacy.module.css";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 
 /** Enter on these keeps its own meaning (a button's click, a field's input), so it does not accept the offer. */
 const ownsEnter = (target: EventTarget | null): boolean =>
@@ -62,8 +62,13 @@ export const AcceptOfferModal: React.FC = () => {
   if (!proposal) return null;
 
   return (
-    <Modal
+    // FR-1300: the one card banner with its ×; Reject and Accept are its footer
+    <Card
       titleId={titleId}
+      title="Accept Offer"
+      icon={UI_ART.diplomacy}
+      closeLabel="Close offer"
+      closeTitle="Close: an offer not answered by End Turn is refused"
       describedBy={`${textId} ${effectId}`}
       initialFocus="dialog"
       focusKey={proposal.id}
@@ -71,22 +76,10 @@ export const AcceptOfferModal: React.FC = () => {
       onEscape={() => answer(false)}
       overlayClassName={styles.offerOverlay}
       className={styles.offer}
-    >
-        <header className={styles.header}>
-          <h2 id={titleId}>
-            <UiIcon name="diplomacy" />Accept Offer
-          </h2>
-          <button onClick={() => dismiss(proposal.id)} className={styles.closeButton} aria-label="Close offer" title="Close: an offer not answered by End Turn is refused">
-            <span aria-hidden="true">×</span>
-          </button>
-        </header>
-        <p id={textId} className={styles.offerText} data-testid="offer-text">
-          {proposalText(game, proposal)}
-        </p>
-        <p id={effectId} className={styles.offerEffect} data-testid="offer-effect">
-          {offerEffectText(game, proposal)}
-        </p>
-        <footer className={styles.offerFooter}>
+      bodyClassName={styles.offerBody}
+      footerClassName={styles.offerFooter}
+      footer={
+        <>
           <button className={`${styles.button} ${styles.warButton}`} onClick={() => answer(false)}>
             Reject
           </button>
@@ -94,8 +87,16 @@ export const AcceptOfferModal: React.FC = () => {
           <button className={styles.primaryButton} onClick={() => answer(true)}>
             Accept
           </button>
-        </footer>
-    </Modal>
+        </>
+      }
+    >
+        <p id={textId} className={styles.offerText} data-testid="offer-text">
+          {proposalText(game, proposal)}
+        </p>
+        <p id={effectId} className={styles.offerEffect} data-testid="offer-effect">
+          {offerEffectText(game, proposal)}
+        </p>
+    </Card>
   );
 };
 

@@ -11,6 +11,7 @@ import { newGame } from '@/engine/newGame';
 import { isOcean } from '@/engine/map/mapHelpers';
 import { fleetArms, pendingFleetMission } from '@/engine/navy/fleets';
 import { MapView } from '@/components/MapView';
+import { HUD } from '@/components/HUD';
 import { MOVE_KIND_ART, NAVAL_MARK_ART } from '@/components/art/inkArt';
 import { NO_COAST_TEXT, coastAt, coastalProvinceIds, fleetSelectedText, fleetTargetTiles } from '@/components/navy/fleetOnMap';
 import { cursorArtOf } from '@/hooks/tileCursor';
@@ -211,13 +212,14 @@ describe('FR-1211 FR-1212 a mission is named, and Blockade and Landing site do n
     return { away, target, land, name: game.provinces.find(p => p.id === target.provinceId)!.name };
   }
 
-  it('FR-1211 after a mission click the squadron stays selected, so Fleet operations name the mission; another click changes it', () => {
+  it('FR-1211 after a mission click the squadron stays selected, so the right pane names the mission (FR-1307); another click changes it', () => {
     const { away, target, land, name } = arrived(true);
-    render(<MapView />);
+    render(<><MapView /><HUD /></>);
     act(() => useGameStore.getState().selectFleet(away.id));
     act(() => fireEvent.click(tile(land.id)));
     expect(useGameStore.getState().fleetSelection).toBe(away.id);
-    const panel = screen.getByRole('region', { name: 'Fleet operations' });
+    // FR-1307: the squadron's orders sit in the right pane (Fleet operations open from its Details action)
+    const panel = screen.getByTestId('fleet-orders');
     expect(text(within(panel).getByTestId('fleet-mission'))).toBe(`Mission: Landing site ${name}. Troops can attack ${name} from next turn; force size up to ${fleetArms(away)}.`);
     act(() => fireEvent.click(tile(target.id)));
     expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'blockade' });
@@ -225,9 +227,9 @@ describe('FR-1211 FR-1212 a mission is named, and Blockade and Landing site do n
     expect(useGameStore.getState().fleetSelection).toBe(away.id);
   });
 
-  it('FR-1211 at peace the patrol is named in the panel', () => {
+  it('FR-1211 FR-1307 at peace the patrol is named in the right pane', () => {
     const { away, target, name } = arrived(false);
-    render(<MapView />);
+    render(<><MapView /><HUD /></>);
     act(() => useGameStore.getState().selectFleet(away.id));
     act(() => fireEvent.click(tile(target.id)));
     expect(text(screen.getByTestId('fleet-mission'))).toBe(`Mission: Patrol off ${name}.`);

@@ -17,39 +17,17 @@
   z-index: 85;
 }
 
+/* FR-1300: Accept Offer and the garrison question are Cards (card/Card.tsx): the banner is the card's, the padding the body's */
 .offer {
+  width: 480px;
   max-width: calc(100vw - 32px);
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-dialog);
+  max-height: 90vh;
+}
+
+.offerBody {
   padding: var(--spacing-lg);
 }
 
-.offer:focus {
-  outline: none;
-}
-
-.offer {
-  width: 480px;
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: var(--spacing-sm);
-}
-
-.header h2 {
-  margin: 0;
-  margin-right: auto;
-  font-size: 18px;
-}
-
-.closeButton,
 .button,
 .primaryButton {
   color: var(--color-text-primary);
@@ -57,17 +35,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-bg-button);
   font: inherit;
-}
-
-.closeButton,
-.button,
-.primaryButton {
   cursor: pointer;
-}
-
-.closeButton {
-  border: none;
-  padding: 6px 10px;
 }
 
 .button {
@@ -76,7 +44,6 @@
   text-align: center;
 }
 
-.closeButton:hover,
 .button:hover:not(:disabled) {
   background: var(--color-bg-button-hover);
 }
@@ -392,14 +359,14 @@
 /* Accept Offer */
 
 .offerText {
-  margin: var(--spacing-md) 0 var(--spacing-sm);
+  margin: 0 0 var(--spacing-sm);
   font-size: var(--font-size-lg);
   line-height: 1.45;
 }
 
 /* FR-411: what accepting does, under the Imp1 sentence */
 .offerEffect {
-  margin: 0 0 var(--spacing-lg);
+  margin: 0;
   color: var(--color-text-muted);
 }
 
@@ -438,13 +405,6 @@
 .offerHint {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-}
-
-/* Below 600 px the title rows of the dialogs that share this sheet (Accept Offer, the defender's question) wrap */
-@media (max-width: 599.98px) {
-  .header {
-    flex-wrap: wrap;
-  }
 }
 
 /* FR-1066 (G7), FR-1070 (G12): "Goods from abroad", the Warehouse's old source notes, as compact wrapping lines in the

@@ -43,3 +43,22 @@ export async function continueSavedGame(page: Page, save: SavedGame) {
   await page.goto('/');
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
 }
+
+/**
+ * FR-1309: the alerts, the news and the groups sit in the right pane's Help tab; a new selection switches the pane back to
+ * Orders, so call this after the last click on the map.
+ */
+export async function openHelp(page: Page) {
+  const tab = page.getByTestId('hud-tab-help');
+  if ((await tab.getAttribute('aria-selected')) === 'true') return;
+  // A dialog that opened by itself after End Turn (the Market book, a battle) covers the pane; the specs read the news
+  // under it as before, so the tab is switched without a pointer then
+  if (await page.locator('[aria-modal="true"]').count()) await tab.dispatchEvent('click');
+  else await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+
+/** FR-1305: a click on an army marker shows the army in the right pane; its Details action opens the Army card. */
+export async function openArmyDetails(page: Page) {
+  await page.getByTestId('army-details').click();
+}
