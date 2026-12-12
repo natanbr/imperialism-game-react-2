@@ -108,6 +108,7 @@ export const ArmyOrders: React.FC<{ provinceId: string }> = ({ provinceId }) => 
               confirm: "Yes, disband",
               keep: "Keep them",
               orders: [disband.order],
+              after: () => selectRegiments(provinceId, []),
             })
           } />
         <HudAction name="No orders this turn" caption="Skip" icon="skip" refusal={free ? undefined : "No regiment here waits for orders."}

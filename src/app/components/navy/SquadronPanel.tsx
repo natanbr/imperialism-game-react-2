@@ -1,7 +1,7 @@
 "use client";
 // FR-706, FR-785, FR-829, FR-1062: a squadron's orders. Moved from the Shipyard's Fleet panel to the map (roadmap G3):
 // the Task Force Report and the Fleet operations of the squadron selected on the map.
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useState } from "react";
 import { capitalProvinceOf, provinceById, validateOrder, type Order } from "@/engine";
 import { sortieTargets } from "@/engine/navy/ports";
 import { approachesOf, deployedFleet, firstLandingTurn, fleetApproach, fleetArms, fleetFirepower, fleetUnderway, homeApproach, homeFleet, isPortClosed, pendingFleetMission, standingMission, threatenedPorts } from "@/engine/navy/fleets";
@@ -16,8 +16,6 @@ import { REFUSAL_TEXT } from "../gameText";
 
 const sentence = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
 import { squadronSea, turnsText } from "./squadronView";
-import { useGameStore } from "@/store/rootStore";
-import { selectActiveNation } from "@/store/selectors";
 import { fleetName, landingNextTurnText, missionName } from "./fleetOnMap";
 import styles from "./Squadron.module.css";
 
@@ -242,10 +240,6 @@ const arrivalNote = (turns: number | undefined) => (turns && turns > 1 ? ` It ar
 interface PanelProps extends Props {
   /** The squadron selected on the map (FR-890): the orders are its own. */
   fleet: Fleet;
-  /** Its Close: drops the selection. */
-  onClose?: () => void;
-  /** FR-1307: inside the Details card, whose banner names the squadron: no header of its own. */
-  bare?: boolean;
 }
 
 /** FR-1120, FR-1211, FR-1307: the pending order of a squadron of ours in words; `mission` when it is a named mission. */
@@ -303,54 +297,21 @@ export function squadronSituation(game: GameState, nationId: string, squadron: F
  * the rivals' squadrons sighted, and (FR-1197) its aggression. Every button sends the `setFleetMission` Order the Fleet
  * panel sent, the aggression `setFleetAggression`; the engine judges them.
  */
-export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onClose, bare = false }: PanelProps) {
+export function SquadronPanel({ game, nation, fleet: squadron, submitOrder }: PanelProps) {
   const coastId = useId();
-  const titleId = useId();
   const [chosenCoast, chooseCoast] = useState("");
-  const nameOf = (id: string) => provinceById(game, id)?.name ?? id;
-  const home = homeFleet(game, nation.id);
-  const deployed = deployedFleet(game, nation.id);
-  const underway = fleetUnderway(game, nation.id);
-  const isDeployed = deployed?.id === squadron.id;
-  const isUnderway = underway?.id === squadron.id;
-  const isHome = home?.id === squadron.id;
-  const pending = pendingFleetMission(game, nation.id);
-  const ownPending = pending && pending.fleetId === squadron.id ? pending : undefined;
-  const coast = isDeployed ? squadron.approach?.provinceId : undefined;
-  const homeProvince = capitalProvinceOf(game, nation.id);
+  // FR-1307 (review): one reading of the squadron's situation, shared with the HUD's fleet orders
+  const { nameOf, home, deployed, underway, isDeployed, isUnderway, isHome, ownPending, coast, homeProvince, otherPending, oneAtSea, order } = squadronSituation(game, nation.id, squadron);
   const coasts = game.provinces.filter(province => approachesOf(game, province.id).length > 0);
   const target = coasts.find(province => province.id === chosenCoast) ?? coasts.find(province => province.id === (coast ?? (isUnderway ? squadron.voyage?.to?.provinceId : undefined))) ?? coasts[0];
-  // FR-1062 (review fix): a pending order of another squadron of ours (one per nation), and the one at sea if not this one
-  const otherPending = pending && pending.fleetId !== squadron.id ? game.fleets.find(f => f.id === pending.fleetId) : undefined;
-  const otherAtSea = [deployed, underway].find(f => f && f.id !== squadron.id);
-  const oneAtSea = otherAtSea && !isDeployed && !isUnderway
-    ? `Only one squadron can be at sea: ${fleetName(game, otherAtSea)} is ${otherAtSea.voyage ? `at sea, bound for ${boundFor(game, otherAtSea)}` : `off ${nameOf(otherAtSea.approach?.provinceId ?? "")}`}. Return it to berth first.`
-    : undefined;
   // FR-829 (review fix): only coasts of our blockaded ports (FR-820) on the home berth's sea
   const sortieCoasts = sortieTargets(game, nation.id).map(target => target.provinceId);
   const estimate = voyageEstimate(game, squadron, target?.id);
   // FR-1211: the pending mission's name, "Landing site X" (a move, a sail, a return or a sortie has none)
   const pendingLine = pendingOrderLine(game, squadron, ownPending, coast);
-  const order = (mission: FleetOrder["mission"], provinceId?: string): FleetOrder => ({ kind: "setFleetMission", nationId: nation.id, fleetId: squadron.id, mission, provinceId });
-
-  // FR-1062 (review fix): Escape closes the panel from any of its parts, its fields too (the map's keys skip fields)
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== "Escape" || !onClose) return;
-    event.preventDefault();
-    event.stopPropagation();
-    onClose();
-  };
 
   return (
-    <section className={bare ? styles.barePanel : styles.panel} aria-label="Fleet operations" data-testid="squadron-panel" onKeyDown={onKeyDown}>
-      {!bare && <header className={styles.header}>
-        <h2 id={titleId} className={styles.title}><InkPicture src={NAVAL_MARK_ART.fleet} alt="" inline />{fleetName(game, squadron)}</h2>
-        {onClose && (
-          <button type="button" className={styles.close} aria-label="Close Fleet operations" title="Close (Escape)" onClick={onClose}>
-            <span aria-hidden="true">×</span>
-          </button>
-        )}
-      </header>}
+    <section className={styles.barePanel} aria-label="Fleet operations" data-testid="squadron-panel">
       <div className={styles.body}>
         <p role="status">
           {isUnderway
@@ -394,26 +355,4 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder, onCl
       </div>
     </section>
   );
-}
-
-/**
- * FR-1062: the Fleet operations of the squadron of ours selected on the map (FR-890), at the map area's top right, while
- * it stays selected; its Close drops the selection (as Escape and a second click on the squadron do).
- */
-export function MapSquadronPanel() {
-  const fleetSelection = useGameStore((s) => s.fleetSelection);
-  const game = useGameStore((s) => s.game);
-  const nation = useGameStore(selectActiveNation);
-  const submitOrder = useGameStore((s) => s.submitOrder);
-  const fleet = fleetSelection ? game.fleets.find((f) => f.id === fleetSelection) : undefined;
-  if (!fleet || !nation || fleet.ownerNationId !== nation.id || fleet.ships.length === 0) return null;
-  const close = () => {
-    const { selectFleet, clearMapStatus } = useGameStore.getState();
-    selectFleet(null);
-    clearMapStatus();
-    // FR-1062 (review fix): focus goes back to the squadron's map mark, where the selection started
-    const mark = [...document.querySelectorAll<HTMLElement>('[data-testid="squadrons"] button[data-fleet-id]')].find(el => el.getAttribute("data-fleet-id") === fleet.id);
-    mark?.focus();
-  };
-  return <SquadronPanel key={fleet.id} game={game} nation={nation} fleet={fleet} submitOrder={submitOrder} onClose={close} />;
 }

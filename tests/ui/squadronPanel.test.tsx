@@ -75,7 +75,6 @@ describe('FR-1062 our squadron selected on the map shows its Fleet operations th
     act(() => fireEvent.change(within(opened).getByLabelText('Destination coast'), { target: { value: target.id } }));
     expect(text(within(panel()).getByTestId('voyage-estimate'))).toMatch(new RegExp(`^The voyage to ${target.name} takes \\d turns? at 3 sea zones a turn\\.$`));
     act(() => fireEvent.click(within(panel()).getByRole('button', { name: 'Sail' })));
-    console.log('DBG', useGameStore.getState().fleetSelection, !!screen.queryByTestId('fleet-orders'), !!screen.queryByRole('dialog'));
     const s = useGameStore.getState();
     expect(pendingFleetMission(s.game, N1)).toMatchObject({ mission: 'sail', provinceId: target.id });
     expect(s.fleetSelection).toBe(s.game.fleets[0].id);

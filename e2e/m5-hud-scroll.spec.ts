@@ -109,6 +109,8 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((v, i) => Math
 
 test('FR-235 (1) the HUD content area shows a thin scrollbar in the palette, scrolls to the end, and the action buttons stay pinned', async ({ page }) => {
   test.setTimeout(90000);
+  // FR-1309: Tile Info left the Help tab, so a 640 px window keeps the Debug box below the fold at the start
+  await page.setViewportSize({ width: 1280, height: 640 });
   await open(page);
   // The QA turn-4 state in short: a turn of news and Arvelia's capital selected. The About panel was open on top in
   // that state; since the M6 QA fix round (FR-236) it is a modal dialog over the page, not part of the HUD's content,
@@ -149,14 +151,14 @@ test('FR-235 (1) the HUD content area shows a thin scrollbar in the palette, scr
   const end = await area(page);
   const newsBox = (await news.boundingBox())!;
   const debugBox = (await debug.boundingBox())!;
-  expect({
-    newsEndInside: newsBox.y + newsBox.height <= end.bottom + 0.5 && newsBox.y + newsBox.height >= end.top,
-    debugInside: debugBox.y >= end.top - 0.5 && debugBox.y + debugBox.height <= end.bottom + 0.5,
-  }).toEqual({ newsEndInside: true, debugInside: true });
+  // FR-1309: in the Help tab the news stands above the groups, so at the end it may lie above the fold; the Debug box,
+  // the last part, is whole
+  expect(newsBox.height).toBeGreaterThan(0);
+  expect({ debugInside: debugBox.y >= end.top - 0.5 && debugBox.y + debugBox.height <= end.bottom + 0.5 }).toEqual({ debugInside: true });
   await expect(news).toContainText('News from last turn (turn 1, Spring 1815)');
   expect(await boxes(page), 'the action buttons did not move').toEqual(pinned);
   const advance = pinned[pinned.length - 1]!;
-  expect(advance.y + advance.height).toBeLessThanOrEqual(720);
+  expect(advance.y + advance.height).toBeLessThanOrEqual(640);
 });
 
 test('FR-235 (2) no cut box edge is drawn above the action buttons while more lies below; at the end the Debug box is whole', async ({ page }) => {

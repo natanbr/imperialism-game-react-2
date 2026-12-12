@@ -25,3 +25,16 @@ Plan-lite:
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
+| The fleet bug seen before the change: the panel printed "we are not at war with them" and "Choose a different coast." under its buttons | scratch e2e on main b28b301 (not committed) | the two lines in the panel's text; now `tests/ui/hudUnitActions.test.tsx` FR-1306 checks every mission to every coast |
+| Unit tests pass (the 111 that expected the old pane rewritten; 12 new review-round tests) | `npm test` | "Test Files 343 passed (343) / Tests 6218 passed (6218)" |
+| Types and lint clean | `npx tsc --noEmit && npm run lint` | no output, no warnings |
+| Production build | `npm run build` | exit 0, "○ (Static) prerendered as static content" |
+| e2e smoke suite (about 50 specs moved to the Orders/Help pane, Details opens the Army and Fleet cards) | `npx playwright test -c pw.local.config.ts --workers=2` | "264 passed (9.5m)" |
+| Wall-clock limits | `npm run test:perf` | "Test Files 5 passed (5)" |
+
+Review (Sonnet, one pass): 4 selection bugs (a news line under a selected squadron or army; Escape with an army shown
+but none picked; a civilian picked kept the army selection; End Turn threw Help back to Orders), 1 leftover debug log,
+gaps (FR-1303 untested, F6/F7 ignored Sleep, sleeping keys never cleared, rows not marked changed), dead code
+(`MapSquadronPanel`, old CSS) and duplication (`squadronSituation`). All fixed in one round; the badge leaving out the
+idle-civilians line is kept on purpose (it shows at every turn start) and written into FR-1309. Left as nits: Fleet
+operations' buttons keep native `disabled` (reason in the tooltip), the tab list has no Home/End keys.

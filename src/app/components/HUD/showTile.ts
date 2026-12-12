@@ -9,10 +9,14 @@ import { cameraOnTileId } from "../camera";
  * screen reader user hears what opened (M12b review A11Y-3). One function for both, so the two never drift apart (NL-3).
  */
 export function showTile(tileId: string): void {
-  const { selectWorker, selectTile, moveCamera } = useGameStore.getState();
-  // Rendered at once, so the heading to take the focus exists
+  const { selectWorker, selectTile, moveCamera, selectFleet, clearArmySelection, showArmyInHud } = useGameStore.getState();
+  // Rendered at once, so the heading to take the focus exists. FR-1309: a selected squadron or army would outrank the tile
+  // in the pane, so they are dropped too
   flushSync(() => {
     selectWorker(undefined);
+    selectFleet(null);
+    clearArmySelection();
+    showArmyInHud(null);
     selectTile(tileId);
   });
   const camera = cameraOnTileId(useGameStore.getState().game, tileId);

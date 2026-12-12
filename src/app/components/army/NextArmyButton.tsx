@@ -45,12 +45,26 @@ export function nextUnitNotAside(game: GameState, nationId: string, cursor: Unit
 export function selectNextOfKind(kind: "army" | "squadron"): void {
   const state = useGameStore.getState();
   const { game, activeNationId } = state;
+  // FR-1303: like Next unit, F6 and F7 pass over the units put aside (No orders this turn, Sleep)
+  const aside = asideOf(state);
   if (kind === "army") {
-    const group = nextArmyGroup(game, activeNationId, state.armySelection?.provinceId);
-    selectUnit(group && armyUnit(game, group), NO_ARMY_TEXT);
-    return;
+    let cursor = state.armySelection?.provinceId ?? state.hudArmyProvinceId ?? undefined;
+    const seen = new Set<string>();
+    for (;;) {
+      const group = nextArmyGroup(game, activeNationId, cursor);
+      if (!group || !aside.has(armyKey(group.provinceId))) {
+        selectUnit(group && armyUnit(game, group), NO_ARMY_TEXT);
+        return;
+      }
+      if (seen.has(group.provinceId)) {
+        selectUnit(undefined, NO_ARMY_TEXT);
+        return;
+      }
+      seen.add(group.provinceId);
+      cursor = group.provinceId;
+    }
   }
-  const squadrons = idleSquadrons(game, activeNationId);
+  const squadrons = idleSquadrons(game, activeNationId).filter((s) => !aside.has(s.fleetId));
   const at = squadrons.findIndex((s) => s.fleetId === state.fleetSelection);
   selectUnit(squadrons[(at + 1) % Math.max(1, squadrons.length)], NO_SQUADRON_TEXT);
 }

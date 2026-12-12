@@ -103,7 +103,7 @@ export const FleetOrders: React.FC<{ fleetId: string }> = ({ fleetId }) => {
 
       {details && (
         <Card title={name} icon={NAVAL_MARK_ART.fleet} onClose={() => setDetails(false)} closeLabel="Close Fleet operations" portal>
-          <SquadronPanel game={game} nation={nation} fleet={fleet} submitOrder={submitOrder} bare />
+          <SquadronPanel game={game} nation={nation} fleet={fleet} submitOrder={submitOrder} />
         </Card>
       )}
     </section>

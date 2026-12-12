@@ -53,7 +53,8 @@ export const HUD: React.FC<{ initialTab?: HudTab }> = ({ initialTab = "orders" }
   useLayoutEffect(() => {
     if (shownKey.current === selectionKey) return;
     shownKey.current = selectionKey;
-    setTab("orders");
+    // A selection dropped (End Turn clears the squadron and the army) leaves the tab as it is, so the news stays in sight
+    if (JSON.parse(selectionKey).kind !== "none") setTab("orders");
   }, [selectionKey]);
 
   return (

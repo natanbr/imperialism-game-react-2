@@ -23,6 +23,7 @@ import { isPlayersWorker } from "./controls/playersWorker";
 import { isRewardFor } from "./controls/rewardQueue";
 import { rejectedOrder, type OrderRejection } from "@/engine/orders/Order";
 import { turnStartWarnings } from "./controls/turnStartWarnings";
+import { awake, stillThere, unitKeysOf } from "./controls/unitOrdersSlice";
 import { marketRound, marketRoundOf } from "@/engine/market/marketRound";
 export type { OrderRejection } from "@/engine/orders/Order";
 
@@ -174,6 +175,8 @@ export const createGameSlice =
           set({
             game: state,
             lastRejection: null,
+            // FR-1303: an order to a unit wakes it
+            ...awake(get(), unitKeysOf(order)),
             ordersThisTurn: [...ordersThisTurn, order],
             turnStartTreasuries: ordersThisTurn.length === 0 ? treasuriesOf(current) : turnStartTreasuries,
           });
@@ -233,6 +236,7 @@ export const createGameSlice =
           fleetSelection: null,
           // FR-1302: "No orders this turn" lasts until End Turn; FR-1305: the HUD's army goes with the selection
           skippedUnitIds: [],
+          sleepingUnitIds: get().sleepingUnitIds.filter((key) => stillThere(state, activeNationId, key)),
           hudArmyProvinceId: null,
         });
       },

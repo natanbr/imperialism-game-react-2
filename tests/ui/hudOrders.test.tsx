@@ -38,7 +38,7 @@ describe('FR-1302 the civilian and its tile in the Orders tab', () => {
     expect(info.textContent).toContain('Workers on Tile:None');
   });
 
-  it('FR-1309 the selection picks civilian before fleet, army and tile', () => {
+  it('FR-1309 FR-1302 the selection picks civilian before fleet, army and tile', () => {
     expect(hudSelection({ selectedWorkerId: 'w', fleetSelection: 'f', hudArmyProvinceId: 'p', armySelection: null, selectedTileId: 't' })).toEqual({ kind: 'civilian', workerId: 'w' });
     expect(hudSelection({ selectedWorkerId: undefined, fleetSelection: 'f', hudArmyProvinceId: 'p', armySelection: null, selectedTileId: 't' })).toEqual({ kind: 'fleet', fleetId: 'f' });
     expect(hudSelection({ selectedWorkerId: undefined, fleetSelection: null, hudArmyProvinceId: 'p', armySelection: null, selectedTileId: 't' })).toEqual({ kind: 'army', provinceId: 'p' });

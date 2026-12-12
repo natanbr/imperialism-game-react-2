@@ -54,13 +54,16 @@ export function zoomBy(by: 1 | -1): void {
  * tile selection (FR-370).
  */
 export function deselectOneStep(): void {
-  const { armySelection, clearArmySelection, clearMapStatus, selectedWorkerId, selectedTileId, selectWorker, selectTile, fleetSelection, selectFleet } = useGameStore.getState();
+  const { armySelection, clearArmySelection, clearMapStatus, selectedWorkerId, selectedTileId, selectWorker, selectTile, fleetSelection, selectFleet, hudArmyProvinceId, showArmyInHud } = useGameStore.getState();
   if (fleetSelection) {
     selectFleet(null);
     clearMapStatus();
   } else if (armySelection) {
     clearArmySelection();
     clearMapStatus();
+  } else if (hudArmyProvinceId) {
+    // FR-1305: an army shown in the pane with no regiments picked (all defending, or militia only)
+    showArmyInHud(null);
   } else if (selectedWorkerId !== undefined) selectWorker(undefined);
   else if (selectedTileId !== undefined) selectTile(undefined);
 }

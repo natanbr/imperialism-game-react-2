@@ -9,6 +9,8 @@ export interface UnitQuestion {
   confirm: string;
   keep: string;
   orders: readonly Order[];
+  /** Run once every order was accepted (the army's Disband drops its picks, as the Army card does). */
+  after?: () => void;
 }
 
 /**
@@ -20,7 +22,8 @@ export const QuestionCard: React.FC<{ question: UnitQuestion; onDone: () => void
   const textId = useId();
   const confirm = () => {
     onDone();
-    for (const order of question.orders) if (!submitAndSay(order).ok) break;
+    for (const order of question.orders) if (!submitAndSay(order).ok) return;
+    question.after?.();
   };
   return (
     <Card title={question.title} describedBy={textId} onClose={onDone} showClose={false} initialFocus="last-control"
