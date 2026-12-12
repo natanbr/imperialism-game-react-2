@@ -469,6 +469,26 @@ the commands, and every number that moved. Newest first.
 - To decide at tuning: whether the computer raises its capital's fort when a rival borders it or once it owns the
   Bessemer Converter, and its price against recruiting. Measure the diplomat's wins per level and FR-597 rows after.
 
+### T-090 The computer's consulate plan counts a minor as another's when that other may not trade there (2026-12-10, review of the phase C port, FR-1501, FR-1503, FR-245)
+
+- `planConsulate` (`engine/ai/scriptedPartners.ts`) counts a minor's offers and demand as covered only where
+  `favouritePartner(after, minor) === nationId`. `favouritePartner` is the ranking's first, barred or not. When that
+  first is a Great Power that may not trade with the minor (no consulate, at war, a boycott, FR-185), the trade phase
+  deals with the next open one (`settlePartnerTrade`), which may be this nation; the plan then counts too little and
+  can buy a consulate it does not need. `scriptedInfluence` already passes over a barred one; the human's Foreign
+  Minister (FR-1501) and the Diplomacy band (FR-1503) now do too, through `firstOpenPartner`.
+- Not changed: the plan's consulates move FR-125, FR-995 and the other protected sims.
+- How often (scratch probe, not committed: each turn's record before orders, `diplomacyAfterThisTurn` per nation, a
+  computer nation that may trade with a minor where the ranking's first is barred and the first open one is itself;
+  Normal, 40 turns, seeds 1 to 4; counts are (nation, minor) pairs over the game, then turns with any):
+  - continent, idle person: 34 on 19 turns, 41 on 31, 35 on 23, 38 on 31 (first on turn 22, 10, 9, 10);
+  - continent, diplomat person: 0 on every seed;
+  - Random, 3 Great Powers, diplomat: 0, 16 on 16 turns (from turn 5), 0, 0;
+  - Random, 4 Great Powers, diplomat: 0 on every seed; idle: 5 on 5 turns (from 36), 35 on 34 (from 7), 0, 37 on 37 (from 4).
+  How many consulates it adds is not measured.
+- Fix with the difficulty levels: read `firstOpenPartner(after, minor) === nationId` in `favoured`, then measure every
+  protected row above.
+
 ### T-045 BEFORE_TUNING's world-market pair loop can buy half a pair while it saves for research (2026-12-09, review of D2, FR-128, FR-1001)
 
 - In "world", after the first bid, `planTrade` bids for whole pairs while the treasury less the recruit floor

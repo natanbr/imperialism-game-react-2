@@ -231,28 +231,35 @@ for (const viewport of viewports) {
 
     // Two reads in one test ran into the 30 s limit of a full run, so each read is its own test; the Demo test compares
     // with what the Normal test read. Serial: they run in order in one worker, and a failed Normal read skips the comparison.
-    test.describe('NR-041 Normal and Demo read the same Scouting report and Information', () => {
+    test.describe('NR-041 FR-1500 Normal and Demo read the same Information; the Scouting report is exact on Demo', () => {
       test.describe.configure({ mode: 'serial' });
       let normalViews: string[] | undefined;
 
-      test('NR-041 Normal reads the Scouting report and Information; reading saves nothing', async ({ page }) => {
+      test('NR-041 Normal reads the Scouting report (an estimate) and Information; reading saves nothing', async ({ page }) => {
         await continueSavedGame(page, settledSave());
         const before = await rawSlot(page);
         const views = await readViews(page);
         expect(await rawSlot(page)).toBe(before);
         expect(views[0]).toContain('Estimated by our garrison in Testland North-East');
+        expect(views[0]).toContain('Rough estimate.');
         expect(views[1]).toMatch(new RegExp(`Arvelia\\s+1\\s+${WORD}`));
         normalViews = views;
       });
 
-      test('NR-041 Demo reads the same Scouting report and Information as Normal; reading saves nothing', async ({ page }) => {
+      test('NR-041 FR-1500 Demo reads the same Information as Normal and the exact Scouting report; reading saves nothing', async ({ page }) => {
         expect(normalViews, 'the Normal test before this one records the texts to compare with').toBeDefined();
         const normal = settledSave();
         const demo: SavedGame = { ...normal, game: { ...normal.game, difficulty: 'demo' } };
         await continueSavedGame(page, demo);
         const demoBefore = await rawSlot(page);
         expect(JSON.parse(demoBefore!).game.difficulty).toBe('demo');
-        expect(await readViews(page)).toEqual(normalViews);
+        const views = await readViews(page);
+        // FR-1500 (owner, Q-04, 2026-12-04: "keep for debug mode"): only the Scouting report differs
+        expect(views[0]).toContain('3 Minutemen');
+        expect(views[0]).not.toContain('unknown');
+        expect(views[0]).toContain('Estimated by our garrison in Testland North-East');
+        expect(views[0]).toContain('Exact count on the Demo level.');
+        expect(views[1]).toEqual(normalViews![1]);
         expect(await rawSlot(page)).toBe(demoBefore);
       });
     });

@@ -80,6 +80,7 @@ export {
   autoSubsidyStep,
   favouritePartner,
   favouriteSubsidyStep,
+  firstOpenPartner,
   marketModeOf,
   minorDemand,
   minorOffers,

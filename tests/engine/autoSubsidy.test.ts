@@ -1,32 +1,41 @@
-// Roadmap C8 (owner decision Q-14, "Auto-subsidy only"): the Foreign Minister's auto-subsidy (rules 06 section 5,
+// Roadmap C8 (the owner's Q-14 answer of 2026-12-04, "Both follow the original game for now"; the Offer Sheet half is C9,
+// FR-1502): the Foreign Minister's auto-subsidy (rules 06 section 5,
 // rules 11 section 3.4). FR-914: the smallest subsidy step that puts a Great Power first in a minor's partnerRanking,
 // or 100% when none does. FR-915: read on the record this End Turn's trade phase will find, as the viewer knows it.
 // Seed 1 continent: the FR-401 tie order puts Valdoria (nation-2) first at Arvelia (minor-1), Testland (nation-1) first
 // at Pellis (minor-4). partnerRanking weighs points + subsidy / 2.
+// FR-1501: a rival that may not trade with the minor (FR-185: no consulate, at war, a boycott) does not count, as the
+// trade phase passes over it (`settlePartnerTrade`); so Valdoria holds a consulate in the minor here unless a test says
+// not (no Great Power holds one in a minor at the start).
 import { describe, it, expect } from 'vitest';
 import * as engine from '@/engine';
 import { newGame } from '@/engine/newGame';
 import { tryApplyOrder } from '@/engine/orders/apply';
 import type { Order } from '@/engine/orders/Order';
-import { autoSubsidyStep, favouritePartner, favouriteSubsidyStep, partnerTieOrder } from '@/engine/market/partners';
+import { autoSubsidyStep, favouritePartner, favouriteSubsidyStep, partnerRanking, partnerTieOrder, settledTradeBarrier } from '@/engine/market/partners';
 import { pairKey } from '@/engine/diplomacy/relations';
 import { SUBSIDY_PERCENTS } from '@/definisions/diplomacyRules';
 import type { GameState } from '@/types/GameState';
 import type { SubsidyPercent } from '@/types/Diplomacy';
 import { deepFreeze, N1, N2, setPair, setTreasury } from './fixtures';
+import { N3 } from './armyFixtures';
 
 const ARVELIA = 'minor-1';
 const PELLIS = 'minor-4';
 
 const continent = (): GameState => newGame({ seed: 1, world: 'continent' });
-const withConsulate = (s: GameState, nationId: string, minorId: string): GameState =>
-  setPair(s, nationId, minorId, { consulates: [...s.diplomacy[pairKey(nationId, minorId)].consulates, nationId].sort() });
-/** Our points and subsidy toward the minor, and Valdoria's. */
+const withConsulate = (s: GameState, nationId: string, minorId: string): GameState => {
+  const held = s.diplomacy[pairKey(nationId, minorId)].consulates;
+  return held.includes(nationId) ? s : setPair(s, nationId, minorId, { consulates: [...held, nationId].sort() });
+};
+/** Our points and subsidy toward the minor, and Valdoria's; Valdoria holds a consulate there (FR-1501). */
 const standing = (minorId: string, ours: number, theirs: number, ourSubsidy?: SubsidyPercent, theirSubsidy?: SubsidyPercent): GameState => {
   let s = setPair(continent(), N1, minorId, { points: ours, subsidies: ourSubsidy ? { [N1]: ourSubsidy } : {} });
   s = setPair(s, N2, minorId, { points: theirs, subsidies: theirSubsidy ? { [N2]: theirSubsidy } : {} });
-  return s;
+  return withConsulate(s, N2, minorId);
 };
+/** The Great Power the trade phase deals with first: the first in the minor's ranking that may trade with it (FR-185). */
+const dealsFirst = (s: GameState, minorId: string) => partnerRanking(s, minorId).find(id => settledTradeBarrier(s, id, minorId) === undefined);
 const ordered = (state: GameState, ...orders: Order[]): GameState =>
   orders.reduce((s, order) => {
     const { state: next, result } = tryApplyOrder(s, order);
@@ -109,5 +118,55 @@ describe('FR-915 read as this End Turn\'s trade phase will find it', () => {
     let s = setTreasury(withConsulate(base(), N2, ARVELIA), N2, 50_000);
     s = ordered(s, { kind: 'setTradePolicy', nationId: N2, targetId: ARVELIA, subsidyPercent: 100, boycott: false });
     expect(autoSubsidyStep(s, N1, ARVELIA)).toBe(5);
+  });
+});
+
+describe('FR-1501 a rival that may not trade with the minor does not count', () => {
+  /** Testland at 0 points with a consulate in Arvelia, Valdoria at 30 with one: 75% makes us favoured (50% gives 25). */
+  const open = () => withConsulate(standing(ARVELIA, 0, 30), N1, ARVELIA);
+
+  it('FR-1501 FR-185 Valdoria with no consulate, at war or boycotted: first in the ranking, but the trade phase deals with us first, so None, not 75%', () => {
+    expect(favouriteSubsidyStep(open(), N1, ARVELIA)).toBe(75);
+    const barred = [
+      ['no-consulate', setPair(open(), N2, ARVELIA, { consulates: [] })],
+      ['at-war', setPair(open(), N2, ARVELIA, { war: { aggressors: [N2], since: 1 } })],
+      ['boycott', setPair(open(), N2, ARVELIA, { boycotts: [N2] })],
+    ] as const;
+    for (const [barrier, s] of barred) {
+      expect({ barrier, actual: settledTradeBarrier(s, N2, ARVELIA), favourite: favouritePartner(s, ARVELIA), dealsFirst: dealsFirst(s, ARVELIA) })
+        .toEqual({ barrier, actual: barrier, favourite: N2, dealsFirst: N1 });
+      expect({ barrier, step: favouriteSubsidyStep(s, N1, ARVELIA) }).toEqual({ barrier, step: 0 });
+    }
+  });
+
+  it('FR-1501 a barred rival is passed over but an open one still counts: Valdoria at 45 barred, Corvenia at 24 open, needs 50%', () => {
+    let s = newGame({ seed: 3, world: 'random', greatPowers: 3 });
+    const minorId = s.minorNations[0].id;
+    s = setPair(s, N1, minorId, { points: 0, consulates: [N1], subsidies: {} });
+    s = setPair(s, N2, minorId, { points: 45, consulates: [], subsidies: {} });
+    s = setPair(s, N3, minorId, { points: 24, consulates: [N3], subsidies: {} });
+    expect(favouriteSubsidyStep(s, N1, minorId)).toBe(50);
+    expect(dealsFirst(setPair(s, N1, minorId, { subsidies: { [N1]: 25 } }), minorId)).toBe(N3);
+    expect(dealsFirst(setPair(s, N1, minorId, { subsidies: { [N1]: 50 } }), minorId)).toBe(N1);
+  });
+
+  it('FR-1501 on every seed and minor of the continent, a rival with no consulate (the start state) at 60 points leaves the step at None, at which the trade phase deals with us first', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const start = newGame({ seed, world: 'continent' });
+      for (const minorId of start.minorNations.map(m => m.id)) {
+        let s = setPair(start, N1, minorId, { points: 0, subsidies: {} });
+        s = withConsulate(setPair(s, N2, minorId, { points: 60, subsidies: {} }), N1, minorId);
+        expect(s.diplomacy[pairKey(N2, minorId)].consulates).toEqual([]);
+        expect({ seed, minorId, step: favouriteSubsidyStep(s, N1, minorId), first: dealsFirst(s, minorId) }).toEqual({ seed, minorId, step: 0, first: N1 });
+      }
+    }
+  });
+
+  it('FR-1501 FR-915 a consulate Valdoria has not yet got does not count; our own barrier is the policy\'s refusal (FR-162), not the ranking\'s', () => {
+    const s = setTreasury(setPair(open(), N2, ARVELIA, { consulates: [] }), N1, 50_000);
+    expect(autoSubsidyStep(s, N1, ARVELIA)).toBe(0);
+    // Without our consulate we still rank as if we could trade: the step is the one we would need (the button is disabled)
+    const ours = setPair(open(), N1, ARVELIA, { consulates: [] });
+    expect(favouriteSubsidyStep(ours, N1, ARVELIA)).toBe(75);
   });
 });

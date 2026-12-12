@@ -16,7 +16,7 @@ import styles from "./capital/Capital.module.css";
 import { Card } from "./card/Card";
 import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { CAPITOL_ART, buildingArt } from "./art/inkArt";
-import type { CapitalSectionId } from "./city/cityView";
+import type { CapitalSectionId } from "./city/cityLayout";
 
 /**
  * FR-426: whether a scrolling column has more below its visible bottom; measured after each render, on its scroll and on

@@ -7,7 +7,7 @@ import { BUILDINGS, capacitySteps } from "@/definisions/industryBuildings";
 import { POWER_PLANT_STEPS } from "@/definisions/powerPlant";
 import type { BuildingType } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
-import type { CityPlot } from "./cityView";
+import type { CityPlot } from "./cityLayout";
 
 /** Where the set is served from (Next serves public/ at the root); only this module names it. */
 export const CITY_DEVELOPMENT_BASE = "/assets/city-development/";

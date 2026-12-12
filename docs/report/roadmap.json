@@ -758,7 +758,7 @@
     "Estimate rule with the seeded RNG",
     "Report shows ranges and 'unknown'"
    ],
-   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32).",
+   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32). Exact on the Demo level since 2026-12-10 (FR-1500), your Q-04 answer of 2026-12-04.",
    "hours": 4,
    "decision": "Q-04"
   },
@@ -779,7 +779,7 @@
     "Change the line",
     "Move Details if you say so"
    ],
-   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book.",
+   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book. Your own Q-07 answer of 2026-12-04 was 'no change' (found on PR 126, 2026-12-10): card Q-07 is open again.",
    "hours": 1.5,
    "decision": "Q-07"
   },
@@ -822,7 +822,7 @@
    "changes": [
     "Rank by the sheet's Total if you say so"
    ],
-   "notes": "Closed 2026-12-07 with the suggestion: the sheet stays a display, as in the original. No work.",
+   "notes": "Answered by you on 2026-12-04: the sheet stays a display, as in the original. No work.",
    "hours": 2,
    "decision": "Q-09"
   },
@@ -888,9 +888,32 @@
     "Send the existing trade-policy Order (no new rule)",
     "Ctrl-click and a button in Trade policies"
    ],
-   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3).",
+   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3). Since 2026-12-10 a rival that may not trade with the minor (no consulate, at war, boycotted) is passed over, as the trade phase does (FR-1501). The Offer Sheet is C9.",
    "hours": 3,
    "decision": "Q-14"
+  },
+  {
+   "id": "C9",
+   "group": "C",
+   "labels": [
+    "Trade",
+    "Offer Sheet"
+   ],
+   "title": "Offer Sheet, as in the original",
+   "screen": "trade",
+   "status": "todo",
+   "priority": "P3",
+   "currently": "All trade settles at End Turn; no offer stops the turn (archived Q118). Your bid answers every offer in advance.",
+   "expected": "As in the original: a seller's offer to you opens an Offer Sheet (accept, reject or buy part, \"No more offers of Y\") with the Foreign Minister's advice (FR-1502).",
+   "changes": [
+    "The design card Q-40 first: A2 (the turn runs again to the next sheet) or B (answers set before End Turn)",
+    "Engine: an answerOffer Order; the trade phase stops before the first offer to you with no answer; resolveTurn stays as it is",
+    "Store and screen: the turn in progress, the Offer Sheet dialog with the minister's advice, \"Ask me about each offer\"",
+    "The computer answers by its bid, as today; every protected result proved unchanged"
+   ],
+   "notes": "Designed 2026-12-04 on PR 126 (docs/specs/c9-offer-sheet.md, Design A2 recommended), fitted to main 2026-12-10. Waits on Q-40.",
+   "hours": 10,
+   "decision": "Q-40"
   },
   {
    "id": "D1",
@@ -2403,7 +2426,7 @@
    "suggestion": "Fog it like the original, and keep 'a squadron must lie off the province' for ships.",
    "objection": "",
    "status": "answered",
-   "answer": "Fog it like the original: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Estimates, for real game, keep for debug mode\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): fogged on every level but Demo (PR 130), exact on the Demo level (FR-1500, 2026-12-10)."
   },
   {
    "id": "Q-05",
@@ -2430,7 +2453,7 @@
    "suggestion": "Use the Stats strength.",
    "objection": "Keep as built: Stats and the map can disagree about the same country.",
    "status": "answered",
-   "answer": "Use the Stats strength: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Use the Stats strength\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): built in PR 130."
   },
   {
    "id": "Q-06",
@@ -2457,7 +2480,7 @@
    "suggestion": "Keep 'Allocated'.",
    "objection": "Rename to 'Shipping': no strong objection; it is a 1-hour wording change.",
    "status": "answered",
-   "answer": "Keep 'Allocated': taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Keep 'Allocated'\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): no work."
   },
   {
    "id": "Q-07",
@@ -2465,26 +2488,25 @@
    "screen": "Board of Trade",
    "task": "C3",
    "card": "IS-18, IS-19",
-   "now": "The line about the rival's last turn reads as placeholder text; Details is its own tab.",
-   "expected": "Your wording; Details where you look for it.",
+   "now": "You answered on 2026-12-04: \"Keep the short line as built; Details stays the Board's second tab\" (recorded on PR 126, which was never merged, so main missed it). Main recorded this card as my suggestion \"Let me choose\", taken on 2026-12-07, and built that in PR 130 (FR-905 to FR-907): the rival's last turn reads \"Valdoria sought 2 last turn.\" or \"Valdoria had 1 for sale last turn.\" (was \"Valdoria bid for 2 last turn\"), and Details is a section under the Board's table, with no tab.",
+   "expected": "The Board of Trade as you choose, now that both versions exist.",
    "options": [
     {
-     "label": "Tell me the wording",
-     "text": "I apply it.",
-     "pros": "",
-     "cons": ""
+     "label": "Your 2026-12-04 answer",
+     "text": "Bring back the short line (FR-494) and Details as the Board's second tab (FR-575, FR-577).",
+     "pros": "What you decided",
+     "cons": "Undoes PR 130's C3 change and re-records its tests; size S (my estimate)"
     },
     {
-     "label": "Let me choose",
-     "text": "I write it in the original's tone and move Details under the Board.",
-     "pros": "No wait",
-     "cons": "May not be your taste"
+     "label": "Keep what main built",
+     "text": "No change: the new wording and Details under the Board stay.",
+     "pros": "No work; on main since 2026-12-07",
+     "cons": "Not what you answered"
     }
    ],
-   "suggestion": "Let me choose; you can change it after.",
-   "objection": "",
-   "status": "answered",
-   "answer": "Let me choose: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "suggestion": "Your 2026-12-04 answer: main changed the Board only because the record of your answer was lost.",
+   "objection": "Keep what main built: no objection if you look at the Board in the game and like it; it stands on a misrecorded decision.",
+   "status": "open"
   },
   {
    "id": "Q-08",
@@ -2538,7 +2560,7 @@
    "suggestion": "Sheet is a display, as in the original.",
    "objection": "",
    "status": "answered",
-   "answer": "Sheet is a display: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Sheet is a display\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): no work."
   },
   {
    "id": "Q-10",
@@ -2646,7 +2668,7 @@
    "suggestion": "Add 'Feed workers first' (C7).",
    "objection": "Computer only: one turn can starve your worker but not the computer's in the same case.",
    "status": "answered",
-   "answer": "Add 'Feed workers first': taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Add 'Feed workers first'\" (your answer, 2026-12-04, recorded on PR 126; main had it as my suggestion taken on 2026-12-07): built in PR 130."
   },
   {
    "id": "Q-14",
@@ -2679,7 +2701,7 @@
    "suggestion": "Auto-subsidy only (C8).",
    "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience.",
    "status": "answered",
-   "answer": "Auto-subsidy only: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Both follow the original game for now\" (your answer, 2026-12-04, recorded on PR 126; main had \"Auto-subsidy only\" as my suggestion taken on 2026-12-07): auto-subsidy built in PR 130 (C8); the Offer Sheet is task C9, designed, and card Q-40 asks which design to build."
   },
   {
    "id": "Q-15",
@@ -3098,6 +3120,32 @@
    "objection": "Between turns only: the information is lost once closed. Trade tab only: most players would never open it.",
    "status": "answered",
    "answer": "Between turns and a Trade tab (Nathan, 2026-12-11)."
+  },
+  {
+   "id": "Q-40",
+   "title": "Offer Sheet: should the turn stop for each offer, as in the original, or do you answer before End Turn?",
+   "screen": "Board of Trade",
+   "task": "C9",
+   "card": "FR-1502, docs/specs/c9-offer-sheet.md, archived Q118, Q-14",
+   "now": "All trade settles at End Turn: your bid answers every offer in advance, by the same rule as the computer. Your Q-14 answer (2026-12-04) asked for the original's Offer Sheet too; it is designed, not built.",
+   "expected": "As in the original: an offer that reaches your bid opens an Offer Sheet (accept, reject or buy part, \"No more offers of Y\") with the Foreign Minister's advice.",
+   "options": [
+    {
+     "label": "A2: stop the turn",
+     "text": "End Turn runs to the first offer that reaches you; your answer is an Order, and the turn runs again from its start to the next offer.",
+     "pros": "The original: live cash and holds, and the other Great Power's offers of this turn reach you; the engine stays pure; no protected result moves",
+     "cons": "About 10 hours (8 to 12, my estimate); a turn in progress in the store; many sheets late in a big game (a \"No more offers\" box and a setting to turn sheets off)"
+    },
+    {
+     "label": "B: answer in advance",
+     "text": "Before End Turn the Board opens a sheet per commodity you bid on, and you set how much you take from each seller.",
+     "pros": "No change to the turn loop; about 5 hours (4 to 7, my estimate); no protected result moves",
+     "cons": "Not the original: you answer before you know what reaches you; cash and holds are forecasts; a forgotten standing limit can block a purchase later"
+    }
+   ],
+   "suggestion": "A2: stop the turn, as the original does (your Q-14 answer: \"follow the original game\").",
+   "objection": "B: answer in advance: half the cost, but it does not follow the original game, and the bid already is a purchase limit per commodity.",
+   "status": "open"
   }
  ],
  "bugs": [

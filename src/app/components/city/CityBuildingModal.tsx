@@ -15,9 +15,9 @@ import { BuildingBanner, type BannerUpgrade } from "./BuildingBanner";
 import { AmountRow, Equation } from "./BuildingPopupParts";
 import { SeaWatch } from "../navy/SquadronPanel";
 import { UnitGrid } from "./UnitGrid";
-import { shipyardGrid, tradeSchoolGrid, universityGrid } from "./unitGrid";
+import { shipyardGrid, tradeSchoolGrid, universityGrid } from "./unitGridView";
 import { FREIGHT_CAR_EQUATION, POWER_PLANT_EQUATION, buildingLevel, equationText, railyardView, recipeEquations } from "./buildingPopup";
-import type { CityBuildingId } from "./cityView";
+import type { CityBuildingId } from "./cityLayout";
 import capital from "../capital/Capital.module.css";
 import styles from "./City.module.css";
 

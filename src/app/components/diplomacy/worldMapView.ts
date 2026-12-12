@@ -1,7 +1,7 @@
 // FR-1067 to FR-1069 (G12): what the Diplomacy screen's world map draws on each of its four screens, derived from the game.
 // No React, no store: the map renders these countries. Only settled facts and this turn's own orders (the policy and
 // grant the player ordered) enter it, as on the Board of Trade's maps (FR-651).
-import { countryName, favouritePartner, marketModeOf, minorOffers, relationOf } from "@/engine";
+import { countryName, favouritePartner, firstOpenPartner, marketModeOf, minorOffers, relationOf } from "@/engine";
 import type { TradeCommodity } from "@/types/Market";
 import { FLAG_MAP_COLORS, MAP_MINOR_LAND, relationColor } from "@/styles/theme";
 import type { GameState } from "@/types/GameState";
@@ -267,7 +267,9 @@ export function countryInfo(game: GameState, viewer: string, row: CountryRowView
   const grant = pair?.lockedGrants[viewer];
   if (grant) effects.push({ kind: "grant", text: `Our grant ${money(grant)} each turn` });
   if (minor && !colony && marketModeOf(game) === "partners") {
-    const favoured = favouritePartner(game, id);
+    // FR-1503: the one the trade phase deals with first, as the Foreign Minister counts (FR-1501); with no partner open
+    // yet (no consulate anywhere, as at the start), the ranking's first
+    const favoured = firstOpenPartner(game, id) ?? favouritePartner(game, id);
     if (favoured !== undefined) {
       const name = favoured === viewer ? "us" : (countryName(game, favoured) ?? favoured);
       effects.push({ kind: "favoured", text: `Most favoured trading nation: ${name}`, ...(favoured === viewer ? {} : { nationId: favoured }) });
