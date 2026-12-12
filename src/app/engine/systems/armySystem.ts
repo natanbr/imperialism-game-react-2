@@ -27,6 +27,7 @@ import {
 import { byIntentOrder, intentOrder } from "../turn/intents";
 import { hasOpenCredit } from "../credit/account";
 import type { TurnContext, TurnSystem } from "../turn/context";
+import { ORIGINAL_START_KIT } from "../world/originalStartKit";
 
 /**
  * FR-207: the regiments of this turn's disband intents leave, with no cash, armaments or worker back; one
@@ -224,11 +225,13 @@ export const generalSystem: TurnSystem = (state: GameState, ctx: TurnContext): G
 /**
  * FR-1191 (rules 08 §2: militia "destroyed or after a conquest they regrow over years"; OC-16). The rate is not in the
  * rules: one regiment a province every `everyTurns` turns (two years) is inferred `[?]`, up to the owner's start quota
- * (FR-203: a Great Power's province 4, a minor's 3).
+ * (FR-203: a Great Power's province 4, a minor's 3). T4 (FR-1290, BACKLOG T-058): in a game begun with the original's
+ * start kit (`originalStartKit`) a Great Power's quota is the kit's 3 (`kitGreatPowerQuota`), the original's own.
  */
 export const MILITIA_REGROWTH = {
   everyTurns: 8,
   greatPowerQuota: START_FORCES.militiaPerGreatPowerProvince,
+  kitGreatPowerQuota: ORIGINAL_START_KIT.militiaPerGreatPowerProvince,
   minorQuota: START_FORCES.militiaPerMinorProvince,
 } as const;
 
@@ -247,7 +250,8 @@ export const militiaSystem: TurnSystem = (state: GameState, ctx: TurnContext): G
   for (const province of state.provinces) {
     const owner = province.ownerId;
     const nation = state.nations.find((n) => n.id === owner);
-    const quota = nation ? MILITIA_REGROWTH.greatPowerQuota : MILITIA_REGROWTH.minorQuota;
+    // FR-1290: a kit game's Great Power refills to the kit's 3; a game begun without the kit (every older save) to 4
+    const quota = !nation ? MILITIA_REGROWTH.minorQuota : state.originalStartKit ? MILITIA_REGROWTH.kitGreatPowerQuota : MILITIA_REGROWTH.greatPowerQuota;
     const army = state.armies.find((a) => a.ownerId === owner && a.provinceId === province.id);
     const militia = army?.regiments.filter((r) => isMilitia(r.type)).length ?? 0;
     if (militia >= quota) continue;
