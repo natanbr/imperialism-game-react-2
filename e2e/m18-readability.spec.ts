@@ -94,7 +94,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(stats.getByTestId('score-rank')).toHaveText(/^(1st|2nd) of 2$/);
       await expect(stats.getByTestId(/^score-row-/)).toHaveCount(2);
       await expect(stats.getByTestId('next-council')).toContainText('7 of 12 votes wins · Council: turn 41 (Spring 1825)'); // T5 (FR-1291): the original Council, one meeting
-      await expect(stats.getByTestId('council-projection')).toHaveText(/^If it met now: Testland \d+, Valdoria \d+, abstain \d+ of 12; 7 needed$/);
+      await expect(stats.getByTestId('council-projection')).toHaveText(/^If it met now: Testland \d+, Valdoria \d+, abstain \d+ of 12; (7 needed|(Testland|Valdoria) reaches the 7-vote threshold)$/); // T5: the Council Projection can give 7 at the start
       await expectInsideWindow(page, (await stats.boundingBox())!);
       await expectNoSidewaysScroll(page);
       await page.screenshot({ path: shotPath(testInfo, `m18b-stats-${at}.png`) });

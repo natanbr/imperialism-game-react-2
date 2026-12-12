@@ -127,7 +127,7 @@ test.describe('at 1280x720', () => {
     await select(page, 'Sundmark');
     const sundmark = country(page, 'Sundmark');
     // FR-1070: the Information band
-    await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria; a vote needs 50 and more than the rival$/);
+    await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria\. At the last meeting the nominee at peace with this minor with more relation points gets its vote\./); // T5 (FR-1291): the one original meeting is the last
     await expect(sundmark.getByRole('group', { name: 'Strength' }).getByTestId('fact')).toHaveText([/^Provinces\s*\d+$/, /^Military\s*\w+$/, /^Militia\s*\d+ regiments?$/]);
     // FR-1071: the overtures as tiles on our side, each saying what it does as its tooltip, one line for the tile in focus
     // FR-1107/FR-1108 (Q-24 answer C): Declare war picked, the map marks Sundmark refused and says why

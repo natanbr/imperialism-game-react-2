@@ -28,9 +28,9 @@ async function open(page: Page) {
 
 const advance = (page: Page) => page.getByRole('button', { name: 'Advance Turn' });
 
-async function endTurn(page: Page, next: number) {
+async function endTurn(page: Page, next: number, of = 41) {
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of ${of}`);
 }
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -388,7 +388,7 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
   }
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  await endTurn(page, 40);
+  await endTurn(page, 40, 40); // the old calendar's 40-turn save
   await advance(page).click();
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   await expect(council).toBeVisible();
