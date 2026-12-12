@@ -69,8 +69,8 @@ export interface NewGameOptions {
   originalCouncil?: boolean;
   /**
    * J10 (FR-1191, FR-1199): militia regrow in provinces short of their quota; the state is marked `militiaRegrowth`. Off
-   * when omitted, so every baseline and every older save keeps its militia as before. New game leaves it off (BACKLOG
-   * T-058: the protected rows move).
+   * when omitted, so every baseline and every older save keeps its militia as before. T1 (FR-1270): the store's New game
+   * and first game pass it, and the sims with them (BACKLOG T-058, pins re-recorded).
    */
   militiaRegrowth?: boolean;
   /**

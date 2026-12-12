@@ -236,7 +236,7 @@ export const MILITIA_REGROWTH = {
  * FR-1191: on a turn divisible by `MILITIA_REGROWTH.everyTurns`, after the Generals step, each province whose owner has
  * fewer militia there than its quota gains one, of the owner's best militia type (FR-711; a minor's Minutemen), at full
  * health; one `militia-regrown` per owner, owners in the order their first province comes. Only in a game begun with
- * the marker `militiaRegrowth` (FR-1199; New game leaves it off, BACKLOG T-058), on province maps from rules "j10"
+ * the marker `militiaRegrowth` (FR-1199; New game passes it since T1, FR-1270, BACKLOG T-058), on province maps from rules "j10"
  * (FR-1198), so a turn replayed under an older revision raises none.
  */
 export const militiaSystem: TurnSystem = (state: GameState, ctx: TurnContext): GameState => {

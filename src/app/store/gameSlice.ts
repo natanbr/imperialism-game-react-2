@@ -154,7 +154,8 @@ export const createGameSlice =
   (options: GameSliceOptions = {}): StateCreator<GameStore, [], [], GameSlice> =>
   (set, get) => {
     const game = options.game ?? newGame({ seed: options.seed ?? randomSeed(), world: options.world ?? APP_WORLD,
-      market: options.market, randomMapSize: options.randomMapSize, landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true });
+      market: options.market, randomMapSize: options.randomMapSize, landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true,
+      militiaRegrowth: true });
     return {
       game,
       activeNationId: options.activeNationId ?? humanNationId(game),
@@ -256,8 +257,8 @@ export const createGameSlice =
 
       // Nothing of the old game's session survives: selection, dialogs, news, logs (FR-105, FR-109).
       startNewGame: (settings = {}) => {
-        // FR-944: a new game gives the computer its level's start advantages
-        const next = newGame({ levelStart: true, computerDiplomacy: true, originalStartKit: NEW_GAME_ORIGINAL_START_KIT, ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
+        // FR-944: a new game gives the computer its level's start advantages; FR-1270 (T1): militia regrow (FR-1191)
+        const next = newGame({ levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalStartKit: NEW_GAME_ORIGINAL_START_KIT, ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
         set({
           ...NO_SELECTION_NO_DIALOG,
           game: next,

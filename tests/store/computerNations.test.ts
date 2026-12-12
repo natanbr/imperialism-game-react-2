@@ -130,7 +130,7 @@ describe('FR-105 startNewGame', () => {
 
     const s = store.getState();
     // D3 (FR-1028): New game begins with D3's computer answers
-    expect(s.game).toEqual(newGame({ seed: 12, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true }));
+    expect(s.game).toEqual(newGame({ seed: 12, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true }));
     expect(s).toMatchObject({ isGameOverHidden: false, lastRejection: null, eventLog: [], orderLog: [], activeNationId: N1 });
 
     // The cleared turn orders are not carried into the new game's log.

@@ -1162,6 +1162,8 @@ Rows FR-918 to FR-929, FR-940 to FR-948, FR-985 to FR-996 and FR-1014 to FR-1023
   `startNewGame`; the sim harness follows): an answer read while a turn resolves (`acceptsIntervention`, FR-1027) reads
   the level's `overtures.interveneStrength` only in a game marked with it, so a save from before D3 resolves its turns
   as it did (FR-1030). Planning-time knobs need no marker (the computer's Orders are replayed from the log).
+  The store also sets `GameState.militiaRegrowth` (J10's FR-1191, switched on by tuning T1, FR-1270): the sim harness
+  and the app's-game sims follow (FR-1271); an unmarked older save never regrows militia (FR-1272).
 - **New game:** `NEW_GAME_DIFFICULTIES` (`components/HUD/hudView.ts`) lists the offered levels (Easy, Normal, Hard,
   Demo). `newGame` saves the level; Demo changes the human's start (`withDemoStart`, FR-561, FR-679), and with
   `levelStart` (the store passes it; engine baselines do not) each computer nation gets its row's `start` (FR-944) and
