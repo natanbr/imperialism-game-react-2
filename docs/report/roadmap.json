@@ -2,8 +2,8 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-12",
- "basis": "main after PR 139, 2026-12-09: D2 computer economy and trade merged",
- "headline": "Every screen of a full game exists and difficulty levels play at your targets (diplomat wins 20 / 13 / 5 of 24 on Easy / Normal / Hard); the computer's improvements (group D) are built. Now: your City and Diplomacy screen feedback (group G), one task at a time. Parked: battle redesign (E). New: group J, 40 gaps against the original game (rules-based; the live pass waits on you). Live passes on the original: the first was Introductory, not Normal (corrected); an Easy game measured the start kit, diplomacy stages and a war on a minor. Pass 3 added OC-45 (empire invitation) and OC-46 (trade without a consulate). New rule K1 (built): a \"not allowed\" cursor replaces error popups on the map and Diplomacy.",
+ "basis": "main after PR 169, 2026-12-12: deals at this turn's price on",
+ "headline": "Every screen of a full game exists, group J (gaps against the original) is built, and difficulty levels play at your targets (diplomat wins 20 / 12 / 5 of 24 on Easy / Normal / Hard). Now: the tuning phase (D8), switching on the original rules that were built off, one at a time: militia regrowth and deals at this turn's price are on. Waiting on you: trade without a consulate (FR-247 measure) and the original Council calendar (needs a longer game). Parked: battle redesign (E), phone layout (F).",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -1055,6 +1055,29 @@
    "notes": "Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
    "hours": 12,
    "decision": "Q-02"
+  },
+  {
+   "id": "D8",
+   "group": "D",
+   "labels": [
+    "AI",
+    "Rules"
+   ],
+   "title": "[Tuning] Switch on the original rules built off",
+   "screen": "ai",
+   "status": "doing",
+   "priority": "P1",
+   "currently": "Five original-game rules from group J were built but switched off because each moved a difficulty level: militia regrowth, deals at this turn's price, trade without a consulate, the original start kit, the original Council calendar.",
+   "expected": "Each rule on, one at a time, with the levels back on 20 / 12 / 5 diplomat wins of 24 and every protected floor holding.",
+   "changes": [
+    "1. Militia regrowth (T-058)",
+    "2. Deals at this turn's price (T-046)",
+    "3. Trade without a consulate (T-066)",
+    "4. Original start kit (T-064)",
+    "5. Original Council calendar (T-053)"
+   ],
+   "notes": "Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 next. 5 needs a longer game: the first original Council meets at turn 41 and games last 40 turns.",
+   "hours": 16
   },
   {
    "id": "G1",
