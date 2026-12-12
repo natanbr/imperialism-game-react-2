@@ -1082,7 +1082,7 @@
     "4. Original start kit (T-064)",
     "5. Original Council calendar (T-053)"
    ],
-   "notes": "Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 next. 5 needs a longer game: the first original Council meets at turn 41 and games last 40 turns.",
+   "notes": "Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 tried and left off (FR-1288 to FR-1290, T-064 updated, T-068 new): with the kit the computer never buys lumber (FR-541 0 of 24) and Normal and Hard can't reach their bands by knobs alone (best 17 / 8 / 6); militia regrowth now refills to the kit's 3 when the kit is on. 5 needs a longer game: the first original Council meets at turn 41 and games last 40 turns.",
    "hours": 16
   },
   {
