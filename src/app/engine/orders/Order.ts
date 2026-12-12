@@ -217,6 +217,18 @@ export interface BuyCommodityOrder extends OrderBase {
 }
 
 /**
+ * FR-1241 (J18; rules 06 section 2, 11 section 1.1): of this turn's bid for `commodity`, buy `amount` units from `sellerId`
+ * (a minor that offers it, or another Great Power that offered it last turn or still has it unsold); 0 removes the pick.
+ * The trade phase keeps those units for that seller, and seeks what it does not have from the others (FR-1243, FR-1244).
+ */
+export interface BuyFromOrder extends OrderBase {
+  kind: "buyFrom";
+  commodity: TradeCommodity;
+  sellerId: CountryId;
+  amount: number;
+}
+
+/**
  * Diplomacy (FR-161, decision 5): each of these stores an intent that the diplomacy phase resolves at End
  * Turn; nothing of the target changes when it is applied. A consulate ($500), an embassy ($5,000) and a
  * grant are paid when ordered; every one can be taken back until End Turn (`withdrawOverture`).
@@ -418,6 +430,7 @@ export type Order =
   | RecruitWorkersOrder
   | SellCommodityOrder
   | BuyCommodityOrder
+  | BuyFromOrder
   | ProposeOvertureOrder
   | GiveGrantOrder
   | SetTradePolicyOrder
@@ -462,6 +475,7 @@ export const ORDER_KINDS = [
   "recruitWorkers",
   "sellCommodity",
   "buyCommodity",
+  "buyFrom",
   "proposeOverture",
   "giveGrant",
   "setTradePolicy",

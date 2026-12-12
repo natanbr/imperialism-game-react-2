@@ -203,6 +203,7 @@ const cases: Case[] = [
   // trade orders (more rows in market.test.ts)
   { name: 'FR-061 offering timber on the world market is ok', order: { kind: 'sellCommodity', nationId: N1, commodity: ResourceType.Timber, amount: 2 }, expected: 'ok' },
   { name: 'FR-062 bidding for coal on the world market is ok', order: { kind: 'buyCommodity', nationId: N1, commodity: ResourceType.Coal, amount: 1 }, expected: 'ok' },
+  { name: 'FR-1241 picking 1 coal of a 2-coal bid from Arvelia (consulate) on the continent is ok', setup: () => applyOrder(setPair(newGame({ seed: 1, world: 'continent' }), N1, 'minor-1', { consulates: [N1] }), { kind: 'buyCommodity', nationId: N1, commodity: ResourceType.Coal, amount: 2 }), order: { kind: 'buyFrom', nationId: N1, commodity: ResourceType.Coal, sellerId: 'minor-1', amount: 1 }, expected: 'ok' },
 
   // diplomacy orders (FR-161; the refusals of FR-162 are in the describe block below, on the continent)
   { name: 'FR-161 an alliance with the other Great Power is ok', order: { kind: 'proposeOverture', nationId: N1, overture: 'alliance', targetId: N2 }, expected: 'ok' },

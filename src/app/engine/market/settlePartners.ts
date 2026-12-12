@@ -2,14 +2,16 @@
 // minor nation or another Great Power. Commodities settle in BOARD_ORDER, each in three steps: (1) each minor's
 // offer goes to the Great Powers that bid for it, in the minor's order (FR-187); (2) each minor's demand is filled
 // from the Great Powers that offer it, in the same order; (3) what is left of one Great Power's offer goes to what
-// is left of another's bid, sellers and buyers in `intentOrder`. A unit a country cannot take passes on. Pure: no
+// is left of another's bid, sellers and buyers in `intentOrder`. A unit a country cannot take passes on. Under rules "j18"
+// (FR-1243, FR-1244) a buyer's picked units (`buyFrom`) wait for the seller it chose, and a pick that seller cannot fill
+// is then sought from the others by the same steps (`pick-short`). Pure: no
 // random draw (the price step is tradeSystem's; FR-668's interception draws are the `Interceptor`'s) and the input is
 // never changed.
 import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { DiplomacyState } from "@/types/Diplomacy";
 import type { GameState } from "@/types/GameState";
 import { buyingPower } from "../credit/account";
-import type { TradeAmounts, TradeCommodity } from "@/types/Market";
+import type { TradeAmounts, TradeCommodity, TradeOrders } from "@/types/Market";
 import type { Nation } from "@/types/Nation";
 import { BOARD_ORDER, TRADE_RELATION_POINTS } from "@/definisions/partnersMarket";
 import { START_PRICES } from "@/definisions/marketPrices";
@@ -50,6 +52,11 @@ export interface PartnerSettlement {
   unsold: Record<NationId, TradeAmounts>;
 }
 
+/** FR-1243: of the `wanted` bid units of `buyerId`, how many `sellerId` may fill in this pass. */
+type Want = (buyerId: NationId, sellerId: CountryId, wanted: number) => number;
+/** FR-1244: `sellerId` offered `buyerId` `reach` units in this pass. */
+type Offered = (buyerId: NationId, sellerId: CountryId, reach: number) => void;
+
 /** One Great Power during the phase: what it still has to spend, carry, buy and sell. */
 interface Account {
   nation: Nation;
@@ -57,6 +64,8 @@ interface Account {
   holds: number;
   bid: TradeAmounts;
   offer: TradeAmounts;
+  /** FR-1243 (rules "j18"): the units of each bid picked from each seller (`buyFrom`); absent without a pick or before "j18". */
+  picks?: TradeOrders["from"];
 }
 
 const add = (amounts: TradeAmounts, commodity: TradeCommodity, n: number): void => {
@@ -75,6 +84,8 @@ const subsidyOf = (state: GameState, nationId: NationId, otherId: CountryId): nu
  * `standing` (FR-748, M18t): the other Great Powers' unsold offers of the last trade phase, still buyable this turn
  * (absent: none, as under older rules). `holdShortfall` (FR-1229, rules "j4"): an offer whose sale to a minor its holds
  * cut short reports the rest unsold for "no-hold", whoever else bid or served that minor (absent: FR-255's causes as before).
+ * `honourPicks` (FR-1243, FR-1244, rules "j18"): a buyer's picked units (`buyFrom`) are kept for the seller it chose, and
+ * what that seller does not have for it is then sought from the others, with a `pick-short` event (absent: picks ignored).
  */
 export function settlePartnerTrade(
   state: GameState,
@@ -82,7 +93,7 @@ export function settlePartnerTrade(
   emit: (event: GameEvent) => void,
   intercept?: Interceptor,
   standing?: Readonly<Record<NationId, TradeAmounts>>,
-  { holdShortfall = false }: { holdShortfall?: boolean } = {}
+  { holdShortfall = false, honourPicks = false }: { holdShortfall?: boolean; honourPicks?: boolean } = {}
 ): PartnerSettlement {
   const market = marketOf(state);
   const order = intentOrder(state, turn);
@@ -102,8 +113,8 @@ export function settlePartnerTrade(
   const accounts = new Map<NationId, Account>(
     order.map((id) => {
       const nation = state.nations.find((n) => n.id === id)!;
-      const { sell, buy } = tradeOrdersOf(state, id);
-      return [id, { nation, treasury: nation.treasury ?? 0, holds: cargoHolds(nation.merchantMarine), bid: { ...buy }, offer: { ...sell } }];
+      const { sell, buy, from } = tradeOrdersOf(state, id);
+      return [id, { nation, treasury: nation.treasury ?? 0, holds: cargoHolds(nation.merchantMarine), bid: { ...buy }, offer: { ...sell }, ...(honourPicks && from && { picks: from }) }];
     })
   );
   const deliveries: Record<NationId, TradeAmounts> = { ...market.deliveries };
@@ -232,22 +243,50 @@ export function settlePartnerTrade(
       return units;
     };
 
-    // (1) The minors' offers, minors in id order, each unit to the Great Powers in the minor's order.
-    const offerLeft = new Map<MinorNationId, number>();
-    for (const minorId of minors) {
-      let left = offersOf.get(minorId)![commodity] ?? 0;
+    /** FR-1243: per buyer that picked sellers of this commodity, the units still kept for each (seller id order). */
+    const pickLeft = new Map<NationId, Map<CountryId, number>>();
+    for (const id of order) {
+      const picks = accounts.get(id)!.picks?.[commodity];
+      if (picks && Object.keys(picks).length > 0) pickLeft.set(id, new Map(Object.entries(picks).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
+    }
+    /**
+     * The `Want` of the first pass (FR-1243): of the bid units a buyer still wants (`wanted`), what `sellerId` may fill: all of
+     * them without a pick; with picks, its pick there and the units picked from nobody.
+     */
+    const wantedFrom: Want = (buyerId, sellerId, wanted) => {
+      const picks = pickLeft.get(buyerId);
+      if (!picks) return wanted;
+      let kept = 0;
+      for (const n of picks.values()) kept += n;
+      const open = Math.max(0, (accounts.get(buyerId)!.bid[commodity] ?? 0) - kept);
+      return Math.min(wanted, (picks.get(sellerId) ?? 0) + open);
+    };
+    /** FR-1244: the seller offered the buyer `reach` units: its pick there is served, whether or not the buyer's holds or money took them. */
+    const offeredTo: Offered = (buyerId, sellerId, reach) => {
+      const picks = pickLeft.get(buyerId);
+      const n = picks?.get(sellerId) ?? 0;
+      if (n > 0) picks!.set(sellerId, Math.max(0, n - reach));
+    };
+
+    /** Step (1) for one minor: its `left` units go to the Great Powers in its order, each as `want` allows; returns what is left. */
+    const serveMinor = (minorId: MinorNationId, left: number, want: Want, offered: Offered): number => {
       for (const nationId of ranking.get(minorId)!) {
-        const wanted = accounts.get(nationId)!.bid[commodity] ?? 0;
+        const wanted = want(nationId, minorId, accounts.get(nationId)!.bid[commodity] ?? 0);
         if (left <= 0) break;
         if (wanted <= 0 || blocked(nationId, minorId)) continue;
         const unitPrice = dealPrice(price, subsidyOf(state, nationId, minorId));
+        offered(nationId, minorId, Math.min(left, wanted));
         if (caught(nationId, minorId, "bought", carried(nationId, unitPrice, Math.min(left, wanted)))) continue;
         const units = take(nationId, minorId, unitPrice, Math.min(left, wanted));
         if (units > 0) deal("goods-bought", nationId, minorId, unitPrice, units);
         left -= units;
       }
-      offerLeft.set(minorId, left);
-    }
+      return left;
+    };
+
+    // (1) The minors' offers, minors in id order, each unit to the Great Powers in the minor's order.
+    const offerLeft = new Map<MinorNationId, number>();
+    for (const minorId of minors) offerLeft.set(minorId, serveMinor(minorId, offersOf.get(minorId)![commodity] ?? 0, wantedFrom, offeredTo));
 
     // (2) The minors' demand, filled from the Great Powers in the minor's order; each unit a hold of the seller.
     const demandLeft = new Map<MinorNationId, number>();
@@ -274,44 +313,57 @@ export function settlePartnerTrade(
     }
 
     // (3) Great Power to Great Power: the buyer pays P less the seller's subsidy toward it, with its own holds.
-    for (const sellerId of order) {
-      for (const buyerId of order) {
-        const seller = accounts.get(sellerId)!;
-        if ((seller.offer[commodity] ?? 0) <= 0) break;
-        const wanted = accounts.get(buyerId)!.bid[commodity] ?? 0;
-        if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
-        // The buyer's holds carry a deal between two Great Powers (rules 06 section 3)
-        const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
-        if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(seller.offer[commodity]!, wanted)))) continue;
-        const units = take(buyerId, sellerId, unitPrice, Math.min(seller.offer[commodity]!, wanted));
-        if (units <= 0) continue;
-        seller.offer[commodity] = seller.offer[commodity]! - units;
-        seller.treasury += units * unitPrice;
-        deal("goods-sold", sellerId, buyerId, unitPrice, units);
-        deal("goods-bought", buyerId, sellerId, unitPrice, units);
+    const serveGreatPowerOffers = (want: Want, offered: Offered) => {
+      for (const sellerId of order) {
+        for (const buyerId of order) {
+          const seller = accounts.get(sellerId)!;
+          if ((seller.offer[commodity] ?? 0) <= 0) break;
+          const wanted = want(buyerId, sellerId, accounts.get(buyerId)!.bid[commodity] ?? 0);
+          if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
+          // The buyer's holds carry a deal between two Great Powers (rules 06 section 3)
+          const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
+          offered(buyerId, sellerId, Math.min(seller.offer[commodity]!, wanted));
+          if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(seller.offer[commodity]!, wanted)))) continue;
+          const units = take(buyerId, sellerId, unitPrice, Math.min(seller.offer[commodity]!, wanted));
+          if (units <= 0) continue;
+          seller.offer[commodity] = seller.offer[commodity]! - units;
+          seller.treasury += units * unitPrice;
+          deal("goods-sold", sellerId, buyerId, unitPrice, units);
+          deal("goods-bought", buyerId, sellerId, unitPrice, units);
+        }
       }
-    }
+    };
+    serveGreatPowerOffers(wantedFrom, offeredTo);
 
     // (3b) FR-748: what is left of a bid goes to another Great Power's unsold offer of last turn, while the seller still
     // holds the units (its offers of this turn already left the warehouse); sellers and buyers in `intentOrder`, at P less
     // the seller's subsidy, carried in the buyer's holds, as step 3.
     // Review of PR 86: an offer of this turn replaces the record (no more than it offers now is for sale), and the units
     // this turn's production will use stay home (the trade phase runs before production; `freeStock`).
+    /** FR-748: per Great Power with a standing offer of the commodity (in `intentOrder`), the units still for sale. */
+    const standingLeft = new Map<NationId, number>();
     if (standing) {
       for (const sellerId of order) {
         const offered = standing[sellerId]?.[commodity] ?? 0;
         if (offered <= 0 || (tradeOrdersOf(state, sellerId).sell[commodity] ?? 0) > 0) continue;
-        let left = Math.min(offered, freeStock(sellerId, commodity));
+        const left = Math.min(offered, freeStock(sellerId, commodity));
+        standingLeft.set(sellerId, left);
         if (left > 0) roundOffers.push({ countryId: sellerId, units: left, standing: true });
+      }
+    }
+    const serveStanding = (want: Want, offered: Offered) => {
+      for (const [sellerId, start] of standingLeft) {
+        let left = start;
         for (const buyerId of order) {
           if (left <= 0) break;
           // a bid's units that already reached the buyer and passed on (offer-missed) are not wanted again
           const passed = [...missed.values()].filter((m) => m.nationId === buyerId).reduce((sum, m) => sum + m.amount, 0);
-          const wanted = (accounts.get(buyerId)!.bid[commodity] ?? 0) - passed;
+          const wanted = want(buyerId, sellerId, (accounts.get(buyerId)!.bid[commodity] ?? 0) - passed);
           if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
           // a buyer whose merchants were caught on the way to this seller (step 3) is not caught twice
           if (intercepted.some((e) => e.nationId === buyerId && e.counterpartyId === sellerId && e.side === "bought")) continue;
           const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
+          offered(buyerId, sellerId, Math.min(left, wanted));
           if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(left, wanted)))) continue;
           const units = take(buyerId, sellerId, unitPrice, Math.min(left, wanted));
           if (units <= 0) continue;
@@ -323,7 +375,31 @@ export function settlePartnerTrade(
           deal("goods-sold", sellerId, buyerId, unitPrice, units);
           deal("goods-bought", buyerId, sellerId, unitPrice, units);
         }
+        standingLeft.set(sellerId, left);
       }
+    };
+    serveStanding(wantedFrom, offeredTo);
+
+    // FR-1244 (rules "j18"): a pick the chosen seller could not fill is released, said (`pick-short`), and sought by the
+    // automatic rule from what the sellers have left: the minors' offers, the Great Powers' offers, the standing offers.
+    const shortEvents: GameEvent[] = [];
+    const fallback = new Map<NationId, number>();
+    for (const [buyerId, picks] of pickLeft) {
+      for (const [sellerId, n] of picks) {
+        if (n <= 0) continue;
+        shortEvents.push({ type: "pick-short", nationId: buyerId, commodity, sellerId, picked: accounts.get(buyerId)!.picks![commodity]![sellerId], amount: n });
+        fallback.set(buyerId, (fallback.get(buyerId) ?? 0) + n);
+        picks.set(sellerId, 0);
+      }
+    }
+    if (fallback.size > 0) {
+      const sought: Want = (buyerId, _sellerId, wanted) => Math.min(wanted, fallback.get(buyerId) ?? 0);
+      const reached: Offered = (buyerId, _sellerId, reach) => {
+        if (fallback.has(buyerId)) fallback.set(buyerId, Math.max(0, fallback.get(buyerId)! - reach));
+      };
+      for (const minorId of minors) offerLeft.set(minorId, serveMinor(minorId, offerLeft.get(minorId)!, sought, reached));
+      serveGreatPowerOffers(sought, reached);
+      serveStanding(sought, reached);
     }
 
     /** What a counterparty still had after the deals: a minor's offer or demand left, a Great Power's offer or bid. */
@@ -381,7 +457,7 @@ export function settlePartnerTrade(
       returned.set(nationId, home);
       leftEvents.push({ type: "offer-unsold", nationId, commodity, amount: back, ...withCause(causeOf(nationId, "offer")) });
     }
-    for (const event of [...deals.values(), ...intercepted, ...missed.values(), ...leftEvents]) emit(event);
+    for (const event of [...deals.values(), ...intercepted, ...missed.values(), ...shortEvents, ...leftEvents]) emit(event);
     if (roundOffers.length + roundBids.length > 0) pages.push({ commodity, offers: roundOffers, bids: roundBids });
   }
   // FR-1254: the holds each Great Power had and those its deals left (the original's "Remaining Merchant Marine")

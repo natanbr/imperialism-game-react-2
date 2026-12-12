@@ -36,7 +36,7 @@ const Page: React.FC<PageProps> = ({ title, entries, lines, none, testId, classN
         <ul className={styles.ledger} aria-labelledby={titleId}>
           {lines.map((line, i) => {
             const entry = entries[i];
-            const aside = entry.kind === "missed" || entry.kind === "unsold" || entry.kind === "unfilled";
+            const aside = entry.kind === "missed" || entry.kind === "unsold" || entry.kind === "unfilled" || entry.kind === "short";
             return (
               <li key={i} className={`${styles.ledgerLine} ${aside ? styles.ledgerAside : ""}`}>
                 <InkPicture src={goodsArt(entry.commodity)} alt="" inline />

@@ -136,11 +136,15 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...withoutRound(original), game: { ...original.game, rulesRevision: 'j10' } })).toBe('421a7fe48c0c216c7814b794d20e45e0ac5ab8e00e57a408007ac903ef259a31');
     // FR-1231 (J4): T10 "j10" -> "j4", only the rules revision changed (no sale cut short by the holds; the computer orders as before):
     // 421a7fe48c0c216c7814b794d20e45e0ac5ab8e00e57a408007ac903ef259a31 -> 96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc.
-    expect(digest(withoutRound(original))).toBe('96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc');
+    expect(digest({ ...withoutRound(original), game: { ...original.game, rulesRevision: 'j4' } })).toBe('96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc');
+    // FR-1245 (J18): T10 "j4" -> "j18", only the rules revision changed (the computer picks no seller):
+    // 96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc -> 63f9c32bba6c1ad2e21f143543d6ca49c19df9ef072f864b4b8fe7f5830cadea.
+    expect(digest(withoutRound(original))).toBe('63f9c32bba6c1ad2e21f143543d6ca49c19df9ef072f864b4b8fe7f5830cadea');
     // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else:
     // FR-1231 (J4): was e257052337f18484e618f551efffa40264412fa017c1262a79d50eebcdf96328 under "j10"
     // FR-1254 (J20): the event also records each Great Power's holds: b02ed34e… -> c1c4c84f…
-    expect(digest(original)).toBe('c1c4c84f8ee95c6622bfdccfa4198dc848792ff99857d571c9adcd739305a845');
+    // FR-1245 (J18): was b02ed34ee14592dc28a622240439b218808e40a4bef535f32e35068c97bc257e under "j4"
+    expect(digest(original)).toBe('83798ed7eed3b1e72cd25d2056c4be605e9284161c85ac91310ff5ce6951e875');
     const slot = read(original);
     if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
     const restored = createGameStore({ seed: 1 });
@@ -191,11 +195,15 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...withoutRound(after), game: { ...after.game, rulesRevision: 'j10' } })).toBe('e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400');
     // FR-1231 (J4): T11 "j10" -> "j4", only the rules revision changed (no sale cut short by the holds; the computer orders as before):
     // e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400 -> 348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d.
-    expect(digest(withoutRound(after))).toBe('348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d');
+    expect(digest({ ...withoutRound(after), game: { ...after.game, rulesRevision: 'j4' } })).toBe('348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d');
+    // FR-1245 (J18): T11 "j4" -> "j18", only the rules revision changed (the computer picks no seller):
+    // 348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d -> afcfcf7ff9b56538997daf0ba3b1da4fc71cb6ad9d5ba914fbdee11172e008f3.
+    expect(digest(withoutRound(after))).toBe('afcfcf7ff9b56538997daf0ba3b1da4fc71cb6ad9d5ba914fbdee11172e008f3');
     // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else:
     // FR-1231 (J4): was 4460021cf8a07cee5a8673ad146a4f2cebacaf354de4ac280f85173119ebb9b0 under "j10"
     // FR-1254 (J20): the event also records each Great Power's holds: ef77e798… -> 4b2eee9c…
-    expect(digest(after)).toBe('4b2eee9c6251e16b6c1df9d85f67652470862db7efbb59e0f28840c4441ae629');
+    // FR-1245 (J18): was ef77e7987fced16c3f0af7369b0f5aac95070bb4c59463085630c9ad19127508 under "j4"
+    expect(digest(after)).toBe('519a1fef1823f01829c2cb207df324da784dfad0b5dc2000e34e19ba9311cf51');
   });
 });
 

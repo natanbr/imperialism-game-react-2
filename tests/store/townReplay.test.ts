@@ -108,7 +108,7 @@ it('FR-626 FR-628 continues a paid M18h save from its saved position and replays
   expect(settled.version).toBe(1);
   // Chain m18h -> m18i -> m18j: the first settlement after the import carried 'm18i' on main (FR-627 / FR-628) and
   // carries 'm18j' (FR-641 / FR-642), since M18j settles towns-first freight together with the Developer; 'm18q' since FR-662 and 'm18r' since FR-671.
-  expect(settled.game.rulesRevision).toBe('j4'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4
+  expect(settled.game.rulesRevision).toBe('j18'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
   // FR-627 / FR-628: continuing the same saved position on M18h delivered 0 Lumber, 0 Steel.
@@ -161,7 +161,7 @@ it('FR-626 FR-641 continues a paid M18i save from its saved position and settles
   live.getState().advanceTurn();
   const settled = load(serializeSave(saveOf(continued.getState())));
   // Chain m18h -> m18i -> m18j (FR-641 / FR-642): the first settlement after the import records 'm18i' -> 'm18j', and 'm18q' since FR-662 and 'm18r' since FR-671.
-  expect(settled.game.rulesRevision).toBe('j4'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4
+  expect(settled.game.rulesRevision).toBe('j18'); // FR-748: m18t since the standing offers; FR-713: medals since the Generals; FR-688: conquest since held capitals collect; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1231: j4 since J4; FR-1245: j18 since J18
   const report = settled.eventLog.at(-1)!;
   expect(report.turn).toBe(39);
   // Main 521a7b4 continuing the same save with the same Order gives these receipts, this warehouse and these treasuries.

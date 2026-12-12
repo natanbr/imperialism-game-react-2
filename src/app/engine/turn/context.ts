@@ -63,6 +63,11 @@ export type GameEvent =
       looted?: number;
       /** FR-826 (rules "ports"): the merchant ship type the blockader captured with the deal. */
       captured?: MerchantShipType }
+  /**
+   * FR-1244 (J18): the seller the nation picked (`buyFrom`) had `amount` fewer units of the commodity for it than the
+   * `picked` units (offered fewer, served a bidder it prefers, barred); they were sought from the other sellers.
+   */
+  | { type: "pick-short"; nationId: NationId; commodity: TradeCommodity; sellerId: CountryId; picked: number; amount: number }
   /** FR-244: units of the nation's offer nobody bought; they are back in its warehouse. `cause`: why (FR-255). */
   | { type: "offer-unsold"; nationId: NationId; commodity: TradeCommodity; amount: number; cause?: TradeMissCause }
   /**

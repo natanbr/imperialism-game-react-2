@@ -1,6 +1,6 @@
 "use client";
 import React, { useId, useState } from "react";
-import { BOARD_ORDER, countryName, dealBook, isMinorNation, partnerRanking } from "@/engine";
+import { BOARD_ORDER, countryName, dealBook, isMinorNation, partnerRanking, sellerPicksAllowed } from "@/engine";
 import { diplomacyAfterThisTurn, lastTradeOrdersOf } from "@/engine/market/partners";
 import type { GameState } from "@/types/GameState";
 import type { TradeCommodity } from "@/types/Market";
@@ -10,6 +10,8 @@ import { commodityName } from "../gameText";
 import { NationFlag } from "../NationFlag";
 import type { BoardView } from "./boardView";
 import { dealLineText } from "./dealBookView";
+import { buyFromView } from "./buyFromView";
+import { Stepper } from "./Stepper";
 import styles from "./Market.module.css";
 import book from "./TradeBook.module.css";
 
@@ -73,6 +75,7 @@ function SettledMarket({ game, nationId, commodity }: BookProps & { commodity: T
 }
 
 export function TradeBook({ game, nationId, view }: BookProps & { view: BoardView }) {
+  const submitOrder = useGameStore(s => s.submitOrder);
   const current = view.rows.filter(row => row.bid > 0);
   const priorBids = lastTradeOrdersOf(game, nationId).buy;
   const settled = BOARD_ORDER.filter(commodity => (priorBids[commodity] ?? 0) > 0);
@@ -82,6 +85,9 @@ export function TradeBook({ game, nationId, view }: BookProps & { view: BoardVie
         {commodity => {
           const row = current.find(r => r.commodity === commodity)!;
           const known = diplomacyAfterThisTurn(game, nationId);
+          // FR-1246 (J18): how many units of the bid to buy from each seller (`buyFrom`); the round fills those first
+          const picks = sellerPicksAllowed(game) ? buyFromView(game, nationId, commodity, row.sellers) : undefined;
+          const pick = (sellerId: string) => (amount: number) => submitOrder({ kind: "buyFrom", nationId, commodity, sellerId, amount });
           return <>
             <p>Our remaining holds: <strong>{view.bidHoldsFree}</strong></p>
             <h4>Minor sellers</h4>
@@ -90,6 +96,13 @@ export function TradeBook({ game, nationId, view }: BookProps & { view: BoardVie
                 <li key={seller.minorId} className={book.seller}>
                   <strong><NationFlag nationId={seller.minorId} />{seller.text}</strong>
                   {seller.barrier && <span className={styles.ledgerAside}> ({seller.barrier})</span>}
+                  {picks && <span className={book.buyFrom}>
+                    Buy from
+                    <Stepper label="Buy" name={`${row.name} from ${seller.name}`} testId={`pick-${seller.minorId}`}
+                      value={picks.sellers.find(s => s.minorId === seller.minorId)?.picked ?? 0}
+                      moreRefusal={picks.sellers.find(s => s.minorId === seller.minorId)?.moreRefusal}
+                      onChange={pick(seller.minorId)} />
+                  </span>}
                   <div className={book.preference}>
                     <span>Seller preference</span>
                     <ol aria-label="Seller preference">
@@ -101,6 +114,7 @@ export function TradeBook({ game, nationId, view }: BookProps & { view: BoardVie
                 </li>
               ))}
             </ul> : <p className={styles.nothing}>No minor nation offers {row.name} this turn.</p>}
+            {picks && row.sellers.length > 0 && <p data-testid="pick-line">{picks.line}</p>}
           </>;
         }}
       </Round>

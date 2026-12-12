@@ -682,7 +682,10 @@ saves without the reason retain their historic result.
   in `intentOrder`; only where `settledTradeBarrier` (war, boycott, no consulate with a minor) allows:
   the diplomacy phase ran first, so the record is this turn's. Deal price floor(P x (1 ± s)); a bid's
   reserve pays first, the treasury the rest; a unit nobody can take passes on (`offer-missed`), bid units
-  no seller let it have are `bid-unfilled`, unsold offers come home (`offer-unsold`). Each pair gains a
+  no seller let it have are `bid-unfilled`, unsold offers come home (`offer-unsold`). Under rules "j18" (J18,
+  FR-1243, FR-1244) a buyer's picks (`buyFrom`, kept in its `TradeOrders.from`) narrow what each seller may fill
+  (`Want`: the pick there plus the unpicked units); a pick its seller cannot fill is released (`pick-short`) and a
+  fallback pass offers it the minors', Great Powers' and standing offers left. Each pair gains a
   relation point per commodity type dealt. Then `tradeSystem` moves the prices by FR-065 on the units
   the Great Powers bought minus those they sold (FR-243), the same draws as "world": the minors' fixed
   offers and demand alone move nothing. `boardOfTrade` and `dealBook` (`engine/market/dealBook.ts`)

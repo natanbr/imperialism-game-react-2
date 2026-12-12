@@ -38,6 +38,22 @@ the commands, and every number that moved. Newest first.
   would move ahead of the mills, and the split could change which good reaches the warehouse; it may move the
   protected rows, so it belongs to the tuning phase, measured per level.
 
+### T-065 The computer never picks a seller (J18 `buyFrom`); it keeps the automatic purchases (2026-12-11, roadmap J18, FR-1115, FR-1241 to FR-1245)
+
+- J18 (rules revision "j18") lets a Great Power pick, per commodity it bids for, how many units to buy from which seller
+  (`buyFrom`, `orders/tradeOrders.ts`); the trade phase keeps those units for that seller (`market/settlePartners.ts`
+  `honourPicks`). A person can now steer purchases to sellers that are cheaper with a subsidy, that it wants relations
+  with (FR-191), or away from a minor a rival is courting. The computer's trade plan (`engine/ai/economy.ts`,
+  `scriptedPartners.ts`) places no `buyFrom`, so its bids are still filled minors in id order, then the Great Powers.
+- Measured with J18 built (branch `wt-j18`): every protected row passes unchanged, because the computer orders exactly as
+  before and a round without picks settles byte for byte as under "j4" (`tests/engine/buyFrom.test.ts` FR-1245):
+  `difficultyLevels`, `m13Acceptance`, `m14Acceptance` (`Tests 57 passed (57)`); `randomMaps` (FR-597), `scriptedScore`
+  (FR-125), `scriptedWar`, `continentScore`, `v2Trade40`, `scriptedTrade`, `livingMinors` (FR-247) (`Tests 267 passed (267)`).
+  Only the marker pins moved ("j4" -> "j18").
+- Not tried: a computer that picks sellers (e.g. the minor it subsidises, or one whose relation it wants to raise toward
+  an embassy or the Council). It would move its prices paid and its minor relations, so the Council votes and the
+  difficulty bands; it belongs to the tuning phase, measured per level with the rows above.
+
 ### T-063 The computer does not use the J4 holds rule: it still offers only into holds its bids leave (2026-12-11, roadmap J4, OC-05, FR-1228, FR-1232)
 
 - J4 (rules revision "j4") lets a Great Power offer up to all its holds per commodity, the bids together capped by the
