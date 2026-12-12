@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { tryApplyOrder } from '@/engine/orders/apply';
+import { applyBuyCommodity, applySellCommodity } from '@/engine/orders/tradeOrders';
 import type { Order } from '@/engine/orders/Order';
 import { createTurnContext, type GameEvent } from '@/engine/turn/context';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
@@ -17,10 +18,10 @@ import { BEFORE_TUNING } from '@/engine/ai/computerSettings';
 import { DEALS_AT_CLEARING_PRICE, PRICE_FLOOR, PRICE_FLOOR_J8 } from '@/definisions/marketPrices';
 import { RULES_REVISIONS, settlementRevision, type GameState, type RulesRevision } from '@/types/GameState';
 import type { TradeAmounts, TradeCommodity } from '@/types/Market';
-import { GoodsType, ResourceType } from '@/types/Resource';
+import { GoodsType, MaterialType, ResourceType } from '@/types/Resource';
 import { readSave, saveOf } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
-import { game, N1, setPair, setWarehouse, treasury } from './fixtures';
+import { game, N1, N2, setPair, setTreasury, setWarehouse, treasury } from './fixtures';
 
 const ARVELIA = 'minor-1';
 const continent = (): GameState => newGame({ seed: 1, world: 'continent' });
@@ -77,6 +78,26 @@ describe('FR-1125 deals at this turn\'s clearing price', () => {
     expect(treasury(trade(s).state, N1)).toBe(10000 - 2 * clearing.coal + 2 * clearing.clothing);
   });
 
+  it('FR-1125 a clearing price above the board with cash equal to the reserve: a partial fill with "no-cash", the rest refunded, the treasury never below 0', () => {
+    // Valdoria offers 2 steel and Testland bids 2 with exactly 2 x the board price (no minor sells steel: placed by the order appliers)
+    let s = setTreasury(setWarehouse(continent(), N2, { steel: 2 }), N1, 600);
+    s = applySellCommodity(s, { kind: 'sellCommodity', nationId: N2, commodity: MaterialType.Steel as TradeCommodity, amount: 2 });
+    s = applyBuyCommodity(s, { kind: 'buyCommodity', nationId: N1, commodity: MaterialType.Steel as TradeCommodity, amount: 2 });
+    const board = marketOf(s).prices.steel!;
+    const clearing = stepped(s, { steel: 2 }, { steel: 2 }).steel!;
+    expect([board, clearing]).toEqual([300, 306]);
+    expect(treasury(s, N1)).toBe(0);
+    const { state, events } = trade(s);
+    // 600 buys one unit at 306, not two (612): the second unit is missed for want of cash
+    expect(deals(events)).toEqual([
+      ['sold', N1, MaterialType.Steel, 1, 306],
+      ['bought', N2, MaterialType.Steel, 1, 306],
+    ]);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'offer-missed', nationId: N1, commodity: MaterialType.Steel, amount: 1, reason: 'no-cash' }));
+    expect(treasury(state, N1)).toBe(600 - 306);
+    expect(treasury(state, N1)).toBeGreaterThanOrEqual(0);
+  });
+
   it('FR-1125 a subsidy applies to the clearing price: 10% to Arvelia sells at floor(P x 0.9)', () => {
     const s = ordered(setPair(setWarehouse(withConsulate(continent()), N1, { clothing: 2 }), N1, ARVELIA, { subsidies: { [N1]: 10 } }), sell(GoodsType.Clothing, 2));
     const clearing = stepped(s, { clothing: 2 }, {});
@@ -110,8 +131,11 @@ describe('FR-1273 rules revision "j25" and its switch', () => {
     const id = v1.nations[0].id;
     const s = ordered(setWarehouse(v1, id, { clothing: 1 }), { kind: 'sellCommodity', nationId: id, commodity: GoodsType.Clothing as TradeCommodity, amount: 1 });
     const price = marketOf(s).prices.clothing;
-    const { events } = trade(s);
+    const { state, events } = trade(s);
     expect(events).toContainEqual(expect.objectContaining({ type: 'goods-sold', nationId: id, commodity: GoodsType.Clothing, amount: 1, price }));
+    // the old step after the deals, on the 1 unit sold, with the 50% floor
+    expect(marketOf(state).prices).toEqual(stepped(s, { clothing: 1 }, {}, PRICE_FLOOR));
+    expect(marketOf(state).prices.clothing).not.toBe(price);
     expect(PRICE_FLOOR).toBe(0.5);
   });
 });

@@ -68,7 +68,7 @@ must stay as before: two islands, old revision replay, yardstick).
   16 -> 22 (none idle); standard diplomat 3: the person's own no-pay disband on turn 11 (none before).
 - `v2Trade40` (FR-247 baseline): s1 treasuries [6434,9683], s2 [9413,7744], s3 [10259,5178], s4 [8513,6598]; floors hold.
 - `continentScore` (FR-260, FR-1275): scores [1143,1233,1260,1206] -> [1186,1261,1260,1255], digests seeds 1, 2, 4.
-- `harness`: first capture 18 -> 19; idle Arvelia 22 -> 23, wars 21 -> 22 and 31 -> 32; trader minor-1 war 15 -> 14.
+- `harness`: first capture 18 -> 19; idle Arvelia 22 -> 23, wars 21 -> 22 and 31 -> 32; trader minor-1 war 15 -> 14; trader row (`harness.test.ts:376`) wartime bids refused 0 -> 1 (one `buyCommodity` "sellers-barred" on turn 32).
 - `scriptedWar` FR-274: captures [23,27,22,21]; FR-460 Normal 3999 none / 4000 trains.
 - `scriptedInfluence`: grant example seed 1 -> 12; seed 7 votes; recruit price $2,000.
 - `m13Acceptance` votesAt40 recorded games 20 -> 22.
@@ -101,3 +101,19 @@ must stay as before: two islands, old revision replay, yardstick).
   one step. FR-1265's pass-3 example ($973 board -> $875) is the board-price deal; under "j25" it settles at
   dealPrice(clearing, -10) (the test checks both).
 - Town deliveries on random maps fell 270 -> 202 (FR-628 has no floor beyond delivery).
+
+## Review fixes
+
+- `BoardDetails.tsx` note now reads "Deals settle at End Turn at this turn's price, which can differ from the board price
+  (a purchase reserves the board price; End Turn refunds or charges the difference); bought goods arrive next turn."
+  (pin `tests/ui/boardOfTrade.test.tsx` NOTE_START). The Board of Trade only shows in "partners" mode, which is always a
+  province map (two islands is "world" mode with its own dialog), so one wording is right. The status bar's "Committed"
+  tooltip (`BoardOfTrade.tsx`) now says "Reserved ... at the board price; End Turn settles them at this turn's price and
+  pays back any unit not bought". `diplomacyView.ts` "No subsidy: we trade at the Board price." left as is (the subsidy
+  is a percentage of the price, the board price being the market price there).
+- `t2DealPrice.test.ts`: new case, clearing above board with cash equal to the reserve (steel, 2 offered, 2 bid, board
+  300 / clearing 306, treasury 600): one unit bought at 306, one `offer-missed` "no-cash", treasury 294 (>= 0). The
+  two-islands case now also asserts the post-trade price equals the old step (`stepped(..., PRICE_FLOOR)`).
+- `difficultyLevels.test.ts`: FR-1277 added to the three band titles (sim file not run).
+- `requirements.md` FR-1275, FR-1276: knobs also reach the aliased levels (introductory -> Easy, demo -> Normal,
+  nighOnImpossible -> Hard). Harness trader row added to the pin list. BACKLOG T-067 added.

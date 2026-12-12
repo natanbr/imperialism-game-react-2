@@ -209,7 +209,7 @@ export const BoardOfTrade: React.FC = () => {
           <span data-testid="market-cash" title="The treasury before this turn's purchases">
             Cash before purchases: <strong>{money(view.cash)}</strong>
           </span>
-          <span data-testid="market-committed" title="Paid for this turn's purchases at the board price; any unit not bought is paid back at End Turn">
+          <span data-testid="market-committed" title="Reserved for this turn's purchases at the board price; End Turn settles them at this turn's price and pays back any unit not bought">
             Committed: <strong>{money(view.committed)}</strong>
           </span>
           {view.creditLimit !== undefined && <span>Credit limit: <strong>{money(view.creditLimit)}</strong></span>}

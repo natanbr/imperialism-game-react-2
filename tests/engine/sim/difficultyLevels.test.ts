@@ -126,14 +126,14 @@ describe('FR-926 FR-945 the protected results of each level (continent, 24 diplo
     expect(unsound).toBe(0);
   }, MEASURE_MS);
 
-  it('FR-945 FR-993 FR-994 Normal (tuning 2): the diplomat wins 10 to 14 of 24 (owner: about 12); FR-545\'s floor on Normal', async () => {
+  it('FR-945 FR-993 FR-994 FR-1277 Normal (tuning 2): the diplomat wins 10 to 14 of 24 (owner: about 12); FR-545\'s floor on Normal', async () => {
     const normal = await record('normal');
     expect(normal).toEqual(PINNED.normal);
     expect(normal.diplomatWins.length).toBeGreaterThanOrEqual(10);
     expect(normal.diplomatWins.length).toBeLessThanOrEqual(14);
   }, MEASURE_MS);
 
-  it('FR-926 FR-945 Easy is easier: the diplomat wins 18 to 22 of 24 (owner: about 20), more than on Normal', async () => {
+  it('FR-926 FR-945 FR-1277 Easy is easier: the diplomat wins 18 to 22 of 24 (owner: about 20), more than on Normal', async () => {
     const [easy, normal] = [await record('easy'), await record('normal')];
     expect(easy).toEqual(PINNED.easy);
     expect(easy.diplomatWins.length).toBeGreaterThanOrEqual(18);
@@ -141,7 +141,7 @@ describe('FR-926 FR-945 the protected results of each level (continent, 24 diplo
     expect(easy.diplomatWins.length).toBeGreaterThan(normal.diplomatWins.length);
   }, 2 * MEASURE_MS);
 
-  it('FR-926 FR-945 Hard is harder: the diplomat wins 3 to 7 of 24 (owner: about 5), fewer than on Normal', async () => {
+  it('FR-926 FR-945 FR-1277 Hard is harder: the diplomat wins 3 to 7 of 24 (owner: about 5), fewer than on Normal', async () => {
     const [hard, normal] = [await record('hard'), await record('normal')];
     expect(hard).toEqual(PINNED.hard);
     expect(hard.diplomatWins.length).toBeGreaterThanOrEqual(3);

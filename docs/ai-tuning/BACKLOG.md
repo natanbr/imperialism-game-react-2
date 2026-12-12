@@ -22,6 +22,18 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-067 The person loses a regiment for want of pay on turn 11 under "j25": the upkeep forecast and the overseas profit read the board price (2026-12-12, tuning T2, FR-1125, FR-1273)
+
+- Measured (`docs/journal/task-tune-dealprice.md`, pins re-recorded): in the random-map sims (`randomMaps.test.ts`,
+  FR-597) the standard diplomat seed 3's person disbands a regiment for want of pay on turn 11 (none before "j25");
+  the no-pay events over every nation went 16 -> 22 (none idle).
+- Likely cause (not confirmed): under "j25" deals settle at this turn's clearing price, which depends on the other powers'
+  private orders (FR-497) and so is not known when an order is placed. The upkeep forecast (FR-392) and the overseas
+  profit (FR-636) still read the board price, so a forecast can be off by one price step and a person who spends down
+  to the forecast is short at End Turn.
+- Not tried: forecasting with the step's expected price, or holding a margin of one step. Either changes what the
+  computer and the sims' scripted persons order, so it belongs to the tuning phase, measured per level.
+
 ### T-049 The computer still caps cotton, wool, livestock and fish one by one; a person has one slider per pair (2026-12-11, roadmap J19, OC-15, FR-1250)
 
 - J19 adds the pair keys `cotton+wool` and `livestock+fish` to the transport plan (`engine/systems/transportPairs.ts`,
