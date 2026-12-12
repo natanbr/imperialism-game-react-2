@@ -136,10 +136,14 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...withoutRound(original), game: { ...original.game, rulesRevision: 'j10' } })).toBe('421a7fe48c0c216c7814b794d20e45e0ac5ab8e00e57a408007ac903ef259a31');
     // FR-1231 (J4): T10 "j10" -> "j4", only the rules revision changed (no sale cut short by the holds; the computer orders as before):
     // 421a7fe48c0c216c7814b794d20e45e0ac5ab8e00e57a408007ac903ef259a31 -> 96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc.
-    expect(digest(withoutRound(original))).toBe('96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc');
+    expect(digest({ ...withoutRound(original), game: { ...original.game, rulesRevision: 'j4' } })).toBe('96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc');
+    // FR-1266 (J21): T10 "j4" -> "j21", only the rules revision changed (no `tradeWithoutConsulate` marker, the barrier stands):
+    // 96e899b4591f14da2b91d25dead1254b38018913dda0fd2f7edc10f5bbdb31fc -> d28b6398a854a47c6cac92f6175fdf1dbbeea7ee2bba8cfd6c7ca4a39153a5e9.
+    expect(digest(withoutRound(original))).toBe('d28b6398a854a47c6cac92f6175fdf1dbbeea7ee2bba8cfd6c7ca4a39153a5e9');
     // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else:
     // FR-1231 (J4): was e257052337f18484e618f551efffa40264412fa017c1262a79d50eebcdf96328 under "j10"
-    expect(digest(original)).toBe('b02ed34ee14592dc28a622240439b218808e40a4bef535f32e35068c97bc257e');
+    // FR-1266 (J21): was b02ed34ee14592dc28a622240439b218808e40a4bef535f32e35068c97bc257e under "j4"
+    expect(digest(original)).toBe('95a37a3d5b91bb8e001d722e331de5bc6d439e609ca895d2ec26be006635acfd');
     const slot = read(original);
     if (slot.kind !== 'usable') throw new Error('Expected a usable v1 save');
     const restored = createGameStore({ seed: 1 });
@@ -190,10 +194,14 @@ it('NR-038 FR-616 FR-626 FR-627 pins the same unmarked custom 400-turn campaign 
     expect(digest({ ...withoutRound(after), game: { ...after.game, rulesRevision: 'j10' } })).toBe('e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400');
     // FR-1231 (J4): T11 "j10" -> "j4", only the rules revision changed (no sale cut short by the holds; the computer orders as before):
     // e8ba0bfea242b7d869b19fc09630996f97d4905d5abf5744b3441f3e4a4d8400 -> 348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d.
-    expect(digest(withoutRound(after))).toBe('348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d');
+    expect(digest({ ...withoutRound(after), game: { ...after.game, rulesRevision: 'j4' } })).toBe('348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d');
+    // FR-1266 (J21): T11 "j4" -> "j21", only the rules revision changed (no `tradeWithoutConsulate` marker, the barrier stands):
+    // 348464996cca605d68400b67c2635a7fe7797e0a136363a698679f5957cb600d -> a0738643f4a34f3c16ffad6bd3b3086159bfa11ffebc710e21c1552921792de3.
+    expect(digest(withoutRound(after))).toBe('a0738643f4a34f3c16ffad6bd3b3086159bfa11ffebc710e21c1552921792de3');
     // FR-1181 (J15): the latest turn's log gains its public `trade-round` event, nothing else:
     // FR-1231 (J4): was 4460021cf8a07cee5a8673ad146a4f2cebacaf354de4ac280f85173119ebb9b0 under "j10"
-    expect(digest(after)).toBe('ef77e7987fced16c3f0af7369b0f5aac95070bb4c59463085630c9ad19127508');
+    // FR-1266 (J21): was ef77e7987fced16c3f0af7369b0f5aac95070bb4c59463085630c9ad19127508 under "j4"
+    expect(digest(after)).toBe('a7f66a11749a62605b72a6e74a4ed4bda0b1dd455d3d5df3c88c3dd156261adb');
   });
 });
 

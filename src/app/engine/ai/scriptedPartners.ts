@@ -5,7 +5,7 @@ import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { TradeAmounts, TradeCommodity } from "@/types/Market";
 import { OVERTURE_COST } from "@/definisions/diplomacyRules";
-import { diplomacyAfterThisTurn, favouritePartner, minorDemand, minorOffers, tradeBarrier } from "../market/partners";
+import { diplomacyAfterThisTurn, favouritePartner, minorDemand, minorOffers, plannedTradeBarrier } from "../market/partners";
 import { tradeCapacityOf } from "../market/market";
 import { nationById } from "../orders/queries";
 import type { Order } from "../orders/Order";
@@ -20,11 +20,14 @@ export interface TradeWants {
 
 const minorIds = (state: GameState): string[] => state.minorNations.map((m) => m.id).sort();
 
-/** Sums one amount per minor the nation may trade with this turn (a consulate ordered this turn counts, FR-246). */
+/**
+ * Sums one amount per minor the nation may trade with this turn (a consulate ordered this turn counts, FR-246). FR-1267
+ * (J21): "may trade with" is `plannedTradeBarrier`: under rules "j21" the computer still plans around its consulates.
+ */
 function sumOverPartners(state: GameState, nationId: NationId, amounts: (minorId: string) => TradeAmounts): TradeAmounts {
   const total: TradeAmounts = {};
   for (const minorId of minorIds(state)) {
-    if (tradeBarrier(state, nationId, minorId) !== undefined) continue;
+    if (plannedTradeBarrier(state, nationId, minorId) !== undefined) continue;
     for (const [commodity, n] of Object.entries(amounts(minorId)) as [TradeCommodity, number][]) total[commodity] = (total[commodity] ?? 0) + n;
   }
   return total;
@@ -59,13 +62,13 @@ export function planConsulate(view: () => GameState, nationId: NationId, reserve
   // M13 T-15 (FR-497, FR-247): stranded = no minor left to trade with after it lost one (taken as another's colony, or at
   // war). Under `reserve` waiting for cash would never end: no sale comes in. It opens one anyway; `propose` keeps the
   // upkeep reserve (FR-213 (a)). Before any partner was lost (no consulate yet) FR-245's $2,500 floor holds as before.
-  const barriers = minorIds(state).map((m) => tradeBarrier(state, nationId, m));
+  const barriers = minorIds(state).map((m) => plannedTradeBarrier(state, nationId, m));
   const stranded = barriers.every((b) => b !== undefined) && barriers.some((b) => b === "at-war" || b === "not-a-partner");
   const floor = stranded ? 0 : reserve;
   for (const minorId of minorIds(state)) {
     const now = view();
     if ((nationById(now, nationId)?.treasury ?? 0) - OVERTURE_COST.consulate < floor) return;
-    if (tradeBarrier(now, nationId, minorId) !== "no-consulate") continue;
+    if (plannedTradeBarrier(now, nationId, minorId) !== "no-consulate") continue;
     if (!short(wants.buy, supply, minorOffers(now, minorId)) && !short(wants.sell, demand, minorDemand(now, minorId))) continue;
     if (propose({ kind: "proposeOverture", nationId, overture: "consulate", targetId: minorId })) return;
   }

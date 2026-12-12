@@ -160,7 +160,9 @@ src/app/
     market/                market.ts (the world market, nextPrices), partners.ts (M7 reads: marketModeOf,
                            minorOffers, minorDemand, partnerTieOrder (M12), partnerRanking, favouritePartner, tradeBarrier,
                            settledTradeBarrier, diplomacyAfterThisTurn, boardOfTrade; M13: lastTradeOrdersOf,
-                           bidSellersOf; D7: minorMarketPressure), settlePartners.ts (the "partners" deals;
+                           bidSellersOf; D7: minorMarketPressure; J21, FR-1263, FR-1267: tradesWithoutConsulate, true in a
+                           game marked `tradeWithoutConsulate` from rules "j21", and plannedTradeBarrier, the old consulate
+                           barrier the computer plans by), settlePartners.ts (the "partners" deals;
                            `dealPrice`, FR-189), dealBook.ts (FR-244 data), marketRound.ts (J15, FR-1181/1182: the
                            `trade-round` event's pages, marketRound, marketRoundOf), minorMarkets.ts (D7, FR-1005 to FR-1010:
                            livesMinors, growthFactor, the price answers, withMinorGrowth; numbers in

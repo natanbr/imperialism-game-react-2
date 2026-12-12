@@ -7,7 +7,7 @@
 // never changed.
 import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { DiplomacyState } from "@/types/Diplomacy";
-import type { GameState } from "@/types/GameState";
+import type { GameState, RulesRevision } from "@/types/GameState";
 import { buyingPower } from "../credit/account";
 import type { TradeAmounts, TradeCommodity } from "@/types/Market";
 import type { Nation } from "@/types/Nation";
@@ -19,7 +19,7 @@ import type { GameEvent, OfferMissedReason, TradeMissCause } from "../turn/conte
 import { intentOrder } from "../turn/intents";
 import { isGreatPower } from "../world/countries";
 import { marketOf, priceOf, recordHolds, tradeOrdersOf } from "./market";
-import { minorDemand, minorOffers, partnerRanking, settledTradeBarrier } from "./partners";
+import { minorDemand, minorOffers, partnerRanking, settledTradeBarrier, tradesWithoutConsulate } from "./partners";
 import type { Exposure } from "../navy/interception";
 import { planProduction, refinesOil } from "../industry/productionPlan";
 import type { MarketRoundPage, RoundOffer } from "./marketRound";
@@ -75,6 +75,8 @@ const subsidyOf = (state: GameState, nationId: NationId, otherId: CountryId): nu
  * `standing` (FR-748, M18t): the other Great Powers' unsold offers of the last trade phase, still buyable this turn
  * (absent: none, as under older rules). `holdShortfall` (FR-1229, rules "j4"): an offer whose sale to a minor its holds
  * cut short reports the rest unsold for "no-hold", whoever else bid or served that minor (absent: FR-255's causes as before).
+ * `revision` (FR-1263, FR-1264): the turn's rules; from "j21" on a minor trades with a Great Power that holds no consulate
+ * there, and only a pair with the Great Power's consulate gains relations (absent: this build's rules).
  */
 export function settlePartnerTrade(
   state: GameState,
@@ -82,7 +84,7 @@ export function settlePartnerTrade(
   emit: (event: GameEvent) => void,
   intercept?: Interceptor,
   standing?: Readonly<Record<NationId, TradeAmounts>>,
-  { holdShortfall = false }: { holdShortfall?: boolean } = {}
+  { holdShortfall = false, revision }: { holdShortfall?: boolean; revision?: RulesRevision } = {}
 ): PartnerSettlement {
   const market = marketOf(state);
   const order = intentOrder(state, turn);
@@ -95,7 +97,7 @@ export function settlePartnerTrade(
   const blocked = (nationId: NationId, otherId: CountryId): boolean => {
     const key = `${nationId}>${otherId}`;
     // The diplomacy phase ran before this one: the record is this turn's, its intents already settled (FR-163)
-    if (!barriers.has(key)) barriers.set(key, settledTradeBarrier(state, nationId, otherId) !== undefined);
+    if (!barriers.has(key)) barriers.set(key, settledTradeBarrier(state, nationId, otherId, revision) !== undefined);
     return barriers.get(key)!;
   };
 
@@ -351,7 +353,7 @@ export function settlePartnerTrade(
             ...others.filter((id) => (tradeOrdersOf(state, id).sell[commodity] ?? 0) > 0 || (standing?.[id]?.[commodity] ?? 0) > 0)]
           : [...minors.filter((m) => (demandOf.get(m)![commodity] ?? 0) > 0), ...others.filter((id) => (tradeOrdersOf(state, id).buy[commodity] ?? 0) > 0)];
       if (counterparties.length === 0) return { kind: "nobody" };
-      const withBarrier = (countryId: CountryId) => ({ countryId, barrier: settledTradeBarrier(state, nationId, countryId)! });
+      const withBarrier = (countryId: CountryId) => ({ countryId, barrier: settledTradeBarrier(state, nationId, countryId, revision)! });
       const open = counterparties.filter((id) => !blocked(nationId, id));
       if (open.length === 0) return { kind: "barred", barred: counterparties.map(withBarrier) };
       if (side === "offer" && open.some((id) => (accounts.get(id)?.bid[commodity] ?? 0) > 0)) return undefined;
@@ -386,7 +388,7 @@ export function settlePartnerTrade(
   }
   emit({ type: "trade-round", pages });
 
-  const diplomacy = raiseRelations(state, dealt, emit);
+  const diplomacy = raiseRelations(state, dealt, emit, tradesWithoutConsulate(state, revision));
   const nations = state.nations.map((nation): Nation => {
     const account = accounts.get(nation.id);
     const home = returned.get(nation.id);
@@ -431,9 +433,16 @@ function withCaptures(nations: Nation[], captures: ReadonlyMap<NationId, { type:
 /**
  * FR-191, FR-172: each pair that dealt gains TRADE_RELATION_POINTS per commodity type, a Great Power pair only
  * while one of them holds an embassy with the other; within 0 to 89. A level that moved gives each Great Power
- * of the pair a `relation-changed` event, pairs in key order.
+ * of the pair a `relation-changed` event, pairs in key order. FR-1264 (`consulateCounts`, rules "j21"; rules 06 section
+ * 2, 07 section 2): a Great Power and a free minor gain only while the Great Power holds a consulate there (a colony with
+ * its owner as before).
  */
-function raiseRelations(state: GameState, dealt: ReadonlyMap<string, ReadonlySet<TradeCommodity>>, emit: (event: GameEvent) => void): DiplomacyState {
+function raiseRelations(
+  state: GameState,
+  dealt: ReadonlyMap<string, ReadonlySet<TradeCommodity>>,
+  emit: (event: GameEvent) => void,
+  consulateCounts: boolean
+): DiplomacyState {
   if (dealt.size === 0) return state.diplomacy;
   const diplomacy: DiplomacyState = { ...state.diplomacy };
   for (const key of [...dealt.keys()].sort()) {
@@ -441,6 +450,7 @@ function raiseRelations(state: GameState, dealt: ReadonlyMap<string, ReadonlySet
     if (!entry) continue;
     const [a, b] = key.split("|");
     if (isGreatPower(state, a) && isGreatPower(state, b) && entry.embassies.length === 0) continue;
+    if (consulateCounts && !consulateTrade(state, a, b, entry.consulates)) continue;
     const points = Math.min(MAX_RELATION_POINTS, Math.max(0, entry.points + dealt.get(key)!.size * TRADE_RELATION_POINTS));
     if (points === entry.points) continue;
     diplomacy[key] = { ...entry, points };
@@ -452,4 +462,13 @@ function raiseRelations(state: GameState, dealt: ReadonlyMap<string, ReadonlySet
     }
   }
   return diplomacy;
+}
+
+/** FR-1264: a pair's trade counts for relations: two Great Powers, a colony and its owner, or a minor where the Great Power holds a consulate. */
+function consulateTrade(state: GameState, a: CountryId, b: CountryId, consulates: readonly CountryId[]): boolean {
+  const powerA = isGreatPower(state, a);
+  if (powerA && isGreatPower(state, b)) return true;
+  const [powerId, minorId] = powerA ? [a, b] : [b, a];
+  if (state.minorNations.find((m) => m.id === minorId)?.colonyOf !== undefined) return true;
+  return consulates.includes(powerId);
 }
