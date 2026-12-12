@@ -296,7 +296,21 @@ the commands, and every number that moved. Newest first.
   (when it exists for the computer) should value Paddlewheels for its holds. Then add the scrapping rule behind a rules
   revision and re-measure FR-125, FR-597 and the difficulty pins.
 
-### T-046 Deals at this turn's clearing price move the protected levels: Hard 5 -> 9 diplomat wins (2026-12-11, roadmap J8, FR-1125, OC-11)
+### T-046 Deals at this turn's clearing price move the protected levels: Hard 5 -> 9 diplomat wins (2026-12-11, roadmap J8, FR-1125, OC-11) - DONE (T2, 2026-12-12)
+
+- **DONE in T2 (2026-12-12, branch `wt-t2`, FR-1273 to FR-1278, journal `docs/journal/task-tune-dealprice.md`):** variant C
+  built under rules revision "j25" (appended last; older revisions and two islands settle at the board price; switch
+  `DEALS_AT_CLEARING_PRICE` on). Re-measured from T1's baseline: rule off 20 / 13 / 5, rule on with no knob Easy 22,
+  Normal 17, Hard 9, FR-539 Board 15 of 24. Reading: the computer's sale income falls about 2.7%, it buys fewer grants
+  and embassies, and the diplomat wins the tied Councils on standing (more regiments kept; Normal's turn-30 war took a
+  province in 3 games instead of 8). Knobs: Normal and Hard `garrison.treasuryFloor` 2000 -> 1500 (FR-1275), Normal
+  `trade.lateStanding` (FR-1012's late steel bid in every game, FR-1274), Easy `influence.rivalLead` 0 -> 5 (FR-1276).
+  Final: diplomat wins Easy 20, Normal 12, Hard 5 of 24, unsound 0; FR-539 Board 24 of 24 (min 10 bids), FR-546 22;
+  M13, M14, FR-125, FR-247 floors, FR-274, FR-597 floors (0 refused, 0 violations, 0 idle no-pay), FR-928 hold. Pins
+  re-recorded (all 72 FR-597 rows; town deliveries 270 -> 202, to the computer 238 -> 169; no-pay 16 -> 22).
+- Follow-ups: the upkeep forecast (FR-392) and overseas profit (FR-636) still read the board price (one price step off
+  under "j25"; the clearing price depends on other powers' private orders, FR-497); random-map town deliveries fell
+  270 -> 202; standard diplomat seed 3's person loses a regiment for want of pay on turn 11 (none before).
 
 - The rule (rules 06 section 7.2, confirmed live 2026-12-11: furniture Board $900 sold at $906, hardware $900 at $927):
   the Board shows last turn's price and the deals settle at this turn's. Built in J8 (branch `wt-j8`) and reverted;

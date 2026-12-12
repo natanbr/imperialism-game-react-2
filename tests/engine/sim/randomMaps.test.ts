@@ -11,7 +11,7 @@ import baseline from './randomMapsBaseline.json';
 
 // T2 (FR-1125, FR-1273 to FR-1275, 2026-12-12) re-recorded FR-597: Great Power deals settle at this turn's clearing price
 // (rules revision j25), Normal's computer stands its late offers to the person everywhere and Normal's and Hard's computers
-// keep $1,500 (was $1,000) before recruiting. Prices, treasuries and so every later Order move, so all 72 rows changed.
+// recruit above $1,500 (was $2,000). Prices, treasuries and so every later Order move, so all 72 rows changed.
 // No rejection, violation or idle no-pay disband. No-pay disbands (every nation's) 16 -> 22; the diplomat person's own:
 // standard diplomat 3 lost one on turn 11 (none before). Winners changed in 12 games; the diplomat person's peaceful wins
 // standard 1 -> 4 of 12, large 2 -> 3 of 12. Per-row changes:

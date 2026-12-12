@@ -232,7 +232,7 @@ describe('FR-184 what minors buy', () => {
       const s = colonyOfValdoria(continent());
       return { ...s, market: { ...s.market!, prices: { ...s.market!.prices, [GoodsType.Clothing]: price } } };
     };
-    for (const [price, paidAtStart] of [[start - 40, true], [start + 40, false]]) {
+    for (const [price, paidAtStart] of [[start - 40, true], [start + 40, false]] as const) {
       const s = placed(setWarehouse(withPrice(price), N2, { clothing: 2 }), sell(N2, GoodsType.Clothing, 2));
       const { state, events } = trade(s);
       expect(P(state, GoodsType.Clothing) < start).toBe(paidAtStart);
