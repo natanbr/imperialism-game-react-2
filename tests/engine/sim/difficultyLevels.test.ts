@@ -181,7 +181,8 @@ describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Va
   // Valdoria's 1,132), still every Council won by the computer's seat
   // D4 (2026-12-09): the means 1,212 to 1,175 -> 1,212 to 1,176
   // T1 (FR-1271, militia regrowth): 1,212 to 1,176 -> 1,213 to 1,177 (seed 2 of each seat: the war on the human a turn later)
-  it('FR-928 FR-995 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,213 to 1,177)', async () => {
+  // T2 (FR-1125, FR-1274, FR-1275): 1,213 to 1,177 -> 1,198 to 1,121
+  it('FR-928 FR-995 against an idle Valdoria, the computer\'s Testland plays sound games and wins every Council, as Valdoria does in its seat, scoring more (mean 1,198 to 1,121)', async () => {
     const testland: IdleGame[] = [];
     let unsound = 0;
     for (const seed of IDLE_SEEDS) {
@@ -197,7 +198,7 @@ describe('FR-928 B-A08 Testland as a computer player (FR-811: the human plays Va
     expect(testland.every(g => g.winner === `${TESTLAND} by council on 40`)).toBe(true);
     expect(valdoria.every(g => g.winner === `${VALDORIA} by council on 40`)).toBe(true);
     const mean = (games: IdleGame[]) => Math.round(games.reduce((n, g) => n + g.score, 0) / games.length);
-    expect([mean(testland), mean(valdoria)]).toEqual([1213, 1177]);
+    expect([mean(testland), mean(valdoria)]).toEqual([1198, 1121]);
   }, MEASURE_MS);
 });
 
@@ -219,19 +220,29 @@ const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComp
   // wars; the diplomat's 13 wins and the mean 1106 unchanged (its war fleet waits while its army wants arms); 0 unsound.
   // T1 (FR-1270, FR-1271; 2026-12-12): the app's game regrows militia (FR-1191): still 13 wins, seeds 5, 17 -> 4, 16;
   // mean computer score 1106 -> 1113; idle seed 2: war on the human turn 32 -> 33, score 1144 -> 1151; 0 unsound.
+  // T2 (FR-1125 deals at this turn's clearing price under "j25", FR-1274 the late standing bid, FR-1275 the $1,500 floor;
+  // 2026-12-12): 13 -> 12 wins, [1, 2, 4, 6, 8, 9, 10, 12, 15, 16, 20, 21, 22] -> [1, 3, 5, 6, 8, 9, 10, 13, 16, 21, 22, 23]
+  // (with the rule alone 17); mean computer score 1113 -> 1068; idle wars [31, 33, 30, 36, 30, 40, 30, 33] -> [32, 37, 30,
+  // 30, 30, 30, 30, 33] (seed 6 now takes a province), scores [1160, 1151, 1141, 1177, 1164, 1151, 1168, 1303] -> [1145,
+  // 1056, 1114, 1175, 1165, 1035, 1104, 1175]; every Council still the computer's on turn 40; 0 unsound.
   normal: {
-    diplomatWins: [1, 2, 4, 6, 8, 9, 10, 12, 15, 16, 20, 21, 22],
-    computerScoreVsDiplomat: 1113,
-    idle: [appRow(1, 31, 1160), appRow(2, 33, 1151), appRow(3, 30, 1141), appRow(4, 36, 1177),
-      appRow(5, 30, 1164), appRow(6, 40, 1151, 40, 0), appRow(7, 30, 1168), appRow(8, 33, 1303)],
+    diplomatWins: [1, 3, 5, 6, 8, 9, 10, 13, 16, 21, 22, 23],
+    computerScoreVsDiplomat: 1068,
+    idle: [appRow(1, 32, 1145), appRow(2, 37, 1056), appRow(3, 30, 1114), appRow(4, 30, 1175),
+      appRow(5, 30, 1165), appRow(6, 30, 1035), appRow(7, 30, 1104), appRow(8, 33, 1175)],
     unsound: 0,
   },
   // FR-940: sells in a cash crunch (was 24 of 24 on this land, with 2 unsound diplomat games)
+  // T2 (FR-1125 under "j25", FR-1276 rivalLead 5; 2026-12-12): still 20 wins (with the rule alone 22), [1, 2, 3, 4, 6, 9,
+  // 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24] -> [1, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20,
+  // 22, 23, 24]; mean computer score 1069 -> 1058; idle wars [29, 32, 32, 31, 39, 30, 31, 34] -> [36, 38, 35, 29, 35, 30,
+  // 32, 36], scores [1204, 1169, 1162, 1176, 1137, 1229, 1259, 1261] -> [1090, 1204, 1102, 1178, 1204, 1218, 1243, 1156];
+  // every Council still the computer's on turn 40; 0 unsound.
   easy: {
-    diplomatWins: [1, 2, 3, 4, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24],
-    computerScoreVsDiplomat: 1069,
-    idle: [appRow(1, 29, 1204), appRow(2, 32, 1169), appRow(3, 32, 1162), appRow(4, 31, 1176),
-      appRow(5, 39, 1137), appRow(6, 30, 1229), appRow(7, 31, 1259), appRow(8, 34, 1261)],
+    diplomatWins: [1, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 22, 23, 24],
+    computerScoreVsDiplomat: 1058,
+    idle: [appRow(1, 36, 1090), appRow(2, 38, 1204), appRow(3, 35, 1102), appRow(4, 29, 1178),
+      appRow(5, 35, 1204), appRow(6, 30, 1218), appRow(7, 32, 1243), appRow(8, 36, 1156)],
     unsound: 0,
   },
   // FR-940 to FR-942, FR-944, FR-946 to FR-948: 12 more relation points with every minor; against the idle human it
@@ -242,26 +253,32 @@ const PINNED: Record<'normal' | 'easy' | 'hard', LevelRecord> & { testlandAsComp
   // D2 (FR-1031 to FR-1036; 2026-12-09): mean computer score 893 -> 894 (the computer's surplus offers and rival supply
   // change a few games' trade); the same wins, idle games and soundness. Review of D2 (2026-12-09: the surplus offers keep
   // the plan's reserves, FR-1032 counts only unsold offers): 894 -> 893, as before D2; the same wins, idle games, soundness.
+  // T2 (FR-1125 under "j25", FR-1275 the $1,500 floor; 2026-12-12): still 5 wins (with the rule alone 9), [3, 6, 10, 11,
+  // 22] -> [3, 8, 17, 18, 22]; mean computer score 893 -> 915; idle: the turn-30 Council on seeds 2, 3, 4, 5, 8 -> 1, 6, 7,
+  // 8, wars [32, 29, 29, 29, 29, 38, 34, 29] -> [29, 31, 32, 30, 31, 29, 29, 29], scores [1021, 737, 734, 711, 691, 1073,
+  // 1117, 700] -> [715, 1066, 1017, 1090, 935, 704, 706, 709]; 0 unsound.
   hard: {
-    diplomatWins: [3, 6, 10, 11, 22],
-    computerScoreVsDiplomat: 893,
-    idle: [appRow(1, 32, 1021), appRow(2, 29, 737, 30), appRow(3, 29, 734, 30), appRow(4, 29, 711, 30),
-      appRow(5, 29, 691, 30), appRow(6, 38, 1073), appRow(7, 34, 1117), appRow(8, 29, 700, 30)],
+    diplomatWins: [3, 8, 17, 18, 22],
+    computerScoreVsDiplomat: 915,
+    idle: [appRow(1, 29, 715, 30), appRow(2, 31, 1066), appRow(3, 32, 1017), appRow(4, 30, 1090),
+      appRow(5, 31, 935), appRow(6, 29, 704, 30), appRow(7, 29, 706, 30), appRow(8, 29, 709, 30)],
     unsound: 0,
   },
   // B-A08: Testland's seat played by the computer against an idle Valdoria. Tuning 2 (FR-992): on the app's game, at
   // Normal; was, on the original land before tuning 2, wars [38, 31, 32, 30, 30, 33, 29, 27] and scores [1193, 1165,
   // 1177, 1127, 1173, 1304, 1225, 1214]. D4 (2026-12-09): the same wars, scores [1166, 1214, 1140, 1217, 1204, 1242,
   // 1216, 1296] -> [1148, 1188, 1153, 1217, 1219, 1216, 1212, 1345]. T1 (FR-1271, militia regrowth): seed 2 war on the
-  // human 32 -> 33, score 1188 -> 1194; the other seeds unchanged.
+  // human 32 -> 33, score 1188 -> 1194; the other seeds unchanged. T2 (FR-1125, FR-1274, FR-1275; Normal's row): wars
+  // [31, 33, 30, 36, 30, 30, 30, 33] -> [30, 33, 30, 30, 30, 33, 30, 33], scores [1148, 1194, 1153, 1217, 1219, 1216, 1212,
+  // 1345] -> [1175, 1160, 1152, 1200, 1241, 1288, 1150, 1218]; every Council still won by the computer's seat.
   testlandAsComputer: [
-    idleRow(1, 31, 1148, TESTLAND),
-    idleRow(2, 33, 1194, TESTLAND),
-    idleRow(3, 30, 1153, TESTLAND),
-    idleRow(4, 36, 1217, TESTLAND),
-    idleRow(5, 30, 1219, TESTLAND),
-    idleRow(6, 30, 1216, TESTLAND),
-    idleRow(7, 30, 1212, TESTLAND),
-    idleRow(8, 33, 1345, TESTLAND),
+    idleRow(1, 30, 1175, TESTLAND),
+    idleRow(2, 33, 1160, TESTLAND),
+    idleRow(3, 30, 1152, TESTLAND),
+    idleRow(4, 30, 1200, TESTLAND),
+    idleRow(5, 30, 1241, TESTLAND),
+    idleRow(6, 33, 1288, TESTLAND),
+    idleRow(7, 30, 1150, TESTLAND),
+    idleRow(8, 33, 1218, TESTLAND),
   ],
 };

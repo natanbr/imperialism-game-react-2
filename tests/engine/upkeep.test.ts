@@ -7,6 +7,7 @@ import { resolveTurn } from '@/engine/turn/resolveTurn';
 import type { GameEvent } from '@/engine/turn/context';
 import type { Order } from '@/engine/orders/Order';
 import { dealBook } from '@/engine/market/dealBook';
+import { dealPrice } from '@/engine/market/settlePartners';
 import { TURN_PHASES } from '@/engine/turn/phases';
 import { tradeSystem } from '@/engine/systems/tradeSystem';
 import { productionSystem } from '@/engine/systems/productionSystem';
@@ -190,10 +191,13 @@ describe('FR-392 the forecast counts what this turn\'s bids cost above their res
 
     expect(forecast).toMatchObject({ due: 100, cash: 49, short: true, shortBy: 51 });
     expect(forecast.regimentsLost.map(r => r.name)).toEqual(['1st Artillery', '2nd Regulars']);
-    // End Turn does what the forecast said: the trade phase takes the extra $101 before the upkeep step
-    const { events } = endTurn(s);
+    // End Turn does what the forecast said: the trade phase takes the extra before the upkeep step. T2 (FR-1125, rules
+    // "j25"): the deal is at this turn's clearing price (was $202 at the board's $101); the forecast still reads the board
+    // price, as the clearing price follows the other powers' private orders (FR-497), so it is off by the price step
+    const { state, events } = endTurn(s);
+    const price = dealPrice(state.market!.prices[ResourceType.Timber]!, 100);
     expect(ofType(events, 'goods-bought').filter(e => e.nationId === N1)).toEqual([
-      expect.objectContaining({ commodity: ResourceType.Timber, amount: 1, price: 202, cost: 202, counterpartyId: SUNDMARK }),
+      expect.objectContaining({ commodity: ResourceType.Timber, amount: 1, price, cost: price, counterpartyId: SUNDMARK }),
     ]);
     expect(ofType(events, 'regiments-disbanded').filter(e => e.nationId === N1)).toEqual([{ type: 'regiments-disbanded', nationId: N1, reason: 'no-pay', count: 2 }]);
   });

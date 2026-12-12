@@ -16,6 +16,7 @@ import { createTurnContext, type GameEvent } from '@/engine/turn/context';
 import { tradeSystem } from '@/engine/systems/tradeSystem';
 import { buyersOf, partnerRefusal, sellersOf } from '@/engine/market/partners';
 import { dealBook } from '@/engine/market/dealBook';
+import { marketOf } from '@/engine/market/market';
 import { pairKey } from '@/engine/diplomacy/relations';
 import { scriptedPlayer } from '@/engine/ai/scriptedPlayer';
 import type { GameState } from '@/types/GameState';
@@ -290,7 +291,9 @@ describe('FR-256 the diplomacy costs and the treasury change in the Deal Book da
     const end = state.nations.find(n => n.id === N1)!.treasury;
     const book = dealBook(events, N1, { start: 10000, end });
     expect(book.diplomacy).toEqual([{ kind: 'consulate', targetId: ARVELIA, amount: 500 }]);
-    expect(book.bottomLine).toMatchObject({ bought: 200, militaryUpkeep: 100, net: -300 }); // FR-202: the start army's upkeep
-    expect(book.treasury).toEqual({ start: 10000, end: 9200, change: -800, other: 0 });
+    // T2 (FR-1125): the 2 coal at this turn's price ($200 at the board's $100 before rules "j25")
+    const bought = 2 * marketOf(state).prices.coal!;
+    expect(book.bottomLine).toMatchObject({ bought, militaryUpkeep: 100, net: -bought - 100 }); // FR-202: the start army's upkeep
+    expect(book.treasury).toEqual({ start: 10000, end: 10000 - 500 - bought - 100, change: -500 - bought - 100, other: 0 });
   });
 });

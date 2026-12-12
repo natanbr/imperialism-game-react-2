@@ -210,6 +210,11 @@ export interface ComputerSettings {
      * engineer and the meal is short, its trade bids keep that section's price above the upkeep reserve.
      */
     keepFoodRail: boolean;
+    /**
+     * FR-1274 (T2, BACKLOG T-046): FR-1012's late standing bid in every game, not only one begun with living minors: on the
+     * turns its stock does not pair with steel, the standing steel bid toward a person goes last into a free hold.
+     */
+    lateStanding: boolean;
   }>;
   /** How it builds (railPlan.ts, FR-122, FR-456). */
   readonly build: Readonly<{
@@ -300,6 +305,8 @@ export const BEFORE_TUNING: ComputerSettings = {
     surplusOffers: false,
     rivalSupply: false,
     keepFoodRail: false,
+    // T2 (FR-1274): the late standing bid only with living minors (FR-1012), as before T2
+    lateStanding: false,
   },
   build: { minDepotGain: 2 },
   start: { minorRelations: 0, cash: 0 },
@@ -347,7 +354,9 @@ const NORMAL: ComputerSettings = {
     ...BEFORE_TUNING.war, minorStrengthFactor: 1.5, greatPowerDeclareFromTurn: 30, campaignFirstFromTurn: 18, keepRecruits: 1,
     keepNeededOnly: true, campaignSaving: true, generalToFront: true,
   },
-  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2000, endgameCrunchTurns: 16, guardCapital: true },
+  // T2 (FR-1275; BACKLOG T-046): with deals at this turn's price (FR-1125) the diplomat kept more regiments and won 17 of 24;
+  // its campaign recruits above $1,500 (was $2,000): 12 of 24
+  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 1500, endgameCrunchTurns: 16, guardCapital: true },
   // D4 (FR-1014, FR-1015, FR-1017): a war fleet of 1 at war while its army wants no arms, up to 2 against a squadron
   // on its approach, a worn blockader home below half its hull: the diplomat still wins 13 of 24
   navy: { ...BEFORE_TUNING.navy, warFrigates: 1, contestFrigates: 2, repairBelowHull: 0.5 },
@@ -355,7 +364,8 @@ const NORMAL: ComputerSettings = {
   // Empire at dark green, an intervention when as strong as the aggressor
   overtures: { threatAllianceLevel: 4, personAllianceLevel: 4, joinEmpire: true, interveneStrength: 1 },
   technology: COMPUTER_RESEARCH,
-  trade: { ...BEFORE_TUNING.trade, ...D2_TRADE },
+  // T2 (FR-1274): the late standing steel bid in every game, so the Board's Steel row (FR-539) does not hang on the stock
+  trade: { ...BEFORE_TUNING.trade, ...D2_TRADE, lateStanding: true },
   workforce: D2_WORKFORCE,
 };
 
@@ -376,6 +386,9 @@ const EASY: ComputerSettings = {
   // FR-1001 (D5): under the research rules it buys only an invention that repays within 8 turns, down to its reserves:
   // the diplomat wins 19 of 24 (22 with Normal's buyer; owner: about 20)
   technology: { ...COMPUTER_RESEARCH, paybackTurns: 8, cashKept: 0 },
+  // T2 (FR-1276; BACKLOG T-046): with deals at this turn's price (FR-1125) the diplomat won 22 of 24; it courts a minor
+  // where the rival leads by up to 5 points (FR-941): 20 of 24
+  influence: { ...BEFORE_TUNING.influence, rivalLead: 5 },
   // FR-1013 (D7): with living minors the diplomat's trade grows with its partners and won 23 of 24 Councils; 4 more
   // relation points with every minor: 19 of 24 (3 points: 23, 5 points: 15; owner: about 20)
   livingStart: { minorRelations: 4, cash: 0 },
@@ -399,8 +412,9 @@ const EASY: ComputerSettings = {
 const HARD: ComputerSettings = {
   ...BEFORE_TUNING,
   war: { ...BEFORE_TUNING.war, greatPowerFromTurn: 16, greatPowerPeaceTurns: 8, generalToFront: true },
-  // Tuning 1: sells its way out of a cash crunch (FR-940); recruits above $2,000 (FR-946)
-  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 2000, crunchSales: true, guardCapital: true },
+  // Tuning 1: sells its way out of a cash crunch (FR-940); recruits above $2,000 (FR-946). T2 (FR-1275; BACKLOG T-046):
+  // with deals at this turn's price (FR-1125) the diplomat won 9 of 24; above $1,500: 5 of 24
+  garrison: { ...BEFORE_TUNING.garrison, treasuryFloor: 1500, crunchSales: true, guardCapital: true },
   // D4 (FR-1014, FR-1015, FR-1017): a war fleet of 1 at war while its army wants no arms, up to 3 against a squadron
   // on its approach: the diplomat wins 5 of 24 (was 6; docs/journal/task-D4.md)
   navy: { defensiveFrigates: 2, warFrigates: 1, contestFrigates: 3, repairBelowHull: 0.5 },

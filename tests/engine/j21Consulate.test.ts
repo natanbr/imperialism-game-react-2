@@ -13,6 +13,7 @@ import type { Order } from '@/engine/orders/Order';
 import { createTurnContext, type GameEvent } from '@/engine/turn/context';
 import { tradeSystem } from '@/engine/systems/tradeSystem';
 import { marketOf } from '@/engine/market/market';
+import { dealPrice } from '@/engine/market/settlePartners';
 import { applyBuyCommodity, applySellCommodity } from '@/engine/orders/tradeOrders';
 import { boardOfTrade, settledTradeBarrier, tradeBarrier, tradesWithoutConsulate } from '@/engine/market/partners';
 import { partnerSupply, planConsulate } from '@/engine/ai/scriptedPartners';
@@ -71,11 +72,13 @@ describe('FR-1263 a Great Power trades with a minor without a consulate', () => 
     const s = ordered(s0, buy(N1, ResourceType.Coal, 2), sell(N1, GoodsType.Clothing, 2));
     const { state, events } = trade(s);
 
+    // T2 (FR-1125, rules "j25"): at this turn's prices (were the board's $900 and $100)
+    const [clothing, coal] = [marketOf(state).prices.clothing, marketOf(state).prices.coal];
     expect(deals(events)).toEqual([
-      ['sold', N1, ARVELIA, GoodsType.Clothing, 2, 900],
-      ['bought', N1, ARVELIA, ResourceType.Coal, 2, 100],
+      ['sold', N1, ARVELIA, GoodsType.Clothing, 2, clothing],
+      ['bought', N1, ARVELIA, ResourceType.Coal, 2, coal],
     ]);
-    expect(treasury(state, N1)).toBe(10000 + 1800 - 200);
+    expect(treasury(state, N1)).toBe(10000 + 2 * clothing - 2 * coal);
   });
 
   it('FR-1263 the Board marks no minor "no consulate"', () => {
@@ -161,31 +164,42 @@ describe('FR-1268 the game marker: New game leaves the rule off', () => {
   });
 });
 
+// T2 (FR-1125, rules "j25"): the deals settle at this turn's clearing price, so the pass-3 figures ($875 from the Board's
+// $973) hold where the price is $973: on `dealPrice`, and in a turn replayed under "j21" (deals at the board price); under
+// "j25" the same floor(P x 0.9) on this turn's price
 describe('FR-1265 a subsidy lowers our sale price to that minor', () => {
-  it('FR-1265 the original\'s pass 3: Board $973, a 10% subsidy, 4 clothing sold at $875 each', () => {
+  it('FR-1265 FR-1125 the original\'s pass 3: Board $973, a 10% subsidy, 4 clothing sold at $875 each', () => {
+    expect(dealPrice(973, -10)).toBe(875);
     let s = setPair(consulates(continent(), N1, ARVELIA), N1, ARVELIA, { subsidies: { [N1]: 10 } });
     s = withPrice(setWarehouse(s, N1, { clothing: 4 }), GoodsType.Clothing, 973);
     // Arvelia (minor-1) is served first and wants 2
+    const replayed = trade(ordered(s, sell(N1, GoodsType.Clothing, 2)), 'j21');
+    expect(deals(replayed.events)).toEqual([['sold', N1, ARVELIA, GoodsType.Clothing, 2, 875]]);
+    expect(treasury(replayed.state, N1)).toBe(10000 + 2 * 875);
+
     const { state, events } = trade(ordered(s, sell(N1, GoodsType.Clothing, 2)));
-    expect(deals(events)).toEqual([['sold', N1, ARVELIA, GoodsType.Clothing, 2, 875]]);
-    expect(treasury(state, N1)).toBe(10000 + 2 * 875);
+    const price = dealPrice(marketOf(state).prices.clothing, -10);
+    expect(deals(events)).toEqual([['sold', N1, ARVELIA, GoodsType.Clothing, 2, price]]);
+    expect(treasury(state, N1)).toBe(10000 + 2 * price);
   });
 
-  it('FR-1265 the subsidising seller is paid less; an unsubsidised minor pays the board price', () => {
+  it('FR-1265 FR-1125 the subsidising seller is paid less; an unsubsidised minor pays this turn\'s price', () => {
     let s = setPair(consulates(continent(), N1, ARVELIA), N1, ARVELIA, { subsidies: { [N1]: 10 } });
     s = withPrice(setWarehouse(s, N1, { clothing: 4 }), GoodsType.Clothing, 973);
-    const { events } = trade(ordered(s, sell(N1, GoodsType.Clothing, 4)));
+    const { state, events } = trade(ordered(s, sell(N1, GoodsType.Clothing, 4)));
+    const price = marketOf(state).prices.clothing;
     expect(deals(events)).toEqual([
-      ['sold', N1, ARVELIA, GoodsType.Clothing, 2, 875],
-      ['sold', N1, SUNDMARK, GoodsType.Clothing, 2, 973],
+      ['sold', N1, ARVELIA, GoodsType.Clothing, 2, dealPrice(price, -10)],
+      ['sold', N1, SUNDMARK, GoodsType.Clothing, 2, price],
     ]);
   });
 });
 
 describe('FR-1266 rules revision "j21"', () => {
-  it('FR-1266 "j21" is the last revision and a province map settles under it; two islands stays "m18d"', () => {
-    expect(RULES_REVISIONS.at(-1)).toBe('j21');
-    expect(settlementRevision(continent())).toBe('j21');
+  // T2 (FR-1273): "j25" comes after "j21" and a province map settles under it
+  it('FR-1266 FR-1273 "j21" is followed only by "j25" and a province map settles under that; two islands stays "m18d"', () => {
+    expect(RULES_REVISIONS.slice(-2)).toEqual(['j21', 'j25']);
+    expect(settlementRevision(continent())).toBe('j25');
     expect(settlementRevision(game())).toBe('m18d');
   });
 

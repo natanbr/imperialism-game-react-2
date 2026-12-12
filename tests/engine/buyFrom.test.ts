@@ -229,10 +229,10 @@ describe('FR-1244 a pick from a seller without our consulate, in a game that tra
 });
 
 describe('FR-1245 rules revision "j18"', () => {
-  it('FR-1245 "j18" is in the list ("j21" after it) and a province map settles under it or later; two islands stays "m18d"', () => {
-    expect(RULES_REVISIONS.at(-1)).toBe('j21');
-    expect(RULES_REVISIONS.slice(-3)).toEqual(['j4', 'j18', 'j21']); // FR-1266: "j21" after it
-    expect(settlementRevision(continent())).toBe('j21');
+  it('FR-1245 "j18" is in the list ("j21" and "j25" after it) and a province map settles under it or later; two islands stays "m18d"', () => {
+    expect(RULES_REVISIONS.at(-1)).toBe('j25'); // FR-1273: "j25" since T2
+    expect(RULES_REVISIONS.slice(-4)).toEqual(['j4', 'j18', 'j21', 'j25']); // FR-1266: "j21" after it; FR-1273: "j25" after that
+    expect(settlementRevision(continent())).toBe('j25');
     expect(settlementRevision(game())).toBe('m18d');
   });
 

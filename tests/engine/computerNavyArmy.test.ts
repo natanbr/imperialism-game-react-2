@@ -98,11 +98,11 @@ describe('FR-1014 the war fleet: Frigates beyond coastal defence while at war wi
     const threatened = addRegiments(s, N1, ARVELIA_P, Array(12).fill('cuirassiers'));
     expect(armsWanted(threatened, N2)).toBe(true);
     expect(warshipsWanted(threatened, N2)).toBe(0);
-    // Normal's recruit floor (`garrison.treasuryFloor`, $2,000): at it a Frigate, a dollar below none (on turn 30, when
-    // the army's pay for the turns left, $100 x 11, is below the floor: FR-1023)
+    // Normal's recruit floor (`garrison.treasuryFloor`, $1,500 since T2's FR-1275, was $2,000): at it a Frigate, a dollar
+    // below none (on turn 30, when the army's pay for the turns left, $100 x 11, is below the floor: FR-1023)
     const late = { ...s, turn: 30 };
     const floor = computerSettings(s, N2).garrison.treasuryFloor;
-    expect(floor).toBe(2000);
+    expect(floor).toBe(1500);
     expect(upkeepOf(late, N2) * (turnLimitOf(late) - late.turn + 1)).toBeLessThan(floor);
     expect(warshipsWanted(setTreasury(late, N2, floor), N2)).toBe(1);
     expect(warshipsWanted(setTreasury(late, N2, floor - 1), N2)).toBe(0);
