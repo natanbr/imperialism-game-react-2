@@ -22,6 +22,22 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-049 The computer still caps cotton, wool, livestock and fish one by one; a person has one slider per pair (2026-12-11, roadmap J19, OC-15, FR-1250)
+
+- J19 adds the pair keys `cotton+wool` and `livestock+fish` to the transport plan (`engine/systems/transportPairs.ts`,
+  `transportShipments`): one cap for both members, the haul split by what is left of each. The Transport dialog sends
+  only pair keys for those four goods. The computer's freight plan (`engine/ai/economy.ts` `priorityPlan`, `planFreight`,
+  `guardMeal`) still sets each member on its own, a finer control than the person's slider: e.g. its meal reservation
+  sets Livestock and Fish separately and orders them around the mills' set amounts.
+- No rules revision: a plan without a pair key ships exactly as before, so no computer Order and no recorded Order
+  changed. Measured on branch `wt-j19`: `difficultyLevels`, `m13Acceptance`, `m14Acceptance`, `randomMapReplay`,
+  `historicalSaveSize` (`Tests 88 passed (88)`); `randomMaps` (FR-597), `scriptedScore` (FR-125), `scriptedWar`,
+  `continentScore`, `v2Trade40`, `scriptedTrade`, `livingMinors` (FR-247) (`Tests 267 passed (267)`). Nothing moved.
+- Not tried: making the computer plan by pairs (folding its member amounts into one pair key at the first member's
+  place). The totals per pair would stay, but a member set late in its plan (e.g. Fish after the mills, from `base`)
+  would move ahead of the mills, and the split could change which good reaches the warehouse; it may move the
+  protected rows, so it belongs to the tuning phase, measured per level.
+
 ### T-063 The computer does not use the J4 holds rule: it still offers only into holds its bids leave (2026-12-11, roadmap J4, OC-05, FR-1228, FR-1232)
 
 - J4 (rules revision "j4") lets a Great Power offer up to all its holds per commodity, the bids together capped by the

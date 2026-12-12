@@ -570,7 +570,10 @@ ships at most that amount (0 ships nothing), in the allocation's order, and only
 entry ("Auto") share the capacity left, in tile order. Since FR-628 the Auto share loads mature town offers first, by
 province and chain, then tile and Fish supply. `transportShipments(capacity, collected, plan, collectionOrder)` is that
 one rule, and the transport popup reads the same numbers (rows "Grain Auto: 4", an Auto button that drops the key,
-FR-390). `collectingHub(state, nationId, tileId)` names the hub that collects a tile (`{ tileId, kind }`: the
+FR-390). Since J19 (FR-1248 to FR-1253, `systems/transportPairs.ts`) a plan key may also be a pair, `cotton+wool` or
+`livestock+fish` (the original's shared sliders): it caps both members together at its place in plan order, split by
+what is left of each (`splitPairHaul`, largest remainder), and the food pair is raw food for the meal floor. The popup
+shows one row per pair (`transportRowKeys`) and sends the pair key; the computer still sets members one by one. `collectingHub(state, nationId, tileId)` names the hub that collects a tile (`{ tileId, kind }`: the
 tile's own hub, else the first hub next to it, in the order capital, active depots, active ports; the logistics
 phase's own rule, `hubOf`), and Tile Info's "Collected by ..." line reads it (FR-391). Capacity is freight cars from
 the railyard: 1 lumber + 1 steel each when ordered and 2 labour each in the production phase

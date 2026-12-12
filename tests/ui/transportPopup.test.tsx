@@ -6,7 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import TransportAllocationModal from '@/components/TransportAllocationModal';
-import { COMMODITY_KINDS, NEVER_SHIPPED, SHIPPABLE_KINDS, transportKinds } from '@/components/commodityKinds';
+import { COMMODITY_KINDS, NEVER_SHIPPED, SHIPPABLE_KINDS, transportKinds, transportRowKeys } from '@/components/commodityKinds';
+import { commoditiesOf, pairOf } from '@/engine/systems/transportPairs';
 import { artFileOf, goodsArt } from '@/components/art/inkArt';
 import { commodityName } from '@/components/gameText';
 import { useGameStore } from '@/store/rootStore';
@@ -37,7 +38,16 @@ const text = (element: Element) => {
 const ALL = [...Object.values(ResourceType), ...Object.values(MaterialType), ...Object.values(GoodsType)];
 // FR-616: the adjacent fishing ground adds Fish after Fruit. Food has 3 -> 4 rows,
 // the opening popup 7 -> 8, and the horse fixture 10 -> 11. Unsourced Wool and Oil stay hidden.
-const START_KEYS = ['grain', 'livestock', 'fruit', 'fish', 'cotton', 'timber', 'coal', 'ironOre'];
+// J19 (FR-1251): Livestock and Fish share one row at Livestock's place, Cotton and Wool one at Cotton's (8 -> 7 rows).
+const START_KEYS = ['grain', 'livestock+fish', 'fruit', 'cotton+wool', 'timber', 'coal', 'ironOre'];
+/** FR-1251: a row's name, "Cotton and Wool" for a pair. */
+const rowName = (key: string) => commoditiesOf(key).map(commodityName).join(' and ');
+/** What the logistics phase delivered, by Transport row (a pair's members added up). */
+const byRow = (delivered: Record<string, number>) => {
+  const rows: Record<string, number> = {};
+  for (const [key, n] of Object.entries(delivered)) rows[pairOf(key) ?? key] = (rows[pairOf(key) ?? key] ?? 0) + n;
+  return rows;
+};
 
 function show(game: GameState = newGame({ seed: 1 })) {
   useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: 'nation-1' });
@@ -106,7 +116,7 @@ describe('FR-141 FR-142 what the popup lists', () => {
     expect(shownGroups()).toEqual(['Food', 'Raw materials']);
     expect(shownRows()).toEqual(START_KEYS);
     for (const key of ['horses', 'steel', 'clothing', 'paper', 'cannedFood', 'fuel', 'armaments']) expect(screen.queryByTestId(`transport-row-${key}`), key).toBeNull();
-    expect(text(screen.getByTestId('transport-row-fish'))).toBe('Fish Auto: 1');
+    expect(text(screen.getByTestId('transport-row-livestock+fish'))).toBe('Livestock and Fish Auto: 1');
     for (const name of ['Wool', 'Oil']) expect(screen.queryByRole('slider', { name })).toBeNull();
   });
 
@@ -139,7 +149,7 @@ describe('FR-141 FR-142 what the popup lists', () => {
   it('FR-607 a connected custom resource is listed even when absent from the ordinary maps', () => {
     show(setTile(bareGame(), '3-9', { resource: { type: ResourceType.Fish, level: 0, discovered: true } }));
     expect(shownGroups()).toEqual(['Food']);
-    expect(text(screen.getByTestId('transport-row-fish'))).toBe('Fish Auto: 1');
+    expect(text(screen.getByTestId('transport-row-livestock+fish'))).toBe('Livestock and Fish Auto: 1');
   });
 
   it('FR-607 editing another slider preserves a saved positive allocation whose collection has stopped', () => {
@@ -147,9 +157,11 @@ describe('FR-141 FR-142 what the popup lists', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Grain' }), { target: { value: '1' } });
     const plan = () => useGameStore.getState().game.transportAllocationsByNation?.['nation-1'];
     expect(plan()).toEqual({ wool: 2, grain: 1 });
-    fireEvent.click(screen.getByRole('button', { name: 'Auto Wool' }));
+    // J19 (FR-1251): the saved Wool cap sets the Cotton and Wool row
+    expect(text(screen.getByTestId('transport-row-cotton+wool'))).toBe('Cotton and Wool 2 / 2 Auto');
+    fireEvent.click(screen.getByRole('button', { name: 'Auto Cotton and Wool' }));
     expect(plan()).toEqual({ grain: 1 });
-    expect(screen.queryByRole('slider', { name: 'Wool' })).toBeNull();
+    expect(text(screen.getByTestId('transport-row-cotton+wool'))).toBe('Cotton and Wool Auto: 2');
   });
 });
 
@@ -165,7 +177,7 @@ describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY
     show();
     expect(text(row('grain'))).toBe('Grain Auto: 4');
     expect(text(row('fruit'))).toBe('Fruit Auto: 4');
-    expect(text(row('cotton'))).toBe('Cotton Auto: 2');
+    expect(text(row('cotton+wool'))).toBe('Cotton and Wool Auto: 2');
     expect(infoBar()).toBe('Capacity: 15 Allocated: 11 Remaining: 4');
     expect(screen.queryByRole('button', { name: /^Auto / })).toBeNull();
     // The slider of an automatic row stands at what it ships
@@ -227,7 +239,7 @@ describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY
   it('FR-390 automatic rows share what the set ones leave: capacity 15 with grain set to 4 and fruit to 4 leaves cotton its 2', () => {
     show({ ...newGame({ seed: 1 }), transportAllocationsByNation: { 'nation-1': { grain: 4, fruit: 4 } } });
     expect(infoBar()).toBe('Capacity: 15 Allocated: 11 Remaining: 4');
-    expect(text(row('cotton'))).toBe('Cotton Auto: 2');
+    expect(text(row('cotton+wool'))).toBe('Cotton and Wool Auto: 2');
   });
 
   /**
@@ -238,7 +250,7 @@ describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY
    */
   const shippedBy = (key: string, known?: number): number => {
     const reading = text(row(key));
-    const name = commodityName(key);
+    const name = rowName(key);
     const town = new RegExp(`^${name} (?:Auto: \\d+|\\d+ / \\d+ Auto|Set: \\d+ Auto) Town freight · \\d+ available · (\\d+) scheduled$`).exec(reading);
     if (town) return Number(town[1]);
     const shown = new RegExp(`^${name} (?:Auto: (\\d+)|(\\d+) / \\d+ Auto)$`).exec(reading);
@@ -291,7 +303,7 @@ describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY
     expect(screen.getByRole('slider', { name: 'Grain' }).getAttribute('max')).toBe('5');
     expect(infoBar()).toBe('Capacity: 15 Allocated: 12 Remaining: 3');
     expect(header()[1]).toBe(Object.values(delivered).reduce((sum, n) => sum + n, 0));
-    expect(rowShipments()).toMatchObject(delivered);
+    expect(rowShipments()).toMatchObject(byRow(delivered));
     // FR-389 still: a set slider clamps against the set rows alone, now up to the 5 the farm gives (the automatic slider
     // already stands at 5, so it is moved away first: setting the same value fires no change)
     fireEvent.change(screen.getByRole('slider', { name: 'Grain' }), { target: { value: '2' } });
@@ -339,16 +351,16 @@ describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY
     const contested = contestedHome();
     show(contested);
     // While ours contests the approach the capital's Fish ships (the settlement's battle there is not forecast)
-    expect(text(row('fish'))).toBe('Fish Auto: 1');
+    expect(text(row('livestock+fish'))).toBe('Livestock and Fish Auto: 1');
     expect(infoBar()).toBe('Capacity: 15 Allocated: 11 Remaining: 4');
     cleanup();
     const game = queued(contested, { kind: 'setFleetMission', nationId: 'nation-1', fleetId: fleetOf('nation-1'), mission: 'return' });
     const delivered = deliveredAtLogistics(game);
     expect(delivered).toEqual({ grain: 4, fruit: 3, cotton: 2, horses: 1 });
     show(game);
-    expect(rowShipments().fish ?? 0).toBe(0);
+    expect(rowShipments()['livestock+fish'] ?? 0).toBe(0);
     expect(infoBar()).toBe('Capacity: 15 Allocated: 10 Remaining: 5');
-    expect(rowShipments()).toMatchObject(delivered);
+    expect(rowShipments()).toMatchObject(byRow(delivered));
     expect(shippedByRows()).toBe(10);
   });
 
@@ -362,7 +374,7 @@ describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY
     expect(delivered).toEqual({ grain: 4, fruit: 3, fish: 2, cotton: 2, horses: 2, timber: 2 });
     show(game);
     expect(infoBar()).toBe('Capacity: 15 Allocated: 15 Remaining: 0');
-    expect(rowShipments()).toMatchObject(delivered);
+    expect(rowShipments()).toMatchObject(byRow(delivered));
     expect(shippedByRows()).toBe(15);
   });
 
@@ -378,7 +390,7 @@ describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY
     expect(delivered).toEqual({ grain: 4, fruit: 3, fish: 1, cotton: 2, horses: 1 });
     show(game);
     expect(infoBar()).toBe('Capacity: 15 Allocated: 11 Remaining: 4');
-    expect(rowShipments()).toMatchObject(delivered);
+    expect(rowShipments()).toMatchObject(byRow(delivered));
     expect(rowShipments().timber ?? 0).toBe(0);
     expect(shippedByRows()).toBe(11);
   });
@@ -406,9 +418,9 @@ describe('FR-390 the popup shows set and automatic (M12, card Q80, audit ECONOMY
     useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 1 }), activeNationId: 'nation-1' });
     render(<TransportAllocationModal capacity={3} onClose={() => {}} />);
     expect(infoBar()).toBe('Capacity: 3 Allocated: 3 Remaining: 0');
-    fireEvent.change(screen.getByRole('slider', { name: 'Cotton' }), { target: { value: '2' } });
-    expect(plan()).toEqual({ cotton: 2 });
-    expect(text(row('cotton'))).toBe('Cotton 2 / 2 Auto');
+    fireEvent.change(screen.getByRole('slider', { name: 'Cotton and Wool' }), { target: { value: '2' } });
+    expect(plan()).toEqual({ 'cotton+wool': 2 });
+    expect(text(row('cotton+wool'))).toBe('Cotton and Wool 2 / 2 Auto');
     expect(infoBar()).toBe('Capacity: 3 Allocated: 3 Remaining: 0');
     expect(shippedByRows()).toBe(3);
   });
@@ -424,14 +436,15 @@ describe('FR-133 FR-135 the transport popup', () => {
   // M11 FR-331 (replaces FR-133's Game Icon): the goods picture from the art pack, decorative (alt "")
   it('FR-133 FR-331 every row shows the commodity\'s goods picture before its display name, decorative', () => {
     show(withHorses());
-    for (const key of shownRows() as WarehouseCommodities[]) {
+    for (const key of shownRows()) {
       const name = within(screen.getByTestId(`transport-row-${key}`)).getByTestId('name');
-      const picture = name.firstElementChild;
-      expect(picture?.tagName.toLowerCase(), key).toBe('img');
-      expect(picture?.getAttribute('data-art'), key).toBe(artFileOf(goodsArt(key)));
-      expect(picture?.getAttribute('alt'), key).toBe('');
+      // J19 (FR-1251): a pair's row shows both members' pictures, first member first
+      const pictures = [...name.querySelectorAll('img')];
+      expect(name.firstElementChild?.querySelector('img') ?? name.firstElementChild, key).toBe(pictures[0]);
+      expect(pictures.map(p => p.getAttribute('data-art')), key).toEqual(commoditiesOf(key).map(c => artFileOf(goodsArt(c as WarehouseCommodities))));
+      for (const picture of pictures) expect(picture.getAttribute('alt'), key).toBe('');
       expect(name.querySelector('svg'), key).toBeNull();
-      expect(text(name), key).toBe(commodityName(key));
+      expect(text(name), key).toBe(rowName(key));
     }
     expect(within(screen.getByTestId('transport-row-ironOre')).getByTestId('name').firstElementChild?.getAttribute('data-art')).toBe('goods/iron-ore.png');
     // The display names, not the keys
@@ -440,7 +453,7 @@ describe('FR-133 FR-135 the transport popup', () => {
 
   it('FR-133 each slider is named by its commodity', () => {
     show();
-    for (const key of shownRows()) expect(screen.getByRole('slider', { name: commodityName(key) })).toBeTruthy();
+    for (const key of shownRows()) expect(screen.getByRole('slider', { name: rowName(key) })).toBeTruthy();
     // Grain next to the capital: the start game gathers 4 a turn
     expect(screen.getByRole('slider', { name: 'Grain' }).getAttribute('max')).toBe('4');
   });
@@ -454,7 +467,7 @@ describe('FR-133 FR-135 the transport popup', () => {
       expect(text(within(sections[i]).getByRole('heading'))).toBe(kind.title);
       const rows = [...sections[i].querySelectorAll('[data-testid^="transport-row-"]')].map(r => r.getAttribute('data-testid'));
       // FR-607: previously all shippable keys, now exactly the collected/saved candidate rows plus ordinary rows.
-      expect(rows).toEqual(kind.keys.filter(k => [...START_KEYS, 'horses', 'gold', 'gems'].includes(k)).map(k => `transport-row-${k}`));
+      expect(rows).toEqual(transportRowKeys(kind.keys).filter(k => [...START_KEYS, 'horses', 'gold', 'gems'].includes(k)).map(k => `transport-row-${k}`));
     }
     expect(dialog().querySelector('.transport-groups')?.children).toHaveLength(kinds.length);
   });

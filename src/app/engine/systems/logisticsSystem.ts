@@ -12,9 +12,11 @@ import { hubOf, hubsOf, type CollectingHub } from "../map/collectingHubs";
 import { RAW_FOOD } from "./foodSystem";
 import { nextTownSettlements, settledTownOutput } from "./townDevelopmentSystem";
 import { hasTownFactoryCapacity, townOutput, townsOf, type TownCommodity, type TownFacts } from "../world/towns";
+import { commoditiesOf, pairMembers, pairOf, splitPairHaul } from "./transportPairs";
 export type { CollectingHub } from "../map/collectingHubs";
 
-const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res);
+/** FR-1253: a plan key is raw food when every commodity it stands for is (the livestock+fish pair included). */
+const isRawFood = (res: string) => commoditiesOf(res).every((c) => (RAW_FOOD as readonly string[]).includes(c));
 
 /**
  * What the logistics phase ships of what the hubs collected (FR-389, card Q80): the plan holds per commodity either a
@@ -28,6 +30,9 @@ const isRawFood = (res: string) => (RAW_FOOD as readonly string[]).includes(res)
  * foods ship on the forecast, so the top-up ships nothing there: it gives the car of a food that does not arrive to
  * another food before a mill or a town takes it. The human's is the meal's need, so it may ship more on the forecast too.
  * A car still free after the automatics (a mill's input that did not arrive) carries raw food left, in the same order.
+ * J19 (FR-1248, FR-1249, FR-1253): a pair key (`cotton+wool`, `livestock+fish`) ships at most its amount of both members
+ * together at its place in plan order, split by `splitPairHaul`; neither member is then automatic. The food pair is raw
+ * food for the floor. A plan without a pair key ships as before (FR-1250).
  */
 export const transportShipments = (
   capacity: number,
@@ -45,8 +50,14 @@ export const transportShipments = (
     chosen[res] = reserved + take;
     used += take;
   };
+  const shipPair = (members: readonly string[], wanted: number) => {
+    const left = members.map((res) => Math.max(0, (collected[res] ?? 0) - (chosen[res] ?? 0)));
+    const shares = splitPairHaul(Math.min(wanted, capacity - used), left);
+    members.forEach((res, i) => ship(res, shares[i]));
+  };
+  const planned = new Set(Object.keys(plan).flatMap(commoditiesOf));
   const floor = Math.floor(mealFloor) || 0;
-  const foods = floor > 0 ? [...new Set([...Object.keys(plan), ...collectionOrder.map(([res]) => res)])].filter(isRawFood) : [];
+  const foods = floor > 0 ? [...new Set([...planned, ...collectionOrder.map(([res]) => res)])].filter(isRawFood) : [];
   const food = () => foods.reduce((sum, res) => sum + (chosen[res] ?? 0), 0);
   let toppedUp = floor <= 0;
   const topUp = () => {
@@ -56,10 +67,12 @@ export const transportShipments = (
   };
   for (const [res, requested] of Object.entries(plan)) {
     if (!isRawFood(res)) topUp();
-    ship(res, Math.floor(requested) || 0);
+    const members = pairMembers(res);
+    if (members) shipPair(members, Math.floor(requested) || 0);
+    else ship(res, Math.floor(requested) || 0);
   }
   topUp();
-  for (const [res, amount] of collectionOrder) if (!Object.hasOwn(plan, res)) ship(res, amount);
+  for (const [res, amount] of collectionOrder) if (!Object.hasOwn(plan, res) && !Object.hasOwn(plan, pairOf(res) ?? "")) ship(res, amount);
   for (const res of foods) ship(res, collected[res] ?? 0);
   return chosen;
 };

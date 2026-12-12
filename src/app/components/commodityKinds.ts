@@ -3,6 +3,7 @@
 // takes, the remaining resources, then the materials and the goods.
 import { RECIPES } from "@/definisions/ResourceConversions";
 import { RAW_FOOD } from "@/engine/systems/foodSystem";
+import { pairOf } from "@/engine/systems/transportPairs";
 import { GoodsType, MaterialType, ResourceType, type WarehouseCommodities } from "@/types/Resource";
 import { GOODS_WITH_SOURCE_NOTES } from "./goodsSources";
 
@@ -47,3 +48,9 @@ export const transportKinds = (inUse: (key: WarehouseCommodities) => boolean): C
     ...kind,
     keys: kind.keys.filter(key => !GOODS_WITH_SOURCE_NOTES.includes(key) || inUse(key)),
   }));
+
+/**
+ * J19 (FR-1251): the Transport rows of a group's keys: a pair's members (cotton and wool, livestock and fish) become one
+ * row, the pair key, at its first member's place.
+ */
+export const transportRowKeys = (keys: readonly string[]): string[] => [...new Set(keys.map((key) => pairOf(key) ?? key))];
