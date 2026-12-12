@@ -81,40 +81,40 @@ test.describe('FR-1061 to FR-1063 the Shipyard and the fleet on the map at 1440x
     expect(errors).toEqual([]);
   });
 
-  test('FR-1062 a click on our squadron opens its Fleet operations on the map; Sail orders it; Escape drops it', async ({ page }, testInfo) => {
+  // FR-1307 (replaces "opens its Fleet operations on the map"): the click shows the squadron's orders in the right pane;
+  // Details opens Fleet operations on a card, where Sail orders it
+  test('FR-1062 FR-1307 a click on our squadron shows its orders in the right pane; Details opens Fleet operations; Sail orders it; Escape drops it', async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await startSeededGame(page, prepare);
     await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
     const ours = page.getByRole('button', { name: /Testland squadron, 2 Frigates: in port at .*Select it to sail/ });
-    const panel = page.getByRole('region', { name: 'Fleet operations' });
-    await expect(panel).toHaveCount(0);
+    const orders = page.locator('.hud-container').getByTestId('fleet-orders');
+    await expect(orders).toHaveCount(0);
     await ours.click();
-    await expect(panel).toBeVisible();
+    await expect(orders).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Testland squadron');
+    await expect(orders.getByRole('heading', { level: 3 })).toHaveText('Testland squadron');
+    await page.getByTestId('fleet-details').click();
+    const card = page.getByRole('dialog', { name: 'Testland squadron' });
+    const panel = card.getByRole('region', { name: 'Fleet operations' });
+    await expect(panel).toBeVisible();
     await expect(panel.getByRole('region', { name: 'Task Force Report' })).toContainText('Force currently located at the home berth');
-    // On the map: below the top bar, left of the HUD, inside the window
-    const box = (await panel.boundingBox())!;
-    const hud = (await page.locator('.hud-container').boundingBox())!;
-    expect(box.y).toBeGreaterThan(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(hud.x);
-    expect(box.y + box.height).toBeLessThanOrEqual(900);
-    // It leaves the selected squadron's mark in sight
-    const mark = (await ours.boundingBox())!;
-    const apart = mark.x + mark.width <= box.x || mark.x >= box.x + box.width || mark.y + mark.height <= box.y || mark.y >= box.y + box.height;
-    expect(apart, 'the panel does not cover our squadron').toBe(true);
     const select = panel.getByLabel('Destination coast');
     const coast = (await select.locator('option').nth(1).textContent())!;
     await select.selectOption({ label: coast });
     await expect(panel.getByTestId('voyage-estimate')).toContainText(`The voyage to ${coast} takes`);
     await page.screenshot({ path: shotPath(testInfo, 'g3-squadron.png') });
-    await panel.screenshot({ path: shotPath(testInfo, 'g3-squadron-panel.png') });
+    await card.screenshot({ path: shotPath(testInfo, 'g3-squadron-panel.png') });
     await panel.getByRole('button', { name: 'Sail', exact: true }).click();
     await expect(panel).toContainText(`Sail to ${coast} at End Turn.`);
-    await expect(ours).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
+    await expect(card).toHaveCount(0);
+    await expect(orders).toContainText(`Sail to ${coast} at End Turn.`);
+    await expect(ours).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#map-scroll, [data-testid="map-scroll"]').first().focus();
+    await page.keyboard.press('Escape');
+    await expect(orders).toHaveCount(0);
     await expect(ours).toHaveAttribute('aria-pressed', 'false');
     expect(errors).toEqual([]);
   });

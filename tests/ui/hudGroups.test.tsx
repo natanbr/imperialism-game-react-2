@@ -48,7 +48,7 @@ const GROUP_NAMES = ['Nation', 'Work in progress', 'Details for bug reports'];
 
 it('FR-605 the Stats forecast and HUD alert identify debt before interest and excess at the posted limit', () => {
   show(applyOrder(setTreasury(continent(), N1, -150), { kind: 'openCredit', nationId: N1 }));
-  render(<><HUD /><StatsDialog onClose={() => {}} /></>);
+  render(<><HUD initialTab="help" /><StatsDialog onClose={() => {}} /></>);
   for (const message of [within(openGroup('Nation')).getByTestId('upkeep-forecast'), screen.getByTestId('upkeep-warning'), screen.getByRole('dialog', { name: 'Stats' })]) {
     expect(text(message)).toMatch(/debt.*\$250|\$250.*debt/i);
     expect(text(message)).toMatch(/\$50 over/i);
@@ -60,7 +60,7 @@ it('FR-605 the Stats forecast and HUD alert identify debt before interest and ex
 describe('FR-473 the right pane groups', () => {
   it('FR-473 three level-3 headings, each a native button with aria-expanded and aria-controls; the panel a region named by it, hidden; all closed', () => {
     show(continent());
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const headings = within(groups()).getAllByRole('heading', { level: 3 });
     expect(headings.map(text)).toEqual(['Nation', 'Work in progress (0)', 'Details for bug reports']);
     for (const heading of headings) {
@@ -83,7 +83,7 @@ describe('FR-473 the right pane groups', () => {
 
   it('FR-473 a click opens one group (its region named by the button) and a second click closes it; the focus stays on the button', () => {
     show(continent());
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const nation = groupButton('Nation');
     nation.focus();
     fireEvent.click(nation);
@@ -108,7 +108,7 @@ describe('FR-473 the right pane groups', () => {
   // open and at once close the group. The browser's own Enter and Space: e2e/m13-hud.spec.ts FR-473.
   it('FR-473 Enter and Space: each heading button is a native <button>, no tabindex, and no key handler of its own (a key press alone toggles nothing), so the browser activates it once', () => {
     show(continent());
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     for (const name of GROUP_NAMES) {
       const button = groupButton(name);
       expect(button.tagName, name).toBe('BUTTON');
@@ -129,7 +129,7 @@ describe('FR-473 the right pane groups', () => {
 
   it('FR-473 the open groups stay open across End Turn and New game; a remount (a reload) closes them all', () => {
     show(continent());
-    const first = render(<HUD />);
+    const first = render(<HUD initialTab="help" />);
     fireEvent.click(groupButton('Nation'));
     fireEvent.click(groupButton('Details for bug reports'));
     act(() => useGameStore.getState().advanceTurn());
@@ -144,13 +144,13 @@ describe('FR-473 the right pane groups', () => {
     expect(groupButton('Details for bug reports').getAttribute('aria-expanded')).toBe('true');
 
     first.unmount();
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     for (const name of GROUP_NAMES) expect(groupButton(name).getAttribute('aria-expanded'), name).toBe('false');
   });
 
   it('FR-473 FR-469 with every group open, no control in the groups has a name the page-wide e2e selectors look for', () => {
     show(put(game(), FARMER, T.farm1));
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     act(() => void useGameStore.getState().submitOrder({ kind: 'startDevelopment', nationId: N1, workerId: FARMER, tileId: T.farm1 }));
     for (const name of GROUP_NAMES) openGroup(name);
     const names = within(groups()).getAllByRole('button').map((b) => text(b));
@@ -167,7 +167,7 @@ describe('FR-474 the Nation group', () => {
   it('FR-474 the Council projection (the next-council line describes it by id), the score parts, the score table and the army upkeep', () => {
     const state = continent();
     show(state);
-    render(<><HUD /><StatsDialog onClose={() => {}} /></>);
+    render(<><HUD initialTab="help" /><StatsDialog onClose={() => {}} /></>);
     const panel = openGroup('Nation');
     // FR-568: the projection, the score parts and the score table moved to the Stats dialog; the upkeep stays here
     const stats = screen.getByRole('dialog', { name: 'Stats' });
@@ -197,7 +197,7 @@ describe('FR-474 the Nation group', () => {
 
   it('FR-474 "No army upkeep." without an army; no projection on a world without provinces', () => {
     show(game());
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const panel = openGroup('Nation');
     expect(text(within(panel).getByTestId('upkeep-forecast'))).toBe('No army upkeep.');
     expect(screen.queryByTestId('council-projection')).toBeNull();
@@ -206,7 +206,7 @@ describe('FR-474 the Nation group', () => {
   it('FR-474 "Spent this turn: $X" after a paid order; "Last turn: $A to $B" from the last report after End Turn', () => {
     const state = put(game(), FARMER, T.farm1);
     show(state);
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const panel = openGroup('Nation');
     const start = state.nations.find((n) => n.id === N1)!.treasury;
     act(() => void useGameStore.getState().submitOrder({ kind: 'startDevelopment', nationId: N1, workerId: FARMER, tileId: T.farm1 }));
@@ -227,7 +227,7 @@ describe('FR-474 the Nation group', () => {
 describe('FR-475 the Work in progress group', () => {
   it('FR-475 "Work in progress (0)" and "Nothing in progress." in a new game', () => {
     show(game());
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const panel = openGroup('Work in progress');
     expect(text(groupButton('Work in progress'))).toBe('Work in progress (0)');
     expect(text(panel)).toBe('Nothing in progress.');
@@ -235,7 +235,7 @@ describe('FR-475 the Work in progress group', () => {
 
   it('FR-475 a job is a row, counted in the heading; its click selects the tile (no civilian) and scrolls it into view as a news place line does', () => {
     show(put(game(), FARMER, T.farm1), { selectedWorkerId: FARMER });
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     act(() => void useGameStore.getState().submitOrder({ kind: 'startDevelopment', nationId: N1, workerId: FARMER, tileId: T.farm1 }));
     act(() => void useGameStore.getState().submitOrder({ kind: 'trainWorkers', nationId: N1, from: 'untrained', delta: 1 }));
     const trained = useGameStore.getState().lastRejection === null;
@@ -261,7 +261,7 @@ describe('FR-475 the Work in progress group', () => {
   // Tile Info's heading, the tile's panel at the pane's top.
   it('FR-475 a row used from the keyboard moves the focus to Tile Info\'s heading, where the pane scrolls to', () => {
     show(put(game(), FARMER, T.farm1));
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     act(() => void useGameStore.getState().submitOrder({ kind: 'startDevelopment', nationId: N1, workerId: FARMER, tileId: T.farm1 }));
     const panel = openGroup('Work in progress');
     const row = within(panel).getByRole('button', { name: /^Farmer: grain to level 1 at 2-1/ });
@@ -288,17 +288,16 @@ describe("FR-477 nothing lost: the pane's share", () => {
     useGameStore.setState({ game: g, saveFailed: true, selectedTileId: capital.id });
     act(() => void useGameStore.getState().submitOrder({ kind: 'moveWorker', nationId: N1, workerId: capital.workers[0].id, toTileId: '0-0' }));
     expect(useGameStore.getState().lastRejection).not.toBeNull();
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     for (const name of GROUP_NAMES) openGroup(name);
 
+    // FR-1309: the alerts, news and groups are the Help tab's; the selected tile is the Orders tab's (below)
     const ids = [
-      'tile-info', 'tile-terrain', 'tile-owner', 'tile-province',
       'not-saved', 'food-warning', 'upkeep-warning', 'at-war', 'idle-civilians',
       'news-panel', 'news-list',
       'upkeep-forecast', 'treasury-last-turn',
     ];
     for (const id of ids) expect(screen.getAllByTestId(id), id).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Close tile info' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /^News from last turn \(turn 1, Spring 1815\)$/ })).toBeTruthy();
     // The M12 Debug box's tile coordinates and seed, in the bug-report group
     const details = document.querySelector('.hud-debug-section') as HTMLElement;
@@ -306,6 +305,10 @@ describe("FR-477 nothing lost: the pane's share", () => {
     expect(text(details)).toContain(`Seed: ${g.seed}`);
     // Every line in sight: none of these is inside a closed (hidden) panel
     for (const id of ids) expect(screen.getByTestId(id).closest('[hidden]'), id).toBeNull();
+    expect(text(screen.getByTestId('hud-alert-count'))).toBe('4');
+    fireEvent.click(screen.getByTestId('hud-tab-orders'));
+    for (const id of ['tile-info', 'tile-terrain', 'tile-owner', 'tile-province']) expect(screen.getAllByTestId(id), id).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Close tile info' })).toBeTruthy();
   });
 });
 
@@ -318,7 +321,7 @@ describe('FR-476 Details for bug reports', () => {
     const capital = state.map.tiles.flat().find((t) => t.cityId === state.nations[0].cities[0])!;
     const farmer = capital.workers.find((w) => w.type === WorkerType.Farmer)!;
     show(state);
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const panel = openGroup('Details for bug reports');
     expect(panel.classList.contains('hud-debug-section')).toBe(true);
     const lines = () => [...panel.querySelectorAll('[data-testid="hud-debug-line"]')].map((el) => text(el));
@@ -367,7 +370,7 @@ describe('FR-476 Details for bug reports', () => {
   // the group is open, and every group is closed in the server render.
   it('FR-476 the server render (all groups closed) holds no detail line, so the random seed cannot differ at hydration', () => {
     show(continent());
-    const html = renderToString(<HUD />);
+    const html = renderToString(<HUD initialTab="help" />);
     expect(html).toContain('Details for bug reports');
     expect(html).not.toContain('Seed:');
     expect(html).not.toContain('hud-debug-line');
@@ -379,7 +382,7 @@ describe('FR-476 Details for bug reports', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     const state = continent();
     show(state);
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     const panel = openGroup('Details for bug reports');
     await act(async () => {
       fireEvent.click(within(panel).getByRole('button', { name: 'Copy details' }));
@@ -410,7 +413,7 @@ describe('FR-476 Details for bug reports', () => {
     });
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     show(continent());
-    const { unmount } = render(<HUD />);
+    const { unmount } = render(<HUD initialTab="help" />);
     let panel = openGroup('Details for bug reports');
     await act(async () => {
       fireEvent.click(within(panel).getByRole('button', { name: 'Copy details' }));
@@ -420,7 +423,7 @@ describe('FR-476 Details for bug reports', () => {
     unmount();
 
     vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
-    render(<HUD />);
+    render(<HUD initialTab="help" />);
     panel = openGroup('Details for bug reports');
     await act(async () => {
       fireEvent.click(within(panel).getByRole('button', { name: 'Copy details' }));

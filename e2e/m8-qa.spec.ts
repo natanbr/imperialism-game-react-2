@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // M8 QA fix round at 1280x720, the QA screenshots' size, with the scrollbars drawn as a desktop browser draws them
 // (Playwright's Chromium hides them: --hide-scrollbars).
@@ -22,12 +22,12 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 }
 
 async function endTurn(page: Page, next: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
 }
 
 /** The news list's box, its line height and scroll state, and the HUD scroll area's visible bottom. */
@@ -62,19 +62,18 @@ test('FR-268 the news list: whole lines above the HUD fade, its own scroll reach
   await open(page);
   // A few turns of the continent's news: more lines than the list shows at once. M12b (FR-472): with no tile selected the
   // list now takes the pane's free height (about 20 lines at 1280x720), which turns 2 to 4 may not fill, so the capital
-  // 2-9 is selected first: its Tile Info shrinks the list to its 3-line minimum (measured in the running app: 60 px, the
-  // pane not scrolling); then the same checks (was: no tile selected, the list 3 lines under the old pane's header and
-  // buttons)
-  for (let turn = 2; turn <= 4; turn++) {
+  // 2-9 was selected first so its Tile Info shrank the list to its 3-line minimum; then the same checks (was: no tile
+  // selected, the list 3 lines under the old pane's header and buttons)
+  // FR-1309: Tile Info left the news' tab (it is in Orders now), so the open groups shrink the list instead
+  await openHelp(page);
+  for (const name of ['Nation', /^Work in progress/, 'Details for bug reports']) await page.getByRole('button', { name }).click();
+  await page.mouse.move(400, 300);
+  for (let turn = 2; turn <= 8; turn++) {
     await endTurn(page, turn);
-    if ((await page.getByTestId('tile-info').count()) === 0) {
-      await page.locator('[data-tile-id="2-9"]').click({ position: { x: 6, y: 6 } });
-      await expect(page.getByTestId('tile-info')).toBeVisible();
-      await page.mouse.move(400, 300);
-    }
     const { maxScroll } = await newsLayout(page);
     if (maxScroll > 0) break;
   }
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const list = page.getByTestId('news-list');
   await expect(list).toBeVisible();
   const at = await newsLayout(page);
@@ -133,6 +132,7 @@ test('FR-269 FR-261 a $10,000 grant leaves less than the army upkeep: the HUD sh
   await expect(dialog).toHaveCount(0);
 
   await expect(page.locator('.nation-stats')).toContainText('$0');
+  await openHelp(page); // FR-1309: the alerts sit in the Help tab
   const warning = page.getByTestId('upkeep-warning');
   // M12 FR-393: the warning names the shortfall and what it disbands (was "Cash is short of the army upkeep: ... the
   // newest regiments are disbanded.")

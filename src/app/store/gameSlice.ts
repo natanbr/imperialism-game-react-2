@@ -23,6 +23,7 @@ import { isPlayersWorker } from "./controls/playersWorker";
 import { isRewardFor } from "./controls/rewardQueue";
 import { rejectedOrder, type OrderRejection } from "@/engine/orders/Order";
 import { turnStartWarnings } from "./controls/turnStartWarnings";
+import { awake, stillThere, unitKeysOf } from "./controls/unitOrdersSlice";
 import { marketRound, marketRoundOf } from "@/engine/market/marketRound";
 export type { OrderRejection } from "@/engine/orders/Order";
 
@@ -154,7 +155,7 @@ export const createGameSlice =
   (set, get) => {
     const game = options.game ?? newGame({ seed: options.seed ?? randomSeed(), world: options.world ?? APP_WORLD,
       market: options.market, randomMapSize: options.randomMapSize, landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true,
-      militiaRegrowth: true });
+      militiaRegrowth: true, originalCouncil: true }); // FR-1291 (T5): the original Council, 41 turns
     return {
       game,
       activeNationId: options.activeNationId ?? humanNationId(game),
@@ -175,6 +176,8 @@ export const createGameSlice =
           set({
             game: state,
             lastRejection: null,
+            // FR-1303: an order to a unit wakes it
+            ...awake(get(), unitKeysOf(order)),
             ordersThisTurn: [...ordersThisTurn, order],
             turnStartTreasuries: ordersThisTurn.length === 0 ? treasuriesOf(current) : turnStartTreasuries,
           });
@@ -232,6 +235,10 @@ export const createGameSlice =
           attackPlan: null,
           // FR-890: and the squadron's
           fleetSelection: null,
+          // FR-1302: "No orders this turn" lasts until End Turn; FR-1305: the HUD's army goes with the selection
+          skippedUnitIds: [],
+          sleepingUnitIds: get().sleepingUnitIds.filter((key) => stillThere(state, activeNationId, key)),
+          hudArmyProvinceId: null,
         });
       },
 
@@ -250,8 +257,9 @@ export const createGameSlice =
 
       // Nothing of the old game's session survives: selection, dialogs, news, logs (FR-105, FR-109).
       startNewGame: (settings = {}) => {
-        // FR-944: a new game gives the computer its level's start advantages; FR-1270 (T1): militia regrow (FR-1191)
-        const next = newGame({ levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalStartKit: NEW_GAME_ORIGINAL_START_KIT, ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
+        // FR-944: a new game gives the computer its level's start advantages; FR-1270 (T1): militia regrow (FR-1191);
+        // FR-1291 (T5): the original Council (FR-1159), so the game lasts 41 turns (one meeting)
+        const next = newGame({ levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true, originalStartKit: NEW_GAME_ORIGINAL_START_KIT, ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
         set({
           ...NO_SELECTION_NO_DIALOG,
           game: next,
@@ -312,6 +320,10 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   armySelection: null,
   attackPlan: null,
   fleetSelection: null,
+  // FR-1302, FR-1303, FR-1305: a new or restored game has no unit put aside and no army in the HUD
+  skippedUnitIds: [],
+  sleepingUnitIds: [],
+  hudArmyProvinceId: null,
   battleQueue: [],
   councilShown: null,
   rewardQueue: [],

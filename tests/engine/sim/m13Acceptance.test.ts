@@ -68,7 +68,8 @@ const REQUIRED = {
   votes: { games: 18, of: 24, atLeast: 1, atMeeting: 30 },
   /**
    * FR-542 (i): idle: Valdoria has made an embassy and a pact with one free minor by turn 29, before the turn-30 meeting
-   * (measured 21 of 24 in M13; before: 0 of 24).
+   * (measured 21 of 24 in M13; before: 0 of 24). T5 (FR-1292, FR-1293): the app's game meets once, on turn 41; the bar
+   * stays "by turn 29" (Normal courts for that meeting from turn 18): 21 of 24.
    */
   overtures: { games: 18, of: 24, byTurn: 29 },
   /**
@@ -78,8 +79,11 @@ const REQUIRED = {
    * Tuning 2 (FR-992 the app's land, FR-993 Normal's row): 19/24 -> 20/24.
    * T2 (FR-1125 deals at this turn's clearing price, FR-1274, FR-1275 Normal's row): 20/24 -> 22/24 (the rule alone gave
    * 22 too, BACKLOG T-046). The floor stays 13.
+   * T5 (FR-1292 to FR-1294): the app's game lasts 41 turns and its one meeting, the last, is turn 41 (was the turn-40
+   * meeting), every scripted nation courting it from turn 11; Normal keeps every worker its army wants: 22/24 -> 21/24
+   * (seeds 5, 11, 24 miss). The floor stays 13.
    */
-  votesAt40: { games: 13, recordedGames: 22, of: 24, atLeast: 1, atMeeting: 40 },
+  votesAt40: { games: 13, recordedGames: 21, of: 24, atLeast: 1, atMeeting: 41 },
   /** FR-493: trader: at least 5 units traded between the Great Powers in 40 turns (before: 0 of 24). */
   traded: { games: 18, of: 24, atLeast: 5 },
   /** FR-497: rejected orders 0, invariant breaks 0, no-pay disbands 0 in idle games. */
@@ -403,7 +407,7 @@ function embassyAndPactTurn(game: GameRecord): number | undefined {
 
 const overturesRow = measure(
   'FR-542 (i)',
-  `Valdoria has made an embassy and a pact with one minor by turn ${REQUIRED.overtures.byTurn}, before the turn-30 meeting`,
+  `Valdoria has made an embassy and a pact with one minor by turn ${REQUIRED.overtures.byTurn}, the old calendar's turn-30 meeting`,
   idle,
   REQUIRED.overtures.games,
   g => (embassyAndPactTurn(g) ?? Infinity) <= REQUIRED.overtures.byTurn,
@@ -602,7 +606,7 @@ describe('M13 acceptance (FR-500): the sim thresholds of the table, seeds 1 to 2
   // FR-490's row (the turn-30 meeting) is replaced by FR-542 (M13 close round, card Q139): it measured 0 of 24 under every
   // rule set tried, since the $5,000 embassy is affordable from about turn 23 and the war on Testland then holds the
   // treasury at its upkeep reserve (.gate/m13/close/grants-notes.md). Its line stays in the table as a report.
-  describe('FR-542 (i) embassy and pact and FR-546 voluntary votes at the turn-40 Council (idle)', () => {
+  describe('FR-542 (i) embassy and pact and FR-546 voluntary votes at the last Council (idle)', () => {
     it(named(overturesRow), () => {
       expect(idle.crashed, 'crashed games').toEqual([]);
       expect(overturesRow.measured, missNote(overturesRow, idle)).toBeGreaterThanOrEqual(overturesRow.required);
@@ -731,7 +735,7 @@ describe('FR-500 M13 report (no threshold): both Great Powers scripted, racing f
       `  labour at the end Testland: ${range(g => atEnd(g, t => t.labour[HUMAN_ID]))}; Valdoria: ${range(g => atEnd(g, t => t.labour[COMPUTER_ID]))}`,
       `  first province of a minor taken: by Valdoria in ${count(g => g.turns.flatMap(t => t.provincesTaken)[0]?.byId === COMPUTER_ID)}, by Testland in ${count(g => g.turns.flatMap(t => t.provincesTaken)[0]?.byId === HUMAN_ID)}; on turns ${range(firstProvinceTakenTurn)}`,
       `  war declared by Valdoria on Testland in ${count(g => greatPowerWarTurn(g) !== undefined)} (turns ${range(greatPowerWarTurn)}); by Testland on Valdoria in ${count(g => g.turns.flatMap(t => t.warsDeclared).some(w => w.byId === HUMAN_ID && w.onId === COMPUTER_ID))}`,
-      `  a province of one Great Power taken by the other in ${count(g => g.turns.flatMap(t => t.provincesTaken).some(p => (p.byId === COMPUTER_ID && p.fromId === HUMAN_ID) || (p.byId === HUMAN_ID && p.fromId === COMPUTER_ID)))}; any peace made in ${count(g => g.turns.flatMap(t => t.peaceMade).length > 0)}; game ended early (conquest or Council) in ${count(g => g.turns.length < 40)}`,
+      `  a province of one Great Power taken by the other in ${count(g => g.turns.flatMap(t => t.provincesTaken).some(p => (p.byId === COMPUTER_ID && p.fromId === HUMAN_ID) || (p.byId === HUMAN_ID && p.fromId === COMPUTER_ID)))}; any peace made in ${count(g => g.turns.flatMap(t => t.peaceMade).length > 0)}; game ended early (conquest or Council) in ${count(g => g.turns.length < 41)}`,
       `  Council at turn 30: Valdoria's Other Minor Nations votes ${range(otherMinorVotes)}; units traded between the Great Powers ${range(unitsTradedBetweenGreatPowers)}`,
       `  rejected orders of Valdoria ${games.flatMap(g => g.turns.flatMap(t => t.ordersRejected)).filter(r => r.nationId === COMPUTER_ID).length}, refused orders of the scripted human ${games.flatMap(g => g.turns.flatMap(t => t.humanRefused)).length}, invariant violations ${games.flatMap(g => g.turns.flatMap(t => t.invariantViolations)).length}; computerOrders p95 ${percentile(computerOrdersTimes(games), 95).toFixed(1)} ms`,
       '',
@@ -971,12 +975,13 @@ describe('M13 acceptance: the measures of this file read a crafted record as the
     expect(otherMinorVotes(game(upTo(40, { 30: { council: meeting(2) } })))).toBe(2);
     expect(otherMinorVotes(game(upTo(40, { 29: { council: meeting(2) } })))).toBeUndefined();
     expect(otherMinorVotes(game(upTo(40, { 30: { council: meeting(0) } })))).toBe(0);
-    // FR-546 counts only voluntary votes, so two forced votes alone do not qualify.
-    const last = (earned: number) => game(upTo(40, { 30: { council: meeting(0) }, 40: { council: meeting(2, earned) } }));
-    expect(otherMinorVotes(last(0), 40)).toBe(2);
+    // FR-546 counts only voluntary votes, so two forced votes alone do not qualify. T5 (FR-1292): its meeting is the app's
+    // last, turn 41 (was turn 40)
+    const last = (earned: number) => game(upTo(41, { 30: { council: meeting(0) }, 41: { council: meeting(2, earned) } }));
+    expect(otherMinorVotes(last(0), 41)).toBe(2);
     expect(earnedAt40(last(0))).toBe(0);
     expect(earnedAt40(last(1))).toBe(1);
-    expect(earnedAt40(game(upTo(39, { 30: { council: meeting(2) } })))).toBeUndefined();
+    expect(earnedAt40(game(upTo(40, { 40: { council: meeting(2) } })))).toBeUndefined();
   });
 
   it("FR-542 (i) reads the turn of Valdoria's pact with a minor it made an embassy in, at or before it; Testland's and a pact elsewhere do not count", () => {

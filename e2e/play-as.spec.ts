@@ -1,5 +1,5 @@
 // FR-813: a new game played as Valdoria from the New game panel; Testland plays as a computer.
-import { expect, startSeededGame, test } from './seededGame';
+import { expect, startSeededGame, test, openHelp } from './seededGame';
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
@@ -16,13 +16,14 @@ test('FR-811 to FR-813 "You play" Valdoria: the top bar, Stats and orders are Va
   await expect(page.getByTestId('topbar')).toContainText('Valdoria');
   for (let turn = 2; turn <= 3; turn++) {
     await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
-    await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 40`);
+    await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 41`);
   }
   await page.getByRole('button', { name: 'Stats', exact: true }).click();
   const stats = page.getByRole('dialog', { name: 'Stats' });
   await expect(stats.getByText('Valdoria (you)')).toBeVisible();
   await stats.getByRole('button', { name: 'Close stats' }).click();
-  // Testland, now a computer player, reports its work in the news
+  // Testland, now a computer player, reports its work in the news (FR-1309: in the Help tab)
+  await openHelp(page);
   await expect(page.getByText(/^Testland: /).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

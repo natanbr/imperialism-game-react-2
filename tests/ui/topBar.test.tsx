@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { EndTurnButton } from '@/components/HUD/EndTurnButton';
 import { TopBar } from '@/components/HUD/TopBar';
 import { HUD } from '@/components/HUD';
 import { leftInWindow, scoreParts } from '@/components/HUD/hudView';
@@ -71,7 +72,8 @@ const gameOver = (): GameState => resolveTurn({ ...newGame({ seed: 1, world: 'co
 const barButtons = () => within(screen.getByTestId('topbar-actions')).getAllByRole('button').map(text);
 
 const DIALOGS = ['Open Warehouse', 'Open Capital', 'Open Market', 'Deal Book', 'Diplomacy', 'Transportation of Commodities'];
-const BUTTONS = [...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Help', 'Advance Turn'];
+// FR-1308: Advance Turn left the bar for the HUD's foot
+const BUTTONS = [...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Help'];
 
 it('FR-605 the named treasury group exposes signed live cash independently of the previous settlement', () => {
   const game = setTreasury(continent(), N1, -25);
@@ -171,49 +173,36 @@ describe('FR-466 the top bar: nation, turn, cash, score, then the buttons, Advan
     expect(text(screen.getByTestId('score-rank'))).toBe('2nd of 2');
   });
 
-  it('FR-466 FR-075 at game over: the game-over turn text, no Council line, Final scores right before Advance Turn, which is disabled', () => {
+  it('FR-466 FR-075 FR-1308 at game over: the game-over turn text, no Council line, Final scores last; the HUD\'s Advance Turn is disabled', () => {
     // The game-over screen closed (Back to the map), so Final scores has something to bring back
     show(gameOver(), { isGameOverHidden: true });
-    render(<TopBar />);
+    render(<><TopBar /><EndTurnButton /></>);
     expect(text(screen.getByTestId('turn-indicator'))).toBe('Game over after turn 1 of 1 Spring 1815');
     expect(screen.queryByTestId('next-council')).toBeNull();
-    expect(barButtons()).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Help', 'Final scores', 'Advance Turn']);
+    expect(barButtons()).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Help', 'Final scores']);
     expect((screen.getByRole('button', { name: 'Advance Turn' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Final scores' }));
     expect(useGameStore.getState().isGameOverHidden).toBe(false);
   });
 
-  it("FR-466 FR-086 Advance Turn is the bar's one primary button and its last element", () => {
-    show(continent());
-    render(<TopBar />);
-    const bar = screen.getByTestId('topbar');
-    const advance = screen.getByRole('button', { name: 'Advance Turn' });
-    expect([...bar.querySelectorAll('.btn-primary')]).toEqual([advance]);
-    const all = [...bar.querySelectorAll('button')];
-    expect(all.at(-1)).toBe(advance);
-  });
-
-  // Card Q113 (Nathan): one static Advance Turn. Red until task T3 takes the pane's copy out of HUD.tsx (.gate/hud/T2-notes.md)
-  it('FR-466 the page (Home) holds exactly one button named Advance Turn, in the top bar (card Q113)', () => {
+  it("FR-466 FR-086 FR-1308 the bar has no primary button: Advance Turn, the page's one, is the HUD's last element", () => {
     show(continent());
     render(<Home />);
+    expect(screen.getByTestId('topbar').querySelectorAll('.btn-primary')).toHaveLength(0);
     const advance = screen.getAllByRole('button', { name: /Advance Turn/ });
     expect(advance).toHaveLength(1);
-    expect(screen.getByTestId('topbar').contains(advance[0])).toBe(true);
+    const pane = document.querySelector('.hud-container') as HTMLElement;
+    expect(pane.lastElementChild).toBe(advance[0]);
+    expect(advance[0].classList.contains('btn-primary')).toBe(true);
   });
 });
 
 describe('FR-467 the fit rules jsdom can read (the boxes: e2e/m13-hud.spec.ts)', () => {
-  it('FR-467 Advance Turn stands outside the strip that scrolls sideways below 1024 px; the strip holds every other button', () => {
+  it('FR-467 the strip that scrolls sideways below 1024 px holds every button of the bar', () => {
     show(gameOver());
     render(<TopBar />);
     const strip = screen.getByTestId('topbar-strip');
-    const advance = screen.getByRole('button', { name: 'Advance Turn' });
-    expect(strip.contains(advance)).toBe(false);
     expect(within(strip).getAllByRole('button').map(text)).toEqual([...DIALOGS, 'Center', 'Stats', 'New game', 'About', 'Help', 'Final scores']);
-    // Strip and Advance Turn are siblings, Advance Turn last
-    expect(advance.parentElement).toBe(strip.parentElement);
-    expect(advance.parentElement!.lastElementChild).toBe(advance);
   });
 
   it('FR-467 CSS: two rows of exactly 40 px below 1024 px (no border inside the 80 px), the strip scrolls sideways there and never wraps', () => {
@@ -227,8 +216,6 @@ describe('FR-467 the fit rules jsdom can read (the boxes: e2e/m13-hud.spec.ts)',
     expect(rule(css, '.topbar-buttons')).toMatch(/flex-wrap: nowrap;/);
     const narrow = mediaBlock(css, 'max-width: 1023.98px');
     expect(narrow).toMatch(/\.topbar-strip \{[^}]*overflow-x: auto;/);
-    // Advance Turn never shrinks or scrolls away
-    expect(rule(css, '.btn.topbar-advance')).toMatch(/flex: none;/);
   });
 
   it('FR-467 below 700 px the nation name and the "Turn:", "Cash:", "Score:" prefixes are hidden from sight only: the text stays', () => {
@@ -441,7 +428,7 @@ describe('FR-480 New game in the bar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Confirm new game' })).getByRole('button', { name: 'Start new game' }));
     expect(useGameStore.getState().game.turn).toBe(1);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 40 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 41 Spring 1815'); // T5 (FR-1291): New game lasts 41 turns
     expect(screen.queryByRole('group', { name: 'Confirm new game' })).toBeNull();
     expect(useGameStore.getState().game.difficulty).toBe('normal');
   });
@@ -564,6 +551,10 @@ describe('FR-477 nothing lost: the whole page', () => {
     render(<Home />);
     refuse.mockRestore();
     expect(useGameStore.getState().saveFailed).toBe(true);
+    // FR-1309: the selected tile is the Orders tab's; the alerts, news and groups the Help tab's
+    for (const id of ['tile-info', 'tile-terrain', 'tile-owner', 'tile-province']) expect(screen.getAllByTestId(id), id).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Close tile info' })).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('hud-tab-help'));
     for (const name of ['Nation', /^Work in progress \(\d+\)$/, 'Details for bug reports']) {
       const button = screen.getByRole('button', { name });
       fireEvent.click(button);
@@ -575,8 +566,7 @@ describe('FR-477 nothing lost: the whole page', () => {
     const ids = [
       // the top bar
       'topbar', 'turn-indicator', 'next-council', 'hud-score', 'score-rank', 'cash-change',
-      // the pane: Tile Info, the alerts, the news
-      'tile-info', 'tile-terrain', 'tile-owner', 'tile-province',
+      // the pane's Help tab: the alerts, the news
       'not-saved', 'food-warning', 'upkeep-warning', 'at-war', 'idle-civilians',
       'news-panel', 'news-list',
       // the groups and the Stats dialog
@@ -596,8 +586,8 @@ describe('FR-477 nothing lost: the whole page', () => {
     const details = text(document.querySelector('.hud-debug-section') as HTMLElement);
     expect(details).toContain(`Tile: ${capital.x},${capital.y} (id ${capital.id})`);
     expect(details).toContain(`Seed: ${g.seed}`);
-    // Every control, once: the six dialog buttons, Center, New game, About, Advance Turn and Tile Info's Close
-    for (const name of [...BUTTONS, 'Close tile info']) expect(screen.getAllByRole('button', { name }), name).toHaveLength(1);
+    // Every control, once: the six dialog buttons, Center, New game, About and Advance Turn
+    for (const name of [...BUTTONS, 'Advance Turn']) expect(screen.getAllByRole('button', { name }), name).toHaveLength(1);
     // The score's parts on focus (FR-404) and New game's question (FR-109)
     act(() => screen.getByTestId('hud-score').focus());
     expect(screen.getAllByTestId('score-parts')).toHaveLength(1);

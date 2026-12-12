@@ -103,6 +103,15 @@ export function candidates(state: GameState, nationId: NationId, rivalId: Nation
     .map(({ id, pair }) => ({ id, pair }));
 }
 
+/**
+ * FR-1293 (T5, BACKLOG T-053): in a game begun with the original Council (first meeting turn 41) every scripted nation
+ * courts for the first meeting as for a later one, from the turn after the old calendar's first meeting (turn 11, as it
+ * courted its turn-20 meeting): the embassy is wanted and the pact proposed. FR-542's "not for the first meeting" was
+ * measured on turn 10's meeting. Without it no scripted nation (nor the FR-509 diplomat, whose grants need the script's
+ * embassy) courted a minor before turn 41.
+ */
+const courtsFirstMeeting = (state: GameState): boolean => state.originalCouncil === true && state.turn > COUNCIL.firstTurn;
+
 /** The next meeting and the rival nominee, while one is ahead on a world with provinces and the nation is the other nominee (FR-291). */
 function councilAhead(state: GameState, nationId: NationId): { meeting: number; rivalId: NationId } | undefined {
   if (state.provinces.length === 0) return undefined;
@@ -123,7 +132,7 @@ function councilAhead(state: GameState, nationId: NationId): { meeting: number; 
  */
 function wantedEmbassy(state: GameState, nationId: NationId, record: GameState = state): MinorNationId | undefined {
   const ahead = councilAhead(state, nationId);
-  if (ahead === undefined || ahead.meeting <= councilSchedule(state).firstTurn) return undefined;
+  if (ahead === undefined || (ahead.meeting <= councilSchedule(state).firstTurn && !courtsFirstMeeting(state))) return undefined;
   // FR-941: at most the level's `influence.embassies` in free minors (the computer before tuning 1: 1)
   if (embassiesHeld(record, nationId) >= influenceOf(state, nationId).embassies) return undefined;
   return embassyCandidates(record, nationId, ahead.rivalId)
@@ -222,7 +231,7 @@ export function planInfluence(view: () => GameState, nationId: NationId, reserve
   if (ahead === undefined) return;
   const { meeting, rivalId } = ahead;
 
-  if (meeting > councilSchedule(state).firstTurn) {
+  if (meeting > councilSchedule(state).firstTurn || courtsFirstMeeting(state)) {
     const pact = embassyCandidates(state, nationId, rivalId).find((c) => c.pair.embassies.includes(nationId) && !c.pair.pact);
     if (pact) propose({ kind: "proposeOverture", nationId, overture: "pact", targetId: pact.id });
   }

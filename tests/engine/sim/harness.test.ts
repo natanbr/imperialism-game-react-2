@@ -30,9 +30,10 @@ const withoutTimes = (game: GameRecord) => game.turns.map(t => ({ ...t, computer
 describe('FR-481 the sim harness plays a continent game and records every turn', () => {
   const idle = runGame({ seed: 1, human: 'idle' });
 
-  it('FR-481 an idle game of 40 turns has one record per turn, each with every field the row lists', () => {
-    expect(idle.turns.map(t => t.turn)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
-    expect(idle.final.gameOver?.turn).toBe(40);
+  // T5 (FR-1292): the app's game lasts 41 turns (the original Council's one meeting, turn 41; was 40)
+  it('FR-481 FR-1292 an idle game of 41 turns has one record per turn, each with every field the row lists', () => {
+    expect(idle.turns.map(t => t.turn)).toEqual(Array.from({ length: 41 }, (_, i) => i + 1));
+    expect(idle.final.gameOver?.turn).toBe(41);
     for (const t of idle.turns) {
       for (const id of [HUMAN_ID, COMPUTER_ID]) {
         expect(Number.isInteger(t.provincesHeld[id])).toBe(true);
@@ -50,16 +51,16 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
     }
   });
 
-  it('FR-481 the Council that met when a turn resolved is recorded on turns 10, 20, 30 and 40 only, and the projection on every turn', () => {
-    expect(idle.turns.filter(t => t.council).map(t => t.turn)).toEqual([10, 20, 30, 40]);
+  // Re-recorded by T5 (FR-1292): the original Council meets once, on turn 41 (was turns 10, 20, 30 and 40); the projection
+  // on turn 40 is Valdoria 8 to Testland 4
+  it('FR-481 FR-1292 the Council that met when a turn resolved is recorded on turn 41 only, and the projection on every turn', () => {
+    expect(idle.turns.filter(t => t.council).map(t => t.turn)).toEqual([41]);
     for (const t of idle.turns) expect(Object.keys(t.votes).sort()).toEqual([HUMAN_ID, COMPUTER_ID]);
-    const meeting = atTurn(idle, 30)!.council!;
+    const meeting = atTurn(idle, 41)!.council!;
     expect(meeting.totalVotes).toBe(12);
-    // FR-503: 9 -> 7 with two Great Powers. After turn 30 the HUD projects the compulsory last meeting (FR-501).
+    // FR-503: 9 -> 7 with two Great Powers; the one meeting is the compulsory last (FR-501).
     expect(meeting.needed).toBe(7);
-    // FR-518: the fleet delays the capture of Testland North-East until after this meeting.
-    // One fewer controlled province changes the compulsory projection from 7–5 to 6–6.
-    expect(atTurn(idle, 30)!.votes).toEqual({ [COMPUTER_ID]: 6, [HUMAN_ID]: 6 });
+    expect(atTurn(idle, 40)!.votes).toEqual({ [COMPUTER_ID]: 8, [HUMAN_ID]: 4 });
   });
 
   it('FR-497 the idle game has 0 rejected orders, 0 invariant violations on every turn and 0 no-pay disbands, and the audit\'s checks catch a fault', () => {
@@ -84,7 +85,8 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
     const game = runGame({ seed: 3, human: 'scripted', turns });
     // Tuning 2 (FR-992): the harness plays the app's land with the level's start, as New game does; D3 (FR-1028): and D3's answers;
     // T1 (FR-1271): and militia regrowth
-    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true, militiaRegrowth: true }) });
+    // T5 (FR-1292): and the original Council
+    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }) });
     for (let i = 0; i < turns; i++) {
       for (const order of HUMANS.scripted.orders(store.getState().game, { turn: store.getState().game.turn, lastTrade: {} })) {
         expect(store.getState().submitOrder(order)).toEqual({ ok: true });
@@ -95,13 +97,16 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
     expect(game.final.turn).toBe(turns + 1);
   });
 
-  it('FR-1271 the harness begins the app\'s New game: militia regrowth on unless asked off', () => {
+  it('FR-1271 FR-1292 the harness begins the app\'s New game: militia regrowth and the original Council (41 turns) on unless asked off', () => {
     const store = createGameStore({ seed: 1 });
     store.getState().startNewGame({ seed: 3, world: 'continent' });
     const start = runGame({ seed: 3, human: 'idle', turns: 0 }).final;
     expect(start.militiaRegrowth).toBe(true);
+    expect([start.originalCouncil, start.turnLimit]).toEqual([true, 41]);
     expect(start).toEqual(store.getState().game);
     expect(runGame({ seed: 3, human: 'idle', turns: 0, militiaRegrowth: false }).final.militiaRegrowth).toBeUndefined();
+    const old = runGame({ seed: 3, human: 'idle', turns: 0, originalCouncil: false }).final;
+    expect([old.originalCouncil, old.turnLimit]).toEqual([undefined, 40]);
   });
 
   it('FR-481 a game is deterministic: the same seed and human give the same record but for the wall times', () => {
@@ -113,7 +118,7 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
 
   it('FR-481 records one computerOrders sample per turn and calculates the percentile for FR-497', () => {
     const times = computerOrdersTimes([idle]);
-    expect(times).toHaveLength(40);
+    expect(times).toHaveLength(41);
     expect(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95)).toBe(10);
     expect(percentile([], 95)).toBeNaN();
   });
@@ -131,7 +136,7 @@ describe('FR-481 the human policies', () => {
 
   it('FR-481 scripted plays nation 1 with the scripted player: orders every turn, none refused, and both race for Arvelia', () => {
     const game = runGame({ seed: 1, human: 'scripted' });
-    expect(game.turns).toHaveLength(40);
+    expect(game.turns).toHaveLength(41);
     expect(game.turns.filter(t => t.humanOrders === 0)).toEqual([]);
     expect(game.turns.flatMap(t => t.humanRefused)).toEqual([]);
     // Re-recorded by M13 T-15 (FR-499; moved by FR-485 and FR-486): was "taken by turn 17"; the migrants take goods and
@@ -149,8 +154,10 @@ describe('FR-481 the human policies', () => {
     // Tuning 2 (FR-992 the app's land, FR-993 Normal's row): Valdoria declares on Arvelia on turn 14 and takes it on 18
     // (was 15 and 16); Testland retakes the province in Valdoria's war on it (declared turn 30), on turn 32.
     // T2 (FR-1125, FR-1274, FR-1275): Valdoria still declares on Arvelia on turn 14 and takes it on turn 19 (was 18)
-    expect(firstProvinceTakenTurn(game)).toBe(19);
-    expect(game.turns[18].provincesTaken).toContainEqual({
+    // T5 (FR-1292 the original Council, FR-1293, FR-1294 Normal's row): Valdoria declares on Arvelia on turn 14 and takes it
+    // on turn 18 again (was 19); Testland retakes it in Valdoria's war on it (declared turn 30), on turn 32
+    expect(firstProvinceTakenTurn(game)).toBe(18);
+    expect(game.turns[17].provincesTaken).toContainEqual({
       byId: COMPUTER_ID, provinceId: 'province-minor-1', fromId: 'minor-1',
     });
     expect(game.turns.flatMap(t => t.invariantViolations)).toEqual([]);
@@ -306,7 +313,9 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // Power from turn 30): war on Arvelia 25 -> 21, Arvelia taken 26 -> 22; war on Testland 34 -> 31, North-East 35 -> 32.
   // T2 (FR-1125, FR-1274, FR-1275): each a turn later, war on Arvelia 21 -> 22, taken 22 -> 23; war on Testland 31 -> 32,
   // North-East 32 -> 33 (BACKLOG T-046 measured Arvelia 22 -> 23 with the rule alone).
-  it('FR-481 FR-487 FR-488 FR-489 FR-538 FR-539 FR-518 FR-992 Arvelia falls on turn 23, then Testland North-East on turn 33', () => {
+  // T5 (FR-1292 the original Council, 41 turns; FR-1293, FR-1294 Normal's row): the same turns, and the game one turn
+  // longer: Testland holds 3 provinces to Valdoria's 6 on turn 41.
+  it('FR-481 FR-487 FR-488 FR-489 FR-538 FR-539 FR-518 FR-992 FR-1292 Arvelia falls on turn 23, then Testland North-East on turn 33', () => {
     expect(firstProvinceTakenTurn(idle)).toBe(23);
     expect(idle.turns.flatMap(t => t.warsDeclared)).toEqual([
       { byId: COMPUTER_ID, onId: 'minor-1', turn: 22 },
@@ -316,14 +325,16 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
     expect(atTurn(idle, 23)!.provincesTaken).toEqual([{ byId: COMPUTER_ID, provinceId: 'province-minor-1', fromId: 'minor-1' }]);
     expect(atTurn(idle, 23)!.provincesHeld).toEqual({ [HUMAN_ID]: 4, [COMPUTER_ID]: 5 });
     expect(atTurn(idle, 33)!.provincesTaken).toEqual([{ byId: COMPUTER_ID, provinceId: 'province-nation-1-ne', fromId: HUMAN_ID }]);
-    expect(atTurn(idle, 40)!.provincesHeld).toEqual({ [HUMAN_ID]: 3, [COMPUTER_ID]: 6 });
+    expect(atTurn(idle, 41)!.provincesHeld).toEqual({ [HUMAN_ID]: 3, [COMPUTER_ID]: 6 });
   });
 
-  it('FR-481 FR-489 FR-503 FR-518 the Council of turn 30 counts Valdoria 5 votes to Testland 4 of 12, 7 needed, and no winner', () => {
-    const meeting = atTurn(idle, 30)!.council!;
-    expect(meeting.nominees.map(n => [n.nationId, n.total])).toEqual([[COMPUTER_ID, 5], [HUMAN_ID, 4]]);
-    expect(meeting.nominees.map(n => n.otherMinorNations)).toEqual([0, 0]);
-    expect(meeting.winnerId).toBeUndefined();
+  // Re-recorded by T5 (FR-1292): the one meeting is turn 41 and the last, its ballot compulsory (was the turn-30 meeting,
+  // Valdoria 5 votes to Testland 4, no winner); 2 of the 3 other minor nations vote for Valdoria, 1 for Testland
+  it('FR-481 FR-489 FR-503 FR-518 FR-1292 the Council of turn 41 counts Valdoria 8 votes to Testland 4 of 12, 7 needed, and elects Valdoria', () => {
+    const meeting = atTurn(idle, 41)!.council!;
+    expect(meeting.nominees.map(n => [n.nationId, n.total])).toEqual([[COMPUTER_ID, 8], [HUMAN_ID, 4]]);
+    expect(meeting.nominees.map(n => n.otherMinorNations)).toEqual([2, 1]);
+    expect(meeting.winnerId).toBe(COMPUTER_ID);
     expect(meeting.needed).toBe(7);
   });
 
@@ -341,12 +352,13 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // FR-627 under FR-628: delivered town goods change the training budget again. [1,2,4] -> [0,2,5], labour 21 -> 24.
   // Tuning 2 (FR-992, FR-986 one recruit kept for the war on Testland): [0,1,6] -> [0,2,5], labour 26 -> 24.
   // T2 (FR-1125, FR-1274, FR-1275): one expert fewer finishes, [0,2,5] -> [0,3,4], labour 24 -> 22 (still 7 healthy).
-  it('FR-481 FR-485 FR-538 FR-539 FR-542 FR-518 FR-628 FR-986 Valdoria has 7 healthy workers and 22 labour at turn 40', () => {
+  // T5 (FR-1292, FR-1293, FR-1294): [0,3,4] -> [0,2,5], labour 22 -> 24 (still 7 healthy).
+  it('FR-481 FR-485 FR-538 FR-539 FR-542 FR-518 FR-628 FR-986 FR-1292 Valdoria has 7 healthy workers and 24 labour at turn 40', () => {
     expect(healthyWorkersAt(idle, 1, COMPUTER_ID)).toBeLessThanOrEqual(7);
     expect(healthyWorkersAt(idle, 40, COMPUTER_ID)).toBe(7);
     // FR-688 / FR-689 (rules "conquest"): Arvelia's land ships through its former capital; one more expert finishes. [0,2,5] -> [0,1,6].
-    expect(atTurn(idle, 40)!.workers[COMPUTER_ID]).toEqual({ untrained: 0, trained: 3, expert: 4 });
-    expect(atTurn(idle, 40)!.labour[COMPUTER_ID]).toBe(22); // FR-688 / FR-689: 24 -> 26; tuning 2: 26 -> 24; T2: 24 -> 22
+    expect(atTurn(idle, 40)!.workers[COMPUTER_ID]).toEqual({ untrained: 0, trained: 2, expert: 5 });
+    expect(atTurn(idle, 40)!.labour[COMPUTER_ID]).toBe(24); // FR-688 / FR-689: 24 -> 26; tuning 2: 26 -> 24; T2: 24 -> 22; T5: 22 -> 24
   });
 
   // Re-recorded by the M13 final round (FR-541, FR-499): units 6 -> 9 and refused bids 6 -> 8. Valdoria now keeps its lumber

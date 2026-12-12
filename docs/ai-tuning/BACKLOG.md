@@ -12,15 +12,50 @@ the commands, and every number that moved. Newest first.
 | Row | Bar | Test |
 |---|---|---|
 | FR-125 (NR-023) | Scripted nation scores at least 1.5x the frozen M4 player at turns 15, 25 and 40, seeds 1 to 4, two-islands | `tests/engine/scriptedScore.test.ts` |
-| FR-545, FR-994 | per level since tuning 2: Normal (the sims' level) 10 to 14 of 24 on the app's game (`m14Acceptance`, measured 13); was at least 14 | requirements rows FR-545, FR-994 |
+| FR-545, FR-994 | per level since tuning 2: Normal (the sims' level) 10 to 14 of 24 on the app's game (`m14Acceptance`, measured 13; 11 since T5's 41-turn game); was at least 14 | requirements rows FR-545, FR-994 |
 | FR-546 | at least 13 of 24 (`m13Acceptance`) earned minor votes | requirements row FR-546 |
 | FR-488, FR-489 | 18 of 24 player-province captures and its pair | requirements rows |
 | FR-464 goldens, FR-597 random-map records, FR-215 seams, FR-260 Order digests | byte-exact pins | requirements rows |
 | FR-926 (D1) | per level: the diplomat's winning seeds, the computer's mean score against it, each idle game's first war, provinces taken, score and win; Easy > Normal > Hard in the diplomat's wins | `tests/engine/sim/difficultyLevels.test.ts` |
-| FR-995 (tuning 2; was FR-945, FR-927) | on the app's game (edition 5, level start): Easy 18 to 22 (20), Normal 10 to 14 (13), Hard 3 to 7 (6) of 24 diplomat wins, Easy > Normal > Hard; every level sound (0, 0, 0); each level's records pinned; Testland as a computer (FR-928) sound | `tests/engine/sim/difficultyLevels.test.ts` |
+| FR-995 (tuning 2; was FR-945, FR-927) | on the app's game (edition 5, level start; since T5 41 turns with the original Council): Easy 18 to 22 (20; T5 21), Normal 10 to 14 (13; T5 11), Hard 3 to 7 (6; T5 6) of 24 diplomat wins, Easy > Normal > Hard; every level sound (0, 0, 0); each level's records pinned; Testland as a computer (FR-928) sound | `tests/engine/sim/difficultyLevels.test.ts` |
 | FR-992 (tuning 2) | the protected sims (FR-125, FR-260, FR-247, FR-274, FR-481, FR-597, M13, M14, D1) play the app's game; edition 1 only for old-save replay pins (FR-464, FR-215) | requirements row FR-992 |
 
 ## Open items
+
+### T-072 FR-991's `keepNeededOnly` is off on every level since T5 (2026-12-12, tuning T5, FR-991, FR-1294)
+
+- Normal was its only user. In the 41-turn game with FR-1293 the diplomat won 9 of 24 with it on, 11 with it off; the
+  code stays (`scriptedWar.ts` `workersKeptForCampaign`) and its tests switch it on for their describe
+  (`tests/engine/scriptedWar.test.ts` `withKeepNeededOnly`).
+- To do (difficulty-levels phase): use it on a level again or remove it with its knob.
+
+### T-071 Two meetings (81 turns) are out of every band (2026-12-12, tuning T5, FR-1156, FR-1291)
+
+- Measured (probe of the 24 diplomat games a level, the marker, `turnLimit` 81, no courting rule, no knob): Easy 14,
+  Normal 4, Hard 1 of 24 (bands 18 to 22, 10 to 14, 3 to 7). The computer's lead grows over the second 40 turns.
+- To do: if the owner wants games past the first meeting, a separate tuning task; T5 built 41 turns only.
+
+### T-070 A computer whose army outgrows its income runs out of cash before the crunch sales start (2026-12-12, tuning T5, FR-597, FR-987, FR-1294)
+
+- Seen in FR-597's large random idle seed 2 under the original Council (41 turns): from turn 21 Valdoria's treasury fell
+  $1,704 -> $4 by turn 26 with 19 regiments and no recruit (only `expandBuilding`, steel buys and production Orders), and
+  on turn 27 3 regiments were disbanded for want of pay. With the old calendar the same seed never fell short. Normal's
+  crunch sales (FR-987) only run in its last `endgameCrunchTurns`; at 16 they started on turn 26 of 41, at 17 (FR-1294) on
+  turn 25 as in a 40-turn game, and no regiment is lost (18 and 20 likewise).
+- Not tuned further: the army's upkeep forecast does not cover the turns before the crunch window. To do: a reserve for the
+  army's upkeep at all times, or crunch sales whenever upkeep outruns income.
+
+### T-069 Normal's recruit floor is sensitive in the 41-turn game: above $1,650 an idle game's army takes a province on the last turn (2026-12-12, tuning T5, FR-489, FR-1275, FR-1294)
+
+- Measured (rule on with FR-1293, 24 diplomat games, Normal): floor $1,500: 9, $1,550: 9, $1,600: 8, $1,650: 9, $1,700:
+  11, $1,725: 11, $1,750: 8, $1,800: 10, $1,850: 11, $1,875 and $1,900: 13, $1,950 to $2,250: 15 diplomat wins. From
+  $1,700 the idle game of seed 2 declares on Testland on turn 40 and takes a province on turn 41, so M13's FR-489 (peace)
+  fell to 23 of 24 (bar 24). Other Normal knobs at $1,500: `endgameCrunchTurns` 8, 10, 12: 10, 20: 9;
+  `greatPowerDeclareFromTurn` 32: 10, 33: 8, 34: 11 (would move FR-488); `keepRecruits` 0: 11 but FR-488 16 of 24 (bar 18);
+  `campaignSaving` false: 7; `campaignFirstFromTurn` 22: 10; `warFrigates` 0: 7; `minorStrengthFactor` 1.6,
+  `generalToFront` false, `contestFrigates` 1, `minDepotGain` 3, `migrantIdleCapacity` 6, grant 500, grant turns 3,
+  embassy from 30 points: 9 each. Chosen: FR-991 off (11), with the crunch window at 17 (FR-1294).
+- To do: a war on a Great Power that does not start in the last turns (FR-489's peace before the end).
 
 ### T-068 On the start kit's stock the computer never bids for lumber, so M13's FR-541 has nothing to answer (2026-12-12, tuning T4, FR-541, FR-1235, FR-1288)
 
@@ -311,7 +346,29 @@ the commands, and every number that moved. Newest first.
 - Related: OC-44 (the original starts 3 Minutemen a province, not 4) is another roadmap task; it would lower the
   32 to 24. Not tuned here.
 
-### T-053 The original Council (first meeting turn 41, every 40 turns; nominees by the Council Projection) moves the protected levels (2026-12-11, roadmap J5, FR-1156 to FR-1159, OC-06, OC-47)
+### T-053 The original Council (first meeting turn 41, every 40 turns; nominees by the Council Projection) moves the protected levels (2026-12-11, roadmap J5, FR-1156 to FR-1159, OC-06, OC-47) — DONE 2026-12-12 (tuning T5, FR-1291 to FR-1298)
+
+- 2026-12-12: owner chose "Longer games, rule on" (an earlier "keep 40 turns" tap was a mistake). Tuning task T5.
+- **T5 (2026-12-12, branch `wt-t5`): switched on, the app's game 41 turns.** The store's first game and New game pass
+  `originalCouncil: true` and a marked game lasts 41 turns (FR-1291; two islands and older saves unmarked, 40 turns); the
+  harness and the app's-game sims play it (FR-1292; `continentScore` FR-260 keeps the old calendar); every scripted nation
+  courts the first meeting from turn 11 (FR-1293, a rule, not a knob: without it M13's FR-542 (i) measured 0 of 24, and a
+  Normal-only knob left the yardstick's diplomat without an embassy, so M14's FR-509 failed). Knobs: Normal FR-991 off and
+  crunch sales 17 turns before the end (FR-1294), Hard's push from 18 turns before the last meeting (FR-1295); Easy, the
+  floors and `BEFORE_TUNING` unchanged; no rules revision. Final numbers (24 diplomat and 8 idle games a level):
+
+| Level (band) | Today (40 turns) | Rule on, no knob | + FR-1293 courting | Tuned (FR-1294, FR-1295) | Computer mean score |
+|---|---|---|---|---|---|
+| Easy (18 to 22) | 20 | 23 | 21 | **21** | 1058 -> 1120 |
+| Normal (10 to 14) | 12 | 11 | 9 | **11** | 1068 -> 1116 |
+| Hard (3 to 7) | 5 | 6 | 9 | **6** | 915 -> 909 |
+
+- Protected rows after: every level sound; FR-928 Testland as a computer wins every Council on turn 41 (means 1,254 to
+  1,192); M13 all rows meet (FR-488 20, FR-489 24/24/24, FR-542 (i) 21, FR-546 21 (recorded 22 -> 21), FR-539 24 and 24,
+  FR-541 24 of 24); M14 meets (FR-545 11); FR-247 no unpaid regiment; FR-274 four Councils won on turn 41, captures
+  unchanged; FR-597 all 72 rows re-recorded (41 turns), no rejection, violation or unpaid idle disband; FR-125 unchanged
+  (two islands). Tightest: Normal 11 (band 10), FR-488 20 (18), FR-489 (peace) 24 of 24 with a floor above $1,650 failing
+  (T-069). New items T-069 to T-072. Journal: `docs/journal/task-tune-council.md`.
 
 - The rules (rules 01 §2, §4, 4a; live pass 4: the first Council met in Winter 1825, about turn 41): meetings in Spring
   1825, 1835, ... 1915; the two nominees from interior, diplomatic and military strength (weights unknown, gaps E1).

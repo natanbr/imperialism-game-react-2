@@ -5,7 +5,7 @@ import { isPortSite, MAX_FORT_LEVEL, provinceFortLevel } from "@/engine/orders/q
 import { TerrainType } from "@/types/Tile";
 import { parseTileIdToArray } from "@/utils/tileIdUtils";
 import { WorkerType } from "@/types/Workers";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 import { submitOrAsk } from "@/hooks/tileClickOrders";
 import { InkPicture } from "./art/ArtPicture";
 import { DEPOT_ART, PORT_ART, civilianArt, fortArt } from "./art/inkArt";
@@ -72,10 +72,14 @@ export const ConstructionOptionsModal: React.FC = () => {
   );
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName="construction-overlay" className="construction-dialog">
-      <h2 id={titleId} className="construction-title">
-        <InkPicture src={civilianArt(WorkerType.Engineer)} alt="" inline />Construction Options
-      </h2>
+    // FR-1300: the one card banner; Cancel is its footer
+    <Card titleId={titleId} title="Construction Options" icon={civilianArt(WorkerType.Engineer)} onClose={close} showClose={false}
+      overlayClassName="construction-overlay" className="construction-dialog" bodyClassName="construction-body"
+      footer={
+        <button onClick={close} className="btn btn-plain">
+          Cancel
+        </button>
+      }>
       <div className="construction-options">
         {fort && (
           <div className="job-offer" data-testid="job-offer">
@@ -117,10 +121,7 @@ export const ConstructionOptionsModal: React.FC = () => {
           </div>
         )}
       </div>
-      <button onClick={close} className="btn btn-plain construction-cancel">
-        Cancel
-      </button>
-    </Modal>
+    </Card>
   );
 };
 

@@ -68,7 +68,7 @@ describe('FR-1222 a layer switch on the main map', () => {
     // No dialog; the map line stays in the page
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('map-status')).toBeTruthy();
-    // Fleet operations wait for the terrain: they would cover the layer's provinces
+    // FR-1307: Fleet operations left the map for the right pane, so no panel covers the layer's provinces
     act(() => store().selectFleet(store().game.fleets[0].id));
     expect(screen.queryByTestId('squadron-panel')).toBeNull();
 
@@ -77,7 +77,7 @@ describe('FR-1222 a layer switch on the main map', () => {
     expect(screen.queryByRole('region', { name: 'Tactical map' })).toBeNull();
     expect(terrain().hasAttribute('inert')).toBe(false);
     expect(store()).toMatchObject({ zoom: 1.5, cameraX: 40, cameraY: 30 });
-    expect(screen.getByTestId('squadron-panel')).toBeTruthy();
+    expect(screen.queryByTestId('squadron-panel')).toBeNull();
   });
 });
 

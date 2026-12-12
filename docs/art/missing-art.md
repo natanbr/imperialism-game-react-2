@@ -412,3 +412,26 @@ mark (`NAVAL_MARK_ART.fleet`) as a stand-in, in `RewardModal.tsx`; the General's
 | `army/admiral.png` | 256×256, transparent, centre | 112 px on the reward card | An admiral of about 1820 in a bicorne and a dark coat with epaulettes, a telescope under his arm, a Ship-of-the-Line under sail behind him; the pack's charcoal contours and ivory wash, as `army/general.png`. |
 
 Wire `army/admiral.png` in `RewardModal.tsx` (an `ADMIRAL_ART` beside `GENERAL_ART` in `inkArt.ts`).
+
+## 15. HUD unit buttons (2026-12-12, roadmap L, FR-1301): stand-ins made, painted art optional
+
+Owner 2026-12-12: "can you generate those icons/resources yourself?" So the unit buttons in the right pane use
+hand-drawn ink line SVGs (`HudIcon` in `src/app/components/HUD/orders/HudIcons.tsx`, `data-art="hud-<name>-standin"`),
+drawn on a 32×32 grid at 26 px. Nothing waits on new art; a painted set may replace them later.
+
+| Picture | Canvas | Shown at | Prompt subject |
+|---|---|---|---|
+| `hud/next.png` | 128×128 icon, transparent | 26 px button | An arrow pointing into a ring: go to the next unit. |
+| `hud/sleep.png` | same | same | A crescent moon with a small "z": sleep until woken. |
+| `hud/wake.png` | same | same | A small rayed sun: wake the unit. |
+| `hud/skip.png` | same | same | An hourglass: no orders this turn. |
+| `hud/disband.png` | same | same | A cross in a square frame: disband. |
+| `hud/details.png` | same | same | An open book: open the details card. |
+| `hud/map.png` | same | same | A map pin: choose on the map. |
+| `hud/defend.png` | same | same | A heater shield: set to defend. |
+| `hud/cancel.png` | same | same | A curved arrow turning back: cancel this turn's order. |
+| `hud/home.png` | same | same | A small harbour house: return to berth. |
+| `hud/anchor.png` | same | same | An anchor: set the landing site. |
+
+All in the pack's charcoal contours on transparent ground, ivory wash, reading at 24 px. Wire each by swapping the
+`PATHS` entry for an `InkPicture` in `HudIcons.tsx`.

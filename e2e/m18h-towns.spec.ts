@@ -1,5 +1,5 @@
 import type { TestInfo } from '@playwright/test';
-import { continueSavedGame, expect, test, type Page } from './seededGame';
+import { continueSavedGame, expect, test, type Page, openHelp } from './seededGame';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import { createGameStore } from '../src/app/store/rootStore';
 import { coastalFreightTown } from '../tests/engine/townFreightFixture';
@@ -77,10 +77,12 @@ test('FR-621–624 from the first lumber to furniture, one car reconciles across
   await lumber.press('End');
   await page.keyboard.press('Escape');
   await advance(page, 6);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const news = page.getByTestId('news-panel').getByRole('listitem').filter({ hasText: province.name + ' delivered' });
   await expect(news).toContainText('1 of 1 Lumber');
   await inspectByKeyboard(page, '10-6');
   await expect(tile(page, '10-6')).toHaveAttribute('data-selected', 'true');
+  await openHelp(page); // the selection switched the pane to Orders (FR-1309)
   await news.getByRole('button').click();
   await expect(tile(page, seat.id)).toHaveAttribute('data-selected', 'true');
   await expect(page.getByTestId('tile-info').getByRole('heading', { name: /Tile Info/ })).toBeFocused();
@@ -90,8 +92,11 @@ test('FR-621–624 from the first lumber to furniture, one car reconciles across
   await expect(page.getByTestId('building-furnitureFactory').getByTestId('capacity')).toContainText('(+4 next turn)');
   await closeCapital(page);
   await advance(page, 7);
+  await openHelp(page);
   await expect(news).toContainText('1 of 1 Lumber');
   await expect(tile(page, seat.id)).toHaveAccessibleDescription(`${province.name} town, Producing`);
+  // The seat is still selected, so the pane stays on Help until Orders is picked (FR-1309)
+  await page.getByTestId('hud-tab-orders').click();
   await inspectByKeyboard(page, seat.id);
   await expect(details(page)).toContainText(/1 furniture/i);
   await screenshot(page, info, 'town-map-desktop');
@@ -104,6 +109,7 @@ test('FR-621–624 from the first lumber to furniture, one car reconciles across
   await screenshot(page, info, 'town-transport');
   await page.keyboard.press('Escape');
   await advance(page, 8);
+  await openHelp(page);
   await expect(news).toContainText('0 of 2 Lumber, 1 of 1 Furniture. Some town freight went unshipped.');
   await news.scrollIntoViewIfNeeded();
   await screenshot(page, info, 'town-news');
@@ -121,6 +127,7 @@ test('FR-621–624 from the first lumber to furniture, one car reconciles across
   console.log('FR-622 matched receipts', JSON.stringify(saved));
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(news).toContainText('0 of 2 Lumber, 1 of 1 Furniture');
   expect(await savedReceipts(page)).toEqual(saved);
 });

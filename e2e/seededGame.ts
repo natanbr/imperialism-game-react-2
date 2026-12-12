@@ -29,7 +29,18 @@ export async function startFreshSeededGame(page: Page) {
   await expectFreshGameSeed(page);
 }
 
-/** On seed 1 an idle continent game reaches the last Council, which elects Valdoria on turn 40. */
+/**
+ * T5 (FR-1291): the app's game holds the original Council (one meeting, on turn 41) and lasts 41 turns. A spec written for
+ * the old calendar (meetings on turns 10, 20, 30 and 40, 40 turns) passes this to `startSeededGame` to play the game as an
+ * older save does, which still replays unchanged.
+ */
+export function oldCouncilCalendar(game: GameState) {
+  const mutable = game as { originalCouncil?: true; turnLimit?: number };
+  delete mutable.originalCouncil;
+  mutable.turnLimit = 40;
+}
+
+/** On seed 1 an idle continent game reaches the last Council, which elects Valdoria on its last turn. */
 export async function startSeededGame(page: Page, prepare?: (game: GameState) => void) {
   const save = saveOf(createGameStore({ seed: 1 }).getState());
   prepare?.(save.game);
@@ -42,4 +53,23 @@ export async function continueSavedGame(page: Page, save: SavedGame) {
   }, { key: SAVE_KEY, value: JSON.stringify(save) });
   await page.goto('/');
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
+}
+
+/**
+ * FR-1309: the alerts, the news and the groups sit in the right pane's Help tab; a new selection switches the pane back to
+ * Orders, so call this after the last click on the map.
+ */
+export async function openHelp(page: Page) {
+  const tab = page.getByTestId('hud-tab-help');
+  if ((await tab.getAttribute('aria-selected')) === 'true') return;
+  // A dialog that opened by itself after End Turn (the Market book, a battle) covers the pane; the specs read the news
+  // under it as before, so the tab is switched without a pointer then
+  if (await page.locator('[aria-modal="true"]').count()) await tab.dispatchEvent('click');
+  else await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+
+/** FR-1305: a click on an army marker shows the army in the right pane; its Details action opens the Army card. */
+export async function openArmyDetails(page: Page) {
+  await page.getByTestId('army-details').click();
 }

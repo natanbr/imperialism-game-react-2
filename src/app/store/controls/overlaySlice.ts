@@ -251,13 +251,14 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
 
   armySelection: null,
   selectRegiments: (provinceId, regimentIds) =>
-    set(regimentIds.length > 0 ? { armySelection: { provinceId, regimentIds: [...regimentIds] }, fleetSelection: null } : { armySelection: null }),
-  clearArmySelection: () => set({ armySelection: null }),
+    // FR-1305: regiments picked show their army's actions in the HUD (Next unit too)
+    set(regimentIds.length > 0 ? { armySelection: { provinceId, regimentIds: [...regimentIds] }, fleetSelection: null, hudArmyProvinceId: provinceId } : { armySelection: null }),
+  clearArmySelection: () => set({ armySelection: null, hudArmyProvinceId: null }),
 
   // FR-890: one selection on the map at a time: a squadron drops the regiments and the civilian
   fleetSelection: null,
   selectFleet: (fleetId) =>
-    set(fleetId ? { fleetSelection: fleetId, armySelection: null, selectedWorkerId: undefined } : { fleetSelection: null }),
+    set(fleetId ? { fleetSelection: fleetId, armySelection: null, selectedWorkerId: undefined, hudArmyProvinceId: null } : { fleetSelection: null }),
 
   // Same stale-refusal rule as the capital (FR-055). One dialog at a time (FR-279): the Attack screen closes the Army
   // screen, and one opened from it gives it back on close (Cancel, Escape, the backdrop, or after Attack) on the same

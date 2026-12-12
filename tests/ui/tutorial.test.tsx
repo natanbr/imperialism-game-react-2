@@ -8,6 +8,7 @@ import { Tutorial, targetBox } from '@/components/tutorial/Tutorial';
 import { tutorialSnapshot, tutorialSteps } from '@/components/tutorial/tutorialSteps';
 import { HowToPlay, howToPlayText } from '@/components/HowToPlay';
 import { TopBar } from '@/components/HUD/TopBar';
+import { EndTurnButton } from '@/components/HUD/EndTurnButton';
 import { CityButton } from '@/components/city/CityView';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
@@ -187,6 +188,7 @@ describe('FR-792 the steps of the first turn', () => {
       <>
         <TopBar />
         <CityButton />
+        <EndTurnButton />
       </>
     );
     expect(screen.getByRole('button', { name: /Diplomacy/ }).getAttribute('data-tutorial')).toBe('diplomacy');

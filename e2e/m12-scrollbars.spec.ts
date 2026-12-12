@@ -26,7 +26,7 @@ async function open(page: Page) {
 
 async function endTurn(page: Page, next: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
 }
 
 const savedTurn = (page: Page) =>
@@ -54,7 +54,7 @@ async function continueEdited(page: Page, edit: string) {
   const saved = page.getByRole('dialog', { name: 'Saved game' });
   await saved.getByRole('button', { name: 'Continue' }).click();
   await expect(saved).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
 }
 
 
@@ -76,6 +76,7 @@ test.describe('at 1280x720', () => {
     );
 
     await page.locator('[data-tile-id="7-3"]').getByTestId('army-marker').first().click();
+    await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
     const army = page.getByRole('dialog', { name: 'Army in Testland North-East' });
     await expect(army).toBeVisible();
     const boxes = army.getByRole('checkbox');

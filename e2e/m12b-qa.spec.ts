@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // M12b by-eye QA fix round (2026-11-17, docs/requirements.md FR-529 to FR-536), in the running app. Each test is the QA
 // finding's own repro: the window size and the steps it names. A new game; nation 1 (Testland) has its capital at 2-9.
@@ -21,7 +21,7 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 }
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -121,9 +121,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 640 }
     // The strip's last button is Help (FR-1262, J20; was About, its title "About and credits")
     expect(seen.at(-2)).toBe('About and credits');
     expect(seen.at(-1)).toBe('Help: advice, tips, the newspaper, the Deal Book, the last battle and the status');
-    // Then Advance Turn, outside the strip (card Q113), whole inside the window
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Advance Turn' })).toBeFocused();
+    // FR-1308: Advance Turn left the bar for the foot of the right pane; still one on the page, whole inside the window
+    await expect(page.getByRole('button', { name: 'Advance Turn' })).toHaveCount(1);
     expect(inside((await page.getByRole('button', { name: 'Advance Turn' }).boundingBox())!, { x: 0, y: 0, ...viewport })).toBe(true);
     expect(errors).toEqual([]);
   });
@@ -167,10 +166,11 @@ test('FR-533 at 1280x720 on turn 2 the news text ends at least 4 px before the n
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   // Tile Info shrinks the list so it overflows and shows its scrollbar (as FR-268's e2e)
   await page.locator('[data-tile-id="2-9"]').click({ position: { x: 6, y: 6 } });
   await expect(page.getByTestId('tile-info')).toBeVisible();
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const gap = await page.getByTestId('news-list').evaluate((list) => {
     const r = list.getBoundingClientRect();
     const scrollbarLeft = r.left + list.clientLeft + list.clientWidth;
@@ -188,7 +188,7 @@ test('FR-533 at 1280x720 on turn 2 the news text ends at least 4 px before the n
 });
 
 // QA extra "Tab order is map, then top bar, then pane": the first Tab stops were the map's markers
-test('FR-535 at 1280x720 the first Tab stop is the bar\'s first button, Advance Turn follows the bar\'s buttons, and the map comes after the bar', async ({ page }) => {
+test('FR-535 FR-1308 at 1280x720 the first Tab stop is the bar\'s first button, the map follows the bar\'s buttons, and Advance Turn is the pane\'s last stop', async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
@@ -199,11 +199,15 @@ test('FR-535 at 1280x720 the first Tab stop is the bar\'s first button, Advance 
     });
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Open Warehouse' })).toBeFocused();
-  // FR-568: the ten strip buttons (Stats added, the score gone), then Advance Turn: the eleventh stop
-  // FR-1262 (J20): eleven strip buttons with Help, Advance Turn the twelfth stop
+  // FR-568: the ten strip buttons (Stats added, the score gone); FR-1262 (J20): eleven with Help; FR-1308: Advance Turn
+  // moved to the foot of the pane, so the map follows the strip
   for (let i = 0; i < 11; i++) await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Advance Turn' })).toBeFocused();
-  await page.keyboard.press('Tab');
   expect(await where()).toBe('map');
+  // Advance Turn is the last focusable control of the pane
+  const last = await page.locator('.hud-container').evaluate((pane) => {
+    const all = [...pane.querySelectorAll<HTMLElement>('button, [tabindex="0"], a[href], input, select')].filter((el) => !el.closest('[hidden]') && !(el as HTMLButtonElement).disabled);
+    return all.at(-1)?.textContent?.trim();
+  });
+  expect(last).toBe('Advance Turn');
   expect(errors).toEqual([]);
 });

@@ -9,9 +9,9 @@ import { selectActiveNation } from "../store/selectors";
 import { dateText, money } from "./gameText";
 import { dealBookView, type MoneyLine } from "./market/dealBookView";
 import styles from "./market/Market.module.css";
-import { Modal } from "./Modal";
-import { InkPicture, UiIcon } from "./art/ArtPicture";
-import { goodsArt } from "./art/inkArt";
+import { Card } from "./card/Card";
+import { InkPicture } from "./art/ArtPicture";
+import { goodsArt, UI_ART } from "./art/inkArt";
 import { NationFlag } from "./NationFlag";
 
 interface PageProps {
@@ -154,17 +154,10 @@ export const DealBookModal: React.FC = () => {
   const view = book ? dealBookView(book, (id) => countryName(game, id) ?? id) : null;
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dealBook}>
-      <header className={styles.header}>
-        <h2 id={titleId}>
-          <UiIcon name="dealBook" />Deal Book — {nation && <NationFlag nationId={nation.id} />}
-          {nation?.name ?? "Unknown"}
-        </h2>
-        <button onClick={close} className={styles.closeButton} aria-label="Close Deal Book">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
-
+    // FR-1300: the one card banner with its ×
+    <Card titleId={titleId} title={<>Deal Book — {nation && <NationFlag nationId={nation.id} />}{nation?.name ?? "Unknown"}</>}
+      icon={UI_ART.dealBook} onClose={close} closeLabel="Close Deal Book"
+      overlayClassName={styles.overlay} className={styles.dealBook} bodyClassName={styles.cardBody}>
       {report && (
         <p className={styles.dealTurn} data-testid="deal-book-turn">
           Turn {report.turn}, {dateText(report.turn, report.year)}
@@ -193,7 +186,7 @@ export const DealBookModal: React.FC = () => {
         </div>
       )}
       {nation && <CurrentCreditLine nation={nation} />}
-    </Modal>
+    </Card>
   );
 };
 

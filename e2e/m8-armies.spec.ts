@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from './seededGame';
+import { test, expect, Page, Locator, openHelp } from './seededGame';
 
 // FR-214 (M8 done) in the running app, on a new game: order 1 armaments in the capital dialog and end the turn; open the
 // Armoury, recruit 1 Regulars and end the turn; see the capital province marker at force size 5 and "3rd Regulars" in the
@@ -26,12 +26,12 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 }
 
 async function endTurn(page: Page, next: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
 }
 
 const capital = (page: Page) => page.getByRole('dialog', { name: /Capital/ });
@@ -187,12 +187,14 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await page.keyboard.press('Escape');
   await expect(capital(page)).toHaveCount(0);
   await endTurn(page, 3);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('1 Regular recruited.');
 
   // Turn 3: the capital marker at force size 5; the Army screen lists "3rd Regulars"
   const bigger = page.getByRole('button', { name: 'Testland army: force size 5, 4 regiments, 4 militia' });
   await expect(bigger).toBeVisible();
   await bigger.click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
   await expect(army).toBeVisible();
   await expect(army.getByTestId('force-size')).toHaveText('Force Size: 5');
@@ -220,7 +222,8 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m8-army.png` });
   await page.keyboard.press('Escape');
   await expect(army).toHaveCount(0);
-  await expect(bigger).toBeFocused();
+  // FR-1305: the card opened from the pane's Details action, so the focus goes back there
+  await expect(page.getByTestId('army-details')).toBeFocused();
   // FR-263: before End Turn the march shows on the map as an arrow with its count; the marker names it
   const arrow = page.getByRole('img', { name: 'Testland North-West: 1 regiment marching in from Testland South-West' });
   await expect(arrow).toBeVisible();
@@ -231,6 +234,7 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await expectArrowOnMarkers(arrow, markerOn(page, '2-9'), markerOn(page, '4-4'), 0);
 
   await endTurn(page, 4);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('1 regiment marched from Testland South-West to Testland North-West.');
   await expect(page.getByTestId('march-arrow')).toHaveCount(0);
   // The North-West marker at force size 1, the capital's back at 4
@@ -241,6 +245,7 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   // Turn 4, FR-270: 3rd Regulars marches back to South-West while 1st and 2nd Regulars march to North-West, and
   // 1st Artillery is to be disbanded
   await page.getByRole('button', { name: 'Testland army: force size 1, 1 regiment, 4 militia' }).click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   const northWest = page.getByRole('dialog', { name: 'Army in Testland North-West' });
   await expect(northWest).toBeVisible();
   await northWest.getByRole('checkbox', { name: '3rd Regulars' }).check();
@@ -251,6 +256,7 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await expect(northWest).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Testland army: force size 4, 3 regiments, 4 militia, 1 marching in', exact: true }).click();
+  await page.getByTestId('army-details').click(); // FR-1305
   await expect(army).toBeVisible();
   await army.getByRole('checkbox', { name: /^Tick all/ }).uncheck();
   await army.getByRole('checkbox', { name: '1st Regulars' }).check();

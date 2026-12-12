@@ -12,7 +12,7 @@ import capital from "./capital/Capital.module.css";
 import { dateText, fundsNeededText, money, REFUSAL_TEXT } from "./gameText";
 import { yearOfTurn } from "@/engine/calendar";
 import type { GameState } from "@/types/GameState";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 import styles from "./Technology.module.css";
 
 /** FR-1217 (J12, OC-33): "Spring 1816 (turn 5)". */
@@ -42,11 +42,9 @@ export function TechnologyModal({ onClose }: { onClose: () => void }) {
   const coming = TECHNOLOGIES.filter(tech => !available.includes(tech) && !owned.includes(tech));
 
   return (
-    <Modal portal titleId={titleId} onClose={onClose} className={styles.dialog} overlayClassName={styles.overlay}>
-      <header className={capital.header}>
-        <h2 id={titleId} className={capital.title}><InkPicture src={buildingArt("university")} alt="" inline />Invest in Technology</h2>
-        <button className={capital.closeButton} onClick={onClose} aria-label="Close technology">Close</button>
-      </header>
+    // FR-1300: the one card banner with its ×
+    <Card portal titleId={titleId} title="Invest in Technology" icon={buildingArt("university")} onClose={onClose} closeLabel="Close technology"
+      className={styles.dialog} overlayClassName={styles.overlay} bodyClassName={styles.cardBody}>
       <div className={styles.treasury}>Treasury <strong>{money(nation.treasury)}</strong>{hasOpenCredit(nation) && ` · Buying power ${money(buyingPower(nation))}`}</div>
       <div className={styles.scroll} tabIndex={0} role="region" aria-label="Technology catalogue">
         <p>Resource improvements are already available in this build. Technology purchases unlock civilian training, the Clipper and the Oil Refinery.</p>
@@ -97,7 +95,7 @@ export function TechnologyModal({ onClose }: { onClose: () => void }) {
           })}</ul>
         </section>
       </div>
-    </Modal>
+    </Card>
   );
 }
 

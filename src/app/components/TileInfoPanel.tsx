@@ -1,26 +1,25 @@
 import { TerrainType, type Tile } from "@/types/Tile";
 import { ResourceType } from "@/types/Resource";
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useId, useState } from "react";
 import { useGameStore } from "../store/rootStore";
-import { Worker, WorkerStatus, WorkerType } from "@/types/Workers";
+import { WorkerStatus, WorkerType } from "@/types/Workers";
 import { collectingFishHub } from "@/engine/systems/logisticsSystem";
 import { PROSPECTABLE_TERRAIN_TYPES } from "@/definisions/terrainDefinitions";
-import { countryName, countryOfTile, isMinorNation, provinceOf, validateOrder } from "@/engine";
+import { countryName, countryOfTile, isMinorNation, provinceOf } from "@/engine";
 import { commodityName, TERRAIN_TEXT, workerJobLabel } from "./gameText";
 import { InkPicture, UiIcon } from "./art/ArtPicture";
 import { WORKER_STATUS_ART, civilianArt, goodsArt } from "./art/inkArt";
 import { THEME } from "@/styles/theme";
-import { submitAndSay, submitOrAsk } from "@/hooks/tileClickOrders";
-import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, developmentSteps, fortNextText, holdingView, jobNote, jobOffers, landForSale, stationText, type JobOffer } from "./tileSiteText";
+import { submitOrAsk } from "@/hooks/tileClickOrders";
+import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, developmentSteps, fortNextText, holdingView, landForSale, stationText, type JobOffer } from "./tileSiteText";
 import { findWorker } from "@/engine/orders/queries";
 import { minorLandOf } from "@/engine/overseas/holdings";
 import type { GameEvent } from "@/engine";
-import { Modal } from "./Modal";
+import { QuestionCard } from "./HUD/orders/QuestionCard";
 import { TownInspection } from "./towns/TownInspection";
 import { ScoutingReport } from "./army/ScoutingReport";
 import { seaRegionAt } from "@/engine/map/seaRegions";
 import { seaRouteText } from "./map/portView";
-import { CivilianWorkList } from "./CivilianWorkList";
 import { completionText } from "./HUD/hudView";
 
 const NO_EVENTS: readonly GameEvent[] = [];
@@ -39,7 +38,7 @@ const WorkerStatusIndicator: React.FC<{ status: WorkerStatus }> = ({ status }) =
  * accept the order; its price (and turns) beside it; a refused one's reason in a line under it, which the button points at.
  * A job of $1,000 or more asks first (FR-383); an accepted one ends the civilian selection on the tile (FR-449).
  */
-const JobOfferRow: React.FC<{ offer: JobOffer; tileId: string }> = ({ offer, tileId }) => {
+export const JobOfferRow: React.FC<{ offer: JobOffer; tileId: string }> = ({ offer, tileId }) => {
   const reasonId = useId();
   const detail = offer.refusal ?? offer.warning;
   return (
@@ -89,22 +88,6 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
   const lastReport = useGameStore((s) => s.eventLog[s.eventLog.length - 1]);
   // FR-386: the civilian whose Cancel is being asked about (component state: the question is this panel's)
   const [cancelling, setCancelling] = useState<string | null>(null);
-  const [disbanding, setDisbanding] = useState<string | null>(null);
-  const cancelTitleId = useId();
-  const cancelTextId = useId();
-  // FR-448: the selected civilian's first job offer (else its row) scrolled into the HUD's view, above its fade; only that
-  // far, so Tile Info's heading stays in sight at 1280x720 (the whole row of four offers would push it out). FR-463: from
-  // the HUD's top, as an earlier selection may have left it scrolled past the heading (the capital's seventh civilian
-  // row) with this offer already in view, where "nearest" alone does not scroll
-  const heading = useRef<HTMLHeadingElement>(null);
-  const selectedRow = useRef<HTMLLIElement>(null);
-  const selectedTileId = selectedTile?.id;
-  useEffect(() => {
-    const hud = heading.current?.closest<HTMLElement>(".hud-content");
-    if (hud) hud.scrollTop = 0;
-    const row = selectedRow.current;
-    (row?.querySelector('[data-testid="job-offer"]') ?? row)?.scrollIntoView?.({ block: "nearest" });
-  }, [selectedWorkerId, selectedTileId]);
 
   // FR-315: nothing without a selection; the HUD needs that height for the news (the Council line at game over)
   if (!selectedTile) return null;
@@ -143,43 +126,13 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
   // FR-386, FR-387: Cancel asks what comes back; Yes sends the cancel (two for a move and a job of one click), each said
   // on the map if refused, stopping at a refusal
   const cancellingWorker = cancelling ? selectedTile.workers.find((w) => w.id === cancelling) : undefined;
-  const disbandingWorker = selectedTile.workers.find(w => w.id === disbanding && w.nationId === activeNationId);
-  const question = disbandingWorker ? {
-    title: `Disband ${disbandingWorker.type}?`,
-    consequence: `The ${disbandingWorker.type} becomes an expert worker next turn. The money and paper spent on it are not returned.`,
-    confirm: `Disband ${disbandingWorker.type}`,
-    keep: `Keep ${disbandingWorker.type}`,
-    orders: [{ kind: "disbandCivilian" as const, nationId: activeNationId, workerId: disbandingWorker.id }],
-  } : cancellingWorker ? cancelQuestion(game, activeNationId, cancellingWorker, selectedTile) : undefined;
-  const closeQuestion = () => {
-    setCancelling(null);
-    setDisbanding(null);
-  };
-  const confirmQuestion = () => {
-    closeQuestion();
-    for (const order of question?.orders ?? []) if (!submitAndSay(order).ok) break;
-  };
-  // FR-381: every job of the civilian's type, each as the engine would take it; past level 3 a line instead (FR-383 asks)
-  const renderWorkerActions = (worker: Worker) => {
-    if (worker.status !== WorkerStatus.Available || worker.pendingDisband) return null;
-    const offers = jobOffers(game, activeNationId, worker, selectedTile);
-    const note = jobNote(worker, selectedTile);
-    if (offers.length === 0 && !note) return null;
-    return (
-      <div className="job-offers">
-        {offers.map((offer) => (
-          <JobOfferRow key={offer.name} offer={offer} tileId={selectedTile.id} />
-        ))}
-        {note && <p className="tile-note">{note}</p>}
-      </div>
-    );
-  };
-
+  const question = cancellingWorker ? cancelQuestion(game, activeNationId, cancellingWorker, selectedTile) : undefined;
+  const closeQuestion = () => setCancelling(null);
   return (
     <div data-testid="tile-info" style={{ padding: "8px 0", borderTop: `1px solid ${THEME.line}` }}>
       {/* FR-370: the heading's button drops the selection (Escape does too, one step at a time). tabIndex -1: a news place
           line or a Work in progress row moves the focus here (HUD/showTile.ts); no Tab stop of its own */}
-      <h3 ref={heading} className="tile-info-heading" tabIndex={-1}>
+      <h3 className="tile-info-heading" tabIndex={-1}>
         Tile Info
         <button
           type="button"
@@ -279,7 +232,6 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
               const privateStatus = !own && w.type === WorkerType.Developer;
               return (
               <li key={w.id}
-                ref={own && selectedWorkerId === w.id ? selectedRow : undefined}
                 onClick={own ? () => setSelectedWorkerId(w.id) : undefined}
                 style={{ background: own && selectedWorkerId === w.id ? THEME.surfaceSunken : 'transparent', padding: '4px', borderRadius: '4px', cursor: own ? 'pointer' : 'default' }}>
                 {!privateStatus && <WorkerStatusIndicator status={showDisband ? WorkerStatus.Moved : w.status} />}
@@ -291,28 +243,16 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
                 )}
                 {own && (w.status === WorkerStatus.Moved || w.status === WorkerStatus.Working) && (
                   <button
-                    onClick={() => setCancelling(w.id)}
+                    onClick={(e) => {
+                      // Not to the row, whose click selects the civilian and shows its orders in this panel's place
+                      e.stopPropagation();
+                      setCancelling(w.id);
+                    }}
                     className="btn btn-danger"
                     style={{ marginLeft: 8, padding: '4px 8px', fontSize: 11, width: 'auto' }}>
                     Cancel
                   </button>
                 )}
-                {own && selectedWorkerId === w.id && renderWorkerActions(w)}
-                {/* FR-1114, FR-1214: the tiles it can work across our land, a click shows the next */}
-                {own && selectedWorkerId === w.id && w.status === WorkerStatus.Available && !w.pendingDisband && (
-                  <CivilianWorkList game={game} nationId={activeNationId} worker={w} />
-                )}
-                {own && selectedWorkerId === w.id && (w.pendingDisband ? (
-                  <button type="button" className="btn btn-plain" onClick={e => {
-                    e.stopPropagation();
-                    submitAndSay({ kind: "cancelDisbandCivilian", nationId: activeNationId, workerId: w.id });
-                  }}>Undo disband</button>
-                ) : validateOrder(game, { kind: "disbandCivilian", nationId: activeNationId, workerId: w.id }).ok && (
-                  <button type="button" className="btn btn-plain" onClick={e => {
-                    e.stopPropagation();
-                    setDisbanding(w.id);
-                  }}>Disband</button>
-                ))}
               </li>
               );
             })}
@@ -346,31 +286,8 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
       {/* FR-650: another country's province can be scouted; after the civilians too, so the first civilian row stays put */}
       {province && <ScoutingReport key={province.id} game={game} viewerId={activeNationId} provinceId={province.id} />}
       {province && <TownInspection province={province} />}
-      {question && (
-        <Modal
-          titleId={cancelTitleId}
-          describedBy={cancelTextId}
-          onClose={closeQuestion}
-          initialFocus={disbandingWorker ? "last-control" : "first-control"}
-          overlayClassName="question-overlay"
-          className="question-dialog"
-          portal>
-          <h2 id={cancelTitleId} className="question-title">
-            {question.title}
-          </h2>
-          <p id={cancelTextId} className="question-text">
-            {question.consequence}
-          </p>
-          <div className="question-answers">
-            <button type="button" className="btn btn-danger" onClick={confirmQuestion}>
-              {question.confirm}
-            </button>
-            <button type="button" className="btn btn-plain" onClick={closeQuestion}>
-              {question.keep}
-            </button>
-          </div>
-        </Modal>
-      )}
+      {/* FR-1300: the question on the one card */}
+      {question && <QuestionCard question={question} onDone={closeQuestion} />}
     </div>
   );
 };

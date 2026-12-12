@@ -1,3 +1,4 @@
+import { openHelp } from './seededGame';
 import { expect, Page } from '@playwright/test';
 
 // Shared by e2e/m10-council.spec.ts (turn 11) and e2e/m10-qa.spec.ts (game over); not a spec file.
@@ -10,6 +11,7 @@ import { expect, Page } from '@playwright/test';
  * bar's bottom).
  */
 export async function councilLineSeen(page: Page) {
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const newsList = page.getByTestId('news-list');
   await expect(newsList.getByRole('listitem').first()).toContainText(/^Council of Governors: /);
   const seen = await newsList.evaluate((list: HTMLElement) => {

@@ -2,13 +2,13 @@
 import React, { useId, useMemo } from "react";
 import type { CouncilMetEvent } from "@/engine";
 import { useGameStore } from "../store/rootStore";
-import { CapitolPicture, InkPicture, UiIcon } from "./art/ArtPicture";
+import { CapitolPicture, InkPicture } from "./art/ArtPicture";
 import { COUNCIL_ART } from "./art/inkArt";
 import { COUNCIL_ROW_TEXT, COUNCIL_TABLE_ROWS, councilView, type CouncilColumnView, type CouncilTableRow } from "./council/councilView";
 import styles from "./council/Council.module.css";
 import { BallotMap } from "./council/BallotMap";
 import { ballotMapView } from "./council/ballotMapView";
-import { Modal } from "./Modal";
+import { BannerFigure, Card } from "./card/Card";
 import { NationFlag } from "./NationFlag";
 
 /** One meeting's report; keyed by the meeting, so a news line of another meeting starts fresh. */
@@ -61,19 +61,16 @@ const CouncilReport: React.FC<{ event: CouncilMetEvent }> = ({ event }) => {
   const [first, second] = view.columns;
 
   return (
-    <Modal titleId={titleId} onClose={close} initialFocus="last-control" overlayClassName={styles.overlay} className={styles.dialog}>
-      <header className={styles.header}>
-        <CapitolPicture size={96} className={styles.picture} />
-        <div className={styles.titles}>
-          <h2 id={titleId}>
-            <UiIcon name="council" />Council of Governors
-          </h2>
-          <span className={styles.date} data-testid="council-date">
-            {view.date}
-          </span>
-        </div>
-      </header>
-
+    // FR-1300: the one card banner; the meeting's date sits at its right
+    <Card titleId={titleId} title="Council of Governors" icon={<CapitolPicture size={52} />} showClose={false} onClose={close}
+      initialFocus="last-control" overlayClassName={styles.overlay} className={styles.dialog} bodyClassName={styles.cardBody}
+      actions={<BannerFigure testId="council-date">{view.date}</BannerFigure>}
+      footer={
+        // The player does not vote (Imp1: the screen is a report), so its only control closes it
+        <button type="button" className={won ? styles.primaryButton : styles.button} onClick={close}>
+          {won ? "See the final scores" : "Close"}
+        </button>
+      }>
       {/* FR-425: only the body scrolls, so on a short window the title, the picture and Close stay in view. It is a Tab stop
           after Close (M12 review L3-04), so the arrow keys and Page Down can scroll it to the result line; Close keeps the
           first focus (initialFocus) */}
@@ -156,14 +153,7 @@ const CouncilReport: React.FC<{ event: CouncilMetEvent }> = ({ event }) => {
           </p>
         )}
       </div>
-
-      {/* The player does not vote (Imp1: the screen is a report), so its only control closes it */}
-      <footer className={styles.footer}>
-        <button type="button" className={won ? styles.primaryButton : styles.button} onClick={close}>
-          {won ? "See the final scores" : "Close"}
-        </button>
-      </footer>
-    </Modal>
+    </Card>
   );
 };
 

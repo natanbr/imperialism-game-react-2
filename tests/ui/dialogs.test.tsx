@@ -457,7 +457,7 @@ describe('FR-236 Game over has no close', () => {
 });
 
 describe('FR-236 one shared component, not per-dialog copies', () => {
-  it('FR-236 every dialog renders components/Modal.tsx; no other component sets role="dialog" or aria-modal itself', () => {
+  it('FR-236 every dialog renders components/Modal.tsx (directly or as a Card, FR-1300); no other component sets role="dialog" or aria-modal itself', () => {
     const dir = join(ROOT, 'src/app/components');
     const files = (d: string): string[] =>
       readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : /\.tsx$/.test(e.name) ? [join(d, e.name)] : []));
@@ -486,14 +486,15 @@ describe('FR-236 one shared component, not per-dialog copies', () => {
       'SavedGameDialog.tsx',
       'HowToPlay.tsx',
       'ConfirmSpend.tsx',
-      'TileInfoPanel.tsx',
+      // FR-1304: the Cancel and Disband questions moved from Tile Info to one question card
+      join('HUD', 'orders', 'QuestionCard.tsx'),
       // the army dialogs, which rendered Modal before the list named them
       'ArmyModal.tsx',
       'AttackModal.tsx',
       'BattleModal.tsx',
       'ArmouryModal.tsx',
     ];
-    const withoutModal = dialogs.filter((f) => !/<Modal\b/.test(readFileSync(join(dir, f), 'utf8')));
+    const withoutModal = dialogs.filter((f) => !/<(Modal|Card)\b/.test(readFileSync(join(dir, f), 'utf8')));
     expect(withoutModal).toEqual([]);
   });
 });

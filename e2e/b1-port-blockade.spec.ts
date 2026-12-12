@@ -19,7 +19,7 @@ test('FR-821 FR-822 a blockaded capital shows a red lighthouse and Tile Info nam
     game.fleets = [{ id: 'fleet-blockade', ownerNationId: 'nation-2', name: 'Frigates', location: approach.seaId, approach,
       aggression: 'normal', ships: [{ ...WARSHIPS.frigate, id: 'ship-blockade', experience: 0 }] }];
   });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 
   const capital = page.locator('[data-testid="tile"][data-tile-id="2-9"]');
   await expect(capital).toBeInViewport({ timeout: 15000 });

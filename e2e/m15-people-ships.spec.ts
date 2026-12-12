@@ -19,7 +19,7 @@ const openSection = (page: Page, name: string) =>
 
 const advance = async (page: Page, turn: number) => {
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 41`);
 };
 
 test('FR-513 train an Engineer and return a Prospector to industry after continuing the save', async ({ page }) => {
@@ -55,8 +55,8 @@ test('FR-513 train an Engineer and return a Prospector to industry after continu
   const tray = home.getByRole('group', { name: 'Civilians on this tile' });
   await expect(tray.getByText('Engineer', { exact: true })).toHaveCount(2);
   await tray.getByText('Prospector', { exact: true }).click();
-  const info = page.getByTestId('tile-info');
-  const prospector = info.getByRole('listitem').filter({ hasText: /^prospector -/ });
+  // FR-1302, FR-1304: Disband is the selected civilian's action in the right pane, asked on one question card
+  const prospector = page.getByTestId('civilian-orders');
   await prospector.getByRole('button', { name: 'Disband', exact: true }).click();
   const question = page.getByRole('dialog', { name: 'Disband prospector?' });
   await expect(question).toHaveAccessibleDescription('The prospector becomes an expert worker next turn. The money and paper spent on it are not returned.');
@@ -66,7 +66,7 @@ test('FR-513 train an Engineer and return a Prospector to industry after continu
 
   await page.reload();
   const save = page.getByRole('dialog', { name: 'Saved game' });
-  await expect(save.getByTestId('saved-game-text')).toContainText('turn 2 of 40');
+  await expect(save.getByTestId('saved-game-text')).toContainText('turn 2 of 41');
   await save.getByRole('button', { name: 'Continue' }).click();
   await openCapital(page);
   await expect(capital.getByTestId('grade-expert')).toContainText(/Expert\s*0/);

@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, openHelp } from './seededGame';
 
 // M12b (NR-034) "better HUD" in the running app (docs/specs/hud.md; the file keeps the name the spec gave it although the
 // milestone is M12b). A new game; nation 1 (Testland) has its capital at 2-9.
@@ -23,14 +23,14 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 }
 
 const advance = (page: Page) => page.getByRole('button', { name: 'Advance Turn' });
 
-async function endTurn(page: Page, next: number) {
+async function endTurn(page: Page, next: number, of = 41) {
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of ${of}`);
 }
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -62,13 +62,17 @@ const scrolls = (page: Page) =>
   });
 const UNSCROLLED = { pageX: 0, pageY: 0, pageWide: 0, appX: 0, appY: 0, appWide: 0, pane: 0, strip: 0 };
 
-/** Advance Turn: the only one on the page, its whole box inside the window and the bar, the page, pane and bar unscrolled. */
+/**
+ * Advance Turn: the only one on the page, its whole box inside the window and (FR-1308, was the top bar) at the foot of the
+ * right pane, the page, pane and bar unscrolled.
+ */
 async function advanceInSight(page: Page, viewport: { width: number; height: number }, when: string) {
   await expect(advance(page), when).toHaveCount(1);
   const box = (await advance(page).boundingBox())!;
-  const bar = (await page.getByTestId('topbar').boundingBox())!;
+  const pane = (await page.locator('.hud-container').boundingBox())!;
   expect(inside(box, { x: 0, y: 0, ...viewport }), `${when}: Advance Turn ${JSON.stringify(box)} inside the window`).toBe(true);
-  expect(inside(box, bar), `${when}: inside the top bar`).toBe(true);
+  expect(inside(box, pane), `${when}: inside the right pane`).toBe(true);
+  expect(box.y + box.height, `${when}: at the pane's foot`).toBeGreaterThan(pane.y + pane.height - 60);
   expect(await scrolls(page), when).toEqual(UNSCROLLED);
 }
 
@@ -143,7 +147,7 @@ for (const viewport of [...ONE_ROW, ...TWO_ROWS]) {
       expect(inside(box, window_), `${await part.innerText()} inside the window`).toBe(true);
       expect(inside(box, barBox), 'inside the bar').toBe(true);
     }
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
     await expect(page.getByRole('button', { name: 'Stats', exact: true })).toBeVisible();
     await advanceInSight(page, viewport, 'turn 1');
 
@@ -210,6 +214,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 800, height: 600 
     await page.setViewportSize(viewport);
     await open(page);
     await advanceInSight(page, viewport, 'turn 1');
+    await openHelp(page); // FR-1309: the news sits in the Help tab
     // Read at once (a locator would wait for a list that turn 1 does not have yet)
     const overflows = () =>
       page.evaluate(() => {
@@ -229,6 +234,7 @@ test('FR-473 the groups: closed on load, a click and Enter and Space toggle one,
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
+  await openHelp(page); // FR-1309: the groups sit in the Help tab
   const nation = page.getByRole('button', { name: 'Nation', exact: true });
   const work = page.getByRole('button', { name: /^Work in progress \(\d+\)$/ });
   const details = page.getByRole('button', { name: 'Details for bug reports', exact: true });
@@ -277,6 +283,7 @@ test('FR-473 the groups: closed on load, a click and Enter and Space toggle one,
   await page.reload();
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await openHelp(page);
   for (const button of [nation, work, details]) await expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(errors).toEqual([]);
 });
@@ -360,6 +367,9 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
     const save = JSON.parse(localStorage.getItem(key)!);
     save.game.turn = 39;
     save.game.year = 1824;
+    // T5 (FR-1291): the old calendar (its last meeting turn 40), as an older save has it
+    delete save.game.originalCouncil;
+    save.game.turnLimit = 40;
     save.game.nations[0].treasury = 1234567;
     localStorage.setItem(key, JSON.stringify(save));
   }, SAVE_KEY);
@@ -378,7 +388,7 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
   }
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  await endTurn(page, 40);
+  await endTurn(page, 40, 40); // the old calendar's 40-turn save
   await advance(page).click();
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   await expect(council).toBeVisible();
@@ -485,7 +495,7 @@ test('FR-480 FR-111 the question sits in the Tab order right after New game (Shi
   await expect(newGame).toBeFocused();
   await expect(newGame).toHaveAttribute('aria-expanded', 'false');
   await expect(plain).toHaveAttribute('data-selected', 'true');
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   expect(errors).toEqual([]);
 });
 

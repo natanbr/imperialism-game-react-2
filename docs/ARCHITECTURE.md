@@ -329,7 +329,7 @@ only (FR-018).
   in the last 8 turns every turn's left).
 - **Screens** (FR-210 to FR-212): `selectArmyMarkersBySeat` (`store/selectors.ts`, on `components/army/armyView.ts`)
   gives MapView each seat tile's markers; `Tile/TileArmy.tsx` draws them half over the seat's left edge (ours
-  are buttons that call `openArmy(provinceId)`, store flag `armyProvinceId`). `ArmyModal.tsx` (the Army screen)
+  are buttons that call `showArmy(provinceId)` (`HUD/orders/ArmyOrders.tsx`, FR-1305): the army shows in the right pane, whose Details calls `openArmy(provinceId)`, store flag `armyProvinceId`). `ArmyModal.tsx` (the Army screen)
   and `ArmouryModal.tsx` (store flag `isArmouryOpen`, opened from the capital dialog on a world with
   provinces) build `moveArmy`, `cancelArmyMove`, `disbandRegiments`, `cancelDisband` and `setRecruitment` and
   ask `validateOrder` first: a control it would refuse is disabled, its reason beside it and as its description.
@@ -771,6 +771,21 @@ unusable     the same dialog with the reason and New game only (FR-362)
   it. `playwright.config.ts` sets the flag for every spec (`storageState`); a spec about the dialog clears it.
 
 ## Components
+
+### The right pane and the Card (roadmap L, FR-1300 to FR-1310)
+
+- `components/card/Card.tsx`: every popup is a `Card` (over `Modal.tsx`): one `CardBanner` flush at the top (icon,
+  title, actions, ×), the body, an optional footer. City popups build `BuildingBanner` on `CardBanner`.
+- `HUD.tsx`: mini map, the tabs Orders and Help, `HUD/EndTurnButton.tsx` at the foot. Orders is `HUD/orders/HudOrders.tsx`,
+  which picks the selection (`hudSelection`: civilian, else squadron, else army, else tile) and renders
+  `CivilianOrders`, `FleetOrders`, `ArmyOrders` or Tile Info; Help holds Alerts, NewsPanel and HudGroups. A new
+  selection switches to Orders. Unit buttons are `HudAction` (a refusal makes it `aria-disabled` with the reason as its
+  tooltip, K1's rule); questions are one `QuestionCard`; icons are ink SVG stand-ins in `HudIcons.tsx`.
+- `store/controls/unitOrdersSlice.ts`: view state only, never saved: `skippedUnitIds` (until End Turn),
+  `sleepingUnitIds` (until woken or an accepted order names the unit, `unitKeysOf`), `hudArmyProvinceId` (the army the
+  pane shows). Next unit, F5 to F7 and the idle count pass over both lists (`asideOf`).
+- Fleet operations (`navy/SquadronPanel.tsx`) open in a Card from the pane's Details; `squadronSituation` and
+  `pendingOrderLine` are shared with `FleetOrders`, and `fleetOrderRefusal` words every refusal as a sentence.
 
 `page.tsx` renders `TopBar`, `MapView`, `HUD` (in that order, the order Tab follows: FR-535) and the modals (`HowToPlay` and `SavedGameDialog` included). The capital dialog (`CapitalModal.tsx`)
 renders views from `capital/capitalView.ts`: the city's labour bar above (`LabourBar`: labour, grades,

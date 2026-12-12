@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { countryName, countryOfTile } from '@/engine';
 import { useGameStore } from '@/store/rootStore';
+import { showArmy } from './HUD/orders/ArmyOrders';
 import { selectClickCursors, selectSelectedWorkerAndTile, selectTilesCompletedLastTurn } from '@/store/selectors';
 import { Tile, TerrainType } from '@/types/Tile';
 import { TransportNetwork } from '@/types/Transport';
@@ -71,7 +72,6 @@ const TileComponentInner: React.FC<TileProps> = ({
   // Store selectors (only for actions and map reference)
   const selectWorker = useGameStore((s) => s.selectWorker);
   const selectTile = useGameStore((s) => s.selectTile);
-  const openArmy = useGameStore((s) => s.openArmy);
   const map = useGameStore((s) => s.game.map);
   const playerId = useGameStore((s) => s.activeNationId);
 
@@ -238,7 +238,7 @@ const TileComponentInner: React.FC<TileProps> = ({
         low={marksLow}
       />
 
-      {armyMarkers && armyMarkers.length > 0 && <TileArmy markers={armyMarkers} onOpen={openArmy} high={minorCapital !== undefined} low={crowded} />}
+      {armyMarkers && armyMarkers.length > 0 && <TileArmy markers={armyMarkers} onOpen={showArmy} high={minorCapital !== undefined} low={crowded} />}
     </TileBase>
   );
 };

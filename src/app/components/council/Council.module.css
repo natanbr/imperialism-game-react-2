@@ -17,52 +17,15 @@
 
 .dialog {
   width: 560px;
-  max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
+}
+
+/* FR-1300: the card's body under the banner: the dialog's old padding, and only .body scrolls (FR-425) */
+.cardBody {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-dialog);
-  padding: var(--spacing-lg);
-}
-
-.dialog:focus {
-  outline: none;
-}
-
-/* The capitol beside the title and the meeting date */
-.header {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-lg);
-  margin-bottom: var(--spacing-md);
-}
-
-.picture {
-  flex: none;
-  width: 96px;
-  height: 96px;
-  object-fit: contain;
-  object-position: center bottom;
-}
-
-.titles {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.titles h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.date {
-  color: var(--color-text-muted);
+  padding: var(--spacing-lg) var(--spacing-lg) 0;
 }
 
 /* FR-425: the table and the notes, the only part that scrolls */
@@ -185,14 +148,6 @@
   font-size: var(--font-size-lg);
   color: var(--color-text-danger);
   text-align: center;
-}
-
-.footer {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--spacing-md);
-  margin-top: var(--spacing-lg);
 }
 
 .button,

@@ -65,7 +65,7 @@ it('FR-595 FR-924 FR-1149 defaults to Original world/Normal, offers the four map
     expect(start.mock.calls[0][0]?.seed).toBeUndefined();
     expect(start.mock.calls[0][0]?.randomMapSize).toBeUndefined();
     expect(draw).toHaveBeenCalledTimes(1);
-    expect(useGameStore.getState().game).toMatchObject({ worldId: 'continent', difficulty: 'normal', turnLimit: 40 });
+    expect(useGameStore.getState().game).toMatchObject({ worldId: 'continent', difficulty: 'normal', turnLimit: 41 }); // T5 (FR-1291)
   } finally {
     draw.mockRestore();
   }

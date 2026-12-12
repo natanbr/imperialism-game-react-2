@@ -23,6 +23,7 @@ import { labourTotal } from '@/engine/industry/labour';
 import { newGame } from '@/engine/newGame';
 import { scoreOf } from '@/engine/score/score';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
+import { turnLimitOf } from '@/engine/turn/gameOver';
 import { transferProvince } from '@/engine/world/provinces';
 import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
@@ -156,8 +157,11 @@ describe('FR-1159 the original Council calendar, a game marker', () => {
     expect(lastCouncilTurn(s)).toBe(121);
   });
 
-  it('FR-1159 a 40-turn game under the marker holds no meeting', () => {
-    const s = newGame({ seed: 1, world: 'continent', originalCouncil: true });
+  // T5 (FR-1291): a marked game lasts 41 turns unless told otherwise, so the 40-turn game is asked for
+  it('FR-1159 FR-1291 a 40-turn game under the marker holds no meeting; the marker alone gives 41 turns, its meeting the last', () => {
+    expect(turnLimitOf(newGame({ seed: 1, world: 'continent', originalCouncil: true }))).toBe(41);
+    expect(lastCouncilTurn(newGame({ seed: 1, world: 'continent', originalCouncil: true }))).toBe(41);
+    const s = newGame({ seed: 1, world: 'continent', originalCouncil: true, turnLimit: 40 });
     expect([nextCouncilTurn(s), lastCouncilTurn(s)]).toEqual([undefined, undefined]);
     expect(Array.from({ length: 40 }, (_, i) => i + 1).some(t => isCouncilTurn(s, t))).toBe(false);
   });

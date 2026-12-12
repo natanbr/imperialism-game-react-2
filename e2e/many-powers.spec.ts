@@ -53,12 +53,12 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
       await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
-      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
       const saved = await page.evaluate(key => (JSON.parse(localStorage.getItem(key)!) as SavedGame).game.nations.map(n => n.name), SAVE_KEY);
       expect(saved).toEqual(['Testland', 'Valdoria', 'Corvenia', 'Estmoor']);
       await page.reload();
       await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
-      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
       await expect(tiles.and(page.locator('[data-terrain="capital"]'))).toHaveCount(8);
     });
   });

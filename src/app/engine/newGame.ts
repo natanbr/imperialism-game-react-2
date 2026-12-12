@@ -4,6 +4,7 @@ import type { Nation } from "@/types/Nation";
 import { normalizeGreatPowers, normalizeRandomMapSize, ORIGINAL_WORLD, RECORDED_LAND_EDITIONS, normalizeMinorNations, type GreatPowerCount, type LandEdition, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
 import type { MarketMode } from "@/types/Market";
 import { TIME_CONFIG } from "@/constants/gameConstants";
+import { COUNCIL } from "@/definisions/council";
 import { initializeRailroadNetworks } from "./systems/railroadSystem";
 import { startMarket } from "./market/market";
 import { MAX_RELATION_POINTS, pairKey, startDiplomacy } from "./diplomacy/relations";
@@ -64,7 +65,9 @@ export interface NewGameOptions {
   /**
    * J5 (FR-1158, FR-1159): the original's Council: first meeting turn 41 (Spring 1825) then every 40 turns, the nominees by
    * the Council Projection; the state is marked `originalCouncil`. Off when omitted, so every baseline and every older save
-   * keeps turn 10, every 10, and FR-291's standing. New game leaves it off (BACKLOG T-053: the protected rows move).
+   * keeps turn 10, every 10, and FR-291's standing. T5 (FR-1291, owner 2026-12-12 "Longer games, rule on"): New game and
+   * the store's first game pass it, and such a game lasts to its first meeting (`ORIGINAL_COUNCIL_TURN_LIMIT`, turn 41)
+   * unless `turnLimit` is given. A world without provinces (two islands) has no Council and is never marked.
    */
   originalCouncil?: boolean;
   /**
@@ -108,6 +111,12 @@ function withoutHillRail(nation: Nation, everyone: boolean): Nation {
 }
 
 /** A whole number of turns from 1 to MAX_TURN_LIMIT; anything that is not a finite number is the default (FR-105). */
+/**
+ * FR-1291 (T5): the length of a game begun with the original Council when no `turnLimit` is given: to its first meeting,
+ * turn 41 (Spring 1825), so the game holds one meeting (BACKLOG T-053). Every other game keeps TIME_CONFIG.TURN_LIMIT.
+ */
+export const ORIGINAL_COUNCIL_TURN_LIMIT: number = COUNCIL.original.firstTurn;
+
 export function clampTurnLimit(turnLimit: number | undefined): number {
   if (typeof turnLimit !== "number" || !Number.isFinite(turnLimit)) return TIME_CONFIG.TURN_LIMIT;
   return Math.min(TIME_CONFIG.MAX_TURN_LIMIT, Math.max(1, Math.floor(turnLimit)));
@@ -132,6 +141,8 @@ export function newGame(options: number | NewGameOptions): GameState {
   const built = buildWorld(world, seed, randomMapSize, edition, normalizeGreatPowers(greatPowers ?? (original ? ORIGINAL_WORLD.greatPowers : undefined)),
     normalizeMinorNations(minorCount ?? (original ? ORIGINAL_WORLD.minorNations : undefined)));
   const { map, minorNations, provinces } = built;
+  // FR-1291 (T5): the Council meets only on a world with provinces (FR-290), so two islands stays unmarked and 40 turns long
+  const council = originalCouncil && provinces.length > 0;
   const seated = seatHuman(built.nations, playAs);
   const nations = edition >= 3 ? seated.map((nation) => withoutHillRail(nation, researchGates)) : seated;
   const start = withStartForces({
@@ -142,7 +153,7 @@ export function newGame(options: number | NewGameOptions): GameState {
     worldId: world,
     ...(world === "random" && randomMapSize !== undefined && { randomMapSize }),
     ...(edition !== 1 && { landEdition: edition }),
-    turnLimit: clampTurnLimit(turnLimit),
+    turnLimit: clampTurnLimit(turnLimit ?? (council ? ORIGINAL_COUNCIL_TURN_LIMIT : undefined)),
     nations,
     minorNations,
     provinces,
@@ -161,7 +172,7 @@ export function newGame(options: number | NewGameOptions): GameState {
     ...(researchGates && { researchGates: true as const }),
     ...(livingMinors && { livingMinors: true as const }),
     ...(computerDiplomacy && { computerDiplomacy: true as const }),
-    ...(originalCouncil && { originalCouncil: true as const }),
+    ...(council && { originalCouncil: true as const }),
     ...(militiaRegrowth && { militiaRegrowth: true as const }),
     ...(kit && { originalStartKit: true as const }),
     ...(tradeWithoutConsulate && { tradeWithoutConsulate: true as const }),

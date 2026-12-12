@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, startSeededGame } from './seededGame';
+import { test, expect, Page, Locator, startSeededGame, openHelp } from './seededGame';
 
 // FR-233 (M9 done) in the running app, on a new game: on turn 1 declare war on Arvelia and march the capital army from
 // Testland South-West to Testland North-East (which borders Arvelia); on turn 2 open the Attack screen for Arvelia ("Attack
@@ -28,7 +28,7 @@ function collectErrors(page: Page): string[] {
 
 async function endTurn(page: Page, next: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`);
 }
 
 /** The dialog lies inside the 1280x720 window, does not scroll itself, and the page does not scroll either. */
@@ -154,6 +154,7 @@ async function statusesInsideTheirTokens(battle: Locator) {
 /** The Army screen of Testland North-East: our marker on its seat (7-3), the province's owner first. */
 async function openNorthEast(page: Page) {
   await page.locator('[data-tile-id="7-3"]').getByTestId('army-marker').first().click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   const army = page.getByRole('dialog', { name: 'Army in Testland North-East' });
   await expect(army).toBeVisible();
   return army;
@@ -225,7 +226,7 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   const errors = collectErrors(page);
   await startSeededGame(page);
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   // Before the war Testland's outline, in its colour, stops west of Arvelia's capital tile (review R7)
   const before = await outlineAround(page, 'nation-1', '11-4');
   expect({ stroke: before.stroke, drawnThere: Number.isFinite(before.east), westOfIt: before.east < before.centre }).toEqual({
@@ -251,6 +252,7 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
 
   // March the capital army (1st and 2nd Regulars, 1st Artillery) from South-West to North-East
   await page.getByRole('button', { name: 'Testland army: force size 4, 3 regiments, 4 militia', exact: true }).click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   const capitalArmy = page.getByRole('dialog', { name: 'Army in Testland South-West' });
   await expect(capitalArmy).toBeVisible();
   await picturesLoaded(capitalArmy);
@@ -320,10 +322,12 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   expect(taken, 'Arvelia taken within 3 attacks').toBe(true);
 
   // FR-280 (M9 QA item 5): the news are last turn's, and their heading says so beside the HUD's current turn
-  const turnNow = Number((await page.getByTestId('turn-indicator').innerText()).match(/Turn: (\d+) of 40/)![1]);
+  const turnNow = Number((await page.getByTestId('turn-indicator').innerText()).match(/Turn: (\d+) of 41/)![1]);
+  await openHelp(page); // FR-1309: the news sits in the Help tab
   await expect(page.getByRole('heading', { level: 3, name: new RegExp(`^News from last turn \\(turn ${turnNow - 1}, (Spring|Summer|Fall|Winter) 1815\\)$`) })).toBeVisible();
 
   // FR-232: the battle's news line opens its Battle screen again
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const news = page.getByTestId('news-list');
   await news.getByRole('button', { name: 'Battle at Arvelia: Province Taken!' }).click();
   const again = page.getByRole('dialog', { name: 'Battle at Arvelia' });

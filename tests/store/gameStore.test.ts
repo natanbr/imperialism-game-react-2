@@ -215,8 +215,10 @@ describe('FR-021 advanceTurn resolves the turn with the engine and keeps the eve
     expect(battles.map(b => (b.type === 'battle-resolved' ? [b.nationId, b.provinceId, b.defenderId] : []))).toEqual([[N1, 'province-minor-1', 'minor-1']]);
   });
 
+  // T5 (FR-1291): the store's first game holds the original Council (one meeting, turn 41), so this plays the store's game
+  // on the old calendar (meetings every 10 turns), as an older save does
   it('FR-296 a Council meeting\'s council-met is kept in the event log under its turn, and leaves it with that turn after 20 more', () => {
-    const store = createGameStore({ seed: 1 });
+    const store = createGameStore({ game: newGame({ seed: 1, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true, militiaRegrowth: true }) });
     const metIn = (turn: number) =>
       store.getState().eventLog.filter(r => r.turn === turn).flatMap(r => r.events.filter(e => e.type === 'council-met').map(e => (e.type === 'council-met' ? [e.turn, e.year, e.totalVotes, e.needed] : [])));
     for (let i = 0; i < 10; i++) store.getState().advanceTurn();
@@ -316,7 +318,7 @@ describe('FR-077 advanceTurn does nothing after game over', () => {
 describe('FR-144 the store plays the continent by default', () => {
   it('FR-144 the store\'s first game is the continent', () => {
     const g = createGameStore({ seed: 3 }).getState().game;
-    expect(g).toEqual(newGame({ seed: 3, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, world: 'continent' }));
+    expect(g).toEqual(newGame({ seed: 3, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true, world: 'continent' }));
     expect(g.worldId).toBe('continent');
   });
 
@@ -324,7 +326,7 @@ describe('FR-144 the store plays the continent by default', () => {
     const store = createGameStore({ seed: 3 });
 
     store.getState().startNewGame({ seed: 5 });
-    expect(store.getState().game).toEqual(newGame({ seed: 5, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, world: 'continent' }));
+    expect(store.getState().game).toEqual(newGame({ seed: 5, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true, world: 'continent' }));
 
     store.getState().startNewGame({ seed: 5, world: 'two-islands' });
     expect(store.getState().game).toEqual(newGame({ seed: 5, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, world: 'two-islands' }));
@@ -340,11 +342,11 @@ describe('FR-144 the store plays the continent by default', () => {
 
   it('FR-242 the store passes the market mode on: the continent with "world", as newGame({ market }) builds it', () => {
     const store = createGameStore({ seed: 3, market: 'world' });
-    expect(store.getState().game).toEqual(newGame({ seed: 3, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, world: 'continent', market: 'world' }));
+    expect(store.getState().game).toEqual(newGame({ seed: 3, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true, world: 'continent', market: 'world' }));
     expect(marketModeOf(store.getState().game)).toBe('world');
 
     store.getState().startNewGame({ seed: 5, market: 'world' });
-    expect(store.getState().game).toEqual(newGame({ seed: 5, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, world: 'continent', market: 'world' }));
+    expect(store.getState().game).toEqual(newGame({ seed: 5, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true, world: 'continent', market: 'world' }));
     store.getState().startNewGame({ seed: 5 });
     expect(marketModeOf(store.getState().game)).toBe('partners');
   });

@@ -17,7 +17,7 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
 }
 
 const tile = (page: Page, id: string) => page.locator(`[data-tile-id="${id}"]`);
@@ -61,16 +61,17 @@ test('FR-447 the Saved game dialog hides the new game behind it (an opaque backd
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Saved game' });
   await expect(dialog).toBeVisible({ timeout: 15000 });
   expect(await backgroundAlpha(page, '[data-testid="dialog-backdrop"]')).toBe(1);
   await dialog.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
 });
 
-test('FR-448 FR-453 at 1280x720 the engineer picked on the farm 7-8: Tile Info shows it and its first offer lies above the fade', async ({ page }) => {
+// FR-1302 replaces FR-448 and FR-463: the offers moved from Tile Info to the civilian's orders at the top of the pane
+test('FR-1302 FR-453 at 1280x720 the engineer picked on the farm 7-8: the pane shows its orders from the top and its first offer lies above the fade', async ({ page }) => {
   test.setTimeout(60000);
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -80,12 +81,12 @@ test('FR-448 FR-453 at 1280x720 the engineer picked on the farm 7-8: Tile Info s
   await tile(page, '7-8').click({ position: { x: 6, y: 6 } });
   await expect(tile(page, '7-8').getByTestId('worker-button')).toHaveAttribute('data-worker-type', 'engineer');
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
 
   // FR-453: the civilian's own button selects its tile too
   await tile(page, '7-8').getByTestId('worker-button').click();
-  await expect(page.getByTestId('tile-info')).toBeVisible();
-  const first = page.getByTestId('tile-info').getByTestId('job-offer').first();
+  await expect(page.getByTestId('civilian-orders')).toBeVisible();
+  const first = page.getByTestId('civilian-orders').getByTestId('job-offer').first();
   await expect(first.getByRole('button')).toHaveText('Construct Depot');
   await expect
     .poll(async () => {
@@ -96,7 +97,7 @@ test('FR-448 FR-453 at 1280x720 the engineer picked on the farm 7-8: Tile Info s
   // FR-463: the heading's top inside the HUD's box, as FR-371 (e2e/m12-map.spec.ts); `top - heading.height` let a heading
   // scrolled out of sight above the box pass (it was at y -8 against a top of 12: the engineer picked at the capital on
   // turn 1 had left the HUD scrolled 196 px down)
-  const heading = (await page.getByTestId('tile-info').getByRole('heading', { name: /Tile Info/ }).boundingBox())!;
+  const heading = (await page.getByTestId('civilian-orders').getByRole('heading', { level: 3 }).boundingBox())!;
   const offerBox = (await first.boundingBox())!;
   const seen = await hudSeen(page);
   console.log('FR-463', JSON.stringify({ headingY: heading.y, seenTop: seen.top, offerBottom: offerBox.y + offerBox.height, seenBottom: seen.bottom }));

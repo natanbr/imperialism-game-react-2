@@ -2,37 +2,20 @@
    backdrop): only the body scrolls, so the title and the section buttons stay in view on a short window. */
 
 .dialog {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
   width: 1120px;
   max-width: calc(100vw - 32px);
   height: min(720px, calc(100vh - 32px));
-  overflow: hidden;
-  padding: 12px 16px 16px;
-  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: var(--shadow-dialog);
 }
 
-.header {
+/* FR-1300: the card's body under the banner (the dashboard is a Card, card/Card.tsx): the section buttons, then the one
+   region that scrolls */
+.cardBody {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-bottom: 8px;
-}
-
-.header h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.note {
-  margin-right: auto;
-  color: var(--color-ink-muted);
-  font-size: 12px;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px 16px 16px;
 }
 
 .sections {

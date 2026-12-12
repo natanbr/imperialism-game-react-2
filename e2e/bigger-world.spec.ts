@@ -53,7 +53,7 @@ test('FR-846 FR-840 FR-843 seven Great Powers and sixteen minors on a Large Rand
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
   await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40', { timeout: 30_000 });
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41', { timeout: 30_000 });
   const saved = await page.evaluate(key => {
     const game = (JSON.parse(localStorage.getItem(key)!) as SavedGame).game;
     return [game.nations.map(n => n.name), game.minorNations.length];
@@ -61,6 +61,6 @@ test('FR-846 FR-840 FR-843 seven Great Powers and sixteen minors on a Large Rand
   expect(saved).toEqual([POWERS, 16]);
   await page.reload();
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40', { timeout: 30_000 });
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41', { timeout: 30_000 });
   await expect(tiles.and(page.locator('[data-terrain="capital"]'))).toHaveCount(7 + 16);
 });

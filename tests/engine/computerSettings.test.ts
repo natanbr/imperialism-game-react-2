@@ -98,11 +98,12 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
 
   // Re-recorded by tuning 2 (FR-993, T-023 resolved): was "Normal is the computer before tuning 1" (toBe BEFORE_TUNING)
   // T2 (FR-1274, FR-1275): the floor $2,000 -> $1,500 and the late standing bid in every game
-  it('FR-918 FR-985 to FR-991 FR-993 FR-1274 FR-1275 Normal differs from the computer before tuning only in these knobs (tuning 2, T2)', () => {
+  // T5 (FR-1294): FR-991's keepNeededOnly off again (BEFORE_TUNING's), the crunch sales 16 -> 17 turns before the end
+  it('FR-918 FR-985 to FR-991 FR-993 FR-1274 FR-1275 FR-1294 Normal differs from the computer before tuning only in these knobs (tuning 2, T2)', () => {
     expect(changesFrom(BEFORE_TUNING, 'normal')).toEqual({
       'war.minorStrengthFactor': 1.5, 'war.greatPowerDeclareFromTurn': 30, 'war.campaignFirstFromTurn': 18, 'war.keepRecruits': 1,
-      'war.keepNeededOnly': true, 'war.campaignSaving': true,
-      'garrison.treasuryFloor': 1500, 'garrison.endgameCrunchTurns': 16, 'trade.lateStanding': true,
+      'war.campaignSaving': true,
+      'garrison.treasuryFloor': 1500, 'garrison.endgameCrunchTurns': 17, 'trade.lateStanding': true,
       // D5 (FR-1001): the computer's buyer neither saves for an invention nor keeps the grants from it
       'technology.saving': false, 'technology.councilFirst': false,
       // D4 (FR-1014 to FR-1021): a war fleet of 1 at war, up to 2 against a squadron on its approach, a worn blockader
@@ -125,8 +126,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
     for (const level of LEVELS) expect(shape(COMPUTER_SETTINGS[level]), level).toEqual(shape(COMPUTER_SETTINGS.normal));
   });
 
-  // T2 (FR-1275, FR-1276): Easy's rivalLead 0 -> 5, Hard's floor $2,000 -> $1,500
-  it('FR-921 FR-922 FR-940 to FR-942 FR-944 FR-946 FR-1094 FR-1275 FR-1276 Easy and Hard differ from the computer before tuning only in these knobs', () => {
+  // T2 (FR-1275, FR-1276): Easy's rivalLead 0 -> 5, Hard's floor $2,000 -> $1,500; T5 (FR-1295): Hard's push 14 -> 18 turns
+  it('FR-921 FR-922 FR-940 to FR-942 FR-944 FR-946 FR-1094 FR-1275 FR-1276 FR-1295 Easy and Hard differ from the computer before tuning only in these knobs', () => {
     expect(changesFrom(BEFORE_TUNING, 'easy')).toEqual({
       'war.fromTurn': 12, 'war.attackRatio': 1.75, 'war.greatPowerFromTurn': 25, 'war.greatPowerPeaceTurns': 12,
       'garrison.treasuryFloor': 2750, 'garrison.crunchSales': true,
@@ -147,7 +148,7 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'garrison.treasuryFloor': 1500, 'garrison.crunchSales': true,
       'navy.defensiveFrigates': 2,
       'diplomacy.allianceLevel': 7, 'diplomacy.peaceAfterTurns': 8, 'diplomacy.offerAgainTurns': 8,
-      'influence.fromPoints': 25, 'influence.rivalLead': 15, 'influence.outbid': 3, 'influence.embassies': 3, 'influence.finalTurns': 14, 'influence.finalGrant': 10000,
+      'influence.fromPoints': 25, 'influence.rivalLead': 15, 'influence.outbid': 3, 'influence.embassies': 3, 'influence.finalTurns': 18, 'influence.finalGrant': 10000,
       'start.minorRelations': 12,
       'researchStart.minorRelations': 8,
       'livingStart.minorRelations': 17,
@@ -500,7 +501,8 @@ const grant = (targetId: string, amount: GrantAmount): Order => ({ kind: 'giveGr
 const embassy = (targetId: string): Order => ({ kind: 'proposeOverture', nationId: N2, overture: 'embassy', targetId });
 
 describe('FR-942 FR-947 Hard\'s push for the last meeting (turn 40)', () => {
-  it('FR-942 from 14 turns before it: the embassy it wants first; when that is refused, the largest grant up to $10,000', () => {
+  // T5 (FR-1295): Hard's push from 18 turns before the last meeting (was 14)
+  it('FR-942 FR-1295 from 18 turns before it: the embassy it wants first; when that is refused, the largest grant up to $10,000', () => {
     const wants = envoys(31, 'hard', ['minor-2'], ['minor-3']);
     expect(influence(wants)).toEqual([embassy('minor-3')]);
     expect(influence(wants, o => o.kind !== 'proposeOverture')).toEqual([embassy('minor-3'), grant('minor-2', 10000)]);
@@ -525,11 +527,12 @@ describe('FR-942 FR-947 Hard\'s push for the last meeting (turn 40)', () => {
     expect(influence(envoys(31, 'hard', held, [], 1999))).toEqual([]);
   });
 
-  it('FR-942 FR-947 pushSaving: the embassy\'s $5,000 from 3 turns before the push (turn 23) to its end, while one is wanted, in cashReserve', () => {
+  // T5 (FR-1295): the push from turn 22 (18 turns before turn 40), so the saving from turn 19 (was 23)
+  it('FR-942 FR-947 FR-1295 pushSaving: the embassy\'s $5,000 from 3 turns before the push (turn 19) to its end, while one is wanted, in cashReserve', () => {
     const saving = (turn: number, difficulty: Difficulty = 'hard', consulates = ['minor-3']) =>
       pushSaving(envoys(turn, difficulty, ['minor-2'], consulates), N2);
     // None on a meeting's own turn (30): no meeting is ahead to want an embassy for
-    expect([22, 23, 29, 30, 31, 39, 40].map(turn => saving(turn))).toEqual([0, 5000, 5000, 0, 5000, 5000, 0]);
+    expect([18, 19, 29, 30, 31, 39, 40].map(turn => saving(turn))).toEqual([0, 5000, 5000, 0, 5000, 5000, 0]);
     expect(saving(29, 'hard', [])).toBe(0);
     expect(saving(29, 'normal')).toBe(0);
     expect(cashReserve(envoys(29, 'hard', ['minor-2'], ['minor-3']), N2)).toBe(7500);
@@ -572,10 +575,14 @@ describe('FR-985 FR-987 FR-988 tuning 2: Normal\'s own knobs', () => {
     expect(wantedRegiment(saving(18, 'hard', 7000), N2)).toBe('cuirassiers');
   });
 
-  it('FR-987 Normal sells its way out of a cash crunch only in its last 16 turns: $1,599 for 16 turns of $100 is a crunch on turn 25, not 24 (Hard both)', () => {
-    const crunch = (turn: number, cash: number, difficulty: Difficulty) => cashCrunch(setTreasury({ ...continent('world'), turn, difficulty }, N2, cash), N2);
-    expect([crunch(24, 1599, 'normal'), crunch(25, 1599, 'normal'), crunch(25, 1600, 'normal')]).toEqual([false, true, false]);
-    expect([crunch(24, 1599, 'hard'), crunch(25, 1599, 'hard')]).toEqual([true, true]);
+  // Re-recorded by T5 (FR-1294): the last 17 turns (was 16, so in a 41-turn game the sales start on turn 25 as they did
+  // in a 40-turn one); this fixture lasts 40 turns: was "$1,599 for 16 turns of $100 is a crunch on turn 25, not 24"
+  it('FR-987 FR-1294 Normal sells its way out of a cash crunch only in its last 17 turns: $1,699 for 17 turns of $100 is a crunch on turn 24, not 23 (Hard both); in a 41-turn game from turn 25', () => {
+    const crunch = (turn: number, cash: number, difficulty: Difficulty, turnLimit = 40) =>
+      cashCrunch(setTreasury({ ...continent('world'), turn, difficulty, turnLimit }, N2, cash), N2);
+    expect([crunch(23, 1699, 'normal'), crunch(24, 1699, 'normal'), crunch(24, 1700, 'normal')]).toEqual([false, true, false]);
+    expect([crunch(23, 1699, 'hard'), crunch(24, 1699, 'hard')]).toEqual([true, true]);
+    expect([crunch(24, 1699, 'normal', 41), crunch(25, 1699, 'normal', 41)]).toEqual([false, true]);
   });
 
   // T2 (FR-1275): the floor $2,000 -> $1,500, so the saving 2500 -> 2000

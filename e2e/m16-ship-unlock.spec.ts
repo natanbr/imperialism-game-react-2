@@ -26,7 +26,7 @@ test('FR-525 FR-526 purchasing Streamlined Hulls on turn 3 offers the Clipper on
   await closeCapital.click();
   for (const number of [2, 3]) {
     await nextTurn.click();
-    await expect(turn).toContainText(`Turn: ${number} of 40`);
+    await expect(turn).toContainText(`Turn: ${number} of 41`);
   }
   await openCapital.click();
   await capital.getByRole('button', { name: 'Technology', exact: true }).click();
@@ -43,7 +43,7 @@ test('FR-525 FR-526 purchasing Streamlined Hulls on turn 3 offers the Clipper on
   await expect(clipper).toHaveCount(0);
   await closeCapital.click();
   await nextTurn.click();
-  await expect(turn).toContainText('Turn: 4 of 40');
+  await expect(turn).toContainText('Turn: 4 of 41');
   await openCapital.click();
   await section('Shipyard').click();
   const row = shipyard.getByRole('listitem').filter({ hasText: 'Clipper' });

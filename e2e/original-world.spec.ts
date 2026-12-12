@@ -71,6 +71,6 @@ test('FR-1149 FR-1152 New game\'s defaults start the original\'s world: 68 x 48 
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
   await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 40', { timeout: 30_000 });
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41', { timeout: 30_000 });
   expect(errors).toEqual([]);
 });

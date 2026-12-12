@@ -7,7 +7,7 @@ import { createGameStore } from '../src/app/store/rootStore';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import type { Fleet } from '../src/app/types/Navy';
 import { GoodsType, MaterialType, ResourceType } from '../src/app/types/Resource';
-import { continueSavedGame, expect, startFreshSeededGame, test, type Locator, type Page } from './seededGame';
+import { continueSavedGame, expect, oldCouncilCalendar, startFreshSeededGame, test, type Locator, type Page, openHelp } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -15,6 +15,10 @@ test.use({ viewport: { width: 1280, height: 720 } });
 // commissioning and all naval, diplomatic and deployment decisions go through the visible controls.
 function shipyardSave() {
   const store = createGameStore({ seed: 1 });
+  // T5 (FR-1291): the old calendar (a Council on turn 10), as an older save has it: this flow meets the turn-10 Council
+  const game = { ...store.getState().game };
+  oldCouncilCalendar(game);
+  store.setState({ game });
   const { activeNationId: nationId, submitOrder, advanceTurn } = store.getState();
   expect(submitOrder({ kind: 'setProduction', nationId, building: 'metalWorks', output: GoodsType.Armaments, amount: 1 }).ok).toBe(true);
   expect(submitOrder({ kind: 'setProduction', nationId, building: 'textileMill', output: MaterialType.Fabric, amount: 1 }).ok).toBe(true);
@@ -28,7 +32,7 @@ function shipyardSave() {
 
 async function advance(page: Page, turn: number) {
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of `);
 }
 
 // The release smoke loads a production-only save. M17_FRESH_START=1 instead plays the funding
@@ -40,7 +44,7 @@ async function startShipyardGame(page: Page) {
     return;
   }
   await startFreshSeededGame(page);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   await page.getByRole('button', { name: /Open Capital/ }).click();
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   await capital.getByTestId('building-metalWorks').getByRole('button', { name: 'More Armaments' }).click();
@@ -67,10 +71,12 @@ function fleetOnMap(page: Page) {
         expect(fleetId).toBeTruthy();
       }
       await page.getByTestId('squadrons').locator(`button[data-fleet-id="${fleetId}"]`).click();
+      // FR-1307: the squadron's orders show in the right pane; Details opens Fleet operations on a card
+      await page.getByTestId('fleet-details').click();
       await expect(operations).toBeVisible();
     },
     close: async () => {
-      await operations.getByRole('button', { name: 'Close Fleet operations' }).click();
+      await page.getByRole('button', { name: 'Close Fleet operations' }).click();
       await expect(operations).toBeHidden();
     },
   };
@@ -159,6 +165,7 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   const origin = page.getByRole('button', { name: /Testland army: force size 4, 3 regiments/ });
   const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
   await origin.click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   for (const checkbox of await army.getByRole('checkbox').all()) await checkbox.check();
   // FR-773: the squadron's coast is a "March to" destination "(by sea)"; the transport line says the landing site
   await expect(army.getByTestId('transport-line')).toContainText('usable from turn 10');
@@ -173,13 +180,16 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await battle.getByRole('button', { name: 'Skip to result' }).click();
   await expect(battle.getByTestId('battle-result')).toHaveText('Province Taken!');
   await battle.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(page.getByTestId('news-list')).toContainText('Sundmark is now our colony.');
   // FR-780: the landing is a turn later than before voyages took time, so the turn-11 Council meets the same End Turn
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   await expect(council.getByTestId('council-cell-nation-1-colonies')).toHaveAttribute('data-count', '1');
   await council.getByRole('button', { name: 'Close', exact: true }).click();
+  // FR-1309: the news sits in the Help tab
+  await openHelp(page);
+  await expect(page.getByTestId('news-list')).toContainText('Sundmark is now our colony.');
   const islandMarker = page.locator('[data-tile-id="12-9"]').getByRole('button', { name: /^Testland army:/ });
   await islandMarker.click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   const survivors = page.getByRole('dialog', { name: 'Army in Sundmark' });
   await expect(survivors.getByRole('checkbox').first()).toBeVisible();
   await survivors.getByRole('button', { name: 'Close army' }).click();
@@ -240,6 +250,7 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   const origin = page.getByRole('button', { name: /Testland army: force size 4, 3 regiments/ });
   const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
   await origin.click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   // FR-718: the group comes ticked; send 1st Regulars alone
   await army.getByRole('checkbox', { name: /^Tick all/ }).uncheck();
   await army.getByRole('checkbox', { name: '1st Regulars' }).check();
@@ -255,12 +266,14 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   await page.reload();
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
   await origin.click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   await expect(army.getByTestId('transport-line')).toContainText('Sea: 1 of 2 ARMS');
   const regulars = army.getByTestId('regiment-1st Regulars');
   await expect(regulars.getByTestId('status')).toHaveText('Reinforcing by sea to Sundmark');
   await army.getByRole('button', { name: 'Close army' }).click();
   await advance(page, 5);
   await expect.poll(async () => (await saved()).game.fleets).toEqual(uninterrupted.fleets);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const news = page.getByTestId('news-list');
   await expect(news).toContainText('Naval engagement off Sundmark after 3 rounds (Testland 3 against Valdoria 6 firepower afloat).');
   await expect(news).toContainText("Valdoria holds the approach. Testland's survivors returned to berth. Landing blocked.");
@@ -283,6 +296,7 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   await expect(seaBattle).toBeHidden();
   await expect(news).toContainText('Troops stayed at their origin.');
   await origin.click();
+  await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   await expect(regulars.getByTestId('health')).toHaveText('100%');
   await expect(regulars.getByTestId('status')).toHaveText('Available');
   await army.getByRole('button', { name: 'Close army' }).click();
@@ -315,6 +329,7 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   // FR-780: the relief Ship-of-the-Line takes two turns to reach Sundmark
   await advance(page, 6);
   await advance(page, 7);
+  await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(news).toContainText("Valdoria's survivors returned to berth.");
   await fleet.open();
   await expect(operations).toContainText('Off Sundmark');
@@ -348,6 +363,7 @@ test('FR-556/560 the news explains why the second landing stayed at home', async
   }
   await continueSavedGame(page, saveOf({ ...session, game }));
   await advance(page, 3);
+  await openHelp(page); // FR-1309: the news sits in the Help tab
   const news = page.getByTestId('news-list');
   await expect(news).toContainText('Attack on Sundmark cancelled. Valdoria captured it first. Troops stayed in Testland South-West.');
   await news.getByText(/^Attack on Sundmark cancelled/).scrollIntoViewIfNeeded();
@@ -370,6 +386,7 @@ test.describe('phone', () => {
     await capital.getByRole('button', { name: 'Close capital' }).click();
 
     await page.getByRole('button', { name: /Testland army: force size 4, 3 regiments/ }).click();
+    await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
     const army = page.getByRole('dialog', { name: 'Army in Testland South-West' });
     // FR-773: no rail panel; the transport line says the rail allowance, and the one button goes
     const transport = army.getByTestId('transport-line');
@@ -386,6 +403,7 @@ test.describe('phone', () => {
     if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m17-army-phone.png` });
     await army.getByRole('button', { name: 'Close army' }).click();
     await advance(page, 7);
+    await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
     await expect(page.getByTestId('news-list')).toContainText('marched from Testland South-West to Testland North-West');
   });
 });
