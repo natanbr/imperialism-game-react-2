@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-12",
  "basis": "main after PR 169, 2026-12-12: deals at this turn's price on",
- "headline": "Every screen of a full game exists, group J (gaps against the original) is built, and difficulty levels play at your targets (diplomat wins 20 / 12 / 5 of 24 on Easy / Normal / Hard). Now: the tuning phase (D8), switching on the original rules that were built off, one at a time: militia regrowth and deals at this turn's price are on. Waiting on you: trade without a consulate (FR-247 measure) and the original Council calendar (needs a longer game). Parked: battle redesign (E), phone layout (F).",
+ "headline": "Every screen of a full game exists, group J (gaps against the original) is built, and difficulty levels play at your targets (diplomat wins 20 / 12 / 5 of 24 on Easy / Normal / Hard). Now: the tuning phase (D8), switching on the original rules that were built off, one at a time: militia regrowth and deals at this turn's price are on. Waiting on you: trade without a consulate (FR-247 measure) and the original Council calendar (needs a longer game). Parked: battle redesign (E), phone layout (F). Also built: rule K1 (a \"not allowed\" cursor instead of error popups) and group L, an original-style action HUD with one Card style for every popup.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -394,6 +394,12 @@
    "name": "Your UX rules (2026-12-11)",
    "when": "Now, alongside group J",
    "note": "Standing rules you set for every screen. K1: never offer an action the game will refuse; show a \"not allowed\" cursor and block the click instead of an error popup."
+  },
+  {
+   "id": "L",
+   "name": "Original-style action HUD (2026-12-11)",
+   "when": "Done 2026-12-12",
+   "note": "From your 2026-12-11 play-test (screenshots in project files feedback/2026-12-11-hud). The right pane holds the selected unit's actions like the original; everything else moved to a Help tab. Every popup uses one Card component."
   },
   {
    "id": "E",
@@ -2071,6 +2077,129 @@
    "hours": 4
   },
   {
+   "id": "L1",
+   "group": "L",
+   "labels": [
+    "Panel",
+    "Card"
+   ],
+   "title": "[Panel] One Card style for every popup",
+   "screen": "panel",
+   "status": "done",
+   "priority": "P1",
+   "currently": "Each popup drew its own header; the Army popup had a header box inside the card.",
+   "expected": "One banner flush at the top (icon, title, close) and the body below, the same in every popup.",
+   "changes": [
+    "Generic Card and CardBanner",
+    "About 30 popups moved to it",
+    "City banner built on it"
+   ],
+   "notes": "Built 2026-12-12 (FR-1300). New popups use components/card/Card.tsx.",
+   "hours": 5
+  },
+  {
+   "id": "L2",
+   "group": "L",
+   "labels": [
+    "Panel",
+    "Civilians"
+   ],
+   "title": "[Panel] Civilian actions in the right pane",
+   "screen": "panel",
+   "status": "done",
+   "priority": "P1",
+   "currently": "Tile Info listed the civilian's offers among the tile's lines, with demo-style Nation and Work in progress blocks around it.",
+   "expected": "Picture, Next unit, Sleep, No orders this turn, Disband, the jobs here, and the count and list of tiles it can work.",
+   "changes": [
+    "Civilian orders panel",
+    "Sleep and skip for this turn",
+    "One question card for Disband and Cancel"
+   ],
+   "notes": "Built 2026-12-12 (FR-1301 to FR-1304). Button icons are hand-drawn ink stand-ins (art/missing-art.md section 15), replaceable.",
+   "hours": 5
+  },
+  {
+   "id": "L3",
+   "group": "L",
+   "labels": [
+    "Panel",
+    "Army"
+   ],
+   "title": "[Panel] The army in the right pane; its popup from Details",
+   "screen": "army",
+   "status": "done",
+   "priority": "P1",
+   "currently": "A click on the army mark opened the Army popup.",
+   "expected": "The army shows in the pane: force, pick regiments, Next unit, Choose on map, Defend, Disband, Sleep, Details (opens the popup).",
+   "changes": [
+    "Army orders panel",
+    "Marker click shows it in the pane"
+   ],
+   "notes": "Built 2026-12-12 (FR-1305).",
+   "hours": 3
+  },
+  {
+   "id": "L4",
+   "group": "L",
+   "labels": [
+    "Panel",
+    "Navy"
+   ],
+   "title": "[Panel] Fleet actions in the right pane, no error lines",
+   "screen": "navy",
+   "status": "done",
+   "priority": "P1",
+   "currently": "Fleet operations floated over the map and printed refusals such as \"not possible on that tile\".",
+   "expected": "Fleet actions in the pane with a squadron chooser; refused orders are greyed with the reason on hover; Details opens Fleet operations.",
+   "changes": [
+    "Fleet orders panel",
+    "Refusals as tooltips",
+    "Mission named in the pane"
+   ],
+   "notes": "Built 2026-12-12 (FR-1306, FR-1307).",
+   "hours": 3
+  },
+  {
+   "id": "L5",
+   "group": "L",
+   "labels": [
+    "Panel",
+    "Layout"
+   ],
+   "title": "[Panel] Mini map on top, Orders and Help tabs, End Turn at the bottom",
+   "screen": "panel",
+   "status": "done",
+   "priority": "P1",
+   "currently": "Advance Turn sat in the top bar; news, alerts and groups filled the pane.",
+   "expected": "Mini map on top, the Orders tab, a Help tab for news, alerts and details (with an alert count), Advance Turn at the foot.",
+   "changes": [
+    "Two tabs",
+    "End Turn moved",
+    "Help badge"
+   ],
+   "notes": "Built 2026-12-12 (FR-1308, FR-1309).",
+   "hours": 2
+  },
+  {
+   "id": "L6",
+   "group": "L",
+   "labels": [
+    "Map",
+    "Civilians"
+   ],
+   "title": "[Map] Civilians larger when zoomed out",
+   "screen": "map",
+   "status": "done",
+   "priority": "P1",
+   "currently": "Civilians shrank with the map when zoomed out.",
+   "expected": "Civilian figures keep their on-screen size as the map zooms out (up to 1.8 times).",
+   "changes": [
+    "Zoom-aware civilian scale"
+   ],
+   "notes": "Built 2026-12-12 (FR-1310). You asked twice.",
+   "hours": 0.5
+  },
+  {
    "id": "J18",
    "group": "J",
    "labels": [
@@ -3295,6 +3424,18 @@
    "found": "Your 2026-12-10 preview comment",
    "task": "G8",
    "note": "Each picture area shows its name on hover and keyboard focus; no standing labels (FR-1047 kept). FR-1090."
+  },
+  {
+   "id": "B-U19",
+   "source": "user",
+   "title": "Fleet panel shows \"not possible on that tile\" errors",
+   "screen": "navy",
+   "status": "fixed",
+   "hours": 1,
+   "fixWhen": "now",
+   "found": "Your 2026-12-11 play-test",
+   "task": "L4",
+   "note": "Refused fleet orders are greyed buttons with the reason on hover; no error lines (FR-1306)."
   }
  ]
 }
