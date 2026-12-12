@@ -3,6 +3,8 @@ import { newGame } from "@/engine/newGame";
 import type { Order } from "@/engine/orders/Order";
 import { applyOrder, tryApplyOrder } from "@/engine/orders/apply";
 import { diplomacyAfterThisTurn } from "@/engine/market/partners";
+import { marketOf } from "@/engine/market/market";
+import { dealPrice } from "@/engine/market/settlePartners";
 import { createTurnContext, type GameEvent } from "@/engine/turn/context";
 import { tradeSystem } from "@/engine/systems/tradeSystem";
 import { diplomacySystem } from "@/engine/systems/diplomacySystem";
@@ -94,16 +96,22 @@ describe("FR-600 order-time reservations", () => {
 });
 
 describe("FR-600 partner settlements", () => {
+  // T2 (FR-1125, rules "j25"): the deals settle at this turn's clearing price, which follows the orders, not the cash; the
+  // boundary cash is set from it (before "j25": $125 a coal at the board's $100 with the 25% subsidy, $50 and $49 cash).
+  const coalPriceAfter = (s: GameState) => marketOf(phase(s, tradeSystem).state).prices.coal!;
   it.each([
-    { cash: 50, units: 2, ending: -200 },
-    { cash: 49, units: 1, ending: -76 },
-  ])("buys $units coal at $125 with $cash cash and a $200 credit line", ({ cash, units, ending }) => {
+    { short: 0, units: 2 },
+    { short: 1, units: 1 },
+  ])("buys $units coal at floor(P x 1.25) with $short less than two cost on a $200 credit line", ({ short, units }) => {
     const partners = setPair(continent(), N1, minor, { consulates: [N1], subsidies: { [N1]: 25 } });
+    const price = dealPrice(coalPriceAfter(order(setTreasury(open(partners), N1, 10000), coalBid(2))), 25);
+    const cash = 2 * price - 200 - short;
     const bid = order(setTreasury(open(partners), N1, cash), coalBid(2));
     expect(treasury(bid, N1)).toBe(cash - 200);
     const trade = phase(deepFreeze(bid), tradeSystem);
-    expect(trade.events).toContainEqual(expect.objectContaining({ type: "goods-bought", nationId: N1, amount: units, price: 125, cost: units * 125 }));
-    expect(treasury(trade.state, N1)).toBe(ending);
+    expect(trade.events).toContainEqual(expect.objectContaining({ type: "goods-bought", nationId: N1, amount: units, price, cost: units * price }));
+    expect(treasury(trade.state, N1)).toBe(cash - units * price);
+    if (units === 2) expect(treasury(trade.state, N1)).toBe(-200);
     if (units < 2) expect(trade.events).toContainEqual(expect.objectContaining({ type: "offer-missed", reason: "no-cash", amount: 1 }));
   });
 
@@ -120,9 +128,11 @@ describe("FR-600 partner settlements", () => {
 
   it("keeps a cash-only partner's premium constrained when the other power opens credit", () => {
     const partners = setPair(open(continent()), N2, minor, { consulates: [N2], subsidies: { [N2]: 25 } });
-    const reserved = order(setTreasury(partners, N2, 249), coalBid(2, N2));
+    // T2 (FR-1125): a dollar short of two coal at this turn's price (was $249 at $125 a coal)
+    const price = dealPrice(coalPriceAfter(order(setTreasury(partners, N2, 10000), coalBid(2, N2))), 25);
+    const reserved = order(setTreasury(partners, N2, 2 * price - 1), coalBid(2, N2));
     const trade = phase(reserved, tradeSystem);
-    expect(trade.events).toContainEqual(expect.objectContaining({ type: "goods-bought", nationId: N2, amount: 1, cost: 125 }));
-    expect(treasury(trade.state, N2)).toBe(124);
+    expect(trade.events).toContainEqual(expect.objectContaining({ type: "goods-bought", nationId: N2, amount: 1, cost: price }));
+    expect(treasury(trade.state, N2)).toBe(price - 1);
   });
 });

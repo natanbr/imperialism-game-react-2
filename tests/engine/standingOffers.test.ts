@@ -43,7 +43,7 @@ describe('FR-747 the unsold offers are public for one turn', () => {
     const { state } = resolveTurn(s, {}, s.seed);
     expect(unsoldOffersOf(state, N1)).toEqual({ [GoodsType.Clothing]: 2 });
     expect(stock(state, N1, GoodsType.Clothing)).toBe(2);
-    expect(settlementRevision(state)).toBe('j21'); // FR-748 m18t, FR-713 medals; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1245: j18 since J18; FR-1266: j21 since J21
+    expect(settlementRevision(state)).toBe('j25'); // FR-748 m18t, FR-713 medals; FR-830: ports since blockades loot and wear; FR-1202: j9 since the depot on the port tile; FR-1162: j11 since J5 and J11; FR-1198: j10 since J10; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
     // the next trade phase replaces the record: nothing offered, nothing recorded
     const next = resolveTurn(state, {}, state.seed).state;
     expect(next.market!.unsoldOffers).toBeUndefined();
@@ -51,12 +51,14 @@ describe('FR-747 the unsold offers are public for one turn', () => {
 });
 
 describe('FR-748 a bid buys another Great Power\'s unsold offer of last turn', () => {
-  it('FR-748 Testland bids 2 steel: it buys Valdoria\'s 2 unsold at the board price; the steel leaves Valdoria\'s warehouse and the money reaches it', () => {
+  // T2 (FR-1125, rules "j25"): at this turn's clearing price, which the Board shows next (was the board price)
+  it('FR-748 FR-1125 Testland bids 2 steel: it buys Valdoria\'s 2 unsold at this turn\'s price; the steel leaves Valdoria\'s warehouse and the money reaches it', () => {
     const base = valdoriaUnsold(5);
-    const price = base.market!.prices[MaterialType.Steel];
     const s = order(base, buy(N1, MaterialType.Steel, 2));
     const without = resolveTurn(order({ ...base, market: { ...base.market!, unsoldOffers: undefined } }, buy(N1, MaterialType.Steel, 2)), {}, s.seed);
     const { state, events } = resolveTurn(s, {}, s.seed);
+    const price = state.market!.prices[MaterialType.Steel];
+    expect(without.state.market!.prices[MaterialType.Steel]).toBe(price);
 
     expect(deals(events)).toEqual([
       ['goods-sold', N2, N1, MaterialType.Steel, 2, price],
@@ -117,7 +119,8 @@ describe('FR-748 a bid buys another Great Power\'s unsold offer of last turn', (
   it('FR-748 the computer\'s bid buys the person\'s unsold offer the same way (its plan unchanged: only the settlement)', () => {
     let s = setWarehouse(continent(), N1, { [MaterialType.Steel]: 3 });
     s = { ...s, market: { ...s.market!, unsoldOffers: { [N1]: { [MaterialType.Steel]: 3 } } } };
-    const { events } = resolveTurn(s, { [N2]: [buy(N2, MaterialType.Steel, 2)] }, s.seed);
-    expect(deals(events).filter(d => d[0] === 'goods-bought')).toEqual([['goods-bought', N2, N1, MaterialType.Steel, 2, s.market!.prices[MaterialType.Steel]]]);
+    const { state, events } = resolveTurn(s, { [N2]: [buy(N2, MaterialType.Steel, 2)] }, s.seed);
+    // T2 (FR-1125): at this turn's price
+    expect(deals(events).filter(d => d[0] === 'goods-bought')).toEqual([['goods-bought', N2, N1, MaterialType.Steel, 2, state.market!.prices[MaterialType.Steel]]]);
   });
 });

@@ -40,7 +40,8 @@ function run(s: GameState, turn: number, rulesRevision?: RulesRevision) {
 
 describe('FR-1191 militia regrow slowly', () => {
   it('FR-1191 the rate: one militia a province short of its start quota every 8 turns (two years, inferred)', () => {
-    expect(MILITIA_REGROWTH).toEqual({ everyTurns: 8, greatPowerQuota: 4, minorQuota: 3 });
+    // T4 (FR-1290): and the start kit's quota of a Great Power province
+    expect(MILITIA_REGROWTH).toEqual({ everyTurns: 8, greatPowerQuota: 4, kitGreatPowerQuota: 3, minorQuota: 3 });
   });
 
   it('FR-1191 on turn 8 a Great Power province with 1 of 4 and a minor with 1 of 3 regain one each; full provinces do not', () => {
@@ -83,6 +84,30 @@ describe('FR-1191 militia regrow slowly', () => {
   it('FR-1191 the owner\'s best militia type: with Breech-Loading Rifles a Militia regiment', () => {
     const s = setTechnologies(cutMilitia(continent(), N1, NE1, 2), N1, 'breechLoadingRifles');
     expect(militiaIn(run(s, 16).state, N1, NE1)).toEqual(['minutemen', 'minutemen', 'militia']);
+  });
+});
+
+describe('FR-1290 (T4, BACKLOG T-058) the quota follows the original\'s start kit', () => {
+  /** A continent game begun with militia regrowth and the original's start kit (FR-1235: 3 Minutemen a province). */
+  const kitted = (): GameState => newGame({ seed: 1, world: 'continent', militiaRegrowth: true, originalStartKit: true });
+
+  it('FR-1290 FR-1236 a kit game\'s Great Power province refills to the kit\'s 3, not 4; a minor\'s quota stays 3', () => {
+    let s = transferProvince(kitted(), NW2, N1);
+    s = cutMilitia({ ...s, armies: s.armies.filter(a => a.provinceId !== NW2) }, ARVELIA, ARVELIA_P, 0);
+    expect(militiaIn(s, N1, NE1)).toHaveLength(3);
+    for (const [turn, count] of [[8, 1], [16, 2], [24, 3], [32, 3], [40, 3]] as const) {
+      s = run(s, turn).state;
+      expect(militiaIn(s, N1, NW2)).toHaveLength(count);
+      expect(militiaIn(s, ARVELIA, ARVELIA_P)).toHaveLength(count);
+      // a full kit province (3) gains none
+      expect(militiaIn(s, N1, NE1)).toHaveLength(3);
+    }
+  });
+
+  it('FR-1290 FR-1272 a game begun without the kit (every save before T4) still refills a Great Power province to 4', () => {
+    const s = cutMilitia(continent(), N1, NE1, 3);
+    expect(continent().originalStartKit).toBeUndefined();
+    expect(militiaIn(run(s, 8).state, N1, NE1)).toHaveLength(4);
   });
 });
 
@@ -183,10 +208,10 @@ describe('FR-1272 older games keep their rules', () => {
 
 describe('FR-1198 rules revision "j10" keeps old turns unchanged', () => {
   it('FR-1198 "j10" is appended last; a province map settles under it, two islands keeps "m18d"', () => {
-    expect(RULES_REVISIONS.slice(-4)).toEqual(['j10', 'j4', 'j18', 'j21']); // FR-1231: "j4" after it; FR-1245: "j18" after that
+    expect(RULES_REVISIONS.slice(-5)).toEqual(['j10', 'j4', 'j18', 'j21', 'j25']); // FR-1231: "j4" after it; FR-1245: "j18" after that; FR-1266: "j21"; FR-1273: "j25"
     const s = newGame({ seed: 1, world: 'continent' });
-    expect(settlementRevision(s)).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
+    expect(settlementRevision(s)).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
     expect(settlementRevision(newGame({ seed: 1, world: 'two-islands' }))).toBe('m18d');
   });
 

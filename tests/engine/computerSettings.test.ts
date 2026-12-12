@@ -70,8 +70,9 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       // D3 (FR-1024 to FR-1029): no alliance offer, no Join the Empire, every intervention declined
       overtures: { threatAllianceLevel: Infinity, personAllianceLevel: Infinity, joinEmpire: false, interveneStrength: Infinity },
       influence: { grant: 1000, grantTurns: 4, fromPoints: 40, toPoints: 49, embassyFromPoints: 25, rivalLead: 0, outbid: 0, embassies: 1, finalTurns: 0, finalGrant: 1000 },
-      // D2 (FR-1031, FR-1032, FR-1035): no surplus offer, no rival supply, no food rail kept from the bids
-      trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7, surplusOffers: false, rivalSupply: false, keepFoodRail: false },
+      // D2 (FR-1031, FR-1032, FR-1035): no surplus offer, no rival supply, no food rail kept from the bids; T2 (FR-1274): the
+      // late standing bid only with living minors (FR-1012)
+      trade: { rivalPairBid: 2, rivalStandingBid: 1, rivalStandingFromTurn: 7, surplusOffers: false, rivalSupply: false, keepFoodRail: false, lateStanding: false },
       build: { minDepotGain: 2 },
       start: { minorRelations: 0, cash: 0 },
       // D5 (FR-1001, FR-1004): read only in a game begun under the research rules
@@ -96,11 +97,12 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
   });
 
   // Re-recorded by tuning 2 (FR-993, T-023 resolved): was "Normal is the computer before tuning 1" (toBe BEFORE_TUNING)
-  it('FR-918 FR-985 to FR-991 FR-993 Normal differs from the computer before tuning only in these knobs (tuning 2)', () => {
+  // T2 (FR-1274, FR-1275): the floor $2,000 -> $1,500 and the late standing bid in every game
+  it('FR-918 FR-985 to FR-991 FR-993 FR-1274 FR-1275 Normal differs from the computer before tuning only in these knobs (tuning 2, T2)', () => {
     expect(changesFrom(BEFORE_TUNING, 'normal')).toEqual({
       'war.minorStrengthFactor': 1.5, 'war.greatPowerDeclareFromTurn': 30, 'war.campaignFirstFromTurn': 18, 'war.keepRecruits': 1,
       'war.keepNeededOnly': true, 'war.campaignSaving': true,
-      'garrison.treasuryFloor': 2000, 'garrison.endgameCrunchTurns': 16,
+      'garrison.treasuryFloor': 1500, 'garrison.endgameCrunchTurns': 16, 'trade.lateStanding': true,
       // D5 (FR-1001): the computer's buyer neither saves for an invention nor keeps the grants from it
       'technology.saving': false, 'technology.councilFirst': false,
       // D4 (FR-1014 to FR-1021): a war fleet of 1 at war, up to 2 against a squadron on its approach, a worn blockader
@@ -123,7 +125,8 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
     for (const level of LEVELS) expect(shape(COMPUTER_SETTINGS[level]), level).toEqual(shape(COMPUTER_SETTINGS.normal));
   });
 
-  it('FR-921 FR-922 FR-940 to FR-942 FR-944 FR-946 FR-1094 Easy and Hard differ from the computer before tuning only in these knobs', () => {
+  // T2 (FR-1275, FR-1276): Easy's rivalLead 0 -> 5, Hard's floor $2,000 -> $1,500
+  it('FR-921 FR-922 FR-940 to FR-942 FR-944 FR-946 FR-1094 FR-1275 FR-1276 Easy and Hard differ from the computer before tuning only in these knobs', () => {
     expect(changesFrom(BEFORE_TUNING, 'easy')).toEqual({
       'war.fromTurn': 12, 'war.attackRatio': 1.75, 'war.greatPowerFromTurn': 25, 'war.greatPowerPeaceTurns': 12,
       'garrison.treasuryFloor': 2750, 'garrison.crunchSales': true,
@@ -136,10 +139,12 @@ describe('FR-918 one table of computer settings, a row for every level', () => {
       'trade.surplusOffers': true, 'trade.rivalSupply': true, 'trade.keepFoodRail': true, 'workforce.powerPlant': true,
       // FR-1094 (card Q-23): it asks a person for an alliance from level 4, and no other computer
       'overtures.personAllianceLevel': 4,
+      // T2 (FR-1276): a grant where a rival leads it by 5 points or more
+      'influence.rivalLead': 5,
     });
     expect(changesFrom(BEFORE_TUNING, 'hard')).toEqual({
       'war.greatPowerFromTurn': 16, 'war.greatPowerPeaceTurns': 8,
-      'garrison.treasuryFloor': 2000, 'garrison.crunchSales': true,
+      'garrison.treasuryFloor': 1500, 'garrison.crunchSales': true,
       'navy.defensiveFrigates': 2,
       'diplomacy.allianceLevel': 7, 'diplomacy.peaceAfterTurns': 8, 'diplomacy.offerAgainTurns': 8,
       'influence.fromPoints': 25, 'influence.rivalLead': 15, 'influence.outbid': 3, 'influence.embassies': 3, 'influence.finalTurns': 14, 'influence.finalGrant': 10000,
@@ -459,6 +464,15 @@ describe('FR-941 FR-948 the minors the computer courts for a meeting', () => {
     expect(ids(courted(25, 'hard', { ...points, 'minor-2': [53, 50] }))).not.toContain('minor-2');
   });
 
+  // T2 (FR-1276): Easy keeps its grants where the rival leads by up to 5, in id order, never past 49 points (no outbid)
+  it('FR-941 FR-1276 Easy courts a minor where the rival leads by up to 5, and at 49 points or fewer, in id order; Normal not behind', () => {
+    const close = { ...points, 'minor-3': [45, 50] } as Record<string, [number, number]>;
+    expect(ids(courted(25, 'easy', close))).toEqual(['minor-2', 'minor-3', 'minor-4']);
+    expect(ids(courted(25, 'easy', { ...close, 'minor-3': [45, 51] }))).toEqual(['minor-2', 'minor-4']);
+    expect(ids(courted(25, 'easy', { ...close, 'minor-2': [50, 30] }))).toEqual(['minor-3', 'minor-4']);
+    expect(ids(courted(25, 'normal', close))).toEqual(['minor-2', 'minor-4']);
+  });
+
   it('FR-941 FR-948 Hard\'s order: before an earlier meeting by points short of a 3-point lead (widest lead first); for the last meeting a minor it already leads by 3 comes last', () => {
     // Short of the lead: minor-2 30 + 3 - 45 = -12, minor-3 13, minor-4 -7
     expect(ids(courted(25, 'hard', points))).toEqual(['minor-2', 'minor-4', 'minor-3']);
@@ -522,17 +536,18 @@ describe('FR-942 FR-947 Hard\'s push for the last meeting (turn 40)', () => {
   });
 });
 
-describe('FR-946 FR-993 Hard and Normal recruit above a $2,000 floor', () => {
+describe('FR-946 FR-993 FR-1275 Hard and Normal recruit above a $1,500 floor', () => {
   /** A campaign on Arvelia at peace on turn 10 (FR-274): Cuirassiers ($500) can be raised. */
   const campaign = (cash: number, difficulty: Difficulty): GameState => setTreasury(setWarehouse(
     setIndustry({ ...continent(), turn: 10, difficulty }, N2, { workers: { untrained: 0, trained: 4, expert: 1 } }),
     N2, { horses: 4, armaments: 1 }), N2, cash);
 
   // Re-recorded by tuning 2 (FR-993): Normal's floor $2,500 -> $2,000, so "Normal does not at $2,500" -> it does; Easy keeps $2,750
-  it('FR-946 FR-993 with $2,500 Hard and Normal raise Cuirassiers ($2,000 left), Easy does not (its floor is $2,750); $2,499 nothing on either', () => {
+  // Re-recorded by T2 (FR-1275): Hard's and Normal's floor $2,000 -> $1,500: was "$2,500 raise ($2,000 left), $2,499 nothing"
+  it('FR-946 FR-993 FR-1275 with $2,000 Hard and Normal raise Cuirassiers ($1,500 left), Easy does not (its floor is $2,750); $1,999 nothing on either', () => {
     for (const level of ['hard', 'normal'] as const) {
-      expect(wantedRegiment(campaign(2500, level), N2), level).toBe('cuirassiers');
-      expect(wantedRegiment(campaign(2499, level), N2), level).toBeUndefined();
+      expect(wantedRegiment(campaign(2000, level), N2), level).toBe('cuirassiers');
+      expect(wantedRegiment(campaign(1999, level), N2), level).toBeUndefined();
     }
     expect(wantedRegiment({ ...campaign(2500, 'easy'), turn: 12 }, N2)).toBeUndefined();
     expect(wantedRegiment({ ...campaign(3250, 'easy'), turn: 12 }, N2)).toBe('cuirassiers');
@@ -546,13 +561,15 @@ describe('FR-985 FR-987 FR-988 tuning 2: Normal\'s own knobs', () => {
     setIndustry({ ...continent(), turn, difficulty }, N2, { workers: { untrained: 0, trained: 4, expert: 1 } }),
     N2, { horses: 4, armaments: 1 }), N2, cash), N2, 'minor-3', { consulates: [N2], points: 30 });
 
-  it('FR-985 from turn 18 Normal\'s campaign leaves nothing for the first embassy: $2,500 raises Cuirassiers on turn 18, not 17; Hard still keeps the $5,000', () => {
+  // T2 (FR-1275): the floor $2,000 -> $1,500, so Hard's bound $7,500 -> $7,000 (and Normal's on turn 17)
+  it('FR-985 FR-1275 from turn 18 Normal\'s campaign leaves nothing for the first embassy: $2,500 raises Cuirassiers on turn 18, not 17; Hard still keeps the $5,000', () => {
     expect(embassySaving(saving(17, 'normal', 2500), N2)).toBe(5000);
     expect(wantedRegiment(saving(17, 'normal', 2500), N2)).toBeUndefined();
-    expect(wantedRegiment(saving(17, 'normal', 7500), N2)).toBe('cuirassiers');
+    expect(wantedRegiment(saving(17, 'normal', 6999), N2)).toBeUndefined();
+    expect(wantedRegiment(saving(17, 'normal', 7000), N2)).toBe('cuirassiers');
     expect(wantedRegiment(saving(18, 'normal', 2500), N2)).toBe('cuirassiers');
-    expect(wantedRegiment(saving(18, 'hard', 7499), N2)).toBeUndefined();
-    expect(wantedRegiment(saving(18, 'hard', 7500), N2)).toBe('cuirassiers');
+    expect(wantedRegiment(saving(18, 'hard', 6999), N2)).toBeUndefined();
+    expect(wantedRegiment(saving(18, 'hard', 7000), N2)).toBe('cuirassiers');
   });
 
   it('FR-987 Normal sells its way out of a cash crunch only in its last 16 turns: $1,599 for 16 turns of $100 is a crunch on turn 25, not 24 (Hard both)', () => {
@@ -561,8 +578,9 @@ describe('FR-985 FR-987 FR-988 tuning 2: Normal\'s own knobs', () => {
     expect([crunch(24, 1599, 'hard'), crunch(25, 1599, 'hard')]).toEqual([true, true]);
   });
 
-  it('FR-988 campaignSaving: while the campaign wants a regiment, Normal keeps the $2,000 floor and the Cuirassiers\' $500 from training; Hard none, nor before the campaign', () => {
-    expect(campaignSaving(saving(17, 'normal', 2500), N2)).toBe(2500);
+  // T2 (FR-1275): the floor $2,000 -> $1,500, so the saving 2500 -> 2000
+  it('FR-988 FR-1275 campaignSaving: while the campaign wants a regiment, Normal keeps the $1,500 floor and the Cuirassiers\' $500 from training; Hard none, nor before the campaign', () => {
+    expect(campaignSaving(saving(17, 'normal', 2500), N2)).toBe(2000);
     expect(campaignSaving(saving(17, 'hard', 2500), N2)).toBe(0);
     // Before the campaign (turn 9) nothing is wanted
     expect(campaignSaving(saving(9, 'normal', 2500), N2)).toBe(0);

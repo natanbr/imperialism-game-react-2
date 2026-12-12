@@ -1,7 +1,8 @@
 // J8 (OC-10, OC-11; rules 06 sections 2, 4 and 7.2): what a Great Power may sell is its warehouse less the inputs this
 // turn's industry orders use, and a price can fall to 10% of its start. Rules revision "j8": a turn replayed under an
-// older revision settles as before (FR-1127). FR-1125 (deals at this turn's clearing price) is built and measured but
-// deferred: it moved the protected Hard row from 5 to 9 diplomat wins (docs/ai-tuning/BACKLOG.md T-046).
+// older revision settles as before (FR-1127). FR-1125 (deals at this turn's clearing price) was built and measured here but
+// deferred (it moved the protected Hard row from 5 to 9 diplomat wins, docs/ai-tuning/BACKLOG.md T-046); T2 built it under
+// rules "j25" with the levels re-tuned (FR-1273 to FR-1277, tests/engine/t2DealPrice.test.ts).
 import { describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
 import { tryApplyOrder } from '@/engine/orders/apply';
@@ -133,8 +134,8 @@ describe('FR-1126 prices fall to 10% of their start', () => {
 describe('FR-1127 the rules revision "j8"', () => {
   it('FR-1127 a province map settles under "j8"; two islands stays "m18d" and trades as in v1', () => {
     const s = continent();
-    expect(settlementRevision(s)).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j21'); // FR-1245: j18 since J18; FR-1266: j21 since J21
+    expect(settlementRevision(s)).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
     const v1 = newGame({ seed: 1, world: 'two-islands' });
     expect(settlementRevision(v1)).toBe('m18d');
     const id = v1.nations[0].id;
@@ -142,13 +143,17 @@ describe('FR-1127 the rules revision "j8"', () => {
     expect(deals(trade(sold).events)).toEqual([['goods-sold', id, undefined, MaterialType.Lumber, 1, 300]]);
   });
 
-  it('FR-1127 a turn replayed before "j8" keeps the 50% floor; deals stay at the board price under every revision (FR-1125 deferred, BACKLOG T-046)', () => {
+  // T2 (FR-1125, FR-1273): was "deals stay at the board price under every revision"; under "j25" they settle at this turn's
+  // clearing price, and every older revision keeps the board price
+  it('FR-1127 FR-1273 a turn replayed before "j8" keeps the 50% floor; deals stay at the board price under every revision before "j25"', () => {
     const horses = { ...continent(), market: { ...continent().market!, prices: { ...START_PRICES, horses: 30 } } };
     expect(marketOf(trade(horses, 'j8').state).prices.horses).toBe(marketOf(trade(horses).state).prices.horses);
     expect(marketOf(trade(horses, 'conquest').state).prices.horses).toBe(150);
     const s = ordered(consulate(continent(), N1, ARVELIA), buy(N1, ResourceType.Coal, 2));
-    for (const revision of [undefined, 'j8', 'ports'] as const) {
+    for (const revision of ['j21', 'j8', 'ports'] as const) {
       expect(deals(trade(s, revision).events)).toEqual([['goods-bought', N1, ARVELIA, ResourceType.Coal, 2, 100]]);
     }
+    const live = trade(s);
+    expect(deals(live.events)).toEqual([['goods-bought', N1, ARVELIA, ResourceType.Coal, 2, marketOf(live.state).prices.coal]]);
   });
 });

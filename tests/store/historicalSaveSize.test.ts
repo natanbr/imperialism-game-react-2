@@ -82,8 +82,10 @@ it('FR-357 FR-587 keeps one full game on disk and replays every turn since a his
     // FR-1254 (J20): each Great Power's holds in the latest `trade-round` event (+96; FR-1257's purchase turns add
     // nothing here): T11 113714 -> 113810, T40 213802 -> 213898.
     // FR-1245 (J18): the marker "j4" -> "j18", +1 after J20 (J21's "j21" keeps the length): T11 113810 -> 113811, T40 213898 -> 213899.
-    expect(raw.length).toBe(turn === 40 ? 213899 : 113811);
-    expect(raw.length - ordinarySize).toBe(turn === 40 ? 10958 : 2455);
+    // T2 (FR-1273 to FR-1275): the "j25" marker keeps the length; the turns after the load trade at this turn's clearing price
+    // and plan with Normal's T2 row (floor $1,500, the late standing bid): T40 213899 -> 211187, replay overhead 10958 -> 10917.
+    expect(raw.length).toBe(turn === 40 ? 211187 : 113811);
+    expect(raw.length - ordinarySize).toBe(turn === 40 ? 10917 : 2455);
     expect(raw.length - ordinarySize).toBeLessThan(checkpointSize / 2);
     expect(JSON.parse(raw).replayBoundary).not.toHaveProperty('checkpoint');
     const roundTrip = read(raw);
@@ -128,8 +130,10 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-1231 (J4): the marker "j10" -> "j4": 262166 -> 262165.
   // FR-1254 (J20): each Great Power's holds in the latest `trade-round` event: 262165 -> 262263.
   // FR-1245 (J18): the marker "j4" -> "j18", +1 after J20 (J21's "j21" keeps the length): 262263 -> 262264.
-  expect(raw.length).toBe(262264);
-  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14134);
+  // T2 (FR-1273 to FR-1275): "j25" keeps the length; the turns after the load trade at this turn's clearing price and plan
+  // with Normal's T2 row: 262264 -> 257936, replay overhead 14134 -> 14014.
+  expect(raw.length).toBe(257936);
+  expect(raw.length - JSON.stringify({ ...saved, replayBoundary: undefined }).length).toBe(14014);
   expect(raw.length).toBeLessThan(2_000_000);
   expect(read(raw).game).toEqual(saved.game);
   store.getState().advanceTurn();
@@ -156,8 +160,10 @@ it('FR-357 keeps the Large historical random-map save at turn 40 within the 2,00
   // FR-1231 (J4): the "j4" marker (-1), 263020 -> 263019.
   // FR-1254 (J20): each Great Power's holds in the last `trade-round` event, 263019 -> 263117.
   // FR-1245 (J18): the "j18" marker (+1) after J20 ("j21" keeps the length), 263117 -> 263118.
-  expect(finalRaw.length).toBe(263118);
-  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14080);
+  // T2 (FR-1273 to FR-1275): "j25" keeps the length; this turn's clearing price and Normal's T2 row, 263118 -> 258480,
+  // replay overhead 14080 -> 14016.
+  expect(finalRaw.length).toBe(258480);
+  expect(finalRaw.length - JSON.stringify({ ...finished, replayBoundary: undefined }).length).toBe(14016);
   expect(finalRaw.length).toBeLessThan(2_000_000);
   expect(read(finalRaw).game).toEqual(finished.game);
 });
@@ -289,7 +295,7 @@ it('FR-1127 FR-1123 a save settled under "ports" whose log holds an over-sell lo
   expect(reload.getState().game).toEqual(old.game);
   reload.getState().advanceTurn();
   expect(reload.getState().game.turn).toBe(3);
-  expect(reload.getState().game.rulesRevision).toBe('j21'); // the turns played from here settle under this build's rules; FR-1245: j18 since J18; FR-1266: j21 since J21
+  expect(reload.getState().game.rulesRevision).toBe('j25'); // the turns played from here settle under this build's rules; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
   const next = saveOf(reload.getState(), new Date(0));
   expect(replaySession(read(write(next)))).toEqual(next.game);
 });

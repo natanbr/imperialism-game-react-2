@@ -118,8 +118,9 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
         (JSON.parse(localStorage.getItem(key)!) as SavedGame).game.market!.prices.wool, SAVE_KEY);
       const unitPrice = Math.floor(woolPrice / 2);
       const proceeds = 2 * unitPrice;
-      // $550 - $500 consulate - $200 purchase - $100 upkeep - $15 interest + forced sales.
-      const debt = 265 - proceeds;
+      // $550 - $500 consulate - $198 purchase - $100 upkeep - $15 interest + forced sales. T2 (FR-1125, rules "j25"): the
+      // 2 coal at this turn's clearing price, $99 (was $200 at the board's $100, debt 265 - proceeds)
+      const debt = 263 - proceeds;
       await expect(cash.locator('.nation-stats')).toContainText(`-$${debt}`);
       await expect(cash.getByTestId('cash-change')).toHaveText(`-$${550 + debt} last turn`);
       // FR-467 gives the phone action strip its own scroll. The credit flow and cash require no horizontal movement.
@@ -130,7 +131,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
 
       await bookButton.click();
       await expect(book.getByTestId('deal-book-turn')).toHaveText('Turn 1, Spring 1815');
-      await expect(book.getByRole('list', { name: 'Bought' })).toContainText('Bought 2 Coal from Arvelia @ $100');
+      await expect(book.getByRole('list', { name: 'Bought' })).toContainText('Bought 2 Coal from Arvelia @ $99'); // T2 (FR-1125): was @ $100
       const treasury = book.getByRole('table', { name: 'Treasury', exact: true });
       await expect(treasury.getByRole('row', { name: /interest.*6% per turn/i })).toContainText('-$15');
       await expect(treasury.getByRole('row', { name: /forced sale/i }).getByRole('rowheader'))

@@ -7,7 +7,7 @@
 import type { GameState } from "@/types/GameState";
 import type { MinorNationId, NationId } from "@/types/Common";
 import type { TradeAmounts, TradeOrders } from "@/types/Market";
-import { PRICE_FLOOR, PRICE_FLOOR_J8, TRADE_COMMODITIES } from "@/definisions/marketPrices";
+import { DEALS_AT_CLEARING_PRICE, PRICE_FLOOR, PRICE_FLOOR_J8, TRADE_COMMODITIES } from "@/definisions/marketPrices";
 import { marketOf, nextPrices, priceOf, recordHolds, unitsOf } from "../market/market";
 import { marketModeOf, minorMarketPressure } from "../market/partners";
 import { livesMinors, withMinorGrowth } from "../market/minorMarkets";
@@ -71,6 +71,9 @@ function payOverseasProfits(board: GameState, traded: GameState, ctx: TurnContex
  * FR-1243 (rules "j18", J18): a buyer's picked sellers fill its picks first.
  * FR-1263, FR-1264 (rules "j21", OC-46): a minor trades with a Great Power without its consulate; only a trade where the
  * Great Power holds one raises relations.
+ * FR-1125, FR-1273 (rules "j25", OC-11, while `DEALS_AT_CLEARING_PRICE`): the price step runs first, on the units the Great
+ * Powers offered (supply) and bid for (demand) this turn, with the same pressure, floor and draws, and every deal settles at
+ * the prices it gives (`dealPrices`), which are next turn's board; a bid's reserve stays at the board price.
  */
 function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   const lastOrders = publicOrders(state);
@@ -96,13 +99,18 @@ function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   // FR-1243, FR-1244 (rules "j18"): the sellers a buyer picked (`buyFrom`) are served first, a short one said
   const honourPicks = settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "j18");
   // FR-1263, FR-1264 (rules "j21"): minors trade without our consulate; only a consulate's trade raises relations
-  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, emit, interceptor(state, ctx), standing, { holdShortfall, honourPicks, revision });
+  const floor = settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "j8") ? PRICE_FLOOR_J8 : PRICE_FLOOR;
+  // FR-1125 (rules "j25"): this turn's clearing prices, from the units ordered, before any deal
+  const dealPrices = DEALS_AT_CLEARING_PRICE && settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "j25")
+    ? nextPrices(marketOf(state).prices, orderedUnits(lastOrders, "sell"), orderedUnits(lastOrders, "buy"), ctx.rng, pressure, floor)
+    : undefined;
+  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, emit, interceptor(state, ctx), standing, { holdShortfall, honourPicks, revision, dealPrices });
   const market = { ...marketOf(settled) };
   delete market.unsoldOffers;
   const unsoldOffers = m18t && Object.keys(unsold).length > 0 ? { unsoldOffers: unsold } : {};
   const grown = living ? withMinorGrowth(settled, traded) : settled;
-  const floor = settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "j8") ? PRICE_FLOOR_J8 : PRICE_FLOOR;
-  return { ...grown, market: { ...market, prices: nextPrices(market.prices, sold, bought, ctx.rng, pressure, floor), lastOrders, ordersTwoTurnsAgo, ...unsoldOffers } };
+  const prices = dealPrices ?? nextPrices(market.prices, sold, bought, ctx.rng, pressure, floor);
+  return { ...grown, market: { ...market, prices, lastOrders, ordersTwoTurnsAgo, ...unsoldOffers } };
 }
 
 /**
@@ -131,6 +139,15 @@ function interceptor(state: GameState, ctx: TurnContext): Interceptor | undefine
     }
     return decided.get(key);
   };
+}
+
+/** FR-1125: the units of one side of this turn's orders, all Great Powers together, per commodity. */
+function orderedUnits(orders: Record<NationId, TradeOrders>, side: "sell" | "buy"): TradeAmounts {
+  const units: TradeAmounts = {};
+  for (const order of Object.values(orders)) {
+    for (const [commodity, n] of Object.entries(order[side]) as [keyof TradeAmounts, number][]) units[commodity] = (units[commodity] ?? 0) + n;
+  }
+  return units;
 }
 
 /** FR-491: each Great Power's bids and offers of this turn, positive amounts only; a nation with none has no entry. */

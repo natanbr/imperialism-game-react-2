@@ -104,13 +104,14 @@ export function greatPowerTradeCaps(state: GameState, nationId: NationId, next: 
   // standing bid toward it would only take a hold. Who plays a nation is public, as the Diplomacy screen's answers use it.
   const toPerson = rivals.some((id) => state.nations.find((n) => n.id === id)?.controller === "human");
   const steel = buy[MaterialType.Steel] ?? 0;
-  const { rivalStandingBid, rivalStandingFromTurn, rivalSupply, surplusOffers } = computerSettings(state, nationId).trade;
+  const { rivalStandingBid, rivalStandingFromTurn, rivalSupply, surplusOffers, lateStanding: lateEverywhere } = computerSettings(state, nationId).trade;
   const standing: TradeAmounts =
     toPerson && state.turn >= rivalStandingFromTurn && steel > 0 ? { [MaterialType.Steel]: Math.min(rivalStandingBid, steel) } : {};
   // FR-1012 (D7): measured with living minors, FR-539 (Board) fell from 18 to 15 of 24 games on the same mean (9.1 bids
-  // of the 13 turns from turn 7): the stock-paired bid is a coin flip at the row's bar (T-026)
+  // of the 13 turns from turn 7): the stock-paired bid is a coin flip at the row's bar (T-026). FR-1274 (T2): on a level with
+  // `trade.lateStanding`, in every game (with deals at this turn's price, FR-1125, the row fell from 18 to 15 the same way)
   const lateStanding: TradeAmounts =
-    livesMinors(state) && toPerson && state.turn >= rivalStandingFromTurn && steel === 0 && rivalStandingBid > 0 && pairWorthBuying(state)
+    (livesMinors(state) || lateEverywhere) && toPerson && state.turn >= rivalStandingFromTurn && steel === 0 && rivalStandingBid > 0 && pairWorthBuying(state)
       ? { [MaterialType.Steel]: rivalStandingBid } : {};
   const own = lastTradeOrdersOf(state, nationId);
   const offeredLastTurn = (Object.keys(buy) as TradeCommodity[]).filter((c) =>
