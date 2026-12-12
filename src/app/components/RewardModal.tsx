@@ -5,7 +5,7 @@ import { useGameStore } from "../store/rootStore";
 import { GENERAL_ART, MINISTER_ART, NAVAL_MARK_ART, civilianArt } from "./art/inkArt";
 import { InkPicture } from "./art/ArtPicture";
 import { NationFlag } from "./NationFlag";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 import { rewardCard } from "./news/rewardCards";
 import { rewardKey } from "../store/controls/rewardQueue";
 import marketStyles from "./market/Market.module.css";
@@ -32,14 +32,14 @@ export const RewardModal: React.FC = () => {
   const picture = card.picture.kind === "civilian" ? civilianArt(card.picture.civilian) : card.picture.kind === "admiral" ? NAVAL_MARK_ART.fleet : GENERAL_ART;
 
   return (
-    <Modal titleId={titleId} describedBy={textId} onClose={close} focusKey={rewardKey(reward)}
-      overlayClassName={marketStyles.overlay} className={`${styles.paper} ${styles.reward}`}>
-      <header className={styles.masthead}>
-        <h2 id={titleId}>
-          <NationFlag nationId={activeNationId} />
-          {card.title}
-        </h2>
-      </header>
+    // FR-1300: the one card banner (no ×: OK, Escape or the backdrop shows the next card); OK is its footer
+    <Card titleId={titleId} describedBy={textId} title={<><NationFlag nationId={activeNationId} />{card.title}</>} showClose={false} onClose={close}
+      focusKey={rewardKey(reward)} overlayClassName={marketStyles.overlay} className={`${styles.paper} ${styles.reward}`} bodyClassName={styles.paperBody}
+      footer={
+        <button type="button" className={marketStyles.primaryButton} onClick={close}>
+          OK
+        </button>
+      }>
       {/* FR-952: the minister's portrait beside his name, decorative */}
       <p className={`${styles.date} ${styles.from}`}>
         <InkPicture src={MINISTER_ART[card.minister]} alt="" size={40} className={styles.portrait} testId="reward-minister" />
@@ -49,12 +49,7 @@ export const RewardModal: React.FC = () => {
         <InkPicture src={picture} alt="" size={112} testId="reward-picture" />
         <p id={textId} data-testid="reward-text">{card.text}</p>
       </div>
-      <div className={styles.rewardFooter}>
-        <button type="button" className={marketStyles.primaryButton} onClick={close}>
-          OK
-        </button>
-      </div>
-    </Modal>
+    </Card>
   );
 };
 

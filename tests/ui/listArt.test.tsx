@@ -95,8 +95,11 @@ describe('FR-333 the capital\'s buildings', () => {
     render(<CapitalModal />);
     const dialog = screen.getByRole('dialog', { name: 'Capital — Testland' });
     const title = within(dialog).getByRole('heading', { level: 2 });
-    expect(title.firstElementChild?.tagName.toLowerCase()).toBe('img');
-    expect(art(title)).toEqual(['buildings/capitol.png']);
+    // FR-1300: the capitol is the one card banner's picture, before the title
+    const picture = within(dialog).getByTestId('popup-banner').firstElementChild;
+    expect(picture?.tagName.toLowerCase()).toBe('img');
+    expect(picture?.getAttribute('data-art')).toBe('buildings/capitol.png');
+    expect(art(title)).toEqual([]);
     expect(icons(title)).toEqual([]);
     expect(text(title)).toBe('Capital — Testland');
     const button = (name: string) => within(dialog).getByRole('button', { name });
@@ -157,8 +160,10 @@ describe('FR-334 HUD and dialog titles', () => {
     render(<ConstructionOptionsModal />);
     const dialog = screen.getByRole('dialog', { name: 'Construction Options' });
     const title = within(dialog).getByRole('heading', { level: 2 });
-    expect(art(title)).toEqual([artFileOf(civilianArt(WorkerType.Engineer))]);
-    expect(art(title)).toEqual(['workers/engineer.png']);
+    // FR-1300: the engineer is the one card banner's picture, before the title
+    const banner = within(dialog).getByTestId('popup-banner');
+    expect(art(banner)).toEqual([artFileOf(civilianArt(WorkerType.Engineer))]);
+    expect(art(banner)).toEqual(['workers/engineer.png']);
     expect(icons(title)).toEqual([]);
     expect(text(title)).toBe('Construction Options');
     expect(art(within(dialog).getByRole('button', { name: 'Build Depot' }))).toEqual(['infrastructure/depot.png']);

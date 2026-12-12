@@ -397,21 +397,23 @@ img[data-art-anchor="bottom-center"] {
   background: var(--color-surface-sunken);
 }
 
-/* FR-529: never taller than the window less 32 px; what does not fit scrolls (How to play scrolls only its text, below) */
+/* FR-529: never taller than the window less 32 px; what does not fit scrolls under the banner (How to play scrolls only its
+   text, below). FR-1300: About, Stats, How to play and Saved game are Cards (card/Card.tsx): the banner is flush at the
+   top, the padding and the grid are the body's (.about-body) */
 .about-panel {
   width: 360px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
-  overflow-y: auto;
   box-sizing: border-box;
-  padding: 12px 16px 16px;
-  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: var(--shadow-dialog);
   font-size: 13px;
+}
+
+.about-body {
   display: grid;
   gap: 6px;
+  padding: 12px 16px 16px;
 }
 
 .about-panel p {
@@ -445,18 +447,6 @@ img[data-art-anchor="bottom-center"] {
   outline-offset: -2px;
 }
 
-.about-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.about-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-
 /* Construction Options (FR-236: the shared dialog; the look of the inline styles it had before) */
 .construction-overlay {
   position: fixed;
@@ -468,32 +458,20 @@ img[data-art-anchor="bottom-center"] {
   z-index: 100;
 }
 
+/* FR-1300: a Card (card/Card.tsx): the banner is the card's, Cancel its footer */
 .construction-dialog {
   width: 300px;
   max-width: calc(100vw - 32px);
-  padding: 20px;
-  border-radius: 8px;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  box-shadow: var(--shadow-dialog);
 }
 
-.construction-title {
-  margin: 0 0 20px;
-  text-align: center;
-  font-size: 18px;
-  font-weight: 700;
+.construction-body {
+  padding: 16px 20px;
 }
 
 .construction-options {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.construction-cancel {
-  margin-top: 20px;
-  text-align: center;
 }
 
 /* A job offer: its button, the price beside it, the reason under a refused one (FR-381, FR-382) */
@@ -576,6 +554,20 @@ img[data-art-anchor="bottom-center"] {
   background: var(--color-bg-secondary);
   color: var(--color-text-primary);
   box-shadow: var(--shadow-dialog);
+}
+
+/* FR-1300: a question as a Card (ConfirmSpend, the Scouting report): the banner holds the title, the answers are the footer */
+.question-card {
+  width: 360px;
+  max-width: calc(100vw - 32px);
+}
+
+.question-body {
+  padding: 16px 20px;
+}
+
+.question-body .question-text {
+  margin: 0;
 }
 
 .question-title {

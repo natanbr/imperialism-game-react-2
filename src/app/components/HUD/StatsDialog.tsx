@@ -2,7 +2,7 @@ import React, { useId, useState } from "react";
 import { councilSchedule, DEFAULT_WORLD, lastCouncilTurn, turnLimitOf } from "@/engine";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveScore, selectUpkeepForecast } from "@/store/selectors";
-import { Modal } from "../Modal";
+import { Card } from "../card/Card";
 import { ScoreTable } from "./ScoreTable";
 import { ScoreIndicator, ScoreRank } from "./ScoreIndicator";
 import { CouncilProjection, NextCouncil } from "./TurnIndicator";
@@ -60,16 +60,13 @@ const VIEWS = ["Overview", "Rankings", "Garrison Book"] as const;
 type View = typeof VIEWS[number];
 
 export const StatsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const titleId = useId();
   const panelId = useId();
   const [view, setView] = useState<View>("Overview");
   const tabId = (name: View) => `${panelId}-${VIEWS.indexOf(name)}`;
   return (
-    <Modal titleId={titleId} onClose={onClose} overlayClassName="about-overlay" className={`about-panel stats-panel ${styles.dialog}`} portal>
-      <div className="about-header">
-        <h2 id={titleId} className="about-title">Stats</h2>
-        <button className="icon-button" onClick={onClose} aria-label="Close stats"><span aria-hidden="true">×</span></button>
-      </div>
+    // FR-1300: the one card banner with its ×
+    <Card title="Stats" onClose={onClose} closeLabel="Close stats" overlayClassName="about-overlay" className={`about-panel stats-panel ${styles.dialog}`}
+      bodyClassName={`about-body ${styles.body}`} portal>
       <div role="tablist" aria-label="Stats views" className={styles.tabs}>
         {VIEWS.map((name, index) => (
           <button key={name} id={tabId(name)} type="button" role="tab" aria-selected={name === view}
@@ -96,6 +93,6 @@ export const StatsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         {view === "Rankings" && <StatsRankings />}
         {view === "Garrison Book" && <GarrisonBook />}
       </div>
-    </Modal>
+    </Card>
   );
 };

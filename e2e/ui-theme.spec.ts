@@ -68,7 +68,8 @@ test('FR-970 a dialog: its title on the ribbon in EB Garamond, the 44 px close b
   const title = about.locator('h2[id]');
   await expect(title).toHaveText('About');
   expect(await title.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/EB[ _]Garamond/);
-  await expect(title).toHaveCSS('background-color', 'rgb(77, 52, 41)');
+  // FR-1300: the ribbon is the card's banner, flush at the dialog's top, the title on it
+  await expect(about.getByTestId('popup-banner')).toHaveCSS('background-color', 'rgb(77, 52, 41)');
   const close = about.getByRole('button', { name: 'Close about' });
   const box = (await close.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);

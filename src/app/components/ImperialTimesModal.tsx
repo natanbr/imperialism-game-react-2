@@ -7,7 +7,7 @@ import { MINISTER_ART } from "./art/inkArt";
 import { dateText } from "./gameText";
 import { imperialTimesHeadlines } from "./news/imperialTimes";
 import { ministerAdvice } from "./news/ministerAdvice";
-import { Modal } from "./Modal";
+import { BannerFigure, Card } from "./card/Card";
 import marketStyles from "./market/Market.module.css";
 import styles from "./ImperialTimes.module.css";
 
@@ -36,18 +36,10 @@ export const ImperialTimesModal: React.FC = () => {
   if (!isOpen) return null;
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={marketStyles.overlay} className={styles.paper}>
-      <header className={styles.masthead}>
-        <h2 id={titleId}>The Imperial Times</h2>
-        <button type="button" onClick={close} className={styles.close} aria-label="Close the Imperial Times">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
-      {report && (
-        <p className={styles.date} data-testid="imperial-times-date">
-          {dateText(report.turn, report.year)}
-        </p>
-      )}
+    // FR-1300: the newspaper's masthead is the one card banner, its date at the right
+    <Card titleId={titleId} title="The Imperial Times" onClose={close} closeLabel="Close the Imperial Times"
+      overlayClassName={marketStyles.overlay} className={styles.paper} bodyClassName={styles.paperBody}
+      actions={report && <BannerFigure testId="imperial-times-date">{dateText(report.turn, report.year)}</BannerFigure>}>
       {headlines.length > 0 ? (
         <ul className={styles.headlines} aria-labelledby={titleId}>
           {headlines.map((line) => (
@@ -76,7 +68,7 @@ export const ImperialTimesModal: React.FC = () => {
           </ul>
         </section>
       )}
-    </Modal>
+    </Card>
   );
 };
 

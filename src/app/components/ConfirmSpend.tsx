@@ -2,7 +2,7 @@
 import React, { useId } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { submitAndSay } from "@/hooks/tileClickOrders";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 import { upkeepForecast } from "@/engine";
 import { money, spendingWarningText } from "./gameText";
 
@@ -16,7 +16,6 @@ export const ConfirmSpend: React.FC = () => {
   const spend = useGameStore((s) => s.pendingSpend);
   const game = useGameStore((s) => s.game);
   const closeSpend = useGameStore((s) => s.closeSpend);
-  const titleId = useId();
   const questionId = useId();
 
   if (!spend) return null;
@@ -34,29 +33,31 @@ export const ConfirmSpend: React.FC = () => {
   };
 
   return (
-    <Modal
-      titleId={titleId}
+    // FR-1300: the one card banner; the two answers are its footer
+    <Card
+      title={`Spend ${money(spend.price)}?`}
       describedBy={questionId}
       onClose={closeSpend}
+      showClose={false}
       initialFocus="last-control"
       overlayClassName="question-overlay"
-      className="question-dialog"
+      className="question-card"
+      bodyClassName="question-body"
+      footer={
+        <>
+          <button type="button" className="btn btn-primary" onClick={onSpend}>
+            Spend {money(spend.price)}
+          </button>
+          <button type="button" className="btn btn-plain" onClick={closeSpend}>
+            Keep the money
+          </button>
+        </>
+      }
       portal>
-      <h2 id={titleId} className="question-title">
-        Spend {money(spend.price)}?
-      </h2>
       <p id={questionId} className="question-text">
         {spend.question}{warning && ` ${warning}`}
       </p>
-      <div className="question-answers">
-        <button type="button" className="btn btn-primary" onClick={onSpend}>
-          Spend {money(spend.price)}
-        </button>
-        <button type="button" className="btn btn-plain" onClick={closeSpend}>
-          Keep the money
-        </button>
-      </div>
-    </Modal>
+    </Card>
   );
 };
 

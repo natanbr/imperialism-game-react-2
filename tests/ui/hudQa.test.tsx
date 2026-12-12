@@ -71,7 +71,8 @@ describe('FR-529 How to play fits a short window', () => {
   it('FR-529 CSS: the dialog is at most the window less 32 px high; only its text scrolls; About never exceeds the window either', () => {
     const css = read('src/app/globals.css');
     expect(rule(css, '.about-panel')).toMatch(/max-height: calc\(100vh - 32px\);/);
-    expect(rule(css, '.about-panel')).toMatch(/overflow-y: auto;/);
+    // FR-1300: the dialog is a Card, whose body scrolls under the flush banner (what does not fit scrolls, the title stays)
+    expect(rule(read('src/app/components/card/Card.module.css'), ':where(.body)')).toMatch(/overflow: auto;/);
     const panel = rule(css, '.howto-panel');
     expect(panel).toMatch(/display: flex;/);
     expect(panel).toMatch(/flex-direction: column;/);

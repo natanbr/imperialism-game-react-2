@@ -27,10 +27,12 @@ export interface CardBannerProps {
   /** The ×'s accessible name; "Close <title>" for a text title. */
   closeLabel?: string;
   closeRef?: React.Ref<HTMLButtonElement>;
+  /** The × 's tooltip, where it says more than its name ("an offer not answered by End Turn is refused"). */
+  closeTitle?: string;
   className?: string;
 }
 
-export const CardBanner: React.FC<CardBannerProps> = ({ titleId, title, icon, iconSize = 48, heading, actions, onClose, closeLabel, closeRef, className }) => (
+export const CardBanner: React.FC<CardBannerProps> = ({ titleId, title, icon, iconSize = 48, heading, actions, onClose, closeLabel, closeRef, closeTitle, className }) => (
   <header className={className ? `${styles.banner} ${className}` : styles.banner} data-testid="popup-banner" data-popup-banner="">
     {typeof icon === "string" ? <InkPicture src={icon} alt="" size={iconSize} className={styles.picture} /> : icon}
     <span className={styles.heading}>
@@ -40,7 +42,7 @@ export const CardBanner: React.FC<CardBannerProps> = ({ titleId, title, icon, ic
     <span className={styles.spacer} />
     {actions}
     {onClose && (
-      <button ref={closeRef} type="button" className={styles.close} onClick={onClose}
+      <button ref={closeRef} type="button" className={styles.close} onClick={onClose} title={closeTitle}
         aria-label={closeLabel ?? (typeof title === "string" ? `Close ${title}` : "Close")}>
         <span aria-hidden="true">×</span>
       </button>
@@ -58,6 +60,12 @@ export interface CardProps extends Omit<ModalProps, "titleId" | "children" | "cl
   actions?: React.ReactNode;
   closeLabel?: string;
   closeRef?: React.Ref<HTMLButtonElement>;
+  /** The × 's tooltip, where it says more than its name. */
+  closeTitle?: string;
+  /** False: no × in the banner while Escape and the backdrop still call `onClose` (a report whose own button closes it). */
+  showClose?: boolean;
+  /** The banner's own class (a banner that wraps its buttons on a narrow window); the banner's defaults are at no specificity. */
+  bannerClassName?: string;
   /** The card's own size and layout (width); the frame, banner and paper are the card's. */
   className?: string;
   /** The body's own class (padding, grid); it scrolls when the card is taller than the window. */
@@ -66,6 +74,8 @@ export interface CardProps extends Omit<ModalProps, "titleId" | "children" | "cl
   overlayClassName?: string;
   /** Under the body, outside its scroll: the popup's answers (Yes / No). */
   footer?: React.ReactNode;
+  /** The footer's own class (wrapping, a button pushed to the end); the card's footer defaults are at no specificity. */
+  footerClassName?: string;
   /** A test id on the dialog box. */
   testId?: string;
   children?: React.ReactNode;
@@ -85,10 +95,14 @@ export const Card: React.FC<CardProps> = ({
   actions,
   closeLabel,
   closeRef,
+  closeTitle,
+  showClose = true,
+  bannerClassName,
   className,
   bodyClassName,
   overlayClassName,
   footer,
+  footerClassName,
   testId,
   children,
   onClose,
@@ -99,12 +113,12 @@ export const Card: React.FC<CardProps> = ({
   return (
     <Modal {...modal} titleId={id} onClose={onClose} overlayClassName={overlayClassName ?? styles.overlay}
       className={className ? `${styles.card} ${className}` : styles.card}>
-      <CardBanner titleId={id} title={title} icon={icon} iconSize={iconSize} heading={heading} actions={actions} onClose={onClose}
-        closeLabel={closeLabel} closeRef={closeRef} />
+      <CardBanner titleId={id} title={title} icon={icon} iconSize={iconSize} heading={heading} actions={actions} onClose={showClose ? onClose : undefined}
+        closeLabel={closeLabel} closeRef={closeRef} closeTitle={closeTitle} className={bannerClassName} />
       <div className={bodyClassName ? `${styles.body} ${bodyClassName}` : styles.body} data-testid={testId ? `${testId}-body` : "card-body"}>
         {children}
       </div>
-      {footer && <footer className={styles.footer}>{footer}</footer>}
+      {footer && <footer className={footerClassName ? `${styles.footer} ${footerClassName}` : styles.footer}>{footer}</footer>}
     </Modal>
   );
 };

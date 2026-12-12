@@ -10,7 +10,9 @@
   background: var(--color-bg-backdrop);
 }
 
-.card {
+/* :where() keeps the card's defaults at no specificity, so a popup's own class (its width, its body's padding) wins
+   whichever stylesheet loads last */
+:where(.card) {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -28,7 +30,8 @@
   outline: none;
 }
 
-.banner {
+/* at no specificity, as the card and its body */
+:where(.banner) {
   flex: none;
   margin: 0;
   display: flex;
@@ -104,14 +107,15 @@
   outline-offset: -2px;
 }
 
-.body {
+:where(.body) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   padding: 12px 16px 16px;
 }
 
-.footer {
+/* at no specificity, as the card and its body */
+:where(.footer) {
   flex: none;
   display: flex;
   justify-content: flex-end;
@@ -121,7 +125,7 @@
 
 /* A narrow or short window: a 40 px banner (globals.css's small-window dialog rules) */
 @media (max-width: 640px), (max-height: 499.98px) {
-  .banner {
+  :where(.banner) {
     min-height: 40px;
     padding: 2px 4px 2px 10px;
   }
@@ -131,7 +135,11 @@
     height: 32px;
   }
 
+  /* a long title ("Board of Trade — Testland") wraps to a second line rather than ending in an ellipsis */
   .title {
     font-size: 20px;
+    line-height: 1.15;
+    white-space: normal;
+    text-overflow: clip;
   }
 }

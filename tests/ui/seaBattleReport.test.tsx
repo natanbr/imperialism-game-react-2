@@ -99,7 +99,7 @@ describe('FR-736 the News line opens it', () => {
     expect(isDialogOpen(useGameStore.getState())).toBe(true);
 
     const dialog = screen.getByRole('dialog', { name: `Sea Battle off ${province.name}` });
-    expect(dialog.querySelector('h2 img')?.getAttribute('data-art')).toBe('navy/marks/sea-battle.png');
+    expect(dialog.querySelector('[data-popup-banner] img')?.getAttribute('data-art')).toBe('navy/marks/sea-battle.png');
     expect(text(within(dialog).getByTestId('sea-battle-place'))).toBe([province.name, sea, '3 rounds'].filter(Boolean).join(', '));
     expect(text(within(dialog).getByTestId('sea-battle-result'))).toBe('Victory at Sea!');
     expect(text(within(dialog).getByTestId('sea-battle-outcome'))).toBe("Testland holds the approach. Valdoria's survivors returned to berth. Landing site held.");

@@ -4,12 +4,6 @@
   width: 720px;
 }
 
-.title {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
 .result {
   margin: 0 0 4px;
   font-family: Georgia, "Times New Roman", serif;
@@ -123,12 +117,6 @@
 .sunkText {
   color: var(--color-text-danger);
   font-weight: 700;
-}
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--spacing-md);
 }
 
 /* Below 640 px the squadrons stack */

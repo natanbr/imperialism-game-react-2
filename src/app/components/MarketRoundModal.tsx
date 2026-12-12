@@ -4,9 +4,9 @@ import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
 import { LatestMarketBook } from "./market/MarketBook";
 import styles from "./market/Market.module.css";
-import book from "./market/MarketBook.module.css";
-import { Modal } from "./Modal";
+import { Card } from "./card/Card";
 import { UiIcon } from "./art/ArtPicture";
+import { UI_ART } from "./art/inkArt";
 import { NationFlag } from "./NationFlag";
 
 /**
@@ -24,23 +24,17 @@ export const MarketRoundModal: React.FC = () => {
   const titleId = useId();
   if (!isOpen || !nation) return null;
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={styles.dealBook}>
-      <header className={styles.header}>
-        <h2 id={titleId}>
-          <UiIcon name="market" />Market — <NationFlag nationId={nation.id} />
-          {nation.name}
-        </h2>
-        <button onClick={close} className={styles.closeButton} aria-label="Close Market">
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
-      <LatestMarketBook game={game} nationId={nation.id} report={report} focusTab />
-      <div className={book.footer}>
+    // FR-1300: the one card banner with its ×; Deal Book is its footer
+    <Card titleId={titleId} title={<>Market — <NationFlag nationId={nation.id} />{nation.name}</>}
+      icon={UI_ART.market} onClose={close} closeLabel="Close Market"
+      overlayClassName={styles.overlay} className={styles.dealBook} bodyClassName={styles.cardBody}
+      footer={
         <button type="button" className={styles.plainButton} onClick={toDealBook}>
           <UiIcon name="dealBook" />Deal Book
         </button>
-      </div>
-    </Modal>
+      }>
+      <LatestMarketBook game={game} nationId={nation.id} report={report} focusTab />
+    </Card>
   );
 };
 

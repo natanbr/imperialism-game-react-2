@@ -263,7 +263,7 @@ const barButtons = (page: Page) =>
 // M12b (FR-468): at 1280x720 the labels are hidden from sight (clip-path), so the one-x label check moves to 1920x1080
 // where they show beside the icons; there each label starts at its icon's right + 0.28em (was: the six labels of the
 // pane's full-width buttons at one x). Icons 20 x 20 (kept); buttons 32 x 32 (were 33.5 px high, full width).
-test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 32 x 32; at 1920 px each label starts 0.28em right of its icon; a dialog's title icon is 1.25em, Game Icon or picture", async ({ page }) => {
+test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 32 x 32; at 1920 px each label starts 0.28em right of its icon; a dialog's title icon is the banner's 48 px picture", async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
   const hud = await barButtons(page);
@@ -285,16 +285,11 @@ test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 
   expect([...new Set(wide.map((b) => b.icon.join('x')))]).toEqual(['20x20']);
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  // A title's icon box: the Board of Trade's interface icon (FR-664, was a Game Icon) is 1.25em of its title's font; the
-  // Warehouse's picture is the City popups' banner's 48 px picture now (FR-1064)
-  const titleBox = (dialog: Locator) =>
-    dialog.getByRole('heading', { level: 2 }).or(dialog.getByRole('heading', { level: 3 })).first().evaluate((h) => {
-      const icon = h.firstElementChild!.getBoundingClientRect();
-      return { em: Math.round((icon.width / parseFloat(getComputedStyle(h).fontSize)) * 100) / 100, tag: h.firstElementChild!.tagName.toLowerCase() };
-    });
+  // FR-1300: a dialog's title icon is the one card banner's 48 px picture (the Board of Trade's interface icon, the
+  // Warehouse's building; FR-664, FR-1064)
   await page.getByRole('button', { name: /Open Market/ }).click();
   const board = page.getByRole('dialog', { name: 'Board of Trade' });
-  expect(await titleBox(board)).toEqual({ em: 1.25, tag: 'img' });
+  expect(await board.getByTestId('popup-banner').locator('img[data-art]').first().evaluate((img) => [img.getAttribute('data-art'), img.getBoundingClientRect().width])).toEqual(['ui/market.png', 48]);
   await board.getByRole('button', { name: 'Close Board of Trade' }).click();
   await page.getByRole('button', { name: /Open Warehouse/ }).click();
   const warehouse = page.getByRole('dialog', { name: 'Warehouse' });
