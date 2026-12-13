@@ -23,14 +23,14 @@ describe('FR-1312 the HUD unit buttons wear the art pack', () => {
       unmount();
     }
   });
-  it('FR-1312 the other six are painted stand-ins: filled shapes in the pack\'s ink, not bare line drawings', () => {
+  it('FR-1312 the other six are painted stand-ins: filled shapes in the pack\'s palette tokens, not bare line drawings', () => {
     for (const name of ['next', 'sleep', 'defend', 'cancel', 'home', 'anchor'] as const) {
       const { container, unmount } = render(<HudIcon name={name} />);
       const svg = container.querySelector('svg');
       expect(svg?.getAttribute('data-art')).toBe(`hud-${name}-standin`);
       const filled = [...container.querySelectorAll('path, rect, circle')].filter((el) => {
-        const fill = el.getAttribute('fill');
-        return fill && fill !== 'none';
+        const fill = (el as SVGElement).style.fill;
+        return fill.startsWith('var(--color-art-');
       });
       expect(filled.length).toBeGreaterThan(0);
       expect(hudIconFromPack(name)).toBe(false);

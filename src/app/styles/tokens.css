@@ -100,6 +100,23 @@
   --color-ground-grass: #a6b282;
   --color-ground-desert: #dcb976;
   --color-ground-tundra: #afb69e;
+  /* FR-1312: the art pack's painted palette, for the HUD buttons' stand-in pictures */
+  --color-art-ink: #3b2a1c;
+  --color-art-brass: #d2a64a;
+  --color-art-brass-light: #f0d88e;
+  --color-art-brass-shade: #a27a2e;
+  --color-art-wood: #9a6436;
+  --color-art-wood-light: #c48a52;
+  --color-art-wood-shade: #6e4424;
+  --color-art-iron: #6d7883;
+  --color-art-iron-light: #a7b1ba;
+  --color-art-iron-shade: #48525c;
+  --color-art-wax: #b4432f;
+  --color-art-wax-light: #d9725a;
+  --color-art-paper: #f4e7c6;
+  --color-art-night: #33435e;
+  --color-art-glass: #9fb7c4;
+  --color-art-glint: #fff8e0;
   --color-map-halo: #c8b18a;
   /* FR-871: a river's channel and its ink edge, the shallows' blue a shade deeper so a thin line reads on the grass */
   --color-river: #6b95a8;
