@@ -689,3 +689,15 @@ button.armyMarkerSelected {
   height: 10px;
   margin-left: -2px;
 }
+
+/* FR-1313: the box a picture beside a river steps off the water in (TileIcon's translate and scale); it is the tile's
+   40 px content box, so the picture inside keeps its own place in it */
+.riverStep {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  transform-origin: center;
+  pointer-events: none;
+}

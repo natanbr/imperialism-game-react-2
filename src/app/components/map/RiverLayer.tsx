@@ -45,9 +45,9 @@ const SPRING = (() => {
 /**
  * FR-874 (owner 2026-12-05: "I would prefer to use artwork for rivers"): drawn in the pack's river style, an ink edge and
  * sand banks round slate-blue water with white current strokes, rising at the pack's spring picture.
- * FR-871, FR-872: the map's rivers as thin ink lines, a group of the map's overlay SVG over the tile pictures: after the
- * border lines, so a river runs on into the sea across a coastal border, and before the rail, so a bridge lies across
- * it. Each mouth widens into the water and fades out over the shallows. Decorative: Tile Info says River.
+ * FR-871, FR-872, FR-1313: the map's rivers, in their own SVG on the ground under the tile pictures (owner 2026-12-13: a
+ * river must not run "on top of trees and cows"; the pictures beside it step aside, `riverSteps`). Each mouth widens into
+ * the water and fades out over the shallows. Decorative: Tile Info says River.
  */
 const RiverLayerInner: React.FC<RiverLayerProps> = ({ map }) => {
   const prefix = `river-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -81,6 +81,7 @@ const RiverLayerInner: React.FC<RiverLayerProps> = ({ map }) => {
           <path d={r.banks} className={styles.edge} />
           <path d={r.banks} className={styles.sand} />
           <path d={r.body} className={styles.water} data-testid="river-body" />
+          <path d={r.currents} className={styles.shine} />
           <path d={r.banks} className={styles.bank} data-testid="river-banks" />
           <path d={r.currents} className={styles.current} data-testid="river-currents" />
           {r.springs.map((s) => {

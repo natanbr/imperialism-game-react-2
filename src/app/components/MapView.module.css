@@ -248,6 +248,15 @@
 
 /* Above the ground (MapGround.module.css, 0) and the tile pictures (Tile.module.css .icon, 0), below every tile mark and
    the selection mark (2 and up), FR-328 and FR-110 (b). */
+/* FR-1313: the rivers on the ground: after the ground in the page, before the tiles, so every tile picture lies over them */
+.riverGround {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .railOverlay {
   position: absolute;
   left: 0;
