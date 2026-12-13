@@ -645,6 +645,23 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
   })),
 ];
 
+/**
+ * FR-1311 (owner 2026-12-12: "when I open the industry the icons loading AFTER the popup ... pre load all art for city"):
+ * every picture a City building popup draws: the goods, the buildings, labour, the worker grades, the civilians, the
+ * regiments and the ships, each once, in that order. The City preloads them after its own scene (cityArtPreload.ts).
+ */
+export const cityPopupArt = (): string[] => [
+  ...new Set([
+    ...Object.values(GOODS_ART),
+    ...Object.values(BUILDING_ART),
+    LABOUR_ART,
+    ...Object.values(GRADE_ART),
+    ...Object.values(CIVILIAN_ART),
+    ...Object.values(REGIMENT_ART),
+    ...Object.values(SHIP_ART),
+  ]),
+];
+
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */
 export const artFileOf = (url: string): string => (url.startsWith(INK_ART_BASE) ? url.slice(INK_ART_BASE.length) : url);
 

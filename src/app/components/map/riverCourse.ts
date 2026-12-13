@@ -28,25 +28,30 @@ export interface RiverDrawing {
   stoppedAt: string[];
   /** FR-874: each channel's middle line, spring to shore, for the pack's white current strokes. */
   currents: string;
+  /** FR-1313: each channel's middle line as points, spring to shore (the pictures beside it step aside). */
+  lines: P[][];
   /** FR-874: each channel's spring, where the pack's spring picture stands, and the way the water leaves it (degrees, 0 = down). */
   springs: { x: number; y: number; angle: number }[];
 }
 
-/** The pen's measures in px at 100% zoom (a tile is 42 px): a thin line, so the river reads as part of the ground. */
+/**
+ * The pen's measures in px at 100% zoom (a tile is 42 px). FR-1313 (owner 2026-12-13 picked option A: "the pack river,
+ * objects step aside"): the pack's river widening downstream, drawn under the tile pictures, which step off it.
+ */
 export const RIVER_PEN = {
   /** The water's width at the spring and at the shore (FR-874: the pack's river, inside its sand banks and ink edge). */
-  springWidth: 2,
-  shoreWidth: 4.2,
+  springWidth: 4,
+  shoreWidth: 9,
   /** A tributary's width where it joins. */
-  branchWidth: 3,
+  branchWidth: 6.5,
   /** The mouth's width at its far end, and how far it reaches into the water, in tiles past the shore. */
-  mouthWidth: 12,
+  mouthWidth: 16,
   mouthReach: 0.6,
   /** The meander: its sideways swing and its wavelength along the course, in px. */
   meander: 1.5,
   wavelength: 17,
   /** How far a course bends off a hill's centre, in tiles (FR-873), and how far it stops into a mountain tile. */
-  hillOffset: 0.36,
+  hillOffset: 0.42,
   mountainFoot: 0.12,
   /** The wander of each point inside a tile and along an edge, in tiles. */
   jitter: 0.1,
@@ -369,12 +374,14 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
     let body = "";
     let banks = "";
     let currents = "";
+    const lines: P[][] = [];
     const springs: RiverDrawing["springs"] = [];
     for (const c of channels) {
       const { left, right } = banksOf(c.line, c.w0, c.w1);
       banks += polyline(left) + polyline(right);
       body += polygon(left, right);
       currents += polyline(c.line);
+      lines.push(c.line.map((p) => ({ x: round(p.x), y: round(p.y) })));
       if (c.spring && c.line.length > 1) {
         const away = sub(c.line[Math.min(3, c.line.length - 1)], c.line[0]);
         // 0 degrees: the picture's stem points down (+y); positive turns it clockwise
@@ -389,8 +396,57 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
       ...(mouth && { mouth }),
       stoppedAt: [...stopped],
       currents,
+      lines,
       springs,
     });
   }
   return drawings;
+}
+
+/** FR-1313: how a tile's picture steps off the river: moved by (dx, dy) px and drawn at `scale` of its size. */
+export interface RiverStep {
+  dx: number;
+  dy: number;
+  scale: number;
+}
+
+/**
+ * FR-1313: the step measures in tiles. A picture whose centre lies within `reach` of a river's middle line shrinks to
+ * `scale` and moves `push` away from the line's nearest point (a little less the farther it already is), so no cow or tree
+ * stands in the water.
+ */
+export const RIVER_STEP = { reach: 0.58, push: 0.22, scale: 0.62 } as const;
+
+/**
+ * FR-1313: each tile whose picture must step off a river (by id), from the rivers' middle lines; tiles far from every
+ * river are absent. `skip` tiles (town seats and capitals, whose pictures players look for) keep theirs.
+ */
+export function riverSteps(map: GameMap, rivers: readonly RiverDrawing[], skip: (tile: Tile) => boolean = () => false, tile: number = TILE_PX): Map<string, RiverStep> {
+  const steps = new Map<string, RiverStep>();
+  const points = rivers.flatMap((r) => r.lines.flat());
+  if (points.length === 0) return steps;
+  const reach = RIVER_STEP.reach * tile;
+  // Only tiles inside the rivers' box, grown by the reach, can be near one
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const box = { x0: Math.min(...xs) - reach, x1: Math.max(...xs) + reach, y0: Math.min(...ys) - reach, y1: Math.max(...ys) + reach };
+  for (const t of map.tiles.flat()) {
+    if (t.terrain === TerrainType.Water || skip(t)) continue;
+    const c = centreOf(t, tile);
+    if (c.x < box.x0 || c.x > box.x1 || c.y < box.y0 || c.y > box.y1) continue;
+    let best = points[0];
+    let d = Infinity;
+    for (const p of points) {
+      const e = Math.hypot(p.x - c.x, p.y - c.y);
+      if (e < d) {
+        d = e;
+        best = p;
+      }
+    }
+    if (d > reach) continue;
+    const away = d > 0.01 ? unit(sub(c, best)) : { x: 0, y: -1 };
+    const k = RIVER_STEP.push * tile * (1 - (d / reach) * 0.4);
+    steps.set(t.id, { dx: round(away.x * k), dy: round(away.y * k), scale: RIVER_STEP.scale });
+  }
+  return steps;
 }
