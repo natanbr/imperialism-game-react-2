@@ -31,3 +31,8 @@ Size: M (phase 1 evaluation, tasks O1 and O2; owner 2026-12-25; FR-1450 to FR-14
 | FR-1450 to FR-1455 | `npx vitest run tests/engine/naturalWorld.test.ts` | `Tests  47 passed (47)` |
 | Any seed ends, provinces of 8 tiles or more | 405 seeds outside the tests | slowest 831 ms under load, smallest province 8 |
 | Unit tests without the simulations | `npx vitest run --exclude "tests/engine/sim/**"` | `Test Files  338 passed (338)`, `Tests  6089 passed (6089)` |
+| Long simulations | `npx vitest run tests/engine/sim` | `206 passed` |
+| Browser tests | `npx playwright test` (3 workers) | `267 passed (7.1m)` |
+| FR-1151 on the bigger map | `npm run test:perf`, alone | `Tests  5 passed (5)`; End Turn mean 311 ms, p95 417 ms, max 452 ms |
+| Production build | `npm run build` | exit 0 |
+| Types and lint | `npx tsc --noEmit`, `npm run lint` | clean |
