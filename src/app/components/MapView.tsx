@@ -159,7 +159,7 @@ export const MapView: React.FC = () => {
   // and clicks stay together); the offset and the HUD padding are screen pixels, so they are divided by the zoom
   const viewportStyle: React.CSSProperties = {};
   if (zoom !== 1) Object.assign(viewportStyle, { zoom, paddingRight: HUD_PX / zoom });
-  // FR-1310 (owner 2026-12-11, asked twice): the map's zoom for the civilians' figures, drawn larger as the map zooms out
+  // FR-1310, FR-1325: the map's zoom for the civilians' figures, drawn larger as the map zooms out
   Object.assign(viewportStyle, { "--map-zoom": zoom });
   if (offset.x > 0) viewportStyle.marginLeft = offset.x / zoom;
   if (offset.y > 0) viewportStyle.marginTop = offset.y / zoom;

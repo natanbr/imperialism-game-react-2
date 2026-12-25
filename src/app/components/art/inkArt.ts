@@ -439,6 +439,7 @@ export const UI_ATLAS_FRAMES: readonly string[] = [
  * (public/assets/map-atlases/map-marks.json).
  */
 export const MARK_ART = {
+  // FR-1327: no longer drawn (a stack shows one civilian and its count); its frame stays, so the sheet need not be rebuilt
   civilians: figure("workers", "workers/group.png"),
   prospecting: icon("map-ui", "map-ui/job-prospect.png"),
   development: icon("map-ui", "map-ui/job-develop.png"),

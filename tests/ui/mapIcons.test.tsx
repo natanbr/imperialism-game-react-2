@@ -257,7 +257,7 @@ describe('FR-325 civilians on the map', () => {
   });
 
   // Review R2: the clauses below had no test that would fail without them
-  it("FR-325 another nation's lone civilian shows its figure (20 px, alt \"\") in its marker; a group of theirs the pack's group (FR-665)", () => {
+  it("FR-325 another nation's lone civilian shows its figure (20 px, alt \"\") in its marker; a group of theirs the first of them and the count (FR-1327)", () => {
     const game = newGame({ seed: 1, world: 'continent' });
     const free = game.map.tiles.flat().filter((t) => t.ownerNationId === N && t.workers.length === 0 && t.terrain !== TerrainType.Capital);
     const theirs = (id: string, type: WorkerType): Worker => ({ id, type, nationId: 'nation-2', efficiency: 100, status: WorkerStatus.Available, justMoved: false });
@@ -283,17 +283,19 @@ describe('FR-325 civilians on the map', () => {
     expect(lone.getAttribute('aria-label')).toBe('Valdoria: forester');
     const group = marker(free[1].id);
     expect(group.querySelector('svg[data-icon]')).toBeNull();
-    expect(group.querySelector('img')?.getAttribute('data-art')).toBe('workers/group.png');
-    expect(group.querySelector('img')?.getAttribute('src')).toBe('/assets/map-atlases/map-marks.webp');
+    expect(group.querySelector('img')?.getAttribute('data-art')).toBe('workers/rancher.png');
     expect([group.getAttribute('data-count'), group.getAttribute('aria-label'), group.textContent]).toEqual(['2', 'Valdoria: 2 civilians', '2']);
     unmount();
   });
 
-  it('FR-325 FR-680 a selected civilian has no box, only a 2 px accent outline (a picture cannot be recoloured)', () => {
+  it('FR-325 FR-680 FR-1326 a selected civilian has no background: a 2 px accent outline in the tray, his own outline on the map', () => {
     const body = rule('workerButtonSelected');
     expect(body).not.toMatch(/background/);
     expect(rule('workerButton')).toMatch(/background:\s*transparent/);
     expect(body).toMatch(/outline:\s*2px solid var\(--color-accent\)/);
+    // FR-1326: on the map the box goes (keyboard focus keeps one) and the figure is outlined, white with an accent edge
+    expect(css).toMatch(/\.workers \.workerButtonSelected:not\(:focus-visible\) \{\s*outline: none;/);
+    expect(css).toMatch(/\.workers \.workerButtonSelected \.workerFigure,[^{]*\{\s*filter:[^;]*--color-surface-raised[^;]*--color-accent/);
     // The selected civilian's stack button carries that class and shows its figure
     const game = newGame({ seed: 1, world: 'continent' });
     const forester = tileOf(game, '2-9').workers.find((w) => w.nationId === N && w.type === WorkerType.Forester)!;
