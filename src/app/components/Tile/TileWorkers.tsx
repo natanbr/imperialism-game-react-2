@@ -1,19 +1,17 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/store/rootStore';
 import { Worker, WorkerType } from '@/types/Workers';
-import { InkPicture, UiIcon } from '../art/ArtPicture';
-import { MARK_ART, civilianArt } from '../art/inkArt';
+import { InkPicture } from '../art/ArtPicture';
+import { civilianArt } from '../art/inkArt';
 import { prefetchPictures } from '../art/prefetch';
 import { START_CIVILIANS } from '@/engine/world/startWorld';
 import styles from './Tile.module.css';
 
 /**
  * A civilian's pack figure (FR-325), standing on the bottom of its 24 px target; decorative, the button or marker names
- * the civilian. The pack has no picture of a group, so a group keeps the Game Icon (Q60).
+ * the civilian. Several civilians on one tile show the first of them with their count (FR-1327): the original stands one man
+ * on his city, and the pack's group of three (FR-665) drew each at half a civilian's size and hid the capital.
  */
-/** Several civilians on one tile: the pack's group of three (FR-665), in the box of one figure. */
-const Group: React.FC = () => <UiIcon src={MARK_ART.civilians} size={20} className={styles.workerFigure} />;
-
 const Figure: React.FC<{ type: WorkerType }> = ({ type }) => (
   <InkPicture src={civilianArt(type)} alt="" size={20} className={styles.workerFigure} />
 );
@@ -188,7 +186,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
   }, [trayShown]);
   if (workers.length === 0) return null;
   const own = workers.filter((w) => w.nationId === playerId).sort(byTrayOrder);
-  const theirs = workers.filter((w) => w.nationId !== playerId);
+  const theirs = workers.filter((w) => w.nationId !== playerId).sort(byTrayOrder);
   const selectedHere = own.find((w) => w.id === selectedWorkerId);
   const theirName = otherNationName ?? theirs[0]?.nationId;
   const showTray = own.length > 1 && trayOpen && !dismissed;
@@ -217,7 +215,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
             data-nation-id={theirs[0].nationId}
             data-count={theirs.length}
           >
-            {theirs.length === 1 ? <Figure type={theirs[0].type} /> : <Group />}
+            <Figure type={theirs[0].type} />
             {theirs.length > 1 && <span className={styles.count} aria-hidden="true">{theirs.length}</span>}
           </span>
         )}
@@ -245,7 +243,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
             // From the keyboard: the tray's figures start loading before Enter opens it (FR-342; the pointer: Tile.tsx)
             onFocus={() => prefetchPictures(own.map((w) => civilianArt(w.type)))}
           >
-            {selectedHere ? <Figure type={selectedHere.type} /> : <Group />}
+            <Figure type={(selectedHere ?? own[0]).type} />
             <span className={styles.count} aria-hidden="true">{own.length}</span>
           </button>
         )}
