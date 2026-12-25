@@ -4,7 +4,7 @@
 // the world map and the country panes. Screenshots go to the test's output folder, or SCREENSHOT_DIR when set:
 // g7-warehouse.png (the page), g7-warehouse-popup.png (the popup alone), g7-diplomacy.png and g7-goods-abroad.png.
 import type { TestInfo } from '@playwright/test';
-import { expect, startSeededGame, test, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Page, chooseMenu } from './seededGame';
 
 const shotPath = (testInfo: TestInfo, name: string) => (process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name));
 
@@ -68,18 +68,19 @@ test.describe('FR-1064 to FR-1066 the Warehouse and the goods from abroad at 144
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
 
-    // The top bar's Warehouse and the Capital's open the same popup
-    await page.getByRole('button', { name: /Open Warehouse/ }).click();
+    // The Help menu's Warehouse and the Capital's open the same popup; the City, over the pane, closes first
+    await page.keyboard.press('Escape');
+    await chooseMenu(page, 'Warehouse');
     await expect(dialog.getByTestId('popup-banner')).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: /Open Capital/ }).click();
+    await chooseMenu(page, 'Capital');
     await page.getByRole('dialog', { name: /^Capital/ }).getByRole('button', { name: 'Warehouse', exact: true }).click();
     await expect(dialog.getByTestId('popup-banner')).toBeVisible();
     await expect(dialog.getByTestId('stock-steel')).toHaveText(/Steel\s*6/);
     expect(errors).toEqual([]);
   });
 
-  test('FR-1066 FR-1070 the Foreign Office shows the goods from abroad under the map, in the Information band, with their stock and note', async ({ page }, testInfo) => {
+  test('FR-1066 FR-1070 the Foreign Office shows the goods from abroad in the Information band, with their stock and note', async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await startSeededGame(page, (game) => {
@@ -99,14 +100,14 @@ test.describe('FR-1064 to FR-1066 the Warehouse and the goods from abroad at 144
     await expect(fuel).toContainText('3 held');
     await expect(fuel).toContainText('No known local source · ');
     await expect.poll(() => abroad.locator('img[data-art]').evaluateAll((imgs) => imgs.filter((i) => !((i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)).length)).toBe(0);
-    // G12 (FR-1070): the notes stand in the Information band under the map; the country list beside the map keeps its room
+    // G12 (FR-1070): the notes stand in the Information band; the country list beside the map keeps its room
     const [map, notes, list, band] = await Promise.all([
       dialog.getByRole('group', { name: 'Information map' }).boundingBox(),
       abroad.boundingBox(),
       dialog.getByRole('tablist', { name: 'Countries' }).boundingBox(),
       dialog.getByTestId('our-orders-band').boundingBox(), // FR-1109: the Information band on our side
     ]);
-    expect(notes!.y).toBeGreaterThanOrEqual(map!.y + map!.height - 1);
+    expect(notes!.x).toBeGreaterThanOrEqual(map!.x + map!.width); // FR-1407: the band stands beside the map from 1440 px
     expect(notes!.y).toBeGreaterThanOrEqual(band!.y);
     expect(notes!.y + notes!.height).toBeLessThanOrEqual(band!.y + band!.height + 1);
     expect(list!.height).toBeGreaterThanOrEqual(200);

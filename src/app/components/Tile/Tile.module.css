@@ -2,7 +2,7 @@
  * Tile styles (42 px tiles, FR-088). Layout inside a tile:
  *   the whole 40 x 40 content box: the art pack's picture of what the tile holds (FR-322; a crowded capital's or
  *   town's at 48 px, lifted, FR-346)
- *   top left: level badge, job markers below it   top right: depot, port (20 x 14 px), with their station marks; a depot
+ *   top left: job markers (FR-1412: no level badge)   top right: depot, port (20 x 14 px), with their station marks; a depot
  *   and a port side by side along the top, the badge and the job markers then below them (FR-356)
  *   bottom left: a known mineral's mark   bottom right: the civilians, one 24 px button (in the
  *   corner on a tile with a depot or a port, FR-356)

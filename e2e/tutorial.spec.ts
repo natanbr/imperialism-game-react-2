@@ -1,4 +1,4 @@
-import { expect, startSeededGame, test, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Page, chooseMenu } from './seededGame';
 
 // FR-790 to FR-795 (roadmap "New-player guidance", 2026-12-02): the tutorial walks a first turn in the real page.
 // Set SCREENSHOT_DIR to also save tutorial-*.png there.
@@ -29,7 +29,7 @@ test.describe('desktop', () => {
     await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
 
     // FR-790: About starts it on step 1, focused; FR-791: not a dialog
-    await page.getByRole('button', { name: /^About$/ }).click();
+    await chooseMenu(page, 'About');
     await page.getByRole('dialog', { name: 'About' }).getByRole('button', { name: 'Tutorial' }).click();
     await atStep(page, 'goal');
     await expect(card(page)).toBeFocused();
@@ -101,7 +101,7 @@ test.describe('phone', () => {
 
   test('FR-795 at 390x844 the card hangs under the top bar 8 px in, scrolls nothing sideways and leaves the City button free', async ({ page }) => {
     await startSeededGame(page);
-    await page.getByRole('button', { name: /About/ }).click();
+    await chooseMenu(page, 'About');
     await page.getByRole('dialog', { name: 'About' }).getByRole('button', { name: 'Tutorial' }).click();
     await atStep(page, 'goal');
     const box = (await card(page).boundingBox())!;

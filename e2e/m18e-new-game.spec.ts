@@ -1,11 +1,10 @@
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Locator, type Page } from './seededGame';
+import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu, menuButton } from './seededGame';
 
 async function stageLargeMap(page: Page, seed: string) {
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await chooseMenu(page, 'New game');
   const panel = page.getByRole('group', { name: 'Confirm new game' });
-  await expect(panel).toBeFocused();
   await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Random' });
   await panel.getByLabel('Random size', { exact: true }).selectOption({ label: 'Large' });
   await panel.getByLabel('Seed', { exact: true }).fill(seed);
@@ -27,8 +26,8 @@ async function expectPanelFits(panel: Locator) {
 }
 
 async function readSettingsSeed(page: Page) {
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
-  const stats = page.getByRole('dialog', { name: 'Stats' });
+  await chooseMenu(page, 'Status');
+  const stats = page.getByRole('dialog', { name: 'Status' });
   const text = await stats.innerText();
   expect(text).toMatch(/\bRandom\b/);
   expect(text).toMatch(/\bLarge\b/);
@@ -39,7 +38,7 @@ async function readSettingsSeed(page: Page) {
   await stats.getByText(decimal, { exact: true }).dblclick({ position: { x: 4, y: 8 } });
   const selection = await page.evaluate(() => window.getSelection()?.toString() ?? '');
   expect(selection).toBe(decimal);
-  await stats.getByRole('button', { name: 'Close stats' }).click();
+  await stats.getByRole('button', { name: 'Close status' }).click();
   return selection;
 }
 
@@ -143,7 +142,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
       const readSlot = () => page.evaluate(key => localStorage.getItem(key), SAVE_KEY);
       const before = await readSlot();
-      const newGame = page.getByRole('button', { name: 'New game', exact: true });
+      // FR-1401, FR-1409: New game is the Game menu's first entry, its question a card that gives the focus back to Game
+      const newGame = menuButton(page, 'New game');
       const panel = page.getByRole('group', { name: 'Confirm new game' });
       const map = panel.getByLabel('Map', { exact: true });
       const randomSize = panel.getByLabel('Random size', { exact: true });
@@ -158,9 +158,12 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const demo = panel.getByRole('button', { name: 'Start Demo game' });
 
       await newGame.press('Enter');
-      await expect(panel).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(map).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('dialog', { name: 'New game' })).toBeFocused();
+      for (const control of [page.getByRole('button', { name: 'Close new game' }), map]) {
+        await page.keyboard.press('Tab');
+        await expect(control).toBeFocused();
+      }
       await page.keyboard.press('End');
       await expect(map.locator('option:checked')).toHaveText('Random');
       for (const control of [randomSize, greatPowers, seed, playAs, difficulty, start, keep, demo]) {
@@ -178,6 +181,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(newGame).toBeFocused();
       expect(await readSlot()).toBe(before);
       await newGame.press('Enter');
+      await page.keyboard.press('Enter');
       await map.selectOption({ label: 'Two islands' });
       await map.press('Escape');
       await expect(panel).toHaveCount(0);
@@ -185,6 +189,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       expect(await readSlot()).toBe(before);
 
       await newGame.press('Enter');
+      await page.keyboard.press('Enter');
       // FR-1149 (J3) old -> new: the defaults are the original's world (was the continent), its seed drawn at Start
       await expect(map.locator('option:checked')).toHaveText('Original world');
       await expect(difficulty.locator('option:checked')).toHaveText('Normal');
@@ -192,13 +197,14 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
       expect((await savedPosition(page)).game).toMatchObject({ worldId: 'random', randomMapSize: 'original', seed: 1, difficulty: 'normal' });
 
-      await newGame.click();
+      await chooseMenu(page, 'New game');
       await map.selectOption({ label: 'Two islands' });
       await panel.getByText('Set replay seed', { exact: true }).click();
       await seed.fill('0000');
       await difficulty.selectOption({ label: 'Demo' });
       await start.click();
-      await expect(page.getByRole('button', { name: 'Dashboard', exact: true })).toBeVisible();
+      await newGame.click();
+      await expect(page.getByRole('menuitem', { name: 'Dashboard', exact: true })).toBeVisible();
       const islands = (await savedPosition(page)).game;
       expect(islands).toMatchObject({ worldId: 'two-islands', seed: 0, difficulty: 'demo' });
       expect(islands).not.toHaveProperty('randomMapSize');

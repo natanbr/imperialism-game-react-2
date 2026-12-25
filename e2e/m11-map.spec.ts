@@ -1,4 +1,4 @@
-import { test, expect, Page, startFreshSeededGame } from './seededGame';
+import { test, expect, Page, startFreshSeededGame, chooseMenu } from './seededGame';
 import { statSync } from 'fs';
 import { join } from 'path';
 
@@ -60,7 +60,7 @@ const picturesLoaded = (page: Page) =>
 
 const sizeOnDisk = (path: string) => statSync(join(PUBLIC, ...path.split('/').filter(Boolean))).size;
 
-test('FR-339 FR-739 FR-321 the first paint requests at most 12 pack files, each once, within 2.05 MB; End Turn loads none again and keeps the ground', async ({ page }) => {
+test('FR-339 FR-739 FR-321 the first paint requests at most 20 pack files, each once, within 2.1 MB; End Turn loads none again and keeps the ground', async ({ page }) => {
   test.setTimeout(90000);
   const errors = collectErrors(page);
   const requests = collectPackRequests(page);
@@ -76,9 +76,10 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 12 pack files, each 
   expect(firstPaint.filter((r, i) => firstPaint.indexOf(r) !== i)).toEqual([]);
   const bytes = distinct.reduce((sum, f) => sum + sizeOnDisk(f), 0);
   console.log(`FR-339 first paint: ${distinct.length} pack files, ${bytes} bytes\n${distinct.join('\n')}`);
-  // FR-739 lowers FR-339's 20 to 12: the sheets leave 5 files of room, and a regression shows sooner
-  expect(distinct.length).toBeLessThanOrEqual(12);
-  expect(bytes).toBeLessThanOrEqual(2_050_000);
+  // FR-739 lowered FR-339's 20 to 12. FR-1404: 20 again, for the seven waiting civilians and the next unit the pane shows
+  // from the first turn (they loaded at the first click on the capital's stack before)
+  expect(distinct.length).toBeLessThanOrEqual(20);
+  expect(bytes).toBeLessThanOrEqual(2_100_000);
   // Among them the map's own files (FR-739: grass and open water, the map-tiles sheet, the coal and fish sheet, the
   // map-marks sheet and the iron ore mark on minor land) and the HUD's interface sheet
   const files = await mapFiles(page);
@@ -108,13 +109,15 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 12 pack files, each 
   expect(distinct.filter((f) => ['warehouse', 'capitol', 'railyard'].some((b) => f === `${PACK}buildings/${b}.png`))).toEqual([]);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m11-map.png` });
 
-  // FR-342 (review P2): the pointer on the capital starts loading its seven civilians' figures before the tray opens, so
-  // its buttons are not empty; opening it then asks for none of them again
+  // FR-342 (review P2): the seven civilians' figures are there before the tray opens, so its buttons are not empty (the
+  // pointer on the capital started their loading; since FR-1404 the pane shows them from the start); opening it asks for
+  // none of them again
   const hovered = requests.length;
   const capital = page.locator('[data-tile-id="2-9"]');
   await capital.hover({ position: { x: 6, y: 6 } });
   const figures = ['prospector', 'engineer', 'farmer', 'rancher', 'forester', 'miner', 'driller'].map((t) => `${PACK}workers/${t}.png`);
-  await expect.poll(() => figures.filter((f) => requests.slice(hovered).includes(f)).sort()).toEqual([...figures].sort());
+  expect(figures.filter((f) => !distinct.includes(f))).toEqual([]);
+  expect(figures.filter((f) => requests.slice(hovered).includes(f))).toEqual([]);
   await capital.getByTestId('worker-stack').click();
   const tray = capital.getByRole('group', { name: 'Civilians on this tile' });
   await expect(tray.locator('img[data-art^="workers/"]')).toHaveCount(7);
@@ -151,7 +154,7 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 12 pack files, each 
   expect(requests.slice(before).filter((r) => loaded.has(r))).toEqual([]);
 
   // Closing a dialog loads no pack file again either
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   await expect(page.getByRole('dialog', { name: 'Capital' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   const opened = requests.length;
@@ -277,14 +280,14 @@ test.describe('on a 1920x1080 screen', () => {
     await page.waitForLoadState('networkidle');
     const ground = (await page.getByTestId('map-ground').boundingBox())!;
     // M12 FR-367: a map smaller than its area is centred, half the spare space on each side rounded down (camera.ts
-    // mapOffset): (1920 - 250 HUD - 1029) / 2 = 320 and (1080 - 672) / 2 = 204 (it was drawn at 0, 0). M12b (FR-465): the
+    // mapOffset): (1920 - 320 HUD, FR-1404, - 1029) / 2 = 285 and (1080 - 672) / 2 = 204 (it was drawn at 0, 0). M12b (FR-465): the
     // area is 1040 px high under the 40 px top bar, so (1040 - 672) / 2 = 184, drawn at 40 + 184 = 224 (was 204). Every
-    // patch below still lies in the sea past the map (the map spans y 224 to 896, x 320 to 1349).
-    expect([ground.x, ground.y, ground.width, ground.height]).toEqual([320, 224, 1029, 672]);
+    // patch below still lies in the sea past the map (the map spans y 224 to 896, x 285 to 1314).
+    expect([ground.x, ground.y, ground.width, ground.height]).toEqual([285, 224, 1029, 672]);
     // Equal-sized patches of a flat colour are the same picture; of the texture (512 px repeat, these offsets differ
     // modulo 512) they are not. Below the map, right of it (left of the HUD), and across its bottom edge.
     const patch = (x: number, y: number) => page.screenshot({ clip: { x, y, width: 48, height: 48 } });
-    const below = [await patch(300, 760), await patch(820, 905), await patch(1300, 990)];
+    const below = [await patch(230, 760), await patch(820, 905), await patch(1300, 990)];
     const right = [await patch(1100, 120), await patch(1400, 420)];
     const all = [...below, ...right];
     const same = all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.equals(b)).map(() => i));

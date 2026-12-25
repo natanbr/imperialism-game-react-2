@@ -1,4 +1,4 @@
-import { expect, test, type Page, startSeededGame } from './seededGame';
+import { expect, test, type Page, startSeededGame, chooseMenu } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -9,7 +9,7 @@ const screenshot = async (page: Page, name: string) => {
 };
 
 const openCapital = async (page: Page) => {
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   return page.getByRole('dialog', { name: /^Capital/ });
 };
 

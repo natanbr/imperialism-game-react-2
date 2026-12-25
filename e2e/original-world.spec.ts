@@ -4,7 +4,7 @@
 // Screenshots: j3-*.png in the test's output folder, or in SCREENSHOT_DIR when that is set.
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Locator, type Page } from './seededGame';
+import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu } from './seededGame';
 
 const POWERS = ['Testland', 'Valdoria', 'Corvenia', 'Estmoor', 'Rosvenia', 'Aldmere', 'Kalderon'];
 
@@ -20,7 +20,7 @@ test('FR-1149 FR-1152 New game\'s defaults start the original\'s world: 68 x 48 
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await startFreshSeededGame(page);
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await chooseMenu(page, 'New game');
   const panel = page.getByRole('group', { name: 'Confirm new game' });
   await expect(panel.getByLabel('Map', { exact: true }).locator('option:checked')).toHaveText('Original world');
   await expect(panel.getByLabel('Seed', { exact: true })).toBeVisible();
@@ -48,12 +48,12 @@ test('FR-1149 FR-1152 New game\'s defaults start the original\'s world: 68 x 48 
   await expect(page.getByTestId('mini-map-frame')).toHaveCount(1);
   await capture(mini, testInfo, 'j3-mini-map.png');
 
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
-  const stats = page.getByRole('dialog', { name: 'Stats' });
+  await chooseMenu(page, 'Status');
+  const stats = page.getByRole('dialog', { name: 'Status' });
   await expect(stats.locator('dt:text-is("Random size") + dd')).toHaveText('Original');
   await expect(stats.locator('dt:text-is("Great Powers") + dd')).toHaveText('7');
   await expect(stats.locator('dt:text-is("Minor nations") + dd')).toHaveText('16');
-  await stats.getByRole('button', { name: 'Close stats' }).click();
+  await stats.getByRole('button', { name: 'Close status' }).click();
 
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: /^Diplomacy/ });

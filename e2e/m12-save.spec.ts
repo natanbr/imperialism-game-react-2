@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { readSave, type SavedGame } from '../src/app/store/persistence';
 import { replaySession } from '../src/app/store/sessionReplay';
-import { continueSavedGame, test, expect, Page, expectFreshGameSeed } from './seededGame';
+import { continueSavedGame, test, expect, Page, expectFreshGameSeed, chooseMenu } from './seededGame';
 
 // M12 lane L3 in the running app: the game is saved in the browser and offered back (FR-357 to FR-363), and How to play
 // opens on a browser's first new game (FR-430, FR-431).
@@ -160,7 +160,7 @@ test.describe('FR-430 a browser that has not seen How to play', () => {
     expect(await flag()).not.toBeNull();
 
     // About holds a "How to play" button at any time; Escape closes it
-    await page.getByRole('button', { name: /^About$/ }).click();
+    await chooseMenu(page, 'About');
     await page.getByRole('dialog', { name: 'About' }).getByRole('button', { name: 'How to play' }).click();
     await expect(page.getByRole('dialog', { name: 'About' })).toHaveCount(0);
     await expect(howTo).toBeVisible();

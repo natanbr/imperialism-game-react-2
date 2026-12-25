@@ -131,13 +131,14 @@ export default function Home() {
   const closeHowToPlay = useGameStore((s) => s.closeHowToPlay);
   const { offered, onContinue, onNewGame } = useSavedGame();
 
-  // Enable keyboard shortcuts: "n" ends the turn as Advance Turn does, under the same lock (FR-423)
+  // Enable keyboard shortcuts: "n" ends the turn as Advance Turn does, under the same lock (FR-423); FR-1413: not from the
+  // City, which covers the map and Advance Turn as the other three screens do
   // FR-1216: F5, F6, F7 the next civilian, army, squadron
   useKeyboardShortcuts({
-    onAdvanceTurn: endTurn,
-    onNextCivilian: selectNextCivilian,
-    onNextArmy: selectNextArmyOnly,
-    onNextSquadron: selectNextSquadron,
+    onAdvanceTurn: isCityOpen ? undefined : endTurn,
+    onNextCivilian: isCityOpen ? undefined : selectNextCivilian,
+    onNextArmy: isCityOpen ? undefined : selectNextArmyOnly,
+    onNextSquadron: isCityOpen ? undefined : selectNextSquadron,
     // FR-1402: the pane's four screens, 1 to 4
     onScreen: { 1: openTransport, 2: openCity, 3: openMarket, 4: openDiplomacy },
   });

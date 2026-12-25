@@ -14,10 +14,10 @@ test('FR-1096 a click and a drag on the mini map move the main map; the frame fo
   const box = (await mini.getByRole('img', { name: /^Mini map/ }).boundingBox())!;
   // FR-1098: the land's picture lies exactly under the frame's, under the "World" ribbon
   expect(await mini.locator('.hud-minimap-land').boundingBox()).toEqual(box);
-  await expect(mini.locator('.hud-minimap-title')).toHaveText('World');
+  await expect(mini.locator('.hud-minimap-name')).toHaveText('World');
   await expect(mini.getByTestId('mini-map-our-capital')).toHaveCount(1);
   // FR-1309 (owner 2026-12-11: "show minimap on top"): at the HUD's top, inside it
-  expect(box.y).toBeLessThan(hud.y + 60);
+  expect(box.y).toBeLessThan(hud.y + 110); // FR-1400: under the four view buttons
   expect(box.x).toBeGreaterThanOrEqual(hud.x);
   const scroll = page.getByTestId('map-scroll');
   const position = () => scroll.evaluate((el) => ({ x: el.scrollLeft, y: el.scrollTop }));
@@ -40,8 +40,11 @@ test('FR-1096 a click and a drag on the mini map move the main map; the frame fo
   await mini.screenshot({ path: process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/h1-mini-map-1440.png` : testInfo.outputPath('h1-mini-map-1440.png') });
 });
 
-test('FR-1096 no mini map in a window under 800 px high (the HUD keeps its room, FR-268)', async ({ page }) => {
+test('FR-1403 the mini map shows in a 720 px high window too, a lower one than at 900 px, the orders still under it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await startSeededGame(page);
-  await expect(page.getByTestId('mini-map')).toBeHidden();
+  const mini = page.getByTestId('mini-map');
+  await expect(mini).toBeVisible();
+  expect((await mini.boundingBox())!.height).toBeLessThan(150);
+  expect((await page.locator('.hud-content').boundingBox())!.height).toBeGreaterThan(300);
 });

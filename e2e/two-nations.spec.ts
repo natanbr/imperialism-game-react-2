@@ -1,4 +1,4 @@
-import { test, expect, Page, continueSavedGame, expectFreshGameSeed, openHelp } from './seededGame';
+import { test, expect, Page, continueSavedGame, expectFreshGameSeed, openHelp, chooseMenu } from './seededGame';
 import { createGameStore } from '../src/app/store/rootStore';
 import { saveOf } from '../src/app/store/persistence';
 
@@ -36,11 +36,11 @@ test('FR-106 FR-107 FR-108 after five End Turns the HUD ranks both nations, the 
   await start(page);
   // M12b (FR-474): the score table is in the right pane's Nation group, closed by default, so it is opened first (was
   // always shown); it stays open across the End Turns below (FR-473)
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await expect(scores(page).getByTestId(/^score-row-/)).toHaveCount(2);
   await expect(scores(page).getByTestId('score-row-nation-1')).toContainText('Testland (you)');
   await expect(scores(page).getByTestId('score-row-nation-2')).toContainText('Valdoria');
-  await page.getByRole('button', { name: 'Close stats' }).click();
+  await page.getByRole('button', { name: 'Close status' }).click();
 
   for (let turn = 2; turn <= 6; turn++) await endTurn(page, turn);
 
@@ -48,10 +48,10 @@ test('FR-106 FR-107 FR-108 after five End Turns the HUD ranks both nations, the 
   expect(await page.locator('[data-testid="rail-segment"][data-nation-id="nation-2"]').count()).toBeGreaterThan(0);
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Valdoria: ');
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await expect(scores(page).getByTestId('score-row-nation-2').getByTestId('nation-flag')).toBeVisible();
   await expect(scores(page).getByTestId(/^score-row-/).first().getByTestId('rank')).toHaveText('1');
-  await page.getByRole('button', { name: 'Close stats' }).click();
+  await page.getByRole('button', { name: 'Close status' }).click();
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m4-map.png` });
 
   // Its capital shows who owns it and what stands there, and offers no order
@@ -85,7 +85,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   await tile(page, '3-9').click({ position: { x: 6, y: 6 } });
   await expect(page.getByTestId('tile-info')).toBeVisible();
 
-  await page.getByRole('button', { name: /New game/ }).click();
+  await chooseMenu(page, 'New game');
   const confirm = page.getByRole('group', { name: 'Confirm new game' });
   await expect(confirm).toContainText('Start a new game? This game will be lost.');
   await confirm.getByRole('button', { name: 'Keep playing' }).click();
@@ -93,7 +93,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await expect(tile(page, '3-9')).toHaveAttribute('data-selected', 'true');
 
-  await page.getByRole('button', { name: /New game/ }).click();
+  await chooseMenu(page, 'New game');
   // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
   await confirm.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
   await confirm.getByRole('button', { name: 'Start new game' }).click();

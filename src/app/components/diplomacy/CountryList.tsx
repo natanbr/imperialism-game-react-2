@@ -83,6 +83,7 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, 
       tabIndex={selected ? 0 : -1}
       className={`${styles.tab} ${row.kind === "Great Power" ? styles.tabPower : styles.tabMinor} ${selected ? styles.tabSelected : ""} ${armed?.refused ? styles.tabRefused : ""}`}
       title={armed?.says}
+      aria-disabled={armed?.refused || undefined}
       data-armed={armed ? (armed.refused ? "refused" : "ok") : undefined}
       onClick={onSelect}
       data-testid={`country-tab-${row.id}`}

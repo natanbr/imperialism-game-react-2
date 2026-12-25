@@ -4,7 +4,7 @@
 // output folder (testInfo.outputPath), or in SCREENSHOT_DIR when that is set.
 import type { TestInfo } from '@playwright/test';
 import { START_TREASURY } from '../src/app/engine/world/startWorld';
-import { expect, startSeededGame, test, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Page, chooseMenu, menuButton } from './seededGame';
 
 const RIVAL = 'nation-2';
 const rivalCash = `$${START_TREASURY.toLocaleString('en-US')}`;
@@ -12,13 +12,15 @@ const rivalCash = `$${START_TREASURY.toLocaleString('en-US')}`;
 async function openDemoDashboard(page: Page) {
   await startSeededGame(page);
   // NR-037: the Normal level has no Dashboard
-  await expect(page.getByRole('button', { name: 'Dashboard', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await menuButton(page, 'Dashboard').click();
+  await expect(page.getByRole('menuitem')).toHaveText(['New game', 'About']);
+  await page.keyboard.press('Escape');
+  await chooseMenu(page, 'New game');
   const panel = page.getByRole('group', { name: 'Confirm new game' });
   // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
   await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
   await panel.getByRole('button', { name: 'Start Demo game' }).click();
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await chooseMenu(page, 'Dashboard');
   const dialog = page.getByRole('dialog', { name: 'Dashboard' });
   await expect(dialog).toBeVisible();
   return dialog;

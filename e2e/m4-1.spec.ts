@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame, oldCouncilCalendar } from './seededGame';
+import { test, expect, Page, startSeededGame, oldCouncilCalendar, chooseMenu } from './seededGame';
 
 // M4.1 in the running app. FR-122 after 15 End Turns Valdoria (island 2, capital 14-9) has a depot joined
 // to its capital by a few rail lines; FR-121 the market and the capital show commodity pictures (M11 FR-331: the art
@@ -69,7 +69,7 @@ test('FR-121 FR-119 the market and the capital show commodity icons; a card show
   const marketShot = process.env.SCREENSHOT_DIR ? await market.screenshot() : undefined;
   await page.getByRole('button', { name: 'Close Board of Trade' }).click();
 
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: 'Capital' });
   const steel = capital.getByTestId('output-steel');
   await expect(steel.getByTestId('output-name').locator('img')).toHaveAttribute('data-art', 'goods/steel.png');

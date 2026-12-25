@@ -73,3 +73,15 @@ export async function openHelp(page: Page) {
 export async function openArmyDetails(page: Page) {
   await page.getByTestId('army-details').click();
 }
+
+const GAME_MENU = ['New game', 'About', 'Dashboard', 'Final scores'];
+
+/** FR-1401: the pane's Game or Help button, whichever menu holds `entry`; it has the focus once that screen closes. */
+export const menuButton = (page: Page, entry: string) =>
+  page.getByRole('group', { name: 'Views' }).getByRole('button', { name: GAME_MENU.includes(entry) ? 'Game' : 'Help', exact: true });
+
+/** FR-1401: opens a screen from the pane's Game menu (New game, About, ...) or Help menu (Status, Deal Book, Warehouse, Capital, ...). */
+export async function chooseMenu(page: Page, entry: string) {
+  await menuButton(page, entry).click();
+  await page.getByRole('menuitem', { name: entry, exact: true }).click();
+}

@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, chooseMenu } from './seededGame';
 
 // M12 lane L3: the scrollbars the dialogs draw (moved here from e2e/m12-dialogs.spec.ts at integration). Playwright starts
 // Chromium with --hide-scrollbars, so no scrollbar takes width there; this file draws them as a desktop browser does, as
@@ -107,7 +107,7 @@ test.describe('at 800x600', () => {
     test.setTimeout(60000);
     const errors = collectErrors(page);
     await open(page);
-    await page.getByRole('button', { name: /Open Capital/ }).click();
+    await chooseMenu(page, 'Capital');
     const capital = page.getByRole('dialog', { name: /^Capital/ });
     await expect(capital).toBeVisible();
     const industry = capital.getByRole('main', { name: 'Industry' });

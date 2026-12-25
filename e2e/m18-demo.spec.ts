@@ -5,7 +5,7 @@
 import { DEMO_START } from '../src/app/engine/world/demoStart';
 import { START_TREASURY } from '../src/app/engine/world/startWorld';
 import { SAVE_KEY } from '../src/app/store/persistence';
-import { expect, expectFreshGameSeed, startSeededGame, test } from './seededGame';
+import { expect, expectFreshGameSeed, startSeededGame, test, chooseMenu } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -16,7 +16,7 @@ test('FR-561 Start Demo game on the New game question starts a Demo game with th
   const cash = page.getByTestId('topbar-cash');
   await expect(cash).toContainText('$10,000');
 
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await chooseMenu(page, 'New game');
   const panel = page.getByRole('group', { name: 'Confirm new game' });
   // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
   await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });

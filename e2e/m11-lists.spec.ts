@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, startSeededGame } from './seededGame';
+import { test, expect, Page, Locator, startSeededGame, chooseMenu } from './seededGame';
 
 // M11 (NR-032) lane 3 in the running app, a new continent game at 1280x720: the art pack's pictures in the lists, dialogs
 // and HUD load, and fit.
@@ -73,7 +73,7 @@ test('FR-333 FR-331 FR-332 FR-565 the Capital dialog: card heads with their buil
   const errors = collectErrors(page);
   await open(page);
 
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /Capital/ });
   await expect(capital).toBeVisible();
   // 7 card heads, 7 outputs' worth of goods, the Labour and Transport panels' pictures, the title and three buttons
@@ -120,7 +120,7 @@ test('FR-333 FR-331 FR-332 FR-565 the Capital dialog: card heads with their buil
 test('FR-352 the Capital dialog: headings drawn large, one-line names and labour line, + Freight car inside its column', async ({ page }) => {
   const errors = collectErrors(page);
   await startSeededGame(page);
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /Capital/ });
   await expect(capital).toBeVisible();
   await expectLoaded(capital, 30);
@@ -204,7 +204,7 @@ test('FR-331 FR-334 the Board of Trade, the Warehouse and the Transport popup: e
   await board.getByRole('button', { name: 'Close Board of Trade' }).click();
   await expect(board).toHaveCount(0);
 
-  await page.getByRole('button', { name: /Open Warehouse/ }).click();
+  await chooseMenu(page, 'Warehouse');
   const warehouse = page.getByRole('dialog', { name: /Warehouse/ });
   await expect(warehouse).toBeVisible();
   await expect(warehouse.locator('[data-testid^="stock-"] img[data-art]')).toHaveCount(21);
@@ -220,7 +220,7 @@ test('FR-331 FR-334 the Board of Trade, the Warehouse and the Transport popup: e
   await expectLoaded(transport, 11);
   // Re-recorded by FR-1086: the goods pictures are 36 px beside the name, no longer on the text line (FR-331's inline
   // picture and its backing check replaced, as FR-1065 did for the Warehouse)
-  expect([...new Set(await transport.locator('.transport-name img[data-art]').evaluateAll((imgs) => imgs.map((img) => img.getBoundingClientRect().width)))]).toEqual([36]);
+  expect([...new Set(await transport.locator('.transport-name img[data-art]').evaluateAll((imgs) => imgs.map((img) => img.getBoundingClientRect().width)))]).toEqual([48]); // FR-1407: 36 -> 48
   // FR-135: it still does not scroll
   expect(await transport.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
   await shot(page, 'm11-lists-transport.png');
@@ -229,61 +229,28 @@ test('FR-331 FR-334 the Board of Trade, the Warehouse and the Transport popup: e
   expect(errors).toEqual([]);
 });
 
-// M12b (FR-468): the dialog buttons are the top bar's 32 x 32 icon buttons now (was: full-width buttons in the pane, the
-// three picture buttons as high as Open Market); all six are 32 px high, pictures loaded (unchanged)
-test("FR-334 FR-468 the top bar's six dialog buttons, Warehouse, Capital and Transport with their pictures loaded, are all 32 px high", async ({ page }) => {
-  const errors = collectErrors(page);
-  await open(page);
-  const height = async (name: RegExp) => (await page.getByRole('button', { name }).boundingBox())!.height;
-  for (const name of [/Open Warehouse/, /Open Capital/, /Open Market/, /^Deal Book$/, /^Diplomacy$/, /Transportation of Commodities/]) {
-    expect(await height(name), String(name)).toBe(32);
-  }
-  for (const name of [/Open Warehouse/, /Open Capital/, /Transportation of Commodities/]) await expectLoaded(page.getByRole('button', { name }), 1);
-  expect(errors).toEqual([]);
-});
-
-/** The six dialog buttons of the top bar: name, icon box, the label span's box, the button's box. */
-const barButtons = (page: Page) =>
-  page.locator('.action-buttons-container > .btn-plain').evaluateAll((buttons) =>
+/** FR-1400: every picture button of the pane's two rows: its name, its picture's and its own size. */
+const paneButtons = (page: Page) =>
+  page.locator('.pane-row > .pane-button').evaluateAll((buttons) =>
     buttons.map((b) => {
       const icon = b.firstElementChild!.getBoundingClientRect();
-      const label = b.querySelector('.topbar-label')!.getBoundingClientRect();
       const box = b.getBoundingClientRect();
-      return {
-        name: (b.textContent ?? '').trim(),
-        icon: [icon.width, icon.height],
-        iconRight: icon.right,
-        label: { left: label.left, width: label.width },
-        em: parseFloat(getComputedStyle(b).fontSize),
-        size: [box.width, box.height],
-      };
+      return { name: (b.textContent ?? '').trim(), icon: [icon.width, icon.height], size: [Math.round(box.width), Math.round(box.height)] };
     })
   );
 
-// M12b (FR-468): at 1280x720 the labels are hidden from sight (clip-path), so the one-x label check moves to 1920x1080
-// where they show beside the icons; there each label starts at its icon's right + 0.28em (was: the six labels of the
-// pane's full-width buttons at one x). Icons 20 x 20 (kept); buttons 32 x 32 (were 33.5 px high, full width).
-test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 32 x 32; at 1920 px each label starts 0.28em right of its icon; a dialog's title icon is the banner's 48 px picture", async ({ page }) => {
+// FR-1400 (replaces FR-468's 32 x 32 icon buttons with labels in the top bar): two rows of four picture buttons in the pane
+test("FR-334 FR-1400 the pane's eight picture buttons share one size and one picture box, their pictures loaded, at 1280 and 1920 px; a dialog's title icon is the banner's 48 px picture", async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
-  const hud = await barButtons(page);
-  expect(hud.map((b) => b.name)).toEqual(['Open Warehouse', 'Open Capital', 'Open Market', 'Deal Book', 'Diplomacy', 'Transportation of Commodities']);
-  expect([...new Set(hud.map((b) => b.icon.join('x')))]).toEqual(['20x20']);
-  expect([...new Set(hud.map((b) => b.size.join('x')))]).toEqual(['32x32']);
-  expect([...new Set(hud.map((b) => b.label.width))], 'labels hidden from sight at 1280 px').toEqual([1]);
-
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await expect.poll(async () => (await barButtons(page))[0].label.width).toBeGreaterThan(1);
-  const wide = await barButtons(page);
-  const bar = (await page.getByTestId('topbar').boundingBox())!;
-  for (const b of wide) {
-    expect(Math.abs(b.label.left - (b.iconRight + 0.28 * b.em)), `${b.name}: label at ${b.label.left}, icon right ${b.iconRight}`).toBeLessThanOrEqual(0.5);
-    expect(b.size[1], b.name).toBe(32);
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
+    await page.setViewportSize(viewport);
+    const buttons = await paneButtons(page);
+    expect(buttons.map((b) => b.name)).toEqual(['Tactical map', 'Technology', 'Game', 'Help', 'Transportation of Commodities', 'City', 'Open Market', 'Diplomacy']);
+    expect(new Set(buttons.map((b) => b.size.join('x'))).size, JSON.stringify(buttons)).toBe(1);
+    expect(buttons[0].size[1]).toBeGreaterThanOrEqual(40);
   }
-  const last = await page.locator('.action-buttons-container > .btn-plain').last().boundingBox();
-  expect(last!.x + last!.width).toBeLessThanOrEqual(bar.x + bar.width);
-  expect([...new Set(wide.map((b) => b.icon.join('x')))]).toEqual(['20x20']);
-  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const name of [/^City$/, /Open Market/, /^Diplomacy$/, /Transportation of Commodities/]) await expectLoaded(page.getByRole('button', { name }), 1);
 
   // FR-1300: a dialog's title icon is the one card banner's 48 px picture (the Board of Trade's interface icon, the
   // Warehouse's building; FR-664, FR-1064)
@@ -291,7 +258,7 @@ test("FR-349 FR-468 the top bar's icons share one 20 px box and its buttons are 
   const board = page.getByRole('dialog', { name: 'Board of Trade' });
   expect(await board.getByTestId('popup-banner').locator('img[data-art]').first().evaluate((img) => [img.getAttribute('data-art'), img.getBoundingClientRect().width])).toEqual(['ui/market.png', 48]);
   await board.getByRole('button', { name: 'Close Board of Trade' }).click();
-  await page.getByRole('button', { name: /Open Warehouse/ }).click();
+  await chooseMenu(page, 'Warehouse');
   const warehouse = page.getByRole('dialog', { name: 'Warehouse' });
   expect(await warehouse.getByTestId('popup-banner').locator('img[data-art]').evaluate((img) => [img.getAttribute('data-art'), img.getBoundingClientRect().width])).toEqual(['buildings/warehouse.png', 48]);
   await warehouse.getByRole('button', { name: 'Close Warehouse' }).click();

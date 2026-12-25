@@ -1,7 +1,7 @@
 // FR-806: a Random map with 4 Great Powers, started from the New game panel, plays, saves and comes back.
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Page } from './seededGame';
+import { expect, startFreshSeededGame, test, type Page, chooseMenu } from './seededGame';
 
 async function capture(page: Page, testInfo: TestInfo, name: string) {
   const path = process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name);
@@ -9,7 +9,7 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
 }
 
 async function stageFourPowers(page: Page) {
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await chooseMenu(page, 'New game');
   const panel = page.getByRole('group', { name: 'Confirm new game' });
   await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Random' });
   await panel.getByLabel('Great Powers', { exact: true }).selectOption({ label: '4 (you and 3 rivals)' });
@@ -40,11 +40,11 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(tiles.and(page.locator('[data-terrain="capital"]'))).toHaveCount(8);
       await capture(page, testInfo, `four-powers-map-${size}.png`);
 
-      await page.getByRole('button', { name: 'Stats', exact: true }).click();
-      const stats = page.getByRole('dialog', { name: 'Stats' });
+      await chooseMenu(page, 'Status');
+      const stats = page.getByRole('dialog', { name: 'Status' });
       await expect(stats.getByText('Great Powers', { exact: true })).toBeVisible();
       await expect(stats.locator('dt:text-is("Great Powers") + dd')).toHaveText('4');
-      await stats.getByRole('button', { name: 'Close stats' }).click();
+      await stats.getByRole('button', { name: 'Close status' }).click();
 
       await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
       const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });

@@ -6,7 +6,7 @@
 // against held, and the figures follow the order.
 // Screenshots go to the test's output folder (testInfo.outputPath), or SCREENSHOT_DIR when set.
 import type { TestInfo } from '@playwright/test';
-import { expect, startSeededGame, test, type Locator, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Locator, type Page, chooseMenu } from './seededGame';
 
 const shotPath = (testInfo: TestInfo, name: string) => (process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name));
 // Re-recorded by M18c FR-572: old ['Industry', 'Trade School', 'Capitol', 'Transport', 'University', 'Shipyard']
@@ -34,7 +34,7 @@ async function openCapital(page: Page) {
   await startSeededGame(page, (game) => {
     game.nations[0].warehouse.paper = 2;
   });
-  await page.getByRole('button', { name: 'Open Capital' }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   await expect(capital).toBeVisible();
   return capital;
@@ -312,20 +312,20 @@ test.describe('FR-980 FR-981 the City popup at 1280x720: its keys, its focus and
     await expect(popup).toHaveCount(0);
 
     // Re-recorded by FR-1050: the HUD's three orders buttons, then the Foreign Office (the Capitol's right half) and the
-    // Railyard; the whole Capital from the top bar (FR-1047)
+    // Railyard
     await page.keyboard.press('c');
     const hud = page.getByTestId('city-hud');
-    await expect(hud.getByRole('button')).toHaveCount(3);
+    const screensOf = page.getByTestId('screen-switch');
+    await expect(screensOf.getByRole('button')).toHaveCount(4); // FR-1406: in the banner, City among them, marked as the current one
     await expect(hud.getByRole('img', { name: 'Livestock or fish' })).toBeVisible();
     const screens: [() => ReturnType<Page['getByTestId']>, string | RegExp, string][] = [
-      [() => hud.getByRole('button', { name: 'Transport orders' }), 'Transportation of Commodities', 'transport'],
-      [() => hud.getByRole('button', { name: 'Board of Trade orders' }), 'Board of Trade', 'board'],
-      [() => hud.getByRole('button', { name: 'Diplomacy orders' }), /^Diplomacy/, 'diplomacy'],
+      [() => screensOf.getByRole('button', { name: 'Transport orders' }), 'Transportation of Commodities', 'transport'],
+      [() => screensOf.getByRole('button', { name: 'Board of Trade orders' }), 'Board of Trade', 'board'],
+      [() => screensOf.getByRole('button', { name: 'Diplomacy orders' }), /^Diplomacy/, 'diplomacy'],
       [() => page.getByTestId('city-foreignOffice'), /^Diplomacy/, 'foreign office'],
       [() => page.getByTestId('city-railyard'), 'Railyard', 'railyard'],
       // FR-1075 (G11): the station is the Transport Office
       [() => page.getByTestId('city-transportOffice'), 'Transportation of Commodities', 'transport office'],
-      [() => page.getByRole('button', { name: 'Open Capital' }), /^Capital/, 'capital'],
     ];
     for (const [control, dialog, label] of screens) {
       await control().click();
@@ -334,8 +334,8 @@ test.describe('FR-980 FR-981 the City popup at 1280x720: its keys, its focus and
       await expect(page.getByRole('dialog'), label).toHaveCount(0);
       await expect(popup, label).toBeVisible();
     }
-    // The top bar stays in front of the City: transport orders open from it
-    await page.getByRole('button', { name: 'Transportation of Commodities' }).click();
+    // FR-1402: the keys 1 to 4 open the four screens from the City too
+    await page.keyboard.press('1');
     await expect(page.getByRole('dialog', { name: 'Transportation of Commodities' })).toBeVisible();
   });
 });

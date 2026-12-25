@@ -48,11 +48,11 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
       // FR-1109: our side's band first, with the screen's action tiles
       await expect(dialog.getByTestId('band-title')).toHaveText(`${label}: Our orders (Testland)`);
       const bandFits = async (testId: string) => {
-        // The dialog in the window, the map at least 330 px high, the band under it and not cut by the case
+        // The dialog in the window, the map at least 330 px high, the band beside it (FR-1407, from 1440 px) and not cut by the case
         const [d, m, b] = await Promise.all([dialog.boundingBox(), map.boundingBox(), dialog.getByTestId(testId).boundingBox()]);
         expect(d!.y >= 0 && d!.y + d!.height <= 900).toBe(true);
         expect(m!.height).toBeGreaterThanOrEqual(330);
-        expect(b!.y).toBeGreaterThanOrEqual(m!.y + m!.height);
+        expect(b!.x).toBeGreaterThanOrEqual(m!.x + m!.width);
         expect(b!.y + b!.height).toBeLessThanOrEqual(d!.y + d!.height);
       };
       await bandFits('our-orders-band');
