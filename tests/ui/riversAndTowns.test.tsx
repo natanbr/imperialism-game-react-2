@@ -56,14 +56,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     tiles: map.tiles.map((row) => row.map((t) => (terrain[t.id] ? { ...t, terrain: terrain[t.id] } : t))),
   });
 
-  it('FR-871 FR-874 FR-1313 one curving line per river, the pack river widening downstream (4 px of water at the spring, 9 at the shore, under 16 px with its banks), never a straight stroke, the same on every call', () => {
-    // FR-1313 (owner 2026-12-13 picked "A. Pack river, objects step aside"): wider than FR-874's 4.2 px, under the tile
-    // pictures, which step off it
-    expect(RIVER_PEN.shoreWidth).toBe(9);
-    expect(RIVER_PEN.springWidth).toBe(4);
-    const css0 = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
-    const edge = Number(/\.edge \{[^}]*stroke-width: ([\d.]+);/.exec(css0)?.[1]);
-    expect(RIVER_PEN.shoreWidth + edge).toBeLessThan(16);
+  it('FR-871 FR-1330 one wandering channel per river, widening downstream, never a straight stroke, the same on every call', () => {
     expect(RIVER_PEN.springWidth).toBeLessThan(RIVER_PEN.shoreWidth);
     // A straight run west to east along row 2, its mouth on the sea at 6-2
     const map = grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']);
@@ -72,10 +65,9 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     const [r] = rivers;
     expect(r.id).toBe('5-2');
     expect([...r.tileIds].sort()).toEqual(['1-2', '2-2', '3-2', '4-2', '5-2']);
-    // The banks stay within a few px of each other: the body's points all lie close to the row's centre line, and the
-    // line wanders off it (curvy, not a ruler line)
+    // The channel stays inside its row of tiles and wanders off the row's centre line (curvy, not a ruler line)
     const ys = pointsOf(r.body).map((p) => p.y - centre('3-2').y);
-    expect(Math.max(...ys.map(Math.abs))).toBeLessThan(T * 0.25);
+    expect(Math.max(...ys.map(Math.abs))).toBeLessThan(T * 0.45);
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(RIVER_PEN.shoreWidth + 1);
     expect(riverDrawing(map)).toEqual(rivers);
     // No river, nothing drawn; a river of one tile beside no water has no mouth
@@ -91,18 +83,17 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(r.id).toBe('12-5');
     // Flowing south-east (12-4 to 12-5), the water most nearly straight on is 13-6, the south-east neighbour
     const shore = { x: (centre('12-5').x + centre('13-6').x) / 2, y: (centre('12-5').y + centre('13-6').y) / 2 };
-    expect(r.mouth!.from.x).toBeCloseTo(shore.x, 1);
-    expect(r.mouth!.from.y).toBeCloseTo(shore.y, 1);
+    // It starts on the water a few px inside the shore, under the coast's border line (FR-1332)
+    expect(Math.hypot(r.mouth!.from.x - shore.x, r.mouth!.from.y - shore.y)).toBeLessThan(7);
+    expect(inside(r.mouth!.from, '12-5')).toBe(true);
     expect(inside(r.mouth!.to, '13-6')).toBe(true);
     // The body reaches the shore, so the line runs on into the mouth without a gap
-    expect(pointsOf(r.body).some((p) => Math.hypot(p.x - shore.x, p.y - shore.y) < RIVER_PEN.shoreWidth / 2 + 1)).toBe(true);
+    expect(pointsOf(r.body).some((p) => Math.hypot(p.x - shore.x, p.y - shore.y) < RIVER_PEN.mouthShore / 2 + 1)).toBe(true);
     expect(RIVER_PEN.mouthWidth).toBeGreaterThan(RIVER_PEN.shoreWidth);
-    // The fade: full river colour at the shore, the shallows' colour at no opacity at the far end
+    // FR-1332: the river's colour runs into the shallows' and out at no opacity
     const css = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
+    expect(css).toMatch(/\.mouthStart \{[^}]*stop-color: var\(--color-river\);/);
     expect(css).toMatch(/\.mouthEnd \{[^}]*stop-color: var\(--color-ground-shallows\);[^}]*stop-opacity: 0;/);
-    // FR-871: the channel and its ink edge in the river colours
-    expect(css).toMatch(/\.water \{[^}]*fill: var\(--color-river\);/);
-    expect(css).toMatch(/\.bank \{[^}]*stroke: var\(--color-river-bank\);/);
     // Along a coast: the mouth is an end of the river beside the water, not the first coastal tile by id
     const coast = grid(8, 6, ['1-2', '2-2', '3-2', '4-2'], ['3-1', '4-1', '5-1', '5-2']);
     expect(riverDrawing(coast)[0].id).toBe('4-2');
@@ -155,7 +146,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(r.body.match(/M/g)).toHaveLength(2);
   });
 
-  it('FR-1313 the pictures beside a river shrink and step off the water; far tiles and skipped tiles keep theirs', () => {
+  it('FR-1313 FR-1333 the pictures beside a river shrink and step off the water; far tiles and skipped tiles keep theirs', () => {
     // A straight run west to east along row 2, its mouth on the sea at 6-2
     const map = grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']);
     const rivers = riverDrawing(map);
@@ -188,7 +179,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(layer.getAttribute('aria-hidden')).toBe('true');
     const drawn = [...layer.querySelectorAll('[data-testid="river"]')].flatMap((g) => g.getAttribute('data-river-tiles')!.split(' '));
     expect(drawn.sort()).toEqual([...riverTiles].sort());
-    expect(layer.querySelectorAll('[data-testid="river-mouth"]').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('[data-testid="river-mouth"]').length).toBeGreaterThan(0);
     // FR-1313: in its own SVG right after the ground and before every tile, so each tile picture lies over it
     const svg = layer.closest('svg')!;
     expect(svg.previousElementSibling?.getAttribute('data-testid')).toBe('map-ground');

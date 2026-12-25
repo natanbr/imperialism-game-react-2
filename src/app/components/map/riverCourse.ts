@@ -1,5 +1,5 @@
-// View helper for the map's rivers (FR-871 to FR-873, replaces FR-732's pack pieces): each river as one thin, curving
-// ink line on the ground. Pixel geometry only, no game rule: the engine keeps one `hasRiver` flag per tile.
+// View helper for the map's rivers (FR-871 to FR-873, replaces FR-732's pack pieces): each river as one thin,
+// wandering channel in the ground (FR-1330). Pixel geometry only, no game rule: the engine keeps one `hasRiver` flag per tile.
 import type { GameMap } from "@/types/Map";
 import { TerrainType, type Tile } from "@/types/Tile";
 import { TILE_PX } from "@/styles/theme";
@@ -10,51 +10,69 @@ interface P {
 }
 
 /**
- * One river as drawn: its course from the spring (or the foot of a mountain) to the shore, and the mouth that widens and
- * fades into the water beyond the shore.
+ * One river as drawn: its course from the spring (or the foot of a mountain) to the shore, and the mouth that opens into
+ * the water beyond the shore.
  */
 export interface RiverDrawing {
   /** The tile where the river meets the water (or, inland, the tile it was traced from): the drawing's key. */
   id: string;
   /** The river tiles the course runs through, downstream first; a tile past a mountain is not among them (FR-873). */
   tileIds: string[];
-  /** The filled outline of the river's channels, spring to shore: a thin line that widens downstream (FR-871). */
+  /** The filled outline of the river's water, spring to shore: a thin channel of uneven width (FR-1330). */
   body: string;
-  /** Each bank of the channels as an open line (the ink edge), no line across the shore or the spring. */
-  banks: string;
-  /** The mouth (FR-872): the channel widening from the shore into the water, and the line its fade runs along. */
+  /** FR-1331: the ragged earth of both banks, a filled outline under the water, thinning out where the coast begins. */
+  earth: string;
+  /** FR-1331: the shadow the upper-left bank throws on the water, thick where the bank faces away from the light. */
+  shadow: string;
+  /**
+   * FR-1332: the mouth, drawn over the coast's border line: the water's own two edges opening from just inside the shore
+   * into the sea, and the line its colour runs along from the river's to the shallows'.
+   */
   mouth?: { d: string; from: P; to: P };
   /** The tile ids, upstream end of each channel, that stop at a mountain's foot (FR-873). */
   stoppedAt: string[];
-  /** FR-874: each channel's middle line, spring to shore, for the pack's white current strokes. */
-  currents: string;
   /** FR-1313: each channel's middle line as points, spring to shore (the pictures beside it step aside). */
   lines: P[][];
-  /** FR-874: each channel's spring, where the pack's spring picture stands, and the way the water leaves it (degrees, 0 = down). */
-  springs: { x: number; y: number; angle: number }[];
 }
 
 /**
- * The pen's measures in px at 100% zoom (a tile is 42 px). FR-1313 (owner 2026-12-13 picked option A: "the pack river,
- * objects step aside"): the pack's river widening downstream, drawn under the tile pictures, which step off it.
+ * The pen's measures in px at 100% zoom (a tile is 42 px). FR-1330 (owner 2026-12-25: "much more similar to the original
+ * game"): the original's river is about a fourteenth of a tile wide, nearly as wide at its head as at the sea, and wanders
+ * without a rhythm between ragged earth banks.
  */
 export const RIVER_PEN = {
-  /** The water's width at the spring and at the shore (FR-874: the pack's river, inside its sand banks and ink edge). */
-  springWidth: 4,
-  shoreWidth: 9,
+  /** The water's width where it rises (it fades in from nothing), and at the shore before the mouth opens. */
+  springWidth: 2.2,
+  shoreWidth: 4.4,
   /** A tributary's width where it joins. */
-  branchWidth: 6.5,
-  /** The mouth's width at its far end, and how far it reaches into the water, in tiles past the shore. */
-  mouthWidth: 16,
-  mouthReach: 0.6,
-  /** The meander: its sideways swing and its wavelength along the course, in px. */
-  meander: 1.5,
-  wavelength: 17,
+  branchWidth: 3,
+  /** How far the head tapers in from a point, in px. */
+  headTaper: 26,
+  /** The width's own unevenness, as a share, and how long one swell of it is, in px. */
+  uneven: 0.22,
+  unevenLength: 19,
+  /** The mouth (FR-1332): its width on the shore and at its far end; how far it opens before and past the shore, in tiles. */
+  mouthShore: 11,
+  mouthWidth: 15,
+  mouthOpens: 0.42,
+  mouthReach: 0.2,
+  /** The wander on top of the course: slow bends and small kinks, each a swing in px and a length in px; no fixed wave. */
+  bend: 2.8,
+  bendLength: 14,
+  kink: 1.1,
+  kinkLength: 5.5,
+  /** The earth of a bank (FR-1331): its least and most width, and the length of one crumble, in px. */
+  earthLeast: 0.3,
+  earthMost: 2.3,
+  crumble: 2.4,
+  /** The shaded bank's shadow on the water at its thickest, in px. */
+  shadow: 1.1,
   /** How far a course bends off a hill's centre, in tiles (FR-873), and how far it stops into a mountain tile. */
   hillOffset: 0.42,
   mountainFoot: 0.12,
   /** The wander of each point inside a tile and along an edge, in tiles. */
-  jitter: 0.1,
+  jitter: 0.15,
+  edgeJitter: 0.24,
 } as const;
 
 /**
@@ -149,37 +167,104 @@ function arcLengths(line: P[]): number[] {
   return s;
 }
 
-/** A gentle meander: a sideways swing along the course, none at its two ends, so joins and the shore stay put. */
-function meander(line: P[], pen: () => number): P[] {
+/** Smooth random swells along a line, -1 to 1, one new height every `length` px: uneven, so no wave repeats. */
+function swells(pen: () => number, total: number, length: number): (at: number) => number {
+  const heights = Array.from({ length: Math.ceil(total / length) + 3 }, () => pen());
+  const phase = (pen() + 1) / 2;
+  return (at) => {
+    const k = at / length + phase;
+    const i = Math.floor(k);
+    const t = k - i;
+    return heights[i] + (heights[i + 1] - heights[i]) * t * t * (3 - 2 * t);
+  };
+}
+
+/** The wander of the water (FR-1330): slow bends and small kinks, none at its two ends, so joins and the shore stay put. */
+function wander(line: P[], pen: () => number): P[] {
   const s = arcLengths(line);
   const total = s[s.length - 1];
   if (total === 0) return line;
   const n = tangents(line).map(perp);
-  const phase = pen() * Math.PI;
-  const wave = RIVER_PEN.wavelength * (1 + pen() * 0.15);
+  const bend = swells(pen, total, RIVER_PEN.bendLength);
+  const kink = swells(pen, total, RIVER_PEN.kinkLength);
   return line.map((p, i) => {
-    const ease = Math.sin(Math.PI * (s[i] / total));
-    return add(p, mul(n[i], RIVER_PEN.meander * ease * Math.sin(phase + (2 * Math.PI * s[i]) / wave)));
+    const ease = Math.min(1, s[i] / 12, (total - s[i]) / 12);
+    return add(p, mul(n[i], ease * (RIVER_PEN.bend * bend(s[i]) + RIVER_PEN.kink * kink(s[i]))));
   });
 }
 
-/** The two banks of a line whose width runs from `w0` at its start to `w1` at its end. */
-function banksOf(line: P[], w0: number, w1: number): { left: P[]; right: P[] } {
+/** A line's two sides, `left` and `right` px off it at each sample. */
+function sidesOf(line: P[], left: readonly number[], right: readonly number[] = left): { left: P[]; right: P[] } {
+  const n = tangents(line).map(perp);
+  return { left: line.map((p, i) => add(p, mul(n[i], left[i]))), right: line.map((p, i) => add(p, mul(n[i], -right[i]))) };
+}
+
+/** The way the map's light falls (from the upper left, as on the pack's pictures): a bank on that side shades the water. */
+const LIGHT: P = { x: Math.SQRT1_2, y: Math.SQRT1_2 };
+
+/** One channel as drawn: the water, its earth banks and the shadow of the upper-left one (FR-1330, FR-1331). */
+function channelOf(line: P[], w0: number, w1: number, pen: () => number, opens: { rises: boolean; toSea: boolean }, tile: number) {
   const s = arcLengths(line);
   const total = s[s.length - 1] || 1;
-  const n = tangents(line).map(perp);
-  const left: P[] = [];
-  const right: P[] = [];
-  line.forEach((p, i) => {
-    const half = (w0 + (w1 - w0) * (s[i] / total)) / 2;
-    left.push(add(p, mul(n[i], half)));
-    right.push(add(p, mul(n[i], -half)));
+  const width = swells(pen, total, RIVER_PEN.unevenLength);
+  const reach = RIVER_PEN.mouthOpens * tile;
+  const half = s.map((at) => {
+    const head = opens.rises ? Math.min(1, 0.12 + at / RIVER_PEN.headTaper) : 1;
+    let w = (w0 + (w1 - w0) * (at / total)) * (1 + RIVER_PEN.uneven * width(at)) * head;
+    if (opens.toSea) {
+      const t = Math.max(0, 1 - (total - at) / reach);
+      w += (RIVER_PEN.mouthShore - w) * t * t;
+    }
+    return w / 2;
   });
-  return { left, right };
+  // The earth thins out where the coast's own rim begins, and at the river's head
+  const { earthLeast, earthMost, crumble } = RIVER_PEN;
+  const earthOf = () => {
+    const rough = swells(pen, total, crumble);
+    const slow = swells(pen, total, crumble * 5);
+    return s.map((at, i) => {
+      const ends = Math.min(1, opens.rises ? 0.2 + at / RIVER_PEN.headTaper : 1, opens.toSea ? (total - at) / (reach * 0.8) : 1);
+      const share = Math.min(1, Math.max(0, 0.45 + 0.4 * rough(at) + 0.4 * slow(at)));
+      return half[i] + ends * (earthLeast + (earthMost - earthLeast) * share);
+    });
+  };
+  const water = sidesOf(line, half);
+  const earth = sidesOf(line, earthOf(), earthOf());
+  const n = tangents(line).map(perp);
+  const shade = (side: 1 | -1) => {
+    const inner = line.map((p, i) => {
+      const away = -side * (n[i].x * LIGHT.x + n[i].y * LIGHT.y);
+      return add(p, mul(n[i], side * Math.max(0, half[i] - RIVER_PEN.shadow * Math.max(0, away) * Math.min(1, half[i]))));
+    });
+    return polygon(side === 1 ? water.left : water.right, inner);
+  };
+  return { half, body: polygon(water.left, water.right), earth: polygon(earth.left, earth.right), shadow: shade(1) + shade(-1) };
 }
 
 const polyline = (ps: P[]) => ps.map((p, i) => `${i === 0 ? "M" : "L"}${pt(p)}`).join("");
-const polygon = (left: P[], right: P[]) => `${polyline(left)}${right.reverse().map((p) => `L${pt(p)}`).join("")}Z`;
+const polygon = (left: P[], right: P[]) => `${polyline(left)}${[...right].reverse().map((p) => `L${pt(p)}`).join("")}Z`;
+
+/**
+ * FR-1332: the mouth from the river's last px on land into the sea: it leaves with the water's own width and heading, so
+ * no seam or corner shows, and opens to a rounded end over the shallows.
+ */
+function mouthOf(line: P[], half: readonly number[], dir: P, tile: number): NonNullable<RiverDrawing["mouth"]> {
+  const shore = line[line.length - 1];
+  const reach = RIVER_PEN.mouthReach * tile;
+  const s = arcLengths(line);
+  // From 5 px inside the shore: the coast's border line and its pale halo lie across the last 4
+  const first = s.findIndex((at) => s[s.length - 1] - at <= 5);
+  const from = line[first];
+  const steps = 8;
+  const beyond = Array.from({ length: steps }, (_, i) => add(shore, mul(dir, (reach * (i + 1)) / steps)));
+  const widths = beyond.map((_, i) => {
+    const t = (i + 1) / steps;
+    // Opens fast, then rounds off at its far end
+    return ((RIVER_PEN.mouthShore + (RIVER_PEN.mouthWidth - RIVER_PEN.mouthShore) * Math.sin((t * Math.PI) / 2)) / 2) * Math.sqrt(1 - Math.max(0, (t - 0.5) * 2) ** 2);
+  });
+  const { left, right } = sidesOf([...line.slice(first), ...beyond], [...half.slice(first), ...widths]);
+  return { d: polygon(left, right), from, to: beyond[steps - 1] };
+}
 
 /** The tile's centre in px. */
 const centreOf = (t: { x: number; y: number }, tile: number): P => ({
@@ -190,13 +275,13 @@ const centreOf = (t: { x: number; y: number }, tile: number): P => ({
 /**
  * FR-871 to FR-873: every river on the map, from its river land tiles (`hasRiver`, not water):
  * - each set of joined river tiles is one river, traced up from the tile beside the water (its mouth), else from an end;
- * - the course runs through a point near each tile's centre and the middle of each shared edge, smoothed into one curve
- *   with a gentle meander, thin at the spring and widening to the shore (FR-871);
+ * - the course runs through a point near each tile's centre and a point of each shared edge, smoothed into one curve
+ *   that wanders without a rhythm, of uneven width, between ragged earth banks (FR-1330, FR-1331);
  * - on a hill (barren or fertile) the point bends off the centre, so the line runs round the hill picture (FR-873);
  * - the course stops at the first mountain upstream, at the mountain's foot, and the tiles beyond are not drawn; a spring
  *   beside a mountain rises at that mountain's foot (FR-873);
- * - from the shore the mouth widens into the water and fades out over the shallows (FR-872), in the water most nearly
- *   straight on from the course.
+ * - at the shore the river opens into the sea as one water (FR-1332), in the water most nearly straight on from the
+ *   course.
  * Every wander is drawn from the tile ids, so a river looks the same on every render.
  */
 export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing[] {
@@ -298,12 +383,11 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
     const edgePoint = (a: Tile, d: number): P => {
       const ep = penOf(`river-edge:${[a.id, near(a, d)?.id ?? ""].sort().join("|")}`);
       const mid = add(centreOf(a, tile), stepOf(d, tile / 2));
-      return add(mid, mul(unit(perp(stepOf(d, 1))), ep() * RIVER_PEN.jitter * tile));
+      return add(mid, mul(unit(perp(stepOf(d, 1))), ep() * RIVER_PEN.edgeJitter * tile));
     };
 
     const drawn = new Set<string>();
-    const channels: { line: P[]; w0: number; w1: number; spring: boolean }[] = [];
-    let mouth: RiverDrawing["mouth"];
+    const channels: { line: P[]; w1: number; rises: boolean; toSea: boolean }[] = [];
 
     leaves.forEach((leaf, k) => {
       // Up the branch from the leaf to the mouth or to the first tile already drawn
@@ -323,14 +407,16 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
             points.push(add(centreOf(t, tile), stepOf(down, tile * (0.5 - RIVER_PEN.mountainFoot))));
             return;
           }
-          // A spring beside a mountain rises at that mountain's foot
-          const peaks = [0, 1, 2, 3, 4, 5].filter((d) => {
+          // A spring beside a mountain rises at that mountain's foot, when the mountain lies upstream: a river does not
+          // turn back on itself to reach one (FR-1330)
+          const flowUp = parent.get(t.id)?.dir;
+          const bendTo = (d: number) => Math.min((d - flowUp! + 6) % 6, (flowUp! - d + 6) % 6);
+          const peaks = flowUp === undefined ? [] : [0, 1, 2, 3, 4, 5].filter((d) => {
             const n = near(t, d);
-            return !!n && isMountain(n) && !linksOf(t).includes(d);
+            return !!n && isMountain(n) && !linksOf(t).includes(d) && bendTo(d) <= 1;
           });
-          if (t !== root && peaks.length > 0) {
-            const flowUp = parent.get(t.id)!.dir; // from the parent to this tile, so upstream
-            const best = peaks.reduce((a, b) => (Math.abs(((b - flowUp + 9) % 6) - 3) > Math.abs(((a - flowUp + 9) % 6) - 3) ? a : b));
+          if (peaks.length > 0) {
+            const best = peaks.reduce((a, b) => (bendTo(b) < bendTo(a) ? b : a));
             points.push(add(centreOf(t, tile), stepOf(best, tile * (0.5 - RIVER_PEN.mountainFoot * 1.5))));
             points.push(innerOf(t));
             return;
@@ -348,14 +434,10 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
         // From the mouth tile on to the shore, in the water chosen above
         if (into !== undefined) {
           const shore = add(centreOf(root, tile), stepOf(into, tile * 0.5));
-          const end = add(centreOf(root, tile), stepOf(into, tile * (0.5 + RIVER_PEN.mouthReach)));
           const dir = unit(stepOf(into, 1));
           points.push(shore);
           // A guide point past the shore, so the course reaches it heading the mouth's way (no kink); cut off below
           points.push(add(shore, mul(dir, tile * 0.25)));
-          const tail = smooth([sub(shore, mul(dir, 3)), shore, add(shore, mul(dir, (len(sub(end, shore))) / 2)), end]).slice(1);
-          const { left, right } = banksOf(tail, RIVER_PEN.shoreWidth, RIVER_PEN.mouthWidth);
-          mouth = { d: polygon(left, right), from: shore, to: end };
         }
       }
       let course = smooth(points);
@@ -364,40 +446,34 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
         const cut = course.reduce((best, p, i) => (len(sub(p, shore)) < len(sub(course[best], shore)) ? i : best), 0);
         course = course.slice(0, cut + 1);
       }
-      const line = meander(course, pen);
+      const line = wander(course, pen);
       const w1 = main ? RIVER_PEN.shoreWidth : RIVER_PEN.branchWidth;
-      // FR-874: a spring picture where the channel rises, not where it stops at a mountain's foot
-      channels.push({ line, w0: RIVER_PEN.springWidth, w1, spring: !stopped.has(leaf.id) });
+      channels.push({ line, w1, rises: !stopped.has(leaf.id), toSea: main && into !== undefined });
       for (const t of path) if (!stopped.has(t.id)) drawn.add(t.id);
     });
 
     let body = "";
-    let banks = "";
-    let currents = "";
+    let earth = "";
+    let shadow = "";
+    let mouth: RiverDrawing["mouth"];
     const lines: P[][] = [];
-    const springs: RiverDrawing["springs"] = [];
     for (const c of channels) {
-      const { left, right } = banksOf(c.line, c.w0, c.w1);
-      banks += polyline(left) + polyline(right);
-      body += polygon(left, right);
-      currents += polyline(c.line);
+      const drawnAs = channelOf(c.line, RIVER_PEN.springWidth, c.w1, pen, c, tile);
+      body += drawnAs.body;
+      earth += drawnAs.earth;
+      shadow += drawnAs.shadow;
       lines.push(c.line.map((p) => ({ x: round(p.x), y: round(p.y) })));
-      if (c.spring && c.line.length > 1) {
-        const away = sub(c.line[Math.min(3, c.line.length - 1)], c.line[0]);
-        // 0 degrees: the picture's stem points down (+y); positive turns it clockwise
-        springs.push({ x: round(c.line[0].x), y: round(c.line[0].y), angle: round((Math.atan2(-away.x, away.y) * 180) / Math.PI) });
-      }
+      if (c.toSea) mouth = mouthOf(c.line, drawnAs.half, unit(stepOf(into!, 1)), tile);
     }
     drawings.push({
       id: root.id,
       tileIds: order.filter((t) => drawn.has(t.id)).map((t) => t.id),
       body,
-      banks,
+      earth,
+      shadow,
       ...(mouth && { mouth }),
       stoppedAt: [...stopped],
-      currents,
       lines,
-      springs,
     });
   }
   return drawings;
@@ -412,10 +488,10 @@ export interface RiverStep {
 
 /**
  * FR-1313: the step measures in tiles. A picture whose centre lies within `reach` of a river's middle line shrinks to
- * `scale` and moves `push` away from the line's nearest point (a little less the farther it already is), so no cow or tree
+ * `scale` and moves `push` away from the water within reach (a little less the farther it already is), so no cow or tree
  * stands in the water.
  */
-export const RIVER_STEP = { reach: 0.58, push: 0.22, scale: 0.62 } as const;
+export const RIVER_STEP = { reach: 0.5, push: 0.3, scale: 0.7 } as const;
 
 /**
  * FR-1313: each tile whose picture must step off a river (by id), from the rivers' middle lines; tiles far from every
@@ -434,17 +510,17 @@ export function riverSteps(map: GameMap, rivers: readonly RiverDrawing[], skip: 
     if (t.terrain === TerrainType.Water || skip(t)) continue;
     const c = centreOf(t, tile);
     if (c.x < box.x0 || c.x > box.x1 || c.y < box.y0 || c.y > box.y1) continue;
-    let best = points[0];
+    // Away from all of the water within reach, the nearest the most: off the bank, and out of the crook of a bend
     let d = Infinity;
+    let off: P = { x: 0, y: 0 };
     for (const p of points) {
-      const e = Math.hypot(p.x - c.x, p.y - c.y);
-      if (e < d) {
-        d = e;
-        best = p;
-      }
+      const e = Math.max(0.5, Math.hypot(p.x - c.x, p.y - c.y));
+      if (e > reach) continue;
+      d = Math.min(d, e);
+      off = add(off, mul(sub(c, p), 1 / (e * e)));
     }
     if (d > reach) continue;
-    const away = d > 0.01 ? unit(sub(c, best)) : { x: 0, y: -1 };
+    const away = len(off) > 0.01 ? unit(off) : { x: 0, y: -1 };
     const k = RIVER_STEP.push * tile * (1 - (d / reach) * 0.4);
     steps.set(t.id, { dx: round(away.x * k), dy: round(away.y * k), scale: RIVER_STEP.scale });
   }
