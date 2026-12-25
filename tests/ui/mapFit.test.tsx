@@ -67,10 +67,10 @@ describe('FR-567 the land box and the zoom that fits it', () => {
     expect(fitZoom(mapAreaOf({ innerWidth: 390, innerHeight: 844 }), continent, stock)).toBe(1);
   });
 
-  it('FR-598 a Large map opens whole at 1366x768 and 1280x720, including the half-tile odd-row shift', () => {
+  it('FR-598 FR-1328 a Large map can shrink to show whole at 1366x768 and 1280x720, and opens on the capital at 63 px tiles', () => {
     const game = newGame({ seed: 1, world: 'random', randomMapSize: 'large' });
     for (const [area, tilePx] of [[AREA_1366, 34], [AREA_1280, 31]] as const) {
-      expect(openingView(game, 'nation-1', area)).toEqual({ zoom: tilePx / 42, camera: { x: 0, y: 0 } });
+      expect(openingView(game, 'nation-1', area)).toEqual({ zoom: 1.5, camera: cameraOnCapital(game, 'nation-1', 1.5, area) });
       expect(minZoom(area, game.map.config)).toBe(tilePx / 42);
     }
   });
@@ -83,11 +83,27 @@ describe('FR-567 the land box and the zoom that fits it', () => {
     expect(minZoom(AREA_1920, { cols: 32, rows: 20 })).toBe(1);
   });
 
-  it('FR-598 Large opens on the whole grid on a wide window, and on the capital when even 50% cannot fit', () => {
+  it('FR-598 Large opens on the whole grid on a wide window, and on the capital on a phone', () => {
     const game = newGame({ seed: 1, world: 'random', randomMapSize: 'large' });
     expect(openingView(game, 'nation-1', AREA_1920)).toEqual({ zoom: 51 / 42, camera: { x: 0, y: 0 } });
     const phone = mapAreaOf({ innerWidth: 390, innerHeight: 844 });
-    expect(openingView(game, 'nation-1', phone)).toEqual({ zoom: 0.5, camera: cameraOnCapital(game, 'nation-1', 0.5, phone) });
+    expect(openingView(game, 'nation-1', phone)).toEqual({ zoom: 1.5, camera: cameraOnCapital(game, 'nation-1', 1.5, phone) });
+  });
+
+  it("FR-1328 the original's world opens on our capital at 63 px tiles (the original's 64), the capital in view, up to a 4K screen", () => {
+    const game = newGame({ seed: 1, world: 'random', randomMapSize: 'original' });
+    const capital = game.map.tiles.flat().find((t) => t.cityId === game.nations[0].cities[0])!;
+    for (const [innerWidth, innerHeight] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160]]) {
+      const area = mapAreaOf({ innerWidth, innerHeight });
+      const { zoom, camera } = openingView(game, 'nation-1', area);
+      expect(zoom * 42, `${innerWidth}`).toBe(63);
+      const x = capital.x * 63 - camera.x;
+      const y = capital.y * 63 - camera.y;
+      expect(x, `${innerWidth}`).toBeGreaterThanOrEqual(0);
+      expect(x + 63, `${innerWidth}`).toBeLessThanOrEqual(area.width);
+      expect(y, `${innerWidth}`).toBeGreaterThanOrEqual(0);
+      expect(y + 63, `${innerWidth}`).toBeLessThanOrEqual(area.height);
+    }
   });
 
   it('FR-567 the opening view at 1366x768 and 1920x1080 shows the whole land box inside the map area, filling most of it', () => {
