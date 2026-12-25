@@ -78,7 +78,7 @@ const Waiting: React.FC<{ pending: PendingTurn }> = ({ pending }) => {
     <Card title="Offer Sheet" icon={UI_ART.market} focusKey={String(answers.length)}
       onEscape={() => answer(sheet, 0, noMore)}
       actions={<>
-        <BannerFigure testId="offer-sheet-cash" title="Our money before this offer, that of our open bids included">Cash {money(sheet.cash)}</BannerFigure>
+        <BannerFigure testId="offer-sheet-cash" title="The top bar shows it without the money our bids set aside">Cash with open bids {money(sheet.cash)}</BannerFigure>
         <BannerFigure testId="offer-sheet-holds" title="Each unit bought takes one hold this turn">Free holds {sheet.holds}</BannerFigure>
       </>}
       overlayClassName={screen.overlay} className={screen.screen} bodyClassName={styles.body}
@@ -86,8 +86,11 @@ const Waiting: React.FC<{ pending: PendingTurn }> = ({ pending }) => {
         <span className={styles.hint}>Enter accepts, Escape rejects</span>
         <button type="button" className={styles.rest} onClick={takeBids} title="Take what our bids ask for from every offer left, and end the turn">Fill the rest from my bids</button>
       </>}>
-      <div className={styles.left}>
-        <Sheet key={answers.length} sheet={sheet} view={view} noMore={noMore} onNoMore={(on) => setClosing(on ? sheet : null)} />
+      <Sheet key={answers.length} sheet={sheet} view={view} noMore={noMore} onNoMore={(on) => setClosing(on ? sheet : null)} />
+      <div className={styles.right}>
+        <section aria-label="Trade Book">
+          <MarketBook key={sheet.commodity} pages={book} startAt={sheet.commodity} dateLine={dateText(game.turn, game.year)} />
+        </section>
         <section className={styles.minister} aria-label="Foreign Minister" data-testid="offer-sheet-advice">
           <h3 className={styles.headline}>{view.headline}</h3>
           <p>{view.reason}</p>
@@ -97,17 +100,14 @@ const Waiting: React.FC<{ pending: PendingTurn }> = ({ pending }) => {
           <p>{view.about}</p>
         </section>
       </div>
-      <section className={styles.book} aria-label="Trade Book">
-        <MarketBook key={sheet.commodity} pages={book} startAt={sheet.commodity} dateLine={dateText(game.turn, game.year)} />
-      </section>
     </Card>
   );
 };
 
 /**
  * The Offer Sheet between turns (FR-1524, FR-1525; Imp1, rules 11 section 1.1): while End Turn waits for an answer, the
- * seller's offer on the left with the units to buy, Reject and Accept, the Foreign Minister's word under it, and the round's
- * Trade Book on the right. It has no ×: the turn waits for an answer. Escape rejects, Enter accepts.
+ * seller's offer on the left with the units to buy, Reject and Accept; on the right the round's Trade Book and
+ * the Foreign Minister's word under it. It has no ×: the turn waits for an answer. Escape rejects, Enter accepts.
  */
 export const OfferSheetModal: React.FC = () => {
   const pending = useGameStore((s) => s.pendingTurn);

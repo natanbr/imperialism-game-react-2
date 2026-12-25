@@ -2,7 +2,7 @@ import type { TestInfo } from '@playwright/test';
 import { pairKey } from '../src/app/engine';
 import { createGameStore } from '../src/app/store/rootStore';
 import { readSave, SAVE_KEY, saveOf, serializeSave, type SavedGame } from '../src/app/store/persistence';
-import { expect, startSeededGame, test, type Locator, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Locator, type Page, fillOffersFromBids } from './seededGame';
 
 const viewports = [{ width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 390, height: 844 }];
 
@@ -79,9 +79,9 @@ for (const viewport of viewports) {
       expect(await rawSlot(page)).toBe(before);
 
       await page.getByRole('button', { name: /Advance Turn/ }).click();
+      // FR-1524, FR-1526: the offer waits for an answer, then the Deal Book opens
+      await (await fillOffersFromBids(page)).getByRole('button', { name: 'Close Deal Book' }).click();
       await expect.poll(async () => (await snapshot(page)).game.turn).toBe(2);
-      // FR-1183 (J15): the Market book of the round opens first
-      await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
       const after = await rawSlot(page);
       expect(after).toBe(serializeSave(saveOf(control.getState(), new Date(JSON.parse(after).savedAt))));
       await market.click();

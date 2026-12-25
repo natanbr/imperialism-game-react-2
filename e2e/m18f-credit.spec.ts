@@ -1,7 +1,7 @@
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import { createGameStore } from '../src/app/store/rootStore';
-import { continueSavedGame, expect, startSeededGame, test, type Locator, type Page } from './seededGame';
+import { continueSavedGame, expect, startSeededGame, test, type Locator, type Page, fillOffersFromBids } from './seededGame';
 
 async function expectFits(surface: Locator) {
   const overflow = await surface.evaluate(el => {
@@ -109,9 +109,9 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const cash = page.getByTestId('topbar-cash');
       await expect(cash).toContainText('-$150');
       await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
+      // FR-1524, FR-1526: the offer waits for an answer, then the Deal Book opens; closed here, it is opened again below
+      await (await fillOffersFromBids(page)).getByRole('button', { name: 'Close Deal Book' }).click();
       await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2');
-      // FR-1183 (J15): the Market book of the round opens first; closed here, the Deal Book is opened below
-      await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
       await expect.poll(() => page.evaluate(key =>
         (JSON.parse(localStorage.getItem(key)!) as SavedGame).game.turn, SAVE_KEY)).toBe(2);
       const woolPrice = await page.evaluate(key =>

@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp } from './seededGame';
+import { test, expect, Page, openHelp, fillOffersFromBids } from './seededGame';
 
 // FR-197 (M7 done) in the running app, on a new game: order a consulate with Arvelia in Diplomacy, bid 2 coal on the
 // Board of Trade, end the turn and see "Bought 2 Coal from Arvelia" in the Deal Book. On turn 1 both Great Powers have
@@ -137,6 +137,8 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
 
   // End Turn: the news and the cash, then the Deal Book
   await page.getByRole('button', { name: /Advance Turn/ }).click();
+  // FR-1524, FR-1526: Arvelia's offer waits for an answer; the Deal Book opens by itself after it
+  await (await fillOffersFromBids(page)).getByRole('button', { name: 'Close Deal Book' }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   // T2 (FR-1125, rules "j25"): the coal is bought at this turn's clearing price, $99 a unit (was the board's $100): $200 ->
@@ -146,8 +148,6 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   expect(await cash(page)).toBe(start - 500 - 198 - 100);
   await expect(page.locator('.nation-stats')).toHaveText('Cash: $9,202');
 
-  // FR-1183 (J15): the Market book of the round opens first
-  await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
   const dealBookButton = page.getByRole('button', { name: 'Deal Book', exact: true });
   await dealBookButton.click();
   const dealBook = page.getByRole('dialog', { name: 'Deal Book' });

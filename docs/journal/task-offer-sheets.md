@@ -1,0 +1,18 @@
+# Offer Sheets between turns (2026-12-25, size L, FR-1520 to FR-1526)
+
+Roadmap P2. In the original the turn stops at each trade offer and the player accepts or rejects it; ours settled every
+bid unseen and showed the round afterwards (J15).
+
+- **Change:** End Turn stops at each offer our bids reach. The Offer Sheet fills the window: the offer at the left, the
+  round's Trade Book and the Foreign Minister's word at the right. J18 "Buy from" picks decide who asks.
+- **How:** the turn is run again from its start with the answers so far (`resolveTurnOrAsk`), so the engine stays pure and
+  keeps no half-settled turn. Measured on the original-size world: median 43 ms an answer, at most 107 ms.
+- **An answer is an Order** (`answerOffer`), so the order log replays the turn. No rules revision: without answers a turn
+  settles as before, and computer players and headless runs are never asked.
+- **"Fill the rest from my bids"** settles the turn at once, for a quick turn.
+- **Differs from the original:** a sheet comes only while our bid still seeks units, not for every seller of a good
+  marked "Bid". On the big world rejecting everything would otherwise bring 32 to 42 sheets a turn.
+- **After the last sheet** the Deal Book opens; the Market book (J15) opens only after a trading turn without a sheet.
+- **Objection:** a page left in the middle of the sheets loses the answers and returns to just before End Turn. Keeping
+  them would need a save-format change; the orders are all kept, so only a few clicks are lost.
+- **Inferred:** the wording of the minister's three headlines (FR-1525).

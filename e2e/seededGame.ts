@@ -73,3 +73,14 @@ export async function openHelp(page: Page) {
 export async function openArmyDetails(page: Page) {
   await page.getByTestId('army-details').click();
 }
+
+/**
+ * FR-1524, FR-1526: after End Turn with a bid that offers reach, the Offer Sheet waits. This takes what the bids ask for from
+ * every offer, so the turn settles as the bids alone would, and returns with the Deal Book it opens.
+ */
+export async function fillOffersFromBids(page: Page) {
+  await page.getByRole('dialog', { name: 'Offer Sheet' }).getByRole('button', { name: 'Fill the rest from my bids' }).click();
+  const dealBook = page.getByRole('dialog', { name: /^Deal Book/ });
+  await expect(dealBook).toBeVisible();
+  return dealBook;
+}
