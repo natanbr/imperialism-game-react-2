@@ -13,3 +13,10 @@ similar to the original game)". Look A of 2026-12-13 (FR-1313) is replaced.
 - **Not changed:** where rivers run (`traceRivers`, land edition 4). On the original-size world each Great Power has one or
   two rivers and each minor nation one, long enough to cross the country.
 - **Objection:** the pack's river art is not used, against the owner's 2026-12-05 "artwork for rivers"; the newer ask wins.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-1330 to FR-1333 covered | `npx vitest run tests/ui/river tests/ui/map tests/ui/Map` | `Tests 92 passed (92)` |
+| unit suite | `npx vitest run` | `Tests 6246 passed (6246)` |
+| e2e | `npx playwright test` | `264 passed (8.3m)` |
+| perf, alone | `npm run test:perf` | `Tests 5 passed (5)` |
