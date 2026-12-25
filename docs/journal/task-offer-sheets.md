@@ -16,3 +16,11 @@ bid unseen and showed the round afterwards (J15).
 - **Objection:** a page left in the middle of the sheets loses the answers and returns to just before End Turn. Keeping
   them would need a save-format change; the orders are all kept, so only a few clicks are lost.
 - **Inferred:** the wording of the minister's three headlines (FR-1525).
+- **Review** (one reviewer, Opus): settlement sound over 150 fuzzed turns and 866 sheets. Six findings, all fixed: a double
+  click or a held key answered sheets unseen (now a 0.4 s lock on each new sheet, held keys ignored); a filled bid still
+  called its other picks short; holds missed on a rejected offer called unfilled; two wordings.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-1520 to FR-1526 covered | `npx vitest run tests/engine/offerSheet.test.ts tests/ui/offerSheet.test.tsx` | `Tests 32 passed (32)` |
+| unit suite | `npx vitest run` | `Tests 6268 passed (6268)` |
