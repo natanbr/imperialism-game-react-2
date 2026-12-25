@@ -442,7 +442,7 @@
    "id": "O",
    "name": "Phase 1: the world",
    "when": "Now",
-   "note": "O1 and O2 touch the same generator (randomWorld.ts), so one thread does both. O3 can run beside them."
+   "note": "O1 to O3 merged 2026-12-25 for the default world. O4, the other two random maps, is being built."
   },
   {
    "id": "P",
@@ -2540,7 +2540,7 @@
     "Earth banks, no white strokes",
     "Tapered head, open mouth"
    ],
-   "notes": "Merged 2026-12-25 (PR 174, FR-1330 to FR-1333) by the thread \"Make rivers look natural\". Seen in the running game: about 17% of a tile with banks against the original's 12%. A pale patch is still visible where the river near our capital meets the sea.",
+   "notes": "Merged 2026-12-25 (PR 174, FR-1330 to FR-1333) by the thread \"Make rivers look natural\". Seen in the running game: about 17% of a tile with banks against the original's 12%. The pale patch at river mouths is fixed (PR 176, FR-1334).",
    "hours": 5
   },
   {
@@ -2596,10 +2596,10 @@
    ],
    "title": "Countries with natural shapes",
    "screen": "setup",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Every country is a rectangle with small notches, placed in a 34 x 12 tile grid.",
+   "currently": "The default world has irregular countries that share land borders on joined landmasses and islands, on an 84 x 52 map. A Great Power has 112 land tiles.",
    "expected": "Irregular landmasses where countries share land borders, as in the original.",
    "changes": [
     "Grow land from seeds instead of a rectangle",
@@ -2607,7 +2607,7 @@
     "Keep every fairness check (FR-1145)",
     "Old saves keep their map"
    ],
-   "notes": "Thread \"Make the default world look natural\" owns this. src/app/engine/world/randomWorld.ts, footprint(). The checks that make each country playable stay.",
+   "notes": "Merged 2026-12-25 (PR 178) by the thread \"Make the default world look natural\". Seen in the running game (seed 1815). FR-1450 to FR-1452. Only the Original world; the Standard and Large random maps are O4.",
    "hours": 10
   },
   {
@@ -2620,10 +2620,10 @@
    ],
    "title": "Terrain in ranges and forests, with all resources",
    "screen": "map",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "1,320 of 1,440 land tiles (92%) hold a resource, shuffled one by one, so no mountain range, forest or plain forms. Only 7 of the resources exist: no wool, horses, oil, gold or gems, and no swamp, desert, tundra or plain land.",
+   "currently": "Mountains and hills lie in ranges, forests in woods, with open plains between. Each Great Power has wool, horses, oil and gold beside the earlier seven; gems lie in minor nations.",
    "expected": "Terrain in groups, land without a resource between them, and every resource the rules use.",
    "changes": [
     "Group terrain into ranges, forests and plains",
@@ -2631,7 +2631,7 @@
     "Add wool, horses, oil, gold and gems with their terrain",
     "Replace FR-589's seven-resource list, keep its fairness checks"
    ],
-   "notes": "Thread \"Make the default world look natural\" owns this. Why: cavalry needs horses, the Refinery and era-3 units need oil, the Driller has nothing to drill. FR-589 is a rule we wrote; FR-930 fixed only the hand-made worlds. Moves the protected computer measurements, so re-measure.",
+   "notes": "Merged 2026-12-25 (PR 178) by the thread \"Make the default world look natural\". Seen in the running game (seed 1815). FR-1453, FR-1454. 25 of a Great Power's 112 tiles are dry plains that look empty but hold 1 grain. The share of empty land in the original is still to be counted (test plan E5). The computer players score a little lower on it: T-074, for phase 2 tuning.",
    "hours": 10
   },
   {
@@ -2643,18 +2643,40 @@
    ],
    "title": "Opening view and first start",
    "screen": "setup",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "The opening view is done (PR 177): the map opens on our capital at 63 px a tile. A first visit still starts the old 12-province continent, not New game's default world, and there is no start menu.",
+   "currently": "The map opens on our capital at 63 px a tile (PR 177). A first visit opens a start menu: New game or the tutorial, both on the Original world (PR 178).",
    "expected": "The map opens close on our capital, about as near as the original (64 px tiles, about 8 across at 640 px). A first visit offers New game, Continue and the tutorial.",
    "changes": [
     "Open on the capital at 100% or closer (changes FR-598)",
     "Zooming out to the whole map stays",
     "Start menu; the default world on the first start"
    ],
-   "notes": "Left: the start menu and the default world on the first start. camera.ts openingView; gameSlice.ts APP_WORLD.",
-   "hours": 3
+   "notes": "Merged 2026-12-25 (PR 177 FR-1328, PR 178 FR-1456). Seen in the running game. Saved games open on Continue (tested by that thread, not played here).",
+   "hours": 4
+  },
+  {
+   "id": "O4",
+   "group": "O",
+   "labels": [
+    "World",
+    "Random maps"
+   ],
+   "title": "Natural land on the Standard and Large random maps",
+   "screen": "setup",
+   "status": "doing",
+   "priority": "P2",
+   "phase": 1,
+   "currently": "These two New game maps still have block-shaped countries, shuffled tiles and seven resources (FR-589).",
+   "expected": "The same natural land and resources as the Original world.",
+   "changes": [
+    "Draw them with the new generator",
+    "Every resource the rules use",
+    "Old saves keep their map"
+   ],
+   "notes": "Thread \"Make the default world look natural\" is doing this now.",
+   "hours": 4
   },
   {
    "id": "P1",
@@ -4140,7 +4162,7 @@
    "total": 46
   },
   "ways": {
-   "pass": 9,
+   "pass": 12,
    "total": 20
   },
   "source": "docs/report/phase1-evaluation-2026-12-25.md"

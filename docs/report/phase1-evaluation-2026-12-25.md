@@ -9,17 +9,17 @@ Phase 1 is not 90% done. The 90% on the roadmap counted hours spent. It also cou
 | Measure | Result | What it tells you |
 |---|---|---|
 | Original rules and screens (the gaps found on 2026-12-11) | **29 of 46** closed in the game you play | the rest is off, partial, missing or unchecked |
-| The original's way of doing things (section 2) | **9 of 20** checks match (7 before PR 177) | why it does not feel done |
+| The original's way of doing things (section 2) | **12 of 20** checks match (7 before PRs 177 and 178) | why it does not feel done |
 | Hours built against hours left, phase 1 only | about 87% | an estimate; the weakest of the three |
 
 The three largest causes:
-1. **The world.** New game's default world is made of notched rectangles with shuffled tiles, and lacks wool, horses, oil, gold and gems.
+1. **The world** (fixed the same day by PR 178). New game's default world was made of notched rectangles with shuffled tiles, and lacked wool, horses, oil, gold and gems.
 2. **The flow of a turn.** Windows must be closed one by one, no unit is selected for you after End Turn, and there are no Offer Sheets between turns.
 3. **Tests did not look at what you look at.** Nothing measured worker size, river width or opening zoom, so tasks were marked done while you still saw the problem.
 
 What is strong: the City and its building windows, the Transport screen, and the side panel's order. A whole game ran to its Council on turn 41 without a page error.
 
-Correction: before PR 177 the worker was drawn at 0.44 of a tile. The 0.76 first written here measured the box around the picture, not the man. The two pictures below are from before PR 177.
+Correction: before PR 177 the worker was drawn at 0.44 of a tile. The 0.76 first written here measured the box around the picture, not the man. The two pictures below are from before PRs 177 and 178.
 
 ![Closest zoom](phase1-2026-12-25/closest-zoom.jpg)
 ![The whole world at the end of a game](phase1-2026-12-25/world-shape.jpg)
@@ -40,9 +40,9 @@ Source: C = a capture of the original, R = `docs/rules`, sizes from `original-re
 | 1 | Opening view | 64 px tiles, about 8 across (C) | 63 px tiles, on our capital, since PR 177 (was 21 px) | yes | O3 |
 | 2 | Worker against tile | 0.6 tile high, always readable (C) | 0.68 tile high, 36 px button, since PR 177 | yes | N2 |
 | 3 | Rivers | thin, irregular, earth banks (C) | the same since PR 174, slightly wider | yes | N1 |
-| 4 | Country shapes | irregular, joined landmasses (C) | notched rectangles in a grid | no | O1 |
-| 5 | Terrain | ranges, forests, empty land between (C) | 92% of land holds a resource, shuffled | no | O2 |
-| 6 | Resources | all of them (R) | 7 land resources; no wool, horses, oil, gold, gems | no | O2 |
+| 4 | Country shapes | irregular, joined landmasses (C) | irregular, joined, since PR 178 (was notched rectangles) | yes | O1 |
+| 5 | Terrain | ranges, forests, empty land between (C) | ranges, woods and open plains since PR 178 (was shuffled) | yes | O2 |
+| 6 | Resources | all of them (R) | all of them since PR 178; gems in minor nations only | yes | O2 |
 | 7 | Marks on developed land | the picture shows it (C) | a white "L1" on each tile | no | P1 |
 | 8 | Side panel width | 19% (C) | 17% | yes | |
 | 9 | Panel order | mini map on top, End Turn at the bottom (C) | the same | yes | |
