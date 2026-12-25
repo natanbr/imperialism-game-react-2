@@ -730,12 +730,14 @@ img[data-art-anchor="bottom-center"] {
 }
 
 .confirm-panel form,
+.new-game-choices form,
 .confirm-field:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
 
-.confirm-panel form {
+.confirm-panel form,
+.new-game-choices form {
   gap: 10px;
 }
 
@@ -776,7 +778,7 @@ img[data-art-anchor="bottom-center"] {
 }
 
 .confirm-hint,
-.confirm-panel .confirm-note {
+:is(.confirm-panel, .new-game-choices) .confirm-note {
   color: var(--color-ink-muted);
   font-size: 12px;
 }
@@ -792,12 +794,12 @@ img[data-art-anchor="bottom-center"] {
   padding-top: 10px;
 }
 
-.confirm-panel .confirm-note {
+:is(.confirm-panel, .new-game-choices) .confirm-note {
   margin: 4px 0 0;
 }
 
 @media (pointer: coarse) {
-  .confirm-panel :is(input, select, button) {
+  :is(.confirm-panel, .new-game-choices) :is(input, select, button) {
     min-height: 48px;
   }
 }
