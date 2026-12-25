@@ -422,13 +422,13 @@ test('FR-388 both capitals show the fort mark, Tile Info "Fort: level 1"; FR-391
     await expect(fort).toBeVisible();
     await expect(fort).toHaveAttribute('title', 'Fort level 1');
     const box = (await fort.boundingBox())!;
-    expect([box.width, box.height]).toEqual([16, 16]);
+    expect([box.width, box.height]).toEqual([12, 10]);
     // M12 review (L2-07): the pointer over the mark's middle reaches the mark, so its title shows as a tooltip
-    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="fort-mark"]') !== null, [box.x + 8, box.y + 8]);
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="fort-mark"]') !== null, [box.x + box.width / 2, box.y + box.height / 2]);
     expect(hit, `the fort mark on ${id} is under the pointer`).toBe(true);
   }
   await expect(page.getByTestId('fort-mark')).toHaveCount(2);
-  // `select` clicks the tile at (6, 6), on the fort mark: the click reaches the tile
+  // `select` clicks the tile at (6, 6): the click reaches the tile
   await select(page, '2-9');
   await expect(tile(page, '2-9')).toHaveAttribute('data-selected', 'true');
   await expect(page.getByTestId('tile-info').getByTestId('tile-fort')).toHaveText('Fort: level 1');

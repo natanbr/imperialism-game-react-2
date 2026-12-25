@@ -145,10 +145,12 @@ const TileComponentInner: React.FC<TileProps> = ({
   // FR-388: the fort the battle counts (FR-203) takes the top-right, or the top-left when a station or a stack's count is
   // there (more than one civilian: a count shows)
   const fortLevel = tile.fortLevel ?? 0;
+  // FR-1336: a town with a name label wears its fort there
+  const fortInName = fortLevel > 0 && townMarker !== undefined && !minorCapital;
   const fortRightTaken = station || tile.workers.length > 1;
   // A fort in the top-left would lie over the job markers: they move below it, as under two stations (M12 review L2-08).
   // Not on a crowded capital, whose army chips stand low (FR-346).
-  const marksLow = twoStations || (fortLevel > 0 && fortRightTaken && !crowded);
+  const marksLow = twoStations || (fortLevel > 0 && !fortInName && fortRightTaken && !crowded);
 
   // Compute infrastructure status
   const nationNetwork = tile.ownerNationId
@@ -196,6 +198,7 @@ const TileComponentInner: React.FC<TileProps> = ({
           description names the town) */}
       {townMarker && !minorCapital && (
         <span className={styles.townName} data-testid="town-name" aria-hidden="true">
+          {fortInName && <TileFort level={fortLevel} rightTaken={false} inName />}
           {tile.terrain === TerrainType.Capital && ownerName ? ownerName : townMarker.name}
         </span>
       )}
@@ -213,7 +216,7 @@ const TileComponentInner: React.FC<TileProps> = ({
         lighthouseLabel={portLabel}
       />
 
-      {fortLevel > 0 && <TileFort level={fortLevel} rightTaken={fortRightTaken} />}
+      {fortLevel > 0 && !fortInName && <TileFort level={fortLevel} rightTaken={fortRightTaken} />}
 
       {/* FR-639: the holder's flag in its colour and pattern, drawn inline (no picture file, FR-339); the label names it */}
       {holderId && (
