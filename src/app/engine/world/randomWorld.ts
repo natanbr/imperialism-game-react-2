@@ -8,6 +8,7 @@ import { createTileId, parseTileIdToArray } from "@/utils/tileIdUtils";
 import { getAdjacentTiles } from "../map/mapHelpers";
 import { createMulberry32, type Rng } from "../rng";
 import { MINOR_FOUNDINGS } from "./continent";
+import { naturalWorldPlan } from "./naturalWorld";
 import { withOwner } from "./provinces";
 import { traceRivers } from "./rivers";
 import { placeStartCivilians, powerFoundings, startNation, START_FOUNDINGS, type PowerFounding } from "./startWorld";
@@ -348,9 +349,13 @@ export function raiseMountains(map: GameMap, provinces: readonly Province[]): vo
 export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPowers: GreatPowerCount = 2, edition: LandEdition = 1,
   minorNations: MinorNationCount = 4): World {
   const { count, minorCount } = countsOf(size, greatPowers, minorNations);
-  const { map, capitals, provinces } = randomWorldPlan(seed, size, count, edition >= 2, minorCount, edition >= 5);
-  if (edition >= 3) raiseMountains(map, provinces);
   const foundings = count === 2 ? START_FOUNDINGS : powerFoundings(count);
+  // FR-1450: from land edition 6 the original's world is drawn as natural land, its mountains with it
+  const natural = edition >= 6 && normalizeRandomMapSize(size) === "original";
+  const { map, capitals, provinces } = natural
+    ? naturalWorldPlan(seed, foundings, minorFoundings(minorCount), (country, i, minor) => provinceName(country, i, minor, true))
+    : randomWorldPlan(seed, size, count, edition >= 2, minorCount, edition >= 5);
+  if (edition >= 3 && !natural) raiseMountains(map, provinces);
   if (edition >= 4) traceRivers(map, provinces, capitals, new Set(foundings.map((f) => f.id)));
   const nations = foundings.map(startNation);
   const minors = minorFoundings(minorCount).map(({ id, name }) => ({ id, name, capitalTileId: capitals[id] }));
