@@ -108,12 +108,14 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 12 pack files, each 
   expect(distinct.filter((f) => ['warehouse', 'capitol', 'railyard'].some((b) => f === `${PACK}buildings/${b}.png`))).toEqual([]);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m11-map.png` });
 
-  // FR-342 (review P2): the pointer on the capital starts loading its seven civilians' figures before the tray opens, so
+  // FR-342 (review P2): the pointer on the capital starts loading its other six civilians' figures before the tray opens, so
   // its buttons are not empty; opening it then asks for none of them again
   const hovered = requests.length;
   const capital = page.locator('[data-tile-id="2-9"]');
   await capital.hover({ position: { x: 6, y: 6 } });
-  const figures = ['prospector', 'engineer', 'farmer', 'rancher', 'forester', 'miner', 'driller'].map((t) => `${PACK}workers/${t}.png`);
+  // FR-1327: the first of them, the prospector, stands on the capital from the first paint
+  expect(distinct).toContain(`${PACK}workers/prospector.png`);
+  const figures = ['engineer', 'farmer', 'rancher', 'forester', 'miner', 'driller'].map((t) => `${PACK}workers/${t}.png`);
   await expect.poll(() => figures.filter((f) => requests.slice(hovered).includes(f)).sort()).toEqual([...figures].sort());
   await capital.getByTestId('worker-stack').click();
   const tray = capital.getByRole('group', { name: 'Civilians on this tile' });
