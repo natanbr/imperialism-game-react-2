@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 // The Offer Sheet between turns (FR-1524 to FR-1526; rules 11 section 1.1): End Turn stops at each offer that reaches our
 // bid, the sheet takes the answer, the last one settles the turn and opens the Deal Book.
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { DealBookModal } from '@/components/DealBookModal';
 import { OfferSheetModal } from '@/components/OfferSheetModal';
+import { SHEET_LOCK_MS } from '@/store/gameSlice';
 import { createGameStore, useGameStore } from '@/store/rootStore';
 import { isDialogOpen } from '@/store/controls/overlaySlice';
 import { readSave, writeSave, saveOf } from '@/store/persistence';
 import { replaySession } from '@/store/sessionReplay';
-import { newGame, pairKey, type Order } from '@/engine';
+import { newGame, pairKey, type CouncilMetEvent, type Order } from '@/engine';
 import type { BattleReport } from '@/types/Battle';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
@@ -18,6 +19,12 @@ import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
 
 failOnActWarnings();
+
+// Each sheet takes answers after SHEET_LOCK_MS: a test's clock stands still unless `later` moves it
+let clock = 0;
+const later = (ms = SHEET_LOCK_MS) => { clock += ms; };
+beforeEach(() => { vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+afterEach(() => { vi.restoreAllMocks(); });
 
 const N1 = 'nation-1';
 const withConsulate = (s: GameState, minorId: string): GameState =>
@@ -37,7 +44,8 @@ function endTurnWith(...orders: Order[]) {
 const sheet = () => screen.getByRole('dialog', { name: 'Offer Sheet' });
 const offer = () => text(within(sheet()).getByTestId('offer-sheet-text'));
 const units = () => within(sheet()).getByRole<HTMLInputElement>('spinbutton', { name: 'Purchase' });
-const press = (name: string) => fireEvent.click(within(sheet()).getByRole('button', { name }));
+const press = (name: string) => { later(); click(name); };
+const click = (name: string) => fireEvent.click(within(sheet()).getByRole('button', { name }));
 const dealBook = () => screen.getByRole('dialog', { name: /^Deal Book/ });
 
 describe('FR-1525 the sheet', () => {
@@ -85,6 +93,7 @@ describe('FR-1524 answering', () => {
 
   it('FR-1524 Escape rejects; the Deal Book says we declined', () => {
     endTurnWith(bid(1));
+    later();
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(offer()).toMatch(/^Sundmark offers/);
     press('Reject');
@@ -102,6 +111,7 @@ describe('FR-1524 answering', () => {
     expect(offer()).toContain('Coal');
     expect(box().checked).toBe(false);
     fireEvent.click(box());
+    later();
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(store().game.turn).toBe(2);
   });
@@ -119,19 +129,37 @@ describe('FR-1524 answering', () => {
   it('FR-1524 a second answer to the same sheet, and a second End Turn, do nothing', () => {
     endTurnWith(bid(4));
     const first = store().pendingTurn!.sheet;
-    act(() => { store().answerOfferSheet(first, 1); store().answerOfferSheet(first, 1); });
+    later();
+    act(() => { store().answerOfferSheet(first, 1); later(); store().answerOfferSheet(first, 1); });
     expect(store().pendingTurn!.answers).toHaveLength(1);
     act(() => store().endTurn());
     expect(store().pendingTurn!.answers).toHaveLength(1);
     expect(store().game.turn).toBe(1);
   });
 
-  it('FR-1524 no bid, no sheet: the turn ends at once; a new game drops a waiting turn', () => {
+  it('FR-1524 a double click on Advance Turn or Accept answers no sheet unseen; a held key answers one', () => {
+    endTurnWith(bid(4));
+    later(SHEET_LOCK_MS - 1);
+    click('Fill the rest from my bids');
+    click('Accept');
+    expect(store().pendingTurn!.answers).toHaveLength(0);
+    press('Accept');
+    click('Accept');
+    expect(store().pendingTurn!.answers).toHaveLength(1);
+    later();
+    for (const key of ['Escape', 'Enter']) expect(fireEvent.keyDown(document.activeElement!, { key, repeat: true })).toBe(false);
+    expect(store().pendingTurn!.answers).toHaveLength(1);
+  });
+
+  it('FR-1524 no bid, no sheet: the turn ends at once; an order or a new game drops a waiting turn', () => {
     endTurnWith();
     expect(store().game.turn).toBe(2);
     expect(store().isDealBookOpen).toBe(false);
     act(() => { useGameStore.setState({ ...useGameStore.getInitialState(), game: start(), activeNationId: N1 }); store().submitOrder(bid(1)); store().endTurn(); });
     expect(store().pendingTurn).not.toBeNull();
+    act(() => { store().submitOrder(bid(2)); });
+    expect(store().pendingTurn).toBeNull();
+    act(() => store().endTurn());
     act(() => store().startNewGame({ seed: 3 }));
     expect(store().pendingTurn).toBeNull();
   });
@@ -154,12 +182,16 @@ describe('FR-1524 answering', () => {
 });
 
 describe('FR-1526 after the last sheet', () => {
-  it('FR-1526 the Deal Book waits for the Battle screens', () => {
+  it.each([
+    ['Battle', { battleQueue: [{} as BattleReport] }, { battleQueue: [] }],
+    ['Council', { councilShown: {} as CouncilMetEvent }, { councilShown: null }],
+    ['reward', { rewardQueue: [{} as never] }, { rewardQueue: [] }],
+  ])('FR-1526 the Deal Book waits for the %s screens', (_name, waiting, done) => {
     endTurnWith(bid(1));
     press('Accept');
-    act(() => useGameStore.setState({ battleQueue: [{} as BattleReport] }));
+    act(() => useGameStore.setState(waiting));
     expect(screen.queryByRole('dialog', { name: /^Deal Book/ })).toBeNull();
-    act(() => useGameStore.setState({ battleQueue: [] }));
+    act(() => useGameStore.setState(done));
     expect(dealBook()).toBeTruthy();
   });
 });

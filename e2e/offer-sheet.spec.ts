@@ -24,6 +24,23 @@ async function startWithBid(page: Page, bids: Partial<Record<TradeCommodity, num
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
 }
 
+// The answers wait a moment on a new sheet (SHEET_LOCK_MS), as a player reads it
+const READ_MS = 450;
+
+test('FR-1524 a double click on Advance Turn answers nothing; the key N opens the sheet too', async ({ page }) => {
+  test.setTimeout(60000);
+  await startWithBid(page, { coal: 4 });
+  await page.getByTestId('end-turn').dblclick();
+  await expect(sheet(page).getByTestId('offer-sheet-text')).toContainText('Arvelia offers');
+  await sheet(page).getByRole('button', { name: 'Accept' }).click({ clickCount: 2, delay: READ_MS / 2 });
+  await expect(sheet(page).getByTestId('offer-sheet-text')).toContainText('Sundmark offers');
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+  await page.keyboard.press('n');
+  await expect(sheet(page).getByTestId('offer-sheet-text')).toContainText('Arvelia offers');
+});
+
 for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
@@ -50,12 +67,15 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       // the number is selected, so typing replaces it; Enter accepts
       await page.keyboard.type('1');
       await expect(units).toHaveValue('1');
+      await page.waitForTimeout(READ_MS);
       await page.keyboard.press('Enter');
       await expect(sheet(page).getByTestId('offer-sheet-text')).toContainText('Sundmark offers');
       await expect(sheet(page).getByTestId('offer-sheet-holds')).toHaveText('Free holds 3');
       await shot(page, `${viewport.width}-second`);
+      await page.waitForTimeout(READ_MS);
       await page.keyboard.press('Escape');
       await expect(sheet(page).getByTestId('offer-sheet-text')).toContainText('Pellis offers');
+      await page.waitForTimeout(READ_MS);
       await sheet(page).getByRole('button', { name: 'Accept' }).click();
 
       const dealBook = page.getByRole('dialog', { name: /^Deal Book/ });

@@ -79,7 +79,11 @@ export async function openArmyDetails(page: Page) {
  * every offer, so the turn settles as the bids alone would, and returns with the Deal Book it opens.
  */
 export async function fillOffersFromBids(page: Page) {
-  await page.getByRole('dialog', { name: 'Offer Sheet' }).getByRole('button', { name: 'Fill the rest from my bids' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Offer Sheet' });
+  await expect(sheet).toBeVisible();
+  // a new sheet takes no answer for a moment (SHEET_LOCK_MS)
+  await page.waitForTimeout(450);
+  await sheet.getByRole('button', { name: 'Fill the rest from my bids' }).click();
   const dealBook = page.getByRole('dialog', { name: /^Deal Book/ });
   await expect(dealBook).toBeVisible();
   return dealBook;

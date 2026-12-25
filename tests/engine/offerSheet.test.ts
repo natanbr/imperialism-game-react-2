@@ -5,6 +5,8 @@
 import { describe, it, expect } from 'vitest';
 import { computerOrders, newGame, pairKey, resolveTurn, resolveTurnOrAsk, tryApplyOrder, type GameEvent, type OfferSheet, type Order } from '@/engine';
 import { offerAdvice } from '@/engine/market/offerSheet';
+import { MAX_RELATION_POINTS } from '@/engine/diplomacy/relations';
+import { offerSheetView } from '@/components/market/offerSheetView';
 import { marketOf } from '@/engine/market/market';
 import type { GameState } from '@/types/GameState';
 import type { TradeCommodity } from '@/types/Market';
@@ -150,6 +152,28 @@ describe('FR-1523 rejecting', () => {
   });
 });
 
+describe('FR-1522 FR-1523 what the turn says of holds, money and picks', () => {
+  it('FR-1523 a seller picked for a bid that an earlier sheet filled is not called short', () => {
+    const { events, sheets } = play(ordered(trader(), bid(COAL, 2), pick(ARVELIA, 1), pick(SUNDMARK, 1)), (s) => answer(s, 2));
+    expect(sheets.map(s => s.sellerId)).toEqual([ARVELIA]);
+    expect(ofType(events, 'pick-short')).toEqual([]);
+  });
+  it('FR-1521 FR-1523 a sheet our holds limit; what they kept from a rejected offer is "no-hold", not unfilled', () => {
+    const s = ordered(trader(), bid(COAL, 3));
+    const twoHolds = { ...s, nations: s.nations.map(n => n.id === N1 ? { ...n, merchantMarine: { ...n.merchantMarine, ships: undefined, holds: 2 } } : n) };
+    const { events, sheets } = play(twoHolds, (sheet) => answer(sheet, 0));
+    expect(sheets[0]).toMatchObject({ sellerId: ARVELIA, units: 3, suggested: 2, most: 2, limit: 'holds' });
+    expect(ofType(events, 'offer-missed').filter(e => e.nationId === N1 && e.counterpartyId === ARVELIA).map(e => [e.reason, e.amount])).toEqual([['declined', 2], ['no-hold', 1]]);
+    expect(ofType(events, 'bid-unfilled').filter(e => e.nationId === N1)).toEqual([]);
+  });
+  it('FR-1521 a sheet our money limits: the bid\'s own $100 and what is left', () => {
+    const s = ordered(trader(), bid(COAL, 1));
+    const price = play(s).sheets[0].unitPrice;
+    const { sheets } = play({ ...s, nations: s.nations.map(n => n.id === N1 ? { ...n, treasury: price } : n) });
+    expect(sheets[0]).toMatchObject({ units: 3, suggested: 1, most: 2, limit: 'cash', cash: 100 + price });
+  });
+});
+
 describe('FR-1520 the answerOffer Order', () => {
   it('FR-1520 needs a bid, another country and a whole number of units', () => {
     const s = ordered(trader(), bid(COAL, 1));
@@ -161,6 +185,8 @@ describe('FR-1520 the answerOffer Order', () => {
     expect(say({ sellerId: 'nobody' })).toEqual({ ok: false, reason: 'invalid-target' });
     expect(say({ units: 1.5 })).toEqual({ ok: false, reason: 'invalid-amount' });
     expect(say({ units: -1 })).toEqual({ ok: false, reason: 'invalid-amount' });
+    const world = newGame({ seed: 1 });
+    expect(tryApplyOrder(world, { kind: 'answerOffer', nationId: N1, commodity: COAL, sellerId: ARVELIA, units: 1 }).result).toEqual({ ok: false, reason: 'invalid-target' });
   });
 });
 
@@ -171,8 +197,14 @@ describe('FR-1525 the minister\'s advice', () => {
     expect(offerAdvice(s, sheet(), {}).verdict).toBe('good-will');
     expect(offerAdvice(s, sheet({ raisesRelations: false }), {})).toMatchObject({ verdict: 'not-recommended', warehouse: 50, transport: 0 });
   });
-  it('FR-1525 the relations are raised by the first deal only', () => {
-    const { sheets } = play(consulates(ordered(trader(), bid(COAL, 1))));
-    expect(sheets[0].raisesRelations).toBe(true);
+  it('FR-1525 the money limit names our other bids only when they hold money', () => {
+    const limitText = (cash: number) => offerSheetView(sheet({ most: 2, limit: 'cash', cash }), { verdict: 'needed', need: 0, warehouse: 0, transport: 0, bought: 0 }, id => id, true).limitText;
+    expect(limitText(250)).toBe('Our money buys 2');
+    expect(limitText(350)).toBe('Our money buys 2; the rest is kept for our other bids');
+  });
+  it('FR-1525 a first deal raises relations, but not at their top', () => {
+    const s = ordered(trader(), bid(COAL, 1));
+    expect(play(s).sheets[0].raisesRelations).toBe(true);
+    expect(play(setPair(s, N1, ARVELIA, { points: MAX_RELATION_POINTS })).sheets[0].raisesRelations).toBe(false);
   });
 });

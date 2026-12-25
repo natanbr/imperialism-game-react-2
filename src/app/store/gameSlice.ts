@@ -93,7 +93,13 @@ export interface PendingTurn {
   sheet: OfferSheet;
   /** The round's market, for the Trade Book beside the sheet. */
   pages: MarketRoundPage[];
+  /** When the sheet opened (`performance.now()`): answers wait SHEET_LOCK_MS from then. */
+  openedAt: number;
 }
+
+/** FR-1524: how long a new Offer Sheet takes no answer, so the second half of a double click never answers one unseen. */
+export const SHEET_LOCK_MS = 400;
+const isSheetLocked = ({ openedAt }: PendingTurn): boolean => performance.now() - openedAt < SHEET_LOCK_MS;
 
 /** FR-423: how long Advance Turn (the button and the key "n") stays locked after it ended a turn. */
 export const END_TURN_LOCK_MS = 600;
@@ -128,7 +134,7 @@ export interface GameSlice extends GameSession {
   /** FR-1524: the turn waiting for an answer to an Offer Sheet; null outside one. */
   pendingTurn: PendingTurn | null;
   /**
-   * FR-1524: answers `sheet`, the one now open (any other is ignored, so a double click answers one), with the units to take
+   * FR-1524: answers `sheet`, the one now open (any other is ignored, and any answer in its first SHEET_LOCK_MS), with the units to take
    * and whether to hear no more offers of the commodity, and goes on to the next offer or settles the turn.
    */
   answerOfferSheet: (sheet: OfferSheet, units: number, noMore?: boolean) => void;
@@ -245,7 +251,7 @@ export const createGameSlice =
     const resume = (computer: OrdersByNation, answers: Order[]) => {
       const { game: current, activeNationId, ordersThisTurn } = get();
       const result = resolveTurnOrAsk(withOrders(current, answers), computer, activeNationId, current.seed);
-      if (result.kind === "offer") set({ pendingTurn: { computer, answers, sheet: result.sheet, pages: result.pages } });
+      if (result.kind === "offer") set({ pendingTurn: { computer, answers, sheet: result.sheet, pages: result.pages, openedAt: performance.now() } });
       else {
         settle(current, computer, [...ordersThisTurn, ...answers], result, answers.length > 0);
         warnOfShortfalls();
@@ -313,14 +319,14 @@ export const createGameSlice =
 
       answerOfferSheet: (sheet, units, noMore = false) => {
         const { pendingTurn, activeNationId } = get();
-        if (!pendingTurn || pendingTurn.sheet !== sheet) return;
+        if (!pendingTurn || pendingTurn.sheet !== sheet || isSheetLocked(pendingTurn)) return;
         const { commodity, sellerId } = sheet;
         resume(pendingTurn.computer, [...pendingTurn.answers, { kind: "answerOffer", nationId: activeNationId, commodity, sellerId, units, ...(noMore && { noMore }) }]);
       },
 
       answerRestByBids: () => {
         const { pendingTurn, game: current, ordersThisTurn } = get();
-        if (!pendingTurn) return;
+        if (!pendingTurn || isSheetLocked(pendingTurn)) return;
         const { computer, answers } = pendingTurn;
         settle(current, computer, [...ordersThisTurn, ...answers], resolveTurn(withOrders(current, answers), computer, current.seed), true);
         warnOfShortfalls();

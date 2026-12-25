@@ -1,5 +1,5 @@
 "use client";
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 import { countryName, offerAdvice, type OfferSheet } from "@/engine";
 import { isMinorNation } from "@/engine/world/countries";
 import { knownFreightPlan } from "@/engine/systems/freightForecast";
@@ -68,6 +68,16 @@ const Waiting: React.FC<{ pending: PendingTurn }> = ({ pending }) => {
   // the offer whose "No more offers" is ticked, so the next one starts unticked
   const [closing, setClosing] = useState<OfferSheet | null>(null);
   const noMore = closing === sheet;
+  // FR-1524: Enter or Escape held down answers one sheet, not each one that follows
+  useEffect(() => {
+    const ignoreHeld = (e: KeyboardEvent) => {
+      if (!e.repeat || (e.key !== "Enter" && e.key !== "Escape")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener("keydown", ignoreHeld, true);
+    return () => window.removeEventListener("keydown", ignoreHeld, true);
+  }, []);
   const { view, book } = useMemo(() => {
     const nameOf = (id: string) => countryName(game, id) ?? id;
     const nation = game.nations.find((n) => n.id === sheet.nationId);

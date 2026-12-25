@@ -31,7 +31,7 @@ export function offerSheetView(sheet: OfferSheet, advice: OfferAdvice, nameOf: (
   return {
     lines: [`${seller} offers`, `${units(sheet.units)} of ${goods}`, `@ ${money(sheet.unitPrice)} / unit`],
     ...(sheet.limit === "holds" && { limitText: `Only ${sheet.holds} free ${sheet.holds === 1 ? "hold" : "holds"} to carry it` }),
-    ...(sheet.limit === "cash" && { limitText: `Our money buys ${sheet.most}; the rest is kept for our other bids` }),
+    ...(sheet.limit === "cash" && { limitText: `Our money buys ${sheet.most}${Math.floor(sheet.cash / sheet.unitPrice) > sheet.most ? "; the rest is kept for our other bids" : ""}` }),
     headline,
     reason,
     figures: [

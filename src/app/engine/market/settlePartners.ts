@@ -335,6 +335,8 @@ export function settlePartnerTrade(
       cutShort.add(`${buyerId}|${sellerId}`);
       declined.set(buyerId, (declined.get(buyerId) ?? 0) + suggested - units);
       miss(buyerId, sellerId, suggested - units, "declined");
+      // what its holds or money kept from it anyway is said as `take` says it, not as unfilled (FR-1523)
+      if (suggested < due) miss(buyerId, sellerId, due - suggested, buyer.holds <= affordable ? "no-hold" : "no-cash");
       return units;
     };
 
@@ -457,8 +459,12 @@ export function settlePartnerTrade(
     const shortEvents: GameEvent[] = [];
     const fallback = new Map<NationId, number>();
     for (const [buyerId, picks] of pickLeft) {
-      for (const [sellerId, n] of picks) {
+      // an Offer Sheet that took more than its pick may have filled the bid: only units still bid for are short
+      let open = accounts.get(buyerId)!.bid[commodity] ?? 0;
+      for (const [sellerId, kept] of picks) {
+        const n = Math.min(kept, open);
         if (n <= 0) continue;
+        open -= n;
         shortEvents.push({ type: "pick-short", nationId: buyerId, commodity, sellerId, picked: accounts.get(buyerId)!.picks![commodity]![sellerId], amount: n });
         fallback.set(buyerId, (fallback.get(buyerId) ?? 0) + n);
         picks.set(sellerId, 0);
@@ -610,10 +616,10 @@ function raiseRelations(
   return diplomacy;
 }
 
-/** Whether a deal of the pair raises its relations: two Great Powers with an embassy, or FR-1264's consulate rule. */
+/** Whether a deal of the pair raises its relations, not at their top yet: two Great Powers with an embassy, or FR-1264's consulate rule. */
 function raisesRelations(state: GameState, key: string, consulateCounts: boolean): boolean {
   const entry = state.diplomacy[key];
-  if (!entry) return false;
+  if (!entry || entry.points >= MAX_RELATION_POINTS) return false;
   const [a, b] = key.split("|");
   if (isGreatPower(state, a) && isGreatPower(state, b) && entry.embassies.length === 0) return false;
   return !consulateCounts || consulateTrade(state, a, b, entry.consulates);
