@@ -148,7 +148,7 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
 
   // FR-346 (QA; replaces FR-341's 24 px, at which only a small dome showed): on turn 1 every capital's picture is drawn
   // large (its drawing at least 36 px across) and the boxes lying over its drawing (civilians, their count, army chips,
-  // name tags, badges, marks, of any tile) cover at most 30% of it; the civilians' button and the army chip stay 24 px,
+  // name tags, badges, marks, of any tile) cover at most 30% of it, the fort counted too (FR-1336); the civilians' button and the army chip stay 24 px,
   // named and clickable. capital.png draws in x 20 to 235, y 47 to 209 of its 256 px (alpha above 32).
   const capitals = await page.locator('[data-testid="tile"][data-terrain="capital"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-tile-id')!));
   expect(capitals).toHaveLength(6);
@@ -178,7 +178,7 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
             '[data-testid="worker-stack"], [data-testid="worker-stack"] > span, [data-testid="worker-button"], [data-testid="worker-marker"], ' +
               '[data-testid="army-marker"], [data-testid="army-disband"], [data-testid="minor-name"], [data-testid="level-badge"], ' +
               '[data-testid="resource-mark"], [data-testid="town-marker"], [role="img"][aria-label^="Depot: "], [role="img"][aria-label^="Port: "], ' +
-              '[data-testid="port-lighthouse"]' /* FR-821: the capital's lighthouse counts too */
+              '[data-testid="fort-mark"], [data-testid="port-lighthouse"]' /* FR-821: the capital's lighthouse counts too */
           ),
         ]
           .map((el) => el.getBoundingClientRect())
@@ -202,25 +202,13 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
     expect([armyBox.width, armyBox.height], id).toEqual([24, 24]);
     await expect(army, id).toHaveAccessibleName(/army|militia/);
   }
-  // FR-388 (M12): each Great Power's capital shows its fort, 16 px, titled "Fort level 1"; its box overlaps no other mark
-  // of any tile (civilians and their count, army chips, name tags, badges, marks, stations, job markers, the river)
+  // FR-388, FR-1336: each Great Power's capital shows its fort in its name label, titled "Fort level 1", below the city's drawing
   for (const id of ['2-9', '14-9']) {
-    const fort = tile(page, id).getByTestId('fort-mark');
+    const fort = tile(page, id).getByTestId('town-name').getByTestId('fort-mark');
     await expect(fort).toHaveAttribute('title', 'Fort level 1');
     const fortBox = (await fort.boundingBox())!;
-    expect([fortBox.width, fortBox.height], id).toEqual([16, 16]);
-    const overlap = await fort.evaluate((mark) => {
-      const r = mark.getBoundingClientRect();
-      const others = [
-        ...document.querySelectorAll(
-          '[data-testid="worker-stack"], [data-testid="worker-stack"] > span, [data-testid="worker-button"], [data-testid="worker-marker"], ' +
-            '[data-testid="army-marker"], [data-testid="army-disband"], [data-testid="minor-name"], [data-testid="level-badge"], ' +
-            '[data-testid="resource-mark"], [data-testid="town-marker"], [role="img"][aria-label^="Depot: "], [role="img"][aria-label^="Port: "], [title$=" in progress"], [title="River"]'
-        ),
-      ].map((el) => el.getBoundingClientRect());
-      return others.reduce((sum, o) => sum + Math.max(0, Math.min(r.right, o.right) - Math.max(r.x, o.x)) * Math.max(0, Math.min(r.bottom, o.bottom) - Math.max(r.y, o.y)), 0);
-    });
-    expect(overlap, id).toBe(0);
+    const city = (await tile(page, id).getByTestId('tile-icon').boundingBox())!;
+    expect(fortBox.y, id).toBeGreaterThanOrEqual(city.y + (209 / 256) * city.height);
   }
 
   // The player's own buttons on its capital take the pointer at their place (Playwright's trial click checks that nothing

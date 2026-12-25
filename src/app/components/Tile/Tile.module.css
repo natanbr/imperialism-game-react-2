@@ -96,10 +96,12 @@
    shifted half a tile), its foot just below the middle, where the army chip (to x 13, from y 9) and the civilians' button
    in the corner (.workersCorner, from y 16) cover at most 30% of it. Still z-index 0: every mark and button lies over it. */
 .iconCrowded {
-  left: -4px;
-  top: -18px;
-  width: 48px;
-  height: 48px;
+  /* FR-1336: 56 px (was 48), so the city is what the tile shows, as the original's fills its whole tile: the drawing spans
+     -3.4 to 43.4 px across and -10.7 to 24.7 px down */
+  left: -8px;
+  top: -21px;
+  width: 56px;
+  height: 56px;
   /* Wider than the tile's 40 px content box: Tailwind's preflight `img { max-width: 100% }` would cap it there */
   max-width: none;
 }
@@ -115,7 +117,7 @@
 
 /* Keep the town gable at the top of the raised picture, clear of its centre and the seat's controls. */
 .iconCrowded + .townMarker {
-  top: -18px;
+  top: -21px;
 }
 
 /* Each half of a 2:1 map atlas is a complete square, clipped to the same box as its source PNG. */
@@ -319,6 +321,24 @@
   height: 16px;
 }
 
+/* FR-1336: a named town's or capital's fort stands in its name label, off the city's picture; the label is its plate. It
+   takes the pointer for its title; a click on it reaches the tile. */
+.fortInName {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  margin-right: 2px;
+  vertical-align: top;
+  background: var(--color-surface-raised);
+  pointer-events: auto;
+}
+
+.fortInName .fortPicture {
+  width: 12px;
+  height: 12px;
+  margin-top: -1px;
+}
+
 /* Job markers, below the level badge */
 .jobs {
   position: absolute;
@@ -474,6 +494,16 @@
   border: 1px dashed transparent;
 }
 
+/* FR-1336: on a town the man stands 3 px further right and his count at his side, not on the city's roofs */
+.workersCorner .workerButton::before {
+  left: 7px;
+  right: 1px;
+}
+
+.tile .workersCorner .workerFigure {
+  left: calc(50% + 3px);
+}
+
 /* How many civilians a stack or marker holds */
 .count {
   position: absolute;
@@ -489,6 +519,11 @@
   font-weight: 700;
   line-height: 13px;
   text-align: center;
+}
+
+/* FR-1336: on a town the count stands at the man's side, below the city's roofs */
+.workersCorner .count {
+  top: 6px;
 }
 
 /* The tray of the selected tile's civilians, below it (above it on the bottom rows) */
@@ -555,13 +590,17 @@
 }
 
 /* On a minor's capital: above its name tag at the bottom (FR-153 d) */
+/* FR-1336: 5 px further out, as .armiesLow */
 .armiesHigh {
+  right: calc(100% - 8px);
   top: 1px;
 }
 
 /* On a crowded capital or town without a name tag (FR-346): down at the bottom, beside the civilians in the corner, so both
    leave the large picture's body clear (its drawing ends 21.2 px down). armyView.ts MARKER_CENTRE.dyLow copies it. */
+/* FR-1336: 5 px further out, at the city's left edge like the original's flag and tents (MARKER_CENTRE.dxOut copies it) */
 .armiesLow {
+  right: calc(100% - 8px);
   top: 16px;
 }
 

@@ -152,7 +152,7 @@ export function markersBySeat(
  * a capital or town holding civilians, below its large picture, FR-346). A copy of the CSS: e2e/m8-armies.spec.ts
  * measures the arrow ends against the markers as drawn (FR-271), so keep them together.
  */
-const MARKER_CENTRE = { dx: 1, dy: 21, dyHigh: 13, dyLow: 28 };
+const MARKER_CENTRE = { dx: 1, dxOut: -4, dy: 21, dyHigh: 13, dyLow: 28 };
 /** The line stays this far from each marker's centre (a chip's half width and a little). */
 const MARKER_CLEARANCE = 15;
 const HEAD_LENGTH = 8;
@@ -207,7 +207,7 @@ function markerCentre(state: GameState, seatTileId: string): { x: number; y: num
   // Tile.tsx's `crowded` without a name tag: a capital or town holding civilians (FR-346)
   const low = !high && (tile.terrain === TerrainType.Capital || tile.terrain === TerrainType.Town) && tile.workers.length > 0;
   return {
-    x: tile.x * TILE_PX + (tile.y % 2 === 1 ? TILE_PX / 2 : 0) + MARKER_CENTRE.dx,
+    x: tile.x * TILE_PX + (tile.y % 2 === 1 ? TILE_PX / 2 : 0) + (high || low ? MARKER_CENTRE.dxOut : MARKER_CENTRE.dx),
     y: tile.y * TILE_PX + (high ? MARKER_CENTRE.dyHigh : low ? MARKER_CENTRE.dyLow : MARKER_CENTRE.dy),
   };
 }
