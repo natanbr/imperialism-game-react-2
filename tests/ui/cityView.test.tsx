@@ -22,6 +22,7 @@ import { useMapKeyboard } from '@/hooks/useMapKeyboard';
 import { text } from './domText';
 import { knownFreightPlan } from '@/engine/systems/freightForecast';
 import { transportNeeds } from '@/engine/industry/transportNeeds';
+import { PaneRows } from './pane';
 
 /** FR-1256: per commodity what the transport plan hauls this turn (J14's figures over the Transport dialog's plan). */
 const hauls = (state: GameState): Record<string, number> => {
@@ -137,9 +138,11 @@ describe('FR-726 the City shows the capital as its buildings', () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it('FR-726 the button sits above the zoom steps over the map; the scene draws under the top bar and over the map (CSS)', () => {
+  it('FR-1402 the City button stands in the pane\'s row of screens; FR-726 the scene draws under the top bar and over the map (CSS)', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
-    expect(css).toMatch(/\.cityButton \{[^}]*left: 12px;[^}]*bottom: 52px;[^}]*z-index: 9;/);
+    expect(css).not.toMatch(/\.cityButton/);
+    render(<PaneRows />);
+    expect(within(screen.getByTestId('pane-screens')).getByRole('button', { name: 'City' })).toBeTruthy();
     expect(css).toMatch(/\.city \{[^}]*top: var\(--topbar-height\);[^}]*z-index: 20;/);
   });
 });
@@ -287,10 +290,10 @@ describe('FR-730 FR-981 the City has its own HUD, icons and numbers only', () =>
     expect(text(grain)).toContain('short');
   });
 
-  // Re-recorded by FR-1050 (owner 2026-12-09): the three orders buttons are back, as icons (cityMapG8.test.tsx)
-  it('FR-981 FR-1050 no warehouse grid, no Capital button, no word but the pictures\' names; the orders buttons are icons', () => {
+  // Re-recorded by FR-1406: the orders buttons moved from the strip to the title bar (cityMapG8.test.tsx)
+  it('FR-981 FR-1050 no warehouse grid, no Capital button, no button, no word but the pictures\' names', () => {
     openCity(newGame({ seed: 1, world: 'continent' }));
-    expect(within(hud()).queryAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Transport orders', 'Board of Trade orders', 'Diplomacy orders']);
+    expect(within(hud()).queryAllByRole('button')).toEqual([]);
     expect(screen.queryByRole('navigation', { name: 'City screens' })).toBeNull();
     expect(within(hud()).queryByRole('heading')).toBeNull();
     for (const c of ['coal', 'ironOre', 'steel', 'lumber', 'armaments']) expect(within(hud()).queryByTestId(`hud-${c}`), c).toBeNull();

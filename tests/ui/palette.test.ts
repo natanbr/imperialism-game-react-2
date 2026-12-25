@@ -7,17 +7,17 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import {
   HUD_PX,
+  HUD_WIDE_BREAKPOINT,
+  HUD_WIDE_PX,
+  hudPx,
   MILITARY_COLORS,
   NATION_COLORS,
   RELATION_COLORS,
   THEME,
   TILE_PX,
-  TOPBAR_BREAKPOINT,
-  TOPBAR_NARROW_PX,
   TOPBAR_PX,
   relationColor,
   themeVariables,
-  topBarPx,
 } from '@/styles/theme';
 import { mapAreaOf, mapSizePx } from '@/components/camera';
 
@@ -564,7 +564,10 @@ describe('FR-088 tile size: the whole map fits 1280x720 next to the HUD', () => 
     expect(TILE_PX).toBe(42);
     expect(defined.get('--tile-width')).toBe(`${TILE_PX}px`);
     expect(defined.get('--tile-height')).toBe(`${TILE_PX}px`);
-    expect(defined.get('--hud-width')).toBe(`${HUD_PX}px`);
+    // FR-1404: wider from 1600 px, where hudPx says so too
+    expect(TOKENS).toMatch(new RegExp(`--hud-width: ${HUD_PX}px;`));
+    expect(TOKENS).toMatch(new RegExp(`@media \\(min-width: ${HUD_WIDE_BREAKPOINT}px\\) \\{[^}]*--hud-width: ${HUD_WIDE_PX}px;`));
+    expect([hudPx(HUD_WIDE_BREAKPOINT - 1), hudPx(HUD_WIDE_BREAKPOINT)]).toEqual([HUD_PX, HUD_WIDE_PX]);
   });
 
   // M12b T1 (FR-465): the area is 1030 x 680 now (was 1030 x 720), under the 40 px top bar; the map still fits
@@ -577,17 +580,7 @@ describe('FR-088 tile size: the whole map fits 1280x720 next to the HUD', () => 
     expect(map.height).toBeLessThanOrEqual(area.height);
   });
 
-  // FR-465 (risk in docs/specs/hud.md section 8): the CSS breakpoint and topBarPx must agree, or the camera centres wrongly
-  it('FR-465 --topbar-height is TOPBAR_PX on :root and TOPBAR_NARROW_PX under max-width 1023.98px, as topBarPx says', () => {
-    const rootAt = TOKENS.indexOf(':root {');
-    const root = TOKENS.slice(rootAt, TOKENS.indexOf('\n}', rootAt));
-    expect(/--topbar-height:\s*([^;]+);/.exec(root)?.[1]).toBe(`${TOPBAR_PX}px`);
-    const query = '@media (max-width: 1023.98px) {';
-    const at = TOKENS.indexOf(query);
-    expect(at, query).toBeGreaterThanOrEqual(0);
-    const narrow = TOKENS.slice(at, TOKENS.indexOf('\n}', at));
-    expect(narrow).toMatch(new RegExp(`:root \\{\\s*--topbar-height:\\s*${TOPBAR_NARROW_PX}px;\\s*\\}`));
-    expect(TOPBAR_BREAKPOINT).toBe(1024);
-    expect([topBarPx(TOPBAR_BREAKPOINT), topBarPx(TOPBAR_BREAKPOINT - 1)]).toEqual([TOPBAR_PX, TOPBAR_NARROW_PX]);
+  it('FR-465 FR-1405 --topbar-height is TOPBAR_PX at every width: the bar has one row', () => {
+    expect([...TOKENS.matchAll(/--topbar-height:\s*([^;]+);/g)].map((m) => m[1])).toEqual([`${TOPBAR_PX}px`]);
   });
 });

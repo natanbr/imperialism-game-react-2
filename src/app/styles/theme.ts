@@ -4,18 +4,20 @@
 
 /** Tile size in px: equal to --tile-width in tokens.css. Odd rows are shifted half a tile. */
 export const TILE_PX = 42;
-/** --hud-width in tokens.css: the HUD lies over the map's right edge. */
-export const HUD_PX = 250;
 /**
- * --topbar-height in tokens.css (FR-465): the top bar is one 40 px row from TOPBAR_BREAKPOINT px of window width, two rows
- * (80 px) below it. Trap: the CSS query is `max-width: 1023.98px`; it and topBarPx must agree, or the camera centres the
- * map on the wrong area (tests/ui/palette.test.ts checks both). At 1280x720 the 672 px map needs 40 + 672 <= 720, so the
- * one-row height may never exceed 48 px.
+ * --hud-width in tokens.css: the HUD lies over the map's right edge. FR-1404: the original's side panel takes 19% of its
+ * window; ours is 250 px (the 1030 px map of FR-088 needs no less at 1280 px) and 320 px from HUD_WIDE_BREAKPOINT px of
+ * window width. Trap: the CSS query is `min-width: 1600px`; it and hudPx must agree (tests/ui/palette.test.ts checks both).
+ */
+export const HUD_PX = 250;
+export const HUD_WIDE_PX = 320;
+export const HUD_WIDE_BREAKPOINT = 1600;
+export const hudPx = (innerWidth: number): number => (innerWidth >= HUD_WIDE_BREAKPOINT ? HUD_WIDE_PX : HUD_PX);
+/**
+ * --topbar-height in tokens.css (FR-465, FR-1405): one 40 px row at every width, now that it holds no buttons. At 1280x720
+ * the 672 px map needs 40 + 672 <= 720, so it may never exceed 48 px.
  */
 export const TOPBAR_PX = 40;
-export const TOPBAR_NARROW_PX = 80;
-export const TOPBAR_BREAKPOINT = 1024;
-export const topBarPx = (innerWidth: number): number => (innerWidth < TOPBAR_BREAKPOINT ? TOPBAR_NARROW_PX : TOPBAR_PX);
 
 const v = (name: string) => `var(--${name})`;
 

@@ -108,7 +108,7 @@ describe('FR-320 InkPicture: one picture component for the pack', () => {
   });
 
   // QA fix round: FR-353 the goods pictures' field, FR-349 the fixed icon boxes of the dialogs' titles and the HUD's buttons
-  it('FR-353 FR-349 globals.css: every goods picture in a list on the one backing; one fixed box for title and HUD icons', () => {
+  it('FR-353 FR-349 globals.css: every goods picture in a list on the one backing; one fixed box for title icons', () => {
     const css = readFileSync(join(ROOT, 'src/app/globals.css'), 'utf8');
     const rule = (selector: string) => {
       const at = css.indexOf(`${selector} {`);
@@ -133,15 +133,6 @@ describe('FR-320 InkPicture: one picture component for the pack', () => {
       'margin-right': '0.28em',
       'vertical-align': '-0.25em',
     });
-    // The HUD's full-width buttons: one 20 px box for a picture or a Game Icon, 2 px of it in the button's padding
-    expect(rule('.action-buttons-container > .btn-plain > :is(svg[data-icon], img[data-art-inline])')).toEqual({
-      'box-sizing': 'border-box',
-      width: '20px',
-      height: '20px',
-      margin: '-2px 0.28em -2px 0',
-      'vertical-align': 'middle',
-    });
-    expect(rule('.action-buttons-container > .btn-plain > svg[data-icon]')).toEqual({ padding: '3.5px' });
   });
 
   it('FR-320 ArtPicture.tsx draws one img element, with the one eslint-disable for no-img-element on it', () => {

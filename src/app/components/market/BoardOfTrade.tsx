@@ -12,6 +12,8 @@ import { TradePolicies, type MapMode } from "./TradePolicies";
 import { TradeBook } from "./TradeBook";
 import { LatestMarketBook } from "./MarketBook";
 import styles from "./Market.module.css";
+import { ScreenSwitch } from "../card/ScreenSwitch";
+import screenStyles from "../card/ScreenSwitch.module.css";
 import { Card } from "../card/Card";
 import { InkPicture } from "../art/ArtPicture";
 import { goodsArt, MARKET_ART, UI_ART } from "../art/inkArt";
@@ -196,7 +198,7 @@ export const BoardOfTrade: React.FC = () => {
     // FR-1300: the one card banner with its ×
     <Card titleId={titleId} title={<>Board of Trade — {nation && <NationFlag nationId={nation.id} />}{nation?.name ?? "Unknown"}</>}
       icon={UI_ART.market} onClose={close} closeLabel="Close Board of Trade"
-      overlayClassName={styles.overlay} className={styles.board} bodyClassName={styles.boardBody}>
+      actions={<ScreenSwitch current="trade" />} overlayClassName={screenStyles.overlay} className={`${styles.board} ${screenStyles.screen}`} bodyClassName={styles.boardBody}>
       {view && (
         <div className={styles.statusBar} data-testid="board-status">
           <span data-testid="market-cash" title="The treasury before this turn's purchases">

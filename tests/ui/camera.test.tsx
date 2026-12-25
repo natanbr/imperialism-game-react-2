@@ -6,47 +6,43 @@
 // small for the map.
 // FR-091: data-ready only once scrolled. FR-092: Center scrolls the map even when the store already agrees.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
-import { ActionButtons } from '@/components/HUD/index';
 import { ZOOM_STEPS, cameraOnTile, clampCamera, mapAreaOf, mapOffset, mapSizePx } from '@/components/camera';
 import { TopBar } from '@/components/HUD/TopBar';
-import { TOPBAR_BREAKPOINT, TOPBAR_NARROW_PX, TOPBAR_PX, topBarPx } from '@/styles/theme';
+import { TOPBAR_PX } from '@/styles/theme';
 import { useEdgeScroll } from '@/hooks/useEdgeScroll';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
+import { CenterButton, ZoomButtons } from '@/components/HUD/PaneButtons';
 
 const CONFIG = { cols: 24, rows: 16 };
 /** A map area smaller than the map, for the pure camera arithmetic (it takes an area, not a window). */
 const SMALL = { width: 550, height: 450 };
 /** The map area of an 800x450 window (FR-465): the 250 px pane at the right, the 80 px two-row top bar (below 1024 px of width) at the top. */
-const AREA_800x450 = { width: 550, height: 370 };
+const AREA_800x450 = { width: 550, height: 410 };
 const camera = () => ({ x: useGameStore.getState().cameraX, y: useGameStore.getState().cameraY });
 
 describe('FR-083 camera arithmetic', () => {
   it('FR-088 the 24x16 map is 1,029 x 672 px at 42 px tiles; FR-465 the map area is the window less the pane and the top bar', () => {
     expect(mapSizePx(CONFIG)).toEqual({ width: 1029, height: 672 });
-    // Re-recorded in M12b T1 (FR-465: the top bar takes the window's top 40 px from 1024 px of width, 80 px below):
-    // 1280x720 {1030, 720} -> {1030, 680}; 800x450 {550, 450} -> {550, 370}; 200x100 {0, 100} -> {0, 20}
+    // Re-recorded by FR-1404, FR-1405: the bar takes 40 px at every width, the pane 320 px from 1600 px of width
     expect(mapAreaOf({ innerWidth: 1280, innerHeight: 720 })).toEqual({ width: 1030, height: 680 });
     expect(mapAreaOf({ innerWidth: 800, innerHeight: 450 })).toEqual(AREA_800x450);
-    expect(mapAreaOf({ innerWidth: 200, innerHeight: 100 })).toEqual({ width: 0, height: 20 });
+    expect(mapAreaOf({ innerWidth: 200, innerHeight: 100 })).toEqual({ width: 0, height: 60 });
     // New: the sizes of docs/specs/hud.md section 3, both sides of the breakpoint, and never a negative size
-    expect(mapAreaOf({ innerWidth: 1920, innerHeight: 1080 })).toEqual({ width: 1670, height: 1040 });
+    expect(mapAreaOf({ innerWidth: 1920, innerHeight: 1080 })).toEqual({ width: 1600, height: 1040 });
     expect(mapAreaOf({ innerWidth: 1024, innerHeight: 768 })).toEqual({ width: 774, height: 728 });
-    expect(mapAreaOf({ innerWidth: 1023, innerHeight: 768 })).toEqual({ width: 773, height: 688 });
-    expect(mapAreaOf({ innerWidth: 390, innerHeight: 844 })).toEqual({ width: 140, height: 764 });
-    expect(mapAreaOf({ innerWidth: 300, innerHeight: 50 })).toEqual({ width: 50, height: 0 });
+    expect(mapAreaOf({ innerWidth: 1023, innerHeight: 768 })).toEqual({ width: 773, height: 728 });
+    expect(mapAreaOf({ innerWidth: 390, innerHeight: 844 })).toEqual({ width: 140, height: 804 });
+    expect(mapAreaOf({ innerWidth: 300, innerHeight: 50 })).toEqual({ width: 50, height: 10 });
   });
 
-  it('FR-465 the top bar is 40 px high from 1024 px of window width (never taller than 48 px there) and 80 px, two rows, below', () => {
-    expect([TOPBAR_PX, TOPBAR_NARROW_PX, TOPBAR_BREAKPOINT]).toEqual([40, 80, 1024]);
-    expect(TOPBAR_PX).toBeLessThanOrEqual(48);
-    expect([1920, 1280, 1024].map(topBarPx)).toEqual([40, 40, 40]);
-    expect([1023, 800, 640, 390].map(topBarPx)).toEqual([80, 80, 80, 80]);
+  it('FR-465 FR-1405 the top bar is one row of 40 px at every width (never taller than 48 px)', () => {
+    expect(TOPBAR_PX).toBe(40);
   });
 
   it('FR-083 a tile in the middle of the map is centred in the map area', () => {
@@ -82,11 +78,11 @@ describe('FR-083 the map opens on the capital, and Center brings it back', () =>
     Object.assign(window, saved);
   });
 
-  // Re-recorded in M12b T1 (FR-465): y 174 -> 214 here and in the three tests below that open at 800x450. The window's
-  // map area is 370 px high under the 80 px bar (was 450), so the capital's centre 399 sits at 399 - 185 (was 399 - 225).
+  // Re-recorded by FR-1405: y 214 -> 194 here and in the three tests below that open at 800x450. The window's map area is
+  // 410 px high under the 40 px bar (was 370), so the capital's centre 399 sits at 399 - 205.
   it('FR-083 WHEN the map first shows THEN the camera centres the capital 2-9 as far as the left edge allows', () => {
     render(<MapView />);
-    expect(camera()).toEqual({ x: 0, y: 214 });
+    expect(camera()).toEqual({ x: 0, y: 194 });
   });
 
   it('FR-088 WHEN the map first shows on 1280x720 THEN the camera stays at 0, 0: the whole map is in view', () => {
@@ -103,10 +99,10 @@ describe('FR-083 the map opens on the capital, and Center brings it back', () =>
   });
 
   it('FR-083 WHEN the player presses Center THEN the camera centres the capital again', () => {
-    render(<ActionButtons />);
+    render(<CenterButton />);
     useGameStore.getState().setCamera(479, 222);
     fireEvent.click(screen.getByTitle('Center Camera'));
-    expect(camera()).toEqual({ x: 0, y: 214 });
+    expect(camera()).toEqual({ x: 0, y: 194 });
   });
 
   it('FR-091 in every commit the container is already scrolled to the stored camera, so data-ready never shows with the old scroll', () => {
@@ -124,19 +120,19 @@ describe('FR-083 the map opens on the capital, and Center brings it back', () =>
       return null;
     };
     render(<><MapView /><Probe /></>);
-    expect(seen.find((s) => s.ready === 'true')?.scroll).toEqual({ x: 0, y: 214 });
+    expect(seen.find((s) => s.ready === 'true')?.scroll).toEqual({ x: 0, y: 194 });
     expect(seen.filter((s) => s.scroll.x !== s.camera.x || s.scroll.y !== s.camera.y)).toEqual([]);
   });
 
   it('FR-092 WHEN the stored camera already equals the capital but the map is scrolled elsewhere THEN Center still scrolls the map back', () => {
-    render(<><MapView /><ActionButtons /></>);
+    render(<><MapView /><CenterButton /></>);
     const scroller = screen.getByTestId('map-scroll');
-    expect(camera()).toEqual({ x: 0, y: 214 });
+    expect(camera()).toEqual({ x: 0, y: 194 });
     // The browser scrolled the map and the scroll event has not reached the store yet.
     scroller.scrollLeft = 479;
     scroller.scrollTop = 222;
     fireEvent.click(screen.getByTitle('Center Camera'));
-    expect({ x: scroller.scrollLeft, y: scroller.scrollTop }).toEqual({ x: 0, y: 214 });
+    expect({ x: scroller.scrollLeft, y: scroller.scrollTop }).toEqual({ x: 0, y: 194 });
   });
 });
 
@@ -305,8 +301,8 @@ describe('FR-367 a small map is centred', () => {
 
   it('FR-367 the offset: half the spare space on an axis with more than 64 px spare, else 0', () => {
     expect(mapOffset(mapAreaOf({ innerWidth: 1280, innerHeight: 720 }), CONFIG)).toEqual({ x: 0, y: 0 });
-    // Re-recorded in M12b T1 (FR-465): y 204 -> 184; the 1920x1080 area is 1670 x 1040 under the 40 px bar: (1040 - 672) / 2
-    expect(mapOffset(mapAreaOf({ innerWidth: 1920, innerHeight: 1080 }), CONFIG)).toEqual({ x: 320, y: 184 });
+    // Re-recorded in M12b T1 (FR-465): y 204 -> 184, under the 40 px bar: (1040 - 672) / 2; FR-1404: x 320 -> 285, beside the 320 px pane
+    expect(mapOffset(mapAreaOf({ innerWidth: 1920, innerHeight: 1080 }), CONFIG)).toEqual({ x: 285, y: 184 });
     // 64 px spare stays, 65 px centres
     expect(mapOffset({ width: 1029 + 64, height: 672 + 65 }, CONFIG)).toEqual({ x: 0, y: 32 });
     // Too small: no offset (the camera scrolls instead)
@@ -315,15 +311,15 @@ describe('FR-367 a small map is centred', () => {
 
   it('FR-367 at 1920x1080 the map is drawn centred in the map area; FR-088 at 1280x720 it is not moved and the camera stays 0, 0', () => {
     screenOf(1920, 1080);
-    const { unmount } = render(<MapView />);
+    const { unmount } = render(<><MapView /><ZoomButtons area={mapAreaOf(window)} /></>);
     // FR-567: 1920x1080 opens at the fit zoom (69 px tiles: the map is larger than its area) -> zoom out to 100%, where it is small
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     const viewport = screen.getByTestId('map-viewport');
     // Re-recorded in M12b T1 (FR-465): 204px -> 184px, as above (the scroller itself starts under the bar)
-    expect([viewport.style.marginLeft, viewport.style.marginTop]).toEqual(['320px', '184px']);
+    expect([viewport.style.marginLeft, viewport.style.marginTop]).toEqual(['285px', '184px']);
     // The sea past the map continues the ground's water texture from the map's origin (FR-340)
-    expect(screen.getByTestId('map-scroll').style.backgroundPosition).toBe('320px 184px');
+    expect(screen.getByTestId('map-scroll').style.backgroundPosition).toBe('285px 184px');
     unmount();
 
     screenOf(1280, 720);
@@ -333,10 +329,21 @@ describe('FR-367 a small map is centred', () => {
   });
 });
 
-// FR-368 (UIV-10, card Q84): three zoom steps, 100%, 150% and 200%, with two buttons at the map area's bottom left and the
+// FR-368 (UIV-10, card Q84): three zoom steps, 100%, 150% and 200%, with two buttons on the mini map's ribbon (FR-1403) and the
 // keys "+" and "-" (not in a field, not while a dialog is open), keeping the tile at the map area's middle in place. The
 // map is zoomed as one layer (CSS zoom on the map's viewport), so tiles, rail, borders, marks and arrows stay together;
 // 100% draws today's 42 px tiles. jsdom draws no zoom: the step is read from data-zoom here, the boxes in e2e/m12-map.spec.ts.
+/** The zoom steps as the pane's mini map gives them the map area, which follows the window. */
+const Zoom = () => {
+  const [area, setArea] = useState(() => mapAreaOf(window));
+  useEffect(() => {
+    const read = () => setArea(mapAreaOf(window));
+    window.addEventListener('resize', read);
+    return () => window.removeEventListener('resize', read);
+  }, []);
+  return <ZoomButtons area={area} />;
+};
+
 describe('FR-368 zoom', () => {
   const saved = { innerWidth: window.innerWidth, innerHeight: window.innerHeight };
   beforeEach(() => {
@@ -361,7 +368,7 @@ describe('FR-368 zoom', () => {
   it('FR-598 Large map buttons, keyboard and wheel share the whole-map minimum when the window resizes', () => {
     Object.assign(window, { innerWidth: 1366, innerHeight: 768 });
     useGameStore.setState({ game: newGame({ seed: 1, world: 'random', randomMapSize: 'large' }) });
-    render(<MapView />);
+    render(<><MapView /><Zoom /></>);
     const zoomOut = screen.getByRole('button', { name: 'Zoom out' }) as HTMLButtonElement;
     expect(zoomOf()).toBe(String(34 / 42));
     expect(zoomOut.disabled).toBe(true);
@@ -385,7 +392,7 @@ describe('FR-368 zoom', () => {
   });
 
   it('FR-368 100% at the start; Zoom in to 150% and 200% (then disabled), Zoom out back (disabled at 100%)', () => {
-    render(<MapView />);
+    render(<><MapView /><ZoomButtons area={mapAreaOf(window)} /></>);
     const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
     const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
     expect(zoomOf()).toBe('1');
@@ -401,18 +408,18 @@ describe('FR-368 zoom', () => {
     expect((zoomOut as HTMLButtonElement).disabled).toBe(true);
   });
 
-  // Re-recorded in M12b T1 (FR-465): (0, 174) -> (0, 214) and (138, 374) -> (138, 414). The 800x450 map area is 550 x 370
-  // under the 80 px bar, so the middle lies 185 px below the camera (was 225); the middle point itself is unchanged.
-  it('FR-368 the tile at the map area\'s middle stays in place: 800x450, camera (0, 214) at 100% -> (138, 414) at 150%', () => {
-    render(<MapView />);
-    expect(camera()).toEqual({ x: 0, y: 214 });
+  // Re-recorded by FR-1405: (0, 214) -> (0, 194) and (138, 414) -> (138, 394). The 800x450 map area is 550 x 410 under the
+  // 40 px bar, so the middle lies 205 px below the camera; the middle point itself is unchanged.
+  it('FR-368 the tile at the map area\'s middle stays in place: 800x450, camera (0, 194) at 100% -> (138, 394) at 150%', () => {
+    render(<><MapView /><ZoomButtons area={mapAreaOf(window)} /></>);
+    expect(camera()).toEqual({ x: 0, y: 194 });
     // The middle (275, 399) in map px is (412.5, 598.5) at 150%: the camera puts it in the middle again
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(camera()).toEqual({ x: 138, y: 414 });
+    expect(camera()).toEqual({ x: 138, y: 394 });
     expect(screen.getByTestId('map-scroll').scrollLeft).toBe(138);
     // And back: the same middle at 100%
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-    expect(camera()).toEqual({ x: 0, y: 214 });
+    expect(camera()).toEqual({ x: 0, y: 194 });
   });
 
   it('FR-368 the keys "+" and "-" zoom, but not from a form field or while a dialog is open', () => {
@@ -437,7 +444,7 @@ describe('FR-368 zoom', () => {
   });
 
   it('FR-368 FR-083 Center at 150% centres the capital on the zoomed map', () => {
-    render(<><MapView /><ActionButtons /></>);
+    render(<><MapView /><ZoomButtons area={mapAreaOf(window)} /><CenterButton /></>);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     useGameStore.getState().setCamera(0, 0);
     fireEvent.click(screen.getByTitle('Center Camera'));
@@ -490,12 +497,12 @@ describe('FR-465 the frame: top bar, the right pane under it, the map under it',
     return css.slice(at, css.indexOf('}', at));
   };
 
-  it('FR-465 the top bar shell: a header with the test ids topbar, topbar-status and topbar-actions, marked data-edge-scroll (FR-479)', () => {
+  it('FR-465 the top bar shell: a header with the test ids topbar, topbar-status and hover-hint (FR-1405), marked data-edge-scroll (FR-479)', () => {
     render(<TopBar />);
     const bar = screen.getByTestId('topbar');
     expect(bar.tagName).toBe('HEADER');
     expect(bar.hasAttribute('data-edge-scroll')).toBe(true);
-    expect([...bar.children].map((c) => c.getAttribute('data-testid'))).toEqual(['topbar-status', 'topbar-actions']);
+    expect([...bar.children].map((c) => c.getAttribute('data-testid'))).toEqual(['topbar-status', 'hover-hint']);
   });
 
   // Pin moved (M12b review LP-1, old -> new): "z 10, under the FR-429 line" -> "z 30, over the pane (10) and the FR-429

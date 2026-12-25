@@ -111,11 +111,9 @@ describe('FR-115 stacks on any tile', () => {
     fireEvent.click(within(tray).getAllByTestId('worker-button')[1]);
     expect(useGameStore.getState().selectedWorkerId).toBe(FORESTER);
 
-    // The farm (grain level 1) is the farmer's to develop: a click on the tile itself starts the job, at $1,000 once the
-    // player says Spend (FR-383)
+    // The farm (grain level 1) is the farmer's to develop: a click on the tile itself starts the job (FR-1411: $1,000 asks nothing)
     act(() => useGameStore.getState().selectWorker(FARMER));
     fireEvent.click(tileEl(container, FARM));
-    fireEvent.click(screen.getByRole('button', { name: 'Spend $1,000' }));
     const game = useGameStore.getState().game;
     expect(tileOf(FARMER)).toBe(FARM);
     expect(game.map.tiles[9][3].developmentJob).toMatchObject({ workerId: FARMER, targetLevel: 2 });

@@ -8,8 +8,8 @@
 }
 
 .dialog {
-  width: min(720px, calc(100vw - 24px));
-  max-height: calc(100dvh - 32px);
+  width: min(720px, calc(var(--win-w) - 24px));
+  max-height: calc(var(--win-h) - 32px);
   background: var(--color-bg-primary);
   border-radius: var(--radius-lg);
 }

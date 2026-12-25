@@ -52,6 +52,42 @@ export const ArmyOrders: React.FC<{ provinceId: string }> = ({ provinceId }) => 
 
   return (
     <section className={styles.panel} aria-label={view.title} data-testid="army-orders">
+      <HudActions label="Army actions">
+        <HudAction name="Next unit" icon="next" onClick={selectNextArmy} testId="army-next" />
+        {asleep ? (
+          <HudAction name="Wake" icon="wake" onClick={() => wakeUnit(key)} />
+        ) : (
+          <HudAction name="Sleep" icon="sleep" refusal={free ? undefined : "No regiment here waits for orders."}
+            onClick={() => {
+              sleepUnit(key);
+              selectNextArmy();
+            }} />
+        )}
+        <HudAction name="No orders this turn" icon="skip" refusal={free ? undefined : "No regiment here waits for orders."}
+          onClick={() => {
+            skipUnit(key);
+            selectNextArmy();
+          }} />
+        <HudAction name="Disband" icon="disband" refusal={disband.refusal}
+          onClick={() =>
+            setQuestion({
+              title: "Disband regiments?",
+              consequence: disbandQuestion(active.filter((r) => pickedIds.includes(r.id)).map((r) => r.name)),
+              confirm: "Yes, disband",
+              keep: "Keep them",
+              orders: [disband.order],
+              after: () => selectRegiments(provinceId, []),
+            })
+          } />
+        <HudAction name="Choose on map" icon="map" refusal={pickedIds.length === 0 ? (free ? "Pick the regiments to send first." : "No regiment here can march this turn.") : undefined}
+          onClick={() => showMapStatus(MAP_PICK_TEXT)} />
+        <HudAction name="Set to defend" icon="defend" refusal={toDefend.refusal}
+          onClick={() => {
+            if (submitOrder(toDefend.order).ok) selectRegiments(provinceId, []);
+          }} />
+        <HudAction name="Details" icon="details" onClick={() => openArmy(provinceId)} testId="army-details" />
+      </HudActions>
+
       <header className={styles.unitHeader}>
         <UiIcon src={campArt(Math.max(1, active.length))} size={72} className={styles.unitPicture} />
         <div className={styles.unitTitle}>
@@ -91,42 +127,6 @@ export const ArmyOrders: React.FC<{ provinceId: string }> = ({ provinceId }) => 
           </div>
         </div>
       )}
-
-      <HudActions label="Army actions">
-        <HudAction name="Next unit" caption="Next" icon="next" onClick={selectNextArmy} testId="army-next" />
-        <HudAction name="Choose on map" caption="Move" icon="map" refusal={pickedIds.length === 0 ? (free ? "Pick the regiments to send first." : "No regiment here can march this turn.") : undefined}
-          onClick={() => showMapStatus(MAP_PICK_TEXT)} />
-        <HudAction name="Set to defend" caption="Defend" icon="defend" refusal={toDefend.refusal}
-          onClick={() => {
-            if (submitOrder(toDefend.order).ok) selectRegiments(provinceId, []);
-          }} />
-        <HudAction name="Disband" caption="Disband" icon="disband" refusal={disband.refusal}
-          onClick={() =>
-            setQuestion({
-              title: "Disband regiments?",
-              consequence: disbandQuestion(active.filter((r) => pickedIds.includes(r.id)).map((r) => r.name)),
-              confirm: "Yes, disband",
-              keep: "Keep them",
-              orders: [disband.order],
-              after: () => selectRegiments(provinceId, []),
-            })
-          } />
-        <HudAction name="No orders this turn" caption="Skip" icon="skip" refusal={free ? undefined : "No regiment here waits for orders."}
-          onClick={() => {
-            skipUnit(key);
-            selectNextArmy();
-          }} />
-        {asleep ? (
-          <HudAction name="Wake" caption="Wake" icon="wake" onClick={() => wakeUnit(key)} />
-        ) : (
-          <HudAction name="Sleep" caption="Sleep" icon="sleep" refusal={free ? undefined : "No regiment here waits for orders."}
-            onClick={() => {
-              sleepUnit(key);
-              selectNextArmy();
-            }} />
-        )}
-        <HudAction name="Details" caption="Details" icon="details" onClick={() => openArmy(provinceId)} testId="army-details" />
-      </HudActions>
 
       {question && <QuestionCard question={question} onDone={() => {
         setQuestion(undefined);

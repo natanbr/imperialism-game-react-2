@@ -7,7 +7,7 @@ import { TopBar } from './components/HUD/TopBar';
 import { MapView } from './components/MapView';
 import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
-import { CityButton, CityView } from './components/city/CityView';
+import { CityView } from './components/city/CityView';
 import { selectNextOfKind } from './components/army/NextArmyButton';
 import { CityBuildingModal } from './components/city/CityBuildingModal';
 import { DealBookModal } from './components/DealBookModal';
@@ -123,30 +123,32 @@ export default function Home() {
   const capacity = useGameStore(selectActiveNationCapacity);
   const endTurn = useGameStore((s) => s.endTurn);
   const openDiplomacy = useGameStore((s) => s.openDiplomacy);
+  const openTransport = useGameStore((s) => s.openTransportAllocation);
+  const openMarket = useGameStore((s) => s.openMarket);
+  const openCity = useGameStore((s) => s.openCity);
   const isHowToPlayOpen = useGameStore((s) => s.isHowToPlayOpen);
   const isCityOpen = useGameStore((s) => s.isCityOpen);
   const closeHowToPlay = useGameStore((s) => s.closeHowToPlay);
   const { offered, onContinue, onNewGame } = useSavedGame();
 
   // Enable keyboard shortcuts: "n" ends the turn as Advance Turn does, under the same lock (FR-423)
-  // FR-1216: F5, F6, F7 the next civilian, army, squadron; 4 Diplomacy
+  // FR-1216: F5, F6, F7 the next civilian, army, squadron
   useKeyboardShortcuts({
     onAdvanceTurn: endTurn,
     onNextCivilian: selectNextCivilian,
     onNextArmy: selectNextArmyOnly,
     onNextSquadron: selectNextSquadron,
-    onDiplomacy: openDiplomacy,
+    // FR-1402: the pane's four screens, 1 to 4
+    onScreen: { 1: openTransport, 2: openCity, 3: openMarket, 4: openDiplomacy },
   });
 
   return (
     <div style={{ position: "relative", width: "100vw", height: "100vh", overflow: "hidden" }}>
-      {/* FR-535: in the order the eye meets them, so Tab runs the bar (the buttons, Advance Turn), then the
-          map, then the pane; each is placed by its own CSS, the bar drawn over the map by its z-index */}
+      {/* FR-535: in the order the eye meets them, so Tab runs the map, then the pane; each is placed by its own CSS, the bar drawn over the map by its z-index */}
       <TopBar />
       {/* FR-726: under the City the map and the pane are out of the Tab order and the accessibility tree */}
       <div style={{ display: "contents" }} inert={isCityOpen || undefined}>
         <MapView />
-        <CityButton />
         <HUD />
       </div>
       <CityView />

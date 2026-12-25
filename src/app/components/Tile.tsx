@@ -139,15 +139,15 @@ const TileComponentInner: React.FC<TileProps> = ({
   const crowded =
     (tile.terrain === TerrainType.Capital || tile.terrain === TerrainType.Town || townMarker !== undefined) && (tile.workers.length > 0 || minorCapital !== undefined);
   // A depot or a port takes the top-right: the civilians move to the corner, below its drawing; a depot and a port stand
-  // side by side along the top, and the level badge and job markers below them (FR-356)
+  // side by side along the top, and the job markers below them (FR-356)
   const station = !!tile.depot || !!tile.port;
   const twoStations = !!tile.depot && !!tile.port;
   // FR-388: the fort the battle counts (FR-203) takes the top-right, or the top-left when a station or a stack's count is
   // there (more than one civilian: a count shows)
   const fortLevel = tile.fortLevel ?? 0;
   const fortRightTaken = station || tile.workers.length > 1;
-  // A fort in the top-left would lie over the level badge and the job markers: they move below it, as under two stations
-  // (M12 review L2-08). Not on a crowded capital, whose army chips stand low (FR-346); it has no level badge.
+  // A fort in the top-left would lie over the job markers: they move below it, as under two stations (M12 review L2-08).
+  // Not on a crowded capital, whose army chips stand low (FR-346).
   const marksLow = twoStations || (fortLevel > 0 && fortRightTaken && !crowded);
 
   // Compute infrastructure status
@@ -200,7 +200,7 @@ const TileComponentInner: React.FC<TileProps> = ({
         </span>
       )}
 
-      {tile.resource && <TileResource resource={tile.resource} low={marksLow} />}
+      {tile.resource && <TileResource resource={tile.resource} />}
       {/* FR-665: searched, nothing found; where a known mineral's mark would stand */}
       {surveyMarkArt(tile) && <UiIcon src={surveyMarkArt(tile)!} size={16} className={styles.resourceMark} testId="survey-empty-mark" title="Surveyed: nothing found" />}
 

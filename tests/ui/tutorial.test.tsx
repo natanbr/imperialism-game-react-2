@@ -7,7 +7,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { Tutorial, targetBox } from '@/components/tutorial/Tutorial';
 import { tutorialSnapshot, tutorialSteps } from '@/components/tutorial/tutorialSteps';
 import { HowToPlay, howToPlayText } from '@/components/HowToPlay';
-import { TopBar } from '@/components/HUD/TopBar';
 import { EndTurnButton } from '@/components/HUD/EndTurnButton';
 import { CityButton } from '@/components/city/CityView';
 import { useGameStore } from '@/store/rootStore';
@@ -16,6 +15,7 @@ import { WorkerStatus } from '@/types/Workers';
 import { DEMO_START } from '@/engine/world/demoStart';
 import type { GameState } from '@/types/GameState';
 import { text } from './domText';
+import { PaneRows, chooseEntry } from './pane';
 
 const N1 = 'nation-1';
 const STEP_IDS = ['goal', 'civilians', 'city', 'building', 'production', 'diplomacy', 'market', 'army', 'end-turn', 'finish'];
@@ -78,11 +78,11 @@ describe('FR-790 the tutorial starts from How to play and About, and a new game 
     setUp(null);
     render(
       <>
-        <TopBar />
+        <PaneRows />
         <Tutorial />
       </>
     );
-    fireEvent.click(screen.getByRole('button', { name: /About/ }));
+    chooseEntry('About');
     fireEvent.click(within(screen.getByRole('dialog', { name: 'About' })).getByRole('button', { name: 'Tutorial' }));
     expect(screen.queryByRole('dialog', { name: 'About' })).toBeNull();
     expect(stepId()).toBe('goal');
@@ -186,8 +186,7 @@ describe('FR-792 the steps of the first turn', () => {
     setUp(null);
     render(
       <>
-        <TopBar />
-        <CityButton />
+        <PaneRows />
         <EndTurnButton />
       </>
     );

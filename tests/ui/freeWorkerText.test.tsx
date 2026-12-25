@@ -98,7 +98,7 @@ describe('FR-1087 FR-1088 the banner', () => {
 });
 
 describe('FR-1086 the Transport popup wears the City banner', () => {
-  it('FR-1086 one banner with the railyard, the title, the figures and Close transport; goods pictures 36 px', () => {
+  it('FR-1086 one banner with the railyard, the title, the figures and Close transport; goods pictures 48 px', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: game(), activeNationId: N1 });
     const close = () => undefined;
     act(() => { render(<TransportAllocationModal capacity={15} onClose={close} />); });
@@ -109,6 +109,6 @@ describe('FR-1086 the Transport popup wears the City banner', () => {
     expect(within(banner).getByRole('button', { name: 'Close transport' })).toBeTruthy();
     const pictures = [...dialog.querySelectorAll('.transport-name img')];
     expect(pictures.length).toBeGreaterThan(0);
-    expect(pictures.every((img) => img.getAttribute('width') === '36')).toBe(true);
+    expect(pictures.every((img) => img.getAttribute('width') === '48')).toBe(true);
   });
 });

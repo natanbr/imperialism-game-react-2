@@ -35,7 +35,7 @@ const start = (state: GameState = game(), extra: Partial<ReturnType<typeof store
 describe('FR-1301 a HUD unit button', () => {
   it('FR-1301 with a refusal: aria-disabled, the tooltip "name: reason", the reason as its description, a click does nothing', () => {
     const onClick = vi.fn();
-    render(<HudAction name="Sleep" caption="Sleep" icon="sleep" refusal="No regiment here waits for orders." onClick={onClick} />);
+    render(<HudAction name="Sleep" icon="sleep" refusal="No regiment here waits for orders." onClick={onClick} />);
     const button = screen.getByRole('button', { name: 'Sleep' });
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(button.getAttribute('title')).toBe('Sleep: No regiment here waits for orders.');
@@ -46,7 +46,7 @@ describe('FR-1301 a HUD unit button', () => {
 
   it('FR-1301 without one: enabled, a click sends', () => {
     const onClick = vi.fn();
-    render(<HudAction name="Next unit" caption="Next" icon="next" onClick={onClick} />);
+    render(<HudAction name="Next unit" icon="next" onClick={onClick} />);
     const button = screen.getByRole('button', { name: 'Next unit' });
     expect(button.getAttribute('aria-disabled')).toBeNull();
     fireEvent.click(button);

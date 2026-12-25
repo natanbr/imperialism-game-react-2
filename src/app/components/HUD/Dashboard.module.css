@@ -3,8 +3,8 @@
 
 .dialog {
   width: 1120px;
-  max-width: calc(100vw - 32px);
-  height: min(720px, calc(100vh - 32px));
+  max-width: calc(var(--win-w) - 32px);
+  height: min(720px, calc(var(--win-h) - 32px));
   background: var(--color-surface);
   color: var(--color-ink);
 }

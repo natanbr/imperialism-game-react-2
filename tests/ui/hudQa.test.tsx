@@ -11,7 +11,6 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { HowToPlay } from '@/components/HowToPlay';
 import { ScoreIndicator } from '@/components/HUD/ScoreIndicator';
-import { ActionButtons } from '@/components/HUD/ActionButtons';
 import { HUD } from '@/components/HUD';
 import { leftInWindow } from '@/components/HUD/hudView';
 import Home from '@/page';
@@ -70,7 +69,7 @@ describe('FR-529 How to play fits a short window', () => {
 
   it('FR-529 CSS: the dialog is at most the window less 32 px high; only its text scrolls; About never exceeds the window either', () => {
     const css = read('src/app/globals.css');
-    expect(rule(css, '.about-panel')).toMatch(/max-height: calc\(100vh - 32px\);/);
+    expect(rule(css, '.about-panel')).toMatch(/max-height: calc\(var\(--win-h\) - 32px\);/);
     // FR-1300: the dialog is a Card, whose body scrolls under the flush banner (what does not fit scrolls, the title stays)
     expect(rule(read('src/app/components/card/Card.module.css'), ':where(.body)')).toMatch(/overflow: auto;/);
     const panel = rule(css, '.howto-panel');
@@ -123,33 +122,6 @@ describe('FR-530 the score parts stay inside the window', () => {
   });
 });
 
-// QA B16-keyboard-strip-390 (extra E4): Tab onto Center at 390x844 left it at x 228 to 260 in a strip that ends at 251,
-// unscrolled (Chromium's focus scroll treats a partly shown element as shown).
-describe('FR-531 a focused strip button is scrolled whole into the strip', () => {
-  it('FR-531 a focus on a strip button scrolls it into the strip by the least amount (nearest), both ways', () => {
-    const scrolled: [string | null, ScrollIntoViewOptions | boolean | undefined][] = [];
-    const scrollIntoView = vi.fn(function (this: HTMLElement, options?: ScrollIntoViewOptions | boolean) {
-      scrolled.push([this.getAttribute('title'), options]);
-    });
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { value: scrollIntoView, configurable: true, writable: true });
-    try {
-      render(<ActionButtons />);
-      act(() => screen.getByRole('button', { name: 'Center' }).focus());
-      expect(scrolled).toEqual([['Center Camera', { block: 'nearest', inline: 'nearest' }]]);
-      // FR-1308: Advance Turn left the bar for the foot of the right pane
-      expect(screen.queryByRole('button', { name: 'Advance Turn' })).toBeNull();
-    } finally {
-      delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
-    }
-  });
-
-  it('FR-531 in a browser without scrollIntoView (jsdom) a focus does not throw', () => {
-    expect(HTMLElement.prototype.scrollIntoView).toBeUndefined();
-    render(<ActionButtons />);
-    expect(() => act(() => screen.getByRole('button', { name: 'Diplomacy' }).focus())).not.toThrow();
-  });
-});
-
 // QA extra E3: below 700 px the line spanned the window under the bar, over the pane's first 37 px: Tile Info's heading
 // and its "Close tile info" button lay under it (a click there hit the line).
 describe('FR-532 the narrow-window line lies beside the pane', () => {
@@ -199,10 +171,9 @@ describe('FR-535 the page order is the bar, the map, the pane', () => {
     const pane = document.querySelector('.hud-container')!;
     expect(bar.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING, 'map after the bar').toBeTruthy();
     expect(map.compareDocumentPosition(pane) & Node.DOCUMENT_POSITION_FOLLOWING, 'pane after the map').toBeTruthy();
-    // The first focusable thing of the page is the bar's first button (FR-568: the score moved to Stats); FR-1308: Advance
-    // Turn is the pane's last, after the map
+    // FR-1405: the bar holds no button, so the map's come first; FR-1308: Advance Turn is the pane's last, after the map
     const focusable = [...document.querySelectorAll<HTMLElement>('button, [tabindex="0"]')].filter((el) => !el.closest('[hidden]'));
-    expect(focusable[0]).toBe(screen.getByRole('button', { name: 'Open Warehouse' }));
+    expect(focusable.some((el) => bar.contains(el))).toBe(false);
     const advance = screen.getByRole('button', { name: 'Advance Turn' });
     expect(focusable.indexOf(advance)).toBeGreaterThan(focusable.indexOf(within(map).getByRole('button')));
     expect(focusable.filter((el) => pane.contains(el)).at(-1)).toBe(advance);

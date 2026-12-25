@@ -26,6 +26,7 @@ import { MaterialType } from '@/types/Resource';
 import { WorkerType } from '@/types/Workers';
 import { setTreasury } from '../engine/fixtures';
 import { text } from './domText';
+import { chooseEntry, PaneRows } from './pane';
 
 const ROOT = join(__dirname, '..', '..');
 const N1 = 'nation-1';
@@ -83,7 +84,7 @@ describe('FR-106 score table', () => {
         <HUD />
       </>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Stats' }));
+    chooseEntry('Status');
     expect(text(screen.getByTestId('hud-score'))).toBe('Score: 240');
     expect(screen.getByRole('table', { name: 'Scores' })).toBeTruthy();
   });
@@ -252,8 +253,6 @@ describe('FR-108 no orders for another nation', () => {
     openTray();
     pick(WorkerType.Farmer);
     fireEvent.click(tileEl(container, '3-9'));
-    // Level 2 costs $1,000: the job is sent once the player says Spend (FR-383)
-    fireEvent.click(screen.getByRole('button', { name: 'Spend $1,000' }));
     // Every button the HUD's tile panel offers on Valdoria's capital (there are none)
     fireEvent.click(tileEl(container, '14-9'));
     for (const button of within(screen.getByTestId('tile-info')).queryAllByRole('button')) fireEvent.click(button);
@@ -270,21 +269,20 @@ describe('FR-108 no orders for another nation', () => {
 describe('FR-109 New game', () => {
   it('FR-109 the HUD asks in place; Keep playing changes nothing; Start new game replaces the game and clears the session', () => {
     show(newGame({ seed: 1 }));
-    // M12b (FR-480): New game and its question are the top bar's (was <HUD />)
-    render(<TopBar />);
+    render(<PaneRows />);
     act(() => useGameStore.getState().advanceTurn());
     act(() => useGameStore.setState({ selectedTileId: '3-9', isCapitalOpen: true, isMarketOpen: true }));
     const before = useGameStore.getState();
     expect(before.game.turn).toBe(2);
 
-    fireEvent.click(screen.getByRole('button', { name: /New game/ }));
+    chooseEntry('New game');
     const confirm = screen.getByRole('group', { name: 'Confirm new game' });
     expect(text(confirm)).toContain('Start a new game? This game will be lost.');
     fireEvent.click(within(confirm).getByRole('button', { name: 'Keep playing' }));
     expect(screen.queryByRole('group', { name: 'Confirm new game' })).toBeNull();
     expect(useGameStore.getState().game).toBe(before.game);
 
-    fireEvent.click(screen.getByRole('button', { name: /New game/ }));
+    chooseEntry('New game');
     fireEvent.click(screen.getByRole('button', { name: 'Start new game' }));
     const after = useGameStore.getState();
     expect(after.game).not.toBe(before.game);
@@ -464,25 +462,21 @@ describe('FR-111 keyboard and screen reader use of the worker tray and New game'
     expect(button().getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('FR-111 the HUD New game toggle says whether the question is open and moves the focus into it', () => {
+  it('FR-111 FR-1409 New game opens its question as a card and moves the focus into it; Keep playing gives the focus back to Game', () => {
     show(newGame({ seed: 1 }));
-    // M12b (FR-480): New game and its question are the top bar's (was <HUD />)
-    render(<TopBar />);
-    const toggle = screen.getByRole('button', { name: /New game/ });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-
-    fireEvent.click(toggle);
-    const confirm = screen.getByRole('group', { name: 'Confirm new game' });
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(toggle.getAttribute('aria-controls')).toBe(confirm.id);
-    expect(document.activeElement).toBe(confirm);
+    render(<PaneRows />);
+    const game = chooseEntry('New game');
+    const card = screen.getByRole('dialog', { name: 'New game' });
+    const confirm = within(card).getByRole('group', { name: 'Confirm new game' });
+    expect(document.activeElement).toBe(card);
     // FR-595 old -> new: Start/Demo/Keep -> Map first, fixed seed disclosure, then Start/Keep/Demo.
-    // Opening still focuses the group so Enter cannot start a game.
+    // Opening focuses the card so Enter cannot start a game.
     expect(confirm.querySelector('select, input, button')).toBe(within(confirm).getByLabelText('Map'));
     // FR-1149 (J3) old -> new: the staged Original world shows its Seed field, so no "Set replay seed" disclosure (Continent still has it)
     expect(within(confirm).getAllByRole('button').map(text)).toEqual(['Start new game', 'Keep playing', 'Start Demo game']);
 
     fireEvent.click(within(confirm).getByRole('button', { name: 'Keep playing' }));
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(game);
   });
 });

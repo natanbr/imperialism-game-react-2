@@ -27,6 +27,7 @@ import { councilVote, newGame, proposalAnswer, type BattleReport, type CouncilMe
 import type { GameState } from '@/types/GameState';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { chooseEntry } from './pane';
 
 failOnActWarnings();
 
@@ -103,24 +104,32 @@ function tabCycle(dialog: HTMLElement): HTMLElement[] {
   throw new Error('Tab never came back to the first control');
 }
 
+/** FR-1401: a named opener is an entry of the Game or Help menu, whose button has the focus and gets it back. */
+function openFrom(opener: RegExp | string): HTMLElement {
+  if (typeof opener === 'string') return chooseEntry(opener);
+  const button = screen.getByRole('button', { name: opener });
+  openWith(button);
+  return button;
+}
+
 /** `fr`: the requirements the row's tests cover, named in their titles. */
-const HUD_DIALOGS: { name: string; opener: RegExp; close: string; fr: string }[] = [
+const HUD_DIALOGS: { name: string; opener: RegExp | string; close: string; fr: string }[] = [
   { name: 'Diplomacy — Testland', opener: /^Diplomacy$/, close: 'Close diplomacy', fr: 'FR-236' },
-  { name: 'Warehouse', opener: /Open Warehouse/, close: 'Close Warehouse', fr: 'FR-236 FR-1064' },
-  { name: 'Capital — Testland', opener: /Open Capital/, close: 'Close capital', fr: 'FR-236' },
+  { name: 'Warehouse', opener: 'Warehouse', close: 'Close Warehouse', fr: 'FR-236 FR-1064' },
+  { name: 'Capital — Testland', opener: 'Capital', close: 'Close capital', fr: 'FR-236' },
   // FR-250 (FR-236's list with the M7 dialogs): the continent's market is "partners", so its market dialog is the Board of
   // Trade (two-islands keeps the World market: tests/ui/boardOfTrade.test.tsx); FR-195 adds the Deal Book
   { name: 'Board of Trade — Testland', opener: /Open Market/, close: 'Close Board of Trade', fr: 'FR-236 FR-250' },
-  { name: 'Deal Book — Testland', opener: /^Deal Book$/, close: 'Close Deal Book', fr: 'FR-236 FR-250' },
+  { name: 'Deal Book — Testland', opener: 'Deal Book', close: 'Close Deal Book', fr: 'FR-236 FR-250' },
   { name: 'Transportation of Commodities', opener: /Transportation of Commodities/, close: 'Close transport', fr: 'FR-236' },
-  { name: 'About', opener: /^About$/, close: 'Close about', fr: 'FR-236' },
+  { name: 'About', opener: 'About', close: 'Close about', fr: 'FR-236' },
 ];
 
 describe('FR-236 every dialog is a modal dialog', () => {
   it.each(HUD_DIALOGS)('$fr $name: role dialog, aria-modal, named by its visible title', ({ name, opener }) => {
     show(start());
     render(<Dialogs />);
-    openWith(screen.getByRole('button', { name: opener }));
+    openFrom(opener);
 
     const dialog = screen.getByRole('dialog', { name });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
@@ -133,8 +142,7 @@ describe('FR-236 every dialog is a modal dialog', () => {
   it.each(HUD_DIALOGS)('$fr $name: the focus moves to its first control on open and back to the opener on close', ({ name, opener, close }) => {
     show(start());
     render(<Dialogs />);
-    const button = screen.getByRole('button', { name: opener });
-    openWith(button);
+    const button = openFrom(opener);
 
     const dialog = screen.getByRole('dialog', { name });
     const controls = tabCycle(dialog);
@@ -151,7 +159,7 @@ describe('FR-236 every dialog is a modal dialog', () => {
   it.each(HUD_DIALOGS)('$fr $name: Tab and Shift+Tab stay inside, from the last control to the first and back', ({ name, opener }) => {
     show(start());
     render(<Dialogs />);
-    openWith(screen.getByRole('button', { name: opener }));
+    openFrom(opener);
     const dialog = screen.getByRole('dialog', { name });
 
     const controls = tabCycle(dialog);
@@ -172,8 +180,7 @@ describe('FR-236 every dialog is a modal dialog', () => {
   it.each(HUD_DIALOGS)('$fr $name: Escape closes it and the focus goes back to the opener', ({ name, opener }) => {
     show(start());
     render(<Dialogs />);
-    const button = screen.getByRole('button', { name: opener });
-    openWith(button);
+    const button = openFrom(opener);
     expect(screen.getByRole('dialog', { name })).toBeTruthy();
 
     press('Escape');
@@ -184,8 +191,7 @@ describe('FR-236 every dialog is a modal dialog', () => {
   it.each(HUD_DIALOGS)('$fr $name: a click on the backdrop closes it; a click inside, or a drag that ends outside, does not', ({ name, opener }) => {
     show(start());
     render(<Dialogs />);
-    const button = screen.getByRole('button', { name: opener });
-    openWith(button);
+    const button = openFrom(opener);
     const dialog = screen.getByRole('dialog', { name });
 
     clickOn(dialog);
@@ -250,8 +256,7 @@ describe('FR-236 a stack of dialogs: only the top one answers', () => {
   it('FR-236 Diplomacy over Capital: Escape closes Diplomacy only, the focus goes back to the capital\'s button; Escape again closes Capital', () => {
     show(start());
     render(<Dialogs />);
-    const openCapital = screen.getByRole('button', { name: /Open Capital/ });
-    openWith(openCapital);
+    const openCapital = chooseEntry('Capital');
     const capital = screen.getByRole('dialog', { name: 'Capital — Testland' });
     const fromCapital = within(capital).getByRole('button', { name: 'Diplomacy' });
     openWith(fromCapital);
@@ -272,7 +277,7 @@ describe('FR-236 a stack of dialogs: only the top one answers', () => {
   it('FR-236 the transport plan over Capital: its backdrop closes it alone', () => {
     show(start());
     render(<Dialogs />);
-    openWith(screen.getByRole('button', { name: /Open Capital/ }));
+    chooseEntry('Capital');
     const capital = screen.getByRole('dialog', { name: 'Capital — Testland' });
     // FR-565: the button is in the Transport section
     fireEvent.click(within(capital).getByRole('button', { name: 'Transport' }));
@@ -519,7 +524,7 @@ describe('FR-425 FR-428 the Board of Trade on smaller windows', () => {
 
   it('FR-428 below 600 px each row is a block: the name, then price and stock, then Bid and Offer side by side, then the minors', () => {
     const rules = block('(max-width: 599.98px)');
-    expect(rules).toMatch(/\.board \{[^}]*width: calc\(100vw - 16px\);/);
+    expect(rules).toMatch(/\.board \{[^}]*width: calc\(var\(--win-w\) - 16px\);/);
     // FR-608: Board-only selectors → Board and World market share the accessible header and two-column layout.
     expect(rules).toMatch(/\.boardTable thead,\s*\.worldTable thead \{[^}]*position: absolute;/);
     expect(rules).toMatch(/\.boardTable tr,\s*\.worldTable tr \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/);
