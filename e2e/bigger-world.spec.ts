@@ -36,7 +36,7 @@ test('FR-846 FR-840 FR-843 seven Great Powers and sixteen minors on a Large Rand
   await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
 
   const tiles = page.getByTestId('tile');
-  await expect(tiles).toHaveCount(64 * 40);
+  await expect(tiles).toHaveCount(76 * 48);
   await expect(tiles.and(page.locator('[data-terrain="capital"]'))).toHaveCount(7 + 16);
   await capture(page, testInfo, 'bigger-world-map.png');
 
