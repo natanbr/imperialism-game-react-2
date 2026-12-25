@@ -103,8 +103,8 @@ describe('FR-115 stacks on any tile', () => {
     const stack = () => within(tileEl(container, FARM)).getByTestId('worker-stack');
     expect(stack().getAttribute('aria-label')).toBe('2 civilians: choose one');
     expect(stack().getAttribute('title')).toBe('2 civilians: choose one');
-    // FR-325, FR-665: no civilian of this tile is selected, so the stack shows the pack's group of three
-    expect(stack().querySelector('img')?.getAttribute('data-art')).toBe('workers/group.png');
+    // FR-1327: no civilian of this tile is selected, so the stack shows its first in the tray's order
+    expect(stack().querySelector('img')?.getAttribute('data-art')).toBe('workers/rancher.png');
     fireEvent.click(stack());
     expect(tileOf(FARMER)).toBe('2-9');
     const tray = within(tileEl(container, FARM)).getByRole('group', { name: 'Civilians on this tile' });

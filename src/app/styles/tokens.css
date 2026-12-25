@@ -129,6 +129,8 @@
      on it, and the banks' earth with its darker edge */
   --color-river: #4a7d98;
   --color-river-shadow: #284a5e;
+  /* FR-1334: the open sea as it shows on the map (the water texture over --color-ground-water), where a river runs into it */
+  --color-river-sea: #386682;
   --color-river-earth: #a27a4c;
   --color-river-earth-edge: #6d4c2c;
   /* FR-696: a sea region's name, pale italic on the water over a halo of deep water, and the faint line where two meet */

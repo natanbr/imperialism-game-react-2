@@ -370,6 +370,10 @@ describe('FR-368 zoom', () => {
     useGameStore.setState({ game: newGame({ seed: 1, world: 'random', randomMapSize: 'large' }) });
     render(<><MapView /><Zoom /></>);
     const zoomOut = screen.getByRole('button', { name: 'Zoom out' }) as HTMLButtonElement;
+    // FR-1328: it opens at 150%; two steps out show it whole
+    expect(zoomOf()).toBe('1.5');
+    fireEvent.click(zoomOut);
+    fireEvent.click(zoomOut);
     expect(zoomOf()).toBe(String(34 / 42));
     expect(zoomOut.disabled).toBe(true);
     fireEvent.keyDown(document.body, { key: '+' });

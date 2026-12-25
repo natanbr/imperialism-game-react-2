@@ -21,6 +21,12 @@ export const ZOOM_MAX = ZOOM_STEPS[ZOOM_STEPS.length - 1];
 export const FIT_MIN_GAIN = 1.1;
 
 /**
+ * FR-1328: a map that would show whole only at 100% or less opens on the capital at this zoom: 63 px tiles, the original's 64. Fitting
+ * the original's 68 x 48 world opened it at 21 px tiles, where no civilian or town could be made out.
+ */
+export const LARGE_MAP_OPENING_ZOOM = 1.5;
+
+/**
  * Trap (FR-567 review): an exact fit is a float a hair off, 630 x 54/42 = 810.0000000000001 at 1465x850, so a strict test
  * of "the land fits" opened on the capital and clipped the land. The fit and the test allow half a pixel.
  */
@@ -138,12 +144,14 @@ export function fitZoom(area: MapArea, box: MapBox, map: MapSize): number {
 }
 
 /**
- * Centre the opening box when it fits at an allowed zoom, or centre the capital when the area is too small.
+ * Centre the opening box when it fits at an allowed zoom, or centre the capital when the area is too small: on an oversized
+ * map also when it would fit only at 100% or less (FR-1328).
  */
 export function openingView(game: GameState, nationId: string, area: MapArea): { zoom: number; camera: Camera } {
   const map = game.map.config;
   const box = exceedsFixedMapSize(map) ? { x: 0, y: 0, ...mapSizePx(map) } : landBoxPx(game.map);
   const zoom = fitZoom(area, box, map);
+  if (zoom <= 1 && exceedsFixedMapSize(map)) return { zoom: LARGE_MAP_OPENING_ZOOM, camera: cameraOnCapital(game, nationId, LARGE_MAP_OPENING_ZOOM, area) ?? { x: 0, y: 0 } };
   if (box.width * zoom <= area.width + FIT_SLACK_PX && box.height * zoom <= area.height + FIT_SLACK_PX) {
     const offset = mapOffset(area, game.map.config, zoom);
     const centre = { x: (box.x + box.width / 2) * zoom + offset.x, y: (box.y + box.height / 2) * zoom + offset.y };

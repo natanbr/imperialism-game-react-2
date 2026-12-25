@@ -29,6 +29,14 @@ export async function startFreshSeededGame(page: Page) {
   await expectFreshGameSeed(page);
 }
 
+/** FR-1456: a first visit's start menu, then the continent on the form's other defaults. */
+export async function startFromMenu(page: Page) {
+  await page.getByRole('dialog', { name: 'Imperialism' }).getByRole('button', { name: 'New game' }).click();
+  const choices = page.getByRole('dialog', { name: 'New game' });
+  await choices.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
+  await choices.getByRole('button', { name: 'Start new game' }).click();
+}
+
 /**
  * T5 (FR-1291): the app's game holds the original Council (one meeting, on turn 41) and lasts 41 turns. A spec written for
  * the old calendar (meetings on turns 10, 20, 30 and 40, 40 turns) passes this to `startSeededGame` to play the game as an

@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp, chooseMenu } from './seededGame';
+import { test, expect, Page, openHelp, chooseMenu, startFromMenu } from './seededGame';
 
 // M12b by-eye QA fix round (2026-11-17, docs/requirements.md FR-529 to FR-536), in the running app. Each test is the QA
 // finding's own repro: the window size and the steps it names. A new game; nation 1 (Testland) has its capital at 2-9.
@@ -47,6 +47,7 @@ test.describe('FR-529 a browser that has not seen How to play', () => {
     await page.setViewportSize(viewport);
     await page.goto('/');
     const howTo = page.getByRole('dialog', { name: 'How to play' });
+    await startFromMenu(page);
     await expect(howTo).toBeVisible({ timeout: 15000 });
     const close = howTo.getByRole('button', { name: 'Close' });
     await expect(close).toBeFocused();

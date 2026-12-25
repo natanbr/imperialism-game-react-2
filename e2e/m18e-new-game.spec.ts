@@ -72,12 +72,16 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
 test.describe('FR-598 at 1366x768', () => {
   test.use({ viewport: { width: 1366, height: 768 } });
 
-  test('a Large random map opens wholly between the top bar and the HUD', async ({ page }, testInfo) => {
+  test('FR-1328 a Large random map opens on the capital at 63 px tiles; zoomed out it lies wholly between the top bar and the HUD', async ({ page }, testInfo) => {
     await startFreshSeededGame(page);
     const panel = await stageLargeMap(page, 'Brete');
     await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
     const tiles = page.getByTestId('tile');
     await expect(tiles).toHaveCount(32 * 20);
+    await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', '1.5');
+    await expect(page.locator('[data-tile-id]').filter({ has: page.getByTestId('worker-stack') })).toBeInViewport();
+    for (let step = 0; step < 2; step++) await page.getByRole('button', { name: 'Zoom out' }).click();
+    await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', String(34 / 42));
     const margins = await tiles.evaluateAll(elements => {
       const area = document.querySelector('[data-testid="map-scroll"]')!.getBoundingClientRect();
       const hud = document.querySelector('.hud-container')!.getBoundingClientRect();

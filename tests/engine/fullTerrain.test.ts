@@ -224,17 +224,17 @@ describe('FR-932 a town seat is a Town tile with no resource, and only the Engin
   });
 });
 
-describe('FR-933 the app starts new games on edition 5, and saves keep their land', () => {
-  it('FR-933 the app starts every new game on edition 5', () => {
+describe('FR-933 FR-1455 the app starts new games on edition 6, and saves keep their land', () => {
+  it('FR-933 FR-1455 the app starts every new game on edition 6', () => {
     const store = createGameStore({ seed: 7 });
-    expect(store.getState().game.landEdition).toBe(5);
+    expect(store.getState().game.landEdition).toBe(6);
     for (const world of ['two-islands', 'continent', 'random'] as const) {
       store.getState().startNewGame({ seed: 8, world });
-      expect(store.getState().game.landEdition).toBe(5);
+      expect(store.getState().game.landEdition).toBe(6);
     }
   });
 
-  it('FR-933 a game on edition 5 replays to the same state, also after a turn with orders; an edition 4 save keeps edition 4 land', () => {
+  it('FR-933 a game on the current edition replays to the same state, also after a turn with orders; an edition 4 save keeps edition 4 land', () => {
     const store = createGameStore({ seed: 9 });
     store.getState().startNewGame({ seed: 9, world: 'continent' });
     store.getState().submitOrder({ kind: 'setProduction', nationId: N1, building: 'lumberMill', amount: 1 });
@@ -249,14 +249,14 @@ describe('FR-933 the app starts new games on edition 5, and saves keep their lan
     expect(at(replayed.map, '7-10').terrain).toBe(TerrainType.Farm);
   });
 
-  it('FR-933 reading a save keeps editions 2 to 5 and drops any other value', () => {
+  it('FR-933 reading a save keeps editions 2 to 6 and drops any other value', () => {
     const save = saveOf(createGameStore({ seed: 7 }).getState());
     const read = (game: object) => readSave({ getItem: () => serializeSave({ ...save, game: game as typeof save.game }) });
-    for (const edition of [2, 3, 4, 5] as const) {
+    for (const edition of [2, 3, 4, 5, 6] as const) {
       const kept = read({ ...save.game, landEdition: edition });
       expect(kept.kind === 'usable' && kept.save.game.landEdition).toBe(edition);
     }
-    const odd = read({ ...save.game, landEdition: 6 });
+    const odd = read({ ...save.game, landEdition: 7 });
     expect(odd.kind === 'usable' && odd.save.game.landEdition).toBeUndefined();
   });
 

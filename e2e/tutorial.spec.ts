@@ -1,4 +1,4 @@
-import { expect, startSeededGame, test, type Page, chooseMenu } from './seededGame';
+import { expect, startSeededGame, test, type Page, chooseMenu, startFromMenu } from './seededGame';
 
 // FR-790 to FR-795 (roadmap "New-player guidance", 2026-12-02): the tutorial walks a first turn in the real page.
 // Set SCREENSHOT_DIR to also save tutorial-*.png there.
@@ -86,12 +86,32 @@ test.describe('desktop', () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
     await page.goto('/');
+    await startFromMenu(page);
     const howTo = page.getByRole('dialog', { name: 'How to play' });
     await howTo.getByRole('button', { name: 'Start the tutorial' }).click();
     await expect(howTo).toHaveCount(0);
     await atStep(page, 'goal');
     // Closed this way it counts as seen (FR-430)
     expect(await page.evaluate(() => localStorage.getItem('imperialism-remake.howto-seen'))).toBe('1');
+    await context.close();
+  });
+
+  test('FR-1456 a first visit: the start menu hides the map; its tutorial starts on the original\'s world', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    await page.goto('/');
+    const menu = page.getByRole('dialog', { name: 'Imperialism' });
+    await expect(menu.getByRole('button', { name: 'New game' })).toBeFocused();
+    await shot(page, 'start-menu');
+    await menu.getByRole('button', { name: 'New game' }).click();
+    await shot(page, 'start-menu-choices');
+    const box = (await page.getByRole('dialog', { name: 'New game' }).boundingBox())!;
+    expect(box.y >= 0 && box.y + box.height <= 720).toBe(true);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await menu.getByRole('button', { name: 'Start the tutorial' }).click();
+    await atStep(page, 'goal');
+    await expect(page.locator('[data-testid="tile"][data-terrain="capital"]')).toHaveCount(7 + 16);
+    await shot(page, 'start-tutorial');
     await context.close();
   });
 });

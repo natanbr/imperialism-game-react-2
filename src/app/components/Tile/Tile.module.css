@@ -383,16 +383,19 @@
   outline: 2px solid var(--color-accent);
 }
 
-/* The civilian's pack figure (FR-325): standing on the bottom of its target, with a light halo (FR-680). FR-1310 (owner
-   2026-12-11, "when zoomed out the player icon is too small, I asked you before"): the figure grows as the map zooms out,
-   so it is about 45 screen px at 100% and below (MapView sets --map-zoom on the viewport); from 125% on it keeps its size.
-   It only rises further up and left out of its target and takes no pointer, so the clicks stay as they were. */
+/* The civilian's pack figure (FR-325), with a light halo (FR-680). FR-1325 (owner, repeatedly: "worker to map ratio is
+   wrong"): on every tile, a town's too, the figure's box is 34 px of the 42 px tile, so the man stands 0.68 of a tile tall
+   (the original: 35 to 45 px on a 64 px tile, on its city as on its fields). Below 100% zoom it grows (FR-1310), but
+   never past one tile tall (1.4 times), so workers side by side stay apart and a town shows beside its man.
+   Trap: `max-width: none` is what makes any of this show. Tailwind's preflight `img { max-width: 100% }` capped the picture
+   at its 24 px button, so FR-680's 36 px, FR-775's 32 px and FR-1310's growth were never drawn; the picture's box still
+   measured 36 px high, with the man 22 px wide inside it (`object-fit: contain`). */
 .tile {
-  --civ-scale: clamp(1, calc(1.25 / var(--map-zoom, 1)), 1.8);
+  --civ-size: calc(34px * clamp(1, calc(1 / var(--map-zoom, 1)), 1.4));
 }
 
 .workerFigure {
-  /* FR-1310: the tray's figures stay 20 px inside their 24 px targets (FR-325); only the open tile's figure grows */
+  /* The tray's figures stay 20 px inside their 24 px targets (FR-325); only the tile's own figure is large */
   width: 20px;
   height: 20px;
   align-self: end;
@@ -400,29 +403,52 @@
   filter: drop-shadow(0 0 1px var(--color-surface-raised)) drop-shadow(0 0 1px var(--color-surface-raised));
 }
 
-/* FR-680: on an open tile (no town, depot or port) the figure is drawn at 36 px, about 90% of the tile, standing on the
-   tile's bottom and rising up and left out of its 24 px target; it takes no pointer, so the rest of the tile still
-   answers a click on the tile */
-.tile .workersLarge .workerFigure {
+/* Standing on the target's bottom, centred on it, rising out of its top. The picture takes no pointer; the button's
+   ::before does (below). */
+.tile .workers .workerFigure {
   position: absolute;
-  right: -2px;
+  left: 50%;
   bottom: 0;
-  width: calc(36px * var(--civ-scale, 1));
-  height: calc(36px * var(--civ-scale, 1));
+  transform: translateX(-50%);
+  width: var(--civ-size);
+  height: var(--civ-size);
+  max-width: none;
   pointer-events: none;
 }
 
-/* FR-775 (owner 2026-12-02: "increase the size of the [worker], it's impossible to spot"): on a town or a tile with a
-   depot or port the figure is 32 px, rising up and left out of its 24 px target in the corner like FR-680's; it takes no
-   pointer, so the target stays the button */
-.tile .workersCorner .workerFigure {
+/* FR-1325: a click on the man picks him, not only on his boots: the button also answers over his body, inside his own tile
+   (at most 38 px up), so the tile above and the ground at both sides keep their clicks. */
+.workers .workerButton::before {
+  content: '';
   position: absolute;
-  right: -1px;
+  /* 14 px wide, his body: the capital's middle beside him stays the tile's (FR-623) */
+  left: 4px;
+  right: 4px;
   bottom: 0;
-  /* FR-1310: not scaled on a town, so the town's picture stays on top at its middle (FR-346) */
-  width: 32px;
-  height: 32px;
-  pointer-events: none;
+  height: min(var(--civ-size), 38px);
+  border-radius: 4px;
+}
+
+/* FR-1326: on the map the selected man himself is outlined, white with an accent edge, as the original does; a box round
+   the 24 px target framed only his legs. The tray's 20 px figures keep the box, and so does keyboard focus. */
+.workers .workerButton:hover,
+.workers .workerButtonSelected {
+  border-color: transparent;
+}
+
+.workers .workerButtonSelected:not(:focus-visible) {
+  outline: none;
+}
+
+.workers .workerButton:hover .workerFigure {
+  filter: drop-shadow(0 0 1px var(--color-surface-raised)) drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
+}
+
+.workers .workerButtonSelected .workerFigure,
+.workers .workerButtonSelected:hover .workerFigure {
+  filter: drop-shadow(1px 0 0 var(--color-surface-raised)) drop-shadow(-1px 0 0 var(--color-surface-raised))
+    drop-shadow(0 1px 0 var(--color-surface-raised)) drop-shadow(0 -1px 0 var(--color-surface-raised))
+    drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
 }
 
 .workerButtonSelected:hover {

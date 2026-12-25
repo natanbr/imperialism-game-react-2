@@ -131,7 +131,17 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
         probe.textContent = '[data-testid="tile"] * { pointer-events: auto !important; }';
         document.head.append(probe);
         const box = img.getBoundingClientRect();
-        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        // FR-1325: a civilian's picture reaches over the capital; where it is transparent, what lies under it is seen
+        const seeThrough = (el: Element) => {
+          if (!(el instanceof HTMLImageElement) || !el.closest('[data-testid^="worker-"]')) return false;
+          const at = el.getBoundingClientRect();
+          const canvas = Object.assign(document.createElement('canvas'), { width: el.naturalWidth, height: el.naturalHeight });
+          const ink = canvas.getContext('2d')!;
+          ink.drawImage(el, 0, 0);
+          return ink.getImageData(Math.floor(((x - at.x) / at.width) * el.naturalWidth), Math.floor(((y - at.y) / at.height) * el.naturalHeight), 1, 1).data[3] === 0;
+        };
+        const hit = document.elementsFromPoint(x, y).find((el) => !seeThrough(el));
         probe.remove();
         return hit === img ? 'picture' : `${hit?.tagName} ${hit?.getAttribute('data-testid') ?? hit?.className}`;
       });
