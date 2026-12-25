@@ -2561,7 +2561,7 @@
     "One ratio at every zoom",
     "Readable at the opening view"
    ],
-   "notes": "Merged 2026-12-25 (PR 177, FR-1325 to FR-1328) by the thread \"Fix worker size on the map\". Cause: a style sheet default held the picture at its 24 px button, so the man was drawn at 0.44 of a tile and earlier enlargements never showed. Measured again in the running game (seed 1815, 1440 x 900): 0.68. Still visible: on our capital the worker, his count and the army marks cover most of the city picture.",
+   "notes": "Merged 2026-12-25 (PR 177, FR-1325 to FR-1328) by the thread \"Fix worker size on the map\". Cause: a style sheet default held the picture at its 24 px button, so the man was drawn at 0.44 of a tile and earlier enlargements never showed. Measured again in the running game (seed 1815, 1440 x 900): 0.68. The marks on the capital are fixed too (PR 180, FR-1336): that thread measured 38% of the city hidden, 62% before, most of it by the worker, who stands on his city in the original too. Seen in the running game.",
    "hours": 4
   },
   {
