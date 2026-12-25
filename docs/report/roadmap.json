@@ -1071,7 +1071,7 @@
     "Gates on every level (T-005, the patch is ready)",
     "A computer buyer that does not weaken it (FR-547), then end the hill and mountain rail gifts (T-019)"
    ],
-   "notes": "Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-21) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-21.",
+   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: the peaceful test player wins 18 / 8 / 10 of 24 on Easy / Normal / Hard (targets 18-22, 10-14, 3-7), so Hard is easier than Normal. Earlier: Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-21) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-21.",
    "decision": "Q-21",
    "subtasks": [
     {
@@ -1094,7 +1094,7 @@
     },
     {
      "id": "D5.4",
-     "title": "Switch on in new games and re-measure on the 41-turn game",
+     "title": "Switch on in new games and re-measure on the 41-turn game (measured 2026-12-25: needs computer tuning first)",
      "hours": 2,
      "status": "todo"
     }
@@ -1144,7 +1144,7 @@
     "Board shows it",
     "Tune per level"
    ],
-   "notes": "Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
+   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: 18 / 15 / 7 of 24, one win over the Normal target. Earlier: Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
    "decision": "Q-22",
    "phase": 1,
    "subtasks": [
@@ -1156,7 +1156,7 @@
     },
     {
      "id": "D7.2",
-     "title": "Switch on in new games and re-measure on the 41-turn game",
+     "title": "Switch on in new games and re-measure on the 41-turn game (measured 2026-12-25: needs computer tuning first)",
      "hours": 2,
      "status": "todo"
     }
@@ -1182,7 +1182,7 @@
     "4. Original start kit (T-064)",
     "5. Original Council calendar (T-053): on, games 41 turns"
    ],
-   "notes": "Re-checked 2026-12-25: the original start kit (4) moved to T1, because it waits on the computer (T-068). Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 tried and left off (FR-1288 to FR-1290, T-064 updated, T-068 new): with the kit the computer never buys lumber (FR-541 0 of 24) and Normal and Hard can't reach their bands by knobs alone (best 17 / 8 / 6); militia regrowth now refills to the kit's 3 when the kit is on. 5 on (you chose \"Longer games, rule on\", FR-1291 to FR-1298): the app's game lasts 41 turns with one original Council meeting on turn 41 (Spring 1825); levels 21 / 11 / 6.",
+   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: trade without a consulate gives 21 / 10 / 3 of 24, inside every target, but the army-pay check FR-247 fails (seed 3: Testland, the scripted person nation, loses 2 regiments). Earlier: Re-checked 2026-12-25: the original start kit (4) moved to T1, because it waits on the computer (T-068). Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 tried and left off (FR-1288 to FR-1290, T-064 updated, T-068 new): with the kit the computer never buys lumber (FR-541 0 of 24) and Normal and Hard can't reach their bands by knobs alone (best 17 / 8 / 6); militia regrowth now refills to the kit's 3 when the kit is on. 5 on (you chose \"Longer games, rule on\", FR-1291 to FR-1298): the app's game lasts 41 turns with one original Council meeting on turn 41 (Spring 1825); levels 21 / 11 / 6.",
    "phase": 1,
    "subtasks": [
     {
@@ -1199,7 +1199,7 @@
     },
     {
      "id": "D8.3",
-     "title": "Trade with minors without a consulate",
+     "title": "Trade with minors without a consulate (measured 2026-12-25: needs computer tuning first)",
      "hours": 2,
      "status": "todo"
     },
@@ -3744,34 +3744,27 @@
   },
   {
    "id": "Q-29",
-   "title": "Which switched-off original rules go on before phase 2?",
+   "title": "Do the switched-off original rules wait for the computer-player work in phase 2?",
    "screen": "New game",
    "task": "D8",
-   "now": "Four rules are built but off, because each moved the measured strength of the computer players: technology for every development level, living minor markets, trade without a consulate, and the original's start kit.",
+   "now": "Four original rules are built but off. Measured again on 2026-12-25, none is ready: technology gates 18 / 8 / 10 wins of 24, living minors 18 / 15 / 7, trade without a consulate 21 / 10 / 3 but it fails the army-pay check, all three together 19 / 14 / 12 (targets 18-22 / 10-14 / 3-7). The start kit also needs a computer fix.",
    "expected": "You want everything except phone, battles and computer players finished first, but these rules depend on how the computer plays.",
    "options": [
     {
-     "label": "Three on now, start kit first in phase 2",
-     "text": "Technology gates, living minors and trade without a consulate go on in phase 1.",
-     "pros": "The first two measured inside the level targets; you play the original's rules soon",
-     "cons": "Your start stays richer in civilians than the original's until phase 2"
-    },
-    {
-     "label": "All four on now",
-     "text": "",
-     "pros": "Phase 1 is complete as you worded it",
-     "cons": "With the start kit the peaceful test player won 0 of 24 on Normal and on Hard until the computer is re-tuned"
-    },
-    {
-     "label": "All four wait for phase 2",
-     "text": "",
-     "pros": "Nothing is re-measured twice",
+     "label": "Move all four to phase 2",
+     "text": "They go on together with the computer-player work.",
+     "pros": "The computer is tuned once, for all four rules",
      "cons": "Phase 1 ends with four original rules missing"
+    },
+    {
+     "label": "Tune the computer for them now",
+     "text": "Each rule goes on in phase 1, after its own tuning.",
+     "pros": "You play these rules before phase 2",
+     "cons": "Computer-player work starts early and takes time from the screens; phase 2 changes the computer again"
     }
    ],
-   "suggestion": "Three on now, start kit first in phase 2: the start kit alone needs a computer fix.",
-   "objection": "The first two were measured on the older 40-turn game, so each is measured again before it goes on. Trade without a consulate also misses a protected check on regiment pay (FR-247) unless that check is changed.",
-   "answer": "Three on now, each measured again first; start kit first in phase 2. Taken by Claude on 2026-12-25, not Nathan's answer; easy to change."
+   "suggestion": "Move all four to phase 2: all of them wait on how the computer plays, and that is phase 2 work.",
+   "objection": "You asked for everything else to be done first, and this leaves four rules out of phase 1."
   }
  ],
  "bugs": [
