@@ -32,7 +32,8 @@ test('FR-1524 a double click on Advance Turn answers nothing; the key N opens th
   await startWithBid(page, { coal: 4 });
   await page.getByTestId('end-turn').dblclick();
   await expect(sheet(page).getByTestId('offer-sheet-text')).toContainText('Arvelia offers');
-  await sheet(page).getByRole('button', { name: 'Accept' }).click({ clickCount: 2, delay: READ_MS / 2 });
+  await page.waitForTimeout(READ_MS);
+  await sheet(page).getByRole('button', { name: 'Accept' }).dblclick();
   await expect(sheet(page).getByTestId('offer-sheet-text')).toContainText('Sundmark offers');
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
