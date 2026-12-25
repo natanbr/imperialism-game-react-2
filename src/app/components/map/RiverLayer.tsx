@@ -63,7 +63,7 @@ const RiverMouthsInner: React.FC<RiverLayerProps> = ({ rivers }) => {
         <React.Fragment key={m.id}>
           <linearGradient id={`${prefix}-${m.id}`} gradientUnits="userSpaceOnUse" x1={m.from.x} y1={m.from.y} x2={m.to.x} y2={m.to.y}>
             <stop offset="0" className={styles.mouthStart} />
-            <stop offset="0.45" className={styles.mouthShore} />
+            <stop offset="0.5" className={styles.mouthSea} />
             <stop offset="1" className={styles.mouthEnd} />
           </linearGradient>
           <path d={m.d} fill={`url(#${prefix}-${m.id})`} data-testid="river-mouth" />

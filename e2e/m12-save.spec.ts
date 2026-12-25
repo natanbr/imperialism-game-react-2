@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { readSave, type SavedGame } from '../src/app/store/persistence';
 import { replaySession } from '../src/app/store/sessionReplay';
-import { continueSavedGame, test, expect, Page, expectFreshGameSeed } from './seededGame';
+import { continueSavedGame, test, expect, Page, expectFreshGameSeed, startFromMenu } from './seededGame';
 
 // M12 lane L3 in the running app: the game is saved in the browser and offered back (FR-357 to FR-363), and How to play
 // opens on a browser's first new game (FR-430, FR-431).
@@ -136,6 +136,7 @@ test.describe('FR-430 a browser that has not seen How to play', () => {
     const flag = () => page.evaluate((key) => localStorage.getItem(key), HOW_TO_PLAY_KEY);
 
     await page.goto('/');
+    await startFromMenu(page);
     await expect(howTo).toBeVisible({ timeout: 15000 });
     await expect(howTo.getByRole('button', { name: 'Close' })).toBeFocused();
     // FR-503/506: the old score-or-nine-votes goal became a seven-vote threshold and a forced last vote.
