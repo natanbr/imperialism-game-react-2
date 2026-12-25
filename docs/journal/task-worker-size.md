@@ -34,3 +34,6 @@ The comparison with the original saw the worker, count and army marks cover most
 drawn pixels hidden, turn 1): fort plate 0.18, worker 0.34, army chip 0.09, all 0.62; after: 0.38 (worker 0.30). The original
 (`original/easy/e14-capital-army-panel.jpg`): the city fills its tile, a small flag and tents at its left edge, no fort mark,
 one man on the city, no count. Kept from ours: the numbers on the chip and the count, which the player acts on.
+
+Checked again on top of the natural-land world and the start menu (PR 178): `npx vitest run` "Tests 6295 passed (6295)"; the
+16 map specs and the specs that PR changed "73 passed"; types and lint clean; the capital looked at in a new game on that world.
