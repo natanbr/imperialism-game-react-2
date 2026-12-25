@@ -22,6 +22,12 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-075 On natural Standard and Large maps the computer sometimes spends its reserve on a third depot and cannot pay (2026-12-25, FR-1459)
+- Idle human, Normal, 41 turns, seeds 1 to 100, land edition 6 -> 7: games with a no-pay disband 10 -> 2 on Standard (seeds 49, 59), 3 -> 1 on Large (seed 50); mean computer score at turn 40 943 -> 999 and 1,082 -> 1,136.
+- In the games looked at, cotton lies near the capital but little of it is shipped: cotton in store falls to 0 around turn 15, a third depot is bought at the same time and cash runs out by turn 18 to 21, with timber, coal and iron unsold.
+- FR-597's zero for idle games is measured on seeds 1 to 12 and holds; trial layouts with the same rate (2 to 3 in 100) missed it on one seed (3 or 11), so it is close to a matter of seeds. A computer that keeps upkeep in hand before a depot would settle it.
+- The diplomat person wins more often: peaceful wins Standard 1 -> 5 of 12, Large 2 -> 7 of 12. The difficulty bands are measured on the continent, which did not change.
+
 ### T-074 On the natural original's world two of four games disband one regiment for want of pay (2026-12-25, FR-1455)
 - Idle human, Normal, 41 turns, seeds 1 to 4, original's world, land edition 5 -> 6, means over the six computer powers at turn 40: score 797 / 813 / 769 / 810 -> 773 / 765 / 789 / 779; labour 19.3 / 18.5 / 17.7 / 18.7 -> 17.5 / 15.3 / 19.8 / 14.5; regiments 50 -> 48; provinces taken 9 / 8 / 12 / 9 -> 12 / 15 / 13 / 8.
 - No-pay disbands 0 -> 0 / 1 / 1 / 0. No order refused, no invariant broken. In seed 2 one power stays at 460 points from turn 20 to 40.

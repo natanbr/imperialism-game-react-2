@@ -350,10 +350,11 @@ export function randomWorld(seed = 0, size: RandomMapSize = "standard", greatPow
   minorNations: MinorNationCount = 4): World {
   const { count, minorCount } = countsOf(size, greatPowers, minorNations);
   const foundings = count === 2 ? START_FOUNDINGS : powerFoundings(count);
-  // FR-1450: from land edition 6 the original's world is drawn as natural land, its mountains with it
-  const natural = edition >= 6 && normalizeRandomMapSize(size) === "original";
+  // FR-1450: from land edition 6 the original's world is drawn as natural land, its mountains with it; FR-1459: from 7 every size
+  const mapSize = normalizeRandomMapSize(size);
+  const natural = edition >= (mapSize === "original" ? 6 : 7);
   const { map, capitals, provinces } = natural
-    ? naturalWorldPlan(seed, foundings, minorFoundings(minorCount), (country, i, minor) => provinceName(country, i, minor, true))
+    ? naturalWorldPlan(seed, mapSize, foundings, minorFoundings(minorCount), (country, i, minor) => provinceName(country, i, minor, true))
     : randomWorldPlan(seed, size, count, edition >= 2, minorCount, edition >= 5);
   if (edition >= 3 && !natural) raiseMountains(map, provinces);
   if (edition >= 4) traceRivers(map, provinces, capitals, new Set(foundings.map((f) => f.id)));

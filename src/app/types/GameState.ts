@@ -31,7 +31,7 @@ export interface GameState {
   /** Only Random stores its size. A missing size rebuilds the Standard map (NR-038). */
   randomMapSize?: RandomMapSize;
   /** FR-684: 2 when the hand-made world was drawn with the FR-585 rivers and land, 3 with the FR-690 hills and mountains too, 4 with the FR-875 rivers too, 5 with the FR-930 full terrain too, 6 with the original's world as natural land (FR-1450); absent is the original land. */
-  landEdition?: 2 | 3 | 4 | 5 | 6;
+  landEdition?: 2 | 3 | 4 | 5 | 6 | 7;
   /**
    * FR-944: true when the computer nations began with their level's start advantages (`COMPUTER_SETTINGS` `start`); absent when none were given (Easy, Normal) or
    * on a game begun before tuning 1, which rebuilds without them (sessionReplay.ts).
