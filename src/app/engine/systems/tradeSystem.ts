@@ -104,9 +104,10 @@ function partnersTrade(state: GameState, ctx: TurnContext): GameState {
   const dealPrices = DEALS_AT_CLEARING_PRICE && settlementRevision(state) !== "m18d" && settlesUnder(ctx.rulesRevision, "j25")
     ? nextPrices(marketOf(state).prices, orderedUnits(lastOrders, "sell"), orderedUnits(lastOrders, "buy"), ctx.rng, pressure, floor)
     : undefined;
-  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, emit, interceptor(state, ctx), standing, { holdShortfall, honourPicks, revision, dealPrices });
+  const { state: settled, sold, bought, unsold } = settlePartnerTrade(state, ctx.turn, emit, interceptor(state, ctx), standing, { holdShortfall, honourPicks, revision, dealPrices, asking: ctx.asking });
   const market = { ...marketOf(settled) };
   delete market.unsoldOffers;
+  delete market.offerAnswers;
   const unsoldOffers = m18t && Object.keys(unsold).length > 0 ? { unsoldOffers: unsold } : {};
   const grown = living ? withMinorGrowth(settled, traded) : settled;
   const prices = dealPrices ?? nextPrices(market.prices, sold, bought, ctx.rng, pressure, floor);

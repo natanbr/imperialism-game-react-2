@@ -15,6 +15,7 @@ import type { MerchantShipType } from "@/definisions/ships";
 import type { Order, OrderRejection, RejectReason } from "../orders/Order";
 import type { TradeBarrier } from "../market/partners";
 import type { MarketRoundPage, RoundHolds } from "../market/marketRound";
+import type { OfferQuestion } from "../market/offerSheet";
 import type { TownCommodity } from "../world/towns";
 import type { HoldingLoss, LandRefusal } from "../overseas/holdings";
 import type { OverseasProfit } from "../overseas/profit";
@@ -48,7 +49,7 @@ export type GameEvent =
   | { type: "goods-bought"; nationId: NationId; commodity: TradeCommodity; amount: number; price: number; cost: number; counterpartyId?: CountryId }
   /**
    * FR-244: units `counterpartyId` offered that reached `nationId` for a bid it had, and that it could not take
-   * (no free hold, or not enough money); they passed on to the next in order.
+   * (no free hold, or not enough money) or did not want (FR-1523: "declined" on its Offer Sheet); they passed on to the next in order.
    */
   | { type: "offer-missed"; nationId: NationId; counterpartyId: CountryId; commodity: TradeCommodity; amount: number; reason: OfferMissedReason }
   /**
@@ -190,7 +191,7 @@ export interface WarCause {
 }
 
 /** Why units offered to a nation for its bid passed on (FR-244). */
-export type OfferMissedReason = "no-hold" | "no-cash";
+export type OfferMissedReason = "no-hold" | "no-cash" | "declined";
 
 /** A counterparty the nation may not trade with this turn, and why (FR-185). */
 export interface BarredCounterparty {
@@ -245,6 +246,8 @@ export interface TurnContext {
    * undefined for a live settlement, which runs today's rules.
    */
   readonly rulesRevision?: RulesRevision;
+  /** FR-1521: the nation asked about each offer that reaches it; once `sheet` is set the turn stops after the trade phase. */
+  readonly asking?: OfferQuestion;
 }
 
 export type TurnSystem = (state: GameState, ctx: TurnContext) => GameState;
@@ -258,6 +261,7 @@ export interface TurnContextOptions {
   emit?: TurnContext["emit"];
   onNavalEngagement?: TurnContext["onNavalEngagement"];
   rulesRevision?: RulesRevision;
+  asking?: OfferQuestion;
 }
 
 export function createTurnContext(opts: TurnContextOptions): TurnContext {
@@ -282,5 +286,6 @@ export function createTurnContext(opts: TurnContextOptions): TurnContext {
     onNavalEngagement: opts.onNavalEngagement,
     emit: opts.emit ?? (() => {}),
     ...(opts.rulesRevision && { rulesRevision: opts.rulesRevision }),
+    ...(opts.asking && { asking: opts.asking }),
   };
 }

@@ -136,10 +136,11 @@ function CurrentCreditLine({ nation }: { nation: Nation }) {
  * resolved turn, Sold and Bought side by side, then what was Not traded (units not sold, offers missed, bids nobody
  * filled, each with its cause), the turn it shows ("Turn 1, Spring 1815"), the bottom line ending in the Trade net and,
  * beside it, the Treasury: the trade net, the army upkeep (FR-396), the diplomacy costs and the rest add up to the
- * treasury's change over the turn. The live account can open credit independently of that dated report.
+ * treasury's change over the turn. Opened by End Turn after Offer Sheets (FR-1526), it waits for the Battle, Council and reward
+ * screens as the Market book does. The live account can open credit independently of that dated report.
  */
 export const DealBookModal: React.FC = () => {
-  const isOpen = useGameStore((s) => s.isDealBookOpen);
+  const isOpen = useGameStore((s) => s.isDealBookOpen && s.battleQueue.length === 0 && s.councilShown === null && s.rewardQueue.length === 0);
   const close = useGameStore((s) => s.closeDealBook);
   const report = useGameStore((s) => s.eventLog[s.eventLog.length - 1]);
   const game = useGameStore((s) => s.game);
