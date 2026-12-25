@@ -2688,3 +2688,12 @@ FR-542 (i) fell to 0 of 24: no scripted nation courted a first meeting it never 
 | FR-1297 | **The yardstick and old saves.** `BEFORE_TUNING` SHALL stay unchanged (FR-1293 is a rule of the plan, not a knob); FR-1294 and FR-1295 are planning knobs only (a turn's computer Orders are logged and replayed, FR-1278), so a saved game replays as it played; no level's `start` row moved (a session replay rebuilds the start with it). | Built (T5) |
 | FR-1298 | **The e2e suite on both calendars.** Specs that start the app's game SHALL expect 41 turns ("Turn: 1 of 41", How to play's "meets on turn 41", the Council line's "turn 41 (Spring 1825)"); specs written around the old calendar's meetings (turn 10 to 40: `m10-council`, `m10-qa`, `m4-1`, `m12-dialogs` FR-425, `m13-hud`'s last-meeting part, `m14-endgame` via `councilSave`, `market-and-game-over`'s 40-turn game, `m17-sea-war`'s saved game) SHALL play that calendar as an older save (`oldCouncilCalendar` in `e2e/seededGame.ts`). | Built (T5); run by the orchestrator |
 | FR-1299 | Unused. | — |
+
+## Phase 1 before phase 2 (owner 2026-12-25; FR-1400 to FR-1403)
+
+| FR | Requirement | Status |
+|---|---|---|
+| FR-1400 | **Two phases.** Phase 2 SHALL be phone and small screens, army and battles, and computer players. Everything else SHALL be done before phase 2 starts (owner: "I would like everything else to be \"done\" before we move on"). | open; exit list in `docs/test-plan.md` |
+| FR-1401 | **The original's way of doing things.** The HUD, actions, buttons and windows SHALL follow the original more closely. A deviation already agreed MAY stay when a written reason supports it. | open; `docs/report/phase1-evaluation-2026-12-25.md` sections 2 and 4 |
+| FR-1402 | **Worker size and rivers.** Workers against the map SHALL have the original's ratio, and rivers SHALL look natural and close to the original's. | rivers built (FR-1330 to FR-1333); workers open |
+| FR-1403 | **Menus and popups.** Every menu and popup SHALL be reviewed for ergonomics against the original. | open; roadmap N3 |

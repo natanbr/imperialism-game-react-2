@@ -2,8 +2,8 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-25",
- "basis": "main a8913f65, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not 90% done. The old figure counted hours spent, including rules that are built but switched off and a world that lacks six resources. Of the 46 gaps found against the original, 29 are closed in the game you play; of 20 checks on the original's way of doing things, 7 pass. Now: phase 1 (groups N to S), with rivers, worker size and the HUD already in work. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
+ "headline": "Phase 1 is not 90% done. The old figure counted hours spent, including rules that are built but switched off and a world that lacks six resources. Of the 46 gaps found against the original, 29 are closed in the game you play; of 20 checks on the original's way of doing things, 7 pass. Now: phase 1 (groups N to S), rivers are merged, worker size and the HUD are in work. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -435,8 +435,8 @@
   {
    "id": "N",
    "name": "Phase 1: map and HUD like the original",
-   "when": "Now, in three threads",
-   "note": "Built by the threads \"Make rivers look natural\", \"Fix worker size on the map\" and \"Bring HUD and popups closer to original\". Measured targets: docs/report/original-reference/README.md."
+   "when": "Now",
+   "note": "Rivers are merged. Worker size and the HUD are being built by the threads \"Fix worker size on the map\" and \"Bring HUD and popups closer to original\". Measured targets: docs/report/original-reference/README.md."
   },
   {
    "id": "O",
@@ -2530,17 +2530,17 @@
    ],
    "title": "Rivers like the original's",
    "screen": "map",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "On main a river is about a third of a tile wide with banks, bends in even waves, has white strokes, and starts in a round pond.",
+   "currently": "Thin crooked rivers with earth banks and tapered heads.",
    "expected": "Original: water about 7% of a tile, 12% with banks, irregular bends, open mouth.",
    "changes": [
     "Thin crooked channel",
     "Earth banks, no white strokes",
     "Tapered head, open mouth"
    ],
-   "notes": "Thread \"Make rivers look natural\": draft pull request https://github.com/natanbr/imperialism-game-react-2/pull/174.",
+   "notes": "Merged 2026-12-25 (PR 174, FR-1330 to FR-1333) by the thread \"Make rivers look natural\". Seen in the running game: about 17% of a tile with banks against the original's 12%. A pale patch is still visible where the river near our capital meets the sea.",
    "hours": 5
   },
   {
@@ -2899,6 +2899,26 @@
    ],
    "notes": "From the backlog's measurements, not re-measured on 2026-12-25.",
    "hours": 24
+  },
+  {
+   "id": "S4",
+   "group": "S",
+   "labels": [
+    "Tests"
+   ],
+   "title": "Tests that pass on Windows and run by themselves",
+   "screen": "setup",
+   "status": "todo",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "On a Windows PC 144 of 6,035 unit tests fail, all because two pairs of City files differ only in upper and lower case (cityView.ts and CityView.tsx, unitGrid.ts and UnitGrid.tsx). The repository has no automatic test run on pull requests.",
+   "expected": "Every test passes on Windows and Linux, and each pull request shows the result.",
+   "changes": [
+    "Rename the two files (already in pull request 150)",
+    "Run lint, types, unit tests and the main browser tests on each pull request"
+   ],
+   "notes": "Checked 2026-12-25: after a trial rename all 454 tests of the 19 failing files pass on Windows.",
+   "hours": 3
   }
  ],
  "decisions": [
