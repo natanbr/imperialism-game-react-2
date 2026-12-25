@@ -26,7 +26,7 @@ At 1440 x 900, New game's defaults, seed 1815. Targets come from `docs/report/or
 | E4 | River with banks / tile | 0.10 to 0.18* | about 0.17 |
 | E5 | Land without a resource | the original's share, to be counted (section 4) | 16% hold none; 38% look empty with the dry plains (PR 178) |
 | E6 | Resources each Great Power can reach by land or sea | every one the rules use | all but gems at home; gems in minor nations (PR 178) |
-| E7 | Countries whose outline fits a rectangle | none | none on the default world (PR 178) |
+| E7 | Countries whose outline fits a rectangle | none | none on the default world (PR 178) or on Standard and Large (PR 182) |
 | E8 | Side panel / window width | 0.15 to 0.20* | 0.17 |
 | E9 | Clicks from one main screen to another | 1 | 2 (close, open); 1 from the City |
 | E10 | Keys pressed with a window open that end the turn | none | "n" in the City |

@@ -441,8 +441,8 @@
   {
    "id": "O",
    "name": "Phase 1: the world",
-   "when": "Now",
-   "note": "O1 to O3 merged 2026-12-25 for the default world. O4, the other two random maps, is being built."
+   "when": "Done 2026-12-25",
+   "note": "All three New game maps are natural land with every resource, and a first visit opens a start menu."
   },
   {
    "id": "P",
@@ -2665,17 +2665,17 @@
    ],
    "title": "Natural land on the Standard and Large random maps",
    "screen": "setup",
-   "status": "doing",
+   "status": "done",
    "priority": "P2",
    "phase": 1,
-   "currently": "These two New game maps still have block-shaped countries, shuffled tiles and seven resources (FR-589).",
+   "currently": "Both maps have irregular countries on shared landmasses, ranges, woods and plains, and all the resources.",
    "expected": "The same natural land and resources as the Original world.",
    "changes": [
     "Draw them with the new generator",
     "Every resource the rules use",
     "Old saves keep their map"
    ],
-   "notes": "Thread \"Make the default world look natural\" is doing this now.",
+   "notes": "Merged 2026-12-25 (PR 182, FR-1457 to FR-1459) by the thread \"Make the default world look natural\". Checked by drawing both maps for seed 1815; not played. In that thread's test games the peaceful player now wins 5 of 12 on Standard (was 1) and 7 of 12 on Large (was 2): T-075, for phase 2 tuning.",
    "hours": 4
   },
   {
