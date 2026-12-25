@@ -2699,5 +2699,5 @@ FR-542 (i) fell to 0 of 24: no scripted nation courted a first meeting it never 
 |---|---|---|
 | FR-1400 | **Two phases.** Phase 2 SHALL be phone and small screens, army and battles, and computer players. Everything else SHALL be done before phase 2 starts (owner: "I would like everything else to be \"done\" before we move on"). | open; exit list in `docs/test-plan.md` |
 | FR-1401 | **The original's way of doing things.** The HUD, actions, buttons and windows SHALL follow the original more closely. A deviation already agreed MAY stay when a written reason supports it. | open; `docs/report/phase1-evaluation-2026-12-25.md` sections 2 and 4 |
-| FR-1402 | **Worker size and rivers.** Workers against the map SHALL have the original's ratio, and rivers SHALL look natural and close to the original's. | rivers built (FR-1330 to FR-1333); workers open |
+| FR-1402 | **Worker size and rivers.** Workers against the map SHALL have the original's ratio, and rivers SHALL look natural and close to the original's. | rivers built (FR-1330 to FR-1333); workers built (FR-1325 to FR-1328) |
 | FR-1403 | **Menus and popups.** Every menu and popup SHALL be reviewed for ergonomics against the original. | open; roadmap N3 |

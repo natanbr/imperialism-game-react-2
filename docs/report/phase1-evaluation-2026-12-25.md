@@ -9,7 +9,7 @@ Phase 1 is not 90% done. The 90% on the roadmap counted hours spent. It also cou
 | Measure | Result | What it tells you |
 |---|---|---|
 | Original rules and screens (the gaps found on 2026-12-11) | **29 of 46** closed in the game you play | the rest is off, partial, missing or unchecked |
-| The original's way of doing things (section 2) | **7 of 20** checks match | why it does not feel done |
+| The original's way of doing things (section 2) | **9 of 20** checks match (7 before PR 177) | why it does not feel done |
 | Hours built against hours left, phase 1 only | about 87% | an estimate; the weakest of the three |
 
 The three largest causes:
@@ -18,6 +18,8 @@ The three largest causes:
 3. **Tests did not look at what you look at.** Nothing measured worker size, river width or opening zoom, so tasks were marked done while you still saw the problem.
 
 What is strong: the City and its building windows, the Transport screen, and the side panel's order. A whole game ran to its Council on turn 41 without a page error.
+
+Correction: before PR 177 the worker was drawn at 0.44 of a tile. The 0.76 first written here measured the box around the picture, not the man. The two pictures below are from before PR 177.
 
 ![Closest zoom](phase1-2026-12-25/closest-zoom.jpg)
 ![The whole world at the end of a game](phase1-2026-12-25/world-shape.jpg)
@@ -35,8 +37,8 @@ Source: C = a capture of the original, R = `docs/rules`, sizes from `original-re
 
 | # | Check | Original | Ours | Match | Task |
 |---|---|---|---|---|---|
-| 1 | Opening view | 64 px tiles, about 8 across (C) | 21 px tiles, about 57 across | no | O3 |
-| 2 | Worker against tile | 0.6 tile high, always readable (C) | 12 px button at the opening view; 0.76 tile at the closest | no | N2 |
+| 1 | Opening view | 64 px tiles, about 8 across (C) | 63 px tiles, on our capital, since PR 177 (was 21 px) | yes | O3 |
+| 2 | Worker against tile | 0.6 tile high, always readable (C) | 0.68 tile high, 36 px button, since PR 177 | yes | N2 |
 | 3 | Rivers | thin, irregular, earth banks (C) | the same since PR 174, slightly wider | yes | N1 |
 | 4 | Country shapes | irregular, joined landmasses (C) | notched rectangles in a grid | no | O1 |
 | 5 | Terrain | ranges, forests, empty land between (C) | 92% of land holds a resource, shuffled | no | O2 |
@@ -83,7 +85,7 @@ OC-07 was a wrong reading of mine and never a gap. OC-03 and OC-04 are on for yo
 | No east-west map wrap | keep | nothing in the game needs it |
 | No Offer Sheets | **change** | this was my default after four days without an answer, not your decision; you asked on 2026-12-11 to choose between turns |
 | Seven resources on random maps (FR-589) | **change** | it was set for small maps; since the Original world became the default, cavalry, the Refinery and the Driller have no source on it |
-| Whole map in the opening view (FR-598) | **change** | right for 32 columns, but at 68 the workers become unreadable |
+| Whole map in the opening view (FR-598) | **change** | right for 32 columns, but at 68 the workers become unreadable; changed by PR 177 |
 | Battles settled automatically | phase 2 | E1 and E2 |
 
 ## 5. Not verified in the running original

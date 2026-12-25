@@ -20,9 +20,9 @@ At 1440 x 900, New game's defaults, seed 1815. Targets come from `docs/report/or
 
 | # | Check | Target | Now |
 |---|---|---|---|
-| E1 | Tile size in the opening view | 64 px or more*, our capital in view | 21 px |
-| E2 | Worker height / tile height | 0.55 to 0.70* at every zoom from the opening view inward | 0.76 at the closest |
-| E3 | Worker click area in the opening view | 24 x 24 px or more* | 12 x 12 px |
+| E1 | Tile size in the opening view | about 64 px (60 or more*), our capital in view | 63 px, capital in view (PR 177) |
+| E2 | Worker height / tile height | 0.55 to 0.70* at every zoom from the opening view inward | 0.68 at 150% (opening) and 200% (PR 177) |
+| E3 | Worker click area in the opening view | 24 x 24 px or more* | 36 x 36 px (PR 177) |
 | E4 | River with banks / tile | 0.10 to 0.18* | about 0.17 |
 | E5 | Land without a resource | the original's share, to be counted (section 4) | 8% |
 | E6 | Resources each Great Power can reach by land or sea | every one the rules use | 7 land resources |

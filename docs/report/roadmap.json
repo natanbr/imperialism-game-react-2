@@ -2552,16 +2552,16 @@
    ],
    "title": "Worker size against the map",
    "screen": "map",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "The Original world opens at 21 px tiles, where the worker button is 12 x 12 px. At the closest zoom (84 px tiles) the picture is 44 x 64 px, 0.76 of a tile.",
+   "currently": "A worker is 0.68 of a tile tall at every zoom from the opening view inward; his button is 36 x 36 px in the opening view.",
    "expected": "Original: a civilian about 38 px on a 64 px tile, 0.6 of a tile high, always readable.",
    "changes": [
     "One ratio at every zoom",
     "Readable at the opening view"
    ],
-   "notes": "Thread \"Fix worker size on the map\". Cause of the tiny workers: the opening zoom, see O3.",
+   "notes": "Merged 2026-12-25 (PR 177, FR-1325 to FR-1328) by the thread \"Fix worker size on the map\". Cause: a style sheet default held the picture at its 24 px button, so the man was drawn at 0.44 of a tile and earlier enlargements never showed. Measured again in the running game (seed 1815, 1440 x 900): 0.68. Still visible: on our capital the worker, his count and the army marks cover most of the city picture.",
    "hours": 4
   },
   {
@@ -2646,15 +2646,15 @@
    "status": "todo",
    "priority": "P1",
    "phase": 1,
-   "currently": "The map opens showing all 68 columns at 21 px a tile. A first visit starts the old 12-province continent, not New game's default world, and there is no start menu.",
+   "currently": "The opening view is done (PR 177): the map opens on our capital at 63 px a tile. A first visit still starts the old 12-province continent, not New game's default world, and there is no start menu.",
    "expected": "The map opens close on our capital, about as near as the original (64 px tiles, about 8 across at 640 px). A first visit offers New game, Continue and the tutorial.",
    "changes": [
     "Open on the capital at 100% or closer (changes FR-598)",
     "Zooming out to the whole map stays",
     "Start menu; the default world on the first start"
    ],
-   "notes": "camera.ts openingView; gameSlice.ts APP_WORLD.",
-   "hours": 4
+   "notes": "Left: the start menu and the default world on the first start. camera.ts openingView; gameSlice.ts APP_WORLD.",
+   "hours": 3
   },
   {
    "id": "P1",
@@ -4140,7 +4140,7 @@
    "total": 46
   },
   "ways": {
-   "pass": 7,
+   "pass": 9,
    "total": 20
   },
   "source": "docs/report/phase1-evaluation-2026-12-25.md"
