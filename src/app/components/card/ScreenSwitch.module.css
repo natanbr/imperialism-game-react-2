@@ -1,0 +1,58 @@
+/* FR-1406: the four screen buttons in a screen's title bar (ScreenSwitch.tsx) */
+.switch {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--chrome-brass);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: inset 0 1px 0 var(--chrome-inset-light);
+  cursor: pointer;
+}
+
+.button img {
+  height: 30px;
+}
+
+.button:hover:not([aria-disabled="true"]) {
+  background: var(--color-surface-raised);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--chrome-ribbon-ink);
+  outline-offset: 1px;
+}
+
+/* The screen we are on: pressed in, as the original's sunken button */
+.button[aria-current] {
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 2px var(--color-highlight);
+  cursor: default;
+}
+
+/* FR-1407: the four screens fill the window under the top bar, as the original's do */
+.overlay {
+  position: absolute;
+  inset: var(--topbar-height) 0 0;
+  z-index: 75;
+  display: grid;
+  place-items: center;
+  background: var(--color-bg-backdrop);
+}
+
+/* Twice the class: over a screen's own size rule whichever stylesheet loads last. 7 px of frame lies outside the box. */
+.screen.screen {
+  box-sizing: border-box;
+  width: calc(100% - 30px);
+  max-width: none;
+  height: calc(100% - 30px);
+  max-height: none;
+}

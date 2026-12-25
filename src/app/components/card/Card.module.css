@@ -16,9 +16,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: min(860px, calc(100vw - 32px));
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
+  width: min(860px, calc(var(--win-w) - 32px));
+  max-width: calc(var(--win-w) - 32px);
+  max-height: calc(var(--win-h) - 32px);
   padding: 0;
   overflow: hidden;
   background: var(--color-bg-secondary);

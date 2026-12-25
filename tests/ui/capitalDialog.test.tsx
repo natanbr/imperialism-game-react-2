@@ -490,7 +490,7 @@ describe('FR-426 FR-428 the Capital columns show that there is more', () => {
   it('FR-428 below 600 px the columns stack and the body scrolls as one; the banner wraps so the close button stays', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/capital/Capital.module.css'), 'utf8');
     const narrow = /@media \(max-width: 599\.98px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
-    expect(narrow).toMatch(/\.dialog \{[^}]*width: calc\(100vw - 16px\)/);
+    expect(narrow).toMatch(/\.dialog \{[^}]*width: calc\(var\(--win-w\) - 16px\)/);
     expect(narrow).toMatch(/\.body \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-y: auto;/);
     // FR-1300: the banner (Card) wraps its buttons under the title from 1100 px down, so the close button stays on the title's line
     expect(css).toMatch(/@media \(max-width: 1099\.98px\) \{\s*\.banner \{[^}]*flex-wrap: wrap;/);

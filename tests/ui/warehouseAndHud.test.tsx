@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // FR-048 to FR-050: the HUD shows display names, the date and the food warning.
 import { describe, it, expect } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CouncilProjection, FoodWarning, NewsPanel, NextCouncil, TurnIndicator, UpkeepWarning } from '@/components/HUD/index';
 import { useGameStore } from '@/store/rootStore';
 import { councilVote, resolveTurn } from '@/engine';
@@ -16,9 +16,9 @@ import { failOnActWarnings } from './actWarnings';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { HUD } from '@/components/HUD';
-import { TopBar } from '@/components/HUD/TopBar';
 import { TERRAIN_TEXT } from '@/components/gameText';
 import { WorkerStatus } from '@/types/Workers';
+import { openMenu, PaneRows } from './pane';
 
 // FR-110 (f): every test here fails on a React act() warning
 failOnActWarnings();
@@ -311,7 +311,9 @@ describe('FR-371 FR-377 FR-424 the HUD column', () => {
     const state = setTreasury(continent(), N1, 0);
     show(state, { selectedTileId: capitalTile(state).id });
     const { container, unmount } = render(<HUD />);
-    expect(parts(container)).toEqual(['tile-info']);
+    // FR-1404: the waiting civilians stay in reach under it
+    expect(parts(container)[0]).toBe('tile-info');
+    expect(within(container).getByTestId('waiting-civilians')).toBeTruthy();
     expect(screen.queryByTestId('tile-info-none')).toBeNull();
     unmount();
     const help = render(<HUD initialTab="help" />);
@@ -384,26 +386,17 @@ describe('FR-371 FR-377 FR-424 the HUD column', () => {
   // header and the buttons left the pane for the top bar, which keeps the turn, date, cash and score in sight at 640x360
   // (two 40 px rows, e2e/m13-hud.spec.ts), so no window-height rule is left for them; the labels are .topbar-label spans,
   // hidden from sight (clip-path, still the name) below 1800 px of width (measured: the row with labels needs 1746 px).
-  it('FR-424 FR-468 no window-height rule is left for the old header and button grid; the bar\'s labels are hidden from sight only, below 1800 px of width', () => {
+  it('FR-424 no window-height rule is left for the old header and button grid', () => {
     const css = readFileSync(join(__dirname, '..', '..', 'src/app/globals.css'), 'utf8');
     const blocks: string[] = [];
     for (let at = css.indexOf('@media (max-height: 499.98px) {'); at >= 0; at = css.indexOf('@media (max-height: 499.98px) {', at + 1))
       blocks.push(css.slice(at, css.indexOf('\n}', at)));
     for (const block of blocks) expect(block).not.toMatch(/action-buttons-container|hud-header|btn-group/);
-    const at = css.indexOf('@media (max-width: 1799.98px) {');
-    expect(at).toBeGreaterThanOrEqual(0);
-    // The label is hidden from sight only: it still names the button
-    expect(css.slice(at, css.indexOf('\n}', at))).toMatch(/\.topbar-label \{[^}]*clip-path: inset\(50%\);/);
   });
 
-  // M12b T2 re-recorded: New game and About are in the top bar (was the pane's header): rendered from <TopBar />, their
-  // label span is .topbar-label (was .hud-header-label); the names are unchanged
-  it('FR-424 New game and About keep their names (the label is a span the bar hides from sight only)', () => {
+  it('FR-424 FR-1401 New game and About keep their names, as entries of the Game menu', () => {
     show(continent());
-    render(<TopBar />);
-    for (const name of ['New game', 'About']) {
-      const button = screen.getByRole('button', { name });
-      expect(text(button.querySelector('.topbar-label') as HTMLElement)).toBe(name);
-    }
+    render(<PaneRows />);
+    expect(openMenu('About')).toEqual(['New game', 'About']);
   });
 });

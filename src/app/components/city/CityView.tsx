@@ -22,6 +22,8 @@ import {
 } from "./cityDevelopment";
 import { useCityArtPreload, useCityArtReady } from "./cityArtPreload";
 import { CityHud } from "./CityHud";
+import { ScreenSwitch } from "../card/ScreenSwitch";
+import { PaneButton } from "../HUD/PaneButton";
 import styles from "./City.module.css";
 
 /** FR-961: a plot's label, the accessible control, standing near the bottom of its layer (`labelAnchor`), FR-1047. */
@@ -98,8 +100,8 @@ const Patch: React.FC<{ patch: CityPatch }> = ({ patch: { layer, level, src } })
 );
 
 /**
- * FR-726: the way into the City, a labelled button at the map area's bottom left above the zoom steps (the top bar is full
- * at 1800 px and on a phone), and the key "c" (not in a form field, not under a dialog). The City covers it while open.
+ * FR-726, FR-1402: the way into the City, one of the right pane's four screens (it lay over the map's bottom left), and the
+ * key "c" (not in a form field, not under a dialog). The City covers it while open.
  */
 export const CityButton: React.FC = () => {
   const openCity = useGameStore((s) => s.openCity);
@@ -118,11 +120,8 @@ export const CityButton: React.FC = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
   return (
-    <button type="button" className={styles.cityButton} title='City: click a building to open it (key "c")' onClick={openCity} data-edge-scroll="" data-tutorial="city">
-      {/* From the interface sheet, already loaded for the top bar: no extra first-paint file (FR-339) */}
-      <UiIcon src={CAPITOL_ART} size={28} />
-      City
-    </button>
+    // The picture is from the interface sheet, already loaded for the pane: no extra first-paint file (FR-339)
+    <PaneButton name="City" title="City: your industry, click a building to open it (key 2 or C)" icon={<UiIcon src={CAPITOL_ART} size={34} />} onClick={openCity} data-tutorial="city" />
   );
 };
 
@@ -194,6 +193,7 @@ const CityScene: React.FC = () => {
             {/* The capital has no name of its own: the map labels it with the country's (FR-772) */}
             The capital of {nation?.name ?? "the nation"}
           </h2>
+          <ScreenSwitch current="city" />
           <button ref={back} type="button" className={styles.back} aria-label="Back to map" title='Back to map (Escape or "c")' onClick={closeCity}>
             <span aria-hidden="true">×</span>
           </button>

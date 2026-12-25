@@ -2,9 +2,8 @@
 // FR-075, FR-076: the HUD shows the score and the game length; the game-over screen shows the final
 // ranked scores and the Advance Turn button is disabled after the end.
 import { describe, it, expect, vi } from 'vitest';
-import { TopBar } from '@/components/HUD/TopBar';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { ActionButtons, FoodWarning, ScoreIndicator, TurnIndicator } from '@/components/HUD/index';
+import { FoodWarning, ScoreIndicator, TurnIndicator } from '@/components/HUD/index';
 import { EndTurnButton } from '@/components/HUD/EndTurnButton';
 import { HUD } from '@/components/HUD';
 import { GameOverModal } from '@/components/GameOverModal';
@@ -17,6 +16,7 @@ import { applyOrder } from '@/engine/orders/apply';
 import { transferProvince } from '@/engine/world/provinces';
 import { text } from './domText';
 import { actWarnings, failOnActWarnings } from './actWarnings';
+import { chooseEntry, openMenu, PaneRows } from './pane';
 
 // FR-110 (f): every test here fails on a React act() warning
 failOnActWarnings();
@@ -280,11 +280,11 @@ describe('FR-076 game-over screen', () => {
     const state = setTreasury(over, N1, 999999);
     expect(scoreTable(state)[0].nationId).toBe(N1);
     show(state);
-    render(<><GameOverModal /><TopBar /><HUD /></>);
+    render(<><GameOverModal /><HUD /></>);
     expect(text(within(screen.getByTestId(`final-score-${N1}`)).getByTestId('total'))).toBe(String(recorded.total));
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Stats' }));
+    chooseEntry('Status');
     for (const score of over.gameOver!.scores) {
       expect.soft(text(within(screen.getByTestId(`score-row-${score.nationId}`)).getByTestId('total'))).toBe(String(score.total));
     }
@@ -298,24 +298,24 @@ describe('FR-076 game-over screen', () => {
 
   it('FR-076 can be closed to see the map and reopened from the HUD', () => {
     show(finished());
-    render(<><GameOverModal /><ActionButtons /></>);
+    render(<><GameOverModal /><PaneRows /></>);
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }));
     expect(screen.queryByRole('dialog', { name: 'Game over' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /Final scores/ }));
+    chooseEntry('Final scores');
     expect(screen.getByRole('dialog', { name: 'Game over' })).toBeTruthy();
   });
 
   it('FR-076 the Advance Turn button is enabled during the game and disabled after game over', () => {
     show(game());
     // FR-1308: Advance Turn sits at the foot of the right pane
-    const { rerender } = render(<><ActionButtons /><EndTurnButton /></>);
+    const { rerender } = render(<><PaneRows /><EndTurnButton /></>);
     expect((screen.getByRole('button', { name: /Advance Turn/ }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.queryByRole('button', { name: /Final scores/ })).toBeNull();
+    expect(openMenu('Final scores')).not.toContain('Final scores');
 
     act(() => show(finished()));
-    rerender(<><ActionButtons /><EndTurnButton /></>);
+    rerender(<><PaneRows /><EndTurnButton /></>);
     expect((screen.getByRole('button', { name: /Advance Turn/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

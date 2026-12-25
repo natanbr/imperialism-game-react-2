@@ -3,12 +3,15 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "
 import { useGameStore } from "@/store/rootStore";
 import { mapAreaOf, mapSizePx, TILE_PX, type MapArea } from "../camera";
 import { PoliticalLookFilters, softFlag } from "../map/politicalLook";
+import { CenterButton, ZoomButtons } from "./PaneButtons";
 import { cameraOnMapPoint, frameCorners, miniMapExtras, miniMapLayers, starPoints, viewportFrame } from "./miniMapView";
 
 /**
  * FR-1098 (owner's pick of four looks, 2026-12-10, "D. Cartouche"): a ribbon titled "World" over the map; the land smoothed
  * into round coasts with an ink edge, in its owners' flag colours softened toward parchment; each capital a star (ours
  * gold); outside the visible area dimmed and the frame held by four brass corners.
+ *
+ * FR-1403: its ribbon holds the zoom steps and Center, so nothing of the interface lies over the main map.
  *
  * FR-1096 (roadmap H1, owner's list 2026-12-10): the whole world small at the foot of the HUD, the land in its owners'
  * flag colours (FR-1068), the main map's visible area drawn as a frame. A click or a drag on it centres the main map
@@ -88,8 +91,10 @@ export const MiniMap: React.FC = () => {
 
   return (
     <div className="hud-minimap" data-testid="mini-map">
-      <div className="hud-minimap-title" aria-hidden="true">
-        World
+      <div className="hud-minimap-title">
+        <span className="hud-minimap-name" aria-hidden="true">World</span>
+        <ZoomButtons area={area} />
+        <CenterButton />
       </div>
       {land}
       <svg

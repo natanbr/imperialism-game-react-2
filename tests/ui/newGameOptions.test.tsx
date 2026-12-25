@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { TopBar } from '@/components/HUD/TopBar';
 import { GameOverModal } from '@/components/GameOverModal';
 import { newGame } from '@/engine';
 import { startNewGameOnCapital } from '@/hooks/mapActions';
 import { APP_WORLD, NEW_GAME_WORLD } from '@/store/gameSlice';
 import { createGameStore, useGameStore } from '@/store/rootStore';
 import { failOnActWarnings } from './actWarnings';
+import { PaneRows, chooseEntry } from './pane';
 
 failOnActWarnings();
 
@@ -16,9 +16,8 @@ function openOptions() {
   const running = newGame({ seed: 73, world: 'two-islands' });
   const start = vi.fn(initial.startNewGame);
   useGameStore.setState({ ...initial, game: running, startNewGame: start });
-  render(<TopBar />);
-  const toggle = screen.getByRole('button', { name: 'New game' });
-  fireEvent.click(toggle);
+  render(<PaneRows />);
+  const toggle = chooseEntry('New game');
   const panel = screen.getByRole('group', { name: 'Confirm new game' });
   const form = within(panel);
   function choose(name: RegExp, choice: string) {
@@ -139,7 +138,7 @@ it('FR-595 a fixed map can use its replay seed and cannot inherit a staged Large
   expect(useGameStore.getState().game).not.toHaveProperty('randomMapSize');
 });
 
-it.each(['Escape', 'Keep playing'])('FR-595 %s discards staged choices and returns focus to New game', (cancel) => {
+it.each(['Escape', 'Keep playing'])('FR-595 %s discards staged choices and returns focus to the Game button', (cancel) => {
   const { running, start, toggle, form, choose } = openOptions();
   choose(/^Map$/, 'Random');
   choose(/size/i, 'Large');
@@ -151,7 +150,7 @@ it.each(['Escape', 'Keep playing'])('FR-595 %s discards staged choices and retur
   expect(document.activeElement).toBe(toggle);
   expect(start).not.toHaveBeenCalled();
   expect(useGameStore.getState().game).toBe(running);
-  fireEvent.click(toggle);
+  chooseEntry('New game');
   // FR-1149: the panel opens on Original world again, its seed empty (Random's field, shown)
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: /seed/i }).value).toBe('');
   expect(screen.queryByRole('combobox', { name: /size/i })).toBeNull();

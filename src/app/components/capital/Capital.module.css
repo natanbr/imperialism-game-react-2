@@ -11,8 +11,8 @@
 }
 
 .dialog {
-  width: 94vw;
-  height: 92vh;
+  width: calc(var(--win-w) * 0.94);
+  height: calc(var(--win-h) * 0.92);
   background: var(--color-bg-primary);
   border-radius: var(--radius-lg);
 }
@@ -553,8 +553,8 @@
    wrap under it, the columns stack and the body scrolls as one */
 @media (max-width: 599.98px) {
   .dialog {
-    width: calc(100vw - 16px);
-    height: calc(100vh - 16px);
+    width: calc(var(--win-w) - 16px);
+    height: calc(var(--win-h) - 16px);
   }
 
   .body {

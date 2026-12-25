@@ -13,13 +13,13 @@
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { DealBookModal } from '@/components/DealBookModal';
-import { ActionButtons } from '@/components/HUD/index';
 import { useGameStore, type TurnReport } from '@/store/rootStore';
 import { newGame, type GameEvent, type Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import { GoodsType, ResourceType } from '@/types/Resource';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { PaneRows, chooseEntry } from './pane';
 
 failOnActWarnings();
 
@@ -101,9 +101,9 @@ describe('FR-604 FR-605 the current credit line and dated statement', () => {
 describe('FR-195 the Deal Book', () => {
   it('FR-195 is closed until opened; the HUD button "Deal Book" opens it', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: start(), activeNationId: N1 });
-    render(<><ActionButtons /><DealBookModal /></>);
+    render(<><PaneRows /><DealBookModal /></>);
     expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Deal Book' }));
+    chooseEntry('Deal Book');
     expect(useGameStore.getState().isDealBookOpen).toBe(true);
     expect(dialog()).toBeTruthy();
     expect(text(within(dialog()).getByRole('heading', { level: 2 }))).toBe(DEAL_BOOK);

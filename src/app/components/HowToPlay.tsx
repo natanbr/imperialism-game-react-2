@@ -6,6 +6,7 @@ import type { GameState } from "@/types/GameState";
 import { useGameStore } from "@/store/rootStore";
 import { commodityName, councilEndRule, money } from "./gameText";
 import { Card } from "./card/Card";
+import { UI_ART } from "./art/inkArt";
 
 /** "a", "a and b", "a, b and c". */
 const andList = (items: readonly string[]): string =>
@@ -56,7 +57,7 @@ export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const text = howToPlayText(game);
   return (
     // FR-1300: the one card banner; the two answers are its footer
-    <Card title="How to play" onClose={onClose} showClose={false} initialFocus="last-control" overlayClassName="about-overlay"
+    <Card title="How to play" icon={UI_ART.about} onClose={onClose} showClose={false} initialFocus="last-control" overlayClassName="about-overlay"
       className="about-panel" bodyClassName="about-body howto-panel"
       footer={
         <>

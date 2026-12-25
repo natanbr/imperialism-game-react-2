@@ -6,6 +6,7 @@ import { nationColor, THEME } from "@/styles/theme";
 import { isUiTheme, UI_THEMES } from "@/styles/uiTheme";
 import mapStyles from "../MapView.module.css";
 import { Card } from "../card/Card";
+import { UI_ART } from "../art/inkArt";
 
 /** A short sample of a map border line, drawn with the map's own class (line style) and colour token, on its halo (FR-327). */
 const LineSample: React.FC<{ stroke: string; className: string }> = ({ stroke, className }) => (
@@ -29,7 +30,7 @@ export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [theme, setTheme] = useUiTheme();
   return (
     // FR-1300: the one card banner with its ×
-    <Card title="About" onClose={onClose} closeLabel="Close about" overlayClassName="about-overlay" className="about-panel" bodyClassName="about-body" portal>
+    <Card title="About" icon={UI_ART.about} onClose={onClose} closeLabel="Close about" overlayClassName="about-overlay" className="about-panel" bodyClassName="about-body" portal>
       <p>A web remake of Imperialism (1997).</p>
       {/* FR-430: How to play at any time; About closes first, one dialog at a time */}
       <p>

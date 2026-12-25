@@ -40,12 +40,35 @@ export const FleetOrders: React.FC<{ fleetId: string }> = ({ fleetId }) => {
     return f ? `${fleetName(game, f)}, ${f.ships.length} ${f.ships.length === 1 ? "ship" : "ships"}` : id;
   };
   const send = (o: ReturnType<typeof order>) => submitOrder(o);
-  const button = (o: ReturnType<typeof order>, label: string, caption: string, icon: Parameters<typeof HudAction>[0]["icon"]) => (
-    <HudAction key={label} name={label} caption={caption} icon={icon} refusal={fleetOrderRefusal(game, o, oneAtSea)} onClick={() => send(o)} />
+  const button = (o: ReturnType<typeof order>, label: string, icon: Parameters<typeof HudAction>[0]["icon"]) => (
+    <HudAction key={label} name={label} icon={icon} refusal={fleetOrderRefusal(game, o, oneAtSea)} onClick={() => send(o)} />
   );
 
   return (
     <section className={styles.panel} aria-label={`${name} orders`} data-testid="fleet-orders">
+      <HudActions label="Squadron actions">
+        <HudAction name="Next unit" icon="next" onClick={selectNextArmy} testId="fleet-next" />
+        {asleep ? (
+          <HudAction name="Wake" icon="wake" onClick={() => wakeUnit(fleet.id)} />
+        ) : (
+          <HudAction name="Sleep" icon="sleep" refusal={free ? undefined : "It already has its orders this turn."}
+            onClick={() => {
+              sleepUnit(fleet.id);
+              selectNextArmy();
+            }} />
+        )}
+        <HudAction name="No orders this turn" icon="skip" refusal={free ? undefined : "It already has its orders this turn."}
+          onClick={() => {
+            skipUnit(fleet.id);
+            selectNextArmy();
+          }} />
+        <HudAction name="Cancel fleet order" icon="cancel" refusal={ownPending ? fleetOrderRefusal(game, order("cancel"), oneAtSea) : "It has no order this turn to cancel."} onClick={() => send(order("cancel"))} />
+        {coast && button(order("station", coast), "Set landing site", "anchor")}
+        {(isDeployed || (isUnderway && fleet.voyage?.to)) && button(order("return"), "Return to berth", "home")}
+        {sortieCoasts.map((provinceId) => button(order("sortie", provinceId), `Relief sortie to ${nameOf(provinceId)}`, "map"))}
+        <HudAction name="Details" icon="details" onClick={() => setDetails(true)} testId="fleet-details" />
+      </HudActions>
+
       <header className={styles.unitHeader}>
         <InkPicture src={NAVAL_MARK_ART.fleet} alt="" size={56} className={styles.unitPicture} />
         <div className={styles.unitTitle}>
@@ -77,29 +100,6 @@ export const FleetOrders: React.FC<{ fleetId: string }> = ({ fleetId }) => {
       )}
 
       <p className={styles.hint}>{coast ? `Click ${nameOf(coast)} or its dock for orders there, or another coast to sail.` : "Click a coast on the map to sail there."}</p>
-
-      <HudActions label="Squadron actions">
-        <HudAction name="Next unit" caption="Next" icon="next" onClick={selectNextArmy} testId="fleet-next" />
-        {coast && button(order("station", coast), "Set landing site", "Landing", "anchor")}
-        {(isDeployed || (isUnderway && fleet.voyage?.to)) && button(order("return"), "Return to berth", "Home", "home")}
-        {ownPending && button(order("cancel"), "Cancel fleet order", "Cancel", "cancel")}
-        {sortieCoasts.map((provinceId) => button(order("sortie", provinceId), `Relief sortie to ${nameOf(provinceId)}`, "Sortie", "map"))}
-        <HudAction name="No orders this turn" caption="Skip" icon="skip" refusal={free ? undefined : "It already has its orders this turn."}
-          onClick={() => {
-            skipUnit(fleet.id);
-            selectNextArmy();
-          }} />
-        {asleep ? (
-          <HudAction name="Wake" caption="Wake" icon="wake" onClick={() => wakeUnit(fleet.id)} />
-        ) : (
-          <HudAction name="Sleep" caption="Sleep" icon="sleep" refusal={free ? undefined : "It already has its orders this turn."}
-            onClick={() => {
-              sleepUnit(fleet.id);
-              selectNextArmy();
-            }} />
-        )}
-        <HudAction name="Details" caption="Details" icon="details" onClick={() => setDetails(true)} testId="fleet-details" />
-      </HudActions>
 
       {details && (
         <Card title={name} icon={NAVAL_MARK_ART.fleet} onClose={() => setDetails(false)} closeLabel="Close Fleet operations" portal>

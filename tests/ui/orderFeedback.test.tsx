@@ -3,7 +3,7 @@
 // Report's "Time to completion", screenshot original/13). The two-nation game, seed 1: every N1 civilian on 1-1.
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
-import { CityHud } from '@/components/city/CityHud';
+import { ScreenSwitch } from '@/components/card/ScreenSwitch';
 import { TileInfoPanel } from '@/components/TileInfoPanel';
 import { workInProgressRows } from '@/components/HUD/hudView';
 import { ordersGiven } from '@/components/city/orderStatus';
@@ -17,9 +17,9 @@ failOnActWarnings();
 afterEach(cleanup);
 
 const start = () => useGameStore.setState({ ...useGameStore.getInitialState(), game: game(), activeNationId: N1 });
-const titleOf = (name: string) => within(screen.getByRole('group', { name: 'Orders' })).getByRole('button', { name }).getAttribute('title');
+const titleOf = (name: string) => within(screen.getByRole('group', { name: 'Screens' })).getByRole('button', { name }).getAttribute('title');
 
-describe('FR-1219 the City HUD buttons say whether orders were given this turn', () => {
+describe('FR-1219 the screen buttons say whether orders were given this turn', () => {
   it('ordersGiven sorts this turn\'s orders of the nation into transport, trade and diplomacy', () => {
     expect(ordersGiven([], N1)).toEqual({ transport: false, trade: false, diplomacy: false });
     expect(ordersGiven([
@@ -31,7 +31,7 @@ describe('FR-1219 the City HUD buttons say whether orders were given this turn',
 
   it('each tooltip ends "(no new orders yet)" until an order of its kind is given', () => {
     start();
-    render(<CityHud />);
+    render(<ScreenSwitch current="city" />);
     expect(titleOf('Transport orders')).toBe('Transport orders: what the railways carry to the capital (no new orders yet)');
     expect(titleOf('Board of Trade orders')).toMatch(/\(no new orders yet\)$/);
     expect(titleOf('Diplomacy orders')).toMatch(/\(no new orders yet\)$/);

@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import Home from '@/page';
 import { useGameStore, type TurnReport } from '@/store/rootStore';
-import { newGame, type GameEvent, type Order } from '@/engine';
+import { applyOrder, newGame, type GameEvent, type Order } from '@/engine';
 import { dealBook } from '@/engine/market/dealBook';
 import { clickCursors } from '@/hooks/tileClickOrders';
 import { buyLandOffer, cancelQuestion, holdingView, jobOffers, refusalDetail } from '@/components/tileSiteText';
@@ -26,7 +26,7 @@ import { isBuyLandIntent } from '@/engine/overseas/holdings';
 import type { TradeCommodity } from '@/types/Market';
 import { GoodsType, ResourceType } from '@/types/Resource';
 import { WorkerStatus, WorkerType, type Worker } from '@/types/Workers';
-import { N1, N2, setPair, setTile, tileAt } from '../engine/fixtures';
+import { N1, N2, setPair, setTile, setTreasury, tileAt } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
 
@@ -64,8 +64,10 @@ const place = (state: GameState, tileId: string, worker: Worker): GameState =>
   setTile(state, tileId, { workers: [...tileAt(state, tileId).workers, worker] });
 
 /** Both Great Powers at 60 points (level 6, a 75% share) with an embassy in Arvelia; each holds a timber tile at level 0. */
-function world(): GameState {
+function world(cash?: number): GameState {
   let s = newGame({ seed: 1, world: 'continent' });
+  // FR-1411: a purchase under $5,000 asks only when it would put us in debt
+  if (cash !== undefined) s = applyOrder(setTreasury(s, N1, cash), { kind: 'openCredit', nationId: N1 });
   s = setPrice(setPrice(s, ResourceType.Timber, 111), ResourceType.Coal, 116);
   s = setPair(s, N1, ARVELIA, { points: 60, consulates: [N1], embassies: [N1] });
   s = setPair(s, N2, ARVELIA, { points: 60, consulates: [N2], embassies: [N2] });
@@ -168,7 +170,7 @@ describe('FR-639 Tile Info of Minor Nation land', () => {
 
 describe('FR-639 Buy land with the Developer selected', () => {
   it('FR-639 Tile Info offers Buy land with its price where the engine would take it, and Spend sends buyLand', () => {
-    const game = world();
+    const game = world(2100);
     show(game, { selectedWorkerId: OUR_DEVELOPER, selectedTileId: FOR_SALE });
     const { rerender } = render(<Home />);
     // FR-1302: the Developer's orders in the HUD offer the land selected
@@ -194,8 +196,8 @@ describe('FR-639 Buy land with the Developer selected', () => {
     expect(text(within(refused).getByTestId('job-reason'))).toBe('Food and horses are never for sale.');
   });
 
-  it('FR-639 a map click on a valid tile asks to buy it; the cursor shows the Developer there and a move where it may only stand', () => {
-    const game = world();
+  it('FR-639 a map click on a valid tile buys it (FR-1411: asks first on credit); the cursor shows the Developer there and a move where it may only stand', () => {
+    const game = world(2230);
     const cursors = clickCursors(game, N1, OUR_DEVELOPER);
     expect(cursors.get(FOR_SALE)).toEqual({ type: 'buy-land' });
     expect(cursors.get(COAL)).toEqual({ type: 'buy-land' });
@@ -209,7 +211,9 @@ describe('FR-639 Buy land with the Developer selected', () => {
     useGameStore.setState({ submitOrder: order => (submitted.push(order), store.submitOrder(order)) });
     const { container } = render(<Home />);
     fireEvent.click(tileEl(container, FOR_SALE));
-    expect(submitted).toEqual([]);
+    expect(submitted).toEqual([{ kind: 'buyLand', nationId: N1, workerId: OUR_DEVELOPER, tileId: FOR_SALE }]);
+    act(() => show(world(2100), { selectedWorkerId: OUR_DEVELOPER }));
+    fireEvent.click(tileEl(container, FOR_SALE));
     expect(useGameStore.getState().pendingSpend?.order).toEqual({ kind: 'buyLand', nationId: N1, workerId: OUR_DEVELOPER, tileId: FOR_SALE });
   });
 

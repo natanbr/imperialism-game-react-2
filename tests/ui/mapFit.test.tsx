@@ -31,6 +31,8 @@ import { SAVE_KEY, saveOf } from '@/store/persistence';
 import Home from '@/page';
 import { newGame } from '@/engine';
 import type { WorldId } from '@/types/World';
+import { ZoomButtons } from '@/components/HUD/PaneButtons';
+import { chooseEntry, PaneRows } from './pane';
 
 const AREA_1366 = mapAreaOf({ innerWidth: 1366, innerHeight: 768 });
 const AREA_1280 = mapAreaOf({ innerWidth: 1280, innerHeight: 720 });
@@ -85,7 +87,7 @@ describe('FR-567 the land box and the zoom that fits it', () => {
 
   it('FR-598 Large opens on the whole grid on a wide window, and on the capital when even 50% cannot fit', () => {
     const game = newGame({ seed: 1, world: 'random', randomMapSize: 'large' });
-    expect(openingView(game, 'nation-1', AREA_1920)).toEqual({ zoom: 51 / 42, camera: { x: 0, y: 0 } });
+    expect(openingView(game, 'nation-1', AREA_1920)).toEqual({ zoom: 49 / 42, camera: { x: 0, y: 0 } });
     const phone = mapAreaOf({ innerWidth: 390, innerHeight: 844 });
     expect(openingView(game, 'nation-1', phone)).toEqual({ zoom: 0.5, camera: cameraOnCapital(game, 'nation-1', 0.5, phone) });
   });
@@ -227,7 +229,7 @@ describe('FR-567 the map opens fitted and zooms on its own', () => {
   });
 
   it('FR-567 the wheel zoom is clamped to 100% and 200%', () => {
-    render(<MapView />);
+    render(<><MapView /><ZoomButtons area={AREA_1366} /></>);
     const scroller = screen.getByTestId('map-scroll');
     for (let i = 0; i < 20; i++) fireEvent.wheel(scroller, { deltaY: -500, ctrlKey: true, clientX: 100, clientY: 100 });
     expect(zoom()).toBe(2);
@@ -253,7 +255,7 @@ describe('FR-567 the map opens fitted and zooms on its own', () => {
   });
 
   it('FR-567 the buttons step from the fit zoom: Zoom out to 100%, Zoom in to 150%', () => {
-    render(<MapView />);
+    render(<><MapView /><ZoomButtons area={AREA_1366} /></>);
     const zoomOut = screen.getByRole('button', { name: 'Zoom out' }) as HTMLButtonElement;
     expect(zoomOut.disabled).toBe(false);
     fireEvent.click(zoomOut);
@@ -316,9 +318,9 @@ describe('FR-567 New game, Start Demo game and Continue open the map fitted', ()
 
   for (const start of ['Start new game', 'Start Demo game']) {
     it(`FR-567 ${start} opens the new game's map fitted`, () => {
-      render(<TopBar />);
+      render(<PaneRows />);
       zoomedIn();
-      fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+      chooseEntry('New game');
       // FR-1149 (J3): pinned to the continent, the panel's default map before the original's world
       const map = screen.getByRole('combobox', { name: 'Map' });
       fireEvent.change(map, { target: { value: 'continent' } });

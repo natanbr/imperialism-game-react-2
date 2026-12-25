@@ -1,4 +1,6 @@
 "use client";
+import { ScreenSwitch } from "./card/ScreenSwitch";
+import screenStyles from "./card/ScreenSwitch.module.css";
 import React, { useId, useLayoutEffect, useRef } from "react";
 import { useTransportAllocations } from "../hooks/useTransportAllocations";
 import { townChains } from "@/engine/world/towns";
@@ -19,7 +21,7 @@ interface TransportAllocationModalProps {
 }
 
 /** FR-1086 (owner 2026-12-10): large goods pictures, as in every City popup (FR-1038 style rules). */
-const ROW_ICON = 36;
+const ROW_ICON = 48;
 const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) => [material, good]));
 /** FR-1251: a row's name, "Cotton and Wool" for a pair. */
 const rowName = (key: string) => commoditiesOf(key).map(commodityName).join(" and ");
@@ -58,7 +60,7 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
   }, [allocations]);
 
   return (
-    <Modal titleId={titleId} onClose={onClose} overlayClassName="modal-overlay" className={`${cityStyles.buildingDialog} ${cityStyles.transportDialog}`}>
+    <Modal titleId={titleId} onClose={onClose} overlayClassName={screenStyles.overlay} className={`${cityStyles.buildingDialog} ${screenStyles.screen}`}>
       {/* FR-1086: the City popups' one banner (FR-1038); the capacity numbers at its right, as the Diplomacy screen's cash */}
       <BuildingBanner
         titleId={titleId}
@@ -68,15 +70,17 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
         closeLabel="Close transport"
         closeRef={closeButton}
         extra={
+          <>
+          <ScreenSwitch current="transport" />
           <span className={cityStyles.bannerFigures} data-testid="transport-figures">
             <span>Capacity: <strong>{capacity}</strong></span>
             <span>Allocated: <strong>{shippedTotal}</strong></span>
             <span>Remaining: <strong>{spare}</strong></span>
           </span>
+          </>
         }
       />
       <div className={`${cityStyles.buildingBody} ${cityStyles.transportBody}`}>
-        <p className="tile-note">Goods shipped this turn reach the warehouse after this turn&apos;s production.</p>
         {/* C7 (FR-910, FR-911): the meal floor of the human's freight Order; default off */}
         <div className="transport-feed-first" data-testid="feed-workers-first">
           <input id={feedId} type="checkbox" checked={feedFirst} aria-describedby={`${feedId}-note`}
@@ -89,13 +93,6 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
               : `The workers' meal needs ${mealNeed} raw food from this turn's freight.`}
           </small>
         </div>
-
-        {/* J14 (FR-1139): the key of the figures and the marks */}
-        <p className="tile-note transport-key" data-testid="transport-key">
-          Each row: stock / use a turn / haul a turn. <span className="transport-key-short">Red</span>: the stock will not
-          cover use above haul next turn. <span className="transport-key-drawing">Yellow</span>: use above haul comes out of
-          stock. The line under a slider marks the use.
-        </p>
 
         {kinds.length === 0 && <p className="transport-empty">Nothing to ship this turn.</p>}
         {/* No more columns than groups shown, so two groups share the width instead of leaving a third empty */}
@@ -179,6 +176,17 @@ const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ cap
               })}
             </section>
           ))}
+        </div>
+
+        {/* FR-1407: the rows come first, what explains them stands at the screen's foot */}
+        <div className="transport-foot">
+          {/* J14 (FR-1139): the key of the figures and the marks */}
+          <p className="tile-note transport-key" data-testid="transport-key">
+            Each row: stock / use a turn / haul a turn. <span className="transport-key-short">Red</span>: the stock will not
+            cover use above haul next turn. <span className="transport-key-drawing">Yellow</span>: use above haul comes out of
+            stock. The line under a slider marks the use.
+          </p>
+          <p className="tile-note">Goods shipped this turn reach the warehouse after this turn&apos;s production.</p>
         </div>
       </div>
     </Modal>

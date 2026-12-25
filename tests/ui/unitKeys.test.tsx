@@ -86,7 +86,7 @@ describe('FR-1216 the keys', () => {
     return event;
   };
 
-  it('F5, F6, F7 and 4 call their actions and F5 does not reload the page; not from a field or under a dialog', () => {
+  it('F5, F6, F7 and 1 to 4 (FR-1402) call their actions and F5 does not reload the page; not from a field or under a dialog', () => {
     const calls: string[] = [];
     renderHook(() =>
       useKeyboardShortcuts({
@@ -94,15 +94,15 @@ describe('FR-1216 the keys', () => {
         onNextCivilian: () => calls.push('civilian'),
         onNextArmy: () => calls.push('army'),
         onNextSquadron: () => calls.push('squadron'),
-        onDiplomacy: () => calls.push('diplomacy'),
+        onScreen: { 1: () => calls.push('transport'), 2: () => calls.push('city'), 3: () => calls.push('trade'), 4: () => calls.push('diplomacy') },
       }),
     );
     const f5 = press('F5');
     expect(f5.defaultPrevented).toBe(true);
     press('F6');
     press('F7');
-    press('4');
-    expect(calls).toEqual(['civilian', 'army', 'squadron', 'diplomacy']);
+    for (const key of ['1', '2', '3', '4']) press(key);
+    expect(calls).toEqual(['civilian', 'army', 'squadron', 'transport', 'city', 'trade', 'diplomacy']);
     const input = document.createElement('input');
     const dialog = document.createElement('div');
     dialog.setAttribute('role', 'dialog');
@@ -110,7 +110,7 @@ describe('FR-1216 the keys', () => {
     try {
       press('4', input);
       press('F5');
-      expect(calls).toHaveLength(4);
+      expect(calls).toHaveLength(7);
     } finally {
       input.remove();
       dialog.remove();

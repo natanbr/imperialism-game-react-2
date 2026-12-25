@@ -5,7 +5,7 @@
   /* The popup's parts, which the scene's size subtracts: the margin around it, its title bar, its border, the HUD strip's
      width at the side and its height at the bottom */
   --city-gap: 12px;
-  --city-title: 40px;
+  --city-title: 48px;
   /* FR-1046: the frame is the theme's material, 7 px as the game dialogs' (globals.css .game-dialog); the band between the
      scene and the HUD strip is the same material */
   --city-edge: 7px;
@@ -301,45 +301,6 @@
     var(--chrome-material) 0 0 / var(--chrome-texture-size) border-box var(--chrome-frame);
 }
 
-/* FR-1050: the orders buttons, the strip's first group */
-.hudOrders {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: var(--spacing-sm) 2px;
-  border-bottom: 1px solid var(--color-border-strong);
-}
-
-.hudButton {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  cursor: pointer;
-}
-
-.hudButton:hover {
-  background: var(--color-bg-button-hover);
-}
-
-/* A sheet frame keeps its square box (the trap FR-810 met on the City button: without a height the image took the sheet's
-   width-to-height ratio) */
-.hudButton img {
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
-
-.hudButton:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
 /* FR-1210: 4 px between items (6 before), so the holds item fits the strip at 1024 x 768 with no scroll bar (FR-1050) */
 .hudGroup {
   display: flex;
@@ -433,13 +394,6 @@
     border-width: var(--city-band) 0 0 0;
   }
 
-  .hudOrders {
-    flex-direction: row;
-    padding: 2px var(--spacing-sm);
-    border-bottom: none;
-    border-right: 1px solid var(--color-border-strong);
-  }
-
   .hudGroup {
     flex-direction: row;
     padding: 2px var(--spacing-sm);
@@ -455,8 +409,8 @@
 /* FR-1038: a City building popup is its banner and its body, nothing around them: no padding, so the banner is flush at
    the top and the full width */
 .buildingDialog {
-  width: min(820px, 94vw);
-  max-height: 92vh;
+  width: min(820px, calc(var(--win-w) * 0.94));
+  max-height: calc(var(--win-h) * 0.92);
   background: var(--color-bg-primary);
   color: var(--color-text-primary);
   border-radius: var(--radius-lg);
@@ -467,7 +421,7 @@
 }
 
 .buildingDialogNarrow {
-  width: min(700px, 94vw);
+  width: min(700px, calc(var(--win-w) * 0.94));
 }
 
 /* FR-1038: the one banner of every City building popup, as the owner's sketch draws it: the ribbon's dark brown, the
@@ -606,13 +560,11 @@
   }
 }
 
-.transportDialog {
-  width: min(1100px, 96vw);
-}
-
 .transportBody {
   padding: 12px 16px 16px;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 /*
@@ -639,13 +591,68 @@
 }
 
 .transportBody :global(.transport-pair-art > :not(:first-child)) {
-  margin-left: -18px;
+  margin-left: -24px;
 }
 
 .transportBody :global(.transport-pair-name) {
   min-width: 0;
   white-space: normal;
   line-height: 1.15;
+}
+
+/* FR-1407: two lines a row: the name and the figures, under them a slider as wide as the column (it had 50 px beside them) */
+@media (min-width: 1024px) {
+  .transportBody {
+    --row-icon: 48px;
+  }
+
+  .transportBody :global(.transport-row) {
+    min-height: 64px;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-content: center;
+    column-gap: 14px;
+    padding-block: 4px;
+    font-size: 16px;
+  }
+
+  .transportBody :global(.transport-name) {
+    min-height: 26px;
+  }
+
+  .transportBody :global(.transport-name) img {
+    width: var(--row-icon);
+    height: var(--row-icon);
+    margin-block: 0 calc(26px - var(--row-icon));
+  }
+
+  .transportBody :global(.transport-slider) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-left: calc(var(--row-icon) + 8px);
+  }
+
+  .transportBody :global(.transport-row:has(.transport-pair-art) .transport-slider) {
+    margin-left: calc(var(--row-icon) * 1.5 + 8px);
+  }
+
+  .transportBody :global(.transport-pair-art > :not(:first-child)) {
+    margin-left: calc(var(--row-icon) * -0.5);
+  }
+
+  .transportBody :global(.transport-row .btn) {
+    padding-block: 1px;
+  }
+}
+
+@media (min-width: 1440px) and (min-height: 860px) {
+  .transportBody {
+    --row-icon: 60px;
+  }
+
+  .transportBody :global(.transport-row) {
+    min-height: 80px;
+    font-size: 18px;
+  }
 }
 
 .buildingBody {
@@ -945,11 +952,6 @@
     border-bottom: 1px solid var(--color-border-strong);
   }
 
-  .hudOrders {
-    flex-direction: row;
-    border-bottom: none;
-  }
-
   .hudGroup {
     flex-direction: row;
     flex-wrap: wrap;
@@ -1024,44 +1026,6 @@
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-/* FR-726: the way in, at the map area's bottom left above the zoom steps (MapView.module.css: 12 px in, 32 px high), over
-   the map (z-index 9, as the map's status line), under the right pane and the City */
-.cityButton {
-  position: absolute;
-  left: 12px;
-  bottom: 52px;
-  z-index: 9;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-md);
-  height: 44px;
-  padding: 0 var(--spacing-lg) 0 var(--spacing-md);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  color: var(--color-ink);
-  font-size: var(--font-size-lg);
-  font-weight: 600;
-  box-shadow: var(--shadow-panel);
-  cursor: pointer;
-}
-
-.cityButton:hover {
-  background: var(--color-bg-button-hover);
-}
-
-.cityButton:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
-/* FR-810: the capitol from the interface sheet keeps its square box; without a height the flex item took the sheet's
-   width-to-height ratio and drew a 28 x 2 px strip */
-.cityButton img {
-  flex: none;
-  height: 28px;
 }
 
 /* FR-1063 (review fix): the Shipyard's closed ports and sighted squadrons, a read-only strip under the unit grid */

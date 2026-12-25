@@ -108,6 +108,7 @@ describe('FR-752 the map and the list select together', () => {
     expect(land(ARVELIA).getAttribute('aria-pressed')).toBe('true');
     const outline = map().querySelector('[data-testid="selected-outline"]');
     expect(outline?.getAttribute('d')).toBe(land(ARVELIA).querySelector('path')?.getAttribute('d'));
+    fireEvent.click(screenTab('Diplomatic')); // FR-1410: puts the picked action down, else the list applies it
     fireEvent.click(within(countries()).getByRole('tab', { name: 'Sundmark' }));
     expect(land('minor-2').getAttribute('aria-label')).toBe('Sundmark, the country seen');
     expect(map().querySelector('[data-testid="selected-outline"]')).toBeNull();

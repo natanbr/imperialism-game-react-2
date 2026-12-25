@@ -4,8 +4,8 @@
 .paper {
   box-sizing: border-box;
   width: 560px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
+  max-width: calc(var(--win-w) - 32px);
+  max-height: calc(var(--win-h) - 32px);
 }
 
 .paperBody {

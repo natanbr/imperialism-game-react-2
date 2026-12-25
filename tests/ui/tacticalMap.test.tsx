@@ -23,6 +23,7 @@ import type { Ship } from '@/types/Navy';
 import { setPair } from '../engine/fixtures';
 import { text } from './domText';
 import { failOnActWarnings } from './actWarnings';
+import { PaneRows } from './pane';
 
 failOnActWarnings();
 
@@ -55,8 +56,8 @@ function open(game: GameState = world()) {
 describe('FR-1205 the tactical map shows on the main map and selects our units', () => {
   beforeEach(() => useGameStore.setState({ ...useGameStore.getInitialState(), game: world(), activeNationId: N1 }));
 
-  it('FR-1205 FR-1222 the "Tactical map" button beside the zoom buttons shows the Military map of the whole world in place of the terrain; pressed again, the terrain', () => {
-    render(<MapView />);
+  it('FR-1205 FR-1222 the "Tactical map" view button shows the Military map of the whole world in place of the terrain; pressed again, the terrain', () => {
+    render(<><PaneRows /><MapView /></>);
     act(() => fireEvent.click(screen.getByRole('button', { name: 'Tactical map' })));
     expect(map().querySelectorAll('[data-province]').length).toBe(store().game.provinces.length);
     expect(ourShip()).toBeTruthy();
