@@ -441,8 +441,8 @@
   {
    "id": "O",
    "name": "Phase 1: the world",
-   "when": "Next",
-   "note": "O1 and O2 touch the same generator (randomWorld.ts), so one after the other. O3 can run beside them."
+   "when": "Now",
+   "note": "O1 and O2 touch the same generator (randomWorld.ts), so one thread does both. O3 can run beside them."
   },
   {
    "id": "P",
@@ -2596,7 +2596,7 @@
    ],
    "title": "Countries with natural shapes",
    "screen": "setup",
-   "status": "todo",
+   "status": "doing",
    "priority": "P1",
    "phase": 1,
    "currently": "Every country is a rectangle with small notches, placed in a 34 x 12 tile grid.",
@@ -2607,7 +2607,7 @@
     "Keep every fairness check (FR-1145)",
     "Old saves keep their map"
    ],
-   "notes": "src/app/engine/world/randomWorld.ts, footprint(). The checks that make each country playable stay.",
+   "notes": "Thread \"Make the default world look natural\" owns this. src/app/engine/world/randomWorld.ts, footprint(). The checks that make each country playable stay.",
    "hours": 10
   },
   {
@@ -2620,7 +2620,7 @@
    ],
    "title": "Terrain in ranges and forests, with all resources",
    "screen": "map",
-   "status": "todo",
+   "status": "doing",
    "priority": "P1",
    "phase": 1,
    "currently": "1,320 of 1,440 land tiles (92%) hold a resource, shuffled one by one, so no mountain range, forest or plain forms. Only 7 of the resources exist: no wool, horses, oil, gold or gems, and no swamp, desert, tundra or plain land.",
@@ -2631,7 +2631,7 @@
     "Add wool, horses, oil, gold and gems with their terrain",
     "Replace FR-589's seven-resource list, keep its fairness checks"
    ],
-   "notes": "Why: cavalry needs horses, the Refinery and era-3 units need oil, the Driller has nothing to drill. FR-589 is a rule we wrote; FR-930 fixed only the hand-made worlds. Moves the protected computer measurements, so re-measure.",
+   "notes": "Thread \"Make the default world look natural\" owns this. Why: cavalry needs horses, the Refinery and era-3 units need oil, the Driller has nothing to drill. FR-589 is a rule we wrote; FR-930 fixed only the hand-made worlds. Moves the protected computer measurements, so re-measure.",
    "hours": 10
   },
   {
@@ -2688,7 +2688,7 @@
    ],
    "title": "Offer Sheets between turns",
    "screen": "trade",
-   "status": "todo",
+   "status": "doing",
    "priority": "P1",
    "phase": 1,
    "currently": "Amounts and sellers are fixed before End Turn and all trade settles by itself.",
@@ -2700,7 +2700,7 @@
     "Picks from J18 fill in the sheet",
     "Saves and replays keep the answers"
    ],
-   "notes": "You asked on 2026-12-11 to choose what to buy and from whom between turns. Leaving it out was my default on Q-14 after four days, not your decision. The biggest step of the original's turn that we lack.",
+   "notes": "Thread \"Add Offer Sheets between turns\" owns this. You asked on 2026-12-11 to choose what to buy and from whom between turns. Leaving it out was my default on Q-14 after four days, not your decision. The biggest step of the original's turn that we lack.",
    "hours": 12
   },
   {
@@ -3770,7 +3770,8 @@
     }
    ],
    "suggestion": "Three on now, start kit first in phase 2: the start kit alone needs a computer fix.",
-   "objection": "The first two were measured on the older 40-turn game, so each is measured again before it goes on. Trade without a consulate also misses a protected check on regiment pay (FR-247) unless that check is changed."
+   "objection": "The first two were measured on the older 40-turn game, so each is measured again before it goes on. Trade without a consulate also misses a protected check on regiment pay (FR-247) unless that check is changed.",
+   "answer": "Three on now, each measured again first; start kit first in phase 2. Taken by Claude on 2026-12-25, not Nathan's answer; easy to change."
   }
  ],
  "bugs": [
