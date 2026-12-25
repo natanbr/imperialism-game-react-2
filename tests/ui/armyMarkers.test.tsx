@@ -359,9 +359,9 @@ describe('FR-273 attacks on the map', () => {
     send({ kind: 'moveArmy', nationId: N1, fromProvinceId: NE1, regimentIds: FIELD, toProvinceId: ARVELIA_P });
     const [view] = attackArrows(useGameStore.getState().game, N1);
     // Marker centres: Testland North-East's seat 7-3 (odd row: 7 x 42 + 21 + 1, 3 x 42 + 21), Arvelia's capital 11-4
-    // (a minor's capital: its markers sit higher, 13 px down)
+    // (a minor's capital: its markers sit higher, 13 px down, and 5 px further out, FR-1336)
     const from = { x: 316, y: 147 };
-    const to = { x: 463, y: 181 };
+    const to = { x: 458, y: 181 };
     const length = Math.hypot(to.x - from.x, to.y - from.y);
     const [ux, uy] = [(to.x - from.x) / length, (to.y - from.y) / length];
     const [a, b, c, d, e, f] = view.matrix;

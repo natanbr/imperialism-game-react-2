@@ -590,13 +590,15 @@
 }
 
 /* On a minor's capital: above its name tag at the bottom (FR-153 d) */
+/* FR-1336: 5 px further out, as .armiesLow */
 .armiesHigh {
+  right: calc(100% - 8px);
   top: 1px;
 }
 
 /* On a crowded capital or town without a name tag (FR-346): down at the bottom, beside the civilians in the corner, so both
    leave the large picture's body clear (its drawing ends 21.2 px down). armyView.ts MARKER_CENTRE.dyLow copies it. */
-/* FR-1336: 5 px further out, at the city's left edge like the original's flag and tents (MARKER_CENTRE.dxLow copies it) */
+/* FR-1336: 5 px further out, at the city's left edge like the original's flag and tents (MARKER_CENTRE.dxOut copies it) */
 .armiesLow {
   right: calc(100% - 8px);
   top: 16px;
