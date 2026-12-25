@@ -12,15 +12,16 @@ export type RandomMapSize = "standard" | "large" | "original";
  * technologies (FR-691). 4 adds longer and more rivers (FR-875): a second, longer river on each Great Power island and
  * traced rivers on the Random map. 5 adds the full terrain (FR-930 to FR-932): oil swamps, a gold mountain, a wool pasture,
  * scrub and dry plains on each Great Power island, a gems mountain in Arvelia, and every town seat a Town tile with no
- * resource (the continent's and the Random map's).
+ * resource (the continent's and the Random map's). 6 redraws the original's world (Random size "original") with natural
+ * coasts, ranges, plains and every resource (FR-1450 to FR-1455); every other world is the same as on 5.
  */
-export type LandEdition = 1 | 2 | 3 | 4 | 5;
+export type LandEdition = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Every edition a save may record (FR-684); 1 is recorded as nothing. */
-export const RECORDED_LAND_EDITIONS: readonly LandEdition[] = [2, 3, 4, 5];
+export const RECORDED_LAND_EDITIONS: readonly LandEdition[] = [2, 3, 4, 5, 6];
 
 /** The drawing the app starts new games on (FR-684). */
-export const CURRENT_LAND_EDITION: LandEdition = 5;
+export const CURRENT_LAND_EDITION: LandEdition = 6;
 
 export function normalizeRandomMapSize(size: unknown): RandomMapSize {
   return size === "large" || size === "original" ? size : "standard";

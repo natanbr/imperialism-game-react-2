@@ -1,5 +1,5 @@
 // FR-1149, FR-1152 (J3, FR-1122; OC-01, OC-02): New game's defaults start the original's world, 7 Great Powers of 8
-// provinces and 16 minors of 4, on a 68 x 48 map. The map, Stats, the Diplomacy screen's list and world map and the mini
+// provinces and 16 minors of 4, on an 84 x 52 map (FR-1451). The map, Stats, the Diplomacy screen's list and world map and the mini
 // map hold its 23 countries, and it plays an End Turn. At 1440x900, where the mini map shows (FR-1096).
 // Screenshots: j3-*.png in the test's output folder, or in SCREENSHOT_DIR when that is set.
 import type { TestInfo } from '@playwright/test';
@@ -15,7 +15,7 @@ async function capture(target: Page | Locator, testInfo: TestInfo, name: string)
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
-test('FR-1149 FR-1152 New game\'s defaults start the original\'s world: 68 x 48 tiles, 23 capitals, Stats, Diplomacy, mini map, End Turn', async ({ page }, testInfo) => {
+test('FR-1149 FR-1152 New game\'s defaults start the original\'s world: 84 x 52 tiles, 23 capitals, Stats, Diplomacy, mini map, End Turn', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -30,7 +30,7 @@ test('FR-1149 FR-1152 New game\'s defaults start the original\'s world: 68 x 48 
   await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
 
   const tiles = page.getByTestId('tile');
-  await expect(tiles).toHaveCount(68 * 48, { timeout: 30_000 });
+  await expect(tiles).toHaveCount(84 * 52, { timeout: 30_000 });
   await expect(tiles.and(page.locator('[data-terrain="capital"]'))).toHaveCount(7 + 16);
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
   const saved = await page.evaluate(key => {

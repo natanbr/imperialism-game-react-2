@@ -35,9 +35,11 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     engine: newGame(7),
     app: createGameStore({ seed: 7 }).getState().game,
     // T1 (FR-1272): the app's start before militia regrowth (FR-1270) is still the same bytes
-    appBeforeT1: newGame({ seed: 7, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true }),
+    appBeforeT1: newGame({ seed: 7, world: 'continent', landEdition: 5, levelStart: true, computerDiplomacy: true }),
     // T5 (FR-1291): the app's start before the original Council (41 turns) is still the same bytes
-    appBeforeT5: newGame({ seed: 7, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true, militiaRegrowth: true }),
+    appBeforeT5: newGame({ seed: 7, world: 'continent', landEdition: 5, levelStart: true, computerDiplomacy: true, militiaRegrowth: true }),
+    // FR-1455: the app's start before land edition 6 is still the same bytes
+    appEdition5: newGame({ seed: 7, world: 'continent', landEdition: 5, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }),
     // FR-684: the app's start before FR-585, the original land, is still the same bytes.
     appOriginalLand: newGame({ seed: 7, world: 'continent' }),
     // FR-690: the app's start on land edition 2, before the hills and mountains, is still the same bytes.
@@ -57,7 +59,9 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     // D3 (FR-1028) re-recorded: the app's game is now marked `computerDiplomacy` (D3's computer answers), ed5324a2… -> 85b906bc….
     // T1 (FR-1270) re-recorded: the app's game is now marked `militiaRegrowth`, 85b906bc… -> da2e3b0f… (the old bytes: appBeforeT1).
     // T5 (FR-1291) re-recorded: the app's game is now marked `originalCouncil` and lasts 41 turns, da2e3b0f… -> 98711455… (the old bytes: appBeforeT5).
-    app: '98711455831cbe92b85db42fbac9672e6d69f65d1d1ad30b55e4db96319cfa74',
+    // FR-1455 re-recorded: the app now records land edition 6 (the continent's land is edition 5's), 98711455… -> 57ad32cc… (the old bytes: appEdition5).
+    app: '57ad32cc95a600a0e978bfaba4472a5a8ef627d42507a2fec48e85619c33d9b0',
+    appEdition5: '98711455831cbe92b85db42fbac9672e6d69f65d1d1ad30b55e4db96319cfa74',
     appBeforeT5: 'da2e3b0fae9413d03cb58424403c95f6303fcecfcc03f8281a3672924fc05267',
     appBeforeT1: '85b906bcc6d32e81de42b66dfbb4ba2fc30ec691af7d54b9c8d38bf2b35752e0',
     appEdition4: 'a29645a441e97e9ccf7a15e8eed3b6d489d32f6002414b10702c5f250f91ada4',

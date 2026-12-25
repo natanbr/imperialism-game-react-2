@@ -1,0 +1,33 @@
+# Task: the original's world as natural land (2026-12-25, branch `claude/project-thread-j0lzum`)
+
+Size: M (phase 1 evaluation, tasks O1 and O2; owner 2026-12-25; FR-1450 to FR-1455).
+
+## Plan-lite
+
+- Change: `engine/world/naturalWorld.ts` draws the Random size "original" from land edition 6; `randomWorld.ts` picks it; `CURRENT_LAND_EDITION` 6.
+- Consumers: New game's default world, the mini map, the Diplomacy map, the computer players, session replay (by the saved edition).
+- Tests: `tests/engine/naturalWorld.test.ts` for every row; `e2e/original-world.spec.ts` for the size.
+- Verify: `npx vitest run tests/engine/naturalWorld.test.ts`, then the full gate.
+- Objection: more tiles to draw (4,368 against 3,264) and fewer worked sites a country, so the computer could play worse. Measured below and in BACKLOG T-074.
+
+## Decisions
+
+- **Sizes measured, not guessed**: colour areas on the original's Diplomacy map (5 px a tile): 100 to 115 tiles a Great Power, about 47 a minor, 1,600 of land.
+- **84 x 52, not 108 x 60**: the same land with less open sea, as every tile is a React element.
+- **Dry plains hold their 1 grain** (rules 02 section 2), so they read as empty land but still count for a depot, as in the original.
+- **Equal counts, unequal places**: each Great Power has the same number of each site, so a start is fair (FR-592); where they lie differs.
+- **Minor nations stay developed at level 1** as before edition 6 (their offers count tiles, not levels).
+- **Only this world**: the Standard and Large random maps keep their blocks and seven resources (FR-589).
+
+## The start menu (roadmap O3, FR-1456)
+
+- A first visit (no saved game, How to play never closed) opens "Imperialism": New game with the top bar's choices, or the tutorial, both on the original's world. The store's own first game stays the continent, so the first paint, the fixtures and the measured games do not move; it lies unseen behind the menu.
+- `NewGameForm` came out of `ConfirmNewGame.tsx`, so the menu and the top bar cannot drift apart.
+
+## Evidence
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| FR-1450 to FR-1455 | `npx vitest run tests/engine/naturalWorld.test.ts` | `Tests  47 passed (47)` |
+| Any seed ends, provinces of 8 tiles or more | 405 seeds outside the tests | slowest 831 ms under load, smallest province 8 |
+| Unit tests without the simulations | `npx vitest run --exclude "tests/engine/sim/**"` | `Test Files  338 passed (338)`, `Tests  6089 passed (6089)` |

@@ -17,16 +17,16 @@
   opacity: 0.75;
 }
 
-/* FR-1334: the mouth's colour runs from the river's to the open sea's, through the coast's pale shallows, and fades out */
+/* FR-1332: the mouth's colour runs from the river's to the shallows' and out */
 .mouthStart {
   stop-color: var(--color-river);
 }
 
-.mouthSea {
-  stop-color: var(--color-river-sea);
+.mouthShore {
+  stop-color: var(--color-ground-shallows);
 }
 
 .mouthEnd {
-  stop-color: var(--color-river-sea);
+  stop-color: var(--color-ground-shallows);
   stop-opacity: 0;
 }

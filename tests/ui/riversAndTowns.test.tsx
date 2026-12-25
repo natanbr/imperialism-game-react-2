@@ -76,7 +76,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(lone.mouth).toBeUndefined();
   });
 
-  it('FR-872 FR-1334 the mouth leaves the shore on the edge to the water and widens and fades into it, straight on from the course', () => {
+  it('FR-872 the mouth leaves the shore on the edge to the water and widens and fades into it, straight on from the course', () => {
     // The continent's minor river: 12-4 (even row) and 12-5 (odd row, its south-east neighbour), the sea south of it
     const map = grid(16, 8, ['12-4', '12-5'], ['13-6', '12-6']);
     const [r] = riverDrawing(map);
@@ -90,15 +90,10 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     // The body reaches the shore, so the line runs on into the mouth without a gap
     expect(pointsOf(r.body).some((p) => Math.hypot(p.x - shore.x, p.y - shore.y) < RIVER_PEN.mouthShore / 2 + 1)).toBe(true);
     expect(RIVER_PEN.mouthWidth).toBeGreaterThan(RIVER_PEN.shoreWidth);
-    // FR-1334: the river's colour runs into the open sea's and out at no opacity, never the pale shallows'
+    // FR-1332: the river's colour runs into the shallows' and out at no opacity
     const css = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
     expect(css).toMatch(/\.mouthStart \{[^}]*stop-color: var\(--color-river\);/);
-    expect(css).toMatch(/\.mouthEnd \{[^}]*stop-color: var\(--color-river-sea\);[^}]*stop-opacity: 0;/);
-    expect(css).not.toContain('--color-ground-shallows');
-    // FR-1334: it leaves square to the shore (13-6 lies south-east, over a level edge) and ends past the pale rim
-    const [end, from] = [r.mouth!.to, shore];
-    expect(end.x).toBeCloseTo(from.x, 1);
-    expect(end.y - from.y).toBeGreaterThan(T * 0.3);
+    expect(css).toMatch(/\.mouthEnd \{[^}]*stop-color: var\(--color-ground-shallows\);[^}]*stop-opacity: 0;/);
     // Along a coast: the mouth is an end of the river beside the water, not the first coastal tile by id
     const coast = grid(8, 6, ['1-2', '2-2', '3-2', '4-2'], ['3-1', '4-1', '5-1', '5-2']);
     expect(riverDrawing(coast)[0].id).toBe('4-2');

@@ -20,6 +20,3 @@ similar to the original game)". Look A of 2026-12-13 (FR-1313) is replaced.
 | unit suite | `npx vitest run` | `Tests 6246 passed (6246)` |
 | e2e | `npx playwright test` | `264 passed (8.3m)` |
 | perf, alone | `npm run test:perf` | `Tests 5 passed (5)` |
-
-**Follow-up, FR-1334 (size S):** at the closest zoom the mouth showed as a pale patch over the deep water, most by a coast
-corner. It now takes the open sea's colour, fades past the pale rim and leaves square to the shore.

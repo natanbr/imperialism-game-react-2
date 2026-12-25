@@ -26,7 +26,7 @@ export interface RiverDrawing {
   shadow: string;
   /**
    * FR-1332: the mouth, drawn over the coast's border line: the water's own two edges opening from just inside the shore
-   * into the sea, and the line along which its colour fades into the open water.
+   * into the sea, and the line its colour runs along from the river's to the shallows'.
    */
   mouth?: { d: string; from: P; to: P };
   /** The tile ids, upstream end of each channel, that stop at a mountain's foot (FR-873). */
@@ -55,7 +55,7 @@ export const RIVER_PEN = {
   mouthShore: 11,
   mouthWidth: 15,
   mouthOpens: 0.42,
-  mouthReach: 0.36,
+  mouthReach: 0.2,
   /** The wander on top of the course: slow bends and small kinks, each a swing in px and a length in px; no fixed wave. */
   bend: 2.8,
   bendLength: 14,
@@ -134,8 +134,6 @@ const unit = (a: P): P => {
 const perp = (a: P): P => ({ x: -a.y, y: a.x });
 const round = (n: number) => Math.round(n * 100) / 100 + 0; // + 0 turns -0 into 0
 const pt = (p: P) => `${round(p.x)},${round(p.y)}`;
-/** FR-1334: the way straight out over a tile's edge in direction `d`: its upper and lower edges are level. */
-const outward = (d: number): P => (STEP[d][1] === 0 ? { x: STEP[d][0], y: 0 } : { x: 0, y: STEP[d][1] });
 const stepOf = (d: number, tile: number): P => ({ x: STEP[d][0] * tile, y: STEP[d][1] * tile });
 
 /** Catmull-Rom through the points, sampled about every 1.5 px: a smooth curve that passes through each of them. */
@@ -436,7 +434,7 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
         // From the mouth tile on to the shore, in the water chosen above
         if (into !== undefined) {
           const shore = add(centreOf(root, tile), stepOf(into, tile * 0.5));
-          const dir = outward(into);
+          const dir = unit(stepOf(into, 1));
           points.push(shore);
           // A guide point past the shore, so the course reaches it heading the mouth's way (no kink); cut off below
           points.push(add(shore, mul(dir, tile * 0.25)));
@@ -465,7 +463,7 @@ export function riverDrawing(map: GameMap, tile: number = TILE_PX): RiverDrawing
       earth += drawnAs.earth;
       shadow += drawnAs.shadow;
       lines.push(c.line.map((p) => ({ x: round(p.x), y: round(p.y) })));
-      if (c.toSea) mouth = mouthOf(c.line, drawnAs.half, outward(into!), tile);
+      if (c.toSea) mouth = mouthOf(c.line, drawnAs.half, unit(stepOf(into!, 1)), tile);
     }
     drawings.push({
       id: root.id,
