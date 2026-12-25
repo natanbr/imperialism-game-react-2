@@ -1,9 +1,9 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-12",
+ "updated": "2026-12-13",
  "basis": "main after the T5 PR, 2026-12-12: the original Council on, 41-turn games",
- "headline": "Every screen of a full game exists, group J (gaps against the original) is built, and difficulty levels play at your targets (diplomat wins 20 / 12 / 5 of 24 on Easy / Normal / Hard). Now: the tuning phase (D8), switching on the original rules that were built off, one at a time: militia regrowth, deals at this turn's price and the original Council calendar (41-turn games) are on; the original start kit waits on a computer fix (T-068). Waiting on you: trade without a consulate (FR-247 measure). Parked: battle redesign (E), phone layout (F). Also built: rule K1 (a \"not allowed\" cursor instead of error popups) and group L, an original-style action HUD with one Card style for every popup.",
+ "headline": "Every screen of a full game exists, group J (gaps against the original) is built, and difficulty levels play at your targets (diplomat wins 20 / 12 / 5 of 24 on Easy / Normal / Hard). Now: the tuning phase (D8), switching on the original rules that were built off, one at a time: militia regrowth, deals at this turn's price and the original Council calendar (41-turn games) are on; the original start kit waits on a computer fix (T-068). Waiting on you: trade without a consulate (FR-247 measure). Parked: battle redesign (E), phone layout (F). Also built: rule K1 (a \"not allowed\" cursor instead of error popups) and group L, an original-style action HUD with one Card style for every popup. New on the list: group M, your multi-turn deploy orders for armies and fleets (M1), queued after the tuning phase.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Progress = hours built / (hours built + hours left). Built hours are estimates of the work each finished feature took; hours left are the task and open-bug estimates on this page. Parked work (battles, calendar) is shown both in and out.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -400,6 +400,12 @@
    "name": "Original-style action HUD (2026-12-11)",
    "when": "Done 2026-12-12",
    "note": "From your 2026-12-11 play-test (screenshots in project files feedback/2026-12-11-hud). The right pane holds the selected unit's actions like the original; everything else moved to a Help tab. Every popup uses one Card component."
+  },
+  {
+   "id": "M",
+   "name": "Your new ideas (2026-12-13)",
+   "when": "After the tuning phase (D8), one task at a time",
+   "note": "Ideas you registered on 2026-12-13. Not in the original game: there you move every army and fleet by hand each turn."
   },
   {
    "id": "E",
@@ -2299,6 +2305,55 @@
    ],
    "notes": "Built 2026-12-12 (FR-1263 to FR-1268, rules \"j21\"): trade with a minor without a consulate is behind a switch left off, because with it on the FR-247 garrison floor fails (seed 2 loses 3 regiments for want of pay) and Hard goes 5 -> 6 (T-066). The subsidy price was already right (floor(973 x 0.9) = 875, now pinned). Earlier: Follow-up of J8 (docs/journal/task-J8.md).",
    "hours": 4
+  },
+  {
+   "id": "M1",
+   "group": "M",
+   "labels": [
+    "Army",
+    "Navy"
+   ],
+   "title": "[Army] [Navy] Multi-turn deploy orders",
+   "screen": "army",
+   "status": "todo",
+   "priority": "P2",
+   "currently": "Like the original, armies and fleets move one step per turn: an army marches to an adjacent province (or by rail to any own province, within transport capacity; Militia, Minutemen and Conscripts can never go by rail), a fleet moves its speed in sea zones. Reaching a far destination means giving the same order again every turn.",
+   "expected": "Pick a far destination once on the map. The units keep moving there by themselves each turn until they arrive, for example troops that cannot take the train walk 3 turns. The map shows the route and the turns left; you can change or cancel the order at any time.",
+   "changes": [
+    "Standing 'deploy to' order for a garrison or squadron, kept in game state",
+    "Route planner: shortest path over own and passable provinces (land) or sea zones (fleets); turns left from march and rail rules and ship speed",
+    "Each End Turn issues that turn's normal move order for the unit (no new movement rules), so AI and replays stay the same",
+    "Stops and asks when the way is blocked: war declared, province lost, enemy fleet in the zone, or the destination no longer reachable",
+    "Map: route line with the green move arrow at the destination and a turns-left badge; HUD shows 'Deploying to X, N turns' with Cancel",
+    "Choose the destination with a map click and the way cursor; unreachable places get the not-allowed cursor (rule K1)"
+   ],
+   "notes": "Your idea, 2026-12-13 (registered only, not started). Rules: docs/rules/08-military.md section 5 (march, rail limit, beachheads) and section 6 (fleet speed and missions). Open points to settle when it is built: does a deploying unit defend if attacked on the way (suggest yes, like any garrison), and should the computer players use it (suggest no until the tuning phase).",
+   "subtasks": [
+    {
+     "id": "M1.1",
+     "title": "Standing order in the engine, route planner, per-turn move",
+     "hours": 5,
+     "status": "todo"
+    },
+    {
+     "id": "M1.2",
+     "title": "Army: pick a far province, route and turns left on the map",
+     "hours": 3,
+     "status": "todo"
+    },
+    {
+     "id": "M1.3",
+     "title": "Fleet: pick a far sea zone, route on the map",
+     "hours": 3,
+     "status": "todo"
+    },
+    {
+     "id": "M1.4",
+     "title": "Blocked-route stop, HUD line and Cancel, e2e test",
+     "hours": 2,
+     "status": "todo"
+    }
+   ]
   }
  ],
  "decisions": [

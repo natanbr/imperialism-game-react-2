@@ -1,83 +1,120 @@
 import React from "react";
+import { InkPicture } from "../../art/ArtPicture";
+import { MARK_ART, NOTICE_ART, UI_ART } from "../../art/inkArt";
 
 /**
- * FR-1301 stand-ins for the original's unit buttons (docs/art/missing-art.md section 15): ink line drawings on the
- * button's paper, 26 px. Replace each with its PNG when the owner delivers it.
+ * FR-1301, FR-1312 (owner 2026-12-12: "the icons not matching the theme"): the HUD's unit buttons wear the art pack's
+ * painted objects. Five come from the pack itself (the compass, the ledger, the hourglass, the bell and the broken seal);
+ * the rest are drawn here in the same manner, a brown ink outline over flat painted colour with one light and one shade,
+ * and are logged in docs/art/missing-art.md section 15 for the owner to replace.
  */
 export type HudIconName = "next" | "sleep" | "wake" | "skip" | "disband" | "details" | "map" | "defend" | "cancel" | "home" | "anchor";
 
-const PATHS: Record<HudIconName, React.ReactNode> = {
-  // An arrow into a ring: the next unit
+/** The pack's pictures used as they are. */
+const PACK: Partial<Record<HudIconName, string>> = {
+  map: UI_ART.center,
+  details: UI_ART.dealBook,
+  skip: MARK_ART.development,
+  wake: NOTICE_ART.warning,
+  disband: NOTICE_ART.error,
+};
+
+/** The pack's palette: ink, brass, wood, iron, wax and night. */
+const INK = "var(--color-art-ink)";
+const BRASS = "var(--color-art-brass)";
+const BRASS_LIGHT = "var(--color-art-brass-light)";
+const BRASS_SHADE = "var(--color-art-brass-shade)";
+const WOOD = "var(--color-art-wood)";
+const WOOD_LIGHT = "var(--color-art-wood-light)";
+const WOOD_SHADE = "var(--color-art-wood-shade)";
+const IRON = "var(--color-art-iron)";
+const IRON_LIGHT = "var(--color-art-iron-light)";
+const IRON_SHADE = "var(--color-art-iron-shade)";
+const WAX = "var(--color-art-wax)";
+const WAX_LIGHT = "var(--color-art-wax-light)";
+const PAPER = "var(--color-art-paper)";
+const GLASS = "var(--color-art-glass)";
+const GLINT = "var(--color-art-glint)";
+const NIGHT = "var(--color-art-night)";
+
+const OUTLINE: React.CSSProperties = { stroke: INK, strokeWidth: 2.4, strokeLinejoin: "round", strokeLinecap: "round" };
+
+const DRAWN: Partial<Record<HudIconName, React.ReactNode>> = {
+  // A wooden signpost arrow pointing on: the next unit
   next: (
     <>
-      <circle cx="16" cy="16" r="11" />
-      <path d="M10 16 H21 M17 11.5 L21.5 16 L17 20.5" />
+      <rect x="29" y="34" width="6" height="25" rx="1.5" style={{ ...OUTLINE, fill: WOOD_SHADE }} />
+      <path d="M8 16 H44 L56 26 L44 36 H8 Z" style={{ ...OUTLINE, fill: WOOD }} />
+      <path d="M10.5 19 H43 L51.5 26" style={{ fill: "none", stroke: WOOD_LIGHT, strokeWidth: "2.6", strokeLinecap: "round" }} />
+      <path d="M12 30 H26 M30 23 H40" style={{ stroke: WOOD_SHADE, strokeWidth: "1.6", strokeLinecap: "round", fill: "none" }} />
+      <circle cx="13.5" cy="26" r="1.6" style={{ fill: INK }} />
+      <path d="M22 61 H42" style={{ ...OUTLINE, fill: "none" }} />
     </>
   ),
-  // A crescent and a small "z": asleep until woken
+  // A pale crescent moon with two stars and a sleeper's "z": asleep until woken
   sleep: (
     <>
-      <path d="M19 6.5 A10 10 0 1 0 25.5 20 A8 8 0 0 1 19 6.5 Z" />
-      <path d="M21 9 H26 L21 14 H26" />
+      <path d="M34 8 A24 24 0 1 0 56 42 A19 19 0 0 1 34 8 Z" style={{ ...OUTLINE, fill: BRASS_LIGHT }} />
+      <path d="M24 16 A19 19 0 0 0 22 48" style={{ fill: "none", stroke: GLINT, strokeWidth: "3", strokeLinecap: "round" }} />
+      <path d="M30 52 A20 20 0 0 0 48 49" style={{ fill: "none", stroke: BRASS_SHADE, strokeWidth: "2.4", strokeLinecap: "round" }} />
+      <path d="M42 8 H54 L42 20 H54" style={{ fill: "none", stroke: NIGHT, strokeWidth: "3.4", strokeLinejoin: "round", strokeLinecap: "round" }} />
+      <path d="M50 28 L51.5 31.5 L55 33 L51.5 34.5 L50 38 L48.5 34.5 L45 33 L48.5 31.5 Z" style={{ fill: NIGHT }} />
     </>
   ),
-  // A sun: wake
-  wake: (
+  // An iron heater shield, brass rim and a red band: set to defend
+  defend: (
     <>
-      <circle cx="16" cy="16" r="5.5" />
-      <path d="M16 4 V7.5 M16 24.5 V28 M4 16 H7.5 M24.5 16 H28 M7.5 7.5 L10 10 M22 22 L24.5 24.5 M24.5 7.5 L22 10 M10 22 L7.5 24.5" />
+      <path d="M32 5 L55 12 V30 C55 45 45 54 32 59 C19 54 9 45 9 30 V12 Z" style={{ ...OUTLINE, fill: BRASS }} />
+      <path d="M32 11 L49 16 V30 C49 41.5 41.5 48.5 32 52.5 C22.5 48.5 15 41.5 15 30 V16 Z" style={{ fill: IRON, stroke: BRASS_SHADE, strokeWidth: "1.6" }} />
+      <path d="M27 11.5 H37 V52 C35.5 52.6 33.8 53.3 32 54 C30.2 53.3 28.5 52.6 27 52 Z" style={{ fill: WAX }} />
+      <path d="M17.5 18 V30 C17.5 37 20 42 24 45.5" style={{ fill: "none", stroke: IRON_LIGHT, strokeWidth: "2.6", strokeLinecap: "round" }} />
+      <path d="M29 14 V30" style={{ stroke: WAX_LIGHT, strokeWidth: "2", strokeLinecap: "round", fill: "none" }} />
     </>
   ),
-  // An hourglass with a stroke through: no orders this turn
-  skip: (
-    <>
-      <path d="M10 5 H22 M10 27 H22 M11 5 C11 12 21 12 21 16 C21 20 11 20 11 27 M21 5 C21 12 11 12 11 16 C11 20 21 20 21 27" />
-    </>
-  ),
-  // A cross in a box: disband
-  disband: (
-    <>
-      <rect x="6" y="6" width="20" height="20" rx="2" />
-      <path d="M11 11 L21 21 M21 11 L11 21" />
-    </>
-  ),
-  // An open book: the details popup
-  details: (
-    <>
-      <path d="M16 9 C12 6.5 8 6.5 4.5 8 V25 C8 23.5 12 23.5 16 26 C20 23.5 24 23.5 27.5 25 V8 C24 6.5 20 6.5 16 9 Z" />
-      <path d="M16 9 V26" />
-    </>
-  ),
-  // A pointer on a map pin: choose on the map
-  map: (
-    <>
-      <path d="M16 28 C10 20 7.5 16 7.5 12.5 A8.5 8.5 0 0 1 24.5 12.5 C24.5 16 22 20 16 28 Z" />
-      <circle cx="16" cy="12.5" r="3" />
-    </>
-  ),
-  // A shield: set to defend
-  defend: <path d="M16 4.5 L26 8 V15 C26 21 21.5 25.5 16 27.5 C10.5 25.5 6 21 6 15 V8 Z" />,
-  // A curved arrow back: cancel this turn's order
+  // A red-lacquer arrow curling back over a slip of paper: cancel this turn's order
   cancel: (
     <>
-      <path d="M11 8 L6 13 L11 18" />
-      <path d="M6.5 13 H19 A6.5 6.5 0 0 1 19 26 H14" />
+      <path d="M14 20 H46 L50 24 V54 H14 Z" style={{ ...OUTLINE, fill: PAPER }} />
+      <path d="M46 20 V24 H50" style={{ ...OUTLINE, fill: "none" }} />
+      <path d="M20 44 H40 M20 49 H34" style={{ stroke: BRASS_SHADE, strokeWidth: "1.6", strokeLinecap: "round", fill: "none" }} />
+      <path d="M44 38 C44 22 30 14 18 18 L19 10 L5 21 L20 30 L19 24 C27 22 36 26 36 38 Z" style={{ ...OUTLINE, fill: WAX }} />
+      <path d="M21 21 C28 19.5 37 22 40 31" style={{ fill: "none", stroke: WAX_LIGHT, strokeWidth: "2.2", strokeLinecap: "round" }} />
     </>
   ),
-  // A house: return to the home berth
-  home: <path d="M5 16 L16 6 L27 16 M8.5 13.5 V26 H23.5 V13.5 M13.5 26 V19 H18.5 V26" />,
-  // An anchor: set a landing site
+  // A cottage, cream walls and a red roof: return to the home berth
+  home: (
+    <>
+      <path d="M13 30 V56 H51 V30" style={{ ...OUTLINE, fill: PAPER }} />
+      <path d="M5 32 L32 9 L59 32 L54 36 L32 17 L10 36 Z" style={{ ...OUTLINE, fill: WAX }} />
+      <path d="M13 31 L32 14.5 L51 31" style={{ fill: "none", stroke: WAX_LIGHT, strokeWidth: "2", strokeLinecap: "round" }} />
+      <rect x="27" y="38" width="10" height="18" style={{ ...OUTLINE, fill: WOOD }} />
+      <rect x="17" y="37" width="7" height="7" style={{ ...OUTLINE, fill: GLASS, strokeWidth: "1.8" }} />
+      <rect x="41" y="37" width="7" height="7" style={{ ...OUTLINE, fill: GLASS, strokeWidth: "1.8" }} />
+    </>
+  ),
+  // An iron anchor with a rope ring: set a landing site
   anchor: (
     <>
-      <circle cx="16" cy="7.5" r="2.5" />
-      <path d="M16 10 V27 M10.5 14 H21.5 M6.5 18.5 C7.5 24 12 27 16 27 C20 27 24.5 24 25.5 18.5" />
+      <circle cx="32" cy="11" r="6" style={{ fill: "none", stroke: WOOD, strokeWidth: "4.5" }} />
+      <circle cx="32" cy="11" r="6" style={{ fill: "none", stroke: INK, strokeWidth: "1.2" }} />
+      <rect x="18" y="20" width="28" height="6" rx="2" style={{ ...OUTLINE, fill: WOOD }} />
+      <path d="M29 17 H35 V50 C35 50 33.5 52 32 52 C30.5 52 29 50 29 50 Z" style={{ ...OUTLINE, fill: IRON }} />
+      <path d="M8 36 L14 32 C15 44 22 50 32 52 C42 50 49 44 50 32 L56 36 C54 50 44 58 32 58 C20 58 10 50 8 36 Z" style={{ ...OUTLINE, fill: IRON }} />
+      <path d="M13 39 C16 48 23 53 31 54.5" style={{ fill: "none", stroke: IRON_LIGHT, strokeWidth: "2.2", strokeLinecap: "round" }} />
+      <path d="M31 20 V48" style={{ stroke: IRON_SHADE, strokeWidth: "1.4", fill: "none" }} />
     </>
   ),
 };
 
-export const HudIcon: React.FC<{ name: HudIconName; size?: number }> = ({ name, size = 26 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" data-art={`hud-${name}-standin`}
-    fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    {PATHS[name]}
-  </svg>
-);
+/** True for the five buttons that wear a picture of the pack itself. */
+export const hudIconFromPack = (name: HudIconName): boolean => PACK[name] !== undefined;
+
+export const HudIcon: React.FC<{ name: HudIconName; size?: number }> = ({ name, size = 36 }) => {
+  const pack = PACK[name];
+  if (pack) return <InkPicture src={pack} alt="" size={size} className="hud-icon" />;
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-art={`hud-${name}-standin`} className="hud-icon">
+      {DRAWN[name]}
+    </svg>
+  );
+};

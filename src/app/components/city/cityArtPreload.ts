@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
+import { cityPopupArt } from "../art/inkArt";
 import { CITY_BASE_ART, allCityArt, cityPatches } from "./cityDevelopment";
 import { cityPlots } from "./cityLayout";
 
@@ -83,11 +84,11 @@ function currentCityArt(): string[] {
 
 let preloadStarted = false;
 
-/** FR-1052: the whole set, the current city's pictures first. Once a session. */
+/** FR-1052: the whole set, the current city's pictures first, then (FR-1311) every building popup's pictures. Once a session. */
 export function preloadAllCityArt(): void {
   if (preloadStarted) return;
   preloadStarted = true;
-  void preloadCityArt([...new Set([...currentCityArt(), ...allCityArt()])]);
+  void preloadCityArt([...new Set([...currentCityArt(), ...allCityArt(), ...cityPopupArt()])]);
 }
 
 const INPUTS = ["pointermove", "pointerdown", "keydown", "touchstart"] as const;

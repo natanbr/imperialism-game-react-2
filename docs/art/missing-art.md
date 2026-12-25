@@ -413,25 +413,26 @@ mark (`NAVAL_MARK_ART.fleet`) as a stand-in, in `RewardModal.tsx`; the General's
 
 Wire `army/admiral.png` in `RewardModal.tsx` (an `ADMIRAL_ART` beside `GENERAL_ART` in `inkArt.ts`).
 
-## 15. HUD unit buttons (2026-12-12, roadmap L, FR-1301): stand-ins made, painted art optional
+## 15. HUD unit buttons (2026-12-12, roadmap L, FR-1301, FR-1312): five from the pack, six painted stand-ins
 
-Owner 2026-12-12: "can you generate those icons/resources yourself?" So the unit buttons in the right pane use
-hand-drawn ink line SVGs (`HudIcon` in `src/app/components/HUD/orders/HudIcons.tsx`, `data-art="hud-<name>-standin"`),
-drawn on a 32×32 grid at 26 px. Nothing waits on new art; a painted set may replace them later.
+Owner 2026-12-12: "can you generate those icons/resources yourself?", then "the icons not matching the theme". So the
+unit buttons (`HudIcon` in `src/app/components/HUD/orders/HudIcons.tsx`, 36 px) now wear the pack's painted objects:
 
-| Picture | Canvas | Shown at | Prompt subject |
-|---|---|---|---|
-| `hud/next.png` | 128×128 icon, transparent | 26 px button | An arrow pointing into a ring: go to the next unit. |
-| `hud/sleep.png` | same | same | A crescent moon with a small "z": sleep until woken. |
-| `hud/wake.png` | same | same | A small rayed sun: wake the unit. |
-| `hud/skip.png` | same | same | An hourglass: no orders this turn. |
-| `hud/disband.png` | same | same | A cross in a square frame: disband. |
-| `hud/details.png` | same | same | An open book: open the details card. |
-| `hud/map.png` | same | same | A map pin: choose on the map. |
-| `hud/defend.png` | same | same | A heater shield: set to defend. |
-| `hud/cancel.png` | same | same | A curved arrow turning back: cancel this turn's order. |
-| `hud/home.png` | same | same | A small harbour house: return to berth. |
-| `hud/anchor.png` | same | same | An anchor: set the landing site. |
+| Button | Picture | Source |
+|---|---|---|
+| Map (choose on the map) | the brass compass, `ui/center.png` | pack |
+| Details | the open ledger and quill, `ui/deal-book.png` | pack |
+| No orders this turn | the hourglass, `map-ui/job-develop.png` | pack |
+| Wake | the hand bell, `status/warning.png` | pack |
+| Disband | the broken wax seal, `status/error.png` | pack |
+| Next | a wooden signpost arrow | stand-in SVG, `data-art="hud-next-standin"` |
+| Sleep | a pale crescent moon, star and "z" | stand-in SVG |
+| Defend | an iron heater shield, brass rim, red band | stand-in SVG |
+| Cancel | a red arrow curling back over a paper slip | stand-in SVG |
+| Home | a cottage, cream walls, red roof | stand-in SVG |
+| Anchor | an iron anchor with a rope ring | stand-in SVG |
 
-All in the pack's charcoal contours on transparent ground, ivory wash, reading at 24 px. Wire each by swapping the
-`PATHS` entry for an `InkPicture` in `HudIcons.tsx`.
+The six stand-ins copy the pack's manner (brown ink outline, flat paint, one light and one shade) on a 64×64 grid.
+Optional painted replacements: `hud/next.png`, `hud/sleep.png`, `hud/defend.png`, `hud/cancel.png`, `hud/home.png`,
+`hud/anchor.png`, 128×128 transparent, the subjects in the table above in the pack's style preamble. Wire each by adding
+it to `PACK` in `HudIcons.tsx`.

@@ -6,7 +6,7 @@ import { act, render, screen } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { TileWorkers } from '@/components/Tile/TileWorkers';
 import { TOWN_SIZE_ART, artFileOf, seatTileArt } from '@/components/art/inkArt';
-import { RIVER_PEN, riverDrawing } from '@/components/map/riverCourse';
+import { RIVER_PEN, RIVER_STEP, riverDrawing, riverSteps } from '@/components/map/riverCourse';
 import { TILE_PX } from '@/styles/theme';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -56,14 +56,7 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     tiles: map.tiles.map((row) => row.map((t) => (terrain[t.id] ? { ...t, terrain: terrain[t.id] } : t))),
   });
 
-  it('FR-871 FR-874 one curving line per river, as narrow as the pack piece (at most 4.5 px of water on land, about 8 px with its banks), never a straight stroke, the same on every call', () => {
-    // FR-874 (owner 2026-12-05, "artwork for rivers") widens FR-871's 3 px to the pack's straight piece: its water and
-    // sand banks span about 0.18 of a tile (7.6 px of 42)
-    expect(RIVER_PEN.shoreWidth).toBeLessThanOrEqual(4.5);
-    expect(RIVER_PEN.springWidth).toBe(2);
-    const css0 = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
-    const edge = Number(/\.edge \{[^}]*stroke-width: ([\d.]+);/.exec(css0)?.[1]);
-    expect(RIVER_PEN.shoreWidth + edge).toBeLessThanOrEqual(8);
+  it('FR-871 FR-1330 one wandering channel per river, widening downstream, never a straight stroke, the same on every call', () => {
     expect(RIVER_PEN.springWidth).toBeLessThan(RIVER_PEN.shoreWidth);
     // A straight run west to east along row 2, its mouth on the sea at 6-2
     const map = grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']);
@@ -72,10 +65,9 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     const [r] = rivers;
     expect(r.id).toBe('5-2');
     expect([...r.tileIds].sort()).toEqual(['1-2', '2-2', '3-2', '4-2', '5-2']);
-    // The banks stay within a few px of each other: the body's points all lie close to the row's centre line, and the
-    // line wanders off it (curvy, not a ruler line)
+    // The channel stays inside its row of tiles and wanders off the row's centre line (curvy, not a ruler line)
     const ys = pointsOf(r.body).map((p) => p.y - centre('3-2').y);
-    expect(Math.max(...ys.map(Math.abs))).toBeLessThan(T * 0.25);
+    expect(Math.max(...ys.map(Math.abs))).toBeLessThan(T * 0.45);
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(RIVER_PEN.shoreWidth + 1);
     expect(riverDrawing(map)).toEqual(rivers);
     // No river, nothing drawn; a river of one tile beside no water has no mouth
@@ -84,25 +76,29 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(lone.mouth).toBeUndefined();
   });
 
-  it('FR-872 the mouth leaves the shore on the edge to the water and widens and fades into it, straight on from the course', () => {
+  it('FR-872 FR-1334 the mouth leaves the shore on the edge to the water and widens and fades into it, straight on from the course', () => {
     // The continent's minor river: 12-4 (even row) and 12-5 (odd row, its south-east neighbour), the sea south of it
     const map = grid(16, 8, ['12-4', '12-5'], ['13-6', '12-6']);
     const [r] = riverDrawing(map);
     expect(r.id).toBe('12-5');
     // Flowing south-east (12-4 to 12-5), the water most nearly straight on is 13-6, the south-east neighbour
     const shore = { x: (centre('12-5').x + centre('13-6').x) / 2, y: (centre('12-5').y + centre('13-6').y) / 2 };
-    expect(r.mouth!.from.x).toBeCloseTo(shore.x, 1);
-    expect(r.mouth!.from.y).toBeCloseTo(shore.y, 1);
+    // It starts on the water a few px inside the shore, under the coast's border line (FR-1332)
+    expect(Math.hypot(r.mouth!.from.x - shore.x, r.mouth!.from.y - shore.y)).toBeLessThan(7);
+    expect(inside(r.mouth!.from, '12-5')).toBe(true);
     expect(inside(r.mouth!.to, '13-6')).toBe(true);
     // The body reaches the shore, so the line runs on into the mouth without a gap
-    expect(pointsOf(r.body).some((p) => Math.hypot(p.x - shore.x, p.y - shore.y) < RIVER_PEN.shoreWidth / 2 + 1)).toBe(true);
+    expect(pointsOf(r.body).some((p) => Math.hypot(p.x - shore.x, p.y - shore.y) < RIVER_PEN.mouthShore / 2 + 1)).toBe(true);
     expect(RIVER_PEN.mouthWidth).toBeGreaterThan(RIVER_PEN.shoreWidth);
-    // The fade: full river colour at the shore, the shallows' colour at no opacity at the far end
+    // FR-1334: the river's colour runs into the open sea's and out at no opacity, never the pale shallows'
     const css = readFileSync(join(process.cwd(), 'src/app/components/map/RiverLayer.module.css'), 'utf8');
-    expect(css).toMatch(/\.mouthEnd \{[^}]*stop-color: var\(--color-ground-shallows\);[^}]*stop-opacity: 0;/);
-    // FR-871: the channel and its ink edge in the river colours
-    expect(css).toMatch(/\.water \{[^}]*fill: var\(--color-river\);/);
-    expect(css).toMatch(/\.bank \{[^}]*stroke: var\(--color-river-bank\);/);
+    expect(css).toMatch(/\.mouthStart \{[^}]*stop-color: var\(--color-river\);/);
+    expect(css).toMatch(/\.mouthEnd \{[^}]*stop-color: var\(--color-river-sea\);[^}]*stop-opacity: 0;/);
+    expect(css).not.toContain('--color-ground-shallows');
+    // FR-1334: it leaves square to the shore (13-6 lies south-east, over a level edge) and ends past the pale rim
+    const [end, from] = [r.mouth!.to, shore];
+    expect(end.x).toBeCloseTo(from.x, 1);
+    expect(end.y - from.y).toBeGreaterThan(T * 0.3);
     // Along a coast: the mouth is an end of the river beside the water, not the first coastal tile by id
     const coast = grid(8, 6, ['1-2', '2-2', '3-2', '4-2'], ['3-1', '4-1', '5-1', '5-2']);
     expect(riverDrawing(coast)[0].id).toBe('4-2');
@@ -155,7 +151,30 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(r.body.match(/M/g)).toHaveLength(2);
   });
 
-  it('FR-871 FR-872 on a new continent game the map draws both rivers in the overlay, before the rail, and no tile draws a river piece', () => {
+  it('FR-1313 FR-1333 the pictures beside a river shrink and step off the water; far tiles and skipped tiles keep theirs', () => {
+    // A straight run west to east along row 2, its mouth on the sea at 6-2
+    const map = grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']);
+    const rivers = riverDrawing(map);
+    const steps = riverSteps(map, rivers);
+    const line = rivers.flatMap((r) => r.lines.flat());
+    const gap = (p: { x: number; y: number }) => Math.min(...line.map((q) => Math.hypot(p.x - q.x, p.y - q.y)));
+    for (const id of ['2-2', '3-2', '4-2']) {
+      const step = steps.get(id)!;
+      expect(step, id).toBeDefined();
+      expect(step.scale).toBe(RIVER_STEP.scale);
+      // moved away: the picture's new centre lies farther from the water than the tile's centre
+      const c = centre(id);
+      expect(gap({ x: c.x + step.dx, y: c.y + step.dy })).toBeGreaterThan(gap(c));
+    }
+    // two rows off the river, nothing moves; the sea never steps
+    expect(steps.has('3-4')).toBe(false);
+    expect(steps.has('6-2')).toBe(false);
+    // a skipped tile (the map skips capitals and town seats) keeps its picture
+    expect(riverSteps(map, rivers, (t) => t.id === '3-2').has('3-2')).toBe(false);
+    expect(riverSteps(map, [])).toEqual(new Map());
+  });
+
+  it('FR-871 FR-872 FR-1313 on a new continent game the map draws both rivers on the ground, under the tile pictures, and no tile draws a river piece', () => {
     const game = newGame({ world: 'continent', seed: 1, landEdition: 2 });
     const riverTiles = game.map.tiles.flat().filter((t) => t.hasRiver).map((t) => t.id);
     expect(riverTiles.length).toBeGreaterThan(0);
@@ -165,9 +184,14 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(layer.getAttribute('aria-hidden')).toBe('true');
     const drawn = [...layer.querySelectorAll('[data-testid="river"]')].flatMap((g) => g.getAttribute('data-river-tiles')!.split(' '));
     expect(drawn.sort()).toEqual([...riverTiles].sort());
-    expect(layer.querySelectorAll('[data-testid="river-mouth"]').length).toBeGreaterThan(0);
-    // In the overlay SVG, after the borders and before the rail pieces
-    expect(layer.closest('svg')?.querySelector('[data-testid="territory-border"]')?.compareDocumentPosition(layer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(container.querySelectorAll('[data-testid="river-mouth"]').length).toBeGreaterThan(0);
+    // FR-1313: in its own SVG right after the ground and before every tile, so each tile picture lies over it
+    const svg = layer.closest('svg')!;
+    expect(svg.previousElementSibling?.getAttribute('data-testid')).toBe('map-ground');
+    expect(svg.querySelector('[data-testid="territory-border"]')).toBeNull();
+    expect(svg.compareDocumentPosition(container.querySelector('[data-testid="tile"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // and the pictures beside the rivers step off them (FR-1313)
+    expect(container.querySelectorAll('[data-river-step]').length).toBeGreaterThan(0);
     expect(container.querySelector('[data-river-piece], [data-testid="river-course"]')).toBeNull();
     expect(container.querySelector('svg[data-icon="GiRiver"]')).toBeNull();
     unmount();

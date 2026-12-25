@@ -100,14 +100,32 @@
   --color-ground-grass: #a6b282;
   --color-ground-desert: #dcb976;
   --color-ground-tundra: #afb69e;
+  /* FR-1312: the art pack's painted palette, for the HUD buttons' stand-in pictures */
+  --color-art-ink: #3b2a1c;
+  --color-art-brass: #d2a64a;
+  --color-art-brass-light: #f0d88e;
+  --color-art-brass-shade: #a27a2e;
+  --color-art-wood: #9a6436;
+  --color-art-wood-light: #c48a52;
+  --color-art-wood-shade: #6e4424;
+  --color-art-iron: #6d7883;
+  --color-art-iron-light: #a7b1ba;
+  --color-art-iron-shade: #48525c;
+  --color-art-wax: #b4432f;
+  --color-art-wax-light: #d9725a;
+  --color-art-paper: #f4e7c6;
+  --color-art-night: #33435e;
+  --color-art-glass: #9fb7c4;
+  --color-art-glint: #fff8e0;
   --color-map-halo: #c8b18a;
-  /* FR-871: a river's channel and its ink edge, the shallows' blue a shade deeper so a thin line reads on the grass */
-  --color-river: #6b95a8;
-  --color-river-bank: #3d5f6b;
-  /* FR-874: the pack river's sand banks and ink edge (the straight river piece) */
-  --color-river-sand: #e3d6b6;
-  --color-river-ink: #55534a;
-  --color-river-current: #f4f1e6;
+  /* FR-1330, FR-1331: a river's water, a shade between the deep sea and its shallows, the shadow its upper-left bank throws
+     on it, and the banks' earth with its darker edge */
+  --color-river: #4a7d98;
+  --color-river-shadow: #284a5e;
+  /* FR-1334: the open sea as it shows on the map (the water texture over --color-ground-water), where a river runs into it */
+  --color-river-sea: #386682;
+  --color-river-earth: #a27a4c;
+  --color-river-earth-edge: #6d4c2c;
   /* FR-696: a sea region's name, pale italic on the water over a halo of deep water, and the faint line where two meet */
   --color-sea-name: #f4efe0;
   --color-sea-name-halo: #2f5866;

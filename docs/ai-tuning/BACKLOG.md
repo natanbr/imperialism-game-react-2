@@ -22,6 +22,11 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-074 On the natural original's world two of four games disband one regiment for want of pay (2026-12-25, FR-1455)
+- Idle human, Normal, 41 turns, seeds 1 to 4, original's world, land edition 5 -> 6, means over the six computer powers at turn 40: score 797 / 813 / 769 / 810 -> 773 / 765 / 789 / 779; labour 19.3 / 18.5 / 17.7 / 18.7 -> 17.5 / 15.3 / 19.8 / 14.5; regiments 50 -> 48; provinces taken 9 / 8 / 12 / 9 -> 12 / 15 / 13 / 8.
+- No-pay disbands 0 -> 0 / 1 / 1 / 0. No order refused, no invariant broken. In seed 2 one power stays at 460 points from turn 20 to 40.
+- Likely cause: fewer worked resources beside each depot (plains between them). Not tuned (owner: AI tuning waits for the difficulty phase). The difficulty bands are measured on the continent, which did not change.
+
 ### T-072 FR-991's `keepNeededOnly` is off on every level since T5 (2026-12-12, tuning T5, FR-991, FR-1294)
 
 - Normal was its only user. In the 41-turn game with FR-1293 the diplomat won 9 of 24 with it on, 11 with it off; the

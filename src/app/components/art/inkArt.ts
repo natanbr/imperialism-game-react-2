@@ -234,7 +234,7 @@ const IMPROVEMENT_ART = Object.fromEntries(
 export const improvementArt = (type: ResourceType, level: number): string | undefined =>
   Number.isInteger(level) && level >= 1 && level <= 3 ? IMPROVEMENT_ART[type]?.[level - 1] : undefined;
 
-/** FR-874: the pack's spring (a pond in grass), where each river rises; the rest of the river is drawn in its style. */
+/** The pack's spring (a pond in grass). Not drawn since FR-1330 (a river rises as a thin thread); its frame stays so the sheet's other frames keep their places. */
 export const RIVER_SPRING_ART = mapObject("terrain", "terrain/river-source.png");
 
 /** The coal and fish marks share a lossless 128 px sheet (scripts/build-map-tiles-atlas.mjs, FR-339). */
@@ -439,6 +439,7 @@ export const UI_ATLAS_FRAMES: readonly string[] = [
  * (public/assets/map-atlases/map-marks.json).
  */
 export const MARK_ART = {
+  // FR-1327: no longer drawn (a stack shows one civilian and its count); its frame stays, so the sheet need not be rebuilt
   civilians: figure("workers", "workers/group.png"),
   prospecting: icon("map-ui", "map-ui/job-prospect.png"),
   development: icon("map-ui", "map-ui/job-develop.png"),
@@ -511,7 +512,7 @@ export const MARKS_ATLAS_FRAMES: readonly string[] = [
   ...Object.values(WORKER_STATUS_ART),
   // FR-739: the map's 16 px fort mark at levels 1 to 3, so a fort on the first map costs no request of its own
   ...FORT_ART,
-  // FR-874: the rivers' spring picture, so a river on the first map costs no request of its own (FR-339)
+  // The rivers' spring picture (FR-874), not drawn since FR-1330: kept so the frames after it keep their places
   RIVER_SPRING_ART,
   // FR-956: a port's lighthouse, open and blockaded (appended, so the frames before keep their places)
   PORT_LIGHT_ART.open,
@@ -643,6 +644,23 @@ export const INK_ART_UNUSED: readonly { readonly file: string; readonly reason: 
     file: `buildings/${office}.png`,
     reason: "an office drawn alone: the City draws the development set (FR-958), where both offices are the Capitol's (its layer's labels)",
   })),
+];
+
+/**
+ * FR-1311 (owner 2026-12-12: "when I open the industry the icons loading AFTER the popup ... pre load all art for city"):
+ * every picture a City building popup draws: the goods, the buildings, labour, the worker grades, the civilians, the
+ * regiments and the ships, each once, in that order. The City preloads them after its own scene (cityArtPreload.ts).
+ */
+export const cityPopupArt = (): string[] => [
+  ...new Set([
+    ...Object.values(GOODS_ART),
+    ...Object.values(BUILDING_ART),
+    LABOUR_ART,
+    ...Object.values(GRADE_ART),
+    ...Object.values(CIVILIAN_ART),
+    ...Object.values(REGIMENT_ART),
+    ...Object.values(SHIP_ART),
+  ]),
 ];
 
 /** The manifest file a table URL names ("/assets/ink-and-wash/goods/steel.png" -> "goods/steel.png"), for `data-art`. */

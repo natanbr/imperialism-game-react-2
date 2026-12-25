@@ -31,6 +31,7 @@ import type { TrayPlacement } from './Tile/TileWorkers';
 import type { LighthouseState } from './Tile/TileLighthouse';
 import type { MarkerView } from './army/armyView';
 import styles from './Tile/Tile.module.css';
+import type { RiverStep } from './map/riverCourse';
 
 interface TileProps {
   tile: Tile;
@@ -46,6 +47,8 @@ interface TileProps {
   /** FR-821: a port's or coastal capital's lighthouse state and its words; absent elsewhere. */
   portState?: LighthouseState;
   portLabel?: string;
+  /** FR-1313: how the tile's picture steps off a river beside it; absent elsewhere. */
+  riverStep?: RiverStep;
 }
 
 /**
@@ -68,6 +71,7 @@ const TileComponentInner: React.FC<TileProps> = ({
   tabbable = false,
   portState,
   portLabel,
+  riverStep,
 }) => {
   // Store selectors (only for actions and map reference)
   const selectWorker = useGameStore((s) => s.selectWorker);
@@ -184,7 +188,7 @@ const TileComponentInner: React.FC<TileProps> = ({
       onPointerEnter={prefetchStack}
       tabbable={tabbable}
     >
-      <TileIcon src={seatTileArt(tile, townMarker?.size ?? false)} ground={townMarker ? undefined : tileGroundArt(tile)} crowded={crowded} />
+      <TileIcon src={seatTileArt(tile, townMarker?.size ?? false)} ground={townMarker ? undefined : tileGroundArt(tile)} crowded={crowded} riverStep={riverStep} />
       {townMarker && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}
         data-testid="town-marker"><UiIcon src={townMarker.art} size={14} className={styles.townMarkerArt} /></span>}
       {minorCapital && <TileName minorId={minorCapital.id} name={minorCapital.name} />}

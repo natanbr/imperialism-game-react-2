@@ -2,6 +2,7 @@ import React from 'react';
 import { InkPicture } from '../art/ArtPicture';
 import { MAP_TILES_ATLAS, mapTileFrame } from '../art/inkArt';
 import styles from './Tile.module.css';
+import type { RiverStep } from '../map/riverCourse';
 
 /** The tile's 40 x 40 content box: the picture fills it, as the art pack's demo draws its map objects. */
 const PICTURE_PX = 40;
@@ -24,6 +25,8 @@ export interface TileIconProps {
    * stands smaller at its foot, so a mine in the hills and one in the mountains differ.
    */
   ground?: string;
+  /** FR-1313: beside a river the picture (and its land) shrinks and steps off the water. */
+  riverStep?: RiverStep;
 }
 
 /**
@@ -31,8 +34,11 @@ export interface TileIconProps {
  * the tile below the border and rail overlay and never shrinks or moves for the marks on it, except on a crowded capital
  * or town, the tiles a player looks for (FR-346).
  */
-const TileIconInner: React.FC<TileIconProps> = ({ src, crowded = false, ground }) => {
+const TileIconInner: React.FC<TileIconProps> = ({ src, crowded = false, ground, riverStep }) => {
   if (!src) return null;
+  const step = riverStep && !crowded ? (
+    { transform: `translate(${riverStep.dx}px, ${riverStep.dy}px) scale(${riverStep.scale})` } as React.CSSProperties
+  ) : undefined;
   // FR-739: one frame of the map-tiles sheet; a picture the sheet lacks falls back to its own file
   const frame = mapTileFrame(src);
   const picture = (
@@ -46,15 +52,16 @@ const TileIconInner: React.FC<TileIconProps> = ({ src, crowded = false, ground }
       testId="tile-icon"
     />
   );
-  if (!ground || crowded) return picture;
+  if (!ground || crowded) return step ? <span className={styles.riverStep} style={step} data-river-step="">{picture}</span> : picture;
   const groundFrame = mapTileFrame(ground);
-  return (
+  const pair = (
     <>
       <InkPicture src={ground} sheet={groundFrame && MAP_TILES_ATLAS} frame={groundFrame} alt="" size={PICTURE_PX}
         className={styles.icon} testId="tile-ground" />
       {picture}
     </>
   );
+  return step ? <span className={styles.riverStep} style={step} data-river-step="">{pair}</span> : pair;
 };
 
 export const TileIcon = React.memo(TileIconInner);
