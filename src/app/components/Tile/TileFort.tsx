@@ -11,23 +11,25 @@ export interface TileFortProps {
    * takes the top-left, which a crowded capital leaves free (its army chips stand low, FR-346).
    */
   rightTaken: boolean;
+  /** FR-1336: drawn at 12 px in the town's name label instead of a corner, so it covers none of the city. */
+  inName?: boolean;
 }
 
 /**
  * A fort on the map (FR-388, card Q88): the pack's fort as a 16 px mark in a top corner, its level in its title ("Fort
  * level 1"), not in the tile's name (FR-095); the picture is decoration (alt ""), so a screen reader hears the tile only.
  */
-const TileFortInner: React.FC<TileFortProps> = ({ level, rightTaken }) => {
+const TileFortInner: React.FC<TileFortProps> = ({ level, rightTaken, inName = false }) => {
   const src = fortArt(level);
   return (
     <span
-      className={`${styles.fortMark} ${rightTaken ? styles.fortMarkLeft : styles.fortMarkRight}`}
+      className={inName ? styles.fortInName : `${styles.fortMark} ${rightTaken ? styles.fortMarkLeft : styles.fortMarkRight}`}
       data-testid="fort-mark"
       data-fort-level={level}
       title={`Fort level ${level}`}
     >
       {/* FR-739: a frame of the map-marks sheet; none below level 1, as before */}
-      {src && <UiIcon src={src} size={16} className={styles.fortPicture} />}
+      {src && <UiIcon src={src} size={inName ? 12 : 16} className={styles.fortPicture} />}
     </span>
   );
 };

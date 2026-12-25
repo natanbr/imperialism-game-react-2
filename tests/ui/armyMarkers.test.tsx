@@ -198,7 +198,7 @@ describe('FR-263 pending army orders on the map', () => {
     expect(arrow.querySelector('circle')!.getAttribute('fill')).toBe(THEME.armyMove);
     expect(NATION_COLORS).not.toContain(body.getAttribute('fill'));
 
-    // From the South-West marker (seat 2-9, odd row: 105, 378; the marker's centre 1 px right of the tile's left edge,
+    // From the South-West marker (seat 2-9, odd row: 105, 378; the marker's centre 4 px left of the tile's left edge (FR-1336),
     // 28 px down: the capital holds its civilians, so the chip sits low, FR-346) towards the North-West seat's marker
     // (4-4: 168, 168), leaving the two markers clear
     const m = within(arrow).getByTestId('march-shape').getAttribute('transform')!.match(/-?[\d.e-]+/g)!.map(Number);
@@ -211,8 +211,8 @@ describe('FR-263 pending army orders on the map', () => {
     expect(near(x2, y2, x1, y1)).toBeCloseTo(ARROW_MAX_PX, 1);
     expect(near(x2, y2, 169, 189)).toBeGreaterThanOrEqual(12);
     expect(near(x2, y2, 169, 189)).toBeLessThanOrEqual(18);
-    expect(near(x1, y1, 106, 406)).toBeGreaterThan(100);
-    const way = Math.atan2(189 - 406, 169 - 106);
+    expect(near(x1, y1, 101, 406)).toBeGreaterThan(100);
+    const way = Math.atan2(189 - 406, 169 - 101);
     expect(Math.atan2(y2 - y1, x2 - x1)).toBeCloseTo(way, 1);
     expect(y2).toBeLessThan(y1);
   });
@@ -270,9 +270,9 @@ describe('FR-263 pending army orders on the map', () => {
     expect(text(within(north).getByTestId('march-count'))).toBe('2');
     expect(text(within(south).getByTestId('march-count'))).toBe('1');
 
-    // The line between the two markers' centres (South-West 106, 406; North-West 169, 189, as in the first FR-263 test):
+    // The line between the two markers' centres (South-West 101, 406; North-West 169, 189, as in the first FR-263 test):
     // the signed distance of a point from it, positive on the right of the way north
-    const [ax, ay, bx, by] = [106, 406, 169, 189];
+    const [ax, ay, bx, by] = [101, 406, 169, 189];
     const length = Math.hypot(bx - ax, by - ay);
     const side = (x: number, y: number) => ((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / -length;
     // The arrow's tail middle and tip (ATTACK_ARROW_ART, in the file's units) placed on the map by its matrix
@@ -359,9 +359,9 @@ describe('FR-273 attacks on the map', () => {
     send({ kind: 'moveArmy', nationId: N1, fromProvinceId: NE1, regimentIds: FIELD, toProvinceId: ARVELIA_P });
     const [view] = attackArrows(useGameStore.getState().game, N1);
     // Marker centres: Testland North-East's seat 7-3 (odd row: 7 x 42 + 21 + 1, 3 x 42 + 21), Arvelia's capital 11-4
-    // (a minor's capital: its markers sit higher, 13 px down)
+    // (a minor's capital: its markers sit higher, 13 px down, and 5 px further out, FR-1336)
     const from = { x: 316, y: 147 };
-    const to = { x: 463, y: 181 };
+    const to = { x: 458, y: 181 };
     const length = Math.hypot(to.x - from.x, to.y - from.y);
     const [ux, uy] = [(to.x - from.x) / length, (to.y - from.y) / length];
     const [a, b, c, d, e, f] = view.matrix;

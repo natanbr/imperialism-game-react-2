@@ -102,7 +102,7 @@ describe('FR-739 TileIcon draws every tile picture from the sheet', () => {
         expect(el.style.objectFit).toBe('cover');
         expect(el.style.objectPosition).toBe(`${(index / 42) * 100}% 50%`);
         expect(el.dataset.art).toBe(file);
-        expect(el.getAttribute('width')).toBe(crowded ? '48' : '40');
+        expect(el.getAttribute('width')).toBe(crowded ? '56' : '40');
       }
     }
   });
