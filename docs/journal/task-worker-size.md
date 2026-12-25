@@ -21,8 +21,9 @@ Size S. Owner 2026-12-25: "I was repeating multiple times that worker to map rat
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | Red before the change | `npx playwright test e2e/civilian-size.spec.ts` with `src/` of a8913f6 | "zoom 1: 0.44, 0.44, 0.44 of a tile", "2 failed" |
-| Green after | the same | "zoom 1: 0.79", "1.5: 0.72", "2: 0.72" on open ground, depot and capital |
-| Unit tests | `npx vitest run` | "Test Files 345 passed (345) / Tests 6241 passed (6241)" |
+| Green after | the same | "0.68, 0.68, 0.68 of a tile" at 100, 150 and 200% on open ground, depot and capital |
+| Unit tests, with main's rivers merged | `npx vitest run` | "Test Files 345 passed (345) / Tests 6246 passed (6246)" |
+| Map e2e again after the merge and the trim from 0.72 to 0.68 (docs/test-plan.md E2) | the map specs, 12 files | "50 passed", "0.68, 0.68, 0.68 of a tile" |
 | Types, lint, build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | no output, no warnings, built |
 | e2e | `npx playwright test` in two parts (266 specs) | first part cut by a 10 minute limit after 213 passed, 0 failed; the rest, and every spec the opening zoom touches, "84 passed" |
 | Speed | `npm run test:perf` | "Tests 5 passed (5)" |

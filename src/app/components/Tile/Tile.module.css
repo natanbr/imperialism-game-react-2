@@ -396,14 +396,14 @@
 }
 
 /* The civilian's pack figure (FR-325), with a light halo (FR-680). FR-1325 (owner, repeatedly: "worker to map ratio is
-   wrong"): on every tile, a town's too, the figure's box is 36 px of the 42 px tile, so the man stands 0.72 of a tile tall
-   (the original: 35 to 45 px on a 64 px tile, on its city as on its fields). As the map zooms out it grows (FR-1310), but
+   wrong"): on every tile, a town's too, the figure's box is 34 px of the 42 px tile, so the man stands 0.68 of a tile tall
+   (the original: 35 to 45 px on a 64 px tile, on its city as on its fields). Below 100% zoom it grows (FR-1310), but
    never past one tile tall (1.4 times), so workers side by side stay apart and a town shows beside its man.
    Trap: `max-width: none` is what makes any of this show. Tailwind's preflight `img { max-width: 100% }` capped the picture
    at its 24 px button, so FR-680's 36 px, FR-775's 32 px and FR-1310's growth were never drawn; the picture's box still
    measured 36 px high, with the man 22 px wide inside it (`object-fit: contain`). */
 .tile {
-  --civ-size: calc(36px * clamp(1, calc(1.1 / var(--map-zoom, 1)), 1.4));
+  --civ-size: calc(34px * clamp(1, calc(1 / var(--map-zoom, 1)), 1.4));
 }
 
 .workerFigure {

@@ -12,8 +12,8 @@ const rule = (selector: string) =>
   [...tileCss.matchAll(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join('\n');
 
 describe('FR-1310 FR-1325 the size of the civilians on the map', () => {
-  it('FR-1325 the figure is 36 px, growing as the map zooms out up to 1.4 times, on every tile alike', () => {
-    expect(rule('.tile')).toMatch(/--civ-size: calc\(36px \* clamp\(1, calc\(1\.1 \/ var\(--map-zoom, 1\)\), 1\.4\)\);/);
+  it('FR-1325 the figure is 34 px, growing below 100% zoom up to 1.4 times, on every tile alike', () => {
+    expect(rule('.tile')).toMatch(/--civ-size: calc\(34px \* clamp\(1, calc\(1 \/ var\(--map-zoom, 1\)\), 1\.4\)\);/);
     const figure = rule('.tile .workers .workerFigure');
     expect(figure).toMatch(/width: var\(--civ-size\);/);
     expect(figure).toMatch(/height: var\(--civ-size\);/);

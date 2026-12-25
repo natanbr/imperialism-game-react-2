@@ -36,15 +36,15 @@ const ratio = (page: Page, id: string) =>
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
-test('FR-1325 FR-1327 a civilian is drawn 0.7 to 0.8 of a tile tall at 100%, 150% and 200%, the same on open ground, a depot and the capital', async ({ page }) => {
+test('FR-1325 FR-1327 a civilian is drawn 0.55 to 0.7 of a tile tall at 100%, 150% and 200%, the same on open ground, a depot and the capital', async ({ page }) => {
   await startSeededGame(page, spreadCivilians);
-  for (const [zoom, low, high] of [['1', 0.75, 0.82], ['1.5', 0.68, 0.76], ['2', 0.68, 0.76]] as const) {
+  for (const zoom of ['1', '1.5', '2']) {
     await expect(page.locator('[data-zoom]')).toHaveAttribute('data-zoom', zoom);
     const shares = await Promise.all([OPEN, FARM, CAPITAL].map((id) => ratio(page, id)));
     console.log(`FR-1325 zoom ${zoom}: ${shares.map((s) => s.toFixed(2)).join(', ')} of a tile`);
     for (const share of shares) {
-      expect(share).toBeGreaterThanOrEqual(low);
-      expect(share).toBeLessThanOrEqual(high);
+      expect(share).toBeGreaterThanOrEqual(0.55);
+      expect(share).toBeLessThanOrEqual(0.7);
     }
     expect(Math.max(...shares) - Math.min(...shares)).toBeLessThan(0.02);
     if (zoom !== '2') await page.getByRole('button', { name: 'Zoom in' }).click();
