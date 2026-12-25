@@ -828,7 +828,14 @@ img[data-art-anchor="bottom-center"] {
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+}
+
+/* The two answers side by side, their words in the middle */
+.confirm-actions .btn {
+  flex: 1 1 10rem;
+  width: auto;
+  text-align: center;
 }
 
 .confirm-demo {

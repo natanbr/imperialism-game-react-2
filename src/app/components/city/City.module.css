@@ -28,10 +28,12 @@
 /* FR-980: the popup is the scene and the HUD strip, nothing between them; its size is theirs */
 .popup {
   /* The scene's height: the area's height less the margins, the title bar and the border, unless the width less the
-     margins, the strip and the border, at 3:2, is the limit */
+     margins, the strip and the border, at 3:2, is the limit. FR-1408: the title, the strip and the labels are drawn as
+     large as the dialogs on a large monitor, so the area is measured in the zoomed pixels */
+  zoom: var(--ui-zoom);
   --city-scene-h: min(
-    calc(100cqh - 2 * var(--city-gap) - var(--city-title) - 2 * var(--city-edge)),
-    calc((100cqw - 2 * var(--city-gap) - var(--city-strip) - 2 * var(--city-edge)) / 1.5)
+    calc(100cqh / var(--ui-zoom) - 2 * var(--city-gap) - var(--city-title) - 2 * var(--city-edge)),
+    calc((100cqw / var(--ui-zoom) - 2 * var(--city-gap) - var(--city-strip) - 2 * var(--city-edge)) / 1.5)
   );
   display: flex;
   flex-direction: column;
@@ -376,8 +378,8 @@
 @container city-area (aspect-ratio < 7 / 5) {
   .popup {
     --city-scene-h: min(
-      calc(100cqh - 2 * var(--city-gap) - var(--city-title) - var(--city-strip-row) - 2 * var(--city-edge)),
-      calc((100cqw - 2 * var(--city-gap) - 2 * var(--city-edge)) / 1.5)
+      calc(100cqh / var(--ui-zoom) - 2 * var(--city-gap) - var(--city-title) - var(--city-strip-row) - 2 * var(--city-edge)),
+      calc((100cqw / var(--ui-zoom) - 2 * var(--city-gap) - 2 * var(--city-edge)) / 1.5)
     );
   }
 

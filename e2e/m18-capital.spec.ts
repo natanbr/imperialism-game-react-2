@@ -263,6 +263,9 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [1024, 76
       // The area is everything under the top bar
       expect(area.top).toBeCloseTo(bar.bottom, 0);
       expect([area.left, area.right, area.bottom]).toEqual([0, width, height]);
+      // FR-1408: the title, the strip, the frame and the margins are drawn 1.2 times as large from 1600 x 860
+      const zoom = width >= 1600 ? 1.2 : 1;
+      expect(title.height).toBeCloseTo(48 * zoom, 0);
       // Exactly 3:2
       expect(Math.abs(scene.width / scene.height - 1.5)).toBeLessThanOrEqual(0.01);
       // The strip at the scene's right edge, as tall as it: no gap
@@ -270,15 +273,15 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [1024, 76
       expect(Math.abs(hud.top - scene.top)).toBeLessThanOrEqual(1);
       expect(Math.abs(hud.height - scene.height)).toBeLessThanOrEqual(1);
       // Nothing else in the popup: its border (FR-1046: the 7 px brick frame), the title bar, the scene and the strip
-      expect(Math.abs(popup.width - (scene.width + hud.width + 14))).toBeLessThanOrEqual(1);
-      expect(Math.abs(popup.height - (title.height + scene.height + 14))).toBeLessThanOrEqual(1);
+      expect(Math.abs(popup.width - (scene.width + hud.width + 14 * zoom))).toBeLessThanOrEqual(1);
+      expect(Math.abs(popup.height - (title.height + scene.height + 14 * zoom))).toBeLessThanOrEqual(1);
       expect(Math.abs(title.bottom - scene.top)).toBeLessThanOrEqual(1);
       // Inside the area with its 12 px margins, and as large as it allows along one side
       expect(popup.left).toBeGreaterThanOrEqual(area.left + 11.5);
       expect(popup.right).toBeLessThanOrEqual(area.right - 11.5);
       expect(popup.top).toBeGreaterThanOrEqual(area.top + 11.5);
       expect(popup.bottom).toBeLessThanOrEqual(area.bottom - 11.5);
-      expect(Math.min(area.width - popup.width, area.height - popup.height)).toBeLessThanOrEqual(25);
+      expect(Math.min(area.width - popup.width, area.height - popup.height)).toBeLessThanOrEqual(24 * zoom + 1);
       expect(await labelOverlaps(page)).toEqual([]);
       // The strip shows its icons and numbers whole, with no scroll bar
       expect(await scrollingBoxes(page.getByTestId('city-hud'))).toEqual([]);
