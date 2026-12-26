@@ -13,7 +13,7 @@ import { THEME } from "@/styles/theme";
 import { submitOrAsk } from "@/hooks/tileClickOrders";
 import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costText, developmentSteps, fortNextText, holdingView, landForSale, stationText, type JobOffer } from "./tileSiteText";
 import { findWorker } from "@/engine/orders/queries";
-import { minorLandOf } from "@/engine/overseas/holdings";
+import { minorLandOf, overseasBarrier } from "@/engine/overseas/holdings";
 import type { GameEvent } from "@/engine";
 import { QuestionCard } from "./HUD/orders/QuestionCard";
 import { TownInspection } from "./towns/TownInspection";
@@ -104,6 +104,9 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
   const known = resource !== undefined && resource.discovered !== false;
   const fishHub = collectingFishHub(game, activeNationId, selectedTile.id);
   const geology = PROSPECTABLE_TERRAIN_TYPES.includes(selectedTile.terrain);
+  // FR-1568: an unsearched hill or mountain of a Minor Nation whose embassy lets our Prospector in
+  const theirMinor = minorLandOf(game, selectedTile);
+  const searchable = theirMinor !== undefined && geology && !known && !selectedTile.prospected && overseasBarrier(game, activeNationId, theirMinor) === undefined;
   const emptySite = selectedTile.prospected ? "Surveyed, no deposit" : "Not yet prospected";
   const resourceText = !resource
     ? geology ? emptySite : fishHub ? "Fish" : "None"
@@ -214,6 +217,8 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
             ? `You hold this tile in ${ownerName}: your Farmer, Rancher, Forester, Miner and Driller can work it.`
             : forSale
             ? `${ownerName} is a minor nation: your Developer can buy this tile.`
+            : searchable
+            ? `${ownerName} is a minor nation: your Prospector can search this tile.`
             : minor
             ? `${ownerName} is a minor nation: you can watch its land, not give orders here.`
             : `${ownerName}'s land: you can watch it, not give orders here.`}

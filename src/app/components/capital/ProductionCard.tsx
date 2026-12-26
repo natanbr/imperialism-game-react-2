@@ -57,6 +57,9 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({ card, nationId, 
                 {out.acceptsInputs ? `${input.label} (${input.stock})` : `${input.label} (${input.stock} in warehouse, 0 available for production)`}
               </li>
             ))}
+            {out.singleInputs && (
+              <li className={styles.input} data-testid="single-can">{`or 1 can: ${out.singleInputs.map((input) => input.label).join(", ")}`}</li>
+            )}
           </ul>
           <div className={styles.amount}>
             <button

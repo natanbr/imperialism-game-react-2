@@ -21,6 +21,10 @@ import { getAdjacentTiles } from '@/engine/map/mapHelpers';
 import { pairKey } from '@/engine/diplomacy/relations';
 import { hasOpenCredit } from '@/engine/credit/account';
 import { START_PRICES } from '@/definisions/marketPrices';
+import { foodForecast } from '@/engine/industry/foodForecast';
+import { recipeEquations, equationText } from '@/components/city/buildingPopup';
+import { productionCards } from '@/components/capital/capitalView';
+import { clickCursors } from '@/hooks/tileClickOrders';
 import { newsLines } from '@/components/gameText';
 import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
@@ -77,6 +81,11 @@ describe('FR-1560 each small rule is a switch the game records', () => {
     expect(read(['minor-mines', 'no-such-rule'])).toEqual(['minor-mines']);
     expect(read([])).toBeUndefined();
     expect(read(7)).toBeUndefined();
+
+    // The position an imported campaign replays from is cleaned the same way
+    const slot = slotOf({ ...plain, replayBoundary: { turn: 1, appliedOrders: 0, checkpoint: { ...plain.game, originalRules: 7 as never } } });
+    expect(slot.kind).toBe('usable');
+    expect(slot.kind === 'usable' && slot.save.replayBoundary!.checkpoint).not.toHaveProperty('originalRules');
   });
 });
 
@@ -96,8 +105,9 @@ describe('FR-1561 (OC-21) credit from the start', () => {
 
 describe('FR-1562 (OC-23) a colony\'s price to its ruler', () => {
   /** Arvelia is Testland's colony; its coal is at `price` on the board, and Testland bids for one. */
-  const buyFromColony = (price: number, ...rules: OriginalRule[]) => {
-    let s = begun(...rules);
+  const buyFromColony = (price: number, rule?: OriginalRule, subsidised?: 'subsidised') => {
+    let s = begun(...(rule ? [rule] : []));
+    if (subsidised) s = setPair(s, N1, ARVELIA, { subsidies: { [N1]: 50 } });
     s = { ...setTreasury(s, N1, 50_000), minorNations: s.minorNations.map(m => (m.id === ARVELIA ? { ...m, colonyOf: N1 } : m)) };
     s = { ...s, market: { ...s.market!, prices: { ...s.market!.prices, [ResourceType.Coal]: price } } };
     const { events } = resolveTurn(order(s, { kind: 'buyCommodity', nationId: N1, commodity: ResourceType.Coal, amount: 1 }), {});
@@ -112,6 +122,9 @@ describe('FR-1562 (OC-23) a colony\'s price to its ruler', () => {
     expect(before.cost).toBeGreaterThan(start * 2);
     const [cheap] = buyFromColony(Math.round(start / 2), 'colony-prices');
     expect(cheap.cost).toBeLessThan(start);
+    // Whatever the subsidy: it changes neither price
+    expect(buyFromColony(start * 3, 'colony-prices', 'subsidised')[0].cost).toBe(start);
+    expect(buyFromColony(Math.round(start / 2), 'colony-prices', 'subsidised')[0].cost).toBe(cheap.cost);
   });
 });
 
@@ -222,9 +235,22 @@ describe('FR-1566 (OC-36) random events', () => {
   it('FR-1566 each comes about once a nation in 40 turns', () => {
     const s = begun('random-events');
     let accidents = 0;
-    for (let turn = 1; turn <= 4000; turn++) accidents += accidentsOf(s, createTurnContext({ turn, seed: 9 })).size;
-    expect(accidents / (4000 * s.nations.length)).toBeGreaterThan(0.02);
-    expect(accidents / (4000 * s.nations.length)).toBeLessThan(0.03);
+    let peasants = 0;
+    for (let turn = 1; turn <= 4000; turn++) {
+      accidents += accidentsOf(s, createTurnContext({ turn, seed: 9 })).size;
+      peasantsSystem(s, createTurnContext({ turn, seed: 9, emit: () => peasants++ }));
+    }
+    for (const count of [accidents, peasants]) {
+      expect(count / (4000 * s.nations.length)).toBeGreaterThan(0.02);
+      expect(count / (4000 * s.nations.length)).toBeLessThan(0.03);
+    }
+  });
+
+  it('FR-1566 the food forecast does not give an accident away before it happens', () => {
+    const hungry = (...rules: OriginalRule[]) => emptyWarehouse(begun(...rules), N1);
+    for (let seed = 1; seed <= 200; seed++) {
+      expect(foodForecast({ ...hungry('random-events'), seed }, N1)).toEqual(foodForecast({ ...hungry(), seed }, N1));
+    }
   });
 });
 
@@ -249,6 +275,13 @@ describe('FR-1568 (OC-12) prospecting in a Minor Nation', () => {
     expect(validateOrder(s, go)).toEqual({ ok: false, reason: 'needs-embassy' });
     expect(validateOrder(embassy(s), go)).toEqual({ ok: true });
     expect(validateOrder(setPair(embassy(s), N1, ARVELIA, { boycotts: [ARVELIA] }), go).ok).toBe(false);
+  });
+
+  it('FR-1568 one click on the map sends it to search; without the embassy the click still views the tile', () => {
+    const s = setTreasury(hidden(begun()), N1, 50_000);
+    const cursor = (state: GameState) => clickCursors(state, N1, PROSPECTOR).get(COAL);
+    expect(cursor(embassy(s))).toEqual({ type: 'prospect' });
+    expect(cursor(s)).toBeUndefined();
   });
 
   it('FR-1568 the find is reported to the Prospector\'s nation, and its work list names the tile', () => {
@@ -280,6 +313,18 @@ describe('FR-1569 (OC-25) one can for one labour', () => {
     expect(three.made).toEqual({ cannedFood: 3 });
     expect(three.stock).toMatchObject({ grain: 0, fruit: 0, fish: 0 });
     expect(kitchen({ grain: 3, fruit: 2, fish: 1 }, 2).made().stock).toMatchObject({ grain: 1, fruit: 1, fish: 0 });
+  });
+
+  it('FR-1569 the Food Processing popup shows the single can and what it lacks', () => {
+    expect(recipeEquations('foodProcessing').map(equationText)).toEqual([
+      '2 labour + 2 Grain + 1 Fruit + 1 Livestock or Fish makes 2 Canned Food',
+      '1 labour + 1 Grain + 1 Fruit or Livestock or Fish makes Canned Food',
+    ]);
+    const { s } = kitchen({ grain: 1, fish: 1 }, 0);
+    const [food] = productionCards(s, nationOf(s, N1)).find(c => c.building === 'foodProcessing')!.outputs;
+    expect(food.max).toBe(1);
+    expect(food.inputs.map(i => i.missing)).toEqual([true, true, false]);
+    expect(food.singleInputs!.map(i => i.missing)).toEqual([false, false]);
   });
 
   it('FR-1569 the largest order counts the odd can; without grain there is none', () => {

@@ -129,7 +129,8 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   // Re-recorded by J4 FR-1230: old "Holds: 2 of 4 used (1 Indiaman)"
   await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 2 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   await expect(board(page).getByTestId('market-bids')).toHaveText('Buying 1 of 4 commodities');
-  await expect(board(page).getByTestId('market-power')).toHaveText(`Buying power: $${(start - 700).toLocaleString('en-US')}`);
+  // FR-1561: and the $200 of credit open from the start
+  await expect(board(page).getByTestId('market-power')).toHaveText(`Buying power: $${(start - 700 + 200).toLocaleString('en-US')}`);
   await expect(board(page).getByTestId('market-committed')).toHaveText('Committed: $200');
   // M18c review round: "Cash" -> "Cash before purchases", apart from the top bar's cash
   await expect(board(page).getByTestId('market-cash')).toHaveText(`Cash before purchases: $${(start - 500).toLocaleString('en-US')}`);

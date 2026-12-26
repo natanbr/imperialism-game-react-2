@@ -5,7 +5,8 @@ import { BUILDING_ORDER, BUILDINGS, nextCapacity } from "@/definisions/industryB
 import { owns } from "@/engine/orders/queries";
 import { acceptsProductionInputs, refinesOil } from "@/engine/industry/productionPlan";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
-import { EXPANSION_COST_PER_POINT, MIGRANT_COST, orderStep, RECIPES, TRAINING_COST } from "@/definisions/ResourceConversions";
+import { EXPANSION_COST_PER_POINT, MIGRANT_COST, orderStep, RECIPES, SINGLE_CAN, TRAINING_COST } from "@/definisions/ResourceConversions";
+import type { Recipe } from "@/definisions/RecipeTypes";
 import type { GameState } from "@/types/GameState";
 import type { BuildingType, ProductionOutput, WorkerGrade, Workers } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
@@ -41,6 +42,8 @@ export interface OutputView {
   /** Why the standing order is above the plan, or null when the plan makes all of it. */
   short: "inputs" | "labour" | null;
   inputs: InputView[];
+  /** FR-1569: canned food only: the inputs of a single can. */
+  singleInputs?: InputView[];
 }
 
 export interface ExpansionView {
@@ -75,7 +78,7 @@ function outputView(nation: Nation, plans: Plans, building: BuildingType, output
   const planned = plans.real.made[output] ?? 0;
   const max = Math.max(planned, largestOrder(nation, building, output, oil));
   const short = order <= planned ? null : (plans.stockOnly.made[output] ?? 0) < order ? "inputs" : "labour";
-  const inputs = recipe.inputs.map((input): InputView => {
+  const viewOf = (input: Recipe["inputs"][number]): InputView => {
     const inStock = input.types.reduce((sum, type) => sum + (stock[type] ?? 0), 0);
     return {
       key: input.types[0],
@@ -84,7 +87,7 @@ function outputView(nation: Nation, plans: Plans, building: BuildingType, output
       stock: inStock,
       missing: !acceptsInputs || inStock < input.amount,
     };
-  });
+  };
   return {
     output,
     name: commodityName(output),
@@ -94,7 +97,8 @@ function outputView(nation: Nation, plans: Plans, building: BuildingType, output
     planned,
     max,
     short,
-    inputs,
+    inputs: recipe.inputs.map(viewOf),
+    ...(output === MaterialType.CannedFood && { singleInputs: SINGLE_CAN.inputs.map(viewOf) }),
   };
 }
 

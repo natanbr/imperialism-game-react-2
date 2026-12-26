@@ -13,7 +13,16 @@ Size L. Roadmap R1 and R2 (OC-12, 13, 20, 21, 23, 24, 25, 35, 36). FR-1560 to FR
 - Inferred, no source: the recipe of a single can, 3 trades a relation point, 1 in 40 for each random event.
 - The interest (3% or 6% against "12%" on the original's line) waits for the live check S3.
 
+- Review (one reviewer): 8 findings, all fixed: a map click now sends the Prospector abroad to search, land it may not
+  enter is still viewed on a click, the food popup shows the single can, the food forecast keeps a random accident secret,
+  a replay position's rules are cleaned too, and the browser tests follow the new rules.
+
 ## Evidence
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
+| Levels per rule | 24 diplomat and 8 idle games a level, each rule on alone | table in BACKLOG T-076; "unsound 0" in every row |
+| Protected games | `npx vitest run tests/engine/sim` files, one by one | m13 "42 passed", m14 "6 passed", randomMaps "73 passed", difficultyLevels "9 passed", naval "50 passed" and "4 passed" |
+| Units before the review | `npx vitest run --exclude "tests/engine/sim/**"` | "Test Files 343 passed (343)", "Tests 6170 passed (6170)" |
+| Views, saves and the rules after it | `npx vitest run tests/engine/smallOriginalRules.test.ts tests/ui tests/store tests/engine/developer tests/tooling` | "Tests 2437 passed (2437)" |
+| All checks | GitHub, pull request 187 | shown on the pull request, which merges only when green |

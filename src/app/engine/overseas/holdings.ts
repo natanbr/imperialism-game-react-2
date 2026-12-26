@@ -52,7 +52,7 @@ export function overseasBarrier(state: GameState, nationId: NationId, minor: Min
 }
 
 /** FR-631, FR-1568 (rules 03 section 1, manual p28, p30): the civilians an embassy lets into a Minor Nation. */
-export const worksAbroad = (worker: Pick<Worker, "type">): boolean =>
+const worksAbroad = (worker: Pick<Worker, "type">): boolean =>
   worker.type === WorkerType.Developer || worker.type === WorkerType.Prospector;
 
 /**

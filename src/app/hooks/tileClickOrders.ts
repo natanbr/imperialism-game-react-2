@@ -13,7 +13,7 @@ import {
 } from "@/engine";
 import { areTilesAdjacent } from "@/engine/map/mapHelpers";
 import { DEVELOPMENT_WORKER_TYPES, findWorker, isRailNode, nextFortLevel, railOnMoveStart, railSectionStart, tileById } from "@/engine/orders/queries";
-import { holderOf, minorLandOf, worksAbroad } from "@/engine/overseas/holdings";
+import { holderOf, minorLandOf, overseasEntryRefusal } from "@/engine/overseas/holdings";
 import { REFUSAL_TEXT, refusalText } from "@/components/gameText";
 import { refusalDetail, spendQuestion } from "@/components/tileSiteText";
 import { useGameStore } from "@/store/rootStore";
@@ -55,12 +55,14 @@ export function moveOrders(state: GameState, nationId: string, workerId: string,
 }
 
 /**
- * FR-631, FR-634, FR-639: Minor Nation land a click may send the civilian onto: the Developer and the Prospector (FR-1568) anywhere there (the engine
- * checks the embassy and the sale), an improver only onto its nation's held tile. Other foreign land is only viewed.
+ * FR-631, FR-634, FR-639: Minor Nation land a click may send the civilian onto: the Developer anywhere there (the engine
+ * checks the embassy and the sale), the Prospector where our embassy lets it in (FR-1568; elsewhere a click views the
+ * land, FR-108), an improver only onto its nation's held tile. Other foreign land is only viewed.
  */
 export function mayEnterOverseas(state: GameState, worker: Worker, tile: Tile): boolean {
   if (!minorLandOf(state, tile)) return false;
-  return worksAbroad(worker) || (DEVELOPMENT_WORKER_TYPES.includes(worker.type) && holderOf(state, tile.id) === worker.nationId);
+  if (worker.type === WorkerType.Prospector) return overseasEntryRefusal(state, worker, tile) === undefined;
+  return worker.type === WorkerType.Developer || (DEVELOPMENT_WORKER_TYPES.includes(worker.type) && holderOf(state, tile.id) === worker.nationId);
 }
 
 /**
