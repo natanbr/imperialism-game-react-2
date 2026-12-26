@@ -9,7 +9,7 @@ import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
 import { cityPopupArt } from "../art/inkArt";
 import { CITY_BASE_ART, allCityArt, cityPatches } from "./cityDevelopment";
-import { cityPlots } from "./cityView";
+import { cityPlots } from "./cityLayout";
 
 /** Fetches and decodes one picture; resolves when it can be painted at once. */
 export type CityArtLoader = (src: string) => Promise<void>;

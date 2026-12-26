@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
-import { shipyardGrid } from '@/components/city/unitGrid';
+import { shipyardGrid } from '@/components/city/unitGridView';
 import CapitalModal from '@/components/CapitalModal';
 import { newGame } from '@/engine/newGame';
 import { useGameStore } from '@/store/rootStore';

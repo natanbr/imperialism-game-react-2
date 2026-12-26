@@ -3,7 +3,7 @@ import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
 import type { CouncilMetEvent, GameEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
-import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityView';
+import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityLayout';
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {

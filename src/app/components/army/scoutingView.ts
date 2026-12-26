@@ -33,8 +33,12 @@ export function unknownUnitsText(low: number, high: number): string | undefined 
   return `${low} to ${high} units of unknown type`;
 }
 
-/** FR-903: "Rough estimate. A consulate in X ... would sharpen it.", "Good estimate, helped by ...", "Exact count, from ...". */
+/**
+ * FR-903: "Rough estimate. A consulate in X ... would sharpen it.", "Good estimate, helped by ...", "Exact count, from ...".
+ * FR-1500: "Exact count on the Demo level." when the Demo level alone makes it exact.
+ */
 export function accuracyText(estimate: ScoutingEstimate, ownerName: string, provinceName: string): string {
+  if (estimate.demo) return "Exact count on the Demo level.";
   const { mission, squadron } = estimate.helpers;
   const helped = [
     ...(mission ? [`our ${mission} in ${ownerName}`] : []),
