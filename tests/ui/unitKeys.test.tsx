@@ -116,6 +116,23 @@ describe('FR-1216 the keys', () => {
       dialog.remove();
     }
   });
+
+  it('FR-1544 no key acts under the pane\'s open Game or Help menu', () => {
+    const calls: string[] = [];
+    renderHook(() => useKeyboardShortcuts({ onAdvanceTurn: () => calls.push('end'), onNextCivilian: () => calls.push('civilian') }));
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    document.body.append(menu);
+    try {
+      press('n');
+      press('F5');
+      expect(calls).toEqual([]);
+    } finally {
+      menu.remove();
+    }
+    press('n');
+    expect(calls).toEqual(['end']);
+  });
 });
 
 describe('FR-1417 the keys 1 to 4 from one main screen to another', () => {

@@ -53,12 +53,18 @@ export const HUD: React.FC<{ initialTab?: HudTab }> = ({ initialTab = "orders" }
   // A new selection shows its orders (not the first render's: the pane opens on `initialTab`)
   // A layout effect, so a line that selects a tile and then focuses Tile Info's heading at once finds it (showTile.ts)
   const shownKey = useRef(selectionKey);
+  const shownTile = useRef(selectedTileId);
   useLayoutEffect(() => {
+    // Escape drops a unit and leaves the tile it stood on: no new selection either
+    const wasOnTile = shownTile.current === selectedTileId;
+    shownTile.current = selectedTileId;
     if (shownKey.current === selectionKey) return;
+    const before = JSON.parse(shownKey.current).kind;
     shownKey.current = selectionKey;
+    if (wasOnTile && before !== "none" && JSON.parse(selectionKey).kind === "tile") return;
     // A selection dropped (End Turn clears the squadron and the army) leaves the tab as it is, so the news stays in sight
     if (JSON.parse(selectionKey).kind !== "none") setTab("orders");
-  }, [selectionKey]);
+  }, [selectionKey, selectedTileId]);
   // FR-1414: a turn that opens on Reports selects no civilian (endTurnAndGoOn), as the pane would not show whose click it is
   useLayoutEffect(() => {
     useGameStore.getState().setReportsOpen(tab === "help");

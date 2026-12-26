@@ -115,8 +115,11 @@ export function goOnAfterCivilianOrder(tileId: string | undefined, said?: string
 function selectWhenSettled(step: () => void): void {
   const before = useGameStore.getState().game.turn;
   step();
-  const { game, isReportsOpen } = useGameStore.getState();
-  if (game.turn !== before && !isReportsOpen) selectWaitingCivilian();
+  const { game, isReportsOpen, selectedWorkerId, selectTile } = useGameStore.getState();
+  if (game.turn === before) return;
+  if (!isReportsOpen) selectWaitingCivilian();
+  // A tile left selected from the last turn would keep Orders from opening on the next civilian
+  else if (!selectedWorkerId) selectTile(undefined);
 }
 
 /** Advance Turn (the button and "n"). */

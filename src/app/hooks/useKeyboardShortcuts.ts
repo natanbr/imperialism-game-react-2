@@ -25,8 +25,8 @@ function isField(target: EventTarget | null): boolean {
   );
 }
 
-/** Any dialog on the page: the player is entering orders there, so a key never ends the turn under it. */
-const isDialogOpen = (): boolean => document.querySelector('[role="dialog"]') !== null;
+/** Any dialog or menu (FR-1544) on the page: the player is choosing there, so a key never ends the turn under it. */
+const isDialogOpen = (): boolean => document.querySelector('[role="dialog"], [role="menu"]') !== null;
 
 /** FR-1417: a slider, a check box or a radio button takes no digits, so 1 to 4 work with the focus on one. */
 const takesNoText = (target: EventTarget | null): boolean =>
@@ -40,7 +40,7 @@ function isOnlyMainScreenOpen(): boolean {
 
 /**
  * Global keyboard shortcuts. "n" ends the turn (End Turn cannot be undone), but never from a form field or while a
- * dialog is open (FR-178, review fix round). FR-1216 (J12, OC-32): the original's F5, F6 and F7 select the next
+ * dialog or a menu is open (FR-178, review fix round; FR-1544). FR-1216 (J12, OC-32): the original's F5, F6 and F7 select the next
  * civilian, army and squadron, and FR-1402: 1 to 4 open the four screens, under the same two conditions; F5 no longer reloads the page.
  * FR-1417: 1 to 4 also go from Transport, the Board of Trade or Diplomacy straight to another, as their buttons do.
  */

@@ -161,7 +161,16 @@ describe('FR-1414 the pane as the turn opens', () => {
   });
 
 
+  it('Reports stays open when Escape drops the civilian and leaves its tile', () => {
+    act(() => selectWaitingCivilian());
+    render(<HUD initialTab="help" />);
+    act(() => store().selectWorker(undefined));
+    expect(store().selectedTileId).toBeDefined();
+    expect(screen.getByTestId('hud-tab-help').getAttribute('aria-selected')).toBe('true');
+  });
+
   it('with Reports open the news stays and nothing is selected; turning to Orders selects the next one waiting', () => {
+    act(() => store().selectTile('3-9'));
     render(<HUD initialTab="help" />);
     act(() => endTurnAndGoOn());
     expect(store().selectedWorkerId).toBeUndefined();
