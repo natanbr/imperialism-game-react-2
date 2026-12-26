@@ -12,6 +12,7 @@ import { HUD } from '@/components/HUD';
 import { MapView } from '@/components/MapView';
 import { ConfirmSpend } from '@/components/ConfirmSpend';
 import { ConstructionOptionsModal } from '@/components/ConstructionOptionsModal';
+import { idleCivilians } from '@/components/nextCivilian';
 import { useGameStore } from '@/store/rootStore';
 import { applyOrder, newGame, type Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
@@ -42,6 +43,14 @@ const answers = (dialog: HTMLElement) => within(dialog).getAllByRole('button').m
 
 /** FR-1411: a job of $1,000 or $2,000 asks only when it would put us in debt: this much cash and an open credit line. */
 const onCredit = (cash: number) => applyOrder(setTreasury(newGame({ seed: 1 }), N1, cash), { kind: 'openCredit', nationId: N1 });
+
+/** FR-1414: another civilian of ours, one still waiting for orders, is selected with its tile. */
+function expectNextWaiting(ordered: string): void {
+  const { game, selectedWorkerId, selectedTileId } = useGameStore.getState();
+  expect(selectedWorkerId).not.toBe(ordered);
+  expect(selectedWorkerId).toBe(idleCivilians(game, N1)[0].id);
+  expect(locate(game, selectedWorkerId!)?.tile.id).toBe(selectedTileId);
+}
 
 describe('FR-383 ask before a large spend', () => {
   it('FR-605 review: a refused Tile Info depot names its cost and remaining buying power', () => {
@@ -110,7 +119,7 @@ describe('FR-383 ask before a large spend', () => {
 
   // M12 QA fix round (track B): a job ordered with a Tile Info button left the civilian selected, so the next map click
   // said "Move refused: the worker is busy with a job." FR-384: the selection ends as after a job ordered by a click
-  it('FR-449 a job ordered in Tile Info ends the civilian selection; the tile stays selected', () => {
+  it('FR-449 a job ordered in Tile Info ends the civilian selection; FR-1414 the next waiting civilian is selected', () => {
     const start = newGame({ seed: 1 });
     const miner = civilian(start, WorkerType.Miner);
     const found = setTile(put(start, miner, '5-2'), '5-2', { resource: { ...tileAt(start, '5-2').resource!, discovered: true } });
@@ -118,11 +127,10 @@ describe('FR-383 ask before a large spend', () => {
     render(<><HUD /><ConfirmSpend /></>);
     fireEvent.click(within(screen.getByTestId('civilian-orders')).getByRole('button', { name: 'Develop miner L1' }));
     expect(submitted.map((o) => o.kind)).toEqual(['startDevelopment']);
-    expect(useGameStore.getState().selectedWorkerId).toBeUndefined();
-    expect(useGameStore.getState().selectedTileId).toBe('5-2');
+    expectNextWaiting(miner);
   });
 
-  it('FR-449 a costly job from Tile Info: Spend ends the civilian selection; Keep the money keeps it', () => {
+  it('FR-449 a costly job from Tile Info: Spend ends the civilian selection (FR-1414: on to the next); Keep the money keeps it', () => {
     const start = onCredit(1900);
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
@@ -134,8 +142,7 @@ describe('FR-383 ask before a large spend', () => {
     fireEvent.click(build());
     fireEvent.click(within(question()!).getByRole('button', { name: 'Spend $2,000' }));
     expect(submitted.map((o) => o.kind)).toEqual(['startConstruction']);
-    expect(useGameStore.getState().selectedWorkerId).toBeUndefined();
-    expect(useGameStore.getState().selectedTileId).toBe('7-8');
+    expectNextWaiting(engineer);
   });
 
   it('FR-383 Escape is "Keep the money"', () => {
@@ -189,8 +196,7 @@ describe('FR-383 ask before a large spend', () => {
     expect(submitted).toEqual([{ kind: 'moveAndStartDevelopment', nationId: N1, workerId: farmer, toTileId: '3-9' }]);
     expect(locate(useGameStore.getState().game, farmer)?.tile.id).toBe('3-9');
     expect(cash()).toBe(-100);
-    expect(useGameStore.getState().selectedWorkerId).toBeUndefined();
-    expect(useGameStore.getState().selectedTileId).toBe('3-9');
+    expectNextWaiting(farmer);
   });
 
   it('FR-383 a map click answered "Keep the money": no order, the farmer stays where he is and stays selected', () => {

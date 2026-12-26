@@ -17,7 +17,9 @@ import { commodityName, TERRAIN_TEXT } from "./gameText";
 export const CivilianWorkList: React.FC<{ game: GameState; nationId: string; worker: Worker }> = ({ game, nationId, worker }) => {
   const moveCamera = useGameStore((s) => s.moveCamera);
   const [shown, setShown] = useState<{ workerId: string; key: string; tileId: string } | undefined>();
-  const groups = workSites(game, nationId, worker.id);
+  // FR-1415: the least developed tiles first, in map order among equals
+  const levelOf = new Map(game.map.tiles.flat().map((t) => [t.id, t.resource?.level ?? 0]));
+  const groups = workSites(game, nationId, worker.id).map((g) => ({ ...g, tileIds: [...g.tileIds].sort((a, b) => levelOf.get(a)! - levelOf.get(b)!) }));
   if (groups.length === 0) return null;
   const prospector = worker.type === WorkerType.Prospector;
   const nameOf = (key: string, by: "resource" | "terrain") => (by === "terrain" ? TERRAIN_TEXT[key as TerrainType] ?? key : commodityName(key));

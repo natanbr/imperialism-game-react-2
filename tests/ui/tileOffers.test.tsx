@@ -325,17 +325,12 @@ describe('FR-386 FR-387 Cancel says what comes back', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('FR-386 a job ordered this turn: "Cancel the farmer\'s job? The $1,000 comes back." in a game dialog; confirmed, the money is back', () => {
+  it('FR-386 a job ordered this turn: "Cancel the farmer\'s job? The $1,000 comes back." is said by cancelQuestion; FR-1418 it asks nothing, the money is back', () => {
     // The farmer already stands on 3-9 (no move this turn) and starts level 2 there
     const confirm = showAfter([{ kind: 'startDevelopment', nationId: N1, workerId: FARMER, tileId: '3-9' }], 0, put(newGame({ seed: 1 }), FARMER, '3-9'));
     expect(cash()).toBe(9000);
     fireEvent.click(cancelButton());
-    const dialog = question()!;
-    expect(dialog).toBeTruthy();
-    expect(text(dialog)).toContain("Cancel the farmer's job? The $1,000 comes back.");
     expect(confirm).not.toHaveBeenCalled();
-    expect(submitted).toEqual([]);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel the job' }));
     expect(question()).toBeNull();
     expect(submitted).toEqual([{ kind: 'cancelWorkerAction', nationId: N1, workerId: FARMER, tileId: '3-9' }]);
     expect(cash()).toBe(10000);
@@ -355,13 +350,10 @@ describe('FR-386 FR-387 Cancel says what comes back', () => {
     expect(cash()).toBe(9000);
   });
 
-  it('FR-387 moved and started with one click this turn: one confirmed Cancel undoes both, the job then the move; the farmer is back on 2-9 with his money', () => {
+  it('FR-387 moved and started with one click this turn: one Cancel undoes both, the job then the move; the farmer is back on 2-9 with his money', () => {
     const confirm = showAfter([{ kind: 'moveAndStartDevelopment', nationId: N1, workerId: FARMER, toTileId: '3-9' }]);
     expect(cash()).toBe(9000);
     fireEvent.click(cancelButton());
-    const dialog = question()!;
-    expect(text(dialog)).toContain("Cancel the farmer's job? The $1,000 comes back. The farmer goes back to 2-9.");
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel the job' }));
     expect(submitted).toEqual([
       { kind: 'cancelWorkerAction', nationId: N1, workerId: FARMER, tileId: '3-9' },
       { kind: 'cancelWorkerAction', nationId: N1, workerId: FARMER, tileId: '3-9' },
@@ -371,12 +363,10 @@ describe('FR-386 FR-387 Cancel says what comes back', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it('FR-386 a plain move this turn: "Cancel the farmer\'s move? It goes back to 2-9."', () => {
+  it('FR-386 a plain move this turn is taken back at the click (FR-1418)', () => {
     showAfter([{ kind: 'moveWorker', nationId: N1, workerId: FARMER, toTileId: '3-9' }]);
     fireEvent.click(cancelButton());
-    const dialog = question()!;
-    expect(text(dialog)).toContain("Cancel the farmer's move? It goes back to 2-9.");
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel the move' }));
+    expect(question()).toBeNull();
     expect(submitted.map((o) => o.kind)).toEqual(['cancelWorkerAction']);
     expect(farmerTile()).toBe('2-9');
   });

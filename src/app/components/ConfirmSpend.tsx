@@ -1,6 +1,7 @@
 "use client";
 import React, { useId } from "react";
 import { useGameStore } from "@/store/rootStore";
+import { goOnAfterCivilianOrder } from "@/hooks/mapActions";
 import { submitAndSay } from "@/hooks/tileClickOrders";
 import { Card } from "./card/Card";
 import { upkeepForecast } from "@/engine";
@@ -9,7 +10,7 @@ import { money, spendingWarningText } from "./gameText";
 /**
  * The question before an order of $1,000 or more (FR-383, card Q82): the job, the tile, the price, the turns and the cancel
  * rule, then "Spend $5,000" and "Keep the money". Only Spend sends the order; Keep, Escape and the backdrop send nothing.
- * After Spend from a map click or Tile Info the civilian selection ends on the tile, as after any job ordered by a click.
+ * After Spend from a map click or Tile Info the next waiting civilian is selected, as after any job ordered by a click (FR-1414).
  * FR-450: the focus starts on "Keep the money", so Enter or a held key does not spend.
  */
 export const ConfirmSpend: React.FC = () => {
@@ -25,8 +26,8 @@ export const ConfirmSpend: React.FC = () => {
   const onSpend = () => {
     const { selectWorker, selectTile } = useGameStore.getState();
     closeSpend();
-    submitAndSay(spend.order);
-    if (spend.selectTileId !== undefined) {
+    if (submitAndSay(spend.order).ok) goOnAfterCivilianOrder(spend.selectTileId);
+    else if (spend.selectTileId !== undefined) {
       selectWorker(undefined);
       selectTile(spend.selectTileId);
     }

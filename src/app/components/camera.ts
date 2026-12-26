@@ -166,6 +166,15 @@ export function cameraOnTileId(game: GameState, tileId: string, zoom: number = u
   return tile ? cameraOnTile(tile, mapAreaOf(window), game.map.config, zoom) : undefined;
 }
 
+/** Whether the whole tile shows in the map area at this camera and zoom (FR-1414: a selected civilian in sight moves no map). */
+export function isTileInView({ x, y }: Pick<Tile, "x" | "y">, camera: Camera, area: MapArea, map: MapSize, zoom = 1): boolean {
+  const offset = mapOffset(area, map, zoom);
+  const side = TILE_PX * zoom;
+  const left = x * side + (y % 2 === 1 ? side / 2 : 0) + offset.x - camera.x;
+  const top = y * side + offset.y - camera.y;
+  return left >= 0 && top >= 0 && left + side <= area.width && top + side <= area.height;
+}
+
 /** The camera on the nation's capital in the current window at the map's zoom, or undefined if it has none. */
 export function cameraOnCapital(
   game: GameState,

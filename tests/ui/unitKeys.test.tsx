@@ -134,3 +134,33 @@ describe('FR-1216 the keys', () => {
     expect(calls).toEqual(['end']);
   });
 });
+
+describe('FR-1417 the keys 1 to 4 from one main screen to another', () => {
+  const press = (key: string, target: Element = document.body) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  const setup = (html: string) => {
+    document.body.innerHTML = html;
+    const pressed: string[] = [];
+    const { unmount } = renderHook(() => useKeyboardShortcuts({ onAdvanceTurn: () => pressed.push('n'), onScreen: { 3: () => pressed.push('3') } }));
+    return { pressed, done: () => { unmount(); document.body.innerHTML = ''; } };
+  };
+  const SCREEN = '<div role="dialog"><div data-testid="screen-switch"></div><input type="range"><input type="number"></div>';
+
+  it('work with a main screen open, also on its slider, not in its number field; "n" stays off', () => {
+    const { pressed, done } = setup(SCREEN);
+    press('3');
+    press('3', document.querySelector('[type="range"]')!);
+    press('3', document.querySelector('[type="number"]')!);
+    press('n');
+    expect(pressed).toEqual(['3', '3']);
+    done();
+  });
+
+  it('not under another dialog, nor with a question over the screen', () => {
+    for (const html of ['<div role="dialog"></div>', `${SCREEN}<div role="dialog"></div>`]) {
+      const { pressed, done } = setup(html);
+      press('3');
+      expect(pressed).toEqual([]);
+      done();
+    }
+  });
+});

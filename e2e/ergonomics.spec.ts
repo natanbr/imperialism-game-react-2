@@ -159,6 +159,36 @@ test('E10 no key pressed with a window open ends the turn', async ({ page }) => 
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41', { timeout: 15_000 });
 });
 
+test('E11 a civilian waiting for orders is selected as the game opens, after an order, after End Turn and with Reports open', async ({ page }) => {
+  // The order's tile and the selected civilian's, as the map shows them: never a click to find the next one
+  const orders = page.getByTestId('civilian-orders');
+  const name = () => orders.getByRole('heading', { level: 3 }).innerText();
+  await expect(orders).toBeVisible();
+  const told: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const type = (await name()).toLowerCase() as WorkerType;
+    told.push(type);
+    const game = await savedGame(page);
+    const site = workSites(game, US, civilianOf(game, type).id).flatMap((g) => g.tileIds)[0];
+    await tileAt(page, site).click();
+    await expect.poll(name).not.toMatch(new RegExp(type, 'i'));
+    await expect(orders.getByTestId('civilian-state')).toHaveText('Ready for orders');
+  }
+  console.log(`E11 ordered in turn: ${told.join(', ')}, then ${await name()}`);
+  await page.getByTestId('end-turn').click();
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41', { timeout: 15_000 });
+  await expect(orders.getByTestId('civilian-state')).toHaveText('Ready for orders');
+  await expect(page.locator('[data-testid="tile"][data-selected="true"]')).toBeInViewport({ ratio: 1 });
+  // Reports stays on its news; Orders then has the next one
+  await page.getByTestId('hud-tab-help').click();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('end-turn').click();
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 41', { timeout: 15_000 });
+  await expect(page.getByTestId('news-panel')).toBeVisible();
+  await page.getByTestId('hud-tab-orders').click();
+  await expect(orders.getByTestId('civilian-state')).toHaveText('Ready for orders');
+});
+
 test('E12 no level marks on the map with nothing selected', async ({ page }) => {
   // A mark that is only read out is 1 px, before the map's zoom, with its text cut off (FR-1412)
   const drawn = await page.getByTestId('level-badge').evaluateAll((marks) => marks.filter((m) => {
@@ -204,7 +234,7 @@ test('E13 the clicks of the common orders', async ({ page }) => {
   }
   expect(site, 'a tile the farmer can work in the opening view').toBeDefined();
   counted['Set a farmer to work'] = await clicksOf(page, async () => {
-    await page.getByTestId('waiting-civilians').getByRole('button', { name: /^Farmer/ }).click();
+    await page.getByTestId('civilian-chooser').getByRole('button', { name: /^Farmer/ }).click();
     await tileAt(page, site!).click();
   });
   await expect.poll(async () => civilianOf(await savedGame(page), WorkerType.Farmer).assignedTileId).toBe(site);
