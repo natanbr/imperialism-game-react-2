@@ -16,7 +16,7 @@ const HOTSPOT = CURSOR_PX / 2;
  * the pointer, no picture), a click the game would refuse (`blocked`: "not allowed", FR-1140), or a plain click (null:
  * `auto`).
  */
-export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind } | FleetMissionCursor | BlockedCursor;
+export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind } | FleetMissionCursor | { type: "city-site" } | BlockedCursor;
 
 /**
  * FR-1212 (owner 2026-12-11: the original's Blockade click looks like its Landing site click): with our squadron off a
@@ -57,6 +57,9 @@ export function cursorArtOf(action: CursorAction): string | undefined {
     // FR-1212: a patrol the squadron's mark, a blockade the blockade mark, a landing site the landing mark
     case "fleet":
       return action.mission === "blockade" ? NAVAL_MARK_ART.blockade : action.mission === "station" ? NAVAL_MARK_ART.landing : NAVAL_MARK_ART.fleet;
+    // FR-1575: a site our capital may stand on
+    case "city-site":
+      return CURSOR_ART.citySite;
     case "prospect":
       return CURSOR_ART.prospect;
     case "develop":

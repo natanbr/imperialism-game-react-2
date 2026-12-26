@@ -3,7 +3,8 @@
 // are paid at once, and a lower amount gives the difference back, as for every other order.
 import { settlementRevision, type GameState } from "@/types/GameState";
 import type { CountryId } from "@/types/Common";
-import { canAfford } from "../credit/account";
+import { buyingPower, canAfford, hasOpenCredit } from "../credit/account";
+import { warnsFirst } from "../credit/settlement";
 import type { Nation } from "@/types/Nation";
 import type { TradeCommodity, TradeOrders } from "@/types/Market";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
@@ -55,6 +56,8 @@ export function validateTradeOrder(state: GameState, nation: Nation, order: Trad
 
   // FR-1123 (J8): on a province map an offer may not take this turn's industry inputs (rules 06 section 2)
   if (side === "sell") return sellableStock(state, nation, commodity) >= added ? OK : reject("insufficient-resources");
+  // FR-1583: the original lets a purchase itself pass the credit limit, while any buying power is left; the bank then warns
+  if (added <= 0 || (warnsFirst(state) && hasOpenCredit(nation) && buyingPower(nation) > 0)) return OK;
   return canAfford(nation, added * priceOf(marketOf(state), commodity));
 }
 

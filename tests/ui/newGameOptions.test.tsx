@@ -271,7 +271,7 @@ it('FR-1149 Original world shows the seed, no size or count choice, You play lis
   fireEvent.change(form.getByRole('textbox', { name: /seed/i }), { target: { value: 'Brete' } });
   fireEvent.click(form.getByRole('button', { name: 'Start new game' }));
   expect(start).toHaveBeenCalledTimes(1);
-  expect(start.mock.calls[0][0]).toEqual({ world: 'random', randomMapSize: 'original', greatPowers: 7, minorNations: 16, difficulty: 'normal',
+  expect(start.mock.calls[0][0]).toEqual({ chooseCapital: true, world: 'random', randomMapSize: 'original', greatPowers: 7, minorNations: 16, difficulty: 'normal',
     seed: 2813929771, playAs: 'nation-6' });
   const { game, activeNationId } = useGameStore.getState();
   expect([game.randomMapSize, game.nations.length, game.minorNations.length, game.provinces.length, activeNationId])

@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from "react";
 import { centreOnCapital, toggleMapLayer } from "@/hooks/mapActions";
+import { selectIsChoosingCapital } from "@/store/capitalSiteView";
 import { useGameStore } from "@/store/rootStore";
 import { nextZoom, zoomBy } from "@/hooks/useMapKeyboard";
 import { UiIcon } from "../art/ArtPicture";
@@ -19,16 +20,21 @@ import { StatsDialog } from "./StatsDialog";
 /** The pictures in a pane button, large enough to read without a caption. */
 const ICON = 34;
 
+/** FR-1577: what a view that waits for the capital says. */
+const SITE_FIRST = "choose the site of our capital first";
+
 /** FR-1117, FR-1222: the terrain or the tactical map (the original's magnifier, which leaves the terrain for the world). */
 const TacticalButton: React.FC = () => {
-  const on = useGameStore((s) => s.mapLayer === "provinces");
+  const choosing = useGameStore(selectIsChoosingCapital);
+  const on = useGameStore((s) => s.mapLayer === "provinces") && !choosing;
   return (
     <PaneButton
       name="Tactical map"
-      title={on ? "Tactical map on: click for the terrain" : "Tactical map: the provinces and armies in place of the terrain, to move fleets and armies"}
+      title={choosing ? `Tactical map: ${SITE_FIRST}` : on ? "Tactical map on: click for the terrain" : "Tactical map: the provinces and armies in place of the terrain, to move fleets and armies"}
       icon={<HudIcon name="lens" size={ICON} />}
       aria-pressed={on}
-      onClick={toggleMapLayer}
+      aria-disabled={choosing || undefined}
+      onClick={choosing ? undefined : toggleMapLayer}
     />
   );
 };
@@ -41,6 +47,7 @@ const TacticalButton: React.FC = () => {
  */
 export const ViewButtons: React.FC = () => {
   const [shown, setShown] = useState<"technology" | "new-game" | "about" | "dashboard" | "status" | undefined>();
+  const choosing = useGameStore(selectIsChoosingCapital);
   const game = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setShown(undefined), []);
   const entries = (): PaneMenuEntry[] => {
@@ -55,7 +62,7 @@ export const ViewButtons: React.FC = () => {
   return (
     <div className="pane-row" role="group" aria-label="Views" data-testid="pane-views">
       <TacticalButton />
-      <PaneButton name="Technology" title="Technology: invest in new inventions" icon={<HudIcon name="gear" size={ICON} />} aria-haspopup="dialog" onClick={() => setShown("technology")} />
+      <PaneButton name="Technology" title={choosing ? `Technology: ${SITE_FIRST}` : "Technology: invest in new inventions"} aria-disabled={choosing || undefined} icon={<HudIcon name="gear" size={ICON} />} aria-haspopup="dialog" onClick={choosing ? undefined : () => setShown("technology")} />
       <PaneMenu buttonRef={game} name="Game" title="Game: start a new game, settings and credits" icon={<UiIcon name="newGame" size={ICON} />} entries={entries} />
       {shown === "new-game" && (
         <ConfirmNewGame

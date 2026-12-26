@@ -1,7 +1,7 @@
 // FR-806: a Random map with 4 Great Powers, started from the New game panel, plays, saves and comes back.
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Page, chooseMenu } from './seededGame';
+import { expect, startFreshSeededGame, test, type Page, chooseMenu, takeSuggestedSite } from './seededGame';
 
 async function capture(page: Page, testInfo: TestInfo, name: string) {
   const path = process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name);
@@ -34,6 +34,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       expect(fit.pageOverflow).toBeLessThanOrEqual(0);
       await capture(page, testInfo, `four-powers-panel-${size}.png`);
       await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
+      await takeSuggestedSite(page);
 
       const tiles = page.getByTestId('tile');
       await expect(tiles).toHaveCount(36 * 22);

@@ -20,6 +20,12 @@ export interface OpenCreditOrder extends OrderBase {
   kind: "openCredit";
 }
 
+/** FR-1571: the site of the capital, chosen once before anything else on Normal and above. */
+export interface ChooseCapitalSiteOrder extends OrderBase {
+  kind: "chooseCapitalSite";
+  tileId: TileId;
+}
+
 /** Plain move to any owned land tile. */
 export interface MoveWorkerOrder extends OrderBase {
   kind: "moveWorker";
@@ -459,7 +465,8 @@ export type Order =
   | DisbandRegimentsOrder
   | CancelDisbandOrder
   | SetDebugOptionOrder
-  | DeclineCouncilOrder;
+  | DeclineCouncilOrder
+  | ChooseCapitalSiteOrder;
 
 export type OrderKind = Order["kind"];
 
@@ -515,6 +522,7 @@ export const ORDER_KINDS = [
   "expandPowerPlant",
   "setPowerPlant",
   "declineCouncil",
+  "chooseCapitalSite",
 ] as const satisfies readonly OrderKind[];
 
 /** Why an order was refused. A fixed list so UIs and AI players can switch on it (FR-004). */
@@ -541,6 +549,13 @@ export type RejectReason =
   | "invalid-amount"
   /** The last turn has resolved; nothing more can be ordered (FR-069). */
   | "game-over"
+  /** FR-1571: the capital's site comes before every other order; it is chosen once. */
+  | "capital-first"
+  | "capital-chosen"
+  /** FR-1572: a capital stands on flat land, by the sea or a river, in a province with a coast. */
+  | "site-not-flat"
+  | "site-no-water"
+  | "site-no-coast"
   /** Diplomacy (FR-162): an embassy or a subsidy needs a consulate established before this turn. */
   | "needs-consulate"
   /** Diplomacy (FR-162): a pact or a grant needs an embassy. */

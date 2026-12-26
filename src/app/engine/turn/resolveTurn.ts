@@ -6,6 +6,7 @@ import { advanceClock, promoteFreightCars, resetWorkers } from "../systems/turnH
 import { createTurnContext, type GameEvent } from "./context";
 import { runTurnPhases } from "./phases";
 import { isGameOver, turnLimitOf } from "./gameOver";
+import { settleCapitalChoice } from "../world/capitalSite";
 import { scoreTable } from "../score/score";
 import { dropResolvedIntents } from "./intents";
 import { conquestWinner } from "../army/conquest";
@@ -123,7 +124,7 @@ function runTurn(
     return { state, events, navalEngagements };
   }
 
-  const { state: ordered, accepted } = applyTurnOrders(state, ordersByNation, emit);
+  const { state: ordered, accepted } = applyTurnOrders(settleCapitalChoice(state), ordersByNation, emit);
   const ctx = createTurnContext({ turn: ordered.turn, seed, orders: accepted, emit, rulesRevision, asking,
     onNavalEngagement: engagement => navalEngagements.push(engagement) });
 

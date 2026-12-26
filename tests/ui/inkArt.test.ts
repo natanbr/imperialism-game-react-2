@@ -441,6 +441,7 @@ describe('FR-318 the one table, complete (NR-032)', () => {
       constructFort: 'infrastructure/fort-1.png',
       constructRail: 'infrastructure/rail-straight.svg',
       constructModal: 'workers/engineer.png',
+      citySite: 'terrain/capital.png', // FR-1573
     });
     expect(CURSOR_ART.constructRail).toBe(RAIL_ART.url);
     expect(CURSOR_ART.constructFort).toBe(fortArt(1));

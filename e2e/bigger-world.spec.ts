@@ -2,7 +2,7 @@
 // saves and comes back. Desktop only (the phone layout is parked, roadmap F2).
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Page, chooseMenu } from './seededGame';
+import { expect, startFreshSeededGame, test, type Page, chooseMenu, takeSuggestedSite } from './seededGame';
 
 async function capture(page: Page, testInfo: TestInfo, name: string) {
   const path = process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name);
@@ -34,6 +34,7 @@ test('FR-846 FR-840 FR-843 seven Great Powers and sixteen minors on a Large Rand
   expect(fit.pageOverflow).toBeLessThanOrEqual(0);
   await capture(page, testInfo, 'bigger-world-panel.png');
   await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
+  await takeSuggestedSite(page);
 
   const tiles = page.getByTestId('tile');
   await expect(tiles).toHaveCount(76 * 48);

@@ -32,7 +32,13 @@ export interface Nation {
   /** Inert fields in earlier v1 games. Only the openCredit Order creates an account. */
   debt?: number;
   creditLimit?: number;
-  creditAccount?: { limit: number; saleReceipts: number[] };
+  creditAccount?: {
+    limit: number;
+    saleReceipts: number[];
+    /** FR-1580: the printed interest rate above its lowest, and FR-1581: the bank's warnings given; absent at the lowest and at none. */
+    rate?: number;
+    warnings?: 1 | 2;
+  };
 
   // Relations, treaties, trade policies and grants live in state.diplomacy (FR-151); the provinces
   // a nation holds are the state.provinces it owns (FR-148, provincesOf); its colonies are the minor

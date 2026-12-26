@@ -19,6 +19,8 @@ import { RiverLayer, RiverMouths, riverSignature } from "./map/RiverLayer";
 import { riverDrawing, riverSteps } from "./map/riverCourse";
 import { TerrainType } from "@/types/Tile";
 import { SeaNames, SquadronMarks } from "./map/SeaLayer";
+import { CapitalSiteLayer } from "./map/CapitalSiteLayer";
+import { selectShownMap, selectSuggestedSite } from "@/store/capitalSiteView";
 import { MapStatus } from "./MapStatus";
 import { ConfirmSpend } from "./ConfirmSpend";
 import { groundSignature } from "./map/shoreline";
@@ -68,6 +70,14 @@ const KindMark: React.FC<{ at: { x: number; y: number }; href: string; testId: s
   </g>
 );
 
+/** The same marks but for the one on `tileId`. */
+function withoutTile<T>(marks: ReadonlyMap<string, T>, tileId: string | undefined): ReadonlyMap<string, T> {
+  if (tileId === undefined) return marks;
+  const rest = new Map(marks);
+  rest.delete(tileId);
+  return rest;
+}
+
 export const MapView: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -75,7 +85,9 @@ export const MapView: React.FC = () => {
   const cameraX = useGameStore((s) => s.cameraX);
   const cameraY = useGameStore((s) => s.cameraY);
   const setCamera = useGameStore((s) => s.setCamera);
-  const map = useGameStore((s) => s.game.map);
+  // FR-1575: while the player chooses the capital's site the map shows none, nor what comes with it
+  const suggestedSite = useGameStore(selectSuggestedSite);
+  const map = useGameStore(selectShownMap);
   const selectedTileId = useGameStore((s) => s.selectedTileId);
   const selectedWorkerId = useGameStore((s) => s.selectedWorkerId);
   const nations = useGameStore((s) => s.game.nations);
@@ -84,12 +96,15 @@ export const MapView: React.FC = () => {
   const transportNetwork = useGameStore((s) => s.game.transportNetwork);
   const activeNationId = useGameStore(s => s.activeNationId);
   const network = transportNetwork.railroadNetworks?.[activeNationId];
-  const fisheries = useMemo(() => fishingGroundsOf(map, activeNationId, network), [map, activeNationId, network]);
+  const fisheries = useMemo(() => suggestedSite ? new Map() : fishingGroundsOf(map, activeNationId, network), [map, activeNationId, network, suggestedSite]);
   // Each seat tile's army markers (FR-210); every other tile gets none, so its props stay the same
-  const armyMarkers = useGameStore(selectArmyMarkersBySeat);
-  const townMarkers = useGameStore(selectTownMarkers);
+  const allArmyMarkers = useGameStore(selectArmyMarkersBySeat);
+  const allTownMarkers = useGameStore(selectTownMarkers);
   // FR-821: each port's lighthouse, open or blockaded
-  const portMarks = useGameStore(selectPortMarks);
+  const allPortMarks = useGameStore(selectPortMarks);
+  const armyMarkers = useMemo(() => withoutTile(allArmyMarkers, suggestedSite?.id), [allArmyMarkers, suggestedSite]);
+  const townMarkers = useMemo(() => withoutTile(allTownMarkers, suggestedSite?.id), [allTownMarkers, suggestedSite]);
+  const portMarks = useMemo(() => withoutTile(allPortMarks, suggestedSite?.id), [allPortMarks, suggestedSite]);
   // The player's march and attack orders of this turn, drawn as arrows until End Turn (FR-263, FR-273)
   const marchArrows = useGameStore(selectMarchArrows);
   const attackArrows = useGameStore(selectAttackArrows);
@@ -111,7 +126,7 @@ export const MapView: React.FC = () => {
   // store already holds (FR-092).
   const cameraMoves = useGameStore((s) => s.cameraMoves);
   // FR-1222: the province layer in place of the terrain (the "Tactical map" switch)
-  const provinceLayer = useGameStore((s) => s.mapLayer === "provinces");
+  const provinceLayer = useGameStore((s) => s.mapLayer === "provinces") && !suggestedSite;
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -184,7 +199,7 @@ export const MapView: React.FC = () => {
     setSelectionSeen(selectedTileId);
     setKeyboardTileId(selectedTileId === undefined ? focusedTileId.current : undefined);
   }
-  const tabStopId = keyboardTileId ?? selectedTileId ?? capitalTileId;
+  const tabStopId = keyboardTileId ?? selectedTileId ?? capitalTileId ?? suggestedSite?.id;
   const [isNarrowNoteDismissed, setNarrowNoteDismissed] = useState(false);
   const onMapKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -345,6 +360,8 @@ export const MapView: React.FC = () => {
               <RailConstruction key={c.tileId} section={c} />
             ))}
           </svg>
+
+          <CapitalSiteLayer width={overlayWidth} height={overlayHeight} />
 
           {/* This turn's attacks and marches (FR-263, FR-273): above the tile icons and the civilians, below the army
               markers (Tile.module.css). RED is an attack, the art pack's own arrow; GREEN a march, the same arrow in the pack's movement colours (FR-771) */}

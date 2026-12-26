@@ -133,6 +133,11 @@ export interface GameState {
    * `playsRule`; absent in every older game, which settles as before.
    */
   originalRules?: readonly OriginalRule[];
+  /**
+   * FR-1570: "choosing" until the player has chosen the capital's site (`chooseCapitalSite`), "chosen" from then on; absent in a
+   * game whose capital was placed by the game.
+   */
+  capitalSite?: "choosing" | "chosen";
   /** FR-760: each Council election the human declined to play on, oldest first; absent until the first. */
   councilDeclined?: { turn: number; nationId: NationId }[];
 
@@ -194,9 +199,10 @@ export function settlementRevision(state: GameState): "j25" | "m18d" {
  * "minor-mines" (FR-1563): the minors' coal and iron start at level 0, worked by hand;
  * "capital-ring" (FR-1564): the land around a capital rises to the level its nation's inventions allow;
  * "slow-relations" (FR-1565): a relation point takes `TRADES_PER_RELATION_POINT` trades;
- * "random-events" (FR-1566): transport accidents and free peasants.
+ * "random-events" (FR-1566): transport accidents and free peasants; "bank-warnings" (FR-1580 to FR-1583): the bank's rate, its two
+ * warnings and its auction; it means nothing without "open-credit".
  */
-export const ORIGINAL_RULES = ["open-credit", "colony-prices", "minor-mines", "capital-ring", "slow-relations", "random-events"] as const;
+export const ORIGINAL_RULES = ["open-credit", "colony-prices", "minor-mines", "capital-ring", "slow-relations", "random-events", "bank-warnings"] as const;
 export type OriginalRule = (typeof ORIGINAL_RULES)[number];
 
 /** FR-1560: whether the game was begun with the rule. */

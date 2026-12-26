@@ -25,6 +25,7 @@ import { isWarship, shipTechnology, SHIPS } from "@/definisions/ships";
 import { validateFleetAggression, validateFleetMission } from "./fleetOrders";
 import { developsFree, validateDebugOption } from "./debugOrders";
 import { isGameOver } from "../turn/gameOver";
+import { isChoosingCapital, validateChooseCapitalSite } from "../world/capitalSite";
 import { holderOf, landPrice, landSiteRefusal, overseasEntryRefusal } from "../overseas/holdings";
 import { areTilesAdjacent } from "../map/mapHelpers";
 import type {
@@ -76,6 +77,12 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
   if (isGameOver(state)) return reject("game-over");
   const nation = nationById(state, order.nationId);
   if (!nation) return reject("unknown-nation");
+
+  if (order.kind === "chooseCapitalSite") {
+    const refusal = validateChooseCapitalSite(state, order);
+    return refusal ? reject(refusal) : OK;
+  }
+  if (isChoosingCapital(state, order.nationId)) return reject("capital-first");
 
   switch (order.kind) {
     case "openCredit":

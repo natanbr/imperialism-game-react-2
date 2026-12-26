@@ -40,6 +40,12 @@ export interface ControlsSlice {
   pendingSpend: PendingSpend | null;
   askSpend: (spend: PendingSpend) => void;
   closeSpend: () => void;
+  /** FR-1576: the Interior Minister's request for the capital's site has been read. */
+  isSiteRequestSeen: boolean;
+  closeSiteRequest: () => void;
+  /** FR-1576: the tile whose food the site question shows; null when none is asked. */
+  siteAsked: string | null;
+  askCapitalSite: (tileId: string | null) => void;
 }
 
 export const createControlsSlice: StateCreator<GameStore, [], [], ControlsSlice> = (set) => ({
@@ -65,4 +71,8 @@ export const createControlsSlice: StateCreator<GameStore, [], [], ControlsSlice>
   pendingSpend: null,
   askSpend: (spend) => set({ pendingSpend: spend }),
   closeSpend: () => set({ pendingSpend: null }),
+  isSiteRequestSeen: false,
+  closeSiteRequest: () => set({ isSiteRequestSeen: true }),
+  siteAsked: null,
+  askCapitalSite: (tileId) => set({ siteAsked: tileId }),
 });

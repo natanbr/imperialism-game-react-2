@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { countryOfTile } from '@/engine';
+import { countryOfTile, isChoosingCapital } from '@/engine';
 import { Tile } from '@/types/Tile';
 import { WorkerType, type Worker } from '@/types/Workers';
 import { PossibleAction } from '@/types/actions';
@@ -48,8 +48,14 @@ export function useTileClickHandler(
       showMapStatus,
       clearMapStatus,
       fleetSelection,
+      askCapitalSite,
     } = useGameStore.getState();
     clearMapStatus();
+    // FR-1576: before the capital stands every click asks about a site (one it cannot stand on is blocked above)
+    if (isChoosingCapital(game, activeNationId)) {
+      askCapitalSite(tile.id);
+      return;
+    }
     const say = (text: string | undefined) => {
       if (text) showMapStatus(text);
     };

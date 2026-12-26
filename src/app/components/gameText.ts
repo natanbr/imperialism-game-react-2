@@ -30,6 +30,7 @@ import { WorkerStatus, WorkerType, type Worker } from "@/types/Workers";
 
 const ORDER_TEXT: Record<OrderKind, string> = {
   openCredit: "Open credit",
+  chooseCapitalSite: "City site",
   moveWorker: "Move",
   moveAndBuildRail: "Build rail",
   startProspecting: "Prospect",
@@ -98,6 +99,11 @@ export const REFUSAL_TEXT: Record<RejectReason, string> = {
   "limit-reached": "over the limit",
   "invalid-amount": "invalid amount",
   "game-over": "the game is over",
+  "capital-first": "choose the site of our capital first",
+  "capital-chosen": "our capital already has its site",
+  "site-not-flat": "a capital needs flat land, not hills, mountains, forest or swamp",
+  "site-no-water": "a capital needs the coast or a river",
+  "site-no-coast": "that province has no coast for our ships",
   "needs-consulate": "we need a consulate there first",
   "needs-embassy": "we need an embassy there first",
   "already-in-place": "that is already in place",
@@ -272,10 +278,17 @@ export function foodWarningText(forecast: FoodForecast): string | null {
 /** "Army upkeep at End Turn: $100" (FR-261): what the upkeep step will charge (FR-202). */
 export const upkeepDueText = (forecast: Pick<UpkeepForecast, "due">): string => `Army upkeep at End Turn: ${money(forecast.due)}`;
 
-export function creditUpkeepText(forecast: Pick<UpkeepForecast, "due" | "projectedDebt" | "overLimitBy" | "forcedSaleRisk">): string | null {
+export function creditUpkeepText(forecast: Pick<UpkeepForecast, "due" | "projectedDebt" | "overLimitBy" | "forcedSaleRisk" | "bank">): string | null {
   if (!forecast.projectedDebt) return null;
   const debt = `Projected debt after ${money(forecast.due)} upkeep: ${money(forecast.projectedDebt)} before interest and sale receipts.`;
   const before = forecast.overLimitBy ? `${debt} This is ${money(forecast.overLimitBy)} over the current limit.` : debt;
+  if (forecast.bank?.action) {
+    return `${before} ${{
+      "first-warning": "The bank will send its first warning.",
+      "last-warning": "The bank will send its last warning, and sell our goods the turn after.",
+      auction: "The bank will sell our goods.",
+    }[forecast.bank.action]}`;
+  }
   const risk = forecast.forcedSaleRisk;
   if (!risk) return before;
   return `${before} At the posted limit, ${money(risk.interest)} interest would bring debt to ${money(risk.debt)}, ${money(risk.excess)} over. A forced sale may follow.`;
@@ -596,6 +609,11 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
       return `Army upkeep: ${money(event.amount)}.`;
     case "credit-interest":
       return `Interest charged: ${money(event.amount)}.`;
+    case "bank-warning":
+      return event.last ? `The bank's last warning: we owe ${money(event.debt)}, over our limit of ${money(event.limit)}. Next turn it sells our goods.`
+        : `The bank warns us: we owe ${money(event.debt)}, over our limit of ${money(event.limit)}.`;
+    case "bank-auction":
+      return event.sold.length > 0 ? `The bank sold our goods for ${money(event.proceeds)}.` : "The bank came to sell our goods and found none.";
     case "forced-sale":
       return `Forced sale of ${event.amount} ${commodityName(event.commodity)}: ${money(event.proceeds)}.`;
     case "credit-settled":

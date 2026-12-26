@@ -3,6 +3,7 @@ import React from "react";
 import { councilSchedule, OVERTURE_COST, turnLimitOf, votesNeeded } from "@/engine";
 import { MINOR_DEMAND } from "@/definisions/partnersMarket";
 import type { GameState } from "@/types/GameState";
+import { beginTutorial } from "@/hooks/mapActions";
 import { useGameStore } from "@/store/rootStore";
 import { commodityName, councilEndRule, money } from "./gameText";
 import { Card } from "./card/Card";
@@ -53,7 +54,6 @@ export function howToPlayText(state: GameState): HowToPlayText {
  */
 export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const game = useGameStore((s) => s.game);
-  const startTutorial = useGameStore((s) => s.startTutorial);
   const text = howToPlayText(game);
   return (
     // FR-1300: the one card banner; the two answers are its footer
@@ -67,7 +67,7 @@ export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             className="btn btn-plain btn-sm"
             onClick={() => {
               onClose();
-              startTutorial();
+              beginTutorial();
             }}
           >
             Start the tutorial

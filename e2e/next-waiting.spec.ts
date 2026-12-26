@@ -1,7 +1,7 @@
 // FR-1414 (test plan E11, S2): New game opens with a civilian selected; an order to it selects the next one waiting;
 // Escape drops the selection; Advance Turn selects one again. FR-1416: no two country
 // names touch on the Diplomacy map of the original's world, measured as drawn.
-import { chooseMenu, expect, startFreshSeededGame, test } from './seededGame';
+import { chooseMenu, expect, startFreshSeededGame, test, takeSuggestedSite } from './seededGame';
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
@@ -12,6 +12,7 @@ test('FR-1414 FR-1416 New game, orders one after another without looking for the
   await startFreshSeededGame(page);
   await chooseMenu(page, 'New game');
   await page.getByRole('button', { name: 'Start new game', exact: true }).click();
+  await takeSuggestedSite(page);
   const map = page.getByTestId('map-scroll');
   await expect(map).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
   const orders = page.getByTestId('civilian-orders');

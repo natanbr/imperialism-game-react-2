@@ -2,6 +2,7 @@ import { StateCreator } from "zustand";
 import {
   battlesFoughtBy,
   computerOrders,
+  isChoosingCapital,
   isGameOver,
   NEW_GAME_ORIGINAL_RULES,
   newGame,
@@ -313,7 +314,8 @@ export const createGameSlice =
       // the new turn is on screen: the lock lasts until both have happened (FR-423)
       endTurn: () => {
         const { game: current, endTurnLocked, pendingTurn } = get();
-        if (endTurnLocked || pendingTurn) return;
+        // FR-1577: no turn ends before the capital stands
+        if (endTurnLocked || pendingTurn || isChoosingCapital(current, get().activeNationId)) return;
         set({ endTurnLocked: true });
         if (!isGameOver(current)) resume(computerOrders(current), []);
         setTimeout(() => set({ endTurnLocked: false }), END_TURN_LOCK_MS);
@@ -424,6 +426,9 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   // M12 lane L2: the map's status line (FR-373) and a spend still asked (FR-383) belong to the old game
   mapStatus: null,
   pendingSpend: null,
+  // FR-1576: a game whose capital is not placed yet asks again
+  isSiteRequestSeen: false,
+  siteAsked: null,
   // FR-160: a new session starts unlocked; the autosave writes the new or restored game at once and sets saveFailed again
   endTurnLocked: false,
   saveFailed: false,

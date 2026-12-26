@@ -1,7 +1,7 @@
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import { createGameStore } from '../src/app/store/rootStore';
-import { continueSavedGame, expect, startSeededGame, test, type Locator, type Page, fillOffersFromBids, chooseMenu, menuButton } from './seededGame';
+import { continueSavedGame, expect, startSeededGame, test, type Locator, type Page, answerSheet, chooseMenu, menuButton } from './seededGame';
 
 async function expectFits(surface: Locator) {
   const overflow = await surface.evaluate(el => {
@@ -111,17 +111,23 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(cash).toContainText('-$150');
       await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
       // FR-1524, FR-1526: the offer waits for an answer, then the Deal Book opens; closed here, it is opened again below
-      await (await fillOffersFromBids(page)).getByRole('button', { name: 'Close Deal Book' }).click();
+      // FR-1581, FR-1585: over the limit, the bank's first warning comes before the book (was: a forced sale at once)
+      await answerSheet(page);
+      const bank = async (title: string, text: RegExp) => {
+        const card = page.getByRole('dialog', { name: title });
+        await expect(card.getByTestId('reward-text')).toContainText(text);
+        await expectFits(card);
+        await capture(page, info, `bank-${title.replace(/\W+/g, '-')}-${size}`);
+        await card.getByRole('button', { name: 'OK' }).click();
+      };
+      await bank('A Warning from the Bank', /We owe the bank \$265, more than our limit of \$200\./);
+      await book.getByRole('button', { name: 'Close Deal Book' }).click();
       await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2');
       await expect.poll(() => page.evaluate(key =>
         (JSON.parse(localStorage.getItem(key)!) as SavedGame).game.turn, SAVE_KEY)).toBe(2);
-      const woolPrice = await page.evaluate(key =>
-        (JSON.parse(localStorage.getItem(key)!) as SavedGame).game.market!.prices.wool, SAVE_KEY);
-      const unitPrice = Math.floor(woolPrice / 2);
-      const proceeds = 2 * unitPrice;
-      // $550 - $500 consulate - $198 purchase - $100 upkeep - $15 interest + forced sales. T2 (FR-1125, rules "j25"): the
-      // 2 coal at this turn's clearing price, $99 (was $200 at the board's $100, debt 265 - proceeds)
-      const debt = 263 - proceeds;
+      // $550 - $500 consulate - $198 purchase - $100 upkeep - $17 interest, half of 13% (FR-1580; was $15 at 6% and a forced sale). T2
+      // (FR-1125, rules "j25"): the 2 coal at this turn's clearing price, $99
+      const debt = 265;
       await expect(cash.locator('.nation-stats')).toContainText(`-$${debt}`);
       await expect(cash.getByTestId('cash-change')).toHaveText(`-$${550 + debt} last turn`);
       // The credit flow and cash require no horizontal movement
@@ -133,10 +139,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(book.getByTestId('deal-book-turn')).toHaveText('Turn 1, Spring 1815');
       await expect(book.getByRole('list', { name: 'Bought' })).toContainText('Bought 2 Coal from Arvelia @ $99'); // T2 (FR-1125): was @ $100
       const treasury = book.getByRole('table', { name: 'Treasury', exact: true });
-      await expect(treasury.getByRole('row', { name: /interest.*6% per turn/i })).toContainText('-$15');
-      await expect(treasury.getByRole('row', { name: /forced sale/i }).getByRole('rowheader'))
-        .toHaveText(`Forced sale of 2 Wool @ $${unitPrice}`);
-      await expect(treasury.getByRole('row', { name: /forced sale/i }).getByRole('cell')).toHaveText(`$${proceeds}`);
+      await expect(treasury.getByRole('row', { name: /interest \(13%, half each turn\)/i })).toContainText('-$17');
+      await expect(treasury.getByRole('row', { name: /forced sale/i })).toHaveCount(0);
       await expect(treasury.getByRole('row', { name: /closing debt/i })).toContainText(`$${debt}`);
       await expect(treasury.getByRole('row', { name: /credit limit/i })).toContainText('$200');
       await expectFits(book);
@@ -149,6 +153,15 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(cash.locator('.nation-stats')).toContainText(`-$${debt}`);
       await chooseMenu(page, 'Deal Book');
       await expect(treasury).toHaveText(statement, { useInnerText: true });
+      await page.keyboard.press('Escape');
+
+      // FR-1581, FR-1582: the last warning, then the auction of all the wool
+      await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
+      await bank("The Bank's Last Warning", /by next season, the bank will sell our goods/);
+      await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
+      await bank('The Bank Sells Our Goods', /It sold them for \$\d+: .*10 Wool\./);
+      await chooseMenu(page, 'Deal Book');
+      await expect(treasury.getByRole('row', { name: /forced sale of 10 wool/i }).getByRole('rowheader')).toHaveText(/^Forced sale of 10 Wool @ \$\d+$/);
     });
   });
 }

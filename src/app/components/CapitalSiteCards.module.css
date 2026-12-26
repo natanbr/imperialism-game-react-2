@@ -1,0 +1,35 @@
+.card {
+  width: 420px;
+}
+
+.card p {
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+
+.card .from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+}
+
+.card footer button {
+  justify-content: center;
+  text-align: center;
+}
+
+.food {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+}
+
+.food li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

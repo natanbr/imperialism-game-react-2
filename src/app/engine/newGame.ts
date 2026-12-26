@@ -15,6 +15,7 @@ import { withDemoStart } from "./world/demoStart";
 import { withOriginalStartKit } from "./world/originalStartKit";
 import { minorNationAt } from "./world/countries";
 import { openCredit } from "./credit/account";
+import { withCapitalChoice } from "./world/capitalSite";
 import { ResourceType } from "@/types/Resource";
 
 /** FR-1563: what a Minor Nation digs by hand, one unit a tile (the market counts a tile, not its level: FR-183). */
@@ -99,6 +100,12 @@ export interface NewGameOptions {
    * omitted, so every baseline and every older save plays as before; New game passes `NEW_GAME_ORIGINAL_RULES`.
    */
   originalRules?: readonly OriginalRule[];
+  /**
+   * FR-1570: the player chooses the capital's site before the first turn, on Normal and above on a Random map; the state is
+   * marked `capitalSite`. Off when omitted, so every baseline and every older save starts with its capital in place; New game
+   * in the app passes it.
+   */
+  chooseCapital?: boolean;
 }
 
 /**
@@ -106,7 +113,7 @@ export interface NewGameOptions {
  * "capital-ring" for a check in the running original (roadmap S3, BACKLOG T-077); "slow-relations" and "random-events" for
  * the tuning phase, since they move the difficulty levels or a protected floor (T-078, T-079).
  */
-export const NEW_GAME_ORIGINAL_RULES: readonly OriginalRule[] = ["open-credit", "colony-prices", "minor-mines"];
+export const NEW_GAME_ORIGINAL_RULES: readonly OriginalRule[] = ["open-credit", "colony-prices", "minor-mines", "bank-warnings"];
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
 function seatHuman(nations: Nation[], playAs: NationId | undefined): Nation[] {
@@ -149,7 +156,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false, originalStartKit = false, tradeWithoutConsulate = false, originalRules = [] }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false, originalStartKit = false, tradeWithoutConsulate = false, originalRules = [], chooseCapital = false }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   // FR-1237: Demo keeps its own kit
   const kit = originalStartKit && difficulty !== "demo";
@@ -200,7 +207,8 @@ export function newGame(options: number | NewGameOptions): GameState {
   const kitted = difficulty === "demo" ? withDemoStart(start) : kit ? withOriginalStartKit(start) : start;
   const levelled = levelStart ? withLevelStart(kitted) : kitted;
   const ruled = withOriginalRules(levelled);
-  return researchGates && difficulty === "demo" ? withFreeDevelopment(ruled) : ruled;
+  const opened = researchGates && difficulty === "demo" ? withFreeDevelopment(ruled) : ruled;
+  return chooseCapital ? withCapitalChoice(opened) : opened;
 }
 
 /** What the FR-1560 rules change at the start: the human's credit (FR-1561) and the minors' coal and iron (FR-1563). */

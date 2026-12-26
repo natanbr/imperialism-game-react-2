@@ -10,6 +10,7 @@ import { createTileId } from '@/utils/tileIdUtils';
 import { newGame } from '@/engine/newGame';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { applyOrder } from '@/engine/orders/apply';
+import { capitalTileOf } from '@/engine/world/capitalSite';
 import { transferProvince } from '@/engine/world/provinces';
 import { deepFreeze, game, N1, N2, nationOf, put, setIndustry, setPair, setTechnologies, setTile, setTreasury, setWarehouse, T, workerId } from './fixtures';
 import { ARVELIA_P, continent as armyContinent, idOf, NE1, NW1, relocate, SW1, SW2 } from './armyFixtures';
@@ -26,6 +27,9 @@ const enemyBorder = createTileId(4, 1);
 
 const moved = { status: WorkerStatus.Moved, justMoved: true, previousTileId: T.capital1 };
 const working = { status: WorkerStatus.Working };
+
+/** FR-1570: a game on Normal whose player still has to place the capital. */
+const siteChoice = (): GameState => newGame({ seed: 5, world: 'random', landEdition: 7, chooseCapital: true });
 
 type Setup = (s: GameState) => GameState;
 interface Case {
@@ -224,6 +228,9 @@ const cases: Case[] = [
   { name: 'FR-681 switching on free development on the Demo level is ok', setup: s => ({ ...s, difficulty: 'demo' }), order: { kind: 'setDebugOption', nationId: N1, option: 'freeDevelopment', on: true }, expected: 'ok' },
   { name: 'FR-681 NR-037 the free-development switch is refused on Normal', order: { kind: 'setDebugOption', nationId: N1, option: 'freeDevelopment', on: true }, expected: 'invalid-target' },
   { name: 'FR-760 declining the Council election that ended the game on turn 10 is ok', setup: s => ({ ...s, turn: 11, gameOver: { turn: 10, year: 1817, scores: [], reason: 'council', winnerId: N1 } }), order: { kind: 'declineCouncil', nationId: N1 }, expected: 'ok' },
+  { name: 'FR-1571 choosing the suggested site of our capital is ok', setup: siteChoice, order: { kind: 'chooseCapitalSite', nationId: N1, tileId: capitalTileOf(siteChoice(), N1)!.id }, expected: 'ok' },
+  { name: 'FR-1571 a capital the game placed is not chosen again', order: { kind: 'chooseCapitalSite', nationId: N1, tileId: '3-9' }, expected: 'capital-chosen' },
+  { name: 'FR-1571 no other order goes before the choice', setup: siteChoice, order: { kind: 'setTransportAllocations', nationId: N1, allocations: {} }, expected: 'capital-first' },
   { name: 'FR-760 declining is refused while the game goes on', order: { kind: 'declineCouncil', nationId: N1 }, expected: 'invalid-target' },
   { name: 'FR-161 answering a proposal made to the nation last turn is ok', setup: s => ({ ...s, turn: 2, proposals: [{ id: 'proposal-1-1', fromId: N2, toId: N1, kind: 'alliance', turn: 1 }] }), order: { kind: 'answerProposal', nationId: N1, proposalId: 'proposal-1-1', accept: true }, expected: 'ok' },
 ];

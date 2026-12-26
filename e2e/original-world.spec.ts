@@ -4,7 +4,7 @@
 // Screenshots: j3-*.png in the test's output folder, or in SCREENSHOT_DIR when that is set.
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu } from './seededGame';
+import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu, takeSuggestedSite } from './seededGame';
 
 const POWERS = ['Testland', 'Valdoria', 'Corvenia', 'Estmoor', 'Rosvenia', 'Aldmere', 'Kalderon'];
 
@@ -28,6 +28,7 @@ test('FR-1149 FR-1152 New game\'s defaults start the original\'s world: 84 x 52 
   await expect(panel.getByLabel('You play', { exact: true }).locator('option')).toHaveText(POWERS);
   await capture(page, testInfo, 'j3-new-game-panel.png');
   await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
+  await takeSuggestedSite(page);
 
   const tiles = page.getByTestId('tile');
   await expect(tiles).toHaveCount(84 * 52, { timeout: 30_000 });

@@ -4,8 +4,8 @@ import { Worker } from '@/types/Workers';
 import { createSelector } from 'reselect';
 import { completedTileIds } from '@/components/gameText';
 import { attackArrows, marchArrows, markersBySeat } from '@/components/army/armyView';
-import { foodForecast, scoreOf, scoreTable, upkeepForecast } from '@/engine';
-import { armyCursors, clickCursors, fleetCursors } from '@/hooks/tileClickOrders';
+import { foodForecast, isChoosingCapital, scoreOf, scoreTable, upkeepForecast } from '@/engine';
+import { armyCursors, citySiteCursors, clickCursors, fleetCursors } from '@/hooks/tileClickOrders';
 import { GameStore } from './rootStore';
 
 const selectNations = (state: GameStore) => state.game.nations;
@@ -21,7 +21,7 @@ export const selectClickCursors = createSelector(
   (game, nationId, workerId, army, fleet) =>
     // FR-892: a selected squadron shows the sea way's mark over every tile whose click sends it to a coast; FR-1140 to
     // FR-1142: a refused click shows "not allowed" for a squadron, regiments or a civilian alike
-    fleet ? fleetCursors(game, fleet) : army ? armyCursors(game, nationId, army) : clickCursors(game, nationId, workerId)
+    isChoosingCapital(game, nationId) ? citySiteCursors(game, nationId) : fleet ? fleetCursors(game, fleet) : army ? armyCursors(game, nationId, army) : clickCursors(game, nationId, workerId)
 );
 
 export const selectActiveNation = createSelector(
