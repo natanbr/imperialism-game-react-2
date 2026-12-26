@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not finished. At the evaluation of 2026-12-25, 29 of the 46 gaps found against the original were closed in the game you play. Of 20 checks on the original's way of doing things, 18 now pass (7 before). Merged since: rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks on each pull request. Left: next unit after an order (P1), tests that measure ergonomics (S1, S2) and the small rules (R). Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "headline": "Phase 1 is not finished. At the evaluation of 2026-12-25, 29 of the 46 gaps found against the original were closed in the game you play. Of 20 checks on the original's way of doing things, 18 now pass (7 before). Merged since: rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. Left: next unit after an order (P1), overlapping country names on the Diplomacy map (P3), two cut-off texts in the Council and final scores, the live check of the original (S3) and the small rules (R). Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -459,8 +459,8 @@
   {
    "id": "S",
    "name": "Phase 1: tests that catch what you see",
-   "when": "Beside O and P",
-   "note": "The exit list of phase 1: docs/test-plan.md."
+   "when": "Built 2026-12-26; S3 waits",
+   "note": "Automatic checks, measurements and the play-through are merged. Left: the live check of the original (S3). The exit list of phase 1: docs/test-plan.md."
   },
   {
    "id": "T",
@@ -2822,17 +2822,17 @@
    ],
    "title": "Tests that measure ergonomics",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "78 browser test files, none of which compares a picture or measures worker size, river width or opening zoom. That is why \"done\" and what you saw differed.",
+   "currently": "Browser tests measure nine of the thirteen checks in docs/test-plan.md section 2 and compare 13 pictures, on each pull request.",
    "expected": "A failing test when the ratio, river width, opening view or number of steps leaves its target.",
    "changes": [
     "Numeric checks from docs/test-plan.md section 2",
     "Picture comparison of the map and each window",
     "Clicks counted per common order"
    ],
-   "notes": "Write each check with the task that makes it pass. With the thread \"Test ergonomics and real worlds automatically\".",
+   "notes": "Merged 2026-12-26 (PR 186). E5 waits for the count in the original (S3); E11 comes with the change that builds it (P1). The check of the \"n\" key found it ended the turn under the open Game or Help menu; fixed there (FR-1544).",
    "hours": 6
   },
   {
@@ -2844,16 +2844,16 @@
    ],
    "title": "Tests on the world you play",
    "screen": "setup",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Only 3 browser test files mention the Original world; most play the 2-power continent.",
+   "currently": "One browser test plays the main orders on New game's default world, and one plays a whole game to turn 41, the Council and the final scores.",
    "expected": "The main turn (civilian, track, transport, factory, trade, diplomacy, End Turn, Council) runs on New game's default world.",
    "changes": [
     "One play-through test on the default world",
     "A whole-game run to the Council in the nightly tests"
    ],
-   "notes": "With the thread \"Test ergonomics and real worlds automatically\".",
+   "notes": "Merged 2026-12-26 (PR 186). Both run on each pull request.",
    "hours": 5
   },
   {
@@ -4148,6 +4148,30 @@
    "found": "Play-through 2026-12-25",
    "task": "P4",
    "note": "The key does nothing under the City (PR 181, FR-1413); played 2026-12-26."
+  },
+  {
+   "id": "B-A13",
+   "source": "ai",
+   "title": "Council window: the title is cut (\"Council of Gover...\")",
+   "screen": "council",
+   "status": "open",
+   "hours": 0.5,
+   "fixWhen": "P1",
+   "found": "Test run 2026-12-26, 1440 x 900",
+   "task": "P1",
+   "note": "Seen by the thread \"Test ergonomics and real worlds automatically\" (PR 186). With the thread \"Bring HUD and popups closer to original\"."
+  },
+  {
+   "id": "B-A14",
+   "source": "ai",
+   "title": "Final scores: the table's last column is cut off at the right",
+   "screen": "council",
+   "status": "open",
+   "hours": 0.5,
+   "fixWhen": "P1",
+   "found": "Test run 2026-12-26, 1440 x 900",
+   "task": "P1",
+   "note": "Seen by the thread \"Test ergonomics and real worlds automatically\" (PR 186). With the thread \"Bring HUD and popups closer to original\"."
   }
  ],
  "phases": {
