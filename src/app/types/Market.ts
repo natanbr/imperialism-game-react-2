@@ -66,4 +66,17 @@ export interface WorldMarket {
    * Great Power's bid in this turn's trade phase while the seller still holds them (FR-748). Optional: absent reads empty.
    */
   unsoldOffers?: Record<NationId, TradeAmounts>;
+  /**
+   * FR-1520: a nation's answers to the Offer Sheets of this turn's trade phase, in the order given (`answerOffer`). The
+   * phase reads and clears them. Private; absent when nobody was asked.
+   */
+  offerAnswers?: Record<NationId, OfferAnswer[]>;
+}
+
+/** FR-1520: one answered Offer Sheet: the units taken (0: rejected), and "No more offers" of the commodity this turn. */
+export interface OfferAnswer {
+  commodity: TradeCommodity;
+  sellerId: CountryId;
+  units: number;
+  noMore?: true;
 }

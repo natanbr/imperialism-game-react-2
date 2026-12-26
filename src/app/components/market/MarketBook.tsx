@@ -23,6 +23,8 @@ interface Props {
   holds?: MarketBookLine[];
   /** The selected tab takes the dialog's first focus (`data-initial-focus`, Modal), so the paging keys work on opening. */
   focusTab?: boolean;
+  /** The book fills its box's height, the sellers in columns (the Offer Sheet, FR-1525); else it is as high as its lines. */
+  fill?: boolean;
 }
 
 const PAGE_KEYS: Record<string, 1 | -1> = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
@@ -48,7 +50,7 @@ const Line: React.FC<{ line: MarketBookLine; prefersLabel?: string }> = ({ line,
  * seller's units and its preferred bidders' flags, "Bidding Nations" with each bidder. Previous and Next, a tab per
  * commodity on the spine (click, Up and Down) and Left / Right, Page Up / Page Down on the book turn the pages.
  */
-export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine, focusTab, holds = [] }) => {
+export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine, focusTab, fill, holds = [] }) => {
   const id = useId();
   const [chosen, setChosen] = useState<TradeCommodity | undefined>(startAt);
   const tabs = useRef(new Map<TradeCommodity, HTMLButtonElement>());
@@ -77,7 +79,7 @@ export const MarketBook: React.FC<Props> = ({ pages, startAt, dateLine, focusTab
   const tabId = (c: TradeCommodity) => `${id}-tab-${c}`;
   const panelId = `${id}-page`;
   return (
-    <div className={book.book} data-testid="market-book" onKeyDown={onBookKey}>
+    <div className={`${book.book} ${fill ? book.fill : ""}`} data-testid="market-book" onKeyDown={onBookKey}>
       <div role="tabpanel" id={panelId} aria-labelledby={tabId(page.commodity)} className={book.spread} data-testid={`market-page-${page.commodity}`}>
         <section className={book.leaf} aria-label="Offering Nations">
           <h3 className={book.title} data-testid="market-commodity"><InkPicture src={goodsArt(page.commodity)} alt="" inline />{page.name}</h3>

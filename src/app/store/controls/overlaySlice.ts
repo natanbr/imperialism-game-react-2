@@ -163,6 +163,7 @@ export interface OverlaySlice {
  * state and the page's Saved game dialog opens on a restored game before any offer.
  */
 export const isDialogOpen = (s: GameStore): boolean =>
+  s.pendingTurn !== null ||
   s.battleQueue.length > 0 ||
   s.councilShown !== null ||
   s.rewardQueue.length > 0 ||

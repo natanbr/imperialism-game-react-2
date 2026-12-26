@@ -136,6 +136,45 @@
   margin-top: var(--spacing-md);
 }
 
+/* In a box of set height (the Offer Sheet): the pages take what the page turns leave. The original's world has 16 sellers of
+   a good, so they stand in columns; only a page that still does not fit scrolls. */
+@media (min-width: 761px) {
+  .fill {
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .fill .spread {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+    min-height: 0;
+  }
+
+  .fill .leaf {
+    overflow-y: auto;
+    padding: 8px 12px;
+  }
+
+  .fill .title {
+    margin-bottom: 2px;
+  }
+
+  .fill .lines {
+    display: block;
+    columns: 200px;
+    column-gap: 12px;
+  }
+
+  .fill .line {
+    break-inside: avoid;
+  }
+
+  .fill .spine {
+    max-height: none;
+    min-height: 0;
+    gap: 0;
+  }
+}
+
 /* A phone: the spine's tabs go under the pages as a wrapping row, the two leaves one above the other */
 @media (max-width: 600px) {
   .book {
