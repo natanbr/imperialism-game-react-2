@@ -32,12 +32,20 @@ async function compare(page: Page, shot: Buffer, kept: Buffer | undefined) {
     };
     const now = await pixels(shot);
     const small = now.canvas.toDataURL('image/png').split(',')[1];
-    if (!kept) return { small, share: 1 };
+    if (!kept) return { small, share: 1, where: 'everywhere: no picture kept' };
     const before = await pixels(kept);
+    // Counted per block of 40 x 25 points, a sixth of the window each way, so the log says where to look
+    const blocks = new Map<string, number>();
     let differ = 0;
-    for (let i = 0; i < now.data.length; i += 4)
-      if ([0, 1, 2].some((c) => Math.abs(now.data[i + c] - before.data[i + c]) > off)) differ++;
-    return { small, share: differ / (size.width * size.height) };
+    for (let i = 0; i < now.data.length; i += 4) {
+      if (![0, 1, 2].some((c) => Math.abs(now.data[i + c] - before.data[i + c]) > off)) continue;
+      differ++;
+      const at = i / 4;
+      const block = `row ${Math.floor(at / size.width / 25) + 1} column ${Math.floor((at % size.width) / 40) + 1}`;
+      blocks.set(block, (blocks.get(block) ?? 0) + 1);
+    }
+    const where = [...blocks].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([block, n]) => `${block}: ${n}`).join(', ');
+    return { small, share: differ / (size.width * size.height), where };
   }, { shot: shot.toString('base64'), kept: kept?.toString('base64'), size: SMALL, off: COLOUR_OFF });
 }
 
@@ -47,13 +55,23 @@ async function expectPicture(page: Page, testInfo: TestInfo, name: string) {
   const shot = await page.screenshot({ animations: 'disabled', caret: 'hide' });
   const file = join(FOLDER, `${name}.png`);
   const update = !!process.env.UPDATE_PICTURES;
-  const { small, share } = await compare(page, shot, existsSync(file) && !update ? readFileSync(file) : undefined);
+  const { small, share, where } = await compare(page, shot, existsSync(file) && !update ? readFileSync(file) : undefined);
   if (update) {
     mkdirSync(FOLDER, { recursive: true });
     writeFileSync(file, Buffer.from(small, 'base64'));
     return;
   }
-  console.log(`picture ${name}: ${(share * 100).toFixed(2)}% differs`);
+  console.log(`picture ${name}: ${(share * 100).toFixed(2)}% differs${share > POINTS_OFF ? ` (of 6 x 6 blocks of 1,000 points, ${where})` : ''}`);
+  if (share > POINTS_OFF && process.env.CI) {
+    // TEMPORARY: the picture in the log
+    const d = await page.evaluate(async (data) => {
+      const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: 960, height: 600 });
+      c.getContext('2d')!.drawImage(img, 0, 0, 960, 600);
+      return c.toDataURL('image/webp', 0.6).split(',')[1];
+    }, shot.toString('base64'));
+    if (testInfo.retry === 0) console.log(`SHOT ${name} ${d}`);
+  }
   if (share > POINTS_OFF) await testInfo.attach(`${name}-now.png`, { body: shot, contentType: 'image/png' });
   expect.soft(share, `${name} against e2e/pictures/${name}.png`).toBeLessThanOrEqual(POINTS_OFF);
 }
