@@ -61,10 +61,11 @@ Phase 2 starts when sections 2 and 3 pass, D5.4, D7.2 and D8.3 are settled, and 
 1. Offer Sheet: order of sheets, what happens to holds and cash after Accept and Reject.
 2. After End Turn and after an order: is the next civilian selected?
 3. Normal's start: cash, holds, civilians, warehouse, militia (OC-09, OC-44).
-4. Does the capital's ring rise with technology (OC-13)?
+4. Does the land around the capital rise with technology (OC-13)? The rule is built and waits, off, for this answer (T-077).
 5. Screen buttons: can you go from Trade straight to Diplomacy?
 6. Count the tiles without a resource in three Great Powers (E5).
-7. Interest rate and credit limit on turn 1 (OC-21).
+7. Interest rate and credit limit on turn 1 (OC-21): the label says 12%; is that a turn or a year, and what is charged? Ours is 3% or 6% a turn.
+8. How fast do relations rise per trade (OC-20, T-078)? Needs many turns; note it if the time allows.
 
 ## 5. Phase 2 checks
 

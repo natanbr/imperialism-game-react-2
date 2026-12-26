@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not finished. At the evaluation of 2026-12-25, 29 of the 46 gaps found against the original were closed in the game you play. Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. Left: the small rules (R1 and R2, in PR 187), the three rules that are built but switched off (D5, D7, D8; question Q-29), City animations (G10), and the live check of the original (S3). Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "headline": "Phase 1 is not finished. Of the 46 gaps found against the original, 34 are closed in the game you play (29 on 2026-12-25). Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the small rules and credit, the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. Left: the live check of the original (S3), City animations (G10), and your answer on the six rules that are built but switched off and need the computer tuned (Q-29). Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -453,8 +453,8 @@
   {
    "id": "R",
    "name": "Phase 1: rules still missing",
-   "when": "After O",
-   "note": "Small rules from the 46 gaps, after D5.4, D7.2 and D8.3."
+   "when": "Built 2026-12-26",
+   "note": "Five of the eight small rules and credit are on. Three are built and off: one waits for the live check (S3), two for the computer-player work (Q-29)."
   },
   {
    "id": "S",
@@ -2779,18 +2779,18 @@
     "Trade",
     "Credit"
    ],
-   "title": "Credit without asking for it",
+   "title": "Credit from the first turn",
    "screen": "trade",
-   "status": "doing",
+   "status": "done",
    "priority": "P2",
    "phase": 1,
-   "currently": "Credit is a switch the player must open, at 3% or 6%.",
+   "currently": "Credit is open from turn 1. The Board of Trade shows the limit ($200 at the start), the Deal Book the interest and forced-sale terms.",
    "expected": "Original: every power has a credit limit from turn 1 (\"Credit Limit = $2,362\").",
    "changes": [
     "Credit on from the start, limit shown on the Board",
     "Interest rate: 12% is stated once in the rules; check live"
    ],
-   "notes": "OC-21, Q-10. With the thread \"Add remaining small original rules\". Built in PR 187, not merged yet.",
+   "notes": "Merged 2026-12-26 (PR 187, FR-1561). Played by the evaluation thread: \"Credit limit: $200\" on turn 1; the Deal Book terms were not looked at. Open: our interest is 3% or 6% a turn, the original's label says 12% (S3). With credit used, the peaceful test player wins 23 / 12 / 7 of 24 on Easy / Normal / Hard (21 / 11 / 6 before): Easy is one over its target of 18 to 22, for phase 2 (T-076).",
    "hours": 3
   },
   {
@@ -2801,17 +2801,17 @@
    ],
    "title": "Eight small rules of the original",
    "screen": "map",
-   "status": "doing",
+   "status": "done",
    "priority": "P2",
    "phase": 1,
-   "currently": "Not built: prospecting in minors (OC-12), capital ring that rises with technology (OC-13), slower relations (OC-20), colony buy price (OC-23), Capitol upgrade (OC-24), one can per labour (OC-25), minor coal and iron at level 0 (OC-35), random events (OC-36).",
+   "currently": "On: a colony sells to its ruler at the lower of start and current price; Minor Nations' coal and iron start at level 0; more migrants while we hold another Great Power's capital; the Prospector may search Minor Nations with our embassy; canned food one can at a time. Built but off: the capital's land rising with inventions, slower relations, random events.",
    "expected": "Each built, or left out with a written reason.",
    "changes": [
     "OC-12, OC-23, OC-24, OC-25, OC-35: the rules state them",
     "OC-13: confirm live first (S3)",
     "OC-20, OC-36: numbers unknown, so inferred and marked"
    ],
-   "notes": "T-061, T-062. OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation. With the thread \"Add remaining small original rules\". Built in PR 187, not merged yet.",
+   "notes": "Merged 2026-12-26 (PR 187, FR-1560 to FR-1569). Played by the evaluation thread: one can at a time; the other four were not played. Off, and why: the capital's land waits for a look at the original (S3, T-077); slower relations give 17 wins of 24 on Normal and 0 on Hard (T-078); random events drop a protected check to 17 of 24 games, 18 needed, and their 1 in 40 chance is a guess (T-079). OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation.",
    "hours": 12
   },
   {
@@ -2868,12 +2868,12 @@
    "status": "blocked",
    "priority": "P1",
    "phase": 1,
-   "currently": "Seven questions can only be answered in the running original.",
+   "currently": "Eight questions can only be answered in the running original.",
    "expected": "Each answered with a screenshot.",
    "changes": [
     "The list in docs/test-plan.md section 4"
    ],
-   "notes": "Waits for about 30 minutes of your screen: the game takes over the only monitor.",
+   "notes": "Waits for about 30 minutes of your screen: the game takes over the only monitor. PR 187 depends on two answers: the interest rate (12% on the original's label, 3% or 6% a turn here) and whether the capital's land rises with inventions.",
    "hours": 3
   },
   {
@@ -3768,14 +3768,14 @@
    "title": "Do the switched-off original rules wait for the computer-player work in phase 2?",
    "screen": "New game",
    "task": "D8",
-   "now": "Four original rules are built but off. Measured again on 2026-12-25, none is ready: technology gates 18 / 8 / 10 wins of 24, living minors 18 / 15 / 7, trade without a consulate 21 / 10 / 3 but it fails the army-pay check, all three together 19 / 14 / 12 (targets 18-22 / 10-14 / 3-7). The start kit also needs a computer fix.",
+   "now": "Technology gates, living minor markets, trade without a consulate and the original start kit are built but off. Measured again on 2026-12-25, none is ready: technology gates 18 / 8 / 10 wins of 24, living minors 18 / 15 / 7, trade without a consulate 21 / 10 / 3 but it fails the army-pay check, all three together 19 / 14 / 12 (targets 18-22 / 10-14 / 3-7). The start kit also needs a computer fix. Since 2026-12-26 two more are built and off: slower relations (Normal 17, Hard 0 wins of 24) and random events (one protected check misses by one game).",
    "expected": "You want everything except phone, battles and computer players finished first, but these rules depend on how the computer plays.",
    "options": [
     {
-     "label": "Move all four to phase 2",
+     "label": "Move all six to phase 2",
      "text": "They go on together with the computer-player work.",
-     "pros": "The computer is tuned once, for all four rules",
-     "cons": "Phase 1 ends with four original rules missing"
+     "pros": "The computer is tuned once, for all six rules",
+     "cons": "Phase 1 ends with six original rules missing"
     },
     {
      "label": "Tune the computer for them now",
@@ -3784,8 +3784,8 @@
      "cons": "Computer-player work starts early and takes time from the screens; phase 2 changes the computer again"
     }
    ],
-   "suggestion": "Move all four to phase 2: all of them wait on how the computer plays, and that is phase 2 work.",
-   "objection": "You asked for everything else to be done first, and this leaves four rules out of phase 1."
+   "suggestion": "Move all six to phase 2: all of them wait on how the computer plays, and that is phase 2 work.",
+   "objection": "You asked for everything else to be done first, and this leaves six rules out of phase 1."
   }
  ],
  "bugs": [
@@ -4181,7 +4181,7 @@
  },
  "checks": {
   "rules": {
-   "on": 29,
+   "on": 34,
    "total": 46
   },
   "ways": {

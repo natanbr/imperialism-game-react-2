@@ -8,7 +8,7 @@ Phase 1 is not 90% done. The 90% on the roadmap counted hours spent. It also cou
 
 | Measure | Result | What it tells you |
 |---|---|---|
-| Original rules and screens (the gaps found on 2026-12-11) | **29 of 46** closed in the game you play | the rest is off, partial, missing or unchecked |
+| Original rules and screens (the gaps found on 2026-12-11) | **34 of 46** closed in the game you play on 2026-12-26 (29 on 2026-12-25) | the rest is off, partial, missing or unchecked |
 | The original's way of doing things (section 2) | **20 of 20** checks match on 2026-12-26 (7 on 2026-12-25) | the comparison is with captures and the rules, not a live game (section 5) |
 | Hours built against hours left, phase 1 only | about 87% on 2026-12-25 | an estimate; the weakest of the three |
 
@@ -62,14 +62,14 @@ Found while playing, not a comparison: the "n" key ends the turn while the City 
 
 ## 3. The 46 gaps: what is on in New game
 
-How known: P = played on 2026-12-25, K = read in the code, N = roadmap or journal note only. N rows were not re-tested.
+Updated 2026-12-26 for PR 187. How known: P = played on 2026-12-25 or 26, K = read in the code, N = roadmap or journal note only. N rows were not re-tested.
 
 | State | Rows |
 |---|---|
-| On (29) | P: OC-01, 15, 22, 27, 41, 42, 47. K: OC-06, 16, 17, 19, 32. N: OC-02, 03, 04, 05, 10, 11, 14, 18, 26, 28, 29, 30, 31, 33, 34, 43, 45 |
-| Built, switched off (4) | OC-08 technology gates, OC-09 start kit, OC-44 start militia (part of the kit), OC-46 trade without a consulate (all K) |
-| Partial (1) | OC-21: credit exists, but you must open it (K) |
-| Not built (9) | OC-12, 13, 20, 23, 24, 25, 35, 36, 37 (N) |
+| On (34) | P: OC-01, 15, 22, 25, 27, 41, 42, 47. K: OC-06, 16, 17, 19, 23, 32, 35. N: OC-02, 03, 04, 05, 10, 11, 12, 14, 18, 24, 26, 28, 29, 30, 31, 33, 34, 43, 45 |
+| Built, switched off (7) | OC-08 technology gates, OC-09 start kit, OC-13 capital land rising with inventions, OC-20 slower relations, OC-36 random events, OC-44 start militia (part of the kit), OC-46 trade without a consulate (all K) |
+| Partial (1) | OC-21: credit is open from turn 1 (P), but its interest is 3% or 6%, and the original's label says 12% (S3) |
+| Not built (1) | OC-37 minister extras (N) |
 | Unchecked in the original (2) | OC-38 favourite tie-break, OC-39 Power Plant numbers |
 | Left out on purpose (1) | OC-40 map wrap |
 
