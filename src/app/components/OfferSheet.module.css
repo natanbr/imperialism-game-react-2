@@ -2,7 +2,8 @@
    minister's word under it, as the original's screen. */
 .body {
   display: grid;
-  grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
   padding: 16px;
 }
@@ -12,6 +13,12 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+/* The book takes the height the minister leaves, so his word is always on screen, however many nations offer */
+.trade {
+  flex: 1 1 0;
+  min-height: 180px;
 }
 
 .sheet {
@@ -161,7 +168,8 @@
 }
 
 .minister {
-  padding: 12px 16px 4px;
+  flex: none;
+  padding: 10px 16px 2px;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -179,8 +187,8 @@
 
 .figures {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 260px));
-  gap: 4px 20px;
+  grid-template-columns: repeat(4, auto);
+  gap: 4px 24px;
   margin: 0 0 8px;
 }
 
@@ -217,5 +225,14 @@
 @media (max-width: 760px) {
   .body {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .trade {
+    flex: none;
+  }
+
+  .figures {
+    grid-template-columns: repeat(2, auto);
   }
 }

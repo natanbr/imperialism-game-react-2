@@ -98,8 +98,8 @@ const Waiting: React.FC<{ pending: PendingTurn }> = ({ pending }) => {
       </>}>
       <Sheet key={answers.length} sheet={sheet} view={view} noMore={noMore} onNoMore={(on) => setClosing(on ? sheet : null)} />
       <div className={styles.right}>
-        <section aria-label="Trade Book">
-          <MarketBook key={sheet.commodity} pages={book} startAt={sheet.commodity} dateLine={dateText(game.turn, game.year)} />
+        <section className={styles.trade} aria-label="Trade Book">
+          <MarketBook fill key={sheet.commodity} pages={book} startAt={sheet.commodity} dateLine={dateText(game.turn, game.year)} />
         </section>
         <section className={styles.minister} aria-label="Foreign Minister" data-testid="offer-sheet-advice">
           <h3 className={styles.headline}>{view.headline}</h3>
