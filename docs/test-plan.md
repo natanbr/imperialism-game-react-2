@@ -28,10 +28,10 @@ At 1440 x 900, New game's defaults, seed 1815. Targets come from `docs/report/or
 | E6 | Resources each Great Power can reach by land or sea | every one the rules use | all but gems at home; gems in minor nations (PR 178) |
 | E7 | Countries whose outline fits a rectangle | none | none on the default world (PR 178) or on Standard and Large (PR 182) |
 | E8 | Side panel / window width | 0.15 to 0.20* | 0.17 |
-| E9 | Clicks from one main screen to another | 1 | 2 (close, open); 1 from the City |
-| E10 | Keys pressed with a window open that end the turn | none | "n" in the City |
-| E11 | After an order, and after End Turn | the next waiting unit is selected | nothing selected |
-| E12 | Level marks on the map with nothing selected | none | one per developed tile |
+| E9 | Clicks from one main screen to another | 1 | 1 (PR 181) |
+| E10 | Keys pressed with a window open that end the turn | none | none: City, Transport, Trade and Diplomacy tried (PR 181) |
+| E11 | After an order, and after End Turn | the next waiting unit is selected | nothing selected; the panel lists who waits |
+| E12 | Level marks on the map with nothing selected | none | none (PR 181) |
 
 ## 3. Phase 1 exit: play-through on the default world
 

@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
  "headline": "Phase 1 is not 90% done. The old figure counted hours spent, including rules that are built but switched off and a world that lacks six resources. Of the 46 gaps found against the original, 29 are closed in the game you play; of 20 checks on the original's way of doing things, 7 pass. Now: phase 1 (groups N to S), rivers are merged, worker size and the HUD are in work. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
@@ -435,8 +435,8 @@
   {
    "id": "N",
    "name": "Phase 1: map and HUD like the original",
-   "when": "Now",
-   "note": "Rivers are merged. Worker size and the HUD are being built by the threads \"Fix worker size on the map\" and \"Bring HUD and popups closer to original\". Measured targets: docs/report/original-reference/README.md."
+   "when": "Done 2026-12-26",
+   "note": "Rivers, worker size and the HUD are merged. Measured targets: docs/report/original-reference/README.md."
   },
   {
    "id": "O",
@@ -447,8 +447,8 @@
   {
    "id": "P",
    "name": "Phase 1: the way of doing things",
-   "when": "Next",
-   "note": "Order flow, trade between turns and diplomacy. P1 touches the side panel: start after N3 merges."
+   "when": "Now",
+   "note": "Offer Sheets and the \"n\" key are done. Left: the next unit after an order (P1) and country names on the Diplomacy map (P3)."
   },
   {
    "id": "R",
@@ -2573,10 +2573,10 @@
    ],
    "title": "HUD, menus and popups closer to the original",
    "screen": "panel",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Windows are dialogs over a dimmed map and one must close before another opens; only the City has shortcuts (Transport, Trade, Diplomacy). The top bar holds 11 icons; the Capital window repeats the City.",
+   "currently": "Transport, City, Trade and Diplomacy have buttons in the side panel, fill the window and switch directly in one click. The top bar is one row without buttons.",
    "expected": "Original: full screens with a back arrow, the transport, industry, trade and diplomacy icons at hand on the map, few buttons elsewhere.",
    "changes": [
     "Four screen icons in the side panel",
@@ -2584,7 +2584,7 @@
     "Remove the Capital window's duplicate content",
     "Fewer top-bar buttons"
    ],
-   "notes": "Thread \"Bring HUD and popups closer to original\" owns this and decides the split.",
+   "notes": "Merged 2026-12-26 (PR 181, FR-1400 to FR-1413) by the thread \"Bring HUD and popups closer to original\". Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): all four screens switch in one click and \"n\" does nothing under any of them. The keys 1 to 4 work from the map and the City only. The Capital window still repeats the City; it is now only an entry in Help.",
    "hours": 16
   },
   {
@@ -2687,10 +2687,10 @@
    ],
    "title": "Order flow: next unit, fewer questions",
    "screen": "panel",
-   "status": "todo",
+   "status": "doing",
    "priority": "P1",
    "phase": 1,
-   "currently": "After End Turn the panel keeps the old tile and selects nobody. Developing asks \"Spend $1,000?\", while laying track and buying do not. The Farmer's grain list goes first to an already developed tile. Every developed tile carries a white \"L1\" mark.",
+   "currently": "The panel shows every waiting civilian by picture, but selects nobody after an order or End Turn. Jobs ask before spending only from $5,000. Level marks are gone. The Farmer's sites are listed by place on the map, so developed tiles stand between undeveloped ones.",
    "expected": "Order after order without hunting for the next unit, as F5, F6 and F7 do in the original.",
    "changes": [
     "After an order, and after End Turn, go to the next unit that waits",
@@ -2698,8 +2698,8 @@
     "List undeveloped sites first",
     "Level marks only while a civilian is selected"
    ],
-   "notes": "Whether the original selects a unit after End Turn is not checked live (S3). Civilian Report with Rescind and Confirm: original/13.",
-   "hours": 5
+   "notes": "PR 181 did the confirmations and the level marks. The rest, next unit first (test plan E11), is with the thread \"Bring HUD and popups closer to original\". Whether the original selects a unit after End Turn is not checked live (S3). Civilian Report with Rescind and Confirm: original/13.",
+   "hours": 3
   },
   {
    "id": "P2",
@@ -2710,10 +2710,10 @@
    ],
    "title": "Offer Sheets between turns",
    "screen": "trade",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Amounts and sellers are fixed before End Turn and all trade settles by itself.",
+   "currently": "End Turn stops at each offer that reaches one of our bids: change the units, Accept, Reject, \"No more offers\", or \"Fill the rest from my bids\". Then the Deal Book opens.",
    "expected": "After End Turn each seller's offer comes as a sheet: change the units, Reject or Accept, \"No more offers of X\", holds and cash updating.",
    "changes": [
     "Trade phase pauses for the player's answers",
@@ -2722,7 +2722,7 @@
     "Picks from J18 fill in the sheet",
     "Saves and replays keep the answers"
    ],
-   "notes": "Thread \"Add Offer Sheets between turns\" owns this. You asked on 2026-12-11 to choose what to buy and from whom between turns. Leaving it out was my default on Q-14 after four days, not your decision. The biggest step of the original's turn that we lack.",
+   "notes": "Merged 2026-12-26 (PR 179, FR-1520 to FR-1526) by the thread \"Add Offer Sheets between turns\". Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): a bid for 2 timber brought one sheet, and the Deal Book showed the same price and cost. Differs from the original on purpose: a seller asks only while our bid still needs units, to avoid 30 to 40 sheets a turn. At 900 px of window height the minister's advice is cut off at the bottom until you scroll.",
    "hours": 12
   },
   {
@@ -2732,19 +2732,18 @@
     "Diplomacy",
     "List"
    ],
-   "title": "Diplomacy: the country list works with an action",
+   "title": "Diplomacy: country names clear of each other",
    "screen": "diplomacy",
    "status": "todo",
    "priority": "P1",
    "phase": 1,
-   "currently": "With an overture picked, clicking the country in the flag list drops the action and shows \"Nothing to show on this screen.\"; clicking it on the map works. Country names overlap their neighbours, also on the Tactical map.",
-   "expected": "Pick an overture, then a country, on the map or in the list.",
+   "currently": "A picked action now works from the country list too (PR 181). Names on the map still run into each other, for example Brastovia and Arvelia.",
+   "expected": "Every name readable, clear of its neighbours.",
    "changes": [
-    "The list gives the order like the map",
     "Names placed clear of each other"
    ],
-   "notes": "",
-   "hours": 3,
+   "notes": "The list half was B-A11, fixed and played on 2026-12-26.",
+   "hours": 1.5,
    "bugs": [
     "B-A11"
    ]
@@ -2758,16 +2757,16 @@
    ],
    "title": "The \"n\" key ends the turn while the City is open",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "With the City open, \"n\" ended five turns in a row behind it, with no message. End Turn cannot be undone.",
+   "currently": "\"n\", F5, F6 and F7 do nothing while the City covers the map.",
    "expected": "No turn ends while the player is giving orders in a window.",
    "changes": [
     "The City counts as an open window for the shortcuts",
     "Regression test"
    ],
-   "notes": "The shortcut checks for role=\"dialog\"; the City popup is a plain section (CityView.tsx, useKeyboardShortcuts.ts).",
+   "notes": "Merged 2026-12-26 (PR 181, FR-1413). Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): \"n\" in the City leaves the turn as it is.",
    "hours": 0.5,
    "bugs": [
     "B-A12"
@@ -4131,24 +4130,24 @@
    "source": "ai",
    "title": "Diplomacy: choosing the country in the flag list drops the picked overture",
    "screen": "diplomacy",
-   "status": "open",
+   "status": "fixed",
    "hours": 1,
    "fixWhen": "P3",
    "found": "Play-through 2026-12-25",
    "task": "P3",
-   "note": ""
+   "note": "A picked action applies from the list too (PR 181, FR-1410); played 2026-12-26."
   },
   {
    "id": "B-A12",
    "source": "ai",
    "title": "\"n\" ends the turn while the City is open",
    "screen": "city",
-   "status": "open",
+   "status": "fixed",
    "hours": 0.5,
    "fixWhen": "P4",
    "found": "Play-through 2026-12-25",
    "task": "P4",
-   "note": ""
+   "note": "The key does nothing under the City (PR 181, FR-1413); played 2026-12-26."
   }
  ],
  "phases": {
@@ -4162,7 +4161,7 @@
    "total": 46
   },
   "ways": {
-   "pass": 12,
+   "pass": 18,
    "total": 20
   },
   "source": "docs/report/phase1-evaluation-2026-12-25.md"
