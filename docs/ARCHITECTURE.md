@@ -163,7 +163,8 @@ src/app/
                            bidSellersOf; D7: minorMarketPressure; J21, FR-1263, FR-1267: tradesWithoutConsulate, true in a
                            game marked `tradeWithoutConsulate` from rules "j21", and plannedTradeBarrier, the old consulate
                            barrier the computer plans by), settlePartners.ts (the "partners" deals;
-                           `dealPrice`, FR-189), dealBook.ts (FR-244 data), marketRound.ts (J15, FR-1181/1182: the
+                           `dealPrice`, FR-189), offerSheet.ts (FR-1521, FR-1525: what a sheet shows and the
+                           minister's advice), dealBook.ts (FR-244 data), marketRound.ts (J15, FR-1181/1182: the
                            `trade-round` event's pages, marketRound, marketRoundOf), minorMarkets.ts (D7, FR-1005 to FR-1010:
                            livesMinors, growthFactor, the price answers, withMinorGrowth; numbers in
                            definisions/minorMarkets.ts), holds.ts (J4, FR-1228 to FR-1231: holdsSpentByDeals, true on a
@@ -373,7 +374,7 @@ only (FR-018).
   opens the Attack screen (`attackPlanAt`, `hooks/useTileClickHandler.ts`). One dialog at a time (FR-279): the Attack
   screen closes the Army screen, and a plan with `fromArmyScreen` reopens it on close. End Turn queues the battles the player
   fought (`battleQueue`, `battlesFoughtBy`); a battle's news line (`newsItems` in `gameText.ts`) opens its replay.
-- **City view** (UI, FR-726 to FR-730): `components/city/cityView.ts` lists the capital's plots from the game (the same
+- **City view** (UI, FR-726 to FR-730): `components/city/cityLayout.ts` lists the capital's plots from the game (the same
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
   while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog (Warehouse, Armoury, Diplomacy for
   the Foreign Office) or `CityBuildingModal.tsx` on the store's `cityBuilding`; the whole Capital opens from the pane's
@@ -387,7 +388,7 @@ only (FR-018).
   once from the first input on the map and keeps them; the scene shows when what it draws is decoded (FR-1052,
   FR-1053). `CityHud.tsx` is the City's right-hand strip (the three orders buttons, FR-1050; labour and food, read-only).
   The Armoury, the University popup and the Trade School popup share one layout (G4 to G6, FR-1055 to FR-1059):
-  `city/unitGrid.ts` (no React) builds per item its picture, stats, cost inputs as "need (left)", price, the count
+  `city/unitGridView.ts` (no React) builds per item its picture, stats, cost inputs as "need (left)", price, the count
   ordered and the Orders of its "+" and "−" (validated, with the refusal in words); `city/UnitGrid.tsx` renders the info
   panel and the tiles and sends those Orders. The Capital's Trade School and University sections keep their panels.
   While the City shows,
@@ -428,6 +429,7 @@ The store (`store/rootStore.ts`) holds that state under `game`, and UI state bes
 | `mapStatus`, `pendingSpend` | the map's status line `{ text, id }` (FR-373) and the open spend question `{ question, price, order, selectTileId? }` (FR-383); a new or restored game clears both | UI |
 | `isHowToPlayOpen` | the How to play dialog (FR-430); counted by `isDialogOpen` (`controls/overlaySlice.ts`), which Accept Offer waits on (FR-409) | UI |
 | `endTurnLocked` | End Turn ignored for `END_TURN_LOCK_MS` (600) after a turn, so a double click ends one (FR-423) | UI |
+| `pendingTurn` | End Turn waiting on an Offer Sheet (FR-1524): the planned orders, the answers so far, the sheet; null otherwise. Never saved: leaving the page returns to just before End Turn. Counted by `isDialogOpen` | UI |
 | `saveFailed` | the last autosave write was refused by the browser (FR-363); written by `store/persistence.ts` | session |
 
 Only `game` is ever passed to the engine (tested with spies in
@@ -481,8 +483,13 @@ UI; the computer nations (controller not "human", FR-099) plan on that state and
 resolve with the turn:
 
 ```
-(HUD Advance Turn, key "n") -> store.endTurn()           ignored for 600 ms after a turn (FR-423), else:
-store.advanceTurn()                                      (tests and headless runs call this one directly)
+(HUD Advance Turn, key "n") -> store.endTurn()           ignored for 600 ms after a turn (FR-423) and while a sheet waits
+  -> computerOrders(game), planned once and kept in `pendingTurn`
+  -> resolveTurnOrAsk(game, orders, us, game.seed)       stops after the trade phase at an offer without an answer (FR-1521)
+       an offer: pendingTurn = { orders, answers, sheet }; `game` is untouched; the Offer Sheet asks;
+                 store.answerOfferSheet adds an `answerOffer` Order and runs the turn again from its start
+       settled:  as below, the answers logged with our orders
+store.advanceTurn()                                      (tests and headless runs call this one directly; it never asks)
   -> computerOrders(game)                                engine/ai/players.ts (nation 2: scriptedPlayer)
   -> resolveTurn(game, computerOrders, game.seed)        engine/turn/resolveTurn.ts
        game over already?  return the same state; each given order -> order-rejected game-over
@@ -814,7 +821,8 @@ button) reads only the last `eventLog` report: `dealBook` + `dealBookView`, Sold
 side, Not traded under them (each line with its `cause`, FR-255), the bottom line Sold, Bought, Trade net (sold less
 bought, so it adds up; the army upkeep is a Treasury line, FR-396) and the Treasury table from the report's `treasuries`
 (FR-256, with a line per type recruited, FR-262); it builds no order. The Market book (`MarketRoundModal.tsx`,
-J15, store flag `isMarketRoundOpen`, set by `advanceTurn` when the player traded in the round) opens after the
+J15, store flag `isMarketRoundOpen`, set when the player traded in a round without an Offer Sheet; after answered
+sheets the Deal Book opens instead, FR-1526) opens after the
 Battle, Council and reward screens and before Accept Offer, and its "Deal Book" button goes on to the Deal Book. Every dollar
 amount goes through `money` in `components/gameText.ts` (FR-258). The Diplomacy screen (`DiplomacyModal.tsx`,
 M6, store flag `isDiplomacyOpen`, opened from the HUD or the capital) renders
@@ -1192,7 +1200,9 @@ fixture (`testing/mockNation.ts`, helpers in `tests/engine/fixtures.ts`); tests 
 use the 5x5 `initWorld` map and one engine order per old helper call
 (`tests/engine/orders/singleNationOrders.ts`). `invariantViolations` in `tests/engine/fixtures.ts`
 also checks the economy after every headless turn: no negative stock or worker count. The engine
-never imports `src/app/testing` (ESLint rule, FR-043, now FR-080).
+never imports `src/app/testing` (ESLint rule, FR-043, now FR-080). No two modules in one folder may differ only by
+letter case (NR-044, `tests/tooling/moduleCasing.test.ts`): Windows resolves "./CityView" to `cityView.ts` before
+`CityView.tsx`, so a component's data file takes another name (`cityLayout.ts`, `unitGridView.ts`).
 
 ## Not on the engine yet
 

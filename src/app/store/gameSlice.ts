@@ -5,11 +5,15 @@ import {
   isGameOver,
   newGame,
   resolveTurn,
+  resolveTurnOrAsk,
   tryApplyOrder,
   type CouncilMetEvent,
   type GameEvent,
   type NewGameOptions,
+  type OfferSheet,
   type Order,
+  type OrdersByNation,
+  type TurnResult,
   type ValidationResult,
 } from "@/engine";
 import type { NationId } from "@/types/Common";
@@ -24,7 +28,7 @@ import { isRewardFor } from "./controls/rewardQueue";
 import { rejectedOrder, type OrderRejection } from "@/engine/orders/Order";
 import { turnStartWarnings } from "./controls/turnStartWarnings";
 import { awake, stillThere, unitKeysOf } from "./controls/unitOrdersSlice";
-import { marketRound, marketRoundOf } from "@/engine/market/marketRound";
+import { marketRound, marketRoundOf, type MarketRoundPage } from "@/engine/market/marketRound";
 export type { OrderRejection } from "@/engine/orders/Order";
 
 /** How many resolved turns the event log keeps. */
@@ -76,6 +80,27 @@ export interface GameSession {
   lastTurnPrices?: Partial<Record<TradeCommodity, number>>;
 }
 
+/**
+ * FR-1524: the turn End Turn began and that waits for the player's answer to an Offer Sheet. `game` does not change until the
+ * last answer, and no save holds this: a page left here comes back just before End Turn, with every order kept.
+ */
+export interface PendingTurn {
+  /** The computer nations' orders, planned once, before any answer: they never react to one (FR-497). */
+  computer: OrdersByNation;
+  /** The player's answers so far (`answerOffer`), logged with the turn's orders when it settles. */
+  answers: Order[];
+  /** The offer that waits. */
+  sheet: OfferSheet;
+  /** The round's market, for the Trade Book beside the sheet. */
+  pages: MarketRoundPage[];
+  /** When the sheet opened (`performance.now()`): answers wait SHEET_LOCK_MS from then. */
+  openedAt: number;
+}
+
+/** FR-1524: how long a new Offer Sheet takes no answer, so the second half of a double click never answers one unseen. */
+export const SHEET_LOCK_MS = 400;
+const isSheetLocked = ({ openedAt }: PendingTurn): boolean => performance.now() - openedAt < SHEET_LOCK_MS;
+
 /** FR-423: how long Advance Turn (the button and the key "n") stays locked after it ended a turn. */
 export const END_TURN_LOCK_MS = 600;
 
@@ -102,9 +127,19 @@ export interface GameSlice extends GameSession {
   endTurnLocked: boolean;
   /**
    * The HUD's Advance Turn and the key "n" (FR-423): `advanceTurn`, then nothing until END_TURN_LOCK_MS have passed, so a
-   * double click ends one turn. `advanceTurn` itself stays unguarded for tests and headless runs.
+   * double click ends one turn. `advanceTurn` itself stays unguarded for tests and headless runs, and asks nothing: our bids
+   * answer every offer. FR-1524: `endTurn` stops at each offer that reaches one of our bids (`pendingTurn`).
    */
   endTurn: () => void;
+  /** FR-1524: the turn waiting for an answer to an Offer Sheet; null outside one. */
+  pendingTurn: PendingTurn | null;
+  /**
+   * FR-1524: answers `sheet`, the one now open (any other is ignored, and any answer in its first SHEET_LOCK_MS), with the units to take
+   * and whether to hear no more offers of the commodity, and goes on to the next offer or settles the turn.
+   */
+  answerOfferSheet: (sheet: OfferSheet, units: number, noMore?: boolean) => void;
+  /** FR-1524: settles the turn with the answers given so far; our bids answer every offer left. */
+  answerRestByBids: () => void;
   /**
    * Replaces the game with a new one and clears what belonged to the old one (FR-105, FR-109); on the
    * continent unless `world` names another (FR-144); on the Normal level unless `difficulty` is "demo" (FR-561).
@@ -156,8 +191,82 @@ export const createGameSlice =
     const game = options.game ?? newGame({ seed: options.seed ?? randomSeed(), world: options.world ?? APP_WORLD,
       market: options.market, randomMapSize: options.randomMapSize, landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true,
       militiaRegrowth: true, originalCouncil: true }); // FR-1291 (T5): the original Council, 41 turns
+
+    /** The settled turn: its report and logs, then what the player's next turn opens with. */
+    const settle = (current: GameState, computer: OrdersByNation, orders: Order[], { state, events }: TurnResult, sheetsAnswered = false) => {
+      const { eventLog, rankHistory, orderLog, ordersThisTurn, activeNationId, selectedWorkerId, turnStartTreasuries } = get();
+      // The computer nations' orders apply inside resolveTurn, so `current` is their turn start (FR-256)
+      const start = { ...treasuriesOf(current), ...(ordersThisTurn.length > 0 ? turnStartTreasuries : {}) };
+      const end = treasuriesOf(state);
+      const treasuries = Object.fromEntries(Object.keys(end).map((id) => [id, { start: start[id] ?? end[id], end: end[id] }]));
+      const report: TurnReport = { turn: current.turn, year: current.year, events, treasuries };
+      // In state order, the order resolveTurn applies them in, so the log replays the game (FR-100).
+      const logged = current.nations.map((n): OrderLogEntry => ({
+        turn: current.turn,
+        nationId: n.id,
+        orders: n.id === activeNationId ? orders : [...(computer[n.id] ?? [])],
+      }));
+      let ranking: RankRecord | undefined;
+      try {
+        ranking = projectRankings(state, events, report.turn);
+      } catch {
+        // FR-611: keep the settled turn even when its display sample is unavailable.
+      }
+      set({
+        game: state,
+        selectedWorkerId: selectedWorkerId && isPlayersWorker({ game: state, activeNationId }, selectedWorkerId) ? selectedWorkerId : undefined,
+        // FR-1185: the Market book reads the latest round alone, so an older report drops its `trade-round` (save size)
+        eventLog: [...eventLog.map(withoutTradeRound), report].slice(-EVENT_LOG_TURNS),
+        rankHistory: ranking ? [...(rankHistory ?? []), ranking] : rankHistory,
+        orderLog: [...orderLog, ...logged],
+        ordersThisTurn: [],
+        pendingTurn: null,
+        turnStartTreasuries: null,
+        // FR-735: this turn's board prices, which the trade phase has just moved
+        lastTurnPrices: current.market ? { ...current.market.prices } : undefined,
+        lastRejection: null,
+        // FR-232: the player's next turn starts with the Battle screen of each battle it fought, one after another;
+        // FR-230: this turn's selection and attack plan are spent
+        battleQueue: battlesFoughtBy(events, activeNationId),
+        // FR-299: and with the Council screen of a meeting just held, once, after those Battle screens
+        councilShown: events.find((e): e is CouncilMetEvent => e.type === "council-met") ?? null,
+        // FR-721: then a card for each of the player's rewards
+        rewardQueue: events.filter(isRewardFor(activeNationId)),
+        // FR-1183: then the Market book, when we offered or bid for anything in the round just settled (not over the game-over screen)
+        isMarketRoundOpen: !sheetsAnswered && !isGameOver(state) && marketRoundOf(marketRound(events), activeNationId).length > 0,
+        // FR-1526: after Offer Sheets, whose Trade Book showed the round, the Deal Book opens by itself, as in the original
+        ...(sheetsAnswered && !isGameOver(state) && { isDealBookOpen: true }),
+        armySelection: null,
+        attackPlan: null,
+        // FR-890: and the squadron's
+        fleetSelection: null,
+        // FR-1302: "No orders this turn" lasts until End Turn; FR-1305: the HUD's army goes with the selection
+        skippedUnitIds: [],
+        sleepingUnitIds: get().sleepingUnitIds.filter((key) => stillThere(state, activeNationId, key)),
+        hudArmyProvinceId: null,
+      });
+    };
+
+    /** FR-1524: runs the waiting turn to its next offer, or settles it. */
+    const resume = (computer: OrdersByNation, answers: Order[]) => {
+      const { game: current, activeNationId, ordersThisTurn } = get();
+      const result = resolveTurnOrAsk(withOrders(current, answers), computer, activeNationId, current.seed);
+      if (result.kind === "offer") set({ pendingTurn: { computer, answers, sheet: result.sheet, pages: result.pages, openedAt: performance.now() } });
+      else {
+        settle(current, computer, [...ordersThisTurn, ...answers], result, answers.length > 0);
+        warnOfShortfalls();
+      }
+    };
+
+    // FR-738: the new turn opens with a warning toast for each shortfall End Turn would bring (the HUD keeps the line)
+    const warnOfShortfalls = () => {
+      const { game: next, activeNationId: playerId } = get();
+      if (!isGameOver(next)) for (const text of turnStartWarnings(next, playerId)) get().showToast(text, "warning");
+    };
+
     return {
       game,
+      pendingTurn: null,
       activeNationId: options.activeNationId ?? humanNationId(game),
       lastRejection: null,
       eventLog: [],
@@ -176,6 +285,8 @@ export const createGameSlice =
           set({
             game: state,
             lastRejection: null,
+            // FR-1524: the waiting turn was run without this order, so it starts again at the next End Turn
+            pendingTurn: null,
             // FR-1303: an order to a unit wakes it
             ...awake(get(), unitKeysOf(order)),
             ordersThisTurn: [...ordersThisTurn, order],
@@ -188,71 +299,37 @@ export const createGameSlice =
       // The human's orders were applied when submitted; the computer nations plan on that state and
       // their orders resolve with the turn (FR-099, ARCHITECTURE.md turn flow).
       advanceTurn: () => {
-        const { game: current, eventLog, rankHistory, orderLog, ordersThisTurn, activeNationId, selectedWorkerId, turnStartTreasuries } = get();
+        const { game: current } = get();
         // After the end resolveTurn is a no-op that would still log an empty turn (FR-077).
         if (isGameOver(current)) return;
         const computer = computerOrders(current);
-        const { state, events } = resolveTurn(current, computer, current.seed);
-        // The computer nations' orders apply inside resolveTurn, so `current` is their turn start (FR-256)
-        const start = { ...treasuriesOf(current), ...(ordersThisTurn.length > 0 ? turnStartTreasuries : {}) };
-        const end = treasuriesOf(state);
-        const treasuries = Object.fromEntries(Object.keys(end).map((id) => [id, { start: start[id] ?? end[id], end: end[id] }]));
-        const report: TurnReport = { turn: current.turn, year: current.year, events, treasuries };
-        // In state order, the order resolveTurn applies them in, so the log replays the game (FR-100).
-        const logged = current.nations.map((n): OrderLogEntry => ({
-          turn: current.turn,
-          nationId: n.id,
-          orders: n.id === activeNationId ? ordersThisTurn : (computer[n.id] ?? []),
-        }));
-        let ranking: RankRecord | undefined;
-        try {
-          ranking = projectRankings(state, events, report.turn);
-        } catch {
-          // FR-611: keep the settled turn even when its display sample is unavailable.
-        }
-        set({
-          game: state,
-          selectedWorkerId: selectedWorkerId && isPlayersWorker({ game: state, activeNationId }, selectedWorkerId) ? selectedWorkerId : undefined,
-          // FR-1185: the Market book reads the latest round alone, so an older report drops its `trade-round` (save size)
-          eventLog: [...eventLog.map(withoutTradeRound), report].slice(-EVENT_LOG_TURNS),
-          rankHistory: ranking ? [...(rankHistory ?? []), ranking] : rankHistory,
-          orderLog: [...orderLog, ...logged],
-          ordersThisTurn: [],
-          turnStartTreasuries: null,
-          // FR-735: this turn's board prices, which the trade phase has just moved
-          lastTurnPrices: current.market ? { ...current.market.prices } : undefined,
-          lastRejection: null,
-          // FR-232: the player's next turn starts with the Battle screen of each battle it fought, one after another;
-          // FR-230: this turn's selection and attack plan are spent
-          battleQueue: battlesFoughtBy(events, activeNationId),
-          // FR-299: and with the Council screen of a meeting just held, once, after those Battle screens
-          councilShown: events.find((e): e is CouncilMetEvent => e.type === "council-met") ?? null,
-          // FR-721: then a card for each of the player's rewards
-          rewardQueue: events.filter(isRewardFor(activeNationId)),
-          // FR-1183: then the Market book, when we offered or bid for anything in the round just settled (not over the game-over screen)
-          isMarketRoundOpen: !isGameOver(state) && marketRoundOf(marketRound(events), activeNationId).length > 0,
-          armySelection: null,
-          attackPlan: null,
-          // FR-890: and the squadron's
-          fleetSelection: null,
-          // FR-1302: "No orders this turn" lasts until End Turn; FR-1305: the HUD's army goes with the selection
-          skippedUnitIds: [],
-          sleepingUnitIds: get().sleepingUnitIds.filter((key) => stillThere(state, activeNationId, key)),
-          hudArmyProvinceId: null,
-        });
+        settle(current, computer, get().ordersThisTurn, resolveTurn(current, computer, current.seed));
       },
 
       endTurnLocked: false,
       // The turn renders synchronously after advanceTurn (a click is a discrete update), so the timer cannot fire before
       // the new turn is on screen: the lock lasts until both have happened (FR-423)
       endTurn: () => {
-        if (get().endTurnLocked) return;
+        const { game: current, endTurnLocked, pendingTurn } = get();
+        if (endTurnLocked || pendingTurn) return;
         set({ endTurnLocked: true });
-        get().advanceTurn();
-        // FR-738: the new turn opens with a warning toast for each shortfall End Turn would bring (the HUD keeps the line)
-        const { game: next, activeNationId: playerId } = get();
-        if (!isGameOver(next)) for (const text of turnStartWarnings(next, playerId)) get().showToast(text, "warning");
+        if (!isGameOver(current)) resume(computerOrders(current), []);
         setTimeout(() => set({ endTurnLocked: false }), END_TURN_LOCK_MS);
+      },
+
+      answerOfferSheet: (sheet, units, noMore = false) => {
+        const { pendingTurn, activeNationId } = get();
+        if (!pendingTurn || pendingTurn.sheet !== sheet || isSheetLocked(pendingTurn)) return;
+        const { commodity, sellerId } = sheet;
+        resume(pendingTurn.computer, [...pendingTurn.answers, { kind: "answerOffer", nationId: activeNationId, commodity, sellerId, units, ...(noMore && { noMore }) }]);
+      },
+
+      answerRestByBids: () => {
+        const { pendingTurn, game: current, ordersThisTurn } = get();
+        if (!pendingTurn || isSheetLocked(pendingTurn)) return;
+        const { computer, answers } = pendingTurn;
+        settle(current, computer, [...ordersThisTurn, ...answers], resolveTurn(withOrders(current, answers), computer, current.seed), true);
+        warnOfShortfalls();
       },
 
       // Nothing of the old game's session survives: selection, dialogs, news, logs (FR-105, FR-109).
@@ -285,6 +362,9 @@ export const createGameSlice =
     };
   };
 
+/** The state after orders the engine accepts; one it refuses changes nothing. */
+const withOrders = (state: GameState, orders: readonly Order[]): GameState => orders.reduce((s, order) => tryApplyOrder(s, order).state, state);
+
 /** FR-1185: a report without its `trade-round` event (the same object when it has none). */
 const withoutTradeRound = (report: TurnReport): TurnReport =>
   report.events.some((e) => e.type === "trade-round") ? { ...report, events: report.events.filter((e) => e.type !== "trade-round") } : report;
@@ -295,6 +375,8 @@ const withoutTradeRound = (report: TurnReport): TurnReport =>
  */
 const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   lastRejection: null,
+  // FR-1524: a turn waiting for an Offer Sheet belongs to the old game
+  pendingTurn: null,
   toasts: [],
   nextToastId: 1,
   isGameOverHidden: false,

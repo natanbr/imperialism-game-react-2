@@ -14,7 +14,7 @@ import {
   validateSetProduction,
   validateTrainWorkers,
 } from "./industryOrders";
-import { validateBuyFrom, validateTradeOrder } from "./tradeOrders";
+import { validateAnswerOffer, validateBuyFrom, validateTradeOrder } from "./tradeOrders";
 import { canAfford } from "../credit/account";
 import { validateDiplomacyOrder } from "./diplomacyOrders";
 import { validateArmyOrder } from "./armyOrders";
@@ -139,6 +139,8 @@ export function validateOrder(state: GameState, order: Order): ValidationResult 
       return validateTradeOrder(state, nation, order);
     case "buyFrom":
       return validateBuyFrom(state, nation, order);
+    case "answerOffer":
+      return validateAnswerOffer(state, nation, order);
     case "proposeOverture":
     case "giveGrant":
     case "setTradePolicy":

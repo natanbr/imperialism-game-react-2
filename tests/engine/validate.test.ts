@@ -208,6 +208,7 @@ const cases: Case[] = [
   // diplomacy orders (FR-161; the refusals of FR-162 are in the describe block below, on the continent)
   { name: 'FR-161 an alliance with the other Great Power is ok', order: { kind: 'proposeOverture', nationId: N1, overture: 'alliance', targetId: N2 }, expected: 'ok' },
   { name: 'FR-161 a grant to the other Great Power (embassies both ways at the start) is ok', order: { kind: 'giveGrant', nationId: N1, targetId: N2, amount: 1000, locked: false }, expected: 'ok' },
+  { name: 'FR-1520 answering an offer of coal from Arvelia, with a coal bid, is ok', setup: () => applyOrder(setPair(newGame({ seed: 1, world: 'continent' }), N1, 'minor-1', { consulates: [N1] }), { kind: 'buyCommodity', nationId: N1, commodity: ResourceType.Coal, amount: 2 }), order: { kind: 'answerOffer', nationId: N1, commodity: ResourceType.Coal, sellerId: 'minor-1', units: 1 }, expected: 'ok' },
   { name: 'FR-161 a 10% subsidy toward the other Great Power (consulates both ways) is ok', order: { kind: 'setTradePolicy', nationId: N1, targetId: N2, subsidyPercent: 10, boycott: false }, expected: 'ok' },
   { name: 'FR-161 withdrawing this turn\'s alliance proposal is ok', setup: s => ({ ...s, intents: [{ id: 'intent-1-1', kind: 'alliance', nationId: N1, turn: 1, targetId: N2, cost: 0 } as GameState['intents'][number]] }), order: { kind: 'withdrawOverture', nationId: N1, overture: 'alliance', targetId: N2 }, expected: 'ok' },
   // army orders (FR-200, FR-205, FR-207; their refusals are in the describe block below, on the continent)

@@ -11,8 +11,9 @@ import { isTradeCommodity, marketOf, priceOf, tradeCapacityOf, tradeOrdersOf, un
 import { holdsSpentByDeals } from "../market/holds";
 import { lastTradeOrdersOf, marketModeOf, minorOffers, partnerRefusal, tradeBarrier, unsoldOffersOf } from "../market/partners";
 import { isGreatPower, isMinorNation } from "../world/countries";
+import { offerAnswersOf } from "../market/offerSheet";
 import { sellableStock } from "../market/sellable";
-import type { BuyCommodityOrder, BuyFromOrder, OrdinaryRejectReason, SellCommodityOrder, ValidationResult } from "./Order";
+import type { AnswerOfferOrder, BuyCommodityOrder, BuyFromOrder, OrdinaryRejectReason, SellCommodityOrder, ValidationResult } from "./Order";
 
 const OK: ValidationResult = { ok: true };
 const reject = (reason: OrdinaryRejectReason): ValidationResult => ({ ok: false, reason });
@@ -98,6 +99,22 @@ export function applyBuyFrom(state: GameState, order: BuyFromOrder): GameState {
   if (order.amount > 0) picks[order.sellerId] = order.amount;
   else delete picks[order.sellerId];
   return withOrders(state, order.nationId, withPicks(current, order.commodity, picks));
+}
+
+/** FR-1520: an answer needs a bid for the commodity this turn and another country as its seller; what it may take is settled in the phase. */
+export function validateAnswerOffer(state: GameState, nation: Nation, order: AnswerOfferOrder): ValidationResult {
+  const { commodity, sellerId, units } = order;
+  if (marketModeOf(state) !== "partners" || !isTradeCommodity(commodity)) return reject("invalid-target");
+  if (typeof sellerId !== "string" || sellerId === nation.id || !(isMinorNation(state, sellerId) || isGreatPower(state, sellerId))) return reject("invalid-target");
+  if (typeof units !== "number" || !Number.isInteger(units) || units < 0) return reject("invalid-amount");
+  return (tradeOrdersOf(state, nation.id).buy[commodity] ?? 0) > 0 ? OK : reject("invalid-target");
+}
+
+/** FR-1520: records the answer for the trade phase; nothing is paid now. */
+export function applyAnswerOffer(state: GameState, { nationId, commodity, sellerId, units, noMore }: AnswerOfferOrder): GameState {
+  const market = marketOf(state);
+  const answers = [...offerAnswersOf(state, nationId), { commodity, sellerId, units, ...(noMore && { noMore }) }];
+  return { ...state, market: { ...market, offerAnswers: { ...market.offerAnswers, [nationId]: answers } } };
 }
 
 /** The orders with the commodity's picks replaced; no `from` key without a pick. */

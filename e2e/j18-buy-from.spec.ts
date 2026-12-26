@@ -1,4 +1,4 @@
-import { test, expect, startSeededGame, type Page } from './seededGame';
+import { test, expect, startSeededGame, type Page, fillOffersFromBids } from './seededGame';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 
 // J18 (FR-1115, FR-1247): the store's first game (seed 1) with Testland's consulates in Arvelia, Sundmark and Pellis. A
@@ -17,7 +17,6 @@ function collectErrors(page: Page): string[] {
 }
 
 const board = (page: Page) => page.getByRole('dialog', { name: 'Board of Trade' });
-const market = (page: Page) => page.getByRole('dialog', { name: /^Market — / });
 
 test('FR-1247 2 cotton picked from Pellis on the Trade Book: the Deal Book shows them bought from Pellis', async ({ page }) => {
   test.setTimeout(90000);
@@ -49,9 +48,9 @@ test('FR-1247 2 cotton picked from Pellis on the Trade Book: the Deal Book shows
   await board(page).getByRole('button', { name: 'Close Board of Trade' }).click();
 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(market(page)).toBeVisible();
-  await market(page).getByRole('button', { name: 'Deal Book', exact: true }).click();
-  const bought = page.getByRole('dialog', { name: /^Deal Book/ }).getByRole('list', { name: 'Bought' });
+  // FR-1522: only the chosen seller's offer comes as a sheet
+  await expect(page.getByTestId('offer-sheet-text')).toContainText('Pellis offers');
+  const bought = (await fillOffersFromBids(page)).getByRole('list', { name: 'Bought' });
   await expect(bought).toContainText('Bought 2 Cotton from Pellis');
   await expect(bought).not.toContainText(/Cotton from (Arvelia|Sundmark)/);
   expect(errors).toEqual([]);

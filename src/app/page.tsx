@@ -12,6 +12,7 @@ import { selectNextOfKind } from './components/army/NextArmyButton';
 import { CityBuildingModal } from './components/city/CityBuildingModal';
 import { DealBookModal } from './components/DealBookModal';
 import { MarketRoundModal } from './components/MarketRoundModal';
+import { OfferSheetModal } from './components/OfferSheetModal';
 import { ImperialTimesModal } from './components/ImperialTimesModal';
 import { InterceptionsModal } from './components/InterceptionsModal';
 import { SeaBattleModal } from './components/navy/SeaBattleModal';
@@ -177,6 +178,7 @@ export default function Home() {
       <SeaBattleModal />
       <RewardModal />
       {/* FR-1183: after the Battle, Council and reward screens, before Accept Offer */}
+      <OfferSheetModal />
       <MarketRoundModal />
       <DiplomacyModal />
       <ArmouryModal />

@@ -1,4 +1,4 @@
-import { expect, test, type Page, startSeededGame, chooseMenu } from './seededGame';
+import { expect, test, type Page, startSeededGame, fillOffersFromBids, chooseMenu } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -147,14 +147,14 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await openSection(page, 'Shipyard');
   await yard.getByRole('button', { name: 'Build one more Trader' }).click();
   await capital.getByRole('button', { name: 'Close capital' }).click();
-  await advance(page, 3);
-  // FR-1183 (J15): the Market book of the round opens first; its Deal Book button goes on to the Deal Book
-  await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Deal Book', exact: true }).click();
-  const bought = page.getByRole('dialog', { name: 'Deal Book' }).getByRole('list', { name: 'Bought' });
+  await page.getByRole('button', { name: 'Advance Turn' }).click();
+  // FR-1524, FR-1526: the sellers' offers wait for an answer, then the Deal Book opens
+  const bought = (await fillOffersFromBids(page)).getByRole('list', { name: 'Bought' });
   const purchases = await bought.getByRole('listitem').allTextContents();
   expect(purchases.reduce((total, line) => total + Number(/^Bought (\d+) /.exec(line)?.[1] ?? 0), 0)).toBe(8);
   await screenshot(page, 'eight-purchases');
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 41');
   await openCapital(page);
   await capital.getByRole('button', { name: 'Armoury' }).click();
   await armouryDialog.getByRole('button', { name: 'Hussars', exact: true }).click();

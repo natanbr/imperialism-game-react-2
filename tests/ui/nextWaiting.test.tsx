@@ -150,6 +150,17 @@ describe('FR-1418 a civilian at work, as the original\'s Civilian Report', () =>
 });
 
 describe('FR-1414 the pane as the turn opens', () => {
+  it('the line that names the selected civilian goes with the selection; a refusal stays', () => {
+    act(() => selectWaitingCivilian());
+    act(() => goOnAfterCivilianOrder(undefined));
+    expect(store().mapStatus?.text).toContain('selected at');
+    act(() => store().selectWorker(undefined));
+    expect(store().mapStatus).toBeNull();
+    act(() => { store().selectWorker(idle()[0]); store().showMapStatus('Refused.'); store().selectWorker(undefined); });
+    expect(store().mapStatus?.text).toBe('Refused.');
+  });
+
+
   it('with Reports open the news stays and nothing is selected; turning to Orders selects the next one waiting', () => {
     render(<HUD initialTab="help" />);
     act(() => endTurnAndGoOn());

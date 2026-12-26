@@ -11,7 +11,7 @@ import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { DiplomacyState } from "@/types/Diplomacy";
 import type { GameState, RulesRevision } from "@/types/GameState";
 import { buyingPower } from "../credit/account";
-import type { TradeAmounts, TradeCommodity, TradeOrders } from "@/types/Market";
+import type { OfferAnswer, TradeAmounts, TradeCommodity, TradeOrders } from "@/types/Market";
 import type { Nation } from "@/types/Nation";
 import { BOARD_ORDER, TRADE_RELATION_POINTS } from "@/definisions/partnersMarket";
 import { START_PRICES } from "@/definisions/marketPrices";
@@ -25,6 +25,7 @@ import { minorDemand, minorOffers, partnerRanking, settledTradeBarrier, tradesWi
 import type { Exposure } from "../navy/interception";
 import { planProduction, refinesOil } from "../industry/productionPlan";
 import type { MarketRoundPage, RoundOffer } from "./marketRound";
+import { offerAnswersOf, type OfferQuestion } from "./offerSheet";
 
 /**
  * FR-667 to FR-669: decides whether the deal a carrier's own holds take to or from a counterparty is intercepted; at
@@ -90,6 +91,8 @@ const subsidyOf = (state: GameState, nationId: NationId, otherId: CountryId): nu
  * there, and only a pair with the Great Power's consulate gains relations (absent: this build's rules).
  * `dealPrices` (FR-1125, FR-1273, rules "j25"): this turn's clearing prices; every deal of a commodity settles at its price
  * (subsidy and colony rules on it) while each bid's reserve stays at the board price it was paid at (absent: the board's).
+ * `asking` (FR-1521): the first offer that reaches this nation without a recorded answer (`offerAnswers`) goes into its
+ * `sheet`; the rest then settles by the bids, for a result the caller drops (absent: nobody is asked).
  */
 export function settlePartnerTrade(
   state: GameState,
@@ -97,8 +100,9 @@ export function settlePartnerTrade(
   emit: (event: GameEvent) => void,
   intercept?: Interceptor,
   standing?: Readonly<Record<NationId, TradeAmounts>>,
-  { holdShortfall = false, honourPicks = false, revision, dealPrices }: {
+  { holdShortfall = false, honourPicks = false, revision, dealPrices, asking }: {
     holdShortfall?: boolean; honourPicks?: boolean; revision?: RulesRevision; dealPrices?: Readonly<Partial<Record<TradeCommodity, number>>>;
+    asking?: OfferQuestion;
   } = {}
 ): PartnerSettlement {
   const market = marketOf(state);
@@ -157,7 +161,13 @@ export function settlePartnerTrade(
     return type;
   };
 
-  for (const commodity of BOARD_ORDER) {
+  const consulateCounts = tradesWithoutConsulate(state, revision);
+  /** FR-1522: per Great Power that answered Offer Sheets, its answers still to read, in order. */
+  const answersLeft = new Map<NationId, OfferAnswer[]>(
+    order.filter((id) => offerAnswersOf(state, id).length > 0).map((id) => [id, [...offerAnswersOf(state, id)]])
+  );
+
+  for (const [boardIndex, commodity] of BOARD_ORDER.entries()) {
     const boardPrice = priceOf(market, commodity);
     // FR-1125 (rules "j25"): the deals settle at this turn's clearing price
     const price = dealPrices?.[commodity] ?? boardPrice;
@@ -249,7 +259,8 @@ export function settlePartnerTrade(
       reserve.set(buyerId, reserved - fromReserve);
       buyer.treasury -= cost - fromReserve;
       buyer.holds -= units;
-      buyer.bid[commodity] = (buyer.bid[commodity] ?? 0) - units;
+      // an Offer Sheet may take more than the bid (FR-1522)
+      buyer.bid[commodity] = Math.max(0, (buyer.bid[commodity] ?? 0) - units);
       deliveries[buyerId] = { ...(deliveries[buyerId] ?? {}) };
       add(deliveries[buyerId], commodity, units);
       return units;
@@ -280,6 +291,55 @@ export function settlePartnerTrade(
       if (n > 0) picks!.set(sellerId, Math.max(0, n - reach));
     };
 
+    /** FR-1523: the buyers that said "No more offers", the sellers a buyer cut short, and the bid units each buyer declined. */
+    const closed = new Set<NationId>();
+    const cutShort = new Set<string>();
+    const declined = new Map<NationId, number>();
+    /** The units that reached the buyer and passed on for want of a hold or money (not those it declined: its bid still seeks them). */
+    const passedOn = (buyerId: NationId): number =>
+      [...missed.values()].filter((m) => m.nationId === buyerId && m.reason !== "declined").reduce((sum, m) => sum + m.amount, 0);
+    /**
+     * FR-1522: the units of the seller's `left` that reach the buyer when its bid seeks `wanted`: as many as its Offer Sheet
+     * says, or by the bid for a buyer that is not asked. It asks before any interception is drawn, and not about an offer
+     * the buyer could take no unit of. A seller whose offer the buyer cut short does not ask again.
+     */
+    const answeredReach = (buyerId: NationId, sellerId: CountryId, unitPrice: number, left: number, wanted: number): number => {
+      const due = Math.min(left, wanted);
+      const answers = answersLeft.get(buyerId);
+      const asked = asking?.nationId === buyerId;
+      if (!answers && !asked) return due;
+      if (closed.has(buyerId) || cutShort.has(`${buyerId}|${sellerId}`)) return 0;
+      const buyer = accounts.get(buyerId)!;
+      const affordable = affordableUnits(buyerId, unitPrice);
+      const most = Math.min(left, buyer.holds, affordable);
+      if (most <= 0) return due;
+      const suggested = Math.min(due, most);
+      const at = answers?.findIndex((a) => a.commodity === commodity && a.sellerId === sellerId) ?? -1;
+      if (at < 0) {
+        if (asked && !asking.sheet) {
+          const laterBids = BOARD_ORDER.slice(boardIndex + 1).reduce((sum, c) => sum + (buyer.bid[c] ?? 0) * priceOf(market, c), 0);
+          asking.sheet = {
+            nationId: buyerId, commodity, sellerId, units: left, unitPrice, suggested, most,
+            limit: most === left ? "units" : buyer.holds <= affordable ? "holds" : "cash",
+            cash: buyer.treasury + reserve.get(buyerId)! + laterBids, holds: buyer.holds,
+            bought: [...deals.values()].filter((d) => d.type === "goods-bought" && d.nationId === buyerId).reduce((sum, d) => sum + d.amount, 0),
+            raisesRelations: !dealt.get(pairKey(buyerId, sellerId))?.has(commodity) && raisesRelations(state, pairKey(buyerId, sellerId), consulateCounts),
+            ...(ranking.has(sellerId) && { favouriteId: ranking.get(sellerId)!.find((id) => !blocked(id, sellerId)) }),
+          };
+        }
+        return due;
+      }
+      const [{ units, noMore }] = answers!.splice(at, 1);
+      if (noMore) closed.add(buyerId);
+      if (units >= suggested) return Math.max(due, Math.min(units, most));
+      cutShort.add(`${buyerId}|${sellerId}`);
+      declined.set(buyerId, (declined.get(buyerId) ?? 0) + suggested - units);
+      miss(buyerId, sellerId, suggested - units, "declined");
+      // what its holds or money kept from it anyway is said as `take` says it, not as unfilled (FR-1523)
+      if (suggested < due) miss(buyerId, sellerId, due - suggested, buyer.holds <= affordable ? "no-hold" : "no-cash");
+      return units;
+    };
+
     /** Step (1) for one minor: its `left` units go to the Great Powers in its order, each as `want` allows; returns what is left. */
     const serveMinor = (minorId: MinorNationId, left: number, want: Want, offered: Offered): number => {
       for (const nationId of ranking.get(minorId)!) {
@@ -288,8 +348,9 @@ export function settlePartnerTrade(
         if (wanted <= 0 || blocked(nationId, minorId) || caughtBy(nationId, minorId)) continue;
         const unitPrice = dealPrice(price, subsidyOf(state, nationId, minorId));
         offered(nationId, minorId, Math.min(left, wanted));
-        if (caught(nationId, minorId, "bought", carried(nationId, unitPrice, Math.min(left, wanted)))) continue;
-        const units = take(nationId, minorId, unitPrice, Math.min(left, wanted));
+        const reach = answeredReach(nationId, minorId, unitPrice, left, wanted);
+        if (caught(nationId, minorId, "bought", carried(nationId, unitPrice, reach))) continue;
+        const units = take(nationId, minorId, unitPrice, reach);
         if (units > 0) deal("goods-bought", nationId, minorId, unitPrice, units);
         left -= units;
       }
@@ -335,8 +396,9 @@ export function settlePartnerTrade(
           // The buyer's holds carry a deal between two Great Powers (rules 06 section 3)
           const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
           offered(buyerId, sellerId, Math.min(seller.offer[commodity]!, wanted));
-          if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(seller.offer[commodity]!, wanted)))) continue;
-          const units = take(buyerId, sellerId, unitPrice, Math.min(seller.offer[commodity]!, wanted));
+          const reach = answeredReach(buyerId, sellerId, unitPrice, seller.offer[commodity]!, wanted);
+          if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, reach))) continue;
+          const units = take(buyerId, sellerId, unitPrice, reach);
           if (units <= 0) continue;
           seller.offer[commodity] = seller.offer[commodity]! - units;
           seller.treasury += units * unitPrice;
@@ -369,15 +431,15 @@ export function settlePartnerTrade(
         for (const buyerId of order) {
           if (left <= 0) break;
           // a bid's units that already reached the buyer and passed on (offer-missed) are not wanted again
-          const passed = [...missed.values()].filter((m) => m.nationId === buyerId).reduce((sum, m) => sum + m.amount, 0);
-          const wanted = want(buyerId, sellerId, (accounts.get(buyerId)!.bid[commodity] ?? 0) - passed);
+          const wanted = want(buyerId, sellerId, (accounts.get(buyerId)!.bid[commodity] ?? 0) - passedOn(buyerId));
           if (buyerId === sellerId || wanted <= 0 || blocked(sellerId, buyerId)) continue;
           // a buyer whose merchants were caught on the way to this seller (step 3) is not caught twice
           if (caughtBy(buyerId, sellerId)) continue;
           const unitPrice = dealPrice(price, -subsidyOf(state, sellerId, buyerId));
           offered(buyerId, sellerId, Math.min(left, wanted));
-          if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, Math.min(left, wanted)))) continue;
-          const units = take(buyerId, sellerId, unitPrice, Math.min(left, wanted));
+          const reach = answeredReach(buyerId, sellerId, unitPrice, left, wanted);
+          if (caught(buyerId, sellerId, "bought", carried(buyerId, unitPrice, reach))) continue;
+          const units = take(buyerId, sellerId, unitPrice, reach);
           if (units <= 0) continue;
           left -= units;
           accounts.get(sellerId)!.treasury += units * unitPrice;
@@ -397,8 +459,12 @@ export function settlePartnerTrade(
     const shortEvents: GameEvent[] = [];
     const fallback = new Map<NationId, number>();
     for (const [buyerId, picks] of pickLeft) {
-      for (const [sellerId, n] of picks) {
+      // an Offer Sheet that took more than its pick may have filled the bid: only units still bid for are short
+      let open = accounts.get(buyerId)!.bid[commodity] ?? 0;
+      for (const [sellerId, kept] of picks) {
+        const n = Math.min(kept, open);
         if (n <= 0) continue;
+        open -= n;
         shortEvents.push({ type: "pick-short", nationId: buyerId, commodity, sellerId, picked: accounts.get(buyerId)!.picks![commodity]![sellerId], amount: n });
         fallback.set(buyerId, (fallback.get(buyerId) ?? 0) + n);
         picks.set(sellerId, 0);
@@ -459,8 +525,8 @@ export function settlePartnerTrade(
       const account = accounts.get(nationId)!;
       account.treasury += reserve.get(nationId)!;
       // FR-244: the bid units no seller let the nation have; those that reached it and passed on are offer-missed
-      const passed = [...missed.values()].filter((m) => m.nationId === nationId).reduce((sum, m) => sum + m.amount, 0);
-      const unfilled = (account.bid[commodity] ?? 0) - passed;
+      // FR-1523: nor those it declined, or any after "No more offers"
+      const unfilled = closed.has(nationId) ? 0 : (account.bid[commodity] ?? 0) - passedOn(nationId) - (declined.get(nationId) ?? 0);
       if (unfilled > 0) leftEvents.push({ type: "bid-unfilled", nationId, commodity, amount: unfilled, ...withCause(causeOf(nationId, "bid")) });
       const back = account.offer[commodity] ?? 0;
       if (back <= 0) continue;
@@ -476,7 +542,7 @@ export function settlePartnerTrade(
   const holds = powersById.map((nationId) => ({ nationId, holds: cargoHolds(accounts.get(nationId)!.nation.merchantMarine), left: accounts.get(nationId)!.holds }));
   emit({ type: "trade-round", pages, holds });
 
-  const diplomacy = raiseRelations(state, dealt, emit, tradesWithoutConsulate(state, revision));
+  const diplomacy = raiseRelations(state, dealt, emit, consulateCounts);
   const nations = state.nations.map((nation): Nation => {
     const account = accounts.get(nation.id);
     const home = returned.get(nation.id);
@@ -535,10 +601,8 @@ function raiseRelations(
   const diplomacy: DiplomacyState = { ...state.diplomacy };
   for (const key of [...dealt.keys()].sort()) {
     const entry = diplomacy[key];
-    if (!entry) continue;
+    if (!entry || !raisesRelations(state, key, consulateCounts)) continue;
     const [a, b] = key.split("|");
-    if (isGreatPower(state, a) && isGreatPower(state, b) && entry.embassies.length === 0) continue;
-    if (consulateCounts && !consulateTrade(state, a, b, entry.consulates)) continue;
     const points = Math.min(MAX_RELATION_POINTS, Math.max(0, entry.points + dealt.get(key)!.size * TRADE_RELATION_POINTS));
     if (points === entry.points) continue;
     diplomacy[key] = { ...entry, points };
@@ -550,6 +614,15 @@ function raiseRelations(
     }
   }
   return diplomacy;
+}
+
+/** Whether a deal of the pair raises its relations, not at their top yet: two Great Powers with an embassy, or FR-1264's consulate rule. */
+function raisesRelations(state: GameState, key: string, consulateCounts: boolean): boolean {
+  const entry = state.diplomacy[key];
+  if (!entry || entry.points >= MAX_RELATION_POINTS) return false;
+  const [a, b] = key.split("|");
+  if (isGreatPower(state, a) && isGreatPower(state, b) && entry.embassies.length === 0) return false;
+  return !consulateCounts || consulateTrade(state, a, b, entry.consulates);
 }
 
 /** FR-1264: a pair's trade counts for relations: two Great Powers, a colony and its owner, or a minor where the Great Power holds a consulate. */

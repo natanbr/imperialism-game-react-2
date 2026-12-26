@@ -6,7 +6,7 @@ import { findWorker } from "@/engine/orders/queries";
 import { NEW_GAME_WORLD } from "@/store/gameSlice";
 import { useGameStore } from "@/store/rootStore";
 import { isGameOver } from "@/engine";
-import type { NewGameOptions } from "@/engine";
+import type { NewGameOptions, OfferSheet } from "@/engine";
 import type { MapLayer } from "@/store/controls/cameraSlice";
 
 /** The capital back in the middle of the map area (FR-083), scrolled even if the store already agrees (FR-092). */
@@ -61,7 +61,7 @@ export function selectCivilian(id: string): void {
   selectWorker(id);
   const camera = cameraOnTileId(game, found.tile.id);
   if (camera) moveCamera(camera.x, camera.y);
-  showMapStatus(civilianSelectedText(found.worker.type, placeText(game, found.tile.id)));
+  showMapStatus(civilianSelectedText(found.worker.type, placeText(game, found.tile.id)), found.worker.id);
 }
 
 /**
@@ -104,18 +104,34 @@ export function goOnAfterCivilianOrder(tileId: string | undefined, said?: string
   if (said || tutorialStep !== null) return;
   const { game, selectedWorkerId } = useGameStore.getState();
   const next = selected && selectedWorkerId ? findWorker(game, selectedWorkerId) : undefined;
-  showMapStatus(next ? civilianSelectedText(next.worker.type, placeText(game, next.tile.id)) : NO_CIVILIAN_TEXT);
+  if (next) showMapStatus(civilianSelectedText(next.worker.type, placeText(game, next.tile.id)), next.worker.id);
+  else showMapStatus(NO_CIVILIAN_TEXT);
 }
 
 /**
- * Advance Turn (the button and "n"): the new turn opens with its first waiting civilian selected (FR-1414). With Reports
+ * A step that may settle the turn: the new turn opens with its first waiting civilian selected (FR-1414). With Reports
  * open the news stays, and the civilian is selected when the player turns to Orders (HUD.tsx).
  */
-export function endTurnAndGoOn(): void {
+function selectWhenSettled(step: () => void): void {
   const before = useGameStore.getState().game.turn;
-  useGameStore.getState().endTurn();
+  step();
   const { game, isReportsOpen } = useGameStore.getState();
   if (game.turn !== before && !isReportsOpen) selectWaitingCivilian();
+}
+
+/** Advance Turn (the button and "n"). */
+export function endTurnAndGoOn(): void {
+  selectWhenSettled(() => useGameStore.getState().endTurn());
+}
+
+/** An Offer Sheet's answer (FR-1524): the last one settles the turn that Advance Turn began. */
+export function answerOfferAndGoOn(sheet: OfferSheet, units: number, noMore: boolean): void {
+  selectWhenSettled(() => useGameStore.getState().answerOfferSheet(sheet, units, noMore));
+}
+
+/** "Fill the rest from my bids" (FR-1524) settles it too. */
+export function answerRestAndGoOn(): void {
+  selectWhenSettled(() => useGameStore.getState().answerRestByBids());
 }
 
 /** FR-1226: where the browser tab keeps the map's layer for its session (a reload keeps it; a new tab starts on the terrain). */

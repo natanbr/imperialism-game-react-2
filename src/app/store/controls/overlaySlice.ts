@@ -3,7 +3,7 @@ import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
 import type { CouncilMetEvent, GameEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
-import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityView';
+import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityLayout';
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {
@@ -167,6 +167,7 @@ export interface OverlaySlice {
  * state and the page's Saved game dialog opens on a restored game before any offer.
  */
 export const isDialogOpen = (s: GameStore): boolean =>
+  s.pendingTurn !== null ||
   s.battleQueue.length > 0 ||
   s.councilShown !== null ||
   s.rewardQueue.length > 0 ||

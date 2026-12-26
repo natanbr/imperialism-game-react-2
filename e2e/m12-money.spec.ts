@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, fillOffersFromBids } from './seededGame';
 
 // M12 lane L1 in the running app, on a new continent game (seed of the default game).
 // FR-397 (card Q89; NR-018 kept): turn 1, a consulate with Arvelia and a bid of 2 coal; End Turn; on turn 2 the Board of
@@ -70,9 +70,9 @@ test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10%
   await closeBoard(page);
 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
+  // FR-1524, FR-1526: the offer waits for an answer, then the Deal Book opens
+  await (await fillOffersFromBids(page)).getByRole('button', { name: 'Close Deal Book' }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
-  // FR-1183 (J15): the Market book of the round opens first
-  await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
 
   // Turn 2: the bid is gone (one turn's order) and Repeat brings it back, unit by unit
   await openBoard(page);

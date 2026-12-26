@@ -11,6 +11,9 @@ import { dropResolvedIntents } from "./intents";
 import { conquestWinner } from "../army/conquest";
 import { councilMeeting } from "../council/council";
 import type { GameOver } from "@/types/Score";
+import type { NationId } from "@/types/Common";
+import { marketRound, type MarketRoundPage } from "../market/marketRound";
+import type { OfferQuestion, OfferSheet } from "../market/offerSheet";
 
 export type OrdersByNation = Readonly<Record<string, readonly Order[]>>;
 
@@ -81,6 +84,30 @@ export function resolveTurn(
   seed: number = state.seed,
   { rulesRevision }: { rulesRevision?: RulesRevision } = {}
 ): TurnResult {
+  return runTurn(state, ordersByNation, seed, { rulesRevision });
+}
+
+/** FR-1521: a turn settled, or stopped at an offer to ask about, with the round's market pages for the Trade Book. */
+export type TurnOrOffer = ({ kind: "settled" } & TurnResult) | { kind: "offer"; sheet: OfferSheet; pages: MarketRoundPage[] };
+
+/**
+ * FR-1521: resolves the turn as `resolveTurn` does, unless a seller's offer reaches `askedNationId` that its `answerOffer`
+ * Orders do not answer yet: then nothing is settled, and the first such offer comes back. The caller adds the answer and
+ * calls again with the same orders and seed; the turn runs from its start to the next offer. With every offer answered the
+ * result equals `resolveTurn` on the same state and orders, so a replay never asks.
+ */
+export function resolveTurnOrAsk(state: GameState, ordersByNation: OrdersByNation, askedNationId: NationId, seed: number = state.seed): TurnOrOffer {
+  const asking: OfferQuestion = { nationId: askedNationId };
+  const result = runTurn(state, ordersByNation, seed, { asking });
+  return asking.sheet ? { kind: "offer", sheet: asking.sheet, pages: marketRound(result.events) ?? [] } : { kind: "settled", ...result };
+}
+
+function runTurn(
+  state: GameState,
+  ordersByNation: OrdersByNation,
+  seed: number,
+  { rulesRevision, asking }: { rulesRevision?: RulesRevision; asking?: OfferQuestion }
+): TurnResult {
   const events: GameEvent[] = [];
   const navalEngagements: NavalEngagement[] = [];
   const pendingReports: { index: number; finalize: (end: GameState) => GameEvent }[] = [];
@@ -97,10 +124,11 @@ export function resolveTurn(
   }
 
   const { state: ordered, accepted } = applyTurnOrders(state, ordersByNation, emit);
-  const ctx = createTurnContext({ turn: ordered.turn, seed, orders: accepted, emit, rulesRevision,
+  const ctx = createTurnContext({ turn: ordered.turn, seed, orders: accepted, emit, rulesRevision, asking,
     onNavalEngagement: engagement => navalEngagements.push(engagement) });
 
   let s = runTurnPhases(ordered, ctx);
+  if (asking?.sheet) return { state, events, navalEngagements };
   // Every phase that resolves intents has run: none of this turn is left (FR-152).
   s = dropResolvedIntents(s, ordered.turn);
   s = promoteFreightCars(s, ctx);
