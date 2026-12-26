@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not finished. Of the 46 gaps found against the original, 34 are closed in the game you play (29 on 2026-12-25). Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the small rules and credit, the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. Left: the live check of the original (S3) and City animations (G10). Six rules that are built but switched off wait for the computer-player work in phase 2, as you decided on 2026-12-26. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "headline": "Phase 1 is not finished. Of the 46 gaps found against the original, 34 are closed in the game you play (29 on 2026-12-25). Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the small rules and credit, the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. The original was played live on Normal (S3): it confirmed how screens, orders and Offer Sheets work, and showed two new gaps. Left: choosing your capital's site (R4), interest and the bank's warnings (R3), and City animations (G10). Six rules that are built but switched off wait for the computer-player work in phase 2, as you decided on 2026-12-26. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -2808,11 +2808,56 @@
    "expected": "Each built, or left out with a written reason.",
    "changes": [
     "OC-12, OC-23, OC-24, OC-25, OC-35: the rules state them",
-    "OC-13: confirm live first (S3)",
+    "OC-13: confirm live first (S6)",
     "OC-20, OC-36: numbers unknown, so inferred and marked"
    ],
-   "notes": "Merged 2026-12-26 (PR 187, FR-1560 to FR-1569). Played by the evaluation thread: one can at a time; the other four were not played. Off, and why: the capital's land waits for a look at the original (S3, T-077); slower relations give 17 wins of 24 on Normal and 0 on Hard (T-078); random events drop a protected check to 17 of 24 games, 18 needed, and their 1 in 40 chance is a guess (T-079). OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation.",
+   "notes": "Merged 2026-12-26 (PR 187, FR-1560 to FR-1569). Played by the evaluation thread: one can at a time; the other four were not played. Off, and why: the capital's land waits for a long game of the original (S6, T-077); slower relations give 17 wins of 24 on Normal and 0 on Hard (T-078); random events drop a protected check to 17 of 24 games, 18 needed, and their 1 in 40 chance is a guess (T-079). OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation.",
    "hours": 12
+  },
+  {
+   "id": "R3",
+   "group": "R",
+   "labels": [
+    "Rules",
+    "Trade"
+   ],
+   "title": "Interest and the bank's warnings as in the original",
+   "screen": "trade",
+   "status": "todo",
+   "priority": "P2",
+   "phase": 1,
+   "currently": "We charge 3% or 6% a turn, and the bank sells your goods in the same turn you pass the limit, at half price.",
+   "expected": "The Deal Book prints a rate that rises while you are in debt and charges half of it each turn. A purchase may pass the limit; you get a warning, a second one the next turn, and the bank sells on the third turn.",
+   "changes": [
+    "Interest: half the printed rate, on the debt after upkeep, rounded up",
+    "Rate seen: 13, 14, 15 on three turns in debt; how it falls again is unknown, so choose and mark it",
+    "Two warnings before the sale",
+    "Sale price: about 28% of the market price seen once; ours is 50%"
+   ],
+   "notes": "Found in the live check of 2026-12-26 (S3). Closes the rest of OC-21.",
+   "hours": 4
+  },
+  {
+   "id": "R4",
+   "group": "R",
+   "labels": [
+    "Setup",
+    "Map"
+   ],
+   "title": "Choose your capital's site on Normal and Hard",
+   "screen": "setup",
+   "status": "todo",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "The game always places your capital.",
+   "expected": "On Normal and harder, the game starts on the map and asks you to pick the site. Clicking flat land by water shows the local food and how many people it feeds, with Cancel and OK. On Easy the game picks.",
+   "changes": [
+    "The \"Select City Site\" step before turn 1",
+    "The candidate window: food by kind, people fed",
+    "Computer players keep their own placement"
+   ],
+   "notes": "Found in the live check of 2026-12-26 (S3); the manual says the same (page 22). Not one of the 46 gaps.",
+   "hours": 8
   },
   {
    "id": "S1",
@@ -2865,16 +2910,37 @@
    ],
    "title": "Live check of the original on Normal",
    "screen": "setup",
-   "status": "blocked",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Eight questions can only be answered in the running original.",
+   "currently": "Played on Normal for five turns on 2026-12-26. Six of the eight questions are answered; two need a long game (S6).",
    "expected": "Each answered with a screenshot.",
    "changes": [
     "The list in docs/test-plan.md section 4"
    ],
-   "notes": "Waits for about 30 minutes of your screen: the game takes over the only monitor. PR 187 depends on two answers: the interest rate (12% on the original's label, 3% or 6% a turn here) and whether the capital's land rises with inventions.",
+   "notes": "Answers and 20 screenshots: docs/test-plan.md section 4. Interest is half of the printed rate each turn. New gaps: the bank warns twice before it sells your goods (R3); you choose your capital's site on Normal and harder (R4).",
    "hours": 3
+  },
+  {
+   "id": "S6",
+   "group": "S",
+   "labels": [
+    "Original",
+    "Live check"
+   ],
+   "title": "Long game of the original, to 1831",
+   "screen": "setup",
+   "status": "todo",
+   "priority": "P3",
+   "phase": 2,
+   "currently": "Two questions need about 60 turns: does the capital's land rise with inventions, and how fast do trades improve relations?",
+   "expected": "Both answered with screenshots; then the capital-land rule is switched on or dropped.",
+   "changes": [
+    "Play to Steel Plows (1831) and look at the grain beside the capital",
+    "Trade with one Minor Nation every turn and note when its colour changes"
+   ],
+   "notes": "Needs about an hour of your screen. T-077 and T-078 wait for it.",
+   "hours": 2
   },
   {
    "id": "T1",
@@ -2936,7 +3002,7 @@
    "currently": "Both are built and off (PR 187). Slower relations give the peaceful test player 17 wins of 24 on Normal and 0 on Hard; random events drop one protected check to 17 of 24 games, 18 needed.",
    "expected": "Both on, with the levels at their targets and every protected check passing.",
    "changes": [
-    "Relations: measure the pace in the original, then tune (T-078)",
+    "Relations: measure the pace in the original (S6), then tune (T-078)",
     "Random events: find how often they come in the original, then tune (T-079)",
     "Decide if the level targets are measured with credit used (T-076)"
    ],

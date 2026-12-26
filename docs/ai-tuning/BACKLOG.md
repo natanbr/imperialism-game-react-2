@@ -48,6 +48,8 @@ Games: 24 diplomat games and 8 idle games a level, the app's game, each rule on 
 
 - Built, off. The manual says the capital works its land at the best level technology allows; nobody has seen it in the
   running game. No level moved (table in T-076), so if S3 confirms it, add "capital-ring" to `NEW_GAME_ORIGINAL_RULES`.
+- Live 2026-12-26 (Normal, 5 turns): the capital's grain and orchards start at level 1, as Seed Drill allows; no later
+  invention came, so the rise is still unseen. It needs a game to 1831 (roadmap S6). Still off.
 - The continent's 24 seeds cannot show its full effect: measure on the Random maps too, whose capitals have timber beside
   them that the start inventions would raise to level 3 on turn 1.
 
