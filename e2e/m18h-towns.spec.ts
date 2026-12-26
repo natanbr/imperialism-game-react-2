@@ -1,5 +1,5 @@
 import type { TestInfo } from '@playwright/test';
-import { continueSavedGame, expect, test, type Page, openHelp, chooseMenu } from './seededGame';
+import { continueSavedGame, expect, test, type Page, openHelp, chooseMenu, dropSelection } from './seededGame';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import { createGameStore } from '../src/app/store/rootStore';
 import { coastalFreightTown } from '../tests/engine/townFreightFixture';
@@ -80,6 +80,7 @@ test('FR-621–624 from the first lumber to furniture, one car reconciles across
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const news = page.getByTestId('news-panel').getByRole('listitem').filter({ hasText: province.name + ' delivered' });
   await expect(news).toContainText('1 of 1 Lumber');
+  await dropSelection(page); // FR-1414
   await inspectByKeyboard(page, '10-6');
   await expect(tile(page, '10-6')).toHaveAttribute('data-selected', 'true');
   await openHelp(page); // the selection switched the pane to Orders (FR-1309)
@@ -95,8 +96,7 @@ test('FR-621–624 from the first lumber to furniture, one car reconciles across
   await openHelp(page);
   await expect(news).toContainText('1 of 1 Lumber');
   await expect(tile(page, seat.id)).toHaveAccessibleDescription(`${province.name} town, Producing`);
-  // The seat is still selected, so the pane stays on Help until Orders is picked (FR-1309)
-  await page.getByTestId('hud-tab-orders').click();
+  await dropSelection(page); // FR-1414
   await inspectByKeyboard(page, seat.id);
   await expect(details(page)).toContainText(/1 furniture/i);
   await screenshot(page, info, 'town-map-desktop');

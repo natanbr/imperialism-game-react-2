@@ -1,4 +1,4 @@
-import { test, expect, Page, startFreshSeededGame, chooseMenu } from './seededGame';
+import { test, expect, Page, startFreshSeededGame, chooseMenu, dropSelection } from './seededGame';
 import { statSync } from 'fs';
 import { join } from 'path';
 
@@ -142,6 +142,8 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 20 pack files, each 
   const farm = page.locator('[data-tile-id="3-9"]');
   await farm.click({ position: { x: 6, y: 6 } });
   await expect(farm).toHaveAttribute('data-selected', 'true');
+  await dropSelection(page); // the pane shows the order buttons again, as the next turn opens with (FR-1414)
+  await page.waitForLoadState('networkidle');
 
   // Mark the ground's node, then End Turn: the same node, and no pack file loaded again
   await ground.evaluate((el) => ((el as unknown as { m11Marker: string }).m11Marker = 'before End Turn'));

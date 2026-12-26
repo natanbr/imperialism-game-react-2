@@ -36,7 +36,7 @@ At 1440 x 900, New game's defaults, seed 1815. Targets come from `docs/report/or
 | E8 | Side panel / window width | 0.15 to 0.20* | 0.17 |
 | E9 | Clicks from one main screen to another | 1 | 1, all 12 ways (PR 181) |
 | E10 | Keys pressed with a window open that end the turn | none | none; "n" under the open Game or Help menu fixed with the check (FR-1544) |
-| E11 | After an order, and after End Turn | the next waiting unit is selected | nothing selected; its check comes with the change |
+| E11 | After an order, and after End Turn | the next waiting unit is selected | the next waiting civilian (FR-1414); armies and ships by Next unit |
 | E12 | Level marks on the map with nothing selected | none | none (PR 181) |
 | E13 | Clicks of the common orders, from the map | no more than now | farmer to work 2, lumber 3, a bid 2, a consulate 4, End Turn 1 |
 

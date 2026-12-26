@@ -14,10 +14,11 @@ export function showScreen(screen: GameScreen): void {
   if (screen !== "transport" && s.isTransportAllocationOpen) s.closeTransportAllocation();
   if (screen !== "trade" && s.isMarketOpen) s.closeMarket();
   if (screen !== "diplomacy" && s.isDiplomacyOpen) s.closeDiplomacy();
-  if (screen === "transport") s.openTransportAllocation();
-  else if (screen === "trade") s.openMarket();
-  else if (screen === "diplomacy") s.openDiplomacy();
-  else s.openCity();
+  // The one already open stays as it is (its key pressed again, FR-1417)
+  if (screen === "transport" && !s.isTransportAllocationOpen) s.openTransportAllocation();
+  else if (screen === "trade" && !s.isMarketOpen) s.openMarket();
+  else if (screen === "diplomacy" && !s.isDiplomacyOpen) s.openDiplomacy();
+  else if (screen === "city" && !s.isCityOpen) s.openCity();
 }
 
 /**

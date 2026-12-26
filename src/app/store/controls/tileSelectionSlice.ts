@@ -22,5 +22,11 @@ export const createTileSelectionSlice: StateCreator<GameStore, [], [], TileSelec
   hoverTile: (tileId) => set({ hoveredTileId: tileId }),
   selectWorker: (workerId) =>
     // FR-890: a civilian selected drops a selected squadron
-    set((s) => (workerId === undefined ? { selectedWorkerId: undefined } : isPlayersWorker(s, workerId) ? { selectedWorkerId: workerId, fleetSelection: null, hudArmyProvinceId: null, armySelection: null } : {})),
+    set((s) => {
+      // FR-1414: a line that names the civilian selected before goes with it
+      const named = s.mapStatus?.workerId;
+      const line = named !== undefined && named !== workerId ? { mapStatus: null } : {};
+      if (workerId === undefined) return { ...line, selectedWorkerId: undefined };
+      return isPlayersWorker(s, workerId) ? { ...line, selectedWorkerId: workerId, fleetSelection: null, hudArmyProvinceId: null, armySelection: null } : {};
+    }),
 });

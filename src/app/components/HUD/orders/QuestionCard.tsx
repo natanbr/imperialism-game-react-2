@@ -13,6 +13,9 @@ export interface UnitQuestion {
   after?: () => void;
 }
 
+/** Sends each order, a refusal said on the map, stopping at the first (FR-387); whether all were taken. */
+export const sendAll = (orders: readonly Order[]): boolean => orders.every((order) => submitAndSay(order).ok);
+
 /**
  * FR-1300, FR-1304: the question a unit button asks before an order that cannot be taken back (Disband, Cancel a job):
  * the one card, its answers in the footer; the focus starts on the keep answer. Each order is said on the map if refused,
@@ -22,8 +25,7 @@ export const QuestionCard: React.FC<{ question: UnitQuestion; onDone: () => void
   const textId = useId();
   const confirm = () => {
     onDone();
-    for (const order of question.orders) if (!submitAndSay(order).ok) return;
-    question.after?.();
+    if (sendAll(question.orders)) question.after?.();
   };
   return (
     <Card title={question.title} describedBy={textId} onClose={onDone} showClose={false} initialFocus="last-control"

@@ -1,8 +1,9 @@
 "use client";
-import React from "react";
+import React, { useMemo } from "react";
 import { THEME } from "@/styles/theme";
 import type { CursorAction } from "@/hooks/tileCursor";
 import { useTileVisuals } from "@/hooks/useTileVisuals";
+import { placeNames } from "../map/mapNames";
 import type { TacticalLine } from "../map/tacticalMap";
 import type { MilitaryMapView, MilitaryProvinceView } from "./militaryMapView";
 import styles from "./DiplomacyScreen.module.css";
@@ -109,6 +110,10 @@ function Columns({ p, top }: { p: MilitaryProvinceView; top: number }) {
   );
 }
 
+/** The country names' lettering (.militaryName) and the room they keep to the map's edge, in view units. */
+const NAME_SIZE = 30;
+const NAME_EDGE = 12;
+
 /**
  * FR-1104 (roadmap I4, owner 2026-12-10, after the original's province map): every province in its owner's colour with its
  * edge drawn and the countries' borders stronger; our regiments and the others' as two columns at each province's city
@@ -118,6 +123,11 @@ function Columns({ p, top }: { p: MilitaryProvinceView; top: number }) {
  */
 export function MilitaryMap({ view, subject, selectedProvince, select, tactical }: Props) {
   const selected = view.provinces.find((p) => p.id === selectedProvince);
+  // FR-1416: the country names clear of each other
+  const places = useMemo(() => {
+    const [, , width, height] = view.viewBox.split(" ").map(Number);
+    return placeNames(view.countries.map((c) => ({ id: c.id, name: c.name, ...c.centre })), NAME_SIZE, { width, height }, NAME_EDGE);
+  }, [view]);
   return (
     <svg className={`${styles.map} ${styles.militaryMap}`} viewBox={view.viewBox} role="group" aria-label="Military map" preserveAspectRatio="xMidYMid meet">
       <g>
@@ -146,11 +156,15 @@ export function MilitaryMap({ view, subject, selectedProvince, select, tactical 
       </g>
       {selected && <path aria-hidden="true" pointerEvents="none" d={selected.d} fillRule="evenodd" className={styles.provinceSelected} data-testid="province-selected" />}
       <g aria-hidden="true" className={styles.militaryOverlay}>
-        {view.countries.map((c) => (
-          <text key={c.id} className={styles.militaryName} x={c.centre.x} y={c.centre.y} textAnchor="middle" dy=".35em">
-            {c.name}
-          </text>
-        ))}
+        {view.countries.map((c) => {
+          const { x, y, size } = places.get(c.id)!;
+          return (
+            <text key={c.id} className={styles.militaryName} x={x} y={y} textAnchor="middle" dy=".35em"
+              style={size < NAME_SIZE ? { fontSize: size, strokeWidth: (5 * size) / NAME_SIZE } : undefined}>
+              {c.name}
+            </text>
+          );
+        })}
       </g>
       <g aria-hidden="true" className={styles.militaryOverlay}>
         {view.provinces.map((p) => (

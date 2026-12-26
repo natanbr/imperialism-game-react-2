@@ -16,7 +16,8 @@
 }
 
 .dialog {
-  width: 560px;
+  /* the banner's title and date whole (FR-1419) */
+  width: 640px;
   max-height: calc(var(--win-h) - 32px);
 }
 

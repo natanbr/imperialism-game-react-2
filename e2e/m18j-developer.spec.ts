@@ -3,7 +3,7 @@
 // holds the timber at 13-4. The map draws both flags and names the holders; Tile Info prices a tile for sale and offers
 // Buy land with the Developer selected; End Turn settles the purchase and pays the overseas profit, which the Deal Book
 // lists and counts in the treasury. At 1280 x 720 and 390 x 844, by the keyboard too, with screenshots.
-import { expect, startSeededGame, test, type Page, openHelp, chooseMenu } from './seededGame';
+import { expect, startSeededGame, test, type Page, openHelp, chooseMenu, dropSelection } from './seededGame';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 import type { GameState } from '../src/app/types/GameState';
 import { WorkerStatus, WorkerType } from '../src/app/types/Workers';
@@ -78,6 +78,7 @@ test('FR-639 FR-640 flags, Tile Info, Buy land, News and the Deal Book\'s Overse
 
   // Phone width: the same views, no horizontal page scroll
   await page.setViewportSize({ width: 390, height: 844 });
+  await dropSelection(page); // FR-1414
   await tile(page, '11-3').click();
   await expect(tileInfo.getByTestId('tile-holding')).toContainText(/Held by: you, since turn 1.*Last turn's profit: \$\d+ from 2 Timber on all your land in Arvelia/);
   expect(await noSideScroll(page)).toBe(true);

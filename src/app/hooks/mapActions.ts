@@ -1,11 +1,12 @@
 // UI actions shared by the HUD and the game-over screen. Plain functions on the store, no React.
-import { cameraOnCapital, cameraOnTileId, mapAreaOf, openingView } from "@/components/camera";
-import { asideOf, civilianSelectedText, nextCivilian, NO_CIVILIAN_TEXT } from "@/components/nextCivilian";
+import { cameraOnCapital, cameraOnTileId, isTileInView, mapAreaOf, openingView } from "@/components/camera";
+import { asideOf, civilianSelectedText, idleCivilians, nextCivilian, NO_CIVILIAN_TEXT } from "@/components/nextCivilian";
 import { placeText } from "@/components/gameText";
 import { findWorker } from "@/engine/orders/queries";
 import { NEW_GAME_WORLD } from "@/store/gameSlice";
 import { useGameStore } from "@/store/rootStore";
-import type { NewGameOptions } from "@/engine";
+import { isGameOver } from "@/engine";
+import type { NewGameOptions, OfferSheet } from "@/engine";
 import type { MapLayer } from "@/store/controls/cameraSlice";
 
 /** The capital back in the middle of the map area (FR-083), scrolled even if the store already agrees (FR-092). */
@@ -25,6 +26,7 @@ export function openMap(): void {
 export function startGameOnCapital(options: Partial<NewGameOptions>): void {
   useGameStore.getState().startNewGame(options);
   openMap();
+  selectWaitingCivilian();
 }
 
 /** A new game, with the map opened on its land or its capital (FR-109, FR-567); FR-1149: on the original's world. */
@@ -59,7 +61,80 @@ export function selectCivilian(id: string): void {
   selectWorker(id);
   const camera = cameraOnTileId(game, found.tile.id);
   if (camera) moveCamera(camera.x, camera.y);
-  showMapStatus(civilianSelectedText(found.worker.type, placeText(game, found.tile.id)));
+  showMapStatus(civilianSelectedText(found.worker.type, placeText(game, found.tile.id)), found.worker.id);
+}
+
+/**
+ * FR-1414 (owner 2026-12-25, the original's "way of doing things"): the next civilian waiting for orders, selected without
+ * a key or a click: after an order to a civilian, after Advance Turn and as a new game opens (the original's first turn
+ * opens with its Prospector selected, and an ordered Engineer hands over to the next; original/04 and 13). The map moves
+ * only when the civilian is out of sight, so the tile just worked on stays where it was. Civilians only: every garrison
+ * "waits" each turn, so armies and squadrons stay with Next unit, F6 and F7. Not while the tutorial says what to click.
+ * Returns whether one was selected.
+ */
+export function selectWaitingCivilian(): boolean {
+  const state = useGameStore.getState();
+  const { game, activeNationId, selectedWorkerId, zoom, cameraX, cameraY, tutorialStep } = state;
+  if (tutorialStep !== null || isGameOver(game)) return false;
+  const aside = asideOf(state);
+  // One still selected and still waiting keeps its turn
+  const id = idleCivilians(game, activeNationId, aside).some((w) => w.id === selectedWorkerId) ? selectedWorkerId : nextCivilian(game, activeNationId, undefined, aside);
+  const found = id ? findWorker(game, id) : undefined;
+  if (!found) return false;
+  state.selectRegiments("", []);
+  state.selectTile(found.tile.id);
+  state.selectWorker(found.worker.id);
+  if (!isTileInView(found.tile, { x: cameraX, y: cameraY }, mapAreaOf(window), game.map.config, zoom)) {
+    const to = cameraOnTileId(game, found.tile.id);
+    if (to) state.moveCamera(to.x, to.y);
+  }
+  return true;
+}
+
+/**
+ * FR-1414: after an accepted order to a civilian: the next waiting one, named in the map's line; `said`, what the click
+ * itself had to say (a job refused and only the move made), stays instead. With none left the ordered one's tile stays
+ * selected (`tileId`) and the line says all have their orders.
+ */
+export function goOnAfterCivilianOrder(tileId: string | undefined, said?: string): void {
+  const { selectWorker, selectTile, showMapStatus, tutorialStep } = useGameStore.getState();
+  selectWorker(undefined);
+  if (tileId !== undefined) selectTile(tileId);
+  const selected = selectWaitingCivilian();
+  if (said || tutorialStep !== null) return;
+  const { game, selectedWorkerId } = useGameStore.getState();
+  const next = selected && selectedWorkerId ? findWorker(game, selectedWorkerId) : undefined;
+  if (next) showMapStatus(civilianSelectedText(next.worker.type, placeText(game, next.tile.id)), next.worker.id);
+  else showMapStatus(NO_CIVILIAN_TEXT);
+}
+
+/**
+ * A step that may settle the turn: the new turn opens with its first waiting civilian selected (FR-1414). With Reports
+ * open the news stays, and the civilian is selected when the player turns to Orders (HUD.tsx).
+ */
+function selectWhenSettled(step: () => void): void {
+  const before = useGameStore.getState().game.turn;
+  step();
+  const { game, isReportsOpen, selectedWorkerId, selectTile } = useGameStore.getState();
+  if (game.turn === before) return;
+  if (!isReportsOpen) selectWaitingCivilian();
+  // A tile left selected from the last turn would keep Orders from opening on the next civilian
+  else if (!selectedWorkerId) selectTile(undefined);
+}
+
+/** Advance Turn (the button and "n"). */
+export function endTurnAndGoOn(): void {
+  selectWhenSettled(() => useGameStore.getState().endTurn());
+}
+
+/** An Offer Sheet's answer (FR-1524): the last one settles the turn that Advance Turn began. */
+export function answerOfferAndGoOn(sheet: OfferSheet, units: number, noMore: boolean): void {
+  selectWhenSettled(() => useGameStore.getState().answerOfferSheet(sheet, units, noMore));
+}
+
+/** "Fill the rest from my bids" (FR-1524) settles it too. */
+export function answerRestAndGoOn(): void {
+  selectWhenSettled(() => useGameStore.getState().answerRestByBids());
 }
 
 /** FR-1226: where the browser tab keeps the map's layer for its session (a reload keeps it; a new tab starts on the terrain). */

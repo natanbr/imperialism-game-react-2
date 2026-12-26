@@ -1,87 +1,82 @@
 // @vitest-environment jsdom
-// FR-1152 (J3): the Diplomacy world map holds the original's world's 23 countries: every country is drawn and named, and
-// a name that would run into the next name on its line is lettered smaller, so the minors' names on their islands stay
-// apart. The continent's names do not crowd, so they keep the 34-unit lettering untouched.
+// FR-1152 (J3), FR-1416 (P3): the Diplomacy world map names every country, and no two names touch: crowded ones move apart
+// first and are lettered smaller only when that is not enough. The Military map (and the tactical map, the same drawing) too.
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { DiplomacyModal } from '@/components/DiplomacyModal';
-import { nameSizes, nameWidth } from '@/components/diplomacy/DiplomacyWorldMap';
-import { newGame } from '@/engine';
+import { MilitaryMap } from '@/components/diplomacy/MilitaryMap';
+import { militaryMapView } from '@/components/diplomacy/militaryMapView';
+import { nameWidth, placeNames } from '@/components/map/mapNames';
+import { newGame, type NewGameOptions } from '@/engine';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import { failOnActWarnings } from './actWarnings';
 
 failOnActWarnings();
 
-/** Each country's name on the map: its text, its place and its font size (34 when the CSS's own). */
-function names(game: GameState) {
+interface Shown { name: string; x: number; y: number; size: number }
+const shownText = (text: Element, full: number): Shown => ({
+  name: text.textContent!, x: Number(text.getAttribute('x')), y: Number(text.getAttribute('y')),
+  size: Number((text as SVGTextElement).style.fontSize.replace('px', '') || full),
+});
+
+/** Each country's name on the Diplomacy map: its text, its place and its font size (34 when the CSS's own). */
+function names(game: GameState): Shown[] {
   useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: 'nation-1', isDiplomacyOpen: true });
   const view = render(<DiplomacyModal />);
   const map = within(screen.getByRole('dialog', { name: 'Diplomacy — Testland' })).getByRole('group', { name: /map$/ });
-  const result = [...map.querySelectorAll<SVGGElement>('[data-annotation-for]')].map((g) => {
-    const text = g.querySelector('text')!;
-    return { id: g.getAttribute('data-annotation-for')!, name: text.textContent!, x: Number(text.getAttribute('x')), y: Number(text.getAttribute('y')),
-      size: Number(text.style.fontSize.replace('px', '') || 34) };
-  });
+  const result = [...map.querySelectorAll('[data-annotation-for] > text')].map((t) => shownText(t, 34));
+  view.unmount();
+  return result;
+}
+function militaryNames(game: GameState): Shown[] {
+  const view = render(<MilitaryMap view={militaryMapView(game, 'nation-1')} select={() => {}} />);
+  const result = [...view.container.querySelectorAll('text[class*="militaryName"]')].map((t) => shownText(t, 30));
   view.unmount();
   return result;
 }
 
-describe('FR-1152 the Diplomacy world map on the original\'s world', () => {
-  it('FR-1152 names all 23 countries, and no two names on one line run together (bold Georgia about 0.56 em a letter)', () => {
-    const game = newGame({ seed: 1, world: 'random', randomMapSize: 'original', landEdition: 5 });
-    const shown = names(game);
-    expect(shown.map((n) => n.id).sort()).toEqual([...game.nations, ...game.minorNations].map((c) => c.id).sort());
-    for (const a of shown) {
-      expect(a.size, a.name).toBeLessThanOrEqual(34);
-      for (const b of shown) {
-        if (a === b || Math.abs(a.y - b.y) >= 34) continue;
-        expect(nameWidth(a.name, a.size) / 2 + nameWidth(b.name, b.size) / 2, `${a.name} and ${b.name}`).toBeLessThanOrEqual(Math.abs(a.x - b.x) + 0.01);
-      }
+/** The pairs of names whose boxes touch. */
+const touching = (shown: Shown[]): string[] =>
+  shown.flatMap((a, i) => shown.slice(i + 1).filter((b) =>
+    Math.abs(a.x - b.x) < (nameWidth(a.name, a.size) + nameWidth(b.name, b.size)) / 2 && Math.abs(a.y - b.y) < ((a.size + b.size) * 0.95) / 2 - 0.1,
+  ).map((b) => `${a.name} / ${b.name}`));
+
+const random = (seed: number, o: Partial<NewGameOptions>): GameState => newGame({ seed, world: 'random', ...o });
+const original = { randomMapSize: 'original', greatPowers: 7, minorNations: 16 } as const;
+
+describe('FR-1416 the country names on the political maps', () => {
+  it("the original's world, seeds 1 to 8: all 23 named, none touching, none lettered under 17 of 34 units, half or more at the full size", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const game = random(seed, original);
+      const shown = names(game);
+      expect(shown.map((n) => n.name).sort()).toEqual([...game.nations, ...game.minorNations].map((c) => c.name).sort());
+      expect(touching(shown), `seed ${seed}`).toEqual([]);
+      expect(Math.min(...shown.map((n) => n.size)), `seed ${seed}`).toBeGreaterThanOrEqual(17);
+      expect(shown.filter((n) => n.size === 34).length, `seed ${seed}`).toBeGreaterThanOrEqual(12);
+      expect(touching(militaryNames(game)), `military map, seed ${seed}`).toEqual([]);
     }
-    // the islands' minors are lettered smaller than the 34 units of the stock worlds
-    expect(shown.filter((n) => n.size < 34).length).toBeGreaterThan(0);
   });
 
-  it('FR-1152 each of two crowded names keeps to its half of the distance, less a gap of 8; 12 at the least', () => {
-    // a and b on one line, 100 apart; c a line below (34 or more); d and e on top of each other
-    const sizes = nameSizes([{ id: 'a', name: 'Sundmark', x: 0, y: 0 }, { id: 'b', name: 'Pellis', x: 100, y: 10 }, { id: 'c', name: 'Far', x: 50, y: 50 },
-      { id: 'd', name: 'Tarrenmark', x: 300, y: 300 }, { id: 'e', name: 'Ystrel', x: 302, y: 300 }, { id: 'f', name: 'Lorran', x: 600, y: 0 }]);
-    expect(sizes.get('a')).toBeCloseTo((34 * 92) / 152, 5);
-    expect(sizes.get('b')).toBeCloseTo((34 * 92) / 114, 5);
-    expect([sizes.get('c'), sizes.get('f')]).toEqual([34, 34]);
-    expect([sizes.get('d'), sizes.get('e')]).toEqual([12, 12]);
-  });
-
-  it('FR-1152 the continent\'s names all fit their land and keep the stock lettering', () => {
-    expect(names(newGame({ seed: 1, world: 'continent', landEdition: 5 })).every((n) => n.size === 34)).toBe(true);
-  });
-});
-
-describe('FR-1152 which names shrink (measured, seeds 1 to 3)', () => {
-  const random = (seed: number, o: object = {}) => newGame({ seed, world: 'random', landEdition: 5, ...o } as never) as GameState;
-  const shrunk = (g: GameState) => { const sh = names(g); return { of: sh.length, smaller: sh.filter((n) => n.size < 34).length, least: Math.min(...sh.map((n) => n.size)) }; };
-
-  it('FR-1152 the original\'s world: 22, 21 and 22 of 23 names smaller, 18.88 units the least', () => {
-    const rows = [1, 2, 3].map((seed) => shrunk(random(seed, { randomMapSize: 'original' })));
-    expect(rows.map((r) => [r.of, r.smaller])).toEqual([[23, 22], [23, 21], [23, 22]]);
-    for (const r of rows) expect(r.least).toBeCloseTo(18.88, 2);
-  });
-
-  it('FR-1152 Two islands, and the Random maps with 2 Great Powers and Large with 4 and 4, keep every name at 34', () => {
-    expect(shrunk(newGame({ seed: 1, world: 'two-islands', landEdition: 5 }))).toEqual({ of: 2, smaller: 0, least: 34 });
+  it('the Standard and Large maps and older land: none touching', () => {
     for (const seed of [1, 2, 3]) {
-      expect(shrunk(random(seed, { randomMapSize: 'large', greatPowers: 4, minorNations: 4 })), `large 4/4 seed ${seed}`).toEqual({ of: 8, smaller: 0, least: 34 });
-      expect(shrunk(random(seed)), `standard 2 seed ${seed}`).toEqual({ of: 6, smaller: 0, least: 34 });
+      expect(touching(names(random(seed, { greatPowers: 4 }))), `standard ${seed}`).toEqual([]);
+      expect(touching(names(random(seed, { randomMapSize: 'large', greatPowers: 7, minorNations: 16 }))), `large ${seed}`).toEqual([]);
+      expect(touching(names(random(seed, { ...original, landEdition: 5 }))), `edition 5, ${seed}`).toEqual([]);
     }
   });
 
-  it('FR-1152 where names already ran together they shrink too: Standard with 4 powers 4 of 8 (27.7 the least, seed 2); Large with 7 and 16: 17, 15 and 17 of 23 (24.52 the least)', () => {
-    const standard4 = [1, 2, 3].map((seed) => shrunk(random(seed, { greatPowers: 4 })));
-    expect(standard4.map((r) => r.smaller)).toEqual([4, 4, 4]);
-    expect(Math.min(...standard4.map((r) => r.least))).toBeCloseTo(27.7, 1);
-    const large = [1, 2, 3].map((seed) => shrunk(random(seed, { randomMapSize: 'large', greatPowers: 7, minorNations: 16 })));
-    expect(large.map((r) => r.smaller)).toEqual([17, 15, 17]);
-    expect(Math.min(...large.map((r) => r.least))).toBeCloseTo(24.52, 2);
+  it('the continent and Two islands do not crowd: every name keeps 34 units', () => {
+    for (const world of ['continent', 'two-islands'] as const) expect(names(newGame({ seed: 1, world })).every((n) => n.size === 34)).toBe(true);
+  });
+
+  it('a name with room stays on its place; two on one spot part up and down; the edge keeps a name whole', () => {
+    const at = placeNames([{ id: 'far', name: 'Far', x: 500, y: 300 }, { id: 'a', name: 'Ystrel', x: 200, y: 300 }, { id: 'b', name: 'Aldmere', x: 200, y: 300 },
+      { id: 'edge', name: 'Tarrenmark', x: 5, y: 500 }], 34, { width: 1000, height: 640 }, 24);
+    expect(at.get('far')).toEqual({ x: 500, y: 300, size: 34 });
+    const [a, b] = [at.get('a')!, at.get('b')!];
+    expect([a.size, b.size]).toEqual([34, 34]);
+    expect(Math.abs(a.y - b.y)).toBeGreaterThan(32);
+    expect(at.get('edge')!.x - nameWidth('Tarrenmark', 34) / 2).toBeCloseTo(24, 5);
   });
 });

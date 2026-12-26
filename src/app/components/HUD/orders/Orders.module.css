@@ -54,6 +54,12 @@
   gap: 4px;
 }
 
+/* FR-1418: what a working civilian does and when it is done */
+.report {
+  margin: 0;
+  font-weight: 600;
+}
+
 .sectionTitle {
   margin: 0;
   font-size: var(--font-size-sm);

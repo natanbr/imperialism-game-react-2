@@ -15,7 +15,7 @@ import { buyLandOffer, cancelQuestion, collectingHubText, collectionText, costTe
 import { findWorker } from "@/engine/orders/queries";
 import { minorLandOf } from "@/engine/overseas/holdings";
 import type { GameEvent } from "@/engine";
-import { QuestionCard } from "./HUD/orders/QuestionCard";
+import { QuestionCard, sendAll } from "./HUD/orders/QuestionCard";
 import { TownInspection } from "./towns/TownInspection";
 import { ScoutingReport } from "./army/ScoutingReport";
 import { seaRegionAt } from "@/engine/map/seaRegions";
@@ -246,7 +246,10 @@ export const TileInfoPanel: React.FC<TileInfoPanelProps> = ({ selectedTile }) =>
                     onClick={(e) => {
                       // Not to the row, whose click selects the civilian and shows its orders in this panel's place
                       e.stopPropagation();
-                      setCancelling(w.id);
+                      // FR-1418: what comes back whole needs no question
+                      const cancel = cancelQuestion(game, activeNationId, w, selectedTile);
+                      if (cancel?.free) sendAll(cancel.orders);
+                      else setCancelling(w.id);
                     }}
                     className="btn btn-danger"
                     style={{ marginLeft: 8, padding: '4px 8px', fontSize: 11, width: 'auto' }}>

@@ -4,6 +4,7 @@
 // FR-110 (a, b) 24 px worker buttons and the selection ring above the borders, FR-111 keyboard and
 // screen reader use of the tray and New game. Real newGame(): nation 1
 // "Testland" (human, capital 2-9), nation 2 "Valdoria" (scripted, capital 14-9), seven civilians each.
+import { findWorker } from '@/engine/orders/queries';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -288,7 +289,8 @@ describe('FR-109 New game', () => {
     expect(after.game).not.toBe(before.game);
     expect(after.game.turn).toBe(1);
     expect(after.eventLog).toEqual([]);
-    expect(after.selectedTileId).toBeUndefined();
+    // FR-1414: only the new game's first waiting civilian is selected, on the capital's tile
+    expect(findWorker(after.game, after.selectedWorkerId!)?.tile.id).toBe(after.selectedTileId);
     expect(after.isCapitalOpen).toBe(false);
     expect(after.isMarketOpen).toBe(false);
     // The map is centred on the new capital (FR-083)
@@ -306,7 +308,7 @@ describe('FR-109 New game', () => {
     expect(after.game.gameOver).toBeUndefined();
     expect(after.game.turn).toBe(1);
     expect(after.isGameOverHidden).toBe(false);
-    expect(after.selectedTileId).toBeUndefined();
+    expect(findWorker(after.game, after.selectedWorkerId!)?.tile.id).toBe(after.selectedTileId);
     expect(screen.queryByRole('dialog', { name: 'Game over' })).toBeNull();
   });
 });

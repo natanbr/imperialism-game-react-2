@@ -418,6 +418,8 @@ export interface CancelQuestion {
   consequence: string;
   confirm: string;
   keep: string;
+  /** FR-1418: everything comes back, so it is done at the click, with no question (the original's Rescind Orders). */
+  free: boolean;
   /** One `cancelWorkerAction`, or two for a move and a job ordered by one click this turn: the job's, then the move's. */
   orders: Order[];
 }
@@ -454,6 +456,7 @@ export function cancelQuestion(state: GameState, nationId: string, worker: Worke
       consequence: `The ${money(purchase.cost)} comes back.${movedFrom ? ` The ${worker.type} goes back to ${movedFrom}.` : ""}`,
       confirm: "Cancel the purchase",
       keep: "Keep buying",
+      free: true,
       orders: movedFrom ? [cancel, cancel] : [cancel],
     };
   }
@@ -464,14 +467,15 @@ export function cancelQuestion(state: GameState, nationId: string, worker: Worke
       consequence: `The ${money(job.paid)} comes back.${movedFrom ? ` The ${worker.type} goes back to ${movedFrom}.` : ""}`,
       confirm: "Cancel the job",
       keep: "Keep working",
+      free: true,
       orders: movedFrom ? [cancel, cancel] : [cancel],
     };
   }
   if (job) {
-    return { title: `Stop the ${worker.type}'s job?`, consequence: `The ${money(job.paid)} paid is lost.`, confirm: "Stop the job", keep: "Keep working", orders: [cancel] };
+    return { title: `Stop the ${worker.type}'s job?`, consequence: `The ${money(job.paid)} paid is lost.`, confirm: "Stop the job", keep: "Keep working", free: false, orders: [cancel] };
   }
   if (worker.previousTileId && worker.status === WorkerStatus.Moved) {
-    return { title: `Cancel the ${worker.type}'s move?`, consequence: `It goes back to ${worker.previousTileId}.`, confirm: "Cancel the move", keep: "Stay here", orders: [cancel] };
+    return { title: `Cancel the ${worker.type}'s move?`, consequence: `It goes back to ${worker.previousTileId}.`, confirm: "Cancel the move", keep: "Stay here", free: true, orders: [cancel] };
   }
   return undefined;
 }

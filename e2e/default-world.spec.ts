@@ -1,20 +1,26 @@
 // NR-047 (roadmap S2): docs/test-plan.md section 3, the play-through on the world a player really gets: a first visit, New
-// game's defaults, seed 1815, every order by the pointer. One part of it is not here: the next unit selected after an order
-// (E11), which comes with the change that builds it. Set SCREENSHOT_DIR to save a picture of each step.
+// game's defaults, seed 1815, every order by the pointer. That the next civilian is selected after an order (E11) is measured in
+// e2e/ergonomics.spec.ts. Set SCREENSHOT_DIR to save a picture of each step.
 import { validateOrder } from '../src/app/engine';
 import { getAdjacentTiles } from '../src/app/engine/map/mapHelpers';
 import { workSites } from '../src/app/engine/orders/workSites';
 import type { GameState } from '../src/app/types/GameState';
 import { WorkerType } from '../src/app/types/Workers';
 import { civilianOf, FIRST_VISIT, firstVisitNewGame, PLAN_VIEWPORT, savedGame, startDefaultWorld, tileAt, US } from './defaultWorld';
-import { expect, test, type Page } from './seededGame';
+import { dropSelection, expect, test, type Locator, type Page } from './seededGame';
 
 test.use({ viewport: PLAN_VIEWPORT, storageState: FIRST_VISIT, actionTimeout: 15_000 });
 
 const turnIs = (page: Page, turn: number) => expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 41`, { timeout: 30_000 });
 const pane = (page: Page, name: string) => page.getByTestId('pane-screens').getByRole('button', { name, exact: true });
 const us = (game: GameState) => game.nations.find((n) => n.id === US)!;
-const pickWaiting = (page: Page, type: string) => page.getByTestId('waiting-civilians').getByRole('button', { name: new RegExp(`^${type}`) }).click();
+/** The game has the next waiting civilian selected (E11): that one, or another from the list with nothing selected. */
+async function pickWaiting(page: Page, type: string) {
+  const selected = page.getByTestId('civilian-orders').getByRole('heading', { level: 3 });
+  if ((await selected.count()) && (await selected.innerText()) === type) return;
+  await dropSelection(page);
+  await page.getByTestId('waiting-civilians').getByRole('button', { name: new RegExp(`^${type}`) }).click();
+}
 const consulates = (game: GameState) => Object.values(game.diplomacy).filter((d) => d.consulates.includes(US)).length;
 const shot = async (page: Page, name: string) => {
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/default-world-${name}.png` });
@@ -197,6 +203,15 @@ test('a first visit plays the main turn on the default world: civilians, track a
   expect(errors).toEqual([]);
 });
 
+/** FR-1419: the banner's title is whole, and no table is wider than its place. */
+async function expectWhole(dialog: Locator) {
+  const cut = await dialog.evaluate((el) =>
+    [...el.querySelectorAll('h2'), ...[...el.querySelectorAll('table')].map((t) => t.parentElement!)]
+      .filter((e) => e.scrollWidth > e.clientWidth)
+      .map((e) => `${e.tagName} ${e.scrollWidth} in ${e.clientWidth}`));
+  expect(cut).toEqual([]);
+}
+
 test('the whole game on the default world: End Turn to turn 41, the Council, the final scores', async ({ page }) => {
   test.setTimeout(400_000);
   const errors = collectErrors(page);
@@ -205,11 +220,13 @@ test('the whole game on the default world: End Turn to turn 41, the Council, the
   await page.getByTestId('end-turn').click();
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   await expect(council.getByTestId('council-result')).toBeVisible({ timeout: 30_000 });
+  await expectWhole(council);
   await shot(page, '9-council');
   await council.getByRole('button', { name: 'See the final scores' }).click();
   const over = page.getByRole('dialog', { name: 'Game over' });
   await expect(over.getByTestId('game-over-date')).toContainText('(turn 41)');
   await expect(over.getByRole('table', { name: 'Final scores' }).getByTestId(/^final-score-nation-/)).toHaveCount(7);
+  await expectWhole(over);
   await shot(page, '9-final-scores');
   expect(errors).toEqual([]);
 });
