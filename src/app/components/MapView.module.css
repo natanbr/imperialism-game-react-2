@@ -41,89 +41,13 @@
   font-family: var(--font-map);
 }
 
-/* FR-368: the zoom buttons side by side at the map area's bottom left, over the map (above the tiles' marks and the army
-   markers, below the HUD at 10 and the dialogs). M12b: at 1280x720 the map now ends at 712 px (under the 40 px top bar,
-   FR-465), so the buttons lie over the last row's two water tiles 0-15 and 1-15 instead of below the map. */
-.zoomControls {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 8;
-  display: flex;
-  flex-direction: row;
-  gap: 4px;
-}
-
-.zoomButton {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-ink);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
-  box-shadow: var(--shadow-panel);
-  cursor: pointer;
-}
-
-/* FR-1205, FR-1222: the tactical map's switch, right of the zoom steps */
-.tacticalButton {
-  position: absolute;
-  left: 84px;
-  bottom: 12px;
-  z-index: 8;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-ink);
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  box-shadow: var(--shadow-panel);
-  cursor: pointer;
-}
-
-.tacticalButton:hover {
-  background: var(--color-bg-button-hover);
-}
-
-/* FR-1222: pressed while the province layer shows */
-.tacticalButton[aria-pressed="true"] {
-  background: var(--color-accent);
-  border-color: var(--color-accent-strong);
-  color: var(--color-on-accent);
-}
-
 /* FR-1222: the terrain under the province layer: kept in place (its scroll and drawing), not painted */
 .container[data-hidden-by-layer] {
   visibility: hidden;
 }
 
-.tacticalButton:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
-.zoomButton:hover:not(:disabled) {
-  background: var(--color-bg-button-hover);
-}
-
-.zoomButton:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
-.zoomButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* FR-373 (UIV-05, card Q81): the map's status line, at the bottom centre of the map area (left of the HUD), over the map
-   and its zoom buttons' row, under the HUD at 10; clicks pass through the empty band to the map */
+   under the HUD at 10; clicks pass through the empty band to the map */
 .mapStatus {
   position: absolute;
   bottom: 12px;
@@ -132,13 +56,12 @@
   z-index: 9;
   display: flex;
   justify-content: center;
-  /* Clear of the zoom buttons at the bottom left (12 to 80 px), the same on both sides so the line stays centred */
-  padding: 0 96px;
+  padding: 0 12px;
   pointer-events: none;
 }
 
 .mapStatusText {
-  max-width: 560px;
+  max-width: 760px;
   padding: 6px 12px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);

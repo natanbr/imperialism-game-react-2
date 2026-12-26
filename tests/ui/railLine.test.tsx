@@ -178,7 +178,7 @@ describe('FR-079 the rail line is drawn as one continuous line (NR-010)', () => 
     const z = (body: string) => Number(/z-index:\s*(-?\d+)/.exec(body)?.[1] ?? NaN);
     // Above the tile picture (FR-322), below every tile mark and the selection mark (FR-110 (b))
     expect(z(rule(mapCss, 'railOverlay'))).toBeGreaterThan(z(rule(tileCss, 'icon')));
-    for (const mark of ['selectionRing', 'resourceMark', 'levelBadge', 'stations', 'jobs', 'workers']) {
+    for (const mark of ['selectionRing', 'resourceMark', 'stations', 'jobs', 'workers']) {
       expect({ mark, above: z(rule(tileCss, mark)) > z(rule(mapCss, 'railOverlay')) }).toEqual({ mark, above: true });
     }
     // FR-871: the rivers are a group of this overlay, drawn before the rail so a trestle lies across the water

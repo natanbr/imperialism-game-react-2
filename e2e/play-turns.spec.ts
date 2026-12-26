@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp } from './seededGame';
+import { test, expect, Page, openHelp, chooseMenu } from './seededGame';
 
 // FR-025: three turns played through the UI on the order API, with no console errors.
 // Start of the two-island game (FR-080, FR-081): capital 2-9 on island 1's west shore with all seven
@@ -38,9 +38,7 @@ test('FR-025 move a worker, start a job and end the turn, three times', async ({
   // Turn 1: the farmer moves to the farm east of the capital and starts farming (level 2, $1,000).
   await pickWorker(page, 'farmer');
   await tile(page, '3-9').click();
-  // FR-383: $1,000 asks once, naming the job, the tile, the price and the turns
-  await expect(page.getByRole('dialog', { name: 'Spend $1,000?' })).toContainText('Develop farmer to level 2 at 3-9 for $1,000 (3 turns)?');
-  await page.getByRole('button', { name: 'Spend $1,000' }).click();
+  // FR-1411: $1,000 with the cash in hand is not asked about (Cancel gives it back this turn)
   await expect(tile(page, '3-9').locator('[data-worker-type="farmer"]')).toBeVisible();
   await expect(tile(page, '3-9').getByTitle('Development in progress')).toBeVisible();
   await expect(cash(page)).toContainText('Cash: $9,000');
@@ -89,11 +87,11 @@ test('FR-053 order canned food in the capital, end turns until it is made, see i
   await expect(tile(page, '2-9')).toBeInViewport({ timeout: 15000 });
   await expect(page.getByTestId('turn-indicator')).toContainText('Spring 1815');
 
-  await page.getByRole('button', { name: /Open Warehouse/ }).click();
+  await chooseMenu(page, 'Warehouse');
   await expect(cannedFood).toHaveText(/Canned Food\s*10/);
   await page.getByRole('button', { name: 'Close Warehouse' }).click();
 
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const food = page.getByTestId('building-foodProcessing');
   await expect(food).toBeVisible();
   await food.getByRole('button', { name: 'More Canned Food' }).click();
@@ -112,7 +110,7 @@ test('FR-053 order canned food in the capital, end turns until it is made, see i
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Produced 2 Canned Food.');
 
-  await page.getByRole('button', { name: /Open Warehouse/ }).click();
+  await chooseMenu(page, 'Warehouse');
   await expect(cannedFood).toHaveText(/Canned Food\s*12/);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m2-warehouse.png` });
 

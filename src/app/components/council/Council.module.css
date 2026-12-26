@@ -17,7 +17,7 @@
 
 .dialog {
   width: 560px;
-  max-height: calc(100vh - 32px);
+  max-height: calc(var(--win-h) - 32px);
 }
 
 /* FR-1300: the card's body under the banner: the dialog's old padding, and only .body scrolls (FR-425) */

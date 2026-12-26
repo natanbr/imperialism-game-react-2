@@ -174,13 +174,15 @@ describe('FR-1047 FR-1048 FR-1049 the City\'s buildings', () => {
   });
 });
 
-describe('FR-1050 the orders buttons in the City HUD', () => {
-  it('FR-1050 three icon buttons at the strip\'s top, named, with tooltips, opening the top bar\'s screens', () => {
+describe('FR-1050 FR-1406 the screen buttons in the City title bar', () => {
+  it('FR-1050 FR-1406 four icon buttons in the title bar, named, with tooltips, the City marked as here; the others open their screens', () => {
     openCity();
-    const hud = screen.getByRole('complementary', { name: 'City summary' });
-    const orders = within(hud).getByRole('group', { name: 'Orders' });
-    expect(hud.firstElementChild).toBe(orders);
-    const buttons = within(orders).getAllByRole('button');
+    const orders = screen.getByTestId('screen-switch');
+    const four = within(orders).getAllByRole('button');
+    expect(four.map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-current')])).toEqual([
+      ['Transport orders', null], ['City', 'page'], ['Board of Trade orders', null], ['Diplomacy orders', null],
+    ]);
+    const buttons = four.filter((b) => !b.hasAttribute('aria-current'));
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Transport orders', 'Board of Trade orders', 'Diplomacy orders']);
     for (const b of buttons) {
       expect(b.getAttribute('title')!.startsWith(`${b.getAttribute('aria-label')}:`), b.getAttribute('aria-label')!).toBe(true);

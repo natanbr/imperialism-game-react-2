@@ -38,7 +38,7 @@ export function startNewGameOnCapital(): void {
  */
 export function selectNextCivilian(): void {
   const state = useGameStore.getState();
-  const { game, activeNationId, selectedWorkerId, selectWorker, selectTile, selectRegiments, moveCamera, showMapStatus } = state;
+  const { game, activeNationId, selectedWorkerId, showMapStatus } = state;
   // FR-1302, FR-1303: a civilian put to sleep or given "No orders this turn" is passed over
   const id = nextCivilian(game, activeNationId, selectedWorkerId, asideOf(state));
   const found = id ? findWorker(game, id) : undefined;
@@ -46,9 +46,17 @@ export function selectNextCivilian(): void {
     showMapStatus(NO_CIVILIAN_TEXT);
     return;
   }
+  selectCivilian(found.worker.id);
+}
+
+/** Selects one civilian of ours with the map centred on it (F5 and Next, FR-1215; the pane's waiting civilians, FR-1404). */
+export function selectCivilian(id: string): void {
+  const { game, selectWorker, selectTile, selectRegiments, moveCamera, showMapStatus } = useGameStore.getState();
+  const found = findWorker(game, id);
+  if (!found) return;
   selectRegiments("", []);
   selectTile(found.tile.id);
-  selectWorker(found.worker.id);
+  selectWorker(id);
   const camera = cameraOnTileId(game, found.tile.id);
   if (camera) moveCamera(camera.x, camera.y);
   showMapStatus(civilianSelectedText(found.worker.type, placeText(game, found.tile.id)));

@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, openHelp } from './seededGame';
+import { test, expect, Page, Locator, openHelp, chooseMenu } from './seededGame';
 
 // FR-338 (M11 done, NR-032; FR-090's role for the ink-and-wash look): on a new continent game at 1280x720 there is no
 // console error and every pack picture (`img[data-art]`) is loaded (complete, natural width above 0) on the map, in the
@@ -102,7 +102,7 @@ test('FR-338 a new game: every pack picture loaded on the map, in the Capital di
   await expectFit(page.locator('body'));
   await shot(page, 'm11-art-map.png');
 
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: 'Capital' });
   await expect(capital).toBeVisible();
   // 7 card heads, the goods on the outputs and inputs, the Labour and Transport panels, the title and three buttons
@@ -157,8 +157,6 @@ test('FR-338 the map after a rail link and a depot built through the UI: every p
   // The engineer's own tile, clicked in its free corner: the 24 px worker button covers the tile's centre (FR-110)
   await tile(page, '2-7').click({ position: { x: 6, y: 6 } });
   await page.getByRole('button', { name: 'Build Depot' }).click();
-  // FR-383: $2,000 asks once
-  await page.getByRole('button', { name: 'Spend $2,000' }).click();
   await expect(tile(page, '2-7').getByTitle('Construction in progress')).toBeVisible();
   for (let turn = 4; turn <= 7 && !(await tile(page, '2-7').getByTitle(/^Depot: /).count()); turn++) await endTurn(page, turn);
 

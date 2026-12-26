@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, startSeededGame, oldCouncilCalendar, openHelp } from './seededGame';
+import { test, expect, Page, Locator, startSeededGame, oldCouncilCalendar, openHelp, chooseMenu } from './seededGame';
 import { councilLineSeen } from './councilNews';
 
 // FR-303 (M10 done) in the running app, on a new seed-1 game at 1280x720: on turn 1 the HUD reads "Next Council: turn 10
@@ -83,8 +83,8 @@ async function turnLineLayout(page: Page) {
  */
 async function projectionShown(page: Page) {
   // FR-568: the Council line and the projection moved from the top bar and the Nation group to the Stats dialog
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Stats' });
+  await chooseMenu(page, 'Status');
+  const dialog = page.getByRole('dialog', { name: 'Status' });
   const line = dialog.getByTestId('next-council');
   const projection = dialog.getByTestId('council-projection');
   await expect(line).toHaveAccessibleDescription(/^If it met now: Testland \d+, Valdoria \d+, abstain \d+ of 12; 7 needed$/);
@@ -104,15 +104,15 @@ async function projectionShown(page: Page) {
     return { body: colour('.stats-panel'), line: colour('[data-testid="next-council"]'), projection: colour('[data-testid="council-projection"]') };
   });
   expect(colours).toEqual({ body: colours.body, line: colours.body, projection: colours.body });
-  await page.getByRole('button', { name: 'Close stats' }).click();
+  await page.getByRole('button', { name: 'Close status' }).click();
   await expect(dialog).toHaveCount(0);
 }
 
 /** FR-568: the Council line is in the Stats dialog: open it, check the line, close it. */
 async function expectCouncilLine(page: Page, line: string) {
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Stats' }).getByTestId('next-council')).toHaveText(line);
-  await page.getByRole('button', { name: 'Close stats' }).click();
+  await chooseMenu(page, 'Status');
+  await expect(page.getByRole('dialog', { name: 'Status' }).getByTestId('next-council')).toHaveText(line);
+  await page.getByRole('button', { name: 'Close status' }).click();
 }
 
 /**

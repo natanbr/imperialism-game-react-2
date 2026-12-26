@@ -19,6 +19,8 @@ import type { Ship } from '@/types/Navy';
 import { setPair } from '../engine/fixtures';
 import { text } from './domText';
 import { failOnActWarnings } from './actWarnings';
+import { ZoomButtons } from '@/components/HUD/PaneButtons';
+import { PaneRows } from './pane';
 
 failOnActWarnings();
 
@@ -45,7 +47,7 @@ const terrain = () => screen.getByTestId('map-scroll');
 
 function mount(game: GameState = world()) {
   useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
-  return render(<MapView />);
+  return render(<><PaneRows /><MapView /><ZoomButtons area={{ width: 550, height: 410 }} /></>);
 }
 
 beforeEach(() => window.sessionStorage.clear());
@@ -200,7 +202,7 @@ describe('FR-1226 remembered for the session', () => {
     // A reload: a fresh store reads the tab's choice when the map mounts
     useGameStore.setState({ ...useGameStore.getInitialState(), game: world(), activeNationId: N1 });
     expect(store().mapLayer).toBe('terrain');
-    render(<MapView />);
+    render(<><PaneRows /><MapView /></>);
     expect(store().mapLayer).toBe('provinces');
     expect(switchButton().getAttribute('aria-pressed')).toBe('true');
     act(() => toggleMapLayer());

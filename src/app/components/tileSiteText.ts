@@ -362,8 +362,15 @@ export function jobNote(worker: Worker, tile: Tile): string | undefined {
   return DEVELOPMENT_WORKER_TYPES.includes(worker.type) && nextResourceLevel(tile) > 3 ? "Already at level 3." : undefined;
 }
 
-/** From this price on an order asks first (FR-383, card Q82). */
-export const ASK_BEFORE_SPENDING = 1000;
+/**
+ * From this price on an order asks first (FR-383, card Q82). FR-1411: $5,000, was $1,000: the original places an order at
+ * the click and rescinds it from the civilian, and ours cancelled the same turn gives the money back, so only the dearest
+ * jobs still ask, and any that would put us in debt (FR-605).
+ */
+export const ASK_BEFORE_SPENDING = 5000;
+
+const asksFirst = (state: GameState, nationId: string, price: number): boolean =>
+  price >= ASK_BEFORE_SPENDING || price > (state.nations.find((n) => n.id === nationId)?.treasury ?? 0);
 
 /** The question asked before a costly order (FR-383) and the price its Spend button names. */
 export interface SpendQuestion {
@@ -372,7 +379,7 @@ export interface SpendQuestion {
 }
 
 /**
- * The question before an order of $1,000 or more (FR-383): "Develop forester to level 3 at 6-4 for $5,000 (3 turns)?
+ * The question before an order of $5,000 or more, or one on credit (FR-383, FR-1411): "Develop forester to level 3 at 6-4 for $5,000 (3 turns)?
  * Cancelled this turn, the money comes back; later, it is lost."; undefined for a cheaper order or one that is no job.
  */
 export function spendQuestion(state: GameState, order: Order): SpendQuestion | undefined {
@@ -381,7 +388,7 @@ export function spendQuestion(state: GameState, order: Order): SpendQuestion | u
     const tile = tileById(state, order.tileId);
     const minor = tile && minorLandOf(state, tile);
     const price = tile && landPrice(state, tile);
-    if (!tile || !minor || price === undefined || price < ASK_BEFORE_SPENDING) return undefined;
+    if (!tile || !minor || price === undefined || !asksFirst(state, order.nationId, price)) return undefined;
     const unit = overseasUnitValue(state, tile.resource!.type as OverseasCommodity);
     return {
       price,
@@ -391,7 +398,7 @@ export function spendQuestion(state: GameState, order: Order): SpendQuestion | u
   if (!isJobOrder(order)) return undefined;
   const cost = jobCost(state, order);
   const site = jobSite(state, order);
-  if (!cost || !site || cost.price < ASK_BEFORE_SPENDING) return undefined;
+  if (!cost || !site || !asksFirst(state, order.nationId, cost.price)) return undefined;
   const structure = structureOf(order);
   const job = structure
     ? `Build a ${structure === "rail" ? "rail section" : structure}`

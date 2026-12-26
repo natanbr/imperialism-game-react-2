@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, startSeededGame, openHelp } from './seededGame';
+import { test, expect, Page, Locator, startSeededGame, openHelp, chooseMenu } from './seededGame';
 
 // FR-233 (M9 done) in the running app, on a new game: on turn 1 declare war on Arvelia and march the capital army from
 // Testland South-West to Testland North-East (which borders Arvelia); on turn 2 open the Attack screen for Arvelia ("Attack
@@ -268,13 +268,13 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   await endTurn(page, 2);
 
   // FR-505: compare the same player's development before and after the real conquest.
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   const score = page.getByTestId('hud-score');
   await score.focus();
   const development = await page.getByTestId('score-parts').getByText(/^Development \d+$/).innerText();
   await score.press('Escape');
   // Escape closes the score's parts and, through the dialog, the Stats dialog itself (Modal, FR-175)
-  await expect(page.getByRole('dialog', { name: 'Stats' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Status' })).toHaveCount(0);
 
   // Turn 2 on: attack Arvelia from North-East; the Battle screen opens by itself the next turn
   let taken = false;
@@ -345,14 +345,14 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   expect({ stroke: after.stroke, eastOfIt: after.east > after.centre }).toEqual({ stroke: 'var(--color-nation-1)', eastOfIt: true });
   await shot(page, 'm9-colony.png');
 
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await score.focus();
   // FR-689: Arvelia's land taken by force is back at level 0, so no conquered level waits uncollected (was 10 levels)
   await expect(page.getByTestId('score-parts')).not.toContainText('Conquered land not collected');
   await expect(page.getByTestId('score-parts').getByText(/^Development \d+$/)).toHaveText(development);
   await score.press('Escape');
   // Escape closes the score's parts and, through the dialog, the Stats dialog itself (Modal, FR-175)
-  await expect(page.getByRole('dialog', { name: 'Stats' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Status' })).toHaveCount(0);
   await page.locator('[data-tile-id="10-3"]').click();
   // FR-688: the former capital next to it collects it for Testland
   await expect(page.getByTestId('tile-collected')).toContainText('Collected by the former capital at');

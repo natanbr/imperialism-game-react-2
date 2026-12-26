@@ -5,7 +5,7 @@
 // Screenshots go to the test's output folder, or SCREENSHOT_DIR when set: g4-<screen>.png (the page) and
 // g4-<screen>-popup.png (the popup alone).
 import type { TestInfo } from '@playwright/test';
-import { expect, startSeededGame, test, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Page, chooseMenu } from './seededGame';
 
 const shotPath = (testInfo: TestInfo, name: string) => (process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name));
 
@@ -82,7 +82,7 @@ test.describe('FR-1055 the unit grid in a narrow window', () => {
 
   test('FR-1055 at 700 px the info panel stands above the tiles', async ({ page }, testInfo) => {
     await startSeededGame(page, prepare);
-    await page.getByRole('button', { name: /Open Capital/ }).click();
+    await chooseMenu(page, 'Capital');
     await page.getByRole('dialog', { name: /Capital/ }).getByRole('button', { name: 'Armoury' }).click();
     const dialog = page.getByRole('dialog', { name: 'Armoury' });
     await expect(dialog).toBeVisible();

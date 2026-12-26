@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp } from './seededGame';
+import { test, expect, Page, openHelp, chooseMenu } from './seededGame';
 
 // FR-090 (M3.5 part B, NR-008, NR-009): on the default 1280x720 screen the whole 24x16 map shows left
 // of the 250 px HUD at 42 px tiles (FR-088), every land tile shows a picture and the sea none (FR-085;
@@ -119,7 +119,7 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
   const picture = (await tile(page, '3-9').getByTestId('tile-icon').boundingBox())!;
   const farm = (await tile(page, '3-9').boundingBox())!;
   expect([picture.x - farm.x, picture.y - farm.y, picture.width, picture.height]).toEqual([1, 1, 40, 40]);
-  await expect(tile(page, '3-9').getByTestId('level-badge')).toHaveText('L1');
+  await expect(tile(page, '3-9').getByTestId('level-badge')).toHaveAttribute('aria-label', 'Development level 1'); // FR-1412: read out, not drawn
   // FR-341 (review F2), kept by FR-346: what lies on top at the middle of the capital's picture, and of Arvelia's (its
   // name tag, its army chip), is the picture itself, not the civilians' stack, its count or the army chip. The probe lets the pictures and
   // the name tag take the pointer for a moment (they have none), so the topmost box at that point answers.
@@ -245,14 +245,14 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
   const capitalBox = (await size(tile(page, '2-9')))!;
   expect([ringBox.x, ringBox.y, ringBox.width, ringBox.height]).toEqual([capitalBox.x, capitalBox.y, 42, 42]);
 
-  await page.getByRole('button', { name: /About/ }).click();
+  await chooseMenu(page, 'About');
   const about = page.getByRole('dialog', { name: 'About' });
   await expect(about).toContainText('Icons by game-icons.net contributors, CC BY 3.0');
   await expect(about.getByRole('link', { name: /game-icons\.net/ })).toHaveAttribute('href', 'https://game-icons.net');
   await about.getByRole('button', { name: 'Close about' }).click();
   await expect(about).toHaveCount(0);
 
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   await expect(page.getByRole('dialog', { name: 'Capital' })).toBeVisible();
   await shot(page, 'capital');
   await page.getByRole('button', { name: 'Close capital' }).click();
@@ -292,8 +292,6 @@ test.describe('rendered at three times the pixel density', () => {
     // centre since FR-110, and a click on it only selects the worker again
     await tile(page, '2-7').click({ position: { x: 6, y: 6 } });
     await page.getByRole('button', { name: 'Build Depot' }).click();
-    // FR-383: $2,000 asks once
-    await page.getByRole('button', { name: 'Spend $2,000' }).click();
     await expect(tile(page, '2-7').getByTitle('Construction in progress')).toBeVisible();
     for (let turn = 4; turn <= 7 && !(await tile(page, '2-7').getByTitle(/^Depot: /).count()); turn++) await endTurn(page, turn);
 
@@ -314,12 +312,6 @@ test.describe('rendered at three times the pixel density', () => {
     expect(depotTile.x + depotTile.width - (depotPicture.x + depotPicture.width)).toBe(2); // 1 px grid line + 1 px in
     expect(depotPicture.y - depotTile.y).toBe(2);
     expect([stationMark.x + stationMark.width - (depotPicture.x + depotPicture.width), stationMark.y - depotPicture.y]).toEqual([1, -1]);
-    // Clear of the level badge at the top-left: the widest badge on the map ends left of where a station begins (20 px)
-    const badgeEnds = await page
-      .getByTestId('level-badge')
-      .evaluateAll((badges) => badges.map((b) => b.getBoundingClientRect().right - b.closest('[data-testid="tile"]')!.getBoundingClientRect().x));
-    expect(Math.max(...badgeEnds)).toBeLessThan(depotPicture.x - depotTile.x);
-
     // FR-356 (review F1 of the QA fix round): the engineer stays on 2-7. Its 24 px button takes the content box's corner and
     // covers none of the depot's drawing (it covered 16 x 6 px of the depot's 20 px box, from y 15)
     const engineer = tile(page, '2-7').locator('button[data-worker-type="engineer"]');
@@ -341,7 +333,6 @@ test.describe('rendered at three times the pixel density', () => {
     await expect(engineer).toHaveAttribute('aria-pressed', 'true');
     // FR-1302: the selected engineer's offers sit in its orders in the right pane
     await page.getByTestId('civilian-orders').getByRole('button', { name: 'Construct Port' }).click();
-    await page.getByRole('button', { name: 'Spend $3,000' }).click();
     await expect(tile(page, '2-7').getByTitle('Construction in progress')).toBeVisible();
     // Three turns to build (workerDurations.ts)
     for (let i = 0; i < 5 && !(await tile(page, '2-7').getByTitle(/^Port: /).count()); i++) {

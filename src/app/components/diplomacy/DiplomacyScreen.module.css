@@ -4,8 +4,8 @@
 
 /* 32 px of backdrop stay round it to click away (FR-250); the dialog itself never scrolls (FR-237) */
 .dialog {
-  width: min(1320px, calc(100vw - 64px));
-  height: min(900px, calc(100vh - 64px));
+  width: min(1320px, calc(var(--win-w) - 64px));
+  height: min(900px, calc(var(--win-h) - 64px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -667,9 +667,9 @@
    the map, the map in what is left, the band under it scrolling inside; the cash takes a row under the title (FR-451) */
 @media (max-width: 599.98px) {
   .dialog {
-    width: calc(100vw - 16px);
-    max-width: calc(100vw - 16px);
-    height: calc(100vh - 16px);
+    width: calc(var(--win-w) - 16px);
+    max-width: calc(var(--win-w) - 16px);
+    height: calc(var(--win-h) - 16px);
   }
 
   .dialog [data-popup-banner] {
@@ -756,6 +756,44 @@
     flex: none;
     padding-left: 0;
     border-left: none;
+  }
+}
+
+/* FR-1407: on a wide window the band stands beside the map at the case's full height, so the map takes the window's height
+   (under the map it left the map a third of the screen) */
+@media (min-width: 1440px) {
+  .case {
+    flex-direction: row;
+  }
+
+  .band {
+    flex: 0 0 400px;
+    height: auto;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .bandHeader {
+    flex-wrap: wrap;
+  }
+
+  .bandMain {
+    flex: 0 0 auto;
+    overflow: visible;
+    gap: 10px;
+  }
+
+  .infoGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .thisTurn {
+    flex: 0 0 auto;
+    overflow: visible;
+    padding: 10px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--color-line);
   }
 }
 

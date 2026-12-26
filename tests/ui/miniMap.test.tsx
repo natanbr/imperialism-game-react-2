@@ -92,7 +92,7 @@ describe('FR-1098 the Cartouche look', () => {
   it('a "World" ribbon; the land under the frame in its own picture, each country smoothed, softened toward parchment', () => {
     const { container } = render(<HUD />);
     const mini = screen.getByTestId('mini-map');
-    expect(mini.querySelector('.hud-minimap-title')?.textContent).toBe('World');
+    expect(mini.querySelector('.hud-minimap-title')?.textContent).toMatch(/^World/);
     const land = mini.querySelector('svg.hud-minimap-land')!;
     expect(land.getAttribute('aria-hidden')).toBe('true');
     // The frame's picture comes after the land's, so it lies over it; same view

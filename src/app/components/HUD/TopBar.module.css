@@ -1,13 +1,7 @@
-/* The top bar (FR-465, docs/specs/hud.md section 2a). Task T2 owns this file; .gate/hud/ownership.md.
-   Frame rules task T1 set, which tests/ui/camera.test.tsx reads and the camera depends on (camera.ts mapAreaOf): the bar
-   spans the window's top at --topbar-height (40 px from 1024 px of width, never more than 48 px there; 80 px, two rows,
-   below), border included (border-box).
-   Trap, z-index 30: what hangs below the bar (the score's parts, New game's question, a focused button's label) is drawn
-   in the bar's stacking context, so the bar must lie above the pane (10, later in the page) and the FR-429 line (20, which
-   starts at the bar's bottom), and under every dialog (60 and up). At 10 the pane covered the score's parts below 1024 px
-   (M12b review LP-1).
-   Not overflow: hidden: the score's parts hang below the bar (globals.css .topbar-popover). Its bottom line is a shadow, not
-   a border, so below 1024 px the two 40 px rows fill the 80 px exactly (FR-467). Text (FR-567, was 13 px on 16 px): the main
+/* The top bar (FR-465, docs/specs/hud.md section 2a). The camera depends on its frame (camera.ts mapAreaOf): the bar spans
+   the window's top at --topbar-height (40 px, never more than 48 px), border included (border-box).
+   Trap, z-index 30: the bar lies above the pane (10) and the FR-429 line (20, which starts at the bar's bottom), and under
+   every dialog (60 and up). Its bottom line is a shadow, not a border. Text (FR-567, was 13 px on 16 px): the main
    values 15 px on 18 px lines, a block's second line 13 px on 16 px (globals.css .cash-change), so two fit the 40 px. */
 .bar {
   position: absolute;
@@ -36,7 +30,7 @@
 
 /* Left: nation, turn, cash and score blocks */
 .status {
-  /* FR-968: on the dark ribbon the text tokens point at the ribbon's light inks (the buttons on the right keep theirs) */
+  /* FR-968: on the dark ribbon the text tokens point at the ribbon's light inks */
   --color-ink: var(--chrome-ribbon-ink);
   --color-text-primary: var(--chrome-ribbon-ink);
   --color-ink-muted: var(--chrome-ribbon-muted);
@@ -46,7 +40,7 @@
   --color-bad: var(--chrome-ribbon-bad);
   --color-text-danger: var(--chrome-ribbon-bad);
   --color-warn: var(--chrome-ribbon-warn);
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -77,30 +71,4 @@
 .turn {
   flex: 0 1 auto;
   display: grid;
-}
-
-/* Right: the buttons, Advance Turn last (globals.css .topbar-buttons) */
-.actions {
-  flex: none;
-  display: flex;
-  align-items: center;
-}
-
-/* Below 1024 px of width: row 1 the status blocks, row 2 the buttons, 40 px each; row 2's strip scrolls sideways
-   (globals.css), Advance Turn stays at its right */
-@media (max-width: 1023.98px) {
-  .bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-
-  .status,
-  .actions {
-    height: 40px;
-  }
-
-  .actions {
-    min-width: 0;
-  }
 }

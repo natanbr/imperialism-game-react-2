@@ -3,7 +3,7 @@
 // holds the timber at 13-4. The map draws both flags and names the holders; Tile Info prices a tile for sale and offers
 // Buy land with the Developer selected; End Turn settles the purchase and pays the overseas profit, which the Deal Book
 // lists and counts in the treasury. At 1280 x 720 and 390 x 844, by the keyboard too, with screenshots.
-import { expect, startSeededGame, test, type Page, openHelp } from './seededGame';
+import { expect, startSeededGame, test, type Page, openHelp, chooseMenu } from './seededGame';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 import type { GameState } from '../src/app/types/GameState';
 import { WorkerStatus, WorkerType } from '../src/app/types/Workers';
@@ -56,14 +56,11 @@ test('FR-639 FR-640 flags, Tile Info, Buy land, News and the Deal Book\'s Overse
   await tile(page, '10-3').click();
   await expect(tileInfo.getByTestId('tile-for-sale')).toHaveText(/^For sale: \$[\d,]+ \(20 × \$\d+\)1 Timber a turn: \$\d+ at a 75% share$/);
 
-  // Buy land with the Developer: picked in the capital's Tile Info, then the tile, then Spend
+  // Buy land with the Developer: picked in the capital's Tile Info, then the tile
   await tile(page, capitalId).click({ position: { x: 4, y: 4 } });
   await tileInfo.getByText('developer - available').click();
   await tile(page, '10-3').click();
-  const spend = page.getByRole('dialog', { name: /^Spend \$[\d,]+\?$/ });
-  await expect(spend).toContainText('Buy 10-3 from Arvelia');
-  await page.screenshot({ path: info.outputPath('m18j-buy-land-1280.png') });
-  await spend.getByRole('button', { name: /^Spend/ }).click();
+  // FR-1411: a price under $5,000 with the cash in hand is not asked about
   await tile(page, '10-3').click();
   await expect(tileInfo).toContainText('developer - Buying land');
 
@@ -72,7 +69,7 @@ test('FR-639 FR-640 flags, Tile Info, Buy land, News and the Deal Book\'s Overse
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-list')).toContainText(/Our Developer bought 10-3 in Arvelia for \$[\d,]+\./);
   await expect(tile(page, '10-3')).toHaveAttribute('aria-label', 'Hardwood forest, timber, level 0, owned by Arvelia, held by Testland');
-  await page.getByRole('button', { name: 'Deal Book', exact: true }).click();
+  await chooseMenu(page, 'Deal Book');
   const book = page.getByRole('dialog', { name: /Deal Book/ });
   await expect(book.getByTestId('overseas-profits')).toHaveText(/^Overseas Profits2 Timber from Arvelia @ \$\d+ × 75%: \$\d+$/);
   await expect(book.getByTestId('treasury')).toContainText('Overseas profits');
@@ -85,7 +82,7 @@ test('FR-639 FR-640 flags, Tile Info, Buy land, News and the Deal Book\'s Overse
   await expect(tileInfo.getByTestId('tile-holding')).toContainText(/Held by: you, since turn 1.*Last turn's profit: \$\d+ from 2 Timber on all your land in Arvelia/);
   expect(await noSideScroll(page)).toBe(true);
   await page.screenshot({ path: info.outputPath('m18j-holding-390.png') });
-  await page.getByRole('button', { name: 'Deal Book', exact: true }).click();
+  await chooseMenu(page, 'Deal Book');
   await expect(page.getByRole('dialog', { name: /Deal Book/ }).getByTestId('overseas-profits')).toBeVisible();
   expect(await noSideScroll(page)).toBe(true);
   await page.screenshot({ path: info.outputPath('m18j-deal-book-390.png') });

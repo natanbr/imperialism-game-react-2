@@ -3,6 +3,7 @@ import { councilSchedule, DEFAULT_WORLD, lastCouncilTurn, turnLimitOf } from "@/
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveScore, selectUpkeepForecast } from "@/store/selectors";
 import { Card } from "../card/Card";
+import { UI_ART } from "../art/inkArt";
 import { ScoreTable } from "./ScoreTable";
 import { ScoreIndicator, ScoreRank } from "./ScoreIndicator";
 import { CouncilProjection, NextCouncil } from "./TurnIndicator";
@@ -65,9 +66,9 @@ export const StatsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const tabId = (name: View) => `${panelId}-${VIEWS.indexOf(name)}`;
   return (
     // FR-1300: the one card banner with its ×
-    <Card title="Stats" onClose={onClose} closeLabel="Close stats" overlayClassName="about-overlay" className={`about-panel stats-panel ${styles.dialog}`}
+    <Card title="Status" icon={UI_ART.stats} onClose={onClose} closeLabel="Close status" overlayClassName="about-overlay" className={`about-panel stats-panel ${styles.dialog}`}
       bodyClassName={`about-body ${styles.body}`} portal>
-      <div role="tablist" aria-label="Stats views" className={styles.tabs}>
+      <div role="tablist" aria-label="Status views" className={styles.tabs}>
         {VIEWS.map((name, index) => (
           <button key={name} id={tabId(name)} type="button" role="tab" aria-selected={name === view}
             aria-controls={name === view ? panelId : undefined} tabIndex={name === view ? 0 : -1} onClick={() => setView(name)}

@@ -22,7 +22,6 @@ import { DiplomacyModal } from '@/components/DiplomacyModal';
 import { Toasts } from '@/components/Toasts';
 import { AcceptOfferModal } from '@/components/AcceptOfferModal';
 import { CapitalModal } from '@/components/CapitalModal';
-import { ActionButtons } from '@/components/HUD/index';
 import { boycottHelp, compareStrength, diplomacyRows, grantAsk, grantHelp, subsidyHelp } from '@/components/diplomacy/diplomacyView';
 import { money, upkeepWarningText } from '@/components/gameText';
 import { useGameStore } from '@/store/rootStore';
@@ -49,6 +48,7 @@ import { setPair, setTreasury, treasury } from '../engine/fixtures';
 import { addRegiments, SW2 } from '../engine/armyFixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { PaneRows } from './pane';
 
 failOnActWarnings();
 
@@ -189,7 +189,7 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
     show(start());
     render(
       <>
-        <ActionButtons />
+        <PaneRows />
         <DiplomacyModal />
       </>
     );
@@ -616,7 +616,7 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
     show(start());
     render(
       <>
-        <ActionButtons />
+        <PaneRows />
         <DiplomacyModal />
       </>
     );
@@ -1131,7 +1131,7 @@ describe('FR-427 Diplomacy on a narrow window', () => {
   });
 
   it('FR-427 at 390 px the band gets at least 340 px: the dialog 8 px from each edge, 6 px of padding', () => {
-    expect(narrow()).toMatch(/\.dialog \{[^}]*width: calc\(100vw - 16px\);/);
+    expect(narrow()).toMatch(/\.dialog \{[^}]*width: calc\(var\(--win-w\) - 16px\);/);
     expect(narrow()).toMatch(/\.body \{[^}]*padding: 6px 6px 8px;/);
   });
 

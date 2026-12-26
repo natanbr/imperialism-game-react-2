@@ -6,7 +6,7 @@
 // against held, and the figures follow the order.
 // Screenshots go to the test's output folder (testInfo.outputPath), or SCREENSHOT_DIR when set.
 import type { TestInfo } from '@playwright/test';
-import { expect, startSeededGame, test, type Locator, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Locator, type Page, chooseMenu } from './seededGame';
 
 const shotPath = (testInfo: TestInfo, name: string) => (process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name));
 // Re-recorded by M18c FR-572: old ['Industry', 'Trade School', 'Capitol', 'Transport', 'University', 'Shipyard']
@@ -34,7 +34,7 @@ async function openCapital(page: Page) {
   await startSeededGame(page, (game) => {
     game.nations[0].warehouse.paper = 2;
   });
-  await page.getByRole('button', { name: 'Open Capital' }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   await expect(capital).toBeVisible();
   return capital;
@@ -263,6 +263,9 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [1024, 76
       // The area is everything under the top bar
       expect(area.top).toBeCloseTo(bar.bottom, 0);
       expect([area.left, area.right, area.bottom]).toEqual([0, width, height]);
+      // FR-1408: the title, the strip, the frame and the margins are drawn 1.2 times as large from 1600 x 860
+      const zoom = width >= 1600 ? 1.2 : 1;
+      expect(title.height).toBeCloseTo(48 * zoom, 0);
       // Exactly 3:2
       expect(Math.abs(scene.width / scene.height - 1.5)).toBeLessThanOrEqual(0.01);
       // The strip at the scene's right edge, as tall as it: no gap
@@ -270,15 +273,15 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [1024, 76
       expect(Math.abs(hud.top - scene.top)).toBeLessThanOrEqual(1);
       expect(Math.abs(hud.height - scene.height)).toBeLessThanOrEqual(1);
       // Nothing else in the popup: its border (FR-1046: the 7 px brick frame), the title bar, the scene and the strip
-      expect(Math.abs(popup.width - (scene.width + hud.width + 14))).toBeLessThanOrEqual(1);
-      expect(Math.abs(popup.height - (title.height + scene.height + 14))).toBeLessThanOrEqual(1);
+      expect(Math.abs(popup.width - (scene.width + hud.width + 14 * zoom))).toBeLessThanOrEqual(1);
+      expect(Math.abs(popup.height - (title.height + scene.height + 14 * zoom))).toBeLessThanOrEqual(1);
       expect(Math.abs(title.bottom - scene.top)).toBeLessThanOrEqual(1);
       // Inside the area with its 12 px margins, and as large as it allows along one side
       expect(popup.left).toBeGreaterThanOrEqual(area.left + 11.5);
       expect(popup.right).toBeLessThanOrEqual(area.right - 11.5);
       expect(popup.top).toBeGreaterThanOrEqual(area.top + 11.5);
       expect(popup.bottom).toBeLessThanOrEqual(area.bottom - 11.5);
-      expect(Math.min(area.width - popup.width, area.height - popup.height)).toBeLessThanOrEqual(25);
+      expect(Math.min(area.width - popup.width, area.height - popup.height)).toBeLessThanOrEqual(24 * zoom + 1);
       expect(await labelOverlaps(page)).toEqual([]);
       // The strip shows its icons and numbers whole, with no scroll bar
       expect(await scrollingBoxes(page.getByTestId('city-hud'))).toEqual([]);
@@ -312,20 +315,20 @@ test.describe('FR-980 FR-981 the City popup at 1280x720: its keys, its focus and
     await expect(popup).toHaveCount(0);
 
     // Re-recorded by FR-1050: the HUD's three orders buttons, then the Foreign Office (the Capitol's right half) and the
-    // Railyard; the whole Capital from the top bar (FR-1047)
+    // Railyard
     await page.keyboard.press('c');
     const hud = page.getByTestId('city-hud');
-    await expect(hud.getByRole('button')).toHaveCount(3);
+    const screensOf = page.getByTestId('screen-switch');
+    await expect(screensOf.getByRole('button')).toHaveCount(4); // FR-1406: in the banner, City among them, marked as the current one
     await expect(hud.getByRole('img', { name: 'Livestock or fish' })).toBeVisible();
     const screens: [() => ReturnType<Page['getByTestId']>, string | RegExp, string][] = [
-      [() => hud.getByRole('button', { name: 'Transport orders' }), 'Transportation of Commodities', 'transport'],
-      [() => hud.getByRole('button', { name: 'Board of Trade orders' }), 'Board of Trade', 'board'],
-      [() => hud.getByRole('button', { name: 'Diplomacy orders' }), /^Diplomacy/, 'diplomacy'],
+      [() => screensOf.getByRole('button', { name: 'Transport orders' }), 'Transportation of Commodities', 'transport'],
+      [() => screensOf.getByRole('button', { name: 'Board of Trade orders' }), 'Board of Trade', 'board'],
+      [() => screensOf.getByRole('button', { name: 'Diplomacy orders' }), /^Diplomacy/, 'diplomacy'],
       [() => page.getByTestId('city-foreignOffice'), /^Diplomacy/, 'foreign office'],
       [() => page.getByTestId('city-railyard'), 'Railyard', 'railyard'],
       // FR-1075 (G11): the station is the Transport Office
       [() => page.getByTestId('city-transportOffice'), 'Transportation of Commodities', 'transport office'],
-      [() => page.getByRole('button', { name: 'Open Capital' }), /^Capital/, 'capital'],
     ];
     for (const [control, dialog, label] of screens) {
       await control().click();
@@ -334,8 +337,8 @@ test.describe('FR-980 FR-981 the City popup at 1280x720: its keys, its focus and
       await expect(page.getByRole('dialog'), label).toHaveCount(0);
       await expect(popup, label).toBeVisible();
     }
-    // The top bar stays in front of the City: transport orders open from it
-    await page.getByRole('button', { name: 'Transportation of Commodities' }).click();
+    // FR-1402: the keys 1 to 4 open the four screens from the City too
+    await page.keyboard.press('1');
     await expect(page.getByRole('dialog', { name: 'Transportation of Commodities' })).toBeVisible();
   });
 });

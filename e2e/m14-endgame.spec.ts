@@ -1,10 +1,10 @@
-import { expect, test } from './seededGame';
+import { expect, test, chooseMenu } from './seededGame';
 import { continueCouncilSave } from './councilSave';
 
 test('FR-506 the entire winning threshold is visible in the 1280px HUD before opening Nation', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   const line = page.getByTestId('next-council');
   const width = await line.evaluate(el => {
     const text = el.firstChild!;
@@ -25,11 +25,11 @@ test('FR-504 FR-506 FR-507 Continue at turn 39, resolve the last Council, and op
   await page.setViewportSize({ width: 1280, height: 720 });
   await continueCouncilSave(page, 'last');
   const advance = page.getByRole('button', { name: /Advance Turn/ });
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await expect(page.getByTestId('next-council')).toHaveAttribute('title', /7 of 12 votes wins.*last meeting \(turn 40\)/);
   await expect(page.getByTestId('next-council')).toContainText('This threshold applies at any meeting.');
-  await page.getByRole('button', { name: 'Close stats' }).click();
-  await page.getByRole('button', { name: 'About', exact: true }).click();
+  await page.getByRole('button', { name: 'Close status' }).click();
+  await chooseMenu(page, 'About');
   await page.getByRole('button', { name: 'How to play' }).click();
   const help = page.getByRole('dialog', { name: 'How to play' });
   await expect(help.getByTestId('howto-goal')).toContainText('the nominee with more votes wins (equal votes: higher standing)');
@@ -54,8 +54,8 @@ test('FR-504 FR-506 FR-507 Continue at turn 39, resolve the last Council, and op
   for (const name of ['Score', 'Provinces', 'Military', 'Standing']) await expect(table.getByRole('columnheader', { name, exact: true })).toHaveCount(1);
   await expect(table.getByRole('row').nth(1).getByRole('rowheader')).toHaveText('Valdoria');
   await over.getByRole('button', { name: 'Back to the map' }).click();
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
-  const stats = page.getByRole('dialog', { name: 'Stats' });
+  await chooseMenu(page, 'Status');
+  const stats = page.getByRole('dialog', { name: 'Status' });
   await stats.getByRole('tab', { name: 'Rankings' }).click();
   await expect(stats.getByLabel('Resolved turn')).toHaveValue('40');
   await expect(stats.getByRole('list', { name: 'Placings on turn 40' })).toBeVisible();

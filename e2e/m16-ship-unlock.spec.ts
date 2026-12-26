@@ -1,4 +1,4 @@
-import { expect, startSeededGame, test } from './seededGame';
+import { expect, startSeededGame, test, chooseMenu } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -6,7 +6,7 @@ test('FR-525 FR-526 purchasing Streamlined Hulls on turn 3 offers the Clipper on
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await startSeededGame(page);
-  const openCapital = page.getByRole('button', { name: /Open Capital/ });
+  const openCapital = () => chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   const closeCapital = capital.getByRole('button', { name: 'Close capital' });
   const shipyard = capital.getByRole('region', { name: 'Shipyard' });
@@ -16,7 +16,7 @@ test('FR-525 FR-526 purchasing Streamlined Hulls on turn 3 offers the Clipper on
   // FR-565: the Capital shows one section at a time and opens on Industry
   const section = (name: string) => capital.getByRole('navigation', { name: 'Capital sections' }).getByRole('button', { name, exact: true });
 
-  await openCapital.click();
+  await openCapital();
   await section('Shipyard').click();
   await expect(shipyard.getByRole('button', { name: 'Build one more Trader' })).toBeAttached();
   await expect(clipper).toHaveCount(0);
@@ -28,7 +28,7 @@ test('FR-525 FR-526 purchasing Streamlined Hulls on turn 3 offers the Clipper on
     await nextTurn.click();
     await expect(turn).toContainText(`Turn: ${number} of 41`);
   }
-  await openCapital.click();
+  await openCapital();
   await capital.getByRole('button', { name: 'Technology', exact: true }).click();
   const technology = page.getByRole('dialog', { name: 'Invest in Technology' });
   const available = technology.getByRole('region', { name: 'Available' });
@@ -44,7 +44,7 @@ test('FR-525 FR-526 purchasing Streamlined Hulls on turn 3 offers the Clipper on
   await closeCapital.click();
   await nextTurn.click();
   await expect(turn).toContainText('Turn: 4 of 41');
-  await openCapital.click();
+  await openCapital();
   await section('Shipyard').click();
   const row = shipyard.getByRole('listitem').filter({ hasText: 'Clipper' });
   await row.scrollIntoViewIfNeeded();

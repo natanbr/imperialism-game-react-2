@@ -25,17 +25,18 @@ import TransportAllocationModal from '@/components/TransportAllocationModal';
 import { CivilianOrders } from '@/components/HUD/orders/CivilianOrders';
 import { EndTurnButton } from '@/components/HUD/EndTurnButton';
 import { TileInfoPanel } from '@/components/TileInfoPanel';
-import { TopBar } from '@/components/HUD/TopBar';
 import { artFileOf, buildingArt, civilianArt } from '@/components/art/inkArt';
 import { BUILDING_TEXT } from '@/components/gameText';
 import { useGameStore } from '@/store/rootStore';
-import { newGame, resolveTurn } from '@/engine';
+import { newGame } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import type { BuildingType } from '@/types/Industry';
 import { WorkerType } from '@/types/Workers';
 import { tileAt } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { CenterButton } from '@/components/HUD/PaneButtons';
+import { PaneRows } from './pane';
 
 failOnActWarnings();
 
@@ -117,47 +118,19 @@ describe('FR-333 the capital\'s buildings', () => {
   });
 });
 
-// M12b T2 (FR-466, FR-468; docs/specs/hud.md section 5): the HUD's buttons moved to the top bar, so these render <TopBar />
-// (was <HUD />); every assertion is unchanged, the names now come from the buttons' .topbar-label spans.
 describe('FR-334 HUD and dialog titles', () => {
-  it('FR-334 FR-664 the HUD\'s Capital, Warehouse and Transport buttons show their buildings, the others their interface icons; the names are exactly as before', () => {
+  it('FR-334 FR-664 FR-1402 the pane\'s screen buttons show their buildings or interface icons, all frames of the one interface sheet', () => {
     show(continent());
-    render(<TopBar />);
+    render(<><PaneRows /><CenterButton /><EndTurnButton /></>);
     const button = (name: string | RegExp) => screen.getByRole('button', { name });
-    expect([art(button('Open Warehouse')), icons(button('Open Warehouse'))]).toEqual([['buildings/warehouse.png'], []]);
-    expect([art(button('Open Capital')), icons(button('Open Capital'))]).toEqual([['buildings/capitol.png'], []]);
-    expect([art(button('Transportation of Commodities')), icons(button('Transportation of Commodities'))]).toEqual([['buildings/railyard.png'], []]);
-    // FR-664: the pack's interface icons replace FR-335's Game Icons (GiScales, GiOpenBook, GiScrollUnfurled, GiCrosshair,
-    // GiPlayButton); every top bar picture is a frame of the one interface sheet
-    expect([art(button('Open Market')), icons(button('Open Market'))]).toEqual([['ui/market.png'], []]);
-    expect([art(button('Deal Book')), icons(button('Deal Book'))]).toEqual([['ui/deal-book.png'], []]);
-    expect([art(button('Diplomacy')), icons(button('Diplomacy'))]).toEqual([['ui/diplomacy.png'], []]);
-    expect([art(button('Center')), icons(button('Center'))]).toEqual([['ui/center.png'], []]);
-    // FR-1308: Advance Turn left the bar for the foot of the right pane, with the same icon
-    expect(screen.queryByRole('button', { name: 'Advance Turn' })).toBeNull();
-    const { unmount } = render(<EndTurnButton />);
-    expect([art(button('Advance Turn')), icons(button('Advance Turn'))]).toEqual([['ui/advance-turn.png'], []]);
-    unmount();
+    expect(['Transportation of Commodities', 'City', 'Open Market', 'Diplomacy', 'Game', 'Center', 'Advance Turn'].map((name) => [art(button(name)), icons(button(name))])).toEqual([
+      [['buildings/railyard.png'], []], [['buildings/capitol.png'], []], [['ui/market.png'], []], [['ui/diplomacy.png'], []],
+      [['ui/new-game.png'], []], [['ui/center.png'], []], [['ui/advance-turn.png'], []],
+    ]);
     for (const img of screen.getAllByRole('button').flatMap((b) => [...b.querySelectorAll('img')])) {
       expect(img.getAttribute('src'), img.getAttribute('data-art') ?? '').toBe('/assets/map-atlases/ui-icons.webp');
+      expect(img.getAttribute('alt')).toBe('');
     }
-    // The names of FR-336, exactly
-    expect(button(/^About$/)).toBeTruthy();
-    expect(button(/Open Capital/)).toBe(button('Open Capital'));
-    for (const name of ['Open Warehouse', 'Open Capital', 'Transportation of Commodities']) {
-      const img = button(name).querySelector('img')!;
-      expect(img.getAttribute('alt'), name).toBe('');
-      expect(img.hasAttribute('data-art-inline'), name).toBe(true);
-      expect(text(button(name)), name).toBe(name);
-    }
-  });
-
-  it('FR-334 FR-664 after the game the Final scores button shows its interface icon', () => {
-    const over = resolveTurn({ ...newGame({ seed: 1 }), turnLimit: 1 }, {}, 1).state;
-    show(over);
-    render(<TopBar />);
-    const scores = screen.getByRole('button', { name: 'Final scores' });
-    expect([art(scores), icons(scores)]).toEqual([['ui/final-scores.png'], []]);
   });
 
   it("FR-334 Construction Options: the title shows the engineer, Build Depot the depot and Build Port the port; the names stay", () => {
@@ -309,17 +282,5 @@ describe('FR-352 FR-354 FR-349 the QA fix round in the lists, the capital and th
     show(continent());
     render(<TransportAllocationModal capacity={15} onClose={() => {}} />);
     expect(spaceAfterArt(screen.getByRole('dialog', { name: 'Transportation of Commodities' }))).toEqual([]);
-  });
-
-  // M12b T2: rendered from the top bar (was <HUD />), assertions unchanged
-  it("FR-349 the HUD's full-width buttons and the dialogs' titles: the icon first, then the label, no space between", () => {
-    show(continent());
-    render(<TopBar />);
-    const names = [/Open Warehouse/, /Open Capital/, /Open Market/, /Deal Book/, /Diplomacy/, /Transportation of Commodities/];
-    for (const name of names) {
-      const button = screen.getByRole('button', { name });
-      expect(['img', 'svg'], String(name)).toContain(button.firstElementChild?.tagName.toLowerCase());
-      expect(spaceAfterArt(button), String(name)).toEqual([]);
-    }
   });
 });

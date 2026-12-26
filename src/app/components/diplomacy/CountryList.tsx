@@ -49,6 +49,8 @@ interface CountryTabProps {
   panelId: string;
   onSelect: () => void;
   tabRef: (el: HTMLButtonElement | null) => void;
+  /** FR-1410: with an action picked, what a click here does, or why it cannot go there. */
+  armed?: { says: string; refused: boolean };
 }
 
 /**
@@ -57,7 +59,7 @@ interface CountryTabProps {
  * (FR-177, FR-179) and its treaties ("since the start" for the Great Powers' start treaties, FR-240) are the tab's
  * description, read but not drawn: the band under the map shows them.
  */
-const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, onSelect, tabRef }) => {
+const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, onSelect, tabRef, armed }) => {
   const nameId = useId();
   const infoId = useId();
   const markId = useId();
@@ -79,7 +81,10 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, 
       aria-labelledby={nameId}
       aria-describedby={describedBy}
       tabIndex={selected ? 0 : -1}
-      className={`${styles.tab} ${row.kind === "Great Power" ? styles.tabPower : styles.tabMinor} ${selected ? styles.tabSelected : ""}`}
+      className={`${styles.tab} ${row.kind === "Great Power" ? styles.tabPower : styles.tabMinor} ${selected ? styles.tabSelected : ""} ${armed?.refused ? styles.tabRefused : ""}`}
+      title={armed?.says}
+      aria-disabled={armed?.refused || undefined}
+      data-armed={armed ? (armed.refused ? "refused" : "ok") : undefined}
       onClick={onSelect}
       data-testid={`country-tab-${row.id}`}
       // FR-1102: a Great Power's whole border in its colour; a minor's left edge only, as before (FR-564)
@@ -139,6 +144,11 @@ interface CountryListProps {
   screen: DiplomacyScreen;
   /** The relation level of each country with the country seen (FR-1102's swatch). */
   levels: Readonly<Record<string, number | undefined>>;
+  /**
+   * FR-1410: an action picked on our side: a click on a country here applies it there, as on the map (it dropped the action
+   * and turned the screen to that country); the keys still only move through the list. `reach` as the map's.
+   */
+  armed?: { name: string; reach: Readonly<Record<string, { refusal?: string; help?: string }>>; apply: (id: CountryId) => void };
 }
 
 /**
@@ -147,7 +157,7 @@ interface CountryListProps {
  * selects the country whose side the screen shows (FR-1101). Arrow Down and Up (wrapping), Home and End move the focus and
  * the selection; only the selected tab is in the Tab order (roving tabindex), so Tab goes from the list to the details.
  */
-export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, panelId, onSelect, countries, screen, levels }) => {
+export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, panelId, onSelect, countries, screen, levels, armed }) => {
   const tabs = useRef(new Map<CountryId, HTMLButtonElement>());
   const ids = [us.id, ...rows.map((r) => r.id)];
   const move = (to: number) => {
@@ -170,8 +180,14 @@ export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, 
   const marksOf = (id: string) => (id === selectedId ? { badges: [] } : listMarks(countries.find((c) => c.id === id), screen, levels[id]));
   const powers = rows.filter((r) => r.kind === "Great Power");
   const minors = rows.filter((r) => r.kind !== "Great Power");
+  const armedAt = (id: CountryId) => {
+    if (!armed) return undefined;
+    const there = armed.reach[id];
+    return { says: `${armed.name}: ${there?.refusal ?? there?.help ?? "click to apply"}`, refused: there?.refusal !== undefined };
+  };
   const tab = (row: CountryRowView) => (
-    <CountryTab key={row.id} row={row} marks={marksOf(row.id)} selected={row.id === selectedId} panelId={panelId} onSelect={() => onSelect(row.id)} tabRef={ref(row.id)} />
+    <CountryTab key={row.id} row={row} marks={marksOf(row.id)} selected={row.id === selectedId} panelId={panelId} armed={armedAt(row.id)}
+      onSelect={() => (armed ? armed.apply(row.id) : onSelect(row.id))} tabRef={ref(row.id)} />
   );
   return (
     <div role="tablist" aria-label="Countries" aria-orientation="vertical" className={styles.countryList} onKeyDown={onKeyDown}>

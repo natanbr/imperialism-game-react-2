@@ -21,7 +21,6 @@ import { describe, it, expect } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MarketModal } from '@/components/MarketModal';
 import { CapitalModal } from '@/components/CapitalModal';
-import { ActionButtons } from '@/components/HUD/index';
 import { boardView, lastTurnTrades, partnerText, BARRIER_TEXT } from '@/components/market/boardView';
 import { barredText } from '@/components/goodsSources';
 import { useGameStore } from '@/store/rootStore';
@@ -34,6 +33,7 @@ import { GoodsType, ResourceType } from '@/types/Resource';
 import { setBuilding, setPair, setTile, setWarehouse, stockOf, treasury } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { PaneRows } from './pane';
 
 failOnActWarnings();
 
@@ -203,7 +203,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
 
   it("FR-194 the HUD's Open Market button and the capital's Trade button open it", () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: start(), activeNationId: N1 });
-    const first = render(<><ActionButtons /><MarketModal /></>);
+    const first = render(<><PaneRows /><MarketModal /></>);
     fireEvent.click(screen.getByRole('button', { name: /Open Market/ }));
     expect(dialog()).toBeTruthy();
     first.unmount();

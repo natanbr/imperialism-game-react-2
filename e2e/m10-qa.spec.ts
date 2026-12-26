@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame, oldCouncilCalendar } from './seededGame';
+import { test, expect, Page, startSeededGame, oldCouncilCalendar, menuButton } from './seededGame';
 import { councilLineSeen } from './councilNews';
 import { closeWarScreens } from './idleWar';
 
@@ -51,7 +51,9 @@ test('FR-315 FR-306 FR-316 after the turn-40 meeting and Back to the map, the Co
   await over.getByRole('button', { name: 'Back to the map' }).click();
   await expect(over).toHaveCount(0);
   await expect(page.getByTestId('turn-indicator')).toContainText('Game over after turn 40 of 40');
-  await expect(page.getByRole('button', { name: /Final scores/ })).toBeVisible();
+  await menuButton(page, 'Final scores').click();
+  await expect(page.getByRole('menuitem', { name: 'Final scores' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('next-council')).toHaveCount(0);
 
   const shot = await page.screenshot();

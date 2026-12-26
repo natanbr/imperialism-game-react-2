@@ -4,7 +4,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MarketModal } from '@/components/MarketModal';
-import { ActionButtons } from '@/components/HUD/index';
 import { CapitalModal } from '@/components/CapitalModal';
 import { useGameStore } from '@/store/rootStore';
 import { applyOrder, marketOf, tradeOrdersOf, type Order } from '@/engine';
@@ -13,6 +12,7 @@ import type { GameState } from '@/types/GameState';
 import { emptyWarehouse, game, N1, setTreasury, setWarehouse, stockOf, treasury } from '../engine/fixtures';
 import { text } from './domText';
 import { refusalText } from '@/components/gameText';
+import { PaneRows } from './pane';
 
 let submitted: Order[] = [];
 
@@ -221,7 +221,7 @@ describe('FR-074 market dialog: orders', () => {
 describe('FR-073 where the market opens from', () => {
   it("FR-073 the HUD's Open Market button opens it", () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: game(), activeNationId: N1 });
-    render(<ActionButtons />);
+    render(<PaneRows />);
     fireEvent.click(screen.getByRole('button', { name: /Open Market/ }));
     expect(useGameStore.getState().isMarketOpen).toBe(true);
   });

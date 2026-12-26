@@ -13,8 +13,8 @@
 }
 
 .dialog {
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
+  max-width: calc(var(--win-w) - 32px);
+  max-height: calc(var(--win-h) - 32px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -435,7 +435,7 @@
 /* --- the Armoury (FR-212, G4 FR-1057): the City popups' frame and banner, then a strip with the note and the upkeep ---- */
 
 .armouryPopup {
-  width: min(900px, 94vw);
+  width: min(900px, calc(var(--win-w) * 0.94));
 }
 
 .armouryStrip {

@@ -74,22 +74,6 @@ img[data-art-inline][data-art^="goods/"] {
   vertical-align: -0.25em;
 }
 
-/* The icon before the label of each of the six dialog buttons (FR-349, FR-351, QA): one fixed 20 px box, so every label
-   starts at the same place (a Game Icon is 13 px, a pack picture was 16.25 px) and the buildings are drawn at 20 px, where
-   the railyard reads (at 16 px it was a brown blob, card Q78). M12b: they are the top bar's 32 x 32 icon buttons (the
-   .topbar* rules below); Advance Turn's icon after its label is not in it. */
-.action-buttons-container > .btn-plain > :is(svg[data-icon], img[data-art-inline]) {
-  box-sizing: border-box;
-  width: 20px;
-  height: 20px;
-  margin: -2px 0.28em -2px 0;
-  vertical-align: middle;
-}
-
-.action-buttons-container > .btn-plain > svg[data-icon] {
-  padding: 3.5px;
-}
-
 /* Full-body figures (workers, army, buildings) stand on the bottom of their box, as the pack anchors them */
 img[data-art-anchor="bottom-center"] {
   object-fit: contain;
@@ -108,8 +92,8 @@ img[data-art-anchor="bottom-center"] {
 }
 
 .modal-content {
-  width: min(1000px, calc(100vw - 32px));
-  max-height: 80vh;
+  width: min(1000px, calc(var(--win-w) - 32px));
+  max-height: calc(var(--win-h) * 0.8);
   overflow-y: auto;
   background: var(--color-bg-secondary);
   color: var(--color-text-primary);
@@ -158,6 +142,16 @@ img[data-art-anchor="bottom-center"] {
 .transport-group {
   break-inside: avoid;
   margin-bottom: 12px;
+}
+
+/* FR-1407: the key and the note at the screen's foot, under the rows */
+.transport-foot {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.transport-foot p {
+  margin: 2px 0;
 }
 
 .transport-empty {
@@ -271,24 +265,90 @@ img[data-art-anchor="bottom-center"] {
   flex-basis: 100%;
 }
 
-/* HUD Styles. The right pane (FR-465): 250 px wide, from the top bar's bottom (components/HUD/TopBar.module.css) to the
-   window's bottom */
+/* HUD Styles. The right pane (FR-465, FR-1400): from the top bar's bottom to the window's bottom, --hud-width wide, in one
+   frame with the top bar: the kit's ribbon as its board, the material as its left edge; the selection's part is a sheet
+   of paper laid in it (.hud-content). */
 .hud-container {
   position: absolute;
   top: var(--topbar-height);
   right: 0;
   width: var(--hud-width);
   height: calc(100% - var(--topbar-height));
-  background-color: var(--color-surface);
+  box-sizing: border-box;
   color: var(--color-ink);
-  border-left: 1px solid var(--color-border);
-  padding: 12px;
+  border-left: 6px solid transparent;
+  background:
+    linear-gradient(var(--chrome-ribbon), var(--chrome-ribbon)) padding-box,
+    var(--chrome-material) 0 0 / var(--chrome-texture-size) border-box var(--chrome-frame);
+  padding: 8px;
   box-shadow: var(--shadow-panel);
   z-index: 10;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 8px;
   font-size: 14px;
+}
+
+/* FR-1400: a row of four square picture buttons, as the original's: raised plates on the board, pressed in while on */
+.pane-row {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.pane-button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--chrome-brass);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(var(--color-surface-raised), var(--color-surface-sunken));
+  color: var(--color-ink);
+  box-shadow: inset 0 1px 0 var(--chrome-inset-light), 0 2px 0 var(--chrome-frame-edge);
+  cursor: pointer;
+}
+
+.pane-button:hover {
+  background: var(--color-surface-raised);
+}
+
+.pane-button:active,
+.pane-button[aria-pressed="true"],
+.pane-button[aria-expanded="true"] {
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 2px var(--color-highlight);
+}
+
+.pane-button:focus-visible {
+  outline: 2px solid var(--chrome-ribbon-ink);
+  outline-offset: 1px;
+}
+
+/* A sheet's frame keeps its square box (FR-810) */
+.pane-button > img {
+  height: 34px;
+}
+
+/* The name, hidden from sight only (WCAG 4.1.2): the top bar's hint line shows it to the eye (FR-1405) */
+.pane-button-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pane-button-glyph::before {
+  content: "?";
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* The right pane's one scroll area (M12b FR-470 to FR-473: Tile Info, alerts, news, groups); the commands live in the top
@@ -299,6 +359,11 @@ img[data-art-anchor="bottom-center"] {
 .hud-content {
   flex: 1 1 auto;
   min-height: 0;
+  /* FR-1408: the orders read as large as the dialogs on a large monitor */
+  zoom: var(--ui-zoom);
+  padding: 8px 2px 0 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
   overflow-y: auto;
   scrollbar-gutter: stable;
   /* FR-448: a part scrolled into view (the selected civilian's offers) ends above the 24 px fade below */
@@ -402,8 +467,8 @@ img[data-art-anchor="bottom-center"] {
    top, the padding and the grid are the body's (.about-body) */
 .about-panel {
   width: 360px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
+  max-width: calc(var(--win-w) - 32px);
+  max-height: calc(var(--win-h) - 32px);
   box-sizing: border-box;
   background: var(--color-surface);
   color: var(--color-ink);
@@ -442,6 +507,13 @@ img[data-art-anchor="bottom-center"] {
   gap: 6px;
 }
 
+.howto-body h3 {
+  margin: 6px 0 0;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+}
+
 .howto-body:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
@@ -461,7 +533,7 @@ img[data-art-anchor="bottom-center"] {
 /* FR-1300: a Card (card/Card.tsx): the banner is the card's, Cancel its footer */
 .construction-dialog {
   width: 300px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(var(--win-w) - 32px);
 }
 
 .construction-body {
@@ -549,7 +621,7 @@ img[data-art-anchor="bottom-center"] {
 /* FR-1300: a question as a Card (ConfirmSpend, the Scouting report): the banner holds the title, the answers are the footer */
 .question-card {
   width: 360px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(var(--win-w) - 32px);
 }
 
 .question-body {
@@ -632,43 +704,27 @@ img[data-art-anchor="bottom-center"] {
   outline-offset: -2px;
 }
 
-/* New game asks before it throws the game away (FR-109): a panel under the top bar, under New game (FR-480). It stands
-   right after the button inside the bar (the Tab order, M12b review A11Y-1) and is fixed, so the strip's sideways scroll
-   does not clip it; components/HUD/ConfirmNewGame.tsx sets its left edge under the button's (8 px until then). It lies
-   over the map, the pane and the FR-429 line, under every dialog, because the bar does (TopBar.module.css, z-index 30);
-   its own z-index only counts inside the bar. */
+/* New game asks before it throws the game away (FR-109): a Card (FR-1409, components/HUD/ConfirmNewGame.tsx) */
+.confirm-card.confirm-card {
+  width: min(560px, calc(var(--win-w) - 32px));
+}
+
 .confirm-panel {
-  position: fixed;
-  top: calc(var(--topbar-height) + 4px);
-  left: 8px;
-  z-index: 1;
-  width: 21rem;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100dvh - var(--topbar-height) - 12px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  white-space: normal;
-  box-sizing: border-box;
-  padding: 14px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
   color: var(--color-ink);
-  box-shadow: var(--shadow-dialog);
-  font-size: 14px;
 }
 
 /* FR-1260, FR-1262: the Help menu, fixed under its button inside the window as New game's question (HelpMenu.tsx sets
-   its left edge); over the map and the pane, under every dialog, as the bar is. */
+   its left edge); over the map and the pane's sticky order buttons, under every dialog. */
 .help-menu {
   position: fixed;
+  /* PaneMenu.tsx placeUnder sets left, top and the height left under the button */
   top: calc(var(--topbar-height) + 4px);
   left: 8px;
-  z-index: 1;
+  z-index: 5;
   display: grid;
-  min-width: 12rem;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100dvh - var(--topbar-height) - 12px);
+  min-width: 13rem;
+  max-width: calc(var(--win-w) - 16px);
+  max-height: calc(var(--win-h) - var(--topbar-height) - 12px);
   overflow-y: auto;
   box-sizing: border-box;
   padding: 4px;
@@ -677,12 +733,12 @@ img[data-art-anchor="bottom-center"] {
   background: var(--color-surface-raised);
   color: var(--color-ink);
   box-shadow: var(--shadow-dialog);
-  font-size: 14px;
+  font-size: 16px;
   white-space: nowrap;
 }
 
 .help-menu-item {
-  min-height: 36px;
+  min-height: 40px;
   padding: 6px 12px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -708,41 +764,27 @@ img[data-art-anchor="bottom-center"] {
   cursor: not-allowed;
 }
 
-/* The Help button's stand-in picture (no help icon in the interface sheet): a "?" in the icons' 20 px box (FR-349). */
-.topbar-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  font-weight: 700;
-  font-size: 16px;
-  line-height: 1;
-}
-
-.topbar-glyph::before {
-  content: "?";
-}
-
 .confirm-warning {
   margin: 0 0 12px;
   font-weight: 600;
 }
 
 .confirm-panel form,
-.new-game-choices form,
+.new-game-choices form {
+  display: grid;
+  gap: 12px;
+}
+
+/* The name at the left, its choice at the right, a hint or an error under the choice */
 .confirm-field:not([hidden]) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: center;
+  gap: 3px 12px;
 }
 
-.confirm-panel form,
-.new-game-choices form {
-  gap: 10px;
-}
-
-.confirm-field {
-  gap: 3px;
+.confirm-field > span {
+  grid-column: 2;
 }
 
 .confirm-field label {
@@ -751,7 +793,7 @@ img[data-art-anchor="bottom-center"] {
 
 .confirm-field :is(input, select) {
   width: 100%;
-  min-height: 32px;
+  min-height: 36px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   padding: 3px 7px;
@@ -786,7 +828,14 @@ img[data-art-anchor="bottom-center"] {
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+}
+
+/* The two answers side by side, their words in the middle */
+.confirm-actions .btn {
+  flex: 1 1 10rem;
+  width: auto;
+  text-align: center;
 }
 
 .confirm-demo {
@@ -1230,63 +1279,6 @@ img[data-art-anchor="bottom-center"] {
   }
 }
 
-/* M12b top bar buttons (FR-466 to FR-468, docs/specs/hud.md section 2a; components/HUD/ActionButtons.tsx). The six dialog
-   buttons (.action-buttons-container, the class e2e and the 20 px icon box rule read), Center, New game, About and, at
-   game over, Final scores are 32 x 32 icon buttons below 1800 px of width, each name a .topbar-label span hidden from
-   sight only, so the name, the title and FR-354's no-space rule hold (WCAG 2.5.3, label in name); from 1800 px the label
-   shows beside the icon. They lie in a strip that scrolls sideways below 1024 px; Advance Turn, the one End Turn control
-   (card Q113), stands outside it at the right end, so it never scrolls away. FR-424's window-height rules for the pane's
-   old header and button grid are gone: the bar keeps the turn, date, cash and score in sight at 640x360 (FR-467). */
-.topbar-buttons {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.topbar-strip {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.action-buttons-container,
-.topbar-group {
-  display: flex;
-  flex: none;
-  gap: 4px;
-}
-
-.btn.topbar-button {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-/* FR-349's 20 px box for every icon of the bar, a pack picture or a Game Icon (the .action-buttons-container rule at the
-   top of this file is the same box); the 0.28em is the gap before the label */
-.btn.topbar-button > :is(svg[data-icon], img[data-art-inline]) {
-  box-sizing: border-box;
-  width: 20px;
-  height: 20px;
-  margin: 0 0.28em 0 0;
-  flex: none;
-}
-
-.btn.topbar-button > svg[data-icon] {
-  padding: 3.5px;
-}
-
 /* Advance Turn's icon after its label (FR-664), at the foot of the pane since FR-1308: a 1em box; the gap is the
    button's */
 .btn.hud-end-turn > img[data-art-inline] {
@@ -1320,83 +1312,6 @@ img[data-art-anchor="bottom-center"] {
   line-height: 16px;
 }
 
-/* Labels from 1800 px, not the spec's estimated 1600 px (M12b T2, measured in the running app on turn 2): with labels the
-   buttons take 1225 px and the row 1746 px; at 1600 px the nation's name was squeezed to 0 px, the Council line cut from
-   215 to 150 px and the score block ran 6 px into the buttons. .gate/hud/T2-notes.md, decision for the orchestrator. */
-@media (min-width: 1800px) {
-  .btn.topbar-button {
-    width: auto;
-    padding: 0 8px;
-  }
-}
-
-@media (max-width: 1799.98px) {
-  .topbar-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  /* Alone in its 32 px button the icon is centred: no gap after it */
-  .topbar-strip .btn.topbar-button > :is(svg[data-icon], img[data-art-inline]) {
-    margin: 0;
-  }
-}
-
-/* The keyboard ring of the bar's buttons, drawn inside the button (offset + width = 0): below 1024 px the strip scrolls
-   sideways, so it clips what lies outside its 32 px high box, the browser's ring among it (M12b review A11Y-2, WCAG 2.4.7) */
-.btn.topbar-button:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-
-/* From 1024 to 1799 px the buttons show only their icons: a keyboard focus shows the name under the button, as a mouse
-   pointer shows the title (M12b review A11Y-4). The same span stays the accessible name; only its look changes. Not below
-   1024 px: there the strip clips what hangs below it, and a label inside it would make it scroll up and down. */
-@media (min-width: 1024px) and (max-width: 1799.98px) {
-  .btn.topbar-button:focus-visible > .topbar-label {
-    top: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    padding: 2px 6px;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-raised);
-    color: var(--color-ink);
-    box-shadow: var(--shadow-dialog);
-    font-size: 12px;
-    line-height: 16px;
-    pointer-events: none;
-  }
-}
-
-/* Row 2 of the two-row bar: the strip takes the room left of Advance Turn and scrolls sideways when it must (a phone; at
-   800 and 640 px it fits). Its scrollbar is hidden, so the 40 px row keeps the 32 px buttons whole; touch, the wheel and
-   Tab scroll it. */
-@media (max-width: 1023.98px) {
-  .topbar-buttons {
-    flex: 1 1 auto;
-  }
-
-  .topbar-strip {
-    flex: 1 1 auto;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
-  .topbar-strip::-webkit-scrollbar {
-    display: none;
-  }
-}
-
 /* FR-467: below 700 px the nation's name and the "Turn:", "Cash:", "Score:" prefixes are hidden from sight only, so the
    texts the e2e suite reads stay whole */
 @media (max-width: 699.98px) {
@@ -1418,21 +1333,66 @@ img[data-art-anchor="bottom-center"] {
 .hud-minimap {
   position: relative;
   flex: none;
-  margin-top: 8px;
-  border: 2px solid var(--chrome-ribbon);
+  border: 1px solid var(--chrome-brass);
   background: var(--chrome-ribbon);
-  box-shadow: var(--chrome-shadow);
   line-height: 0;
 }
 
 .hud-minimap-title {
-  padding: 5px 8px 6px;
-  border-bottom: 2px solid var(--chrome-brass);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 8px;
+  border-bottom: 1px solid var(--chrome-brass);
+  line-height: 1.2;
+}
+
+.hud-minimap-name {
+  flex: 1;
   color: var(--chrome-ribbon-ink);
   font-family: var(--font-heading);
   font-size: 17px;
   font-weight: 600;
-  line-height: 1.2;
+}
+
+/* FR-1403: the zoom steps and Center on the ribbon */
+.minimap-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.minimap-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--chrome-brass);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.minimap-button > img {
+  height: 20px;
+}
+
+.minimap-button:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+.minimap-button:focus-visible {
+  outline: 2px solid var(--chrome-ribbon-ink);
+  outline-offset: 1px;
+}
+
+.minimap-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .hud-minimap svg {
@@ -1498,9 +1458,20 @@ img[data-art-anchor="bottom-center"] {
   stroke-width: 3.5px;
 }
 
+/* A short window: a lower mini map, then only its ribbon with the zoom steps */
 @media (max-height: 799.98px) {
-  .hud-minimap {
+  .hud-minimap svg {
+    max-height: 104px;
+  }
+}
+
+@media (max-height: 599.98px) {
+  .hud-minimap svg {
     display: none;
+  }
+
+  .hud-minimap-title {
+    border-bottom: none;
   }
 }
 
@@ -1637,6 +1608,7 @@ img[data-art-anchor="bottom-center"] {
 [role="dialog"][aria-modal="true"].game-dialog {
   border-style: solid;
   border-width: 0;
+  zoom: var(--ui-zoom);
   border-image: var(--chrome-material) 24 / 7px / 7px repeat;
   box-shadow: 0 0 0 8px var(--chrome-frame-edge), var(--chrome-shadow);
 }
@@ -1801,19 +1773,12 @@ img[data-art-anchor="bottom-center"] {
 }
 
 
-/* FR-1301, FR-1308, FR-1309: the right pane like the original's: the mini map at its top, the Orders and Help tabs, End
-   Turn at its foot (components/HUD.tsx) */
-.hud-container > .hud-minimap {
-  margin-top: 0;
-  margin-bottom: 8px;
-}
-
+/* FR-1301, FR-1308, FR-1309: the pane's two tabs, over End Turn at its foot (components/HUD.tsx) */
 .hud-tabs {
   flex: none;
   display: flex;
   gap: 2px;
-  margin-bottom: 6px;
-  border-bottom: 2px solid var(--chrome-brass);
+  margin-top: -8px;
 }
 
 .hud-tab {
@@ -1822,28 +1787,27 @@ img[data-art-anchor="bottom-center"] {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 1px solid var(--color-border);
-  border-bottom: none;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--color-surface-sunken);
-  color: var(--color-ink-muted);
+  min-height: 30px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: transparent;
+  color: var(--chrome-ribbon-muted);
   font-family: var(--font-heading);
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
 }
 
+/* The open sheet's own tab, hanging from it */
 .hud-tab[aria-selected="true"] {
-  background: var(--chrome-ribbon);
-  color: var(--chrome-ribbon-ink);
-  border-color: var(--chrome-ribbon);
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 
 .hud-tab:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .hud-tab-badge {
@@ -1867,7 +1831,28 @@ img[data-art-anchor="bottom-center"] {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
-  margin-top: 8px;
+  min-height: 48px;
+  border-color: var(--chrome-brass);
+  font-family: var(--font-heading);
+  font-size: 22px;
+}
+
+/* FR-1405: what the pointer is over, at the top bar's right end as the original's */
+.hover-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--chrome-ribbon-ink);
+  font-family: var(--font-heading);
   font-size: 17px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 699.98px) {
+  .hover-hint {
+    display: none;
+  }
 }

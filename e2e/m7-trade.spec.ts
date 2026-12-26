@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp } from './seededGame';
+import { test, expect, Page, openHelp, menuButton, chooseMenu } from './seededGame';
 
 // FR-197 (M7 done) in the running app, on a new game: order a consulate with Arvelia in Diplomacy, bid 2 coal on the
 // Board of Trade, end the turn and see "Bought 2 Coal from Arvelia" in the Deal Book. On turn 1 both Great Powers have
@@ -100,6 +100,7 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
   await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   // FR-931 re-recorded (land edition 5): Arvelia's coal hill 10-4 is now a gems mountain, one coal fewer; old 3 units
+  await board(page).locator('summary').click(); // FR-1407: the Details are folded
   await expect(sellers(page, 'coal').first()).toHaveText('Arvelia: 2 units (no consulate)');
   // M12 FR-401: whom each minor favours at equal points depends on the game's seed (until M12: all Testland on turn 1)
   await expect(board(page).getByTestId('board-favourites')).toHaveText(/^(Arvelia|Sundmark|Lorran|Pellis)\b.* favours? (Testland|Valdoria)\.$/);
@@ -114,6 +115,7 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   await expect(row(page, 'coal').getByRole('img', { name: 'Arvelia', exact: true })).toBeVisible();
   await expect(coalPlus).toBeEnabled();
   await expect(coalPlus).toHaveAccessibleName('Buy one more Coal');
+  await board(page).locator('summary').click();
   await expect(sellers(page, 'coal').first()).toHaveText('Arvelia: 2 units');
   // M12 FR-401: on a seed where Arvelia favours Valdoria at equal points the bid says so (FR-252); no other note
   await expect(detailRow(page, 'coal').getByTestId('bid-note').filter({ hasNotText: 'Arvelia favours Valdoria' })).toHaveCount(0);
@@ -148,8 +150,8 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
 
   // FR-1183 (J15): the Market book of the round opens first
   await page.getByRole('dialog', { name: /^Market — / }).getByRole('button', { name: 'Close Market' }).click();
-  const dealBookButton = page.getByRole('button', { name: 'Deal Book', exact: true });
-  await dealBookButton.click();
+  const dealBookButton = menuButton(page, 'Deal Book');
+  await chooseMenu(page, 'Deal Book');
   const dealBook = page.getByRole('dialog', { name: 'Deal Book' });
   await expect(dealBook).toBeVisible();
   await expect(dealBook.getByTestId('deal-book-turn')).toHaveText('Turn 1, Spring 1815');

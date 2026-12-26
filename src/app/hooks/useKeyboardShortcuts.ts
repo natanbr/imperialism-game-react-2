@@ -1,15 +1,16 @@
 import { useEffect } from 'react';
 
 interface KeyboardShortcutsOptions {
-  onAdvanceTurn: () => void;
+  /** Left out while the City covers the map (FR-1413). */
+  onAdvanceTurn?: () => void;
   /** FR-1216: F5, the next civilian with no orders (FR-1215). */
   onNextCivilian?: () => void;
   /** FR-1216: F6, the next free army. */
   onNextArmy?: () => void;
   /** FR-1216: F7, the next idle squadron. */
   onNextSquadron?: () => void;
-  /** FR-1216: 4 opens Diplomacy (rules 11 §3.1). */
-  onDiplomacy?: () => void;
+  /** FR-1402: 1 to 4 open the pane's four screens; FR-1216's 4, Diplomacy, is the original's (rules 11 §3.1). */
+  onScreen?: Partial<Record<string, () => void>>;
 }
 
 /** A form field or editable text: its keys are typing (or picking an option: "n" on a select jumps to "none"). */
@@ -30,9 +31,9 @@ const isDialogOpen = (): boolean => document.querySelector('[role="dialog"]') !=
 /**
  * Global keyboard shortcuts. "n" ends the turn (End Turn cannot be undone), but never from a form field or while a
  * dialog is open (FR-178, review fix round). FR-1216 (J12, OC-32): the original's F5, F6 and F7 select the next
- * civilian, army and squadron, and 4 opens Diplomacy, under the same two conditions; F5 no longer reloads the page.
+ * civilian, army and squadron, and FR-1402: 1 to 4 open the four screens, under the same two conditions; F5 no longer reloads the page.
  */
-export function useKeyboardShortcuts({ onAdvanceTurn, onNextCivilian, onNextArmy, onNextSquadron, onDiplomacy }: KeyboardShortcutsOptions) {
+export function useKeyboardShortcuts({ onAdvanceTurn, onNextCivilian, onNextArmy, onNextSquadron, onScreen }: KeyboardShortcutsOptions) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isField(e.target) || isDialogOpen()) return;
@@ -43,8 +44,7 @@ export function useKeyboardShortcuts({ onAdvanceTurn, onNextCivilian, onNextArmy
         : e.key === 'F5' ? onNextCivilian
         : e.key === 'F6' ? onNextArmy
         : e.key === 'F7' ? onNextSquadron
-        : e.key === '4' ? onDiplomacy
-        : undefined;
+        : onScreen?.[e.key];
       if (action) {
         e.preventDefault();
         action();
@@ -56,5 +56,5 @@ export function useKeyboardShortcuts({ onAdvanceTurn, onNextCivilian, onNextArmy
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onAdvanceTurn, onNextCivilian, onNextArmy, onNextSquadron, onDiplomacy]);
+  }, [onAdvanceTurn, onNextCivilian, onNextArmy, onNextSquadron, onScreen]);
 }

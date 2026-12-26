@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame, oldCouncilCalendar } from './seededGame';
+import { test, expect, Page, startSeededGame, oldCouncilCalendar, chooseMenu } from './seededGame';
 
 // M12 lane L3 in the running app: the dialogs say what they do and fit the window.
 // FR-175 FR-410 FR-411: the first browser test of Accept Offer. The scripted Great Power proposes nothing on turn 1, so the
@@ -227,7 +227,7 @@ test.describe('at 390x844', () => {
     test.setTimeout(60000);
     const errors = collectErrors(page);
     await open(page);
-    await page.getByRole('button', { name: /Open Capital/ }).click();
+    await chooseMenu(page, 'Capital');
     const capital = page.getByRole('dialog', { name: /^Capital/ });
     await expect(capital).toBeVisible();
     await inside(page, /^Capital/);
@@ -238,7 +238,7 @@ test.describe('at 390x844', () => {
     expect(errors).toEqual([]);
   });
 
-  test('FR-427 Diplomacy stacks the country list above the details, which get at least 340 px', async ({ page }) => {
+  test('FR-427 Diplomacy stacks the country list above the details, which get at least 330 px', async ({ page }) => {
     test.setTimeout(60000);
     const errors = collectErrors(page);
     await open(page);
@@ -247,7 +247,7 @@ test.describe('at 390x844', () => {
     await inside(page, 'Diplomacy');
     const list = (await diplomacy(page).getByRole('tablist', { name: 'Countries' }).boundingBox())!;
     const details = (await ours(page).boundingBox())!; // FR-1109: our side's band at the start
-    expect(details.width).toBeGreaterThanOrEqual(340);
+    expect(details.width).toBeGreaterThanOrEqual(330); // FR-1407: the window's frame inside a 390 px screen (was 340)
     expect(details.y).toBeGreaterThanOrEqual(list.y + list.height - 1);
     expect(errors).toEqual([]);
   });

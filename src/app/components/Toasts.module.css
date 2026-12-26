@@ -1,6 +1,6 @@
 /* FR-569: the toast stack. Fixed under the top bar at the map area's top left, so it never pushes anything down and
-   stays clear of the zoom buttons and the status line at the map's bottom (review 2026-11-23: at the bottom left it
-   covered both); with a dialog open it lies over the dialog's title, not its buttons at the top right. Inside the map
+   stays clear of the status line at the map's bottom (review 2026-11-23: at the bottom left it
+   covered it); with a dialog open it lies over the dialog's title, not its buttons at the top right. Inside the map
    area from 700 px of width; below that it spans the window. Above every dialog (their overlays reach z-index 110).
    Only the toasts take the pointer: the stack's empty space lets clicks through. */
 .stack {

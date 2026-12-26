@@ -1,4 +1,4 @@
-import { test, expect, Page, startFreshSeededGame } from './seededGame';
+import { test, expect, Page, startFreshSeededGame, chooseMenu } from './seededGame';
 
 // FR-965 to FR-971: the interface themes of the UI kit (Q-17). Brick and parchment by default; the About dialog's
 // Interface choice switches to any of the four, kept in this browser across a reload; the top bar is the theme's material
@@ -13,7 +13,7 @@ const FRAME: Record<string, string> = {
 };
 
 const openAbout = async (page: Page) => {
-  await page.getByRole('button', { name: /About/ }).click();
+  await chooseMenu(page, 'About');
   const about = page.getByRole('dialog', { name: 'About' });
   await expect(about).toBeVisible();
   return about;
@@ -33,7 +33,7 @@ test('FR-965 FR-969 FR-970 FR-971 a new game shows Brick and parchment: the top 
   await expect(bar).toHaveCSS('background-color', FRAME.brick);
   await expect(bar).toHaveCSS('color', 'rgb(255, 242, 213)');
 
-  // FR-465 FR-467: one 40 px row, nothing cut or overflowing, the status blocks clear of the buttons, Advance Turn in view
+  // FR-465 FR-467: one 40 px row, nothing cut or overflowing, the status blocks clear of the hint line (FR-1405), Advance Turn in view
   const fit = await bar.evaluate((el) => ({
     height: el.getBoundingClientRect().height,
     scroll: el.scrollWidth - el.clientWidth,
@@ -41,8 +41,8 @@ test('FR-965 FR-969 FR-970 FR-971 a new game shows Brick and parchment: the top 
   }));
   expect(fit).toEqual({ height: 40, scroll: 0, page: 1280 });
   const status = (await page.getByTestId('topbar-status').boundingBox())!;
-  const actions = (await page.getByTestId('topbar-actions').boundingBox())!;
-  expect(status.x + status.width).toBeLessThanOrEqual(actions.x);
+  const hint = (await page.getByTestId('hover-hint').boundingBox())!;
+  expect(status.x + status.width).toBeLessThanOrEqual(hint.x);
   const advance = (await page.getByRole('button', { name: /Advance Turn/ }).boundingBox())!;
   expect(advance.x + advance.width).toBeLessThanOrEqual(1280);
   for (const id of ['topbar-turn', 'topbar-cash']) {

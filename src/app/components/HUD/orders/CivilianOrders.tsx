@@ -70,6 +70,42 @@ export const CivilianOrders: React.FC<{ workerId: string }> = ({ workerId }) => 
 
   return (
     <section className={styles.panel} aria-label={`${name} orders`} data-testid="civilian-orders">
+      <HudActions label="Civilian actions">
+        <HudAction name="Next unit" icon="next" onClick={selectNextCivilian} testId="civilian-next" />
+        {asleep ? (
+          <HudAction name="Wake" icon="wake" onClick={() => wakeUnit(worker.id)} />
+        ) : (
+          <HudAction name="Sleep" icon="sleep" refusal={free ? undefined : "Only a civilian without orders can sleep."}
+            onClick={() => {
+              sleepUnit(worker.id);
+              selectNextCivilian();
+            }} />
+        )}
+        <HudAction name="No orders this turn" icon="skip"
+          refusal={free ? (isSkipped ? "It already has no orders this turn." : undefined) : "It already has its orders this turn."}
+          onClick={() => {
+            skipUnit(worker.id);
+            selectNextCivilian();
+          }} />
+        {worker.pendingDisband ? (
+          <HudAction name="Undo disband" icon="cancel"
+            onClick={() => submitAndSay({ kind: "cancelDisbandCivilian", nationId, workerId: worker.id })} />
+        ) : (
+          <HudAction name="Disband" icon="disband"
+            refusal={disband.ok ? undefined : "Only a civilian without orders this turn can be disbanded."}
+            onClick={() =>
+              setQuestion({
+                title: `Disband ${worker.type}?`,
+                consequence: `The ${worker.type} becomes an expert worker next turn. The money and paper spent on it are not returned.`,
+                confirm: `Disband ${worker.type}`,
+                keep: `Keep ${worker.type}`,
+                orders: [{ kind: "disbandCivilian", nationId, workerId: worker.id }],
+              })
+            } />
+        )}
+        {cancel && <HudAction name={cancel.confirm} icon="cancel" onClick={() => setQuestion(cancel)} />}
+      </HudActions>
+
       <header className={styles.unitHeader}>
         <InkPicture src={civilianArt(worker.type)} alt="" size={72} className={styles.unitPicture} testId="civilian-picture" />
         <div className={styles.unitTitle}>
@@ -90,42 +126,6 @@ export const CivilianOrders: React.FC<{ workerId: string }> = ({ workerId }) => 
           ))}
         </div>
       )}
-
-      <HudActions label="Civilian actions">
-        <HudAction name="Next unit" caption="Next" icon="next" onClick={selectNextCivilian} testId="civilian-next" />
-        {asleep ? (
-          <HudAction name="Wake" caption="Wake" icon="wake" onClick={() => wakeUnit(worker.id)} />
-        ) : (
-          <HudAction name="Sleep" caption="Sleep" icon="sleep" refusal={free ? undefined : "Only a civilian without orders can sleep."}
-            onClick={() => {
-              sleepUnit(worker.id);
-              selectNextCivilian();
-            }} />
-        )}
-        <HudAction name="No orders this turn" caption="Skip" icon="skip"
-          refusal={free ? (isSkipped ? "It already has no orders this turn." : undefined) : "It already has its orders this turn."}
-          onClick={() => {
-            skipUnit(worker.id);
-            selectNextCivilian();
-          }} />
-        {worker.pendingDisband ? (
-          <HudAction name="Undo disband" caption="Undo" icon="cancel"
-            onClick={() => submitAndSay({ kind: "cancelDisbandCivilian", nationId, workerId: worker.id })} />
-        ) : (
-          <HudAction name="Disband" caption="Disband" icon="disband"
-            refusal={disband.ok ? undefined : "Only a civilian without orders this turn can be disbanded."}
-            onClick={() =>
-              setQuestion({
-                title: `Disband ${worker.type}?`,
-                consequence: `The ${worker.type} becomes an expert worker next turn. The money and paper spent on it are not returned.`,
-                confirm: `Disband ${worker.type}`,
-                keep: `Keep ${worker.type}`,
-                orders: [{ kind: "disbandCivilian", nationId, workerId: worker.id }],
-              })
-            } />
-        )}
-        {cancel && <HudAction name={cancel.confirm} caption="Cancel" icon="cancel" onClick={() => setQuestion(cancel)} />}
-      </HudActions>
 
       {(offers.length > 0 || note) && (
         <div className={styles.section} data-testid="civilian-jobs">

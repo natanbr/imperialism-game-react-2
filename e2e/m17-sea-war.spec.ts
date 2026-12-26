@@ -7,7 +7,7 @@ import { createGameStore } from '../src/app/store/rootStore';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import type { Fleet } from '../src/app/types/Navy';
 import { GoodsType, MaterialType, ResourceType } from '../src/app/types/Resource';
-import { continueSavedGame, expect, oldCouncilCalendar, startFreshSeededGame, test, type Locator, type Page, openHelp } from './seededGame';
+import { continueSavedGame, expect, oldCouncilCalendar, startFreshSeededGame, test, type Locator, type Page, openHelp, chooseMenu } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -45,7 +45,7 @@ async function startShipyardGame(page: Page) {
   }
   await startFreshSeededGame(page);
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   await capital.getByTestId('building-metalWorks').getByRole('button', { name: 'More Armaments' }).click();
   await capital.getByTestId('building-textileMill').getByRole('button', { name: 'More Fabric' }).click();
@@ -93,7 +93,7 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await startShipyardGame(page);
-  const openCapital = page.getByRole('button', { name: /Open Capital/ });
+  const openCapital = () => chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   const closeCapital = capital.getByRole('button', { name: 'Close capital' });
   const yard = capital.getByRole('region', { name: 'Shipyard' });
@@ -117,7 +117,7 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await page.keyboard.press('Escape'); // puts the action down
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
-  await openCapital.click();
+  await openCapital();
   await openShipyard();
   const ship = yard.getByRole('listitem').filter({ hasText: 'Ship-of-the-Line ·' });
   const build = ship.getByRole('button', { name: 'Build one more Ship-of-the-Line' });
@@ -301,7 +301,7 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   await expect(regulars.getByTestId('status')).toHaveText('Available');
   await army.getByRole('button', { name: 'Close army' }).click();
 
-  const openCapital = page.getByRole('button', { name: /Open Capital/ });
+  const openCapital = () => chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   const closeCapital = capital.getByRole('button', { name: 'Close capital' });
   // FR-1062: the squadron (the Frigate back at the berth with the relief Ship-of-the-Line) is commanded on the map
@@ -313,7 +313,7 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
     await expect(warehouse.getByTestId('stock-cotton')).toHaveText(`Cotton${count}`);
     await warehouse.getByRole('button', { name: 'Close Warehouse' }).click();
   };
-  await openCapital.click();
+  await openCapital();
   await checkCotton(0);
   await closeCapital.click();
   await fleet.open();
@@ -335,7 +335,7 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
   await expect(operations).toContainText('Off Sundmark');
   await expect(operations).not.toContainText('Ports closed');
   await fleet.close();
-  await openCapital.click();
+  await openCapital();
   await checkCotton(3);
 });
 
@@ -375,7 +375,7 @@ test.describe('phone', () => {
 
   test('FR-556 Shipyard and Army controls fit a phone and explain the live rail allowance', async ({ page }) => {
     await continueSavedGame(page, shipyardSave());
-    await page.getByRole('button', { name: /Open Capital/ }).click();
+    await chooseMenu(page, 'Capital');
     const capital = page.getByRole('dialog', { name: /^Capital/ });
     // FR-565: the Capital shows one section at a time and opens on Industry
     await capital.getByRole('navigation', { name: 'Capital sections' }).getByRole('button', { name: 'Shipyard', exact: true }).click();

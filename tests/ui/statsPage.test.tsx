@@ -16,6 +16,7 @@ import { readSave } from '@/store/persistence';
 import type { GameState } from '@/types/GameState';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { PaneRows, chooseEntry } from './pane';
 
 failOnActWarnings();
 
@@ -47,14 +48,12 @@ describe('FR-568 votes, score and standing on a Stats page', () => {
     for (const id of VOTE_OR_SCORE) expect(within(panel).queryByTestId(id), id).toBeNull();
   });
 
-  it('FR-568 Stats in the top bar opens a dialog with the score, its parts, the standing, the score table, the next Council and its projection; Close shuts it', () => {
+  it('FR-568 FR-1401 Status in the Help menu opens a dialog with the score, its parts, the standing, the score table, the next Council and its projection; Close shuts it', () => {
     const game = newGame({ seed: 1, world: 'continent' });
     show(game);
-    render(<TopBar />);
-    const stats = screen.getByRole('button', { name: 'Stats' });
-    expect(stats.getAttribute('aria-haspopup')).toBe('dialog');
-    fireEvent.click(stats);
-    const dialog = screen.getByRole('dialog', { name: 'Stats' });
+    render(<PaneRows />);
+    chooseEntry('Status');
+    const dialog = screen.getByRole('dialog', { name: 'Status' });
     const table = scoreTable(game);
     const at = table.findIndex((row) => row.nationId === N1);
     expect(text(within(dialog).getByTestId('hud-score'))).toBe(`Score: ${table[at].total}`);
@@ -65,16 +64,16 @@ describe('FR-568 votes, score and standing on a Stats page', () => {
     // The Council's own numbers: the projection is councilVote's, word for word
     const nameOf = (id: string) => game.nations.find((n) => n.id === id)?.name ?? id;
     expect(text(within(dialog).getByTestId('council-projection'))).toBe(councilProjectionText(councilVote(game)!, N1, nameOf));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close stats' }));
-    expect(screen.queryByRole('dialog', { name: 'Stats' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close status' }));
+    expect(screen.queryByRole('dialog', { name: 'Status' })).toBeNull();
   });
 });
 
 describe('FR-596 starting settings in Stats', () => {
   function settingsText() {
-    render(<TopBar />);
-    fireEvent.click(screen.getByRole('button', { name: 'Stats' }));
-    return text(screen.getByRole('dialog', { name: 'Stats' }));
+    render(<PaneRows />);
+    chooseEntry('Status');
+    return text(screen.getByRole('dialog', { name: 'Status' }));
   }
 
   it.each([['large', 'Large'], [undefined, 'Standard']] as const)(

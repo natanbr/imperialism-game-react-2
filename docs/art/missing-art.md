@@ -431,8 +431,10 @@ unit buttons (`HudIcon` in `src/app/components/HUD/orders/HudIcons.tsx`, 36 px) 
 | Cancel | a red arrow curling back over a paper slip | stand-in SVG |
 | Home | a cottage, cream walls, red roof | stand-in SVG |
 | Anchor | an iron anchor with a rope ring | stand-in SVG |
+| Tactical map (`lens`, FR-1401) | a magnifying glass, brass rim | stand-in SVG |
+| Technology (`gear`, FR-1401) | an iron cogwheel | stand-in SVG |
 
-The six stand-ins copy the pack's manner (brown ink outline, flat paint, one light and one shade) on a 64×64 grid.
+The stand-ins copy the pack's manner (brown ink outline, flat paint, one light and one shade) on a 64×64 grid.
 Optional painted replacements: `hud/next.png`, `hud/sleep.png`, `hud/defend.png`, `hud/cancel.png`, `hud/home.png`,
-`hud/anchor.png`, 128×128 transparent, the subjects in the table above in the pack's style preamble. Wire each by adding
+`hud/anchor.png`, `hud/lens.png`, `hud/gear.png`, 128×128 transparent, the subjects in the table above in the pack's style preamble. Wire each by adding
 it to `PACK` in `HudIcons.tsx`.

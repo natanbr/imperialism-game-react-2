@@ -40,6 +40,9 @@ const cash = () => treasury(useGameStore.getState().game, N1);
 const tile = (id: string) => document.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
 const answers = (dialog: HTMLElement) => within(dialog).getAllByRole('button').map(text);
 
+/** FR-1411: a job of $1,000 or $2,000 asks only when it would put us in debt: this much cash and an open credit line. */
+const onCredit = (cash: number) => applyOrder(setTreasury(newGame({ seed: 1 }), N1, cash), { kind: 'openCredit', nationId: N1 });
+
 describe('FR-383 ask before a large spend', () => {
   it('FR-605 review: a refused Tile Info depot names its cost and remaining buying power', () => {
     const start = applyOrder(setTreasury(newGame({ seed: 1 }), N1, 25), { kind: 'openCredit', nationId: N1 });
@@ -62,7 +65,7 @@ describe('FR-383 ask before a large spend', () => {
   beforeEach(() => useGameStore.setState(useGameStore.getInitialState()));
 
   it('FR-383 Tile Info: Construct Depot ($2,000) asks first, naming job, tile, price, turns and the cancel rule; "Spend $2,000" first, then "Keep the money"; nothing is sent yet', () => {
-    const start = newGame({ seed: 1 });
+    const start = onCredit(1900);
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
@@ -73,11 +76,11 @@ describe('FR-383 ask before a large spend', () => {
     expect(text(dialog)).toContain('Build a depot at 7-8 for $2,000 (3 turns)? Cancelled this turn, the money comes back; later, it is lost.');
     expect(answers(dialog)).toEqual(['Spend $2,000', 'Keep the money']);
     expect(submitted).toEqual([]);
-    expect(cash()).toBe(10000);
+    expect(cash()).toBe(1900);
   });
 
   it('FR-383 "Keep the money" sends nothing; asked again, "Spend $2,000" sends the depot order once', () => {
-    const start = newGame({ seed: 1 });
+    const start = onCredit(1900);
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
@@ -91,12 +94,12 @@ describe('FR-383 ask before a large spend', () => {
     fireEvent.click(within(question()!).getByRole('button', { name: 'Spend $2,000' }));
     expect(question()).toBeNull();
     expect(submitted).toEqual([{ kind: 'startConstruction', nationId: N1, workerId: engineer, tileId: '7-8', structure: 'depot' }]);
-    expect(cash()).toBe(8000);
+    expect(cash()).toBe(-100);
   });
 
   // M12 QA fix round (track B): the question opened with the focus on "Spend $2,000", so Enter (or a held key) spent at once
   it('FR-450 the question opens with the focus on "Keep the money", so Enter does not spend', () => {
-    const start = newGame({ seed: 1 });
+    const start = onCredit(1900);
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
@@ -120,7 +123,7 @@ describe('FR-383 ask before a large spend', () => {
   });
 
   it('FR-449 a costly job from Tile Info: Spend ends the civilian selection; Keep the money keeps it', () => {
-    const start = newGame({ seed: 1 });
+    const start = onCredit(1900);
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
@@ -136,7 +139,7 @@ describe('FR-383 ask before a large spend', () => {
   });
 
   it('FR-383 Escape is "Keep the money"', () => {
-    const start = newGame({ seed: 1 });
+    const start = onCredit(1900);
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '7-8'), { selectedTileId: '7-8', selectedWorkerId: engineer });
     render(<><HUD /><ConfirmSpend /></>);
@@ -170,7 +173,7 @@ describe('FR-383 ask before a large spend', () => {
   });
 
   it('FR-383 a map click: the farmer sent to 3-9 (level 2, $1,000) asks first and stays selected; Spend moves him there and starts the job, then the selection ends on 3-9', () => {
-    const start = newGame({ seed: 1 });
+    const start = onCredit(900);
     const farmer = civilian(start, WorkerType.Farmer);
     show(start);
     render(<MapView />);
@@ -185,13 +188,13 @@ describe('FR-383 ask before a large spend', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Spend $1,000' }));
     expect(submitted).toEqual([{ kind: 'moveAndStartDevelopment', nationId: N1, workerId: farmer, toTileId: '3-9' }]);
     expect(locate(useGameStore.getState().game, farmer)?.tile.id).toBe('3-9');
-    expect(cash()).toBe(9000);
+    expect(cash()).toBe(-100);
     expect(useGameStore.getState().selectedWorkerId).toBeUndefined();
     expect(useGameStore.getState().selectedTileId).toBe('3-9');
   });
 
   it('FR-383 a map click answered "Keep the money": no order, the farmer stays where he is and stays selected', () => {
-    const start = newGame({ seed: 1 });
+    const start = onCredit(900);
     const farmer = civilian(start, WorkerType.Farmer);
     show(start);
     render(<MapView />);
@@ -203,7 +206,7 @@ describe('FR-383 ask before a large spend', () => {
     expect(useGameStore.getState().selectedWorkerId).toBe(farmer);
   });
 
-  it('FR-383 a map click under $1,000 asks nothing: the farmer sent to 4-8 (level 1, $100) goes at once', () => {
+  it('FR-383 FR-1411 a map click under $5,000 with the cash in hand asks nothing: the farmer sent to 4-8 (level 1, $100) or 3-9 (level 2, $1,000) goes at once', () => {
     const start = newGame({ seed: 1 });
     const farmer = civilian(start, WorkerType.Farmer);
     show(start);
@@ -212,6 +215,12 @@ describe('FR-383 ask before a large spend', () => {
     fireEvent.click(tile('4-8'));
     expect(question()).toBeNull();
     expect(submitted.map((o) => o.kind)).toEqual(['moveAndStartDevelopment']);
+    act(() => show(start));
+    act(() => useGameStore.getState().selectWorker(farmer));
+    fireEvent.click(tile('3-9'));
+    expect(question()).toBeNull();
+    expect(submitted.map((o) => o.kind)).toEqual(['moveAndStartDevelopment']);
+    expect(cash()).toBe(9000);
   });
 
   it('FR-383 FR-1140 a job the engine would refuse asks nothing: without the money the tile shows "not allowed" with why, and its click sends nothing', () => {
@@ -229,7 +238,7 @@ describe('FR-383 ask before a large spend', () => {
   });
 
   it('FR-383 Construction Options: Build Depot closes the options and asks; Spend sends the depot order', () => {
-    const start = newGame({ seed: 1 });
+    const start = onCredit(1900);
     const engineer = civilian(start, WorkerType.Engineer);
     show(put(start, engineer, '3-1'));
     render(<><ConstructionOptionsModal /><ConfirmSpend /></>);
