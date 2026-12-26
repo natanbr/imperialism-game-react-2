@@ -3,6 +3,7 @@ import {
   battlesFoughtBy,
   computerOrders,
   isGameOver,
+  NEW_GAME_ORIGINAL_RULES,
   newGame,
   resolveTurn,
   resolveTurnOrAsk,
@@ -190,7 +191,8 @@ export const createGameSlice =
   (set, get) => {
     const game = options.game ?? newGame({ seed: options.seed ?? randomSeed(), world: options.world ?? APP_WORLD,
       market: options.market, randomMapSize: options.randomMapSize, landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true,
-      militiaRegrowth: true, originalCouncil: true }); // FR-1291 (T5): the original Council, 41 turns
+      militiaRegrowth: true, originalCouncil: true, // FR-1291 (T5): the original Council, 41 turns
+      originalRules: NEW_GAME_ORIGINAL_RULES }); // FR-1560
 
     /** The settled turn: its report and logs, then what the player's next turn opens with. */
     const settle = (current: GameState, computer: OrdersByNation, orders: Order[], { state, events }: TurnResult, sheetsAnswered = false) => {
@@ -336,7 +338,8 @@ export const createGameSlice =
       startNewGame: (settings = {}) => {
         // FR-944: a new game gives the computer its level's start advantages; FR-1270 (T1): militia regrow (FR-1191);
         // FR-1291 (T5): the original Council (FR-1159), so the game lasts 41 turns (one meeting)
-        const next = newGame({ levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true, originalStartKit: NEW_GAME_ORIGINAL_START_KIT, ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
+        const next = newGame({ levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true, originalStartKit: NEW_GAME_ORIGINAL_START_KIT,
+          originalRules: NEW_GAME_ORIGINAL_RULES, ...settings, landEdition: settings.landEdition ?? CURRENT_LAND_EDITION, seed: settings.seed ?? randomSeed(), world: settings.world ?? APP_WORLD });
         set({
           ...NO_SELECTION_NO_DIALOG,
           game: next,

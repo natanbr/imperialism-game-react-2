@@ -212,9 +212,9 @@ describe('FR-1043 one draggable amount per product', () => {
     expect(within(dialog()).getByRole('slider', { name: 'Hardware amount' }).getAttribute('aria-valuetext')).toMatch(/^1 of \d+$/);
   });
 
-  it('FR-1043 canned food steps by its batch of 2; a product nothing can be made of has a disabled slider', () => {
+  it('FR-1043 FR-1569 canned food steps by one can (was its batch of 2); a product nothing can be made of has a disabled slider', () => {
     let { view, dialog } = openPopup('foodProcessing');
-    expect((within(dialog()).getByRole('slider', { name: 'Canned Food amount' }) as HTMLInputElement).step).toBe('2');
+    expect((within(dialog()).getByRole('slider', { name: 'Canned Food amount' }) as HTMLInputElement).step).toBe('1');
     view.unmount();
     const none = setWarehouse(setBuilding(game(), N1, 'metalWorks', { capacity: 2, orders: {} }), N1, { steel: 0 });
     ({ view, dialog } = openPopup('metalWorks', none));

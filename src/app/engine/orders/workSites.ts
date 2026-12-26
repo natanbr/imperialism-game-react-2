@@ -5,7 +5,7 @@ import type { GameState } from "@/types/GameState";
 import type { Tile } from "@/types/Tile";
 import { WorkerType } from "@/types/Workers";
 import { DEVELOPMENT_WORKER_TYPES } from "@/definisions/workerDefinitions";
-import { holderOf } from "../overseas/holdings";
+import { holderOf, minorLandOf } from "../overseas/holdings";
 import type { Order } from "./Order";
 import { findWorker } from "./queries";
 import { validateOrder } from "./validate";
@@ -22,7 +22,7 @@ export interface WorkSiteGroup {
  * FR-1213: the tiles `workerId` could be sent to work this turn, grouped and in map order (row, then column), groups in
  * the order their first tile comes. A tile counts when the engine would accept the move-and-start order (or the start
  * order on the civilian's own tile) or refuse it only for want of money, which changes with the turn's spending.
- * Our land and the tiles we hold abroad (FR-634). Only the Prospector and the five development civilians work tiles;
+ * Our land and the tiles we hold abroad (FR-634); for the Prospector also Minor Nations with our embassy (FR-1568). Only the Prospector and the five development civilians work tiles;
  * any other civilian, a busy or moved one, or another nation's gets an empty list.
  */
 export function workSites(state: GameState, nationId: string, workerId: string): WorkSiteGroup[] {
@@ -38,7 +38,7 @@ export function workSites(state: GameState, nationId: string, workerId: string):
   const groups = new Map<string, string[]>();
   for (const row of state.map.tiles) {
     for (const tile of row) {
-      if (tile.ownerNationId !== nationId && holderOf(state, tile.id) !== nationId) continue;
+      if (tile.ownerNationId !== nationId && holderOf(state, tile.id) !== nationId && !(prospector && minorLandOf(state, tile))) continue;
       const result = validateOrder(state, orderFor(tile));
       if (!result.ok && result.reason !== "insufficient-funds") continue;
       const key = prospector ? tile.terrain : tile.resource?.type;

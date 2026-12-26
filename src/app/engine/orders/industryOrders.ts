@@ -11,7 +11,7 @@ import {
   EXPANSION_COST_PER_POINT,
   FREIGHT_CAR_COST,
   MIGRANT_COST,
-  RECIPES,
+  orderStep,
   TRAINING_COST,
 } from "@/definisions/ResourceConversions";
 import { buildingOf, migrantCap } from "../industry/industryState";
@@ -51,10 +51,9 @@ export function validateSetProduction(nation: Nation, order: SetProductionOrder,
   if (!def.unlimited && building.capacity <= 0) return reject("invalid-target");
   const output = outputOf(order);
   if (!output || !def.outputs.includes(output)) return reject("invalid-target");
-  const recipe = RECIPES[output];
 
   const { amount } = order;
-  if (!isWholeNumber(amount) || amount < 0 || amount % recipe.batch !== 0) return reject("invalid-amount");
+  if (!isWholeNumber(amount) || amount < 0 || amount % orderStep(output) !== 0) return reject("invalid-amount");
   const current = building.orders[output] ?? 0;
   if (amount <= current) return OK; // lowering an order is always allowed
 
@@ -81,7 +80,7 @@ const PROBE_LIMIT = 500;
 export function largestOrder(nation: Nation, building: SetProductionOrder["building"], output: ProductionOutput, refinesOil: boolean): number {
   if (!Object.hasOwn(BUILDINGS, building)) return 0;
   const cleared = withOrder(nation, building, output, 0);
-  const step = RECIPES[output].batch;
+  const step = orderStep(output);
   let best = 0;
   for (let amount = step; amount <= PROBE_LIMIT; amount += step) {
     if (!validateSetProduction(cleared, { kind: "setProduction", nationId: nation.id, building, output, amount }, refinesOil).ok) break;

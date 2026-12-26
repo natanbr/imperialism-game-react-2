@@ -94,6 +94,9 @@ test('FR-053 order canned food in the capital, end turns until it is made, see i
   await chooseMenu(page, 'Capital');
   const food = page.getByTestId('building-foodProcessing');
   await expect(food).toBeVisible();
+  // FR-1569: one can a press (was a batch of 2)
+  await food.getByRole('button', { name: 'More Canned Food' }).click();
+  await expect(food.getByTestId('order-cannedFood')).toHaveText(/^1 of \d+$/);
   await food.getByRole('button', { name: 'More Canned Food' }).click();
   await expect(food.getByTestId('order-cannedFood')).toHaveText(/^2 of \d+$/);
   await expect(page.getByTestId('toast')).toHaveCount(0);

@@ -51,14 +51,18 @@ export function overseasBarrier(state: GameState, nationId: NationId, minor: Min
   return minor.colonyOf === nationId || entry?.embassies.includes(nationId) ? undefined : "needs-embassy";
 }
 
+/** FR-631, FR-1568 (rules 03 section 1, manual p28, p30): the civilians an embassy lets into a Minor Nation. */
+const worksAbroad = (worker: Pick<Worker, "type">): boolean =>
+  worker.type === WorkerType.Developer || worker.type === WorkerType.Prospector;
+
 /**
  * FR-631, FR-634: why a civilian may not stand on a tile that is not its nation's own land; undefined when it may. The
- * Developer may enter an open Minor Nation; the holder's improvers only their nation's held tiles; no one else enters.
+ * Developer and the Prospector (FR-1568) may enter an open Minor Nation; the holder's improvers only their nation's held tiles; no one else enters.
  */
 export function overseasEntryRefusal(state: GameState, worker: Worker, tile: Tile): "not-owner" | OverseasBarrier | undefined {
   const minor = minorLandOf(state, tile);
   if (!minor) return "not-owner";
-  if (worker.type === WorkerType.Developer) return overseasBarrier(state, worker.nationId, minor);
+  if (worksAbroad(worker)) return overseasBarrier(state, worker.nationId, minor);
   return DEVELOPMENT_WORKER_TYPES.includes(worker.type) && holderOf(state, tile.id) === worker.nationId ? undefined : "not-owner";
 }
 

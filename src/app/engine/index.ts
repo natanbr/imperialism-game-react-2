@@ -10,7 +10,7 @@ export type { GameEvent, GrantStopReason, TurnContext, TurnSystem } from "./turn
 export { createTurnRng, type Rng } from "./rng";
 export { scriptedPlayer, type Player } from "./ai/scriptedPlayer";
 export { computerOrders, PLAYERS } from "./ai/players";
-export { newGame, type NewGameOptions } from "./newGame";
+export { NEW_GAME_ORIGINAL_RULES, newGame, type NewGameOptions } from "./newGame";
 export { parseMapSeed } from "./world/mapSeed";
 export { seasonOf, type Season } from "./calendar";
 export { labourOf, planProduction, type Labour, type ProductionPlan } from "./industry/productionPlan";

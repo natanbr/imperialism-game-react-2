@@ -230,11 +230,13 @@ describe('FR-631 where the Developer may go and what it may buy', () => {
     expect(seen).toEqual({ ok: 72, 'invalid-site': 149, 'invalid-target': 45 });
   });
 
-  it('FR-631 no other civilian may enter Minor Nation land, even with the embassy', () => {
+  it('FR-631 no other civilian but the Prospector (FR-1568) may enter Minor Nation land, even with the embassy', () => {
     const s = base();
-    for (const index of [PROSPECTOR, FORESTER, MINER, DRILLER, ENGINEER]) {
+    for (const index of [FORESTER, MINER, DRILLER, ENGINEER]) {
       expect(validateOrder(s, move(civilian(N1, index), COAL))).toEqual({ ok: false, reason: 'not-owner' });
     }
+    // FR-1568 (OC-12): the Prospector may, since this build
+    expect(validateOrder(s, move(civilian(N1, PROSPECTOR), COAL))).toEqual({ ok: true });
     expect(validateOrder(s, develop(civilian(N1, FORESTER), TIMBER))).toEqual({ ok: false, reason: 'not-owner' });
     expect(validateOrder(s, { kind: 'buyLand', nationId: N1, workerId: civilian(N1, MINER), tileId: COAL })).toEqual({ ok: false, reason: 'wrong-worker-type' });
   });
@@ -555,7 +557,7 @@ describe('FR-634 ownership: the holding, and work on held land', () => {
   it('FR-634 the holder\'s Engineer and Prospector may not enter or build there, so no rail reaches it', () => {
     const s = hold(base(), COAL, N1);
     expect(validateOrder(s, move(civilian(N1, ENGINEER), COAL))).toEqual({ ok: false, reason: 'not-owner' });
-    expect(validateOrder(s, move(civilian(N1, PROSPECTOR), COAL))).toEqual({ ok: false, reason: 'not-owner' });
+    expect(validateOrder(s, move(civilian(N1, PROSPECTOR), COAL))).toEqual({ ok: true }); // FR-1568: our embassy lets it in
     expect(validateOrder(s, { kind: 'moveAndStartConstruction', nationId: N1, workerId: civilian(N1, ENGINEER), toTileId: COAL, structure: 'depot' })).toEqual({ ok: false, reason: 'not-owner' });
     const onIt = put(s, civilian(N1, ENGINEER), COAL);
     for (const structure of ['depot', 'port', 'fort', 'rail'] as const) {

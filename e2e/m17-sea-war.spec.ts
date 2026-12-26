@@ -7,7 +7,7 @@ import { createGameStore } from '../src/app/store/rootStore';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import type { Fleet } from '../src/app/types/Navy';
 import { GoodsType, MaterialType, ResourceType } from '../src/app/types/Resource';
-import { continueSavedGame, expect, oldCouncilCalendar, startFreshSeededGame, test, type Locator, type Page, openHelp, chooseMenu } from './seededGame';
+import { beforeOriginalRules, continueSavedGame, expect, oldCouncilCalendar, startFreshSeededGame, test, type Locator, type Page, openHelp, chooseMenu } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -220,7 +220,7 @@ function defenceSave() {
   const { activeNationId: testland, ...session } = createGameStore({ seed: 1 }).getState();
   const valdoria = 'nation-2';
   const island = 'province-minor-2';
-  const game = transferProvince(session.game, island, testland);
+  const game = transferProvince(beforeOriginalRules(session.game), island, testland);
   game.turn = 4;
   const port = game.map.tiles.flat().find(tile => tile.provinceId === island && isAdjacentToOcean(game.map, tile.x, tile.y))!;
   game.map = { ...game.map, tiles: game.map.tiles.map(row => row.map(tile => tile.id === port.id
@@ -340,7 +340,8 @@ test('FR-556 prepared Sundmark port: interception stops reinforcement, then reli
 });
 
 test('FR-556/560 the news explains why the second landing stayed at home', async ({ page }) => {
-  const session = createGameStore({ seed: 1 }).getState();
+  const fresh = createGameStore({ seed: 1 }).getState();
+  const session = { ...fresh, game: beforeOriginalRules(fresh.game) };
   const [first, second] = session.game.nations;
   const island = 'province-minor-2';
   const target = session.game.provinces.find(p => p.id === island)!;

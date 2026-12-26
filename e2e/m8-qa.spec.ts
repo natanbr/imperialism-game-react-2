@@ -138,7 +138,8 @@ test('FR-269 FR-261 a $10,000 grant leaves less than the army upkeep: the HUD sh
   // M12 FR-393: the warning names the shortfall and what it disbands (was "Cash is short of the army upkeep: ... the
   // newest regiments are disbanded.")
   await expect(warning).toHaveText(
-    "Army upkeep of $100 is due at End Turn and the treasury will hold $0: $100 short. Unless this turn's sales bring in $100, all 3 regiments are disbanded."
+    // FR-1561: credit is open from the start, so the upkeep becomes debt (was: "$100 short ... all 3 regiments are disbanded")
+    "Projected debt after $100 upkeep: $100 before interest and sale receipts."
   );
   await expect(warning).toHaveAttribute('role', 'status');
   await expect(warning).toBeInViewport({ ratio: 1 });

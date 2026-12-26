@@ -113,6 +113,7 @@ Notes
 
 ## CODE MISMATCH
 
+- Built, off, 2026-12-26 (FR-1566, BACKLOG T-079): the transport accident of section 5; no source gives its frequency.
 - RESOLVED 2026-11-15, was: `systems/logisticsSystem.ts` paid gold $100 and gems $1000 per transported unit. Now it pays the $200 and $500 of `definisions/cashValues.ts` (test: `tests/engine/systems/logisticsSystem.test.ts`, "gold and gems cash value"). [M p53]
 - CODE MISMATCH: `systems/transportConnectivitySystem.ts` treats every ocean-adjacent port as a BFS start and uses `isAdjacentToOcean`, so a **river port** can never be active; the manual allows river ports, connected as long as the downstream provinces are owned. [M p49] Checked 2026-11-15, still true: `updateNetworkConnectivity` starts its search only from ports for which `isAdjacentToOcean` holds, and a port is active only if it is ocean-adjacent.
 - RESOLVED 2026-12-11 (J9, FR-1201, FR-1202, rules revision "j9"), was: the same system activated any depot reachable by rail from any port tile; the manual requires the port tile to hold a depot as well. [M p49] Now an open port starts the search only with a depot on its tile (`portNeedsDepot` in `engine/systems/transportConnectivitySystem.ts`); Two islands and turns settled before "j9" keep the old rule.

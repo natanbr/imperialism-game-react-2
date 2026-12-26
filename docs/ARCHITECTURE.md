@@ -91,6 +91,9 @@ src/app/
                            vote screen's flag per voting province (`BallotMap`, FR-1161). Random size "original"
                            (FR-1144, 7 Great Powers x 8 provinces, 16 minors x 4) is New game's default
                            (`NEW_GAME_WORLD`); the store's first game stays the continent (`APP_WORLD`)
+                           `GameState.originalRules` (FR-1560) is one list for the small original rules, read by
+                           `playsRule`; New game begins with `NEW_GAME_ORIGINAL_RULES` (newGame.ts); the systems of
+                           two that are off: systems/capitalRingSystem.ts, systems/randomEventsSystem.ts
     rng.ts                 seeded RNG: createTurnRng(seed, turn); RNG_STREAMS and createStreamRng
                            for the per-system streams (FR-150)
     diplomacy/relations.ts the diplomacy state (FR-151): pairKey, startDiplomacy, relationOf,

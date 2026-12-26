@@ -6,7 +6,7 @@ import type { Nation } from "@/types/Nation";
 import { settlementRevision, settlesUnder, type GameState, type RulesRevision } from "@/types/GameState";
 import { MaterialType } from "@/types/Resource";
 import { BUILDING_ORDER, BUILDINGS } from "@/definisions/industryBuildings";
-import { FREIGHT_CAR_COST, RECIPES } from "@/definisions/ResourceConversions";
+import { FREIGHT_CAR_COST, RECIPES, SINGLE_CAN } from "@/definisions/ResourceConversions";
 import type { Recipe } from "@/definisions/RecipeTypes";
 import { labourTotal } from "./labour";
 import { LABOUR_PER_FUEL } from "@/definisions/powerPlant";
@@ -104,12 +104,19 @@ export function planProduction(nation: Nation, { labour: labourGiven, refinesOil
       const recipe = RECIPES[output];
       const wanted = Math.min(building.orders[output] ?? 0, room);
       const batches = Math.min(Math.floor(wanted / recipe.batch), Math.floor(labour / recipe.labour), batchesInStock(stock, recipe));
-      if (batches <= 0) continue;
-      takeInputs(stock, recipe, batches);
-      labour -= batches * recipe.labour;
-      used += batches * recipe.labour;
-      room -= batches * recipe.batch;
-      made[output] = (made[output] ?? 0) + batches * recipe.batch;
+      const run = (of: Recipe, count: number) => {
+        takeInputs(stock, of, count);
+        labour -= count * of.labour;
+        used += count * of.labour;
+        room -= count * of.batch;
+        made[output] = (made[output] ?? 0) + count * of.batch;
+      };
+      if (batches > 0) run(recipe, batches);
+      // FR-1569: the last can of an odd order, once its full batches are made; an even order runs in batches of 2 as before
+      const odd = output === MaterialType.CannedFood && (building.orders[output] ?? 0) % recipe.batch !== 0;
+      if (odd && wanted > (made[output] ?? 0) && labour >= SINGLE_CAN.labour && batchesInStock(stock, SINGLE_CAN) > 0) {
+        run(SINGLE_CAN, 1);
+      }
     }
   }
   return { cars, made, labourUsed: used, stock, fuelBurned, power };

@@ -72,6 +72,7 @@ describe('FR-604 FR-605 the current credit line and dated statement', () => {
     expect(within(account()).queryByRole('button', { name: 'Open credit line' })).toBeNull();
     expect(account().contains(document.activeElement)).toBe(true);
     expect(text(account())).toMatch(/buying power\s*\$10,200/i);
+    expect(text(account())).toMatch(/3%.*half.*6%.*embassies require cash.*forced sale/i); // FR-1561: the terms stay
     expect(text(account())).toMatch(/debt\s*\$0/i);
     expect(within(dialog()).queryByRole('table', { name: 'Treasury' })).toBeNull();
   });

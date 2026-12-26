@@ -18,6 +18,8 @@ import { universitySystem } from "../systems/universitySystem";
 import { developerSystem } from "../systems/developerSystem";
 import { admiralSystem, shipyardSystem } from "../systems/shipyardSystem";
 import { technologySystem } from "../systems/technologySystem";
+import { peasantsSystem } from "../systems/randomEventsSystem";
+import { capitalRingSystem } from "../systems/capitalRingSystem";
 
 /**
  * The turn phases in manual order: jobs first, and the Developers' land purchases (FR-633), then diplomacy, trade (the world-market deals and
@@ -59,7 +61,11 @@ export const TURN_PHASES: readonly TurnSystem[] = [
   universitySystem,
   // FR-629: reads the settled record, after the trade phase's relation gains; Available next turn like a graduate.
   developerSystem,
+  // FR-1566: free peasants, after the meal like the returned civilians
+  peasantsSystem,
   technologySystem,
+  // FR-1564: on the inventions this turn's purchases gave
+  capitalRingSystem,
   reportClosingCredit,
 ];
 

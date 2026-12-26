@@ -334,6 +334,9 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
     // T5 (FR-1291): the old calendar (its last meeting turn 40), as an older save has it
     delete save.game.originalCouncil;
     save.game.turnLimit = 40;
+    // FR-1561: and as a game begun before the open credit line, whose save would need the sales of the turns skipped here
+    delete save.game.originalRules;
+    delete save.game.nations[0].creditAccount;
     save.game.nations[0].treasury = 1234567;
     localStorage.setItem(key, JSON.stringify(save));
   }, SAVE_KEY);

@@ -1,4 +1,4 @@
-import type { Difficulty, GameState } from "@/types/GameState";
+import { ORIGINAL_RULES, playsRule, type Difficulty, type GameState, type OriginalRule } from "@/types/GameState";
 import type { NationId } from "@/types/Common";
 import type { Nation } from "@/types/Nation";
 import { normalizeGreatPowers, normalizeRandomMapSize, ORIGINAL_WORLD, RECORDED_LAND_EDITIONS, normalizeMinorNations, type GreatPowerCount, type LandEdition, type MinorNationCount, type RandomMapSize, type WorldId } from "@/types/World";
@@ -13,6 +13,12 @@ import { buildWorld, DEFAULT_WORLD, WORLD_MARKET } from "./world/worlds";
 import { withStartForces } from "./army/startForces";
 import { withDemoStart } from "./world/demoStart";
 import { withOriginalStartKit } from "./world/originalStartKit";
+import { minorNationAt } from "./world/countries";
+import { openCredit } from "./credit/account";
+import { ResourceType } from "@/types/Resource";
+
+/** FR-1563: what a Minor Nation digs by hand, one unit a tile (the market counts a tile, not its level: FR-183). */
+const HAND_MINED: readonly ResourceType[] = [ResourceType.Coal, ResourceType.IronOre];
 
 export interface NewGameOptions {
   seed: number;
@@ -88,7 +94,19 @@ export interface NewGameOptions {
    * New game leaves it off (BACKLOG T-066: the protected rows move).
    */
   tradeWithoutConsulate?: boolean;
+  /**
+   * FR-1560: the small rules of the original the game is begun with, recorded in `GameState.originalRules`. None when
+   * omitted, so every baseline and every older save plays as before; New game passes `NEW_GAME_ORIGINAL_RULES`.
+   */
+  originalRules?: readonly OriginalRule[];
 }
+
+/**
+ * FR-1560: the small rules New game and the store's first game begin with. The other three wait, built and tested:
+ * "capital-ring" for a check in the running original (roadmap S3, BACKLOG T-077); "slow-relations" and "random-events" for
+ * the tuning phase, since they move the difficulty levels or a protected floor (T-078, T-079).
+ */
+export const NEW_GAME_ORIGINAL_RULES: readonly OriginalRule[] = ["open-credit", "colony-prices", "minor-mines"];
 
 /** FR-811: the nations with `playAs` the human's and the human's former nation scripted; the same array when nothing moves. */
 function seatHuman(nations: Nation[], playAs: NationId | undefined): Nation[] {
@@ -131,7 +149,7 @@ export function clampTurnLimit(turnLimit: number | undefined): number {
  * draws one, tests pass 1). Random uses the seed and size to build its map. `newGame(seed)` is `newGame({ seed })`.
  */
 export function newGame(options: number | NewGameOptions): GameState {
-  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false, originalStartKit = false, tradeWithoutConsulate = false }: NewGameOptions =
+  const { seed, turnLimit, world = DEFAULT_WORLD, randomMapSize, market, difficulty = "normal", landEdition = 1, greatPowers, minorNations: minorCount, playAs, levelStart = false, researchGates = false, livingMinors = false, computerDiplomacy = false, originalCouncil = false, militiaRegrowth = false, originalStartKit = false, tradeWithoutConsulate = false, originalRules = [] }: NewGameOptions =
     typeof options === "number" ? { seed: options } : options;
   // FR-1237: Demo keeps its own kit
   const kit = originalStartKit && difficulty !== "demo";
@@ -176,10 +194,26 @@ export function newGame(options: number | NewGameOptions): GameState {
     ...(militiaRegrowth && { militiaRegrowth: true as const }),
     ...(kit && { originalStartKit: true as const }),
     ...(tradeWithoutConsulate && { tradeWithoutConsulate: true as const }),
+    // in the list's own order, so the same rules always make the same state
+    ...(originalRules.length > 0 && { originalRules: ORIGINAL_RULES.filter((rule) => originalRules.includes(rule)) }),
   });
   const kitted = difficulty === "demo" ? withDemoStart(start) : kit ? withOriginalStartKit(start) : start;
   const levelled = levelStart ? withLevelStart(kitted) : kitted;
-  return researchGates && difficulty === "demo" ? withFreeDevelopment(levelled) : levelled;
+  const ruled = withOriginalRules(levelled);
+  return researchGates && difficulty === "demo" ? withFreeDevelopment(ruled) : ruled;
+}
+
+/** What the FR-1560 rules change at the start: the human's credit (FR-1561) and the minors' coal and iron (FR-1563). */
+function withOriginalRules(state: GameState): GameState {
+  const ruled = playsRule(state, "open-credit") ? { ...state, nations: state.nations.map(openCredit) } : state;
+  return playsRule(state, "minor-mines") ? withMinorHandMines(ruled) : ruled;
+}
+
+/** FR-1563 (rules 02 section 4, manual p34): no Minor Nation has a mine at the start: its coal and iron are at level 0. */
+function withMinorHandMines(state: GameState): GameState {
+  const tiles = state.map.tiles.map((row) => row.map((tile) => tile.resource && tile.resource.level > 0 && HAND_MINED.includes(tile.resource.type)
+    && minorNationAt(state, tile) ? { ...tile, resource: { ...tile.resource, level: 0 } } : tile));
+  return { ...state, map: { ...state.map, tiles } };
 }
 
 /**

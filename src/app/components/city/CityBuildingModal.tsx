@@ -101,13 +101,16 @@ const ProductionBody: React.FC<{ card: BuildingCardView; nationId: string; labou
       {recipeEquations(building).map((eq) => {
         // The stock and shortfall of each input, from the first output it makes (they share the recipe)
         const first = card.outputs.find((o) => o.output === eq.outputs[0].output);
+        // FR-1569: the second equation of canned food is the single can's
+        const views = eq.outputs[0].amount === 1 && first?.singleInputs ? first.singleInputs : first?.inputs;
+        const text = equationText(eq);
         return (
           <Equation
-            key={eq.outputs[0].output}
-            text={equationText(eq)}
+            key={text}
+            text={text}
             labour={eq.labour}
             labourFree={labourFree}
-            inputs={eq.inputs.map((input, i) => ({ ...input, stock: first?.inputs[i]?.stock, missing: first?.inputs[i]?.missing }))}
+            inputs={eq.inputs.map((input, i) => ({ ...input, stock: views?.[i]?.stock, missing: views?.[i]?.missing }))}
             outputs={eq.outputs.map((o) => ({ pictures: [goodsArt(o.output)], amount: o.amount }))}
           />
         );

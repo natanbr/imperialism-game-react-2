@@ -283,8 +283,10 @@ describe('FR-149 minor land is closed: orders onto a minor tile are refused as o
     const minor = validateOrder(s, order);
     const greatPower = validateOrder(asGreatPowerTile(s, tileId), order);
 
-    expect(minor).toEqual({ ok: false, reason: 'not-owner' });
-    expect(minor).toEqual(greatPower);
+    // FR-1568: the Prospector's reason names what it lacks there, as the Developer's does (FR-631)
+    const prospecting = order.kind === 'moveAndStartProspecting';
+    expect(minor).toEqual({ ok: false, reason: prospecting ? 'needs-embassy' : 'not-owner' });
+    expect(greatPower).toEqual({ ok: false, reason: 'not-owner' });
   });
 });
 

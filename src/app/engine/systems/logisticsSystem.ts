@@ -10,6 +10,7 @@ import type { TurnSystem } from "../turn/context";
 import { getAdjacentTiles, isOcean } from "../map/mapHelpers";
 import { hubOf, hubsOf, type CollectingHub } from "../map/collectingHubs";
 import { RAW_FOOD } from "./foodSystem";
+import { accidentsOf, afterAccident } from "./randomEventsSystem";
 import { nextTownSettlements, settledTownOutput } from "./townDevelopmentSystem";
 import { hasTownFactoryCapacity, townOutput, townsOf, type TownCommodity, type TownFacts } from "../world/towns";
 import { commoditiesOf, pairMembers, pairOf, splitPairHaul } from "./transportPairs";
@@ -163,12 +164,19 @@ export function projectedFreightPlan(
 export const logisticsSystem: TurnSystem = (state, ctx) => {
   const allocations = state.transportAllocationsByNation ?? {};
 
+  const accidents = accidentsOf(state, ctx);
+
   const updatedNations = state.nations.map((nation) => {
     const { collected, collectionOrder, offers } = freightSupply(state, nation.id, "settled");
     const capacity = Math.max(0, nation.transportCapacity ?? 0);
     const plan = allocations[nation.id];
 
-    const transported = transportShipments(capacity, collected, plan, collectionOrder, mealFloorOf(state, nation.id, plan));
+    let transported = transportShipments(capacity, collected, plan, collectionOrder, mealFloorOf(state, nation.id, plan));
+    if (accidents.has(nation.id)) {
+      const { shipments, lost } = afterAccident(transported);
+      transported = shipments;
+      if (lost.length > 0) ctx.emit({ type: "transport-accident", nationId: nation.id, lost });
+    }
     const { warehouse, treasury } = updateNationStateWithTransportedResources(nation, transported);
 
     // Town commodities can be shared by multiple provinces. Attribute the already-shipped total once.

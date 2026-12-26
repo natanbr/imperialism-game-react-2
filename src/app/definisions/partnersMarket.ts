@@ -43,3 +43,8 @@ export const MINOR_DEMAND: Readonly<TradeAmounts> = {
 
 /** FR-191 (Q24): relation points a pair gains per commodity type it dealt in this turn. */
 export const TRADE_RELATION_POINTS = 1;
+/**
+ * FR-1565 ("slow-relations", OC-20): the trades (one a commodity type a turn) a relation point takes. Inferred: rules 07
+ * section 7.1 counts about 139 trades from yellow to dark green (a wiki page only), our 50 points, so 2.8 a point.
+ */
+export const TRADES_PER_RELATION_POINT = 3;
