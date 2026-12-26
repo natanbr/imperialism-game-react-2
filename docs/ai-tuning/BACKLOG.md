@@ -48,6 +48,8 @@ Games: 24 diplomat games and 8 idle games a level, the app's game, each rule on 
 
 - Built, off. The manual says the capital works its land at the best level technology allows; nobody has seen it in the
   running game. No level moved (table in T-076), so if S3 confirms it, add "capital-ring" to `NEW_GAME_ORIGINAL_RULES`.
+- Live 2026-12-26 (Normal, 5 turns): the capital's grain and orchards start at level 1, as Seed Drill allows; no later
+  invention came, so the rise is still unseen. It needs a game to 1831 (roadmap S6). Still off.
 - The continent's 24 seeds cannot show its full effect: measure on the Random maps too, whose capitals have timber beside
   them that the start inventions would raise to level 3 on turn 1.
 
@@ -83,7 +85,7 @@ Games: 24 diplomat games and 8 idle games a level, the app's game, each rule on 
 - tradeWithoutConsulate alone fails FR-247 (`v2Trade40.test.ts`, option added to its `newGame`): seed 3, Testland loses 2
   regiments for want of pay. Its recorded baseline moves too. The computer's nation loses none.
 - Not run with the rules on: `m13Acceptance`, `m14Acceptance`, `randomMaps`, `scriptedScore`, and FR-247 for the other two.
-- Next: tune the computer per rule (T-029, T-030, T-031, T-066), then measure again. When depends on card Q-29.
+- Next: tune the computer per rule (T-029, T-030, T-031, T-066), then measure again. When: in phase 2 (owner 2026-12-26, card Q-29).
 
 ### T-075 On natural Standard and Large maps the computer sometimes spends its reserve on a third depot and cannot pay (2026-12-25, FR-1459)
 - Idle human, Normal, 41 turns, seeds 1 to 100, land edition 6 -> 7: games with a no-pay disband 10 -> 2 on Standard (seeds 49, 59), 3 -> 1 on Large (seed 50); mean computer score at turn 40 943 -> 999 and 1,082 -> 1,136.
