@@ -1,4 +1,6 @@
-import { test, expect, startSeededGame, type Page } from './seededGame';
+import { test, expect, continueSavedGame, startSeededGame, type Page } from './seededGame';
+import { saveOf } from '../src/app/store/persistence';
+import { createGameStore } from '../src/app/store/rootStore';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 import type { TradeCommodity } from '../src/app/types/Market';
 
@@ -90,3 +92,24 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
     });
   });
 }
+
+test('FR-1525 on the original\'s world, 16 sellers of a good: the whole sheet shows without scrolling at every window size', async ({ page }) => {
+  test.setTimeout(90000);
+  const save = saveOf(createGameStore({ seed: 1, world: 'random', randomMapSize: 'original' }).getState());
+  for (const { id } of save.game.minorNations) {
+    const key = pairKey('nation-1', id);
+    save.game.diplomacy[key] = { ...save.game.diplomacy[key], consulates: ['nation-1'] };
+  }
+  save.game.market!.orders['nation-1'] = { sell: {}, buy: { timber: 4 } };
+  await continueSavedGame(page, save);
+  await page.getByTestId('end-turn').click();
+  await expect(sheet(page).getByTestId('market-offers').locator(':scope > li')).toHaveCount(16);
+  for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1600, 860], [1600, 900], [1920, 900], [1920, 1080], [2400, 1200], [2560, 1440]]) {
+    await page.setViewportSize({ width, height });
+    await expect(sheet(page).getByTestId('offer-sheet-advice'), `${width}x${height}`).toBeInViewport({ ratio: 1 });
+    const scrolling = await sheet(page).evaluate((dialog) => [...dialog.querySelectorAll('*')]
+      .filter((el) => el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY)).map((el) => el.className));
+    expect(scrolling, `${width}x${height}`).toEqual([]);
+    if (height === 900) await shot(page, `original-${width}x${height}`);
+  }
+});
