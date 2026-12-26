@@ -8,7 +8,7 @@ Phase 1 is not 90% done. The 90% on the roadmap counted hours spent. It also cou
 
 | Measure | Result | What it tells you |
 |---|---|---|
-| Original rules and screens (the gaps found on 2026-12-11) | **34 of 46** closed in the game you play on 2026-12-26 (29 on 2026-12-25) | the rest is off, partial, missing or unchecked |
+| Original rules and screens (the gaps found on 2026-12-11) | **35 of 46** closed in the game you play on 2026-12-26 (29 on 2026-12-25) | the rest is off, partial, missing or unchecked |
 | The original's way of doing things (section 2) | **20 of 20** checks match on 2026-12-26 (7 on 2026-12-25) | mostly captures and the rules; three of them seen again in the live game (section 5) |
 | Hours built against hours left, phase 1 only | about 87% on 2026-12-25 | an estimate; the weakest of the three |
 
@@ -62,13 +62,12 @@ Found while playing, not a comparison: the "n" key ends the turn while the City 
 
 ## 3. The 46 gaps: what is on in New game
 
-Updated 2026-12-26 for PR 187. How known: P = played on 2026-12-25 or 26, K = read in the code, N = roadmap or journal note only. N rows were not re-tested.
+Updated 2026-12-26 for PR 189. How known: P = played on 2026-12-25 or 26, K = read in the code, N = roadmap or journal note only. N rows were not re-tested.
 
 | State | Rows |
 |---|---|
-| On (34) | P: OC-01, 15, 22, 25, 27, 41, 42, 47. K: OC-06, 16, 17, 19, 23, 32, 35. N: OC-02, 03, 04, 05, 10, 11, 12, 14, 18, 24, 26, 28, 29, 30, 31, 33, 34, 43, 45 |
+| On (35) | P: OC-01, 15, 21, 22, 25, 27, 41, 42, 47. K: OC-06, 16, 17, 19, 23, 32, 35. N: OC-02, 03, 04, 05, 10, 11, 12, 14, 18, 24, 26, 28, 29, 30, 31, 33, 34, 43, 45 |
 | Built, switched off (7) | OC-08 technology gates, OC-09 start kit, OC-13 capital land rising with inventions, OC-20 slower relations, OC-36 random events, OC-44 start militia (part of the kit), OC-46 trade without a consulate (all K) |
-| Partial (1) | OC-21: credit is open from turn 1 (P), but its interest is 3% or 6% a turn; the original charges half its label, 6.5% and 7% seen (R3) |
 | Not built (1) | OC-37 minister extras (N) |
 | Unchecked in the original (2) | OC-38 favourite tie-break, OC-39 Power Plant numbers |
 | Left out on purpose (1) | OC-40 map wrap |
@@ -90,4 +89,4 @@ OC-07 was a wrong reading of mine and never a gap. OC-03 and OC-04 are on for yo
 
 ## 5. Not verified in the running original
 
-Checked 2026-12-26 on Normal, five turns; answers and screenshots in `docs/test-plan.md` section 4. Six of eight questions are answered. The capital's land rising with inventions and the pace of relations need a game of 60 turns or more (roadmap S6). The check found two new gaps, not counted in the 46: you choose your capital's site on Normal and harder (R4), and the bank warns twice before it sells your goods (R3).
+Checked 2026-12-26 on Normal, five turns; answers and screenshots in `docs/test-plan.md` section 4. Six of eight questions are answered. The capital's land rising with inventions and the pace of relations need a game of 60 turns or more (roadmap S6). The check found two new gaps, not counted in the 46: you choose your capital's site on Normal and harder (R4), and the bank warns twice before it sells your goods (R3). Both were built the same day (PR 189) and played: from a debt of $598 our game gives the original's $744 and $904.

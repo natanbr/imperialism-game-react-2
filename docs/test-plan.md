@@ -28,7 +28,7 @@ At 1440 x 900, New game's defaults, seed 1815. Targets come from `docs/report/or
 |---|---|---|---|
 | E1 | Tile size in the opening view | about 64 px (60 or more*), our capital in view | 63 px, capital in view (PR 177) |
 | E2 | Worker height / tile height | 0.55 to 0.70* at every zoom from the opening view inward | 0.68 at 150% (opening) and 200% (PR 177) |
-| E3 | Worker click area in the opening view | 24 x 24 px or more* | 36 x 36 px (PR 177) |
+| E3 | Worker click area in the opening view | 24 x 24 px or more* | 43 x 53 px (measured 2026-12-26) |
 | E4 | River with banks / tile | 0.10 to 0.18* | 0.13 to 0.14, all 30 rivers |
 | E5 | Land without a resource | about a third (one view counted by eye, section 4) | 16% hold none; 38% look empty with the dry plains (PR 178) |
 | E6 | Resources each Great Power can reach by land or sea | every one the rules use | all but gems at home; gems in minor nations (PR 178) |
@@ -56,6 +56,8 @@ At 1440 x 900, New game's defaults, seed 1815. Targets come from `docs/report/or
 
 Phase 2 starts when sections 2 and 3 pass, the live checks of section 4 are done, and you have played a game and agree.
 
+**State on 2026-12-26 (after PR 189):** the 12 browser tests of E1 to E4, E8 to E13 and this play-through pass on a local run; E5 to E7 are unchanged since PR 178 and 182. By hand on this version: the capital's site, three turns of debt and the sale. The farmer and next-unit steps by hand for PR 188; the rest of the play-through only by the browser test. Section 4 is done but for two questions, now a long game in phase 2 (S6). Left: your own game. City animations (G10) wait for animated art.
+
 ## 4. Live checks in the original (Normal, five turns, 2026-12-26)
 
 Screenshots: `docs/report/original-comparison-2026-12-11/original/normal-2026-12-26/`. "File" is the number at the start of the name.
@@ -68,13 +70,13 @@ Screenshots: `docs/report/original-comparison-2026-12-11/original/normal-2026-12
 | 4 | Land around the capital rises with technology (OC-13) | **Half answered.** Grain and orchard next to the capitals stand at level 1 at the start, with Seed Drill already owned. A rise after a later invention was not seen: Steel Plows comes in 1831, about 60 turns in. The rule stays off (T-077; roadmap S6) | 01, 19 |
 | 5 | Trade straight to Diplomacy | Yes: four icons in the top bar of every full screen | 04, 05 |
 | 6 | Land without a resource (E5) | About a third, counted by eye on one view of Haxaco (about 14 of 44 land tiles, dry plains included, swamp not); the view of Devron looks alike, the north of my own country is emptier. An estimate, not three whole countries | 19, 20 |
-| 7 | Interest and credit (OC-21) | Limit $200 on turn 1. The label is a yearly-looking rate and **half of it is charged each turn**, on the debt after upkeep, rounded up: 13% on $698 = $46, 14% on $844 = $60. The label rose one point each turn in debt (13, 14, 15). Ours: 3% or 6% | 06, 13, 15, 18 |
+| 7 | Interest and credit (OC-21) | Limit $200 on turn 1. The label is a yearly-looking rate and **half of it is charged each turn**, on the debt after upkeep, rounded up: 13% on $698 = $46, 14% on $844 = $60. The label rose one point each turn in debt (13, 14, 15). Ours since PR 189: the same; from a debt of $598 both games go to $744, $904 and then the sale | 06, 13, 15, 18 |
 | 8 | Relations per trade (OC-20) | Every country starts on the 4th of 9 colours; two trades with Bruhr did not change its colour. The pace needs a long game (roadmap S6) | - |
 
 Found on the way, not in the 46 gaps:
 
-- On Normal **you choose your capital's site**; a window shows how many people the local food feeds (roadmap R4).
-- **The bank gives two warnings before it sells your goods.** A purchase may pass the credit limit; the first warning comes at once, the second a turn later, and on the third turn the bank sells: 5 furniture for $1,261, about $252 each, near 28% of the $916 seen the turn before. Ours sells in the same turn at 50% (roadmap R3). Files 12, 14, 16-18.
+- On Normal **you choose your capital's site**; a window shows how many people the local food feeds (roadmap R4). In our game since PR 189.
+- **The bank gives two warnings before it sells your goods.** A purchase may pass the credit limit; the first warning comes at once, the second a turn later, and on the third turn the bank sells: 5 furniture for $1,261, about $252 each, near 28% of the $916 seen the turn before. Ours since PR 189: the same warnings and share (roadmap R3). Files 12, 14, 16-18.
 - Credit also pays for hiring (cash went from $1,334 to -$166). File 11.
 - Bids stay on the Board from turn to turn.
 
