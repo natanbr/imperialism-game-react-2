@@ -133,7 +133,7 @@ export interface GameRecord {
  * FR-1560: the rules New game begins with but the open credit line (FR-1561): the frozen scripts are a person who pays cash,
  * as when their floors were set. What a line of credit adds to the diplomat is measured in BACKLOG T-076.
  */
-export const HARNESS_ORIGINAL_RULES = NEW_GAME_ORIGINAL_RULES.filter(rule => rule !== 'open-credit');
+export const HARNESS_ORIGINAL_RULES = NEW_GAME_ORIGINAL_RULES.filter(rule => rule !== 'open-credit' && rule !== 'bank-warnings');
 
 export interface RunOptions {
   /** FR-559: observe registered Orders and their resolved effects without changing a frozen policy. */

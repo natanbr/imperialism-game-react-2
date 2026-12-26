@@ -1,0 +1,21 @@
+/* FR-1575: over the tile pictures and the borders, under nothing a player clicks: the clicks go to the tiles */
+.layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.site {
+  fill: color-mix(in srgb, var(--color-surface) 16%, transparent);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.suggested {
+  fill: var(--chrome-brass);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}

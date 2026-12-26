@@ -1,4 +1,4 @@
-import { CREDIT_INCOME_TURNS } from "@/engine/credit/definitions";
+import { BANK_BASE_RATE, BANK_LAST_WARNING, BANK_TOP_RATE, CREDIT_INCOME_TURNS } from "@/engine/credit/definitions";
 import { postedCreditLimit } from "@/engine/credit/settlement";
 import type { Order } from "@/engine/orders/Order";
 import { playsRule, type GameState } from "@/types/GameState";
@@ -31,6 +31,11 @@ export function validSavedCredit(session: GameSession): boolean {
       const account = nation.creditAccount;
       if (!authorized || nation.id !== activeNationId) return account === undefined && nation.treasury >= 0;
       if (!account || !Array.isArray(account.saleReceipts)) return false;
+      // FR-1580, FR-1581: the bank's rate and warnings only in a game begun with them
+      const { rate, warnings } = account;
+      const warned = playsRule(state, "bank-warnings");
+      if (rate !== undefined && !(warned && Number.isInteger(rate) && rate > BANK_BASE_RATE && rate <= BANK_TOP_RATE)) return false;
+      if (warnings !== undefined && !(warned && (warnings === 1 || warnings === BANK_LAST_WARNING))) return false;
       const history = account.saleReceipts;
       return history.length === Math.min(CREDIT_INCOME_TURNS, state.turn - opening!.turn) &&
         history.every(value => Number.isSafeInteger(value) && value >= 0) &&

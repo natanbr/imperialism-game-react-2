@@ -1,6 +1,6 @@
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu, menuButton } from './seededGame';
+import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu, menuButton, takeSuggestedSite } from './seededGame';
 
 async function stageLargeMap(page: Page, seed: string) {
   await chooseMenu(page, 'New game');
@@ -76,6 +76,7 @@ test.describe('FR-598 at 1366x768', () => {
     await startFreshSeededGame(page);
     const panel = await stageLargeMap(page, 'Brete');
     await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
+    await takeSuggestedSite(page);
     const tiles = page.getByTestId('tile');
     await expect(tiles).toHaveCount(40 * 24);
     await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', '1.5');
@@ -114,6 +115,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await capture(page, testInfo, `new-game-panel-${size}.png`);
       const start = panel.getByRole('button', { name: 'Start new game', exact: true });
       await start.click();
+      await takeSuggestedSite(page);
       const tiles = page.getByTestId('tile');
       const capitalTiles = tiles.and(page.locator('[data-terrain="capital"]'));
       const capitalIds = () => capitalTiles.evaluateAll(elements => elements.map(el => el.getAttribute('data-tile-id')));
@@ -134,6 +136,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
 
       await stageLargeMap(page, seed);
       await start.click();
+      await takeSuggestedSite(page);
       await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
       expect(await capitalIds()).toEqual(capitals);
       expect(await savedPosition(page)).toEqual(original);
@@ -201,6 +204,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
       expect((await savedPosition(page)).game).toMatchObject({ worldId: 'random', randomMapSize: 'original', seed: 1, difficulty: 'normal' });
 
+      await takeSuggestedSite(page);
       await chooseMenu(page, 'New game');
       await map.selectOption({ label: 'Two islands' });
       await panel.getByText('Set replay seed', { exact: true }).click();

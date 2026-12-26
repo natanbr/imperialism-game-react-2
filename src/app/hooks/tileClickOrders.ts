@@ -11,6 +11,7 @@ import {
   type RejectReason,
   type ValidationResult,
 } from "@/engine";
+import { capitalSiteRefusal } from "@/engine/world/capitalSite";
 import { areTilesAdjacent } from "@/engine/map/mapHelpers";
 import { DEVELOPMENT_WORKER_TYPES, findWorker, isRailNode, nextFortLevel, railOnMoveStart, railSectionStart, tileById } from "@/engine/orders/queries";
 import { holderOf, minorLandOf, overseasEntryRefusal } from "@/engine/overseas/holdings";
@@ -251,6 +252,14 @@ export function clickCursors(state: GameState, nationId: string, workerId: strin
     else if (refused) cursors.set(tile.id, { type: "blocked", reason: refusalLine(state, refused.order, refused.reason) });
   }
   return cursors;
+}
+
+/** FR-1575: while the capital's site is open: the capital's picture where it may stand, else "not allowed" with the reason. */
+export function citySiteCursors(state: GameState, nationId: string): ReadonlyMap<string, CursorAction> {
+  return new Map(state.map.tiles.flat().map((tile): [string, CursorAction] => {
+    const refusal = capitalSiteRefusal(state, nationId, tile);
+    return [tile.id, refusal ? { type: "blocked", reason: refusalLine(state, { kind: "chooseCapitalSite", nationId, tileId: tile.id }, refusal) } : { type: "city-site" }];
+  }));
 }
 
 /**

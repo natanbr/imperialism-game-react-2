@@ -312,7 +312,12 @@ img[data-art-anchor="bottom-center"] {
   cursor: pointer;
 }
 
-.pane-button:hover {
+.pane-button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pane-button:hover:not([aria-disabled="true"]) {
   background: var(--color-surface-raised);
 }
 

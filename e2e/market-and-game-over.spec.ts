@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame, expectFreshGameSeed, oldCouncilCalendar, openHelp, chooseMenu } from './seededGame';
+import { test, expect, Page, startSeededGame, expectFreshGameSeed, oldCouncilCalendar, openHelp, chooseMenu, takeSuggestedSite } from './seededGame';
 import { closeWarScreens } from './idleWar';
 
 // FR-078: the market and the end of the game in the running app. A new game starts with $10,000 and 4 holds, and lasts
@@ -165,6 +165,7 @@ test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nati
   await over.getByRole('button', { name: /New game/ }).click();
   await expectFreshGameSeed(page);
   await expect(over).toHaveCount(0);
+  await takeSuggestedSite(page);
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   await expect(advance(page)).toBeEnabled();
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab

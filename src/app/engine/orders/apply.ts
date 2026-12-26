@@ -26,6 +26,7 @@ import { applyShipyard } from "./shipyardOrders";
 import { applyFleetAggression, applyFleetMission } from "./fleetOrders";
 import { applyDebugOption, developsFree } from "./debugOrders";
 import { applyDeclineCouncil } from "../council/decline";
+import { applyChooseCapitalSite } from "../world/capitalSite";
 import { addIntent, removeIntent } from "../turn/intents";
 import { isBuyLandIntent, landPrice, minorLandOf } from "../overseas/holdings";
 import {
@@ -57,6 +58,8 @@ function applyValidOrder(state: GameState, order: Order): GameState {
   switch (order.kind) {
     case "openCredit":
       return { ...state, nations: state.nations.map(n => n.id === order.nationId ? openCredit(n) : n) };
+    case "chooseCapitalSite":
+      return applyChooseCapitalSite(state, order);
     case "buyTechnology":
     case "withdrawTechnology":
       return applyTechnologyOrder(state, order);

@@ -7,7 +7,7 @@ import { workSites } from '../src/app/engine/orders/workSites';
 import type { GameState } from '../src/app/types/GameState';
 import { WorkerType } from '../src/app/types/Workers';
 import { civilianOf, FIRST_VISIT, firstVisitNewGame, PLAN_VIEWPORT, savedGame, startDefaultWorld, tileAt, US } from './defaultWorld';
-import { dropSelection, expect, test, type Locator, type Page } from './seededGame';
+import { dropSelection, expect, test, type Locator, type Page, takeSuggestedSite } from './seededGame';
 
 test.use({ viewport: PLAN_VIEWPORT, storageState: FIRST_VISIT, actionTimeout: 15_000 });
 
@@ -72,6 +72,7 @@ test('a first visit plays the main turn on the default world: civilians, track a
   await test.step('1. start menu, New game, How to play, our capital in the opening view', async () => {
     await firstVisitNewGame(page);
     await page.getByRole('dialog', { name: 'How to play' }).getByRole('button', { name: 'Close' }).click();
+    await takeSuggestedSite(page);
     await turnIs(page, 1);
     await expect(page.locator('[data-testid="tile"][data-terrain="capital"]').filter({ has: page.getByTestId('worker-stack') })).toBeInViewport({ ratio: 1 });
     await shot(page, '1-opening');

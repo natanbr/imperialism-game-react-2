@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { HUD } from './components/HUD';
+import { CapitalSitePane } from './components/HUD/CapitalSitePane';
 import { TopBar } from './components/HUD/TopBar';
+import { CapitalSiteCards } from './components/CapitalSiteCards';
+import { selectIsChoosingCapital } from './store/capitalSiteView';
 import { MapView } from './components/MapView';
 import { WarehouseModal } from './components/WarehouseModal';
 import { CapitalModal } from './components/CapitalModal';
@@ -36,7 +39,7 @@ import { selectActiveNationCapacity } from './store/selectors';
 import { HOW_TO_PLAY_SEEN_KEY, readFlag, readSave, startAutosave, writeFlag, type SaveSlot } from './store/persistence';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { showScreen } from './components/card/ScreenSwitch';
-import { endTurnAndGoOn, openMap, selectNextCivilian, startNewGameOnCapital } from './hooks/mapActions';
+import { beginTutorial, endTurnAndGoOn, openMap, selectNextCivilian, startNewGameOnCapital } from './hooks/mapActions';
 import { Toasts } from './components/Toasts';
 import { Tutorial } from './components/tutorial/Tutorial';
 
@@ -111,7 +114,7 @@ function useSavedGame() {
         startNewGameOnCapital();
         // As from How to play: starting the tutorial counts as having seen it (FR-430, FR-790)
         writeFlag(HOW_TO_PLAY_SEEN_KEY);
-        useGameStore.getState().startTutorial();
+        beginTutorial();
       }),
     onContinue: () =>
       decide(() => {
@@ -143,16 +146,20 @@ export default function Home() {
   const closeHowToPlay = useGameStore((s) => s.closeHowToPlay);
   const { offered, firstVisit, onStarted, onTutorial, onContinue, onNewGame } = useSavedGame();
 
+  // FR-1577: no turn, unit or screen before the capital stands
+  const choosingSite = useGameStore(selectIsChoosingCapital);
+  const keysOff = isCityOpen || choosingSite;
+
   // Enable keyboard shortcuts: "n" ends the turn as Advance Turn does, under the same lock (FR-423); FR-1413: not from the
   // City, which covers the map and Advance Turn as the other three screens do
   // FR-1216: F5, F6, F7 the next civilian, army, squadron
   useKeyboardShortcuts({
-    onAdvanceTurn: isCityOpen ? undefined : endTurnAndGoOn,
-    onNextCivilian: isCityOpen ? undefined : selectNextCivilian,
-    onNextArmy: isCityOpen ? undefined : selectNextArmyOnly,
-    onNextSquadron: isCityOpen ? undefined : selectNextSquadron,
+    onAdvanceTurn: keysOff ? undefined : endTurnAndGoOn,
+    onNextCivilian: keysOff ? undefined : selectNextCivilian,
+    onNextArmy: keysOff ? undefined : selectNextArmyOnly,
+    onNextSquadron: keysOff ? undefined : selectNextSquadron,
     // FR-1402: the pane's four screens, 1 to 4
-    onScreen: SCREEN_KEYS,
+    onScreen: choosingSite ? undefined : SCREEN_KEYS,
   });
 
   return (
@@ -162,7 +169,7 @@ export default function Home() {
       {/* FR-726: under the City the map and the pane are out of the Tab order and the accessibility tree */}
       <div style={{ display: "contents" }} inert={isCityOpen || undefined}>
         <MapView />
-        <HUD />
+        {choosingSite ? <CapitalSitePane /> : <HUD />}
       </div>
       <CityView />
       {/* FR-569: refused orders and other messages slide in over the page */}
@@ -208,6 +215,8 @@ export default function Home() {
           }}
         />
       )}
+      {/* FR-1576: the Interior Minister's request, then the question on each site */}
+      <CapitalSiteCards />
       {/* FR-791: over every dialog, outside the part the City makes inert */}
       <Tutorial />
       {/* FR-359: last, above every dialog the saved game may open (its game-over screen) */}

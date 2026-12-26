@@ -5,7 +5,8 @@ import { placeText } from "@/components/gameText";
 import { findWorker } from "@/engine/orders/queries";
 import { NEW_GAME_WORLD } from "@/store/gameSlice";
 import { useGameStore } from "@/store/rootStore";
-import { isGameOver } from "@/engine";
+import { isChoosingCapital, isGameOver } from "@/engine";
+import { selectSuggestedSite } from "@/store/capitalSiteView";
 import type { NewGameOptions, OfferSheet } from "@/engine";
 import type { MapLayer } from "@/store/controls/cameraSlice";
 
@@ -23,8 +24,9 @@ export function openMap(): void {
   zoomTo(view.zoom, view.camera);
 }
 
+/** FR-1570: on Normal and above the player then chooses the capital's site, before anything else. */
 export function startGameOnCapital(options: Partial<NewGameOptions>): void {
-  useGameStore.getState().startNewGame(options);
+  useGameStore.getState().startNewGame({ chooseCapital: true, ...options });
   openMap();
   selectWaitingCivilian();
 }
@@ -32,6 +34,25 @@ export function startGameOnCapital(options: Partial<NewGameOptions>): void {
 /** A new game, with the map opened on its land or its capital (FR-109, FR-567); FR-1149: on the original's world. */
 export function startNewGameOnCapital(): void {
   startGameOnCapital({ ...NEW_GAME_WORLD, difficulty: "normal" });
+}
+
+/** FR-1576: the capital built on the tile; the map goes to it and the first turn opens with a civilian waiting (FR-1414). */
+export function buildCapitalAt(tileId: string): void {
+  const { activeNationId, submitOrder, askCapitalSite, selectTile } = useGameStore.getState();
+  askCapitalSite(null);
+  if (!submitOrder({ kind: "chooseCapitalSite", nationId: activeNationId, tileId }).ok) return;
+  selectTile(undefined);
+  // The capital was placed on the terrain, so the first turn opens on it
+  useGameStore.getState().setMapLayer("terrain");
+  centreOnCapital();
+  selectWaitingCivilian();
+}
+
+/** FR-1578: the tutorial plays a founded capital: one started before the choice takes the suggested site. */
+export function beginTutorial(): void {
+  const suggested = selectSuggestedSite(useGameStore.getState());
+  if (suggested) buildCapitalAt(suggested.id);
+  useGameStore.getState().startTutorial();
 }
 
 /**
@@ -75,7 +96,7 @@ export function selectCivilian(id: string): void {
 export function selectWaitingCivilian(): boolean {
   const state = useGameStore.getState();
   const { game, activeNationId, selectedWorkerId, zoom, cameraX, cameraY, tutorialStep } = state;
-  if (tutorialStep !== null || isGameOver(game)) return false;
+  if (tutorialStep !== null || isGameOver(game) || isChoosingCapital(game, activeNationId)) return false;
   const aside = asideOf(state);
   // One still selected and still waiting keeps its turn
   const id = idleCivilians(game, activeNationId, aside).some((w) => w.id === selectedWorkerId) ? selectedWorkerId : nextCivilian(game, activeNationId, undefined, aside);

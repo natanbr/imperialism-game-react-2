@@ -2,6 +2,7 @@
 // on the store, shared with the map's Zoom in and Zoom out buttons.
 import { useEffect } from "react";
 import { ZOOM_STEPS, cameraAfterZoom, clampZoom, mapAreaOf, minZoom, type MapArea, type MapSize } from "@/components/camera";
+import { selectShowsProvinces } from "@/store/capitalSiteView";
 import { useGameStore } from "@/store/rootStore";
 
 /** A form field or editable text: its keys are typing. */
@@ -80,7 +81,7 @@ export function useMapKeyboard(): void {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isField(e.target) || isDialogOpen() || useGameStore.getState().isCityOpen) return;
       if (e.key === "Escape") {
         deselectOneStep();
-      } else if (useGameStore.getState().mapLayer === "provinces") {
+      } else if (selectShowsProvinces(useGameStore.getState())) {
         // FR-1225: the zoom works on the terrain only
         return;
       } else if (e.key === "+" || e.key === "=") {

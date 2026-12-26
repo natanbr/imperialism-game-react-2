@@ -19,7 +19,7 @@ Source tags: `[M pN]` manual PDF page marker N; `[W#]` web source listed under S
 | Map wrap | random worlds wrap east-west and are blocked at the poles; scenarios are rectangles | [M p22] |
 | Tiles per province | "a dozen or more"; exact count and total tile count are in no source | [W2] [?] |
 | Map generation | seeded by a key word; same key gives the same world | [W3] |
-| Capital site (Normal and harder) | player picks; must be flat terrain with water access (coast or river). Not in our game yet (roadmap R4) | [M p22], live 2026-12-26 |
+| Capital site (Normal and harder) | player picks; must be flat terrain with water access (coast or river). Built 2026-12-26 (FR-1570 to FR-1578) | [M p22], live 2026-12-26 |
 | Capital site (Introductory, Easy) | chosen by the game | [M p9] |
 | Capital food check | dialog shows how many workers the local food sustains; more is better | [M p22] |
 | Ideal capital (player advice) | 3-4 grain, 2 fruit, 2 meat (cattle or fish); a river mouth adds fish from every river tile | [W4] |

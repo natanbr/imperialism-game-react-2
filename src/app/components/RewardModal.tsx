@@ -2,7 +2,7 @@
 import React, { useId } from "react";
 import { countryName } from "@/engine";
 import { useGameStore } from "../store/rootStore";
-import { GENERAL_ART, MINISTER_ART, NAVAL_MARK_ART, civilianArt } from "./art/inkArt";
+import { GENERAL_ART, MINISTER_ART, NAVAL_MARK_ART, UI_ART, civilianArt } from "./art/inkArt";
 import { InkPicture } from "./art/ArtPicture";
 import { NationFlag } from "./NationFlag";
 import { Card } from "./card/Card";
@@ -29,7 +29,7 @@ export const RewardModal: React.FC = () => {
   const card = rewardCard(reward, (id) => countryName(game, id) ?? game.provinces.find((p) => p.id === id)?.name ?? id);
   // FR-716, FR-951: the General card shows the pack's mounted General
   // FR-1194: the Admiral's card shows the squadron mark until the pack's admiral picture is found (missing-art)
-  const picture = card.picture.kind === "civilian" ? civilianArt(card.picture.civilian) : card.picture.kind === "admiral" ? NAVAL_MARK_ART.fleet : GENERAL_ART;
+  const picture = card.picture.kind === "civilian" ? civilianArt(card.picture.civilian) : card.picture.kind === "admiral" ? NAVAL_MARK_ART.fleet : card.picture.kind === "bank" ? UI_ART.dealBook : GENERAL_ART;
 
   return (
     // FR-1300: the one card banner (no ×: OK, Escape or the backdrop shows the next card); OK is its footer
@@ -42,7 +42,7 @@ export const RewardModal: React.FC = () => {
       }>
       {/* FR-952: the minister's portrait beside his name, decorative */}
       <p className={`${styles.date} ${styles.from}`}>
-        <InkPicture src={MINISTER_ART[card.minister]} alt="" size={40} className={styles.portrait} testId="reward-minister" />
+        {card.minister !== "Interior Minister" && <InkPicture src={MINISTER_ART[card.minister]} alt="" size={40} className={styles.portrait} testId="reward-minister" />}
         A message from the {card.minister}
       </p>
       <div className={styles.rewardBody}>

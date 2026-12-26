@@ -148,7 +148,12 @@ export type GameEvent =
   | { type: "upgrade-refunded"; nationId: NationId; regiment: RegimentType }
   /** The upkeep paid this turn (FR-202); none when it is 0. */
   | { type: "army-upkeep"; nationId: NationId; amount: number }
-  | { type: "credit-interest"; nationId: NationId; debt: number; limit: number; ratePercent: number; amount: number }
+  | { type: "credit-interest"; nationId: NationId; debt: number; limit: number; ratePercent: number; amount: number;
+      /** FR-1580: the rate the bank prints; a turn takes half of it. */ printedRate?: number }
+  /** FR-1581: the debt is over the limit: the first warning, then the last. */
+  | { type: "bank-warning"; nationId: NationId; last: boolean; debt: number; limit: number }
+  /** FR-1582: after both, what the bank sold against the debt; each sale also has its `forced-sale`. */
+  | { type: "bank-auction"; nationId: NationId; debt: number; proceeds: number; sold: { commodity: TradeCommodity; amount: number }[] }
   | { type: "forced-sale"; nationId: NationId; commodity: TradeCommodity; amount: number; price: number; proceeds: number }
   /** The limit used for this settlement and debt after all later receipts and refunds. */
   | { type: "credit-settled"; nationId: NationId; limit: number; closingDebt: number }

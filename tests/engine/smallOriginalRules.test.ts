@@ -59,7 +59,7 @@ describe('FR-1560 each small rule is a switch the game records', () => {
   });
 
   it('FR-1560 New game and the first game begin with the three rules that keep the levels and floors', () => {
-    expect(NEW_GAME_ORIGINAL_RULES).toEqual(['open-credit', 'colony-prices', 'minor-mines']);
+    expect(NEW_GAME_ORIGINAL_RULES).toEqual(['open-credit', 'colony-prices', 'minor-mines', 'bank-warnings']);
     const store = createGameStore({ seed: 1 });
     expect(store.getState().game.originalRules).toEqual(NEW_GAME_ORIGINAL_RULES);
     store.getState().startNewGame({ seed: 2 });

@@ -37,6 +37,14 @@ export async function startFromMenu(page: Page) {
   await choices.getByRole('button', { name: 'Start new game' }).click();
 }
 
+/** FR-1576, FR-1578: a Random map on Normal opens on the choice of the capital's site; this takes the suggested one, where the capital always stood. */
+export async function takeSuggestedSite(page: Page) {
+  await page.getByRole('dialog', { name: 'Choose the city site' }).getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'Use the suggested site' }).click();
+  await expect(page.getByTestId('site-pane')).toHaveCount(0);
+  await expect.poll(() => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!) as SavedGame).game.capitalSite, SAVE_KEY)).toBe('chosen');
+}
+
 /**
  * T5 (FR-1291): the app's game holds the original Council (one meeting, on turn 41) and lasts 41 turns. A spec written for
  * the old calendar (meetings on turns 10, 20, 30 and 40, 40 turns) passes this to `startSeededGame` to play the game as an
@@ -95,14 +103,19 @@ export async function openArmyDetails(page: Page) {
  * every offer, so the turn settles as the bids alone would, and returns with the Deal Book it opens.
  */
 export async function fillOffersFromBids(page: Page) {
+  await answerSheet(page);
+  const dealBook = page.getByRole('dialog', { name: /^Deal Book/ });
+  await expect(dealBook).toBeVisible();
+  return dealBook;
+}
+
+/** The same without waiting for the Deal Book: a reward or a letter from the bank stands before it. */
+export async function answerSheet(page: Page) {
   const sheet = page.getByRole('dialog', { name: 'Offer Sheet' });
   await expect(sheet).toBeVisible();
   // a new sheet takes no answer for a moment (SHEET_LOCK_MS)
   await page.waitForTimeout(450);
   await sheet.getByRole('button', { name: 'Fill the rest from my bids' }).click();
-  const dealBook = page.getByRole('dialog', { name: /^Deal Book/ });
-  await expect(dealBook).toBeVisible();
-  return dealBook;
 }
 
 const GAME_MENU = ['New game', 'About', 'Dashboard', 'Final scores'];

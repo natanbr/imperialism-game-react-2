@@ -1,5 +1,6 @@
 "use client";
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { selectShownMap } from "@/store/capitalSiteView";
 import { useGameStore } from "@/store/rootStore";
 import { mapAreaOf, mapSizePx, TILE_PX, type MapArea } from "../camera";
 import { PoliticalLookFilters, softFlag } from "../map/politicalLook";
@@ -19,7 +20,7 @@ import { cameraOnMapPoint, frameCorners, miniMapExtras, miniMapLayers, starPoint
  * (FR-369), so the mini map is a picture to them, named, and no Tab stop.
  */
 export const MiniMap: React.FC = () => {
-  const map = useGameStore((s) => s.game.map);
+  const map = useGameStore(selectShownMap);
   const provinces = useGameStore((s) => s.game.provinces);
   const nations = useGameStore((s) => s.game.nations);
   const minorNations = useGameStore((s) => s.game.minorNations);

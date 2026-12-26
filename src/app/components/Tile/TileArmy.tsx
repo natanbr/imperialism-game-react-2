@@ -2,6 +2,7 @@ import React from 'react';
 import type { MarkerView } from '../army/armyView';
 import { campArt, MARK_ART } from '../art/inkArt';
 import { UiIcon } from '../art/ArtPicture';
+import { selectIsChoosingCapital } from '@/store/capitalSiteView';
 import { useGameStore } from '@/store/rootStore';
 import styles from './Tile.module.css';
 
@@ -65,7 +66,9 @@ const TileArmyInner: React.FC<TileArmyProps> = ({ markers, onOpen, high = false,
             title={marker.label}
             onClick={(e) => {
               // FR-891: with a squadron selected, a click on our chip is a click on its tile (the coast it sails to)
-              if (useGameStore.getState().fleetSelection) return;
+              // FR-1576: nor does it hide a town we may build the capital on
+              const state = useGameStore.getState();
+              if (state.fleetSelection || selectIsChoosingCapital(state)) return;
               e.stopPropagation();
               onOpen(marker.provinceId);
             }}

@@ -177,6 +177,7 @@ export const buildingArt = (building: IndustryType): string => BUILDING_ART[buil
 /** The Council screen's header picture (FR-298): the capitol. */
 export const CAPITOL_ART = BUILDING_ART.capitol;
 
+const CAPITAL_ART = mapObject("terrain", "terrain/capital.png");
 /** Each terrain's map picture (FR-318 (a)); water, river and coast have none (the ground draws them, FR-321). */
 const TERRAIN_ART: Record<TerrainType, string | undefined> = {
   dryPlains: mapObject("terrain", "terrain/dry-plains.png"),
@@ -196,7 +197,7 @@ const TERRAIN_ART: Record<TerrainType, string | undefined> = {
   water: undefined,
   river: undefined,
   town: mapObject("terrain", "terrain/town.png"),
-  capital: mapObject("terrain", "terrain/capital.png"),
+  capital: CAPITAL_ART,
   coast: undefined,
 };
 /** Fertile hills that hold wool show the wool pasture (sheep, no fence) instead of the bare hills (Q62). */
@@ -400,6 +401,7 @@ export const CURSOR_ART = {
   constructFort: FORT_ART[0],
   constructRail: RAIL_ART.url,
   constructModal: CIVILIAN_ART.engineer,
+  citySite: CAPITAL_ART,
 } as const;
 
 /** The interface icons (FR-664), by use: the top bar's buttons and the dialogs' titles. */

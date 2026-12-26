@@ -7,6 +7,7 @@ import { validSavedCredit } from "./creditSave";
 import { inventionNews } from "@/engine/technology";
 import { turnLimitOf } from "@/engine/turn/gameOver";
 import { normalizeRandomMapSize, RECORDED_LAND_EDITIONS } from "@/types/World";
+import { TIME_CONFIG } from "@/constants/gameConstants";
 import { ORIGINAL_RULES, settlementRevision, type GameState } from "@/types/GameState";
 import { replayBoundaryForSave, usedM17CombatRules, withCurrentRules } from "./sessionReplay";
 import type { GameSession } from "./gameSlice";
@@ -81,6 +82,13 @@ function dropUnknownRules(game: GameState): void {
   else delete game.originalRules;
 }
 
+/** FR-1570: an unknown mark goes, and past the first turn the site has been settled whatever the mark says. */
+function settleCapitalMark(game: GameState): void {
+  if (game.capitalSite === undefined) return;
+  if (game.capitalSite !== "choosing" && game.capitalSite !== "chosen") delete game.capitalSite;
+  else if (game.turn > TIME_CONFIG.STARTING_TURN) game.capitalSite = "chosen";
+}
+
 /** The slot, never throwing: a blocked storage reads as empty, a slot that fails to parse or to pass the check as unusable. */
 export function readSave(storage: Pick<Storage, "getItem"> | undefined = browserStorage()): SaveSlot {
   let raw: string | null;
@@ -100,6 +108,7 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
       parsed.replayBoundary = { ...boundary, checkpoint: restored.game };
     }
     dropUnknownRules(parsed.game);
+    settleCapitalMark(parsed.game);
     if (parsed.replayBoundary?.checkpoint) dropUnknownRules(parsed.replayBoundary.checkpoint);
     if (!validSavedCredit(parsed)) return { kind: "unusable" };
     if (parsed.game.worldId === "random" && parsed.game.randomMapSize !== undefined) {

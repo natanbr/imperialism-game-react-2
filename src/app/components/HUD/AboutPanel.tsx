@@ -1,6 +1,7 @@
 import React, { useId } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
+import { beginTutorial } from "@/hooks/mapActions";
 import { useUiTheme } from "@/hooks/useUiTheme";
 import { nationColor, THEME } from "@/styles/theme";
 import { isUiTheme, UI_THEMES } from "@/styles/uiTheme";
@@ -24,7 +25,6 @@ const LineSample: React.FC<{ stroke: string; className: string }> = ({ stroke, c
 export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const nation = useGameStore(selectActiveNation);
   const openHowToPlay = useGameStore((s) => s.openHowToPlay);
-  const startTutorial = useGameStore((s) => s.startTutorial);
   const legendId = useId();
   const themeId = useId();
   const [theme, setTheme] = useUiTheme();
@@ -50,7 +50,7 @@ export const AboutPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           className="btn btn-plain btn-sm"
           onClick={() => {
             onClose();
-            startTutorial();
+            beginTutorial();
           }}
         >
           Tutorial

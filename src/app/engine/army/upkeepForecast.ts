@@ -8,7 +8,7 @@ import type { GrantIntent, TradePolicyIntent } from "@/types/Intent";
 import type { TradeCommodity } from "@/types/Market";
 import type { Nation } from "@/types/Nation";
 import { hasOpenCredit } from "../credit/account";
-import { interestOn } from "../credit/settlement";
+import { bankInterest, nextCreditAccount, bankStep, interestOn, warnsFirst, type BankStep } from "../credit/settlement";
 import { isMilitia, REGIMENTS, UPKEEP_PER_ARMS } from "@/definisions/regiments";
 import { marketOf, priceOf, tradeOrdersOf } from "../market/market";
 import { diplomacyAfterThisTurn, marketModeOf } from "../market/partners";
@@ -19,11 +19,13 @@ import { applyBuyCommodity, sellerPicksAllowed } from "../orders/tradeOrders";
 import { armyAt, isArmyIntent, regimentsOf, serialOf } from "./armies";
 
 export interface UpkeepForecast {
-  /** Debt and excess after projected upkeep, before interest, using the currently posted limit. */
+  /** Debt and excess after projected upkeep, before interest, against the posted limit; under "bank-warnings" against the one End Turn sets if nothing is sold. */
   projectedDebt?: number;
   overLimitBy?: number;
   /** Conditional on the posted limit still applying and no sale receipts before assessment. */
   forcedSaleRisk?: { interest: number; debt: number; excess: number };
+  /** FR-1584 ("bank-warnings", in place of `forcedSaleRisk`): what the bank would do about the projected debt, and its interest. */
+  bank?: BankStep & { interest: number };
   /** FR-202's upkeep on the regiments left after this turn's disband orders (FR-207); this turn's recruits pay from next turn. */
   due: number;
   /**
@@ -113,7 +115,7 @@ function upkeepBasis(state: GameState, nationId: NationId) {
     if (settled.has(a === nationId ? b : a)) continue;
     grants.push(amount);
   }
-  return { nation, due, paying, grants };
+  return { nation, due, paying, grants, bankWarns: warnsFirst(state) };
 }
 
 function afterGrants(cash: number, grants: readonly number[]): number {
@@ -121,10 +123,17 @@ function afterGrants(cash: number, grants: readonly number[]): number {
   return cash;
 }
 
-function forecastAt({ nation, due, paying }: ReturnType<typeof upkeepBasis>, cash: number): UpkeepForecast {
+function forecastAt({ nation, due, paying, bankWarns }: ReturnType<typeof upkeepBasis>, cash: number): UpkeepForecast {
   if (hasOpenCredit(nation)) {
     const projectedDebt = Math.max(0, due - cash);
     const limit = nation.creditAccount.limit;
+    if (bankWarns) {
+      // End Turn first renews the limit (FR-601): without new sales it can be lower than the one posted
+      const account = nextCreditAccount(nation.creditAccount, 0);
+      const step = bankStep(account, projectedDebt);
+      return { due, cash, short: false, shortBy: 0, regimentsLost: [], projectedDebt, overLimitBy: Math.max(0, projectedDebt - account.limit),
+        bank: { ...step, interest: bankInterest(projectedDebt, step.rate) } };
+    }
     const interest = interestOn(projectedDebt, limit).amount;
     const debt = projectedDebt + interest;
     return { due, cash, short: false, shortBy: 0, regimentsLost: [],

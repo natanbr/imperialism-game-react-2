@@ -1,7 +1,7 @@
 import type { GameState } from '../src/app/types/GameState';
 import type { Worker, WorkerType } from '../src/app/types/Workers';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, type Page } from './seededGame';
+import { expect, type Page, takeSuggestedSite } from './seededGame';
 
 /** docs/test-plan.md section 2: the window and the seed the measured checks are made at. */
 export const PLAN_VIEWPORT = { width: 1440, height: 900 };
@@ -26,6 +26,7 @@ export async function firstVisitNewGame(page: Page) {
 export async function startDefaultWorld(page: Page) {
   await firstVisitNewGame(page);
   await page.getByRole('dialog', { name: 'How to play' }).getByRole('button', { name: 'Close' }).click();
+  await takeSuggestedSite(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.mouse.move(0, 0);
 }

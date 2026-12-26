@@ -208,7 +208,7 @@ export function workInProgressRows(game: GameState, nationId: string): WorkRow[]
  * FR-474: "Army upkeep at End Turn: $100; the treasury will then hold $9,800" (before this turn's sales), "No army
  * upkeep." when nothing is due; when the cash is short, what the upkeep warning says (FR-261) in one line.
  */
-export function upkeepForecastText(forecast: Pick<UpkeepForecast, "due" | "cash" | "short" | "shortBy" | "projectedDebt" | "overLimitBy" | "forcedSaleRisk">): string {
+export function upkeepForecastText(forecast: Pick<UpkeepForecast, "due" | "cash" | "short" | "shortBy" | "projectedDebt" | "overLimitBy" | "forcedSaleRisk" | "bank">): string {
   const credit = creditUpkeepText(forecast);
   if (credit) return credit;
   if (forecast.due === 0) return "No army upkeep.";
