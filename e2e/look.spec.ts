@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp, chooseMenu } from './seededGame';
+import { test, expect, Page, openHelp, chooseMenu, dropSelection } from './seededGame';
 
 // FR-090 (M3.5 part B, NR-008, NR-009): on the default 1280x720 screen the whole 24x16 map shows left
 // of the 250 px HUD at 42 px tiles (FR-088), every land tile shows a picture and the sea none (FR-085;
@@ -327,6 +327,7 @@ test.describe('rendered at three times the pixel density', () => {
     // With the engineer selected, a click on a tile that holds a depot is a move order (refused); so the tile first, then
     // the engineer: the tile panel offers the selected engineer's port
     if ((await engineer.getAttribute('aria-pressed')) === 'true') await engineer.click();
+    await dropSelection(page); // FR-1414
     await tile(page, '2-7').click({ position: { x: 6, y: 6 } });
     await expect(tile(page, '2-7')).toHaveAttribute('data-selected', 'true');
     await engineer.click();
@@ -365,6 +366,7 @@ test.describe('rendered at three times the pixel density', () => {
     expect(await page.getByTestId('rail-segment').evaluateAll((lines) => [...new Set(lines.map((l) => getComputedStyle(l).stroke))])).toEqual(['none']);
 
     // The zoom: the capital's corner of island 1, with the farm 3-9 selected
+    await dropSelection(page); // FR-1414
     await page.locator('[data-testid="tile"][data-tile-id="3-9"]').click({ position: { x: 4, y: 4 } });
     await expect(tile(page, '3-9')).toHaveAttribute('data-selected', 'true');
     const capital = (await tile(page, '2-9').boundingBox())!;

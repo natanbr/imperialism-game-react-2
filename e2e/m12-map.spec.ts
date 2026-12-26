@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp } from './seededGame';
+import { test, expect, Page, openHelp, dropSelection } from './seededGame';
 
 // M12 (NR-033) "Honest game", lane L2: the map and the HUD in the running app. A new game; nation 1 (Testland) has its
 // capital at 2-9 with its seven civilians. Written by the lane, run by the integration step (the lane runs no browser).
@@ -32,6 +32,7 @@ const scroll = (page: Page) =>
 
 /** Selects a tile with a click on its top-left corner (clear of the civilians' stack and the marks). */
 async function select(page: Page, id: string) {
+  await dropSelection(page); // FR-1414
   await tile(page, id).click({ position: { x: 6, y: 6 } });
   await expect(page.getByTestId('tile-info')).toBeVisible();
   await page.mouse.move(400, 300);
@@ -208,7 +209,7 @@ test('FR-372 FR-472 at 1280x720 on turn 2 with no tile selected and the groups c
   await open(page);
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
-  await expect(page.getByTestId('tile-info')).toHaveCount(0);
+  await dropSelection(page); // FR-1414
   await expect(page.getByTestId('tile-info-none')).toBeVisible();
   await openHelp(page); // FR-1309: the news and the groups sit in the Help tab
   for (const name of ['Nation', /^Work in progress/, 'Details for bug reports']) {
@@ -374,7 +375,9 @@ test('FR-384 a plain move ends the selection; FR-385 with a civilian selected, a
   await tile(page, '3-9').click({ position: { x: 6, y: 6 } });
   const forester = tile(page, '3-9').locator('button[data-worker-type="forester"]');
   await expect(forester).toBeVisible();
-  // FR-384: the next click only selects a tile: no second move, no "already moved" refusal
+  // FR-384: the forester is no longer selected; FR-1414: the next waiting civilian is, and with it dropped a click only selects
+  await expect(page.getByTestId('map-status')).toContainText('selected at');
+  await dropSelection(page);
   await tile(page, '4-9').click({ position: { x: 6, y: 6 } });
   await expect(tile(page, '4-9')).toHaveAttribute('data-selected', 'true');
   await expect(page.getByTestId('map-status')).toHaveText('');
@@ -387,7 +390,7 @@ test('FR-384 a plain move ends the selection; FR-385 with a civilian selected, a
   await expect(tile(page, '3-9').locator('[data-worker-type="farmer"]')).toHaveCount(0);
 });
 
-test('FR-386 FR-387 Cancel asks in a game dialog what comes back; one Cancel undoes the click\'s move and job', async ({ page }) => {
+test('FR-386 FR-387 FR-1418 a Cancel the same turn asks nothing; one Cancel undoes the click\'s move and job', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const native: string[] = [];
   page.on('dialog', (d) => {
@@ -404,10 +407,8 @@ test('FR-386 FR-387 Cancel asks in a game dialog what comes back; one Cancel und
 
   await select(page, '3-9');
   await page.getByTestId('tile-info').locator('li', { hasText: 'farmer' }).getByRole('button', { name: 'Cancel' }).click();
-  const question = page.getByRole('dialog', { name: "Cancel the farmer's job?" });
-  await expect(question).toContainText('The $1,000 comes back. The farmer goes back to 2-9.');
-  await question.getByRole('button', { name: 'Cancel the job' }).click();
-  await expect(question).toHaveCount(0);
+  // FR-1418: all of it comes back, so nothing is asked
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(tile(page, '3-9').locator('[data-worker-type="farmer"]')).toHaveCount(0);
   await expect(tile(page, '3-9').getByTitle('Development in progress')).toHaveCount(0);
   expect(await cash()).toBe(before);

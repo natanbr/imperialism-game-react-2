@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { countryOfTile } from '@/engine';
 import { Tile } from '@/types/Tile';
-import { Worker } from '@/types/Workers';
+import { WorkerType, type Worker } from '@/types/Workers';
 import { PossibleAction } from '@/types/actions';
 import { useGameStore } from '@/store/rootStore';
 import { attackPlanAt } from '@/components/army/attackView';
@@ -10,6 +10,7 @@ import { selectedRegimentIds } from '@/components/army/armyView';
 import { fleetClickOrder, fleetOrderedText } from '@/components/navy/fleetOnMap';
 import { selectClickCursors } from '@/store/selectors';
 import { isBlocked } from './tileCursor';
+import { goOnAfterCivilianOrder } from './mapActions';
 import { clickStatusText, mayEnterOverseas, moveOrders, notNextToText, spendAskOf, submitFirstAccepted, tileClickOrders } from './tileClickOrders';
 
 /**
@@ -110,6 +111,9 @@ export function useTileClickHandler(
     const country = countryOfTile(game, tile);
     const overseas = selectedWorker?.nationId === activeNationId && mayEnterOverseas(game, selectedWorker, tile);
     if (country && country !== activeNationId && !overseas) {
+      // FR-1414: the pane shows the tile looked at, not the civilian the game had selected; the Developer keeps its place,
+      // as the pane offers it the land there (FR-639)
+      if (selectedWorker && selectedWorker.type !== WorkerType.Developer) selectWorker(undefined);
       selectTile(tile.id);
       return;
     }
@@ -124,17 +128,25 @@ export function useTileClickHandler(
           askSpend(ask);
           return;
         }
-        say(clickStatusText(game, submitFirstAccepted(submitOrder, orders)));
+        const outcome = submitFirstAccepted(submitOrder, orders);
+        const text = clickStatusText(game, outcome);
+        say(text);
+        // FR-1414: on to the next civilian that waits
+        if (outcome?.last.ok) {
+          goOnAfterCivilianOrder(tile.id, text);
+          return;
+        }
       }
       selectWorker(undefined);
       selectTile(tile.id);
     } else if (selectedWorkerId) {
       const outcome = submitFirstAccepted(submitOrder, moveOrders(game, activeNationId, selectedWorkerId, tile.id));
-      say(clickStatusText(game, outcome));
-      // FR-384: an accepted move ends the civilian selection, as after a job, so the next click only selects a tile; a
-      // refused one keeps it, so the player can click elsewhere
-      if (outcome?.last.ok) selectWorker(undefined);
-      selectTile(tile.id);
+      const text = clickStatusText(game, outcome);
+      say(text);
+      // FR-384, FR-1414: an accepted move ends the civilian's selection, as after a job, and the next that waits is selected;
+      // a refused one keeps it, so the player can click elsewhere
+      if (outcome?.last.ok) goOnAfterCivilianOrder(tile.id, text);
+      else selectTile(tile.id);
     } else {
       selectTile(tile.id);
     }

@@ -34,11 +34,14 @@ import { useGameStore } from './store/rootStore';
 import { selectActiveNationCapacity } from './store/selectors';
 import { HOW_TO_PLAY_SEEN_KEY, readFlag, readSave, startAutosave, writeFlag, type SaveSlot } from './store/persistence';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { openMap, selectNextCivilian, startNewGameOnCapital } from './hooks/mapActions';
+import { showScreen } from './components/card/ScreenSwitch';
+import { endTurnAndGoOn, openMap, selectNextCivilian, startNewGameOnCapital } from './hooks/mapActions';
 import { Toasts } from './components/Toasts';
 import { Tutorial } from './components/tutorial/Tutorial';
 
 // FR-1216: F6 and F7 cycle one kind of unit each
+/** FR-1402, FR-1417: the original's four screens; from one to another without the map in between. */
+const SCREEN_KEYS = { 1: () => showScreen('transport'), 2: () => showScreen('city'), 3: () => showScreen('trade'), 4: () => showScreen('diplomacy') };
 const selectNextArmyOnly = () => selectNextOfKind('army');
 const selectNextSquadron = () => selectNextOfKind('squadron');
 
@@ -134,11 +137,6 @@ export default function Home() {
   const isTransportAllocationOpen = useGameStore((s) => s.isTransportAllocationOpen);
   const closeTransportAllocation = useGameStore((s) => s.closeTransportAllocation);
   const capacity = useGameStore(selectActiveNationCapacity);
-  const endTurn = useGameStore((s) => s.endTurn);
-  const openDiplomacy = useGameStore((s) => s.openDiplomacy);
-  const openTransport = useGameStore((s) => s.openTransportAllocation);
-  const openMarket = useGameStore((s) => s.openMarket);
-  const openCity = useGameStore((s) => s.openCity);
   const isHowToPlayOpen = useGameStore((s) => s.isHowToPlayOpen);
   const isCityOpen = useGameStore((s) => s.isCityOpen);
   const closeHowToPlay = useGameStore((s) => s.closeHowToPlay);
@@ -148,12 +146,12 @@ export default function Home() {
   // City, which covers the map and Advance Turn as the other three screens do
   // FR-1216: F5, F6, F7 the next civilian, army, squadron
   useKeyboardShortcuts({
-    onAdvanceTurn: isCityOpen ? undefined : endTurn,
+    onAdvanceTurn: isCityOpen ? undefined : endTurnAndGoOn,
     onNextCivilian: isCityOpen ? undefined : selectNextCivilian,
     onNextArmy: isCityOpen ? undefined : selectNextArmyOnly,
     onNextSquadron: isCityOpen ? undefined : selectNextSquadron,
     // FR-1402: the pane's four screens, 1 to 4
-    onScreen: { 1: openTransport, 2: openCity, 3: openMarket, 4: openDiplomacy },
+    onScreen: SCREEN_KEYS,
   });
 
   return (

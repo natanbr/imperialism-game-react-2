@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp, chooseMenu, startFromMenu } from './seededGame';
+import { test, expect, Page, openHelp, chooseMenu, startFromMenu, dropSelection } from './seededGame';
 
 // M12b by-eye QA fix round (2026-11-17, docs/requirements.md FR-529 to FR-536), in the running app. Each test is the QA
 // finding's own repro: the window size and the steps it names. A new game; nation 1 (Testland) has its capital at 2-9.
@@ -159,6 +159,7 @@ test('FR-533 at 1280x720 on turn 2 the news text ends at least 4 px before the n
   await open(page);
   await page.getByRole('button', { name: 'Advance Turn' }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await dropSelection(page); // FR-1414
   // Tile Info shrinks the list so it overflows and shows its scrollbar (as FR-268's e2e)
   await page.locator('[data-tile-id="2-9"]').click({ position: { x: 6, y: 6 } });
   await expect(page.getByTestId('tile-info')).toBeVisible();

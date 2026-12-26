@@ -1,4 +1,5 @@
 import React, { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { selectWaitingCivilian } from "../hooks/mapActions";
 import { useGameStore } from "../store/rootStore";
 import { selectFoodForecast, selectUpkeepForecast } from "../store/selectors";
 import { NewsPanel } from "./HUD/index";
@@ -58,6 +59,15 @@ export const HUD: React.FC<{ initialTab?: HudTab }> = ({ initialTab = "orders" }
     // A selection dropped (End Turn clears the squadron and the army) leaves the tab as it is, so the news stays in sight
     if (JSON.parse(selectionKey).kind !== "none") setTab("orders");
   }, [selectionKey]);
+  // FR-1414: a turn that opens on Reports selects no civilian (endTurnAndGoOn), as the pane would not show whose click it is
+  useLayoutEffect(() => {
+    useGameStore.getState().setReportsOpen(tab === "help");
+    return () => useGameStore.getState().setReportsOpen(false);
+  }, [tab]);
+  const showTab = (next: HudTab) => {
+    setTab(next);
+    if (next === "orders" && tab !== next && JSON.parse(selectionKey).kind === "none") selectWaitingCivilian();
+  };
 
   return (
     <div className="hud-container" data-edge-scroll="horizontal-only">
@@ -79,12 +89,12 @@ export const HUD: React.FC<{ initialTab?: HudTab }> = ({ initialTab = "orders" }
         {TABS.map((t, index) => (
           <button key={t} id={`${tabsId}-${t}`} type="button" role="tab" className="hud-tab" aria-selected={t === tab}
             aria-controls={`${tabsId}-panel`} tabIndex={t === tab ? 0 : -1} data-testid={`hud-tab-${t}`}
-            onClick={() => setTab(t)}
+            onClick={() => showTab(t)}
             onKeyDown={(event) => {
               if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
               event.preventDefault();
               const next = TABS[(index + 1) % TABS.length];
-              setTab(next);
+              showTab(next);
               event.currentTarget.ownerDocument.getElementById(`${tabsId}-${next}`)?.focus();
             }}>
             {TAB_NAME[t]}

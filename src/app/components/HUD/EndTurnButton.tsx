@@ -1,5 +1,6 @@
 import React from "react";
 import { useGameStore } from "@/store/rootStore";
+import { endTurnAndGoOn } from "@/hooks/mapActions";
 import { UiIcon } from "../art/ArtPicture";
 
 /**
@@ -9,13 +10,12 @@ import { UiIcon } from "../art/ArtPicture";
  * turn; aria-disabled, not disabled, so it keeps the focus (Playwright waits for it too).
  */
 export const EndTurnButton: React.FC = () => {
-  const endTurn = useGameStore((s) => s.endTurn);
   const locked = useGameStore((s) => s.endTurnLocked);
   const isOver = useGameStore((s) => s.game.gameOver !== undefined);
   return (
     <button
       type="button"
-      onClick={endTurn}
+      onClick={endTurnAndGoOn}
       className="btn btn-primary hud-end-turn"
       data-tutorial="advance-turn"
       data-testid="end-turn"

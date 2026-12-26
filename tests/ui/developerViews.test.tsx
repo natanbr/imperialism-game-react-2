@@ -227,7 +227,7 @@ describe('FR-639 Buy land with the Developer selected', () => {
     expect(cursors.has(FOR_SALE)).toBe(false);
   });
 
-  it('FR-639 Cancel on a buying Developer asks with the full refund and sends it back', () => {
+  it('FR-639 Cancel on a buying Developer comes back whole, so it asks nothing (FR-1418)', () => {
     const game = world();
     show(game);
     expect(useGameStore.getState().submitOrder({ kind: 'buyLand', nationId: N1, workerId: OUR_DEVELOPER, tileId: FOR_SALE })).toEqual({ ok: true });
@@ -239,6 +239,7 @@ describe('FR-639 Buy land with the Developer selected', () => {
       consequence: `The $2,220 comes back. The developer goes back to ${capitalOf(game, N1)}.`,
       confirm: 'Cancel the purchase',
       keep: 'Keep buying',
+      free: true,
       orders: [cancel, cancel],
     });
   });

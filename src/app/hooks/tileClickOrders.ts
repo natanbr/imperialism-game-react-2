@@ -17,6 +17,7 @@ import { holderOf, minorLandOf } from "@/engine/overseas/holdings";
 import { REFUSAL_TEXT, refusalText } from "@/components/gameText";
 import { refusalDetail, spendQuestion } from "@/components/tileSiteText";
 import { useGameStore } from "@/store/rootStore";
+import { goOnAfterCivilianOrder } from "./mapActions";
 import type { PendingSpend } from "@/store/controls/controlsSlice";
 import type { GameState } from "@/types/GameState";
 import type { PossibleAction } from "@/types/actions";
@@ -276,17 +277,14 @@ export function spendAskOf(state: GameState, orders: readonly Order[], selectTil
 /**
  * Sends one order from Tile Info or Construction Options (submitAndSay), or, for one of $1,000 or more the engine would
  * accept, asks first: the ConfirmSpend dialog sends it on Spend (FR-383). `selectTileId`: Tile Info's tile, where an
- * accepted job (or Spend) ends the civilian selection, as after a job ordered by a click (FR-384, FR-449).
+ * accepted job (or Spend) ends the civilian selection, as after a job ordered by a click (FR-384, FR-449), and the next
+ * waiting civilian is selected (FR-1414).
  */
 export function submitOrAsk(order: Order, selectTileId?: string): void {
   const { game, askSpend } = useGameStore.getState();
   const ask = spendAskOf(game, [order], selectTileId);
   if (ask) askSpend(ask);
-  else if (submitAndSay(order).ok && selectTileId !== undefined) {
-    const { selectWorker, selectTile } = useGameStore.getState();
-    selectWorker(undefined);
-    selectTile(selectTileId);
-  }
+  else if (submitAndSay(order).ok) goOnAfterCivilianOrder(selectTileId);
 }
 
 /**

@@ -21,6 +21,10 @@ export interface AttackPlan {
 }
 
 export interface OverlaySlice {
+  /** The right pane shows Reports, not Orders (HUD.tsx keeps it up to date): FR-1414. */
+  isReportsOpen: boolean;
+  setReportsOpen: (isOpen: boolean) => void;
+
   // Warehouse modal controls
   isWarehouseOpen: boolean;
   openWarehouse: () => void;
@@ -184,6 +188,9 @@ export const isDialogOpen = (s: GameStore): boolean =>
   s.isHowToPlayOpen;
 
 export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> = (set) => ({
+  isReportsOpen: false,
+  setReportsOpen: (isReportsOpen) => set({ isReportsOpen }),
+
   // Warehouse modal
   isWarehouseOpen: false,
   openWarehouse: () => set({ isWarehouseOpen: true }),
@@ -301,7 +308,8 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   closeHowToPlay: () => set({ isHowToPlayOpen: false }),
 
   tutorialStep: null,
-  startTutorial: () => set({ tutorialStep: 0, isHowToPlayOpen: false }),
+  // FR-1414: nothing selected, as the first step asks for a click on a civilian
+  startTutorial: () => set({ tutorialStep: 0, isHowToPlayOpen: false, selectedWorkerId: undefined, selectedTileId: undefined, mapStatus: null }),
   setTutorialStep: (step) => set({ tutorialStep: Math.max(0, step) }),
   endTutorial: () => set({ tutorialStep: null }),
 });
