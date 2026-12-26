@@ -81,6 +81,8 @@ export function replaySession(session: GameSession): GameState {
     originalStartKit: game.originalStartKit === true,
     // FR-1268: trade without a consulate only for a game begun with it
     tradeWithoutConsulate: game.tradeWithoutConsulate === true,
+    // FR-1560: the small original rules a game was begun with
+    originalRules: game.originalRules,
     // FR-808, FR-847: a Random game with 3 to 7 Great Powers or more than 4 minors rebuilds with as many
     ...(game.worldId === "random" && game.nations.length > 2 && { greatPowers: normalizeGreatPowers(game.nations.length) }),
     ...(game.worldId === "random" && game.minorNations.length > 4 && { minorNations: normalizeMinorNations(game.minorNations.length) }),

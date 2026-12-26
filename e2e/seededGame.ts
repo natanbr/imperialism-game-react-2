@@ -48,6 +48,14 @@ export function oldCouncilCalendar(game: GameState) {
   mutable.turnLimit = 40;
 }
 
+/**
+ * FR-1561: a prepared save that jumps to a later turn is a game begun before the small original rules: with the credit line
+ * open from the start, the save would need the sales of the turns it skipped (`validSavedCredit`).
+ */
+export function beforeOriginalRules(game: GameState): GameState {
+  return { ...game, originalRules: undefined, nations: game.nations.map((nation) => ({ ...nation, creditAccount: undefined })) };
+}
+
 /** On seed 1 an idle continent game reaches the last Council, which elects Valdoria on its last turn. */
 export async function startSeededGame(page: Page, prepare?: (game: GameState) => void) {
   const save = saveOf(createGameStore({ seed: 1 }).getState());

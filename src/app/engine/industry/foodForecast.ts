@@ -28,6 +28,8 @@ export function foodForecast(state: GameState, nationId: NationId): FoodForecast
     const { fed, sick, starved } = event;
     meal = { mouths: fed + sick + starved, fed, sick, starved, short: sick + starved > 0 };
   };
-  runTurnPhases(state, createTurnContext({ turn: state.turn, seed: state.seed, emit }));
+  // FR-1566: the person may not read an accident of this turn from the forecast before it happens
+  const expected: GameState = { ...state, originalRules: state.originalRules?.filter((rule) => rule !== "random-events") };
+  runTurnPhases(expected, createTurnContext({ turn: state.turn, seed: state.seed, emit }));
   return meal;
 }

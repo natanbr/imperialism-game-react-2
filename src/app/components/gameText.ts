@@ -571,6 +571,11 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
     case "general-awarded":
       return `The growth of our army has earned us a General. The ${event.name} waits in ${nameOf(event.provinceId)}.`;
     // FR-1191: private to the owner (newsItems drops another country's)
+    // FR-1566
+    case "transport-accident":
+      return `A transport accident lost 1 unit each of ${event.lost.map((type) => commodityName(type).toLowerCase()).join(", ")}.`;
+    case "peasants-joined":
+      return `${event.count} peasants have joined our workforce for free.`;
     case "militia-regrown":
       return `Militia regrew in ${event.provinceIds.map(nameOf).join(", ")}: ${regiments(event.count)}.`;
     // FR-1194, FR-721: the reward card says more
@@ -828,7 +833,9 @@ export function newsItems(events: readonly GameEvent[], playerId: string, nameOf
     if ((event.type === "developer-arrived" || event.type === "land-purchased" || event.type === "land-purchase-refused" || event.type === "overseas-profit"
       || event.type === "overseas-land-lost" || event.type === "general-awarded" || event.type === "general-withdrawn"
       // FR-1191, FR-1194: so are its militia and its Admiral
-      || event.type === "militia-regrown" || event.type === "admiral-awarded")
+      || event.type === "militia-regrown" || event.type === "admiral-awarded"
+      // FR-1566: and its transport accidents and new peasants
+      || event.type === "transport-accident" || event.type === "peasants-joined")
       && event.nationId !== playerId) continue;
     if (event.type === "overture-done" && event.targetId === playerId && ownDone.has(`${event.overture}|${event.nationId}`)) continue;
     if (event.type === "relation-changed" && event.otherId === playerId && ownRelations.has(event.nationId)) continue;

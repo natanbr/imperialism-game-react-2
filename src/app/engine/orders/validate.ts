@@ -176,7 +176,7 @@ function checkActor(state: GameState, nationId: string, workerId: string): Check
   return { ok: true, value: loc };
 }
 
-/** Any land tile of the worker's nation; beyond it, an open Minor Nation for the Developer and held tiles for the holder's improvers (FR-631, FR-634). */
+/** Any land tile of the worker's nation; beyond it, an open Minor Nation for the Developer and the Prospector (FR-1568) and held tiles for the holder's improvers (FR-631, FR-634). */
 function checkMoveTarget(state: GameState, worker: Worker, from: Tile, toTileId: string): Checked<Tile> {
   const to = tileById(state, toTileId);
   if (!to || to.id === from.id || !isLand(to)) return { ok: false, reason: "invalid-target" };
@@ -242,7 +242,9 @@ function validateBuyLand(state: GameState, order: BuyLandOrder): ValidationResul
 
 const checkProspecting: JobCheck = (state, worker, tile) => {
   if (worker.type !== WorkerType.Prospector) return reject("wrong-worker-type");
-  if (tile.ownerNationId !== worker.nationId) return reject("not-owner");
+  // FR-1568: also the land of a Minor Nation where we hold an embassy
+  const refusal = tile.ownerNationId === worker.nationId ? undefined : overseasEntryRefusal(state, worker, tile);
+  if (refusal) return reject(refusal);
   if (!PROSPECTABLE_TERRAIN_TYPES.includes(tile.terrain)) return reject("invalid-site");
   if (tile.prospected || tile.resource?.discovered) return reject("invalid-target");
   if (hasJob(tile)) return reject("tile-has-job");

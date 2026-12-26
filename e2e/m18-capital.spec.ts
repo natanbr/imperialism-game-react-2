@@ -51,15 +51,16 @@ async function trainInTradeSchool(page: Page, capital: Locator) {
   await expect(capital.getByRole('main', { name: 'Industry' })).toBeHidden();
   const cash = page.getByTestId('topbar-cash');
   await expect(cash).toContainText('$10,000');
+  // FR-1561: credit is open from the start, so a cost reads against the buying power (was the treasury)
   // FR-572: the training's costs, needed against held, and the migrants in the same section
   const untrained = capital.getByTestId('school-untrained');
-  await expect(untrained.getByRole('listitem')).toHaveText(['Cash: $100 needed, $10,000 in treasury', 'Paper: 1 needed, 2 in warehouse']);
-  await expect(capital.getByTestId('school-trained').getByRole('listitem')).toHaveText(['Cash: $1,000 needed, $10,000 in treasury', 'Paper: 2 needed, 2 in warehouse']);
+  await expect(untrained.getByRole('listitem')).toHaveText(['Cash: $100 needed, $10,200 buying power', 'Paper: 1 needed, 2 in warehouse']);
+  await expect(capital.getByTestId('school-trained').getByRole('listitem')).toHaveText(['Cash: $1,000 needed, $10,200 buying power', 'Paper: 2 needed, 2 in warehouse']);
   await expect(capital.getByTestId('school-migrant').getByRole('button', { name: 'Recruit a migrant' })).toBeVisible();
   await capital.getByRole('button', { name: 'Train an untrained worker' }).click();
   await expect(bar.getByTestId('grade-untrained')).toContainText('1 in training');
   await expect(cash).toContainText('$9,900');
-  await expect(untrained.getByRole('listitem')).toHaveText(['Cash: $100 needed, $9,900 in treasury', 'Paper: 1 needed, 1 in warehouse']);
+  await expect(untrained.getByRole('listitem')).toHaveText(['Cash: $100 needed, $10,100 buying power', 'Paper: 1 needed, 1 in warehouse']);
   // One paper left: Trained → Expert is short of paper, marked so
   const trainedPaper = capital.getByTestId('school-trained').getByTestId('cost-paper');
   await expect(trainedPaper).toHaveAttribute('data-missing', 'true');

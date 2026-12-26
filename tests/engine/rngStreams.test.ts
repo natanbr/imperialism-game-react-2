@@ -9,7 +9,7 @@ const draws = (rng: { next: () => number }, n: number) => Array.from({ length: n
 describe('FR-150 ctx.rngFor', () => {
   it('FR-150/552/668/826 diplomacy, land combat, naval battles, merchant interceptions and captures use named streams', () => {
     // FR-826: the blockaders' ship captures draw from "prize", so no interception draw moves
-    expect([...RNG_STREAMS]).toEqual(['diplomacy', 'combat', 'naval', 'interception', 'prize']);
+    expect([...RNG_STREAMS]).toEqual(['diplomacy', 'combat', 'naval', 'interception', 'prize', 'events']);
   });
 
   it('FR-150 fnv1a32 is the 32-bit FNV-1a hash (published test vectors)', () => {

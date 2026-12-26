@@ -1,9 +1,10 @@
 // FR-1039, FR-1042, FR-1044 (roadmap G1, G2): what a City building's popup shows besides the Capital's views: the level in
 // its banner, its recipe "equation" read from the recipe table, and the Railyard's freight cars. No React, no store; the
 // engine stays the judge of every order.
+import type { Recipe } from "@/definisions/RecipeTypes";
 import { validateOrder } from "@/engine";
 import { BUILDINGS, nextCapacity } from "@/definisions/industryBuildings";
-import { FREIGHT_CAR_COST, RECIPES } from "@/definisions/ResourceConversions";
+import { FREIGHT_CAR_COST, RECIPES, SINGLE_CAN } from "@/definisions/ResourceConversions";
 import { LABOUR_PER_FUEL, nextPowerPlantCapacity } from "@/definisions/powerPlant";
 import type { GameState } from "@/types/GameState";
 import type { BuildingType, ProductionOutput } from "@/types/Industry";
@@ -42,7 +43,10 @@ const recipeKey = (output: ProductionOutput): string => {
   return JSON.stringify([labour, inputs.map((i) => [i.types, i.amount])]);
 };
 
-/** FR-1042: a production building's equations, in its outputs' order, from the recipe table (RECIPES). */
+const inputsOf = (recipe: Recipe): EquationInput[] =>
+  recipe.inputs.map((i) => ({ types: i.types as readonly WarehouseCommodities[], amount: i.amount }));
+
+/** FR-1042: a production building's equations, in its outputs' order, from the recipe table (RECIPES), then FR-1569's single can. */
 export function recipeEquations(building: BuildingType): RecipeEquation[] {
   const byKey = new Map<string, RecipeEquation>();
   for (const output of BUILDINGS[building].outputs) {
@@ -53,12 +57,15 @@ export function recipeEquations(building: BuildingType): RecipeEquation[] {
     else {
       byKey.set(key, {
         labour: recipe.labour,
-        inputs: recipe.inputs.map((i) => ({ types: i.types as readonly WarehouseCommodities[], amount: i.amount })),
+        inputs: inputsOf(recipe),
         outputs: [{ output, amount: recipe.batch }],
       });
     }
   }
-  return [...byKey.values()];
+  const single = building === SINGLE_CAN.building
+    ? [{ labour: SINGLE_CAN.labour, inputs: inputsOf(SINGLE_CAN), outputs: [{ output: MaterialType.CannedFood, amount: SINGLE_CAN.batch }] } satisfies RecipeEquation]
+    : [];
+  return [...byKey.values(), ...single];
 }
 
 /** FR-1042: the equation as a sentence, its accessible name: "2 labour + 2 Steel makes Hardware or Armaments". */

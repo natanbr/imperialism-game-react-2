@@ -78,7 +78,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const bookButton = menuButton(page, 'Deal Book');
       const book = page.getByRole('dialog', { name: /Deal Book/ });
       await chooseMenu(page, 'Deal Book');
-      await book.getByRole('button', { name: 'Open credit line' }).press('Enter');
+      // FR-1561: the line is open from the start (was: a press of "Open credit line")
+      await expect(book.getByRole('button', { name: 'Open credit line' })).toHaveCount(0);
       const account = book.getByRole('region', { name: 'Current credit line' });
       await expect(account).toContainText(/buying power\D*750/i);
       await page.keyboard.press('Escape');

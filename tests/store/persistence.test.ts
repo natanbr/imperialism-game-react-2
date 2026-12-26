@@ -10,7 +10,7 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { computerOrders, newGame, resolveTurn, type Order } from '@/engine';
+import { computerOrders, NEW_GAME_ORIGINAL_RULES, newGame, resolveTurn, type Order } from '@/engine';
 import { createGameStore, useGameStore } from '@/store/rootStore';
 import { GoodsType } from '@/types/Resource';
 import { replaySession } from '@/store/sessionReplay';
@@ -109,7 +109,7 @@ describe('FR-357 autosave at End Turn', () => {
 
     const store = createGameStore({ seed: 2 });
 
-    expect(store.getState().game).toEqual(newGame({ seed: 2, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }));
+    expect(store.getState().game).toEqual(newGame({ seed: 2, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true, originalRules: NEW_GAME_ORIGINAL_RULES, originalCouncil: true }));
     expect(getItem).not.toHaveBeenCalled();
     getItem.mockRestore();
   });
@@ -162,7 +162,7 @@ describe('FR-358 autosave after orders', () => {
     store.getState().startNewGame({ seed: 7 });
 
     expect(setItem).toHaveBeenCalledTimes(1);
-    expect(slotOf(storage).game).toEqual(json(newGame({ seed: 7, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true })));
+    expect(slotOf(storage).game).toEqual(json(newGame({ seed: 7, landEdition: CURRENT_LAND_EDITION, world: 'continent', computerDiplomacy: true, militiaRegrowth: true, originalRules: NEW_GAME_ORIGINAL_RULES, originalCouncil: true })));
     autosave.stop();
   });
 });

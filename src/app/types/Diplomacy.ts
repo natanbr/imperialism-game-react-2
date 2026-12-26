@@ -74,6 +74,8 @@ export interface War {
 export interface PairDiplomacy {
   /** 0 to 89; the relation level is floor(points / 10), 0 to 8 (`relationLevel`). */
   points: number;
+  /** FR-1565: under "slow-relations", the trades counted toward the pair's next point; absent before the first. */
+  tradesCounted?: number;
   /** The Great Powers of the pair that hold a consulate with the other country. */
   consulates: NationId[];
   /** The Great Powers of the pair that hold an embassy with the other country. */

@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
-import { computerOrders, newGame, resolveTurn, scriptedPlayer, type Order } from '@/engine';
+import { computerOrders, NEW_GAME_ORIGINAL_RULES, newGame, resolveTurn, scriptedPlayer, type Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import { ResourceType } from '@/types/Resource';
 import { CAPITAL_SITES } from '@/engine/world/startWorld';
@@ -130,7 +130,7 @@ describe('FR-105 startNewGame', () => {
 
     const s = store.getState();
     // D3 (FR-1028): New game begins with D3's computer answers
-    expect(s.game).toEqual(newGame({ seed: 12, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true }));
+    expect(s.game).toEqual(newGame({ seed: 12, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, originalRules: NEW_GAME_ORIGINAL_RULES }));
     expect(s).toMatchObject({ isGameOverHidden: false, lastRejection: null, eventLog: [], orderLog: [], activeNationId: N1 });
 
     // The cleared turn orders are not carried into the new game's log.

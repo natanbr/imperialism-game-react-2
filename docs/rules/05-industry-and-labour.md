@@ -144,6 +144,7 @@ Migration (Capitol). [M p57]
 
 ## CODE MISMATCH
 
+- RESOLVED 2026-12-26: the Capitol upgrade with a conquered Great Power capital (FR-1567) and one can for one labour (FR-1569; the recipe of a single can is inferred). Free peasants (section 4) are built but off (FR-1566, BACKLOG T-079).
 - RESOLVED in M2 (FR-034), was: `definisions/ResourceConversions.ts` `SteelMill`: 2 coal + 2 iron + 2 labour -> 1 steel. Rule: 1 coal + 1 iron + 2 labour -> 1 steel. [M p56] [W5]
 - RESOLVED in M2 (FR-034), was: `FoodProcessing`: 1 grain + 1 fruit + 1 fish-or-livestock + 2 labour -> 1 canned food. Rule: 2 grain + 1 fruit + 1 fish-or-livestock + 2 labour -> 2 canned food. [M p58] [W7]
 - RESOLVED in M2 (FR-042), was: `ProduceUntrainedWorker` inputs are canned food + hardware + clothing (its own note says hardware + paper + $100). Rule: canned food + clothing + furniture, no cash, no labour. [M p57] [W16]

@@ -128,6 +128,11 @@ export interface GameState {
    * keeps FR-185's consulate barrier. New game leaves it off (BACKLOG T-066: the protected rows move).
    */
   tradeWithoutConsulate?: true;
+  /**
+   * FR-1560 (roadmap R1, R2): the small rules of the original this game was begun with (`ORIGINAL_RULES`), read through
+   * `playsRule`; absent in every older game, which settles as before.
+   */
+  originalRules?: readonly OriginalRule[];
   /** FR-760: each Council election the human declined to play on, oldest first; absent until the first. */
   councilDeclined?: { turn: number; nationId: NationId }[];
 
@@ -180,6 +185,23 @@ export interface OverseasHolding {
 export function settlementRevision(state: GameState): "j25" | "m18d" {
   return state.provinces?.length ? "j25" : "m18d";
 }
+
+/**
+ * FR-1560: the small rules of the original a game may be begun with, each on its own switch, so each is measured and turned
+ * on alone (docs/ai-tuning/BACKLOG.md T-076 to T-080):
+ * "open-credit" (FR-1561): the human's credit account is open from turn 1;
+ * "colony-prices" (FR-1562): a colony sells to its ruler at min(start price, P);
+ * "minor-mines" (FR-1563): the minors' coal and iron start at level 0, worked by hand;
+ * "capital-ring" (FR-1564): the land around a capital rises to the level its nation's inventions allow;
+ * "slow-relations" (FR-1565): a relation point takes `TRADES_PER_RELATION_POINT` trades;
+ * "random-events" (FR-1566): transport accidents and free peasants.
+ */
+export const ORIGINAL_RULES = ["open-credit", "colony-prices", "minor-mines", "capital-ring", "slow-relations", "random-events"] as const;
+export type OriginalRule = (typeof ORIGINAL_RULES)[number];
+
+/** FR-1560: whether the game was begun with the rule. */
+export const playsRule = (state: Pick<GameState, "originalRules">, rule: OriginalRule): boolean =>
+  state.originalRules?.includes(rule) ?? false;
 
 /** The settlement rules a v1 save records, oldest first. */
 export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "m18t", "medals", "conquest", "ports", "j8", "j2", "j9", "j11", "j10", "j4", "j18", "j21", "j25"] as const;

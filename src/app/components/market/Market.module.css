@@ -175,7 +175,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 18px;
+  gap: 4px 12px; /* FR-1561: one line at 1280 px with the credit limit too */
   margin: 0 0 var(--spacing-sm);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
