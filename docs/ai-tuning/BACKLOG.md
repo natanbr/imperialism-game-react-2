@@ -22,6 +22,29 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-073 The three switched-off rules on the 41-turn game: none is ready to switch on (2026-12-25, roadmap D5.4, D7.2, D8.3, card Q-29)
+
+- Measured alone and together with `runGame` as `difficultyLevels` does: 24 diplomat games (seeds 1 to 24) and 8 idle
+  games (seeds 1 to 8) a level, no knob changed. The harness has no `tradeWithoutConsulate` option; it was added for the
+  run and reverted. Diplomat wins of 24, the computer's mean score in brackets:
+
+| Rules on | Easy (18 to 22) | Normal (10 to 14) | Hard (3 to 7) |
+|---|---|---|---|
+| none (today) | 21 (1120) | 11 (1116) | 6 (909) |
+| researchGates | 18 (943) | **8** (972) | **10** (789) |
+| livingMinors | 18 (1181) | **15** (1099) | 7 (965) |
+| tradeWithoutConsulate | 21 (1118) | 10 (1109) | 3 (924) |
+| all three | 19 (1012) | 14 (966) | **12** (839) |
+
+- In every row the computer had no refused order, no regiment lost for want of pay and no broken invariant (invariants
+  checked in the idle games only), and won all 8 idle games by Council. It declared war on the idle human in 8 of 8, except
+  Easy with researchGates and with all three: 7 of 8.
+- With researchGates Hard is easier for the diplomat than Normal (10 against 8), so the levels are out of order.
+- tradeWithoutConsulate alone fails FR-247 (`v2Trade40.test.ts`, option added to its `newGame`): seed 3, Testland loses 2
+  regiments for want of pay. Its recorded baseline moves too. The computer's nation loses none.
+- Not run with the rules on: `m13Acceptance`, `m14Acceptance`, `randomMaps`, `scriptedScore`, and FR-247 for the other two.
+- Next: tune the computer per rule (T-029, T-030, T-031, T-066), then measure again. When depends on card Q-29.
+
 ### T-075 On natural Standard and Large maps the computer sometimes spends its reserve on a third depot and cannot pay (2026-12-25, FR-1459)
 - Idle human, Normal, 41 turns, seeds 1 to 100, land edition 6 -> 7: games with a no-pay disband 10 -> 2 on Standard (seeds 49, 59), 3 -> 1 on Large (seed 50); mean computer score at turn 40 943 -> 999 and 1,082 -> 1,136.
 - In the games looked at, cotton lies near the capital but little of it is shipped: cotton in store falls to 0 around turn 15, a third depot is bought at the same time and cash runs out by turn 18 to 21, with timber, coal and iron unsold.
