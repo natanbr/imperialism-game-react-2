@@ -1,5 +1,5 @@
-// Roadmap C2, owner decision Q-04 ("Fog it like the original, and keep 'a squadron must lie off the province' for
-// ships"); Imp1 rules 08 section 8 and 11 section 5.3: the Scouting Report is an estimate ("2 Regular Infantry, ...,
+// Roadmap C2, the owner's Q-04 answer of 2026-12-04 ("Estimates, for real game, keep for debug mode"; FR-1500 below);
+// Imp1 rules 08 section 8 and 11 section 5.3: the Scouting Report is an estimate ("2 Regular Infantry, ...,
 // 3 units of unknown type"). `scoutingEstimate(state, viewerId, provinceId)`:
 // FR-900 each foreign regiment's type is made out at a percent chance: 40 from a garrison or army alone, +20 for our
 //        consulate (or +30 for our embassy) in the owner country, +30 for our squadron lying off the province, capped at
@@ -10,6 +10,9 @@
 //        on the same turn makes out every regiment the rougher one did.
 // FR-904 a read: no state change, no Order, no draw from the game's streams; the Attack preview and `scoutingReport` stay
 //        exact (card Q32).
+// FR-1500 the owner's answer to Q-04 (2026-12-04): "Estimates, for real game, keep for debug mode". On the Demo level the
+//        estimate is exact (100 percent, the true counts, no unknown unit) whatever helps; `demo` marks the case where
+//        the helpers alone fall short of 100. Every other level reads as FR-900 to FR-903 say.
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { defendersOf, resolveTurn, scoutingEstimate, scoutingReport, type ScoutingEstimate } from '@/engine';
 import { tryApplyOrder } from '@/engine/orders/apply';
@@ -165,7 +168,10 @@ describe('FR-902 deterministic per seed, turn and target', () => {
     const s = crowded();
     const first = scoutingEstimate(s, N1, ARVELIA_P);
     expect(scoutingEstimate(structuredClone(s), N1, ARVELIA_P)).toEqual(first);
-    expect(scoutingEstimate({ ...s, difficulty: 'demo' }, N1, ARVELIA_P)).toEqual(first);
+    // Every level but Demo reads the same; Demo reads the exact count (FR-1500), also the same on every read
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) expect(scoutingEstimate({ ...s, difficulty }, N1, ARVELIA_P)).toEqual(first);
+    const demo: GameState = { ...s, difficulty: 'demo' };
+    expect(scoutingEstimate(structuredClone(demo), N1, ARVELIA_P)).toEqual(scoutingEstimate(demo, N1, ARVELIA_P));
     expect(random).not.toHaveBeenCalled();
   });
 
@@ -230,5 +236,73 @@ describe('FR-904 the computer reads no estimate', () => {
     });
     const users = walk(join(process.cwd(), 'src/app/engine/ai')).filter((p) => readFileSync(p, 'utf8').includes('scoutingEstimate'));
     expect(users).toEqual([]);
+  });
+});
+
+describe('FR-1500 exact on the Demo level', () => {
+  const onDemo = (s: GameState): GameState => ({ ...s, difficulty: 'demo' });
+
+  it('FR-1500 our garrison alone on Demo: 100 percent, exact, the true counts by type, no unknown unit', () => {
+    const s = onDemo(crowded());
+    const e = scoutingEstimate(s, N1, ARVELIA_P)!;
+    expect([e.percent, e.grade, e.helpers, e.demo, e.observer]).toEqual([100, 'exact', { squadron: false }, true, { kind: 'garrison', provinceId: NE1 }]);
+    expect(e.identified).toEqual(scoutingReport(s, N1, ARVELIA_P)!.forces);
+    expect(e.unknown).toEqual({ low: 0, high: 0 });
+    // The same state on Normal is the rough estimate of FR-900
+    expect(scoutingEstimate(crowded(), N1, ARVELIA_P)).toMatchObject({ percent: 40, grade: 'rough' });
+    expect(scoutingEstimate(crowded(), N1, ARVELIA_P)!.demo).toBeUndefined();
+  });
+
+  it('FR-1500 on every seed and turn, every province we can scout on Demo reads what scoutingReport counts', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = onDemo(atSeed(addRegiments(crowded(), N1, NW2, ['regulars']), seed, 1 + (seed % 5)));
+      let read = 0;
+      for (const p of s.provinces) {
+        const report = scoutingReport(s, N1, p.id);
+        const e = scoutingEstimate(s, N1, p.id);
+        if (!report?.observer) {
+          expect({ seed, province: p.id, estimate: e }).toEqual({ seed, province: p.id, estimate: undefined });
+          continue;
+        }
+        read++;
+        expect({ seed, province: p.id, identified: e!.identified, unknown: e!.unknown, grade: e!.grade })
+          .toEqual({ seed, province: p.id, identified: report.forces, unknown: { low: 0, high: 0 }, grade: 'exact' });
+      }
+      expect(read).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('FR-1500 the helpers are still named on Demo; when they reach 100 anyway the estimate is Normal\'s, with no demo mark', () => {
+    const consulate = scoutingEstimate(onDemo(mission(crowded(), ARVELIA)), N1, ARVELIA_P)!;
+    expect([consulate.percent, consulate.grade, consulate.helpers, consulate.demo]).toEqual([100, 'exact', { mission: 'consulate', squadron: false }, true]);
+    const sharp = squadronOff(mission(crowded(), ARVELIA, true), ARVELIA_P);
+    expect(scoutingEstimate(onDemo(sharp), N1, ARVELIA_P)).toEqual(scoutingEstimate(sharp, N1, ARVELIA_P));
+    expect(scoutingEstimate(onDemo(sharp), N1, ARVELIA_P)!.demo).toBeUndefined();
+  });
+
+  it('FR-1500 an empty province on Demo reads no regiment and no unknown unit', () => {
+    const empty = onDemo(clearArmy(continent(), ARVELIA, ARVELIA_P));
+    expect(scoutingEstimate(empty, N1, ARVELIA_P)).toMatchObject({ identified: [], unknown: { low: 0, high: 0 }, grade: 'exact', demo: true });
+  });
+
+  it('FR-1500 FR-650 no estimate on Demo where FR-650 gives none: a far province, our own, an unknown one', () => {
+    const s = onDemo(continent());
+    expect(scoutingEstimate(s, N1, SW2)).toBeUndefined();
+    expect(scoutingEstimate(s, N1, NE1)).toBeUndefined();
+    expect(scoutingEstimate(s, N1, 'province-unknown')).toBeUndefined();
+  });
+
+  it('FR-1500 FR-904 still a read on Demo: a deep-frozen state is unchanged, no Math.random, the next turn is the same', () => {
+    const random = vi.spyOn(Math, 'random');
+    const s = deepFreeze(onDemo(squadronOff(crowded(), SUNDMARK_P)));
+    const snapshot = structuredClone(s);
+    for (const p of s.provinces) scoutingEstimate(s, N1, p.id);
+    expect(s).toEqual(snapshot);
+    expect(random).not.toHaveBeenCalled();
+    random.mockRestore();
+    const plain = onDemo(crowded());
+    const next = resolveTurn(plain, {}).state;
+    scoutingEstimate(plain, N1, ARVELIA_P);
+    expect(resolveTurn(plain, {}).state).toEqual(next);
   });
 });

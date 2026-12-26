@@ -14,7 +14,7 @@ import CapitalModal from '@/components/CapitalModal';
 import { useGameStore } from '@/store/rootStore';
 import { GoodsType, MaterialType } from '@/types/Resource';
 import type { GameState } from '@/types/GameState';
-import type { CityBuildingId } from '@/components/city/cityView';
+import type { CityBuildingId } from '@/components/city/cityLayout';
 import { game, N1, nationOf, setBuilding, setTechnologies, setWarehouse } from '../engine/fixtures';
 
 const ROOT = join(__dirname, '..', '..');
