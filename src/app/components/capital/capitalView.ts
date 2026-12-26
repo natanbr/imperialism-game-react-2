@@ -5,7 +5,7 @@ import { BUILDING_ORDER, BUILDINGS, nextCapacity } from "@/definisions/industryB
 import { owns } from "@/engine/orders/queries";
 import { acceptsProductionInputs, refinesOil } from "@/engine/industry/productionPlan";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
-import { EXPANSION_COST_PER_POINT, MIGRANT_COST, RECIPES, TRAINING_COST } from "@/definisions/ResourceConversions";
+import { EXPANSION_COST_PER_POINT, MIGRANT_COST, orderStep, RECIPES, TRAINING_COST } from "@/definisions/ResourceConversions";
 import type { GameState } from "@/types/GameState";
 import type { BuildingType, ProductionOutput, WorkerGrade, Workers } from "@/types/Industry";
 import type { Nation } from "@/types/Nation";
@@ -30,7 +30,7 @@ export interface OutputView {
   output: ProductionOutput;
   name: string;
   acceptsInputs: boolean;
-  /** Units per step of the amount control (2 for canned food). */
+  /** Units per step of the amount control (`orderStep`). */
   batch: number;
   /** The standing order. */
   order: number;
@@ -89,7 +89,7 @@ function outputView(nation: Nation, plans: Plans, building: BuildingType, output
     output,
     name: commodityName(output),
     acceptsInputs,
-    batch: recipe.batch,
+    batch: orderStep(output),
     order,
     planned,
     max,

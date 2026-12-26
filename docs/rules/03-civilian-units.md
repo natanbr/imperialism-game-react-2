@@ -100,6 +100,7 @@ General rules
 
 ## CODE MISMATCH
 
+- RESOLVED 2026-12-26 (FR-1568): the Prospector searches a Minor Nation where we hold an embassy.
 - RESOLVED in M2 (FR-029), was: `definisions/workPrices.ts` `DEVELOPMENT_COST` = {1: 100, 2: 500, 3: 5000}; wiki says level 2 costs $1,000. [W10] [W11]
 - RESOLVED in M2 (FR-029), was: `workPrices.ts` `CONSTRUCTION_COST` depot 500, port 1000, fort 1000 vs depot $2,000, port $3,000, fort $5,000 (L1), $7,500 (L2), $10,000 (L3). Rail $100 matches the cheapest terrain; real rail cost depends on terrain.
 - `PROSPECT_COST = 100` is undocumented (gaps.md A4 default).

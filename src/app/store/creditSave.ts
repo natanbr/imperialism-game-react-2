@@ -1,13 +1,14 @@
 import { CREDIT_INCOME_TURNS } from "@/engine/credit/definitions";
 import { postedCreditLimit } from "@/engine/credit/settlement";
 import type { Order } from "@/engine/orders/Order";
-import type { GameState } from "@/types/GameState";
+import { playsRule, type GameState } from "@/types/GameState";
 import type { GameSession } from "./gameSlice";
 
 /** Both the position offered to Continue and any older replay checkpoint need the owner's logged authorization. */
 export function validSavedCredit(session: GameSession): boolean {
   const { activeNationId, game, orderLog, ordersThisTurn, replayBoundary } = session;
-  let opening: { turn: number; index: number } | undefined;
+  // FR-1561: a game begun with open credit needs no Order: the account is there before the first one of turn 1
+  let opening: { turn: number; index: number } | undefined = playsRule(game, "open-credit") ? { turn: 1, index: -1 } : undefined;
   function inspect(orders: readonly Order[], submitter: string, turn: number, pending: boolean): boolean {
     for (const [index, order] of orders.entries()) {
       if (order.kind !== "openCredit") continue;

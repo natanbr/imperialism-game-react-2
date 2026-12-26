@@ -118,15 +118,15 @@ function CurrentCreditLine({ nation }: { nation: Nation }) {
         <div><dt>{canOpen ? "Opening limit" : "Credit limit"}</dt><dd>{money(open ? nation.creditAccount.limit : canOpen ? CREDIT_FLOOR : 0)}</dd></div>
         <div><dt>Buying power</dt><dd>{money(buyingPower(nation))}</dd></div>
       </dl>
-      {canOpen && <>
+      {(open || canOpen) &&
         <p id={termsId}>
           Interest per turn is {CREDIT_LOW_RATE_PERCENT}% on debt up to half the limit and {CREDIT_HIGH_RATE_PERCENT}% on the whole debt above half.
           {" "}Embassies require cash. If debt exceeds the limit after upkeep and interest, a forced sale of warehouse stock covers as much of the excess as possible.
-        </p>
+        </p>}
+      {canOpen &&
         <button type="button" className={styles.plainButton} aria-describedby={termsId} onClick={() => {
           if (submitOrder(order).ok) status.current?.focus();
-        }}>Open credit line</button>
-      </>}
+        }}>Open credit line</button>}
     </section>
   );
 }

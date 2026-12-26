@@ -7,8 +7,7 @@ const one = (type: ResourceType | MaterialType, amount: number) => ({ types: [ty
 
 /**
  * Per batch. "2 labour + 2 input -> 1 product" everywhere, except steel (1 coal + 1 iron) and
- * canned food (4 raw food -> 2 cans). [NEEDS CLARIFICATION] gaps.md B6: a single can for one odd
- * labour unit is not modelled, so canned food runs in batches of 2.
+ * canned food (4 raw food -> 2 cans), whose odd last can is `SINGLE_CAN` (FR-1569).
  */
 export const RECIPES: Readonly<Record<ProductionOutput, Recipe>> = {
   [MaterialType.Fabric]: { building: "textileMill", batch: 1, labour: 2, inputs: [{ types: [ResourceType.Cotton, ResourceType.Wool], amount: 2 }] },
@@ -27,6 +26,20 @@ export const RECIPES: Readonly<Record<ProductionOutput, Recipe>> = {
     inputs: [one(ResourceType.Grain, 2), one(ResourceType.Fruit, 1), { types: [ResourceType.Livestock, ResourceType.Fish], amount: 1 }],
   },
 };
+
+/**
+ * FR-1569 (OC-25, rules 05 section 2: 1 labour a can): the last can of an odd order. Half the recipe would be half a fruit
+ * and half a meat, which no source settles, so it takes 1 grain and 1 of whichever other raw food there is most of (inferred).
+ */
+export const SINGLE_CAN: Recipe = {
+  building: "foodProcessing",
+  batch: 1,
+  labour: 1,
+  inputs: [one(ResourceType.Grain, 1), { types: [ResourceType.Fruit, ResourceType.Livestock, ResourceType.Fish], amount: 1 }],
+};
+
+/** The smallest step of an order of `output`: a single can, a batch of anything else. */
+export const orderStep = (output: ProductionOutput): number => (output === MaterialType.CannedFood ? SINGLE_CAN.batch : RECIPES[output].batch);
 
 /** Labour per worker by grade (rules 05 section 4). */
 export const LABOUR_PER_WORKER: Readonly<Workers> = { untrained: 1, trained: 2, expert: 4 };

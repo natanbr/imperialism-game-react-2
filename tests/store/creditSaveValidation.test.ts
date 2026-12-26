@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readSave, saveOf, type SavedGame } from '@/store/persistence';
+import { newGame } from '@/engine/newGame';
 import { createGameStore } from '@/store/rootStore';
 import type { Nation } from '@/types/Nation';
 
@@ -7,7 +8,8 @@ const human = 'nation-1';
 const scripted = 'nation-2';
 const open = { kind: 'openCredit', nationId: human } as const;
 const read = (save: SavedGame) => readSave({ getItem: () => JSON.stringify(save) }).kind;
-const fresh = () => createGameStore({ seed: 4, world: 'two-islands' });
+// A game begun before FR-1561, whose line the person opens (a game begun with open credit: smallOriginalRules.test.ts)
+const fresh = () => createGameStore({ game: newGame({ seed: 4, world: 'two-islands' }) });
 
 function opened() {
   const store = fresh();

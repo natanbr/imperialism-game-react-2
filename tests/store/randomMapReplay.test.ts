@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { newGame } from '@/engine/newGame';
+import { NEW_GAME_ORIGINAL_RULES, newGame } from '@/engine/newGame';
 import { readSave, saveOf, type SavedGame } from '@/store/persistence';
 import { createGameStore } from '@/store/rootStore';
 import { replaySession } from '@/store/sessionReplay';
@@ -23,7 +23,7 @@ it('FR-588 NR-038 passes Random size and seed through store creation and session
   const store = createGameStore(options);
   // FR-809: the app starts Random maps on its land edition too (2: named provinces; 3, FR-690: and mountains).
   // D3 (FR-1028): and with D3's computer answers
-  const expected = newGame({ ...options, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true });
+  const expected = newGame({ ...options, landEdition: CURRENT_LAND_EDITION, computerDiplomacy: true, militiaRegrowth: true, originalRules: NEW_GAME_ORIGINAL_RULES, originalCouncil: true });
   expect(store.getState().game).toEqual(expected);
   store.getState().startNewGame({ seed: 42 });
   store.getState().startNewGame(options);
@@ -42,6 +42,8 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     appEdition5: newGame({ seed: 7, world: 'continent', landEdition: 5, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }),
     // FR-1459: and before land edition 7
     appEdition6: newGame({ seed: 7, world: 'continent', landEdition: 6, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }),
+    // FR-1560: and before the small original rules
+    appBeforeR2: newGame({ seed: 7, world: 'continent', landEdition: 7, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }),
     // FR-684: the app's start before FR-585, the original land, is still the same bytes.
     appOriginalLand: newGame({ seed: 7, world: 'continent' }),
     // FR-690: the app's start on land edition 2, before the hills and mountains, is still the same bytes.
@@ -63,7 +65,9 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     // T5 (FR-1291) re-recorded: the app's game is now marked `originalCouncil` and lasts 41 turns, da2e3b0f… -> 98711455… (the old bytes: appBeforeT5).
     // FR-1455 re-recorded: the app now records land edition 6 (the continent's land is edition 5's), 98711455… -> 57ad32cc… (the old bytes: appEdition5).
     // FR-1459 re-recorded: the app now records land edition 7 (the continent's land is still edition 5's), 57ad32cc… -> 578fb182… (the old bytes: appEdition6).
-    app: '578fb1828bfae235a0997342a21add498097660aebf8880580c0e3019958d6b4',
+    // FR-1560 re-recorded: the app's game now has the small original rules (credit open, the minors' ore at level 0), 578fb182… -> daea6657… (the old bytes: appBeforeR2).
+    app: 'daea66578d110edba5cb35ba51a7de1dcd794598ef403a7f63160d586bbae8bc',
+    appBeforeR2: '578fb1828bfae235a0997342a21add498097660aebf8880580c0e3019958d6b4',
     appEdition6: '57ad32cc95a600a0e978bfaba4472a5a8ef627d42507a2fec48e85619c33d9b0',
     appEdition5: '98711455831cbe92b85db42fbac9672e6d69f65d1d1ad30b55e4db96319cfa74',
     appBeforeT5: 'da2e3b0fae9413d03cb58424403c95f6303fcecfcc03f8281a3672924fc05267',

@@ -75,7 +75,10 @@ const runNationDevelopmentPhase = (state: GameState, ctx: TurnContext, finished:
 const reportCompletions = (before: Tile, after: Tile, ctx: TurnContext, finished: FinishedConstruction[]): void => {
   const nationId = after.ownerNationId;
   if (before.prospecting && !after.prospecting) {
-    ctx.emit({ type: "resource-discovered", tileId: after.id, nationId, resource: after.resource?.type });
+    // FR-1568: a find in a Minor Nation is the Prospector's nation's news
+    const { workerId } = before.prospecting;
+    const finder = nationId ?? before.workers.find(w => w.id === workerId)?.nationId;
+    ctx.emit({ type: "resource-discovered", tileId: after.id, nationId: finder, resource: after.resource?.type });
   }
   if (before.developmentJob && !after.developmentJob) {
     // FR-634: a held Minor Nation tile has no owner; its news goes to the holder whose improver worked it

@@ -236,13 +236,13 @@ describe('FR-046 capital dialog: production cards', () => {
     expect(industryOf(now(), N1).buildings.steelMill!.orders.steel).toBe(1);
   });
 
-  it('FR-046 canned food goes up in batches of 2', () => {
+  it('FR-046 FR-1569 canned food goes up one can at a time (was batches of 2)', () => {
     openCapital(stocked());
 
     fireEvent.click(within(card('foodProcessing')).getByRole('button', { name: 'More Canned Food' }));
 
-    expect(submitted).toEqual([{ kind: 'setProduction', nationId: N1, building: 'foodProcessing', output: 'cannedFood', amount: 2 }]);
-    expect(text(within(card('foodProcessing')).getByTestId('order-cannedFood'))).toContain('2 of');
+    expect(submitted).toEqual([{ kind: 'setProduction', nationId: N1, building: 'foodProcessing', output: 'cannedFood', amount: 1 }]);
+    expect(text(within(card('foodProcessing')).getByTestId('order-cannedFood'))).toContain('1 of');
   });
 
   it('FR-046 Expand sends expandBuilding, shows its cost and the capacity ordered for next turn', () => {

@@ -22,6 +22,46 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-076 Credit from the start helps a person who borrows most on Easy; computer players do not borrow, search abroad or make a single can (2026-12-26, roadmap R1, R2, FR-1561, FR-1568, FR-1569)
+
+Games: 24 diplomat games and 8 idle games a level, the app's game, each rule on alone. Unsound events 0 in every cell.
+
+| Rule on | Easy (18 to 22) | Normal (10 to 14) | Hard (3 to 7) | Computer mean score E / N / H |
+|---|---|---|---|---|
+| none (before) | 21 | 11 | 6 | 1120 / 1116 / 909 |
+| open-credit | **23** | 12 | 7 | 1116 / 1114 / 907 |
+| colony-prices | 21 | 11 | 6 | unchanged |
+| minor-mines | 21 | 11 | 6 | unchanged |
+| capital-ring | 21 | 11 | 6 | unchanged |
+| slow-relations | 21 | **17** | **0** | 1118 / 1102 / 954 |
+| random-events | 19 | 11 | 6 | 1146 / 1103 / 954 |
+
+- **Credit is on although Easy reads 23.** The frozen diplomat spends the $200 as soon as it may. A person could already open the
+  line on turn 1 with one press, so the game got no easier than it was; the band was set for a script that pays cash, and
+  the protected sims keep it cash only (`HARNESS_ORIGINAL_RULES`). With the line open in them, `m13Acceptance` (42) and
+  `m14Acceptance` (6) pass; 3 recorded games of `randomMaps` change.
+- For the tuning phase: decide whether the bands should be measured with credit, then bring Easy back if so. Teach the
+  computer to borrow (`hasOpenCredit` is human only), to send a Prospector abroad, and to make an odd can
+  (`ai/economy.ts` still cans in twos).
+
+### T-077 The capital ring that rises with inventions waits for a check in the original (2026-12-26, roadmap R2, S3, FR-1564, OC-13)
+
+- Built, off. The manual says the capital works its land at the best level technology allows; nobody has seen it in the
+  running game. No level moved (table in T-076), so if S3 confirms it, add "capital-ring" to `NEW_GAME_ORIGINAL_RULES`.
+- The continent's 24 seeds cannot show its full effect: measure on the Random maps too, whose capitals have timber beside
+  them that the start inventions would raise to level 3 on turn 1.
+
+### T-078 Slower relations break Normal and Hard (2026-12-26, roadmap R2, FR-1565, OC-20)
+
+- Built, off: 3 trades a point give Normal 17 and Hard 0 of 24 (table in T-076). The pace itself is a wiki number that
+  mixes in Imperialism II. First measure it in the original (S3), then tune both levels' influence rows with it.
+
+### T-079 Random events take a protected floor one game under its bar (2026-12-26, roadmap R2, FR-1566, OC-36)
+
+- Built, off. The levels hold (table in T-076), but `m13Acceptance` FR-542 (i), an embassy and a pact by turn 29, falls to
+  17 of 24 (bar 18; misses 5, 8, 9, 11, 17, 23, 24). No source says how often the events come: 1 in 40 is a guess, so
+  a better source or a look at the original comes before any tuning.
+
 ### T-073 The three switched-off rules on the 41-turn game: none is ready to switch on (2026-12-25, roadmap D5.4, D7.2, D8.3, card Q-29)
 
 - Measured alone and together with `runGame` as `difficultyLevels` does: 24 diplomat games (seeds 1 to 24) and 8 idle
@@ -265,7 +305,7 @@ the commands, and every number that moved. Newest first.
   needs the computer (and the frozen diplomat) retuned for a lean start, the tuning phase's work. The militia regrowth
   quota (T-058, `MILITIA_REGROWTH.greatPowerQuota` 4) would also need to follow the kit's 3. Not tuned (owner 2026-11-30).
 
-### T-061 Two trade and industry rules of the original not built: colony buy price and one can for one labour (2026-12-11, roadmap J12, OC-23, OC-25)
+### T-061 Two trade and industry rules of the original not built: colony buy price and one can for one labour (2026-12-11, roadmap J12, OC-23, OC-25) — DONE 2026-12-26 (FR-1562, FR-1569, numbers in T-076)
 
 - OC-23 (rules 06 §7.3, a [?] reading of one Fall 1838 ledger): a colony sells to its ruler at min(base, market) and buys
   at max(base, market), the saving counted as overseas profit. It changes every colony deal's price and the Deal Book's
@@ -279,7 +319,7 @@ the commands, and every number that moved. Newest first.
 - To do it: card for the owner on the half-can recipe; then a task with rules revision "j12"-style gating and re-recorded
   pins, with the protected rows above run before and after.
 
-### T-062 Two growth rules of the original not built: the Capitol upgrade and minor coal and iron at level 0 (2026-12-11, roadmap J12, OC-24, OC-35)
+### T-062 Two growth rules of the original not built: the Capitol upgrade and minor coal and iron at level 0 (2026-12-11, roadmap J12, OC-24, OC-35) — DONE 2026-12-26 (FR-1567, FR-1563; the upgrade needs no Order: it comes with a conquered Great Power capital; the minors' offers do not move)
 
 - OC-24 (rules 05 §4): the Capitol can be upgraded so that migrants per turn grow to floor(provinces / 3). Ours caps
   migrants at `migrantCap` (`engine/industry/industryState.ts`) with no upgrade. It needs a new Order, its cost (not in

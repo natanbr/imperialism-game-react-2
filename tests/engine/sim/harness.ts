@@ -7,7 +7,7 @@
 // capacity, treasury, score, votes) is read on the state after it, which is what the person sees on turn + 1 (the audit's
 // probes read the same way). So "at turn 40" is the record of turn 40, and the Council that met "at turn 30" is
 // `turns[29].council`. `holds` is read before the clearing: what the two Great Powers had registered at the trade phase.
-import { newGame, type NewGameOptions } from '@/engine/newGame';
+import { NEW_GAME_ORIGINAL_RULES, newGame, type NewGameOptions } from '@/engine/newGame';
 import { computerOrders } from '@/engine/ai/players';
 import { applyTurnOrders, resolveTurn, type TurnResult } from '@/engine/turn/resolveTurn';
 import { tryApplyOrder } from '@/engine/orders/apply';
@@ -129,6 +129,12 @@ export interface GameRecord {
   seconds: number;
 }
 
+/**
+ * FR-1560: the rules New game begins with but the open credit line (FR-1561): the frozen scripts are a person who pays cash,
+ * as when their floors were set. What a line of credit adds to the diplomat is measured in BACKLOG T-076.
+ */
+export const HARNESS_ORIGINAL_RULES = NEW_GAME_ORIGINAL_RULES.filter(rule => rule !== 'open-credit');
+
 export interface RunOptions {
   /** FR-559: observe registered Orders and their resolved effects without changing a frozen policy. */
   observe?: (registered: GameState, result: TurnResult, beforeOrders: GameState) => void;
@@ -173,6 +179,8 @@ export interface RunOptions {
   militiaRegrowth?: boolean;
   /** J7 (FR-1239): a game begun with the original's start kit; off when omitted, as New game begins every game. */
   originalStartKit?: boolean;
+  /** FR-1560: the small rules of the original; `HARNESS_ORIGINAL_RULES` when omitted. */
+  originalRules?: NewGameOptions['originalRules'];
   /** The game's turn limit (FR-068); newGame's when omitted (41 with the original Council, FR-1291, else 40). */
   turnLimit?: number;
   /** A policy of `humans.ts` by name (the diplomat frozen by `policies.ts`, FR-638), or one's own. */
@@ -190,11 +198,11 @@ const holdsProvince = (state: GameState, id: string): boolean => {
 };
 
 /** Plays the requested world (Continent by default) with `human` as nation 1 (or the `playAs` Great Power). Only the timings vary. */
-export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, originalCouncil = true, militiaRegrowth = true, originalStartKit = false, turnLimit, human, turns, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
+export function runGame({ seed, world = 'continent', randomMapSize, greatPowers, minorNations, difficulty, playAs, landEdition = CURRENT_LAND_EDITION, levelStart = true, researchGates = false, livingMinors = false, computerDiplomacy = true, originalCouncil = true, militiaRegrowth = true, originalStartKit = false, originalRules = HARNESS_ORIGINAL_RULES, turnLimit, human, turns, checkInvariants = true, observe, observePlan }: RunOptions): GameRecord {
   const policy = typeof human === 'string' ? POLICIES[human] : human;
   const began = performance.now();
   const start = newGame({ seed, world, randomMapSize, ...(greatPowers !== undefined && { greatPowers }), ...(minorNations !== undefined && { minorNations }),
-    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart, researchGates, livingMinors, computerDiplomacy, originalCouncil, militiaRegrowth, originalStartKit, ...(turnLimit !== undefined && { turnLimit }) });
+    ...(difficulty !== undefined && { difficulty }), ...(playAs !== undefined && { playAs }), landEdition, levelStart, researchGates, livingMinors, computerDiplomacy, originalCouncil, militiaRegrowth, originalStartKit, originalRules, ...(turnLimit !== undefined && { turnLimit }) });
   let state = start;
   const played = turns ?? turnLimitOf(start);
   let lastTrade: Record<string, TradeOrders> = {};

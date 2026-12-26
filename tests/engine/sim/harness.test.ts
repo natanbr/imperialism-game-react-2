@@ -3,7 +3,7 @@
 // its re-record (old -> new, the row) belongs to the integration task (FR-499's rule); the first describe never moves.
 import { describe, it, expect } from 'vitest';
 import { createGameStore } from '@/store/rootStore';
-import { newGame } from '@/engine/newGame';
+import { NEW_GAME_ORIGINAL_RULES, newGame } from '@/engine/newGame';
 import { CURRENT_LAND_EDITION } from '@/types/World';
 import { unitsOf } from '@/engine/market/market';
 import type { GameState } from '@/types/GameState';
@@ -18,6 +18,7 @@ import {
   runGame,
   unitsTradedBetweenGreatPowers,
   type GameRecord,
+  HARNESS_ORIGINAL_RULES,
 } from './harness';
 import { aggressor, COMPUTER_ID, HUMAN_ID, HUMANS, trader, type HumanContext, type HumanPolicy } from './humans';
 
@@ -86,7 +87,7 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
     // Tuning 2 (FR-992): the harness plays the app's land with the level's start, as New game does; D3 (FR-1028): and D3's answers;
     // T1 (FR-1271): and militia regrowth
     // T5 (FR-1292): and the original Council
-    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }) });
+    const store = createGameStore({ game: newGame({ seed: 3, world: 'continent', landEdition: CURRENT_LAND_EDITION, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true, originalRules: HARNESS_ORIGINAL_RULES }) });
     for (let i = 0; i < turns; i++) {
       for (const order of HUMANS.scripted.orders(store.getState().game, { turn: store.getState().game.turn, lastTrade: {} })) {
         expect(store.getState().submitOrder(order)).toEqual({ ok: true });
@@ -103,7 +104,8 @@ describe('FR-481 the sim harness plays a continent game and records every turn',
     const start = runGame({ seed: 3, human: 'idle', turns: 0 }).final;
     expect(start.militiaRegrowth).toBe(true);
     expect([start.originalCouncil, start.turnLimit]).toEqual([true, 41]);
-    expect(start).toEqual(store.getState().game);
+    // FR-1561: but for the person's open credit line (`HARNESS_ORIGINAL_RULES`)
+    expect(runGame({ seed: 3, human: 'idle', turns: 0, originalRules: NEW_GAME_ORIGINAL_RULES }).final).toEqual(store.getState().game);
     expect(runGame({ seed: 3, human: 'idle', turns: 0, militiaRegrowth: false }).final.militiaRegrowth).toBeUndefined();
     const old = runGame({ seed: 3, human: 'idle', turns: 0, originalCouncil: false }).final;
     expect([old.originalCouncil, old.turnLimit]).toEqual([undefined, 40]);

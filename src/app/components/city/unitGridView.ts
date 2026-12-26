@@ -148,7 +148,7 @@ export function armouryGrid(cards: readonly ArmouryCardView[], nationId: string)
 
 /** What each civilian does and where (rules 03 section 1); new civilians appear at the capital next turn. */
 const CIVILIAN_TEXT: Record<UniversityCivilian, { worksOn: string; does: string }> = {
-  [WorkerType.Prospector]: { worksOn: "Hills, mountains", does: "Searches a hill or mountain for coal, iron ore, gold and gems; after Oil Drilling, swamp, desert and tundra for oil." },
+  [WorkerType.Prospector]: { worksOn: "Hills, mountains", does: "Searches a hill or mountain for coal, iron ore, gold and gems; after Oil Drilling, swamp, desert and tundra for oil. Also in a Minor Nation where we have an embassy." },
   [WorkerType.Miner]: { worksOn: "Hills, mountains", does: "Opens a mine where a Prospector found minerals and raises it to levels 2 and 3." },
   [WorkerType.Engineer]: { worksOn: "Own land", does: "Builds rail, depots, ports and forts in your own land." },
   [WorkerType.Farmer]: { worksOn: "Farmland", does: "Raises grain farms, orchards and cotton plantations." },

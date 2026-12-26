@@ -9,11 +9,11 @@
 // never changed.
 import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { DiplomacyState } from "@/types/Diplomacy";
-import type { GameState, RulesRevision } from "@/types/GameState";
+import { playsRule, type GameState, type RulesRevision } from "@/types/GameState";
 import { buyingPower } from "../credit/account";
 import type { OfferAnswer, TradeAmounts, TradeCommodity, TradeOrders } from "@/types/Market";
 import type { Nation } from "@/types/Nation";
-import { BOARD_ORDER, TRADE_RELATION_POINTS } from "@/definisions/partnersMarket";
+import { BOARD_ORDER, TRADE_RELATION_POINTS, TRADES_PER_RELATION_POINT } from "@/definisions/partnersMarket";
 import { START_PRICES } from "@/definisions/marketPrices";
 import { cargoHolds, fleetHolds, shipsOf, type MerchantShipType } from "@/definisions/ships";
 import { levelOfPoints, MAX_RELATION_POINTS, pairKey, relationOf } from "../diplomacy/relations";
@@ -112,6 +112,7 @@ export function settlePartnerTrade(
   const offersOf = new Map(minors.map((m) => [m, minorOffers(state, m)]));
   const demandOf = new Map(minors.map((m) => [m, minorDemand(state, m)]));
   const colonies = new Set(state.minorNations.filter((m) => m.colonyOf !== undefined).map((m) => m.id));
+  const colonyPrices = playsRule(state, "colony-prices");
   const barriers = new Map<string, boolean>();
   const blocked = (nationId: NationId, otherId: CountryId): boolean => {
     const key = `${nationId}>${otherId}`;
@@ -346,7 +347,10 @@ export function settlePartnerTrade(
         const wanted = want(nationId, minorId, accounts.get(nationId)!.bid[commodity] ?? 0);
         if (left <= 0) break;
         if (wanted <= 0 || blocked(nationId, minorId) || caughtBy(nationId, minorId)) continue;
-        const unitPrice = dealPrice(price, subsidyOf(state, nationId, minorId));
+        // FR-1562: a colony sells to its ruler at no more than the start price; the bid's reserve above it comes back
+        const unitPrice = colonyPrices && colonies.has(minorId)
+          ? Math.min(START_PRICES[commodity], price)
+          : dealPrice(price, subsidyOf(state, nationId, minorId));
         offered(nationId, minorId, Math.min(left, wanted));
         const reach = answeredReach(nationId, minorId, unitPrice, left, wanted);
         if (caught(nationId, minorId, "bought", carried(nationId, unitPrice, reach))) continue;
@@ -599,13 +603,17 @@ function raiseRelations(
 ): DiplomacyState {
   if (dealt.size === 0) return state.diplomacy;
   const diplomacy: DiplomacyState = { ...state.diplomacy };
+  const slow = playsRule(state, "slow-relations");
   for (const key of [...dealt.keys()].sort()) {
     const entry = diplomacy[key];
     if (!entry || !raisesRelations(state, key, consulateCounts)) continue;
     const [a, b] = key.split("|");
-    const points = Math.min(MAX_RELATION_POINTS, Math.max(0, entry.points + dealt.get(key)!.size * TRADE_RELATION_POINTS));
-    if (points === entry.points) continue;
-    diplomacy[key] = { ...entry, points };
+    // FR-1565: under "slow-relations" the trades add up over the turns, and every TRADES_PER_RELATION_POINT give the points of one
+    const trades = (slow ? entry.tradesCounted ?? 0 : 0) + dealt.get(key)!.size;
+    const worth = slow ? Math.floor(trades / TRADES_PER_RELATION_POINT) : trades;
+    const points = Math.min(MAX_RELATION_POINTS, Math.max(0, entry.points + worth * TRADE_RELATION_POINTS));
+    if (points === entry.points && !slow) continue;
+    diplomacy[key] = { ...entry, points, ...(slow && { tradesCounted: trades % TRADES_PER_RELATION_POINT }) };
     const from = levelOfPoints(entry.points);
     const to = levelOfPoints(points);
     if (from === to) continue;

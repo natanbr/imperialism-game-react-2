@@ -7,7 +7,7 @@ import { validSavedCredit } from "./creditSave";
 import { inventionNews } from "@/engine/technology";
 import { turnLimitOf } from "@/engine/turn/gameOver";
 import { normalizeRandomMapSize, RECORDED_LAND_EDITIONS } from "@/types/World";
-import { settlementRevision } from "@/types/GameState";
+import { ORIGINAL_RULES, settlementRevision } from "@/types/GameState";
 import { replayBoundaryForSave, usedM17CombatRules, withCurrentRules } from "./sessionReplay";
 import type { GameSession } from "./gameSlice";
 import { isRecord } from "./isRecord";
@@ -89,6 +89,13 @@ export function readSave(storage: Pick<Storage, "getItem"> | undefined = browser
       const restored = { ...parsed, game: restoreCheckpoint(parsed.game, checkpointChanges) };
       if (!isUsable(restored) || restored.game.turn !== boundary.turn || boundary.turn > parsed.game.turn) return { kind: "unusable" };
       parsed.replayBoundary = { ...boundary, checkpoint: restored.game };
+    }
+    // FR-1560: only rules this version knows, each once and in their order; none leaves no marker
+    if (parsed.game.originalRules !== undefined) {
+      const saved: unknown = parsed.game.originalRules;
+      const known = Array.isArray(saved) ? ORIGINAL_RULES.filter((rule) => saved.includes(rule)) : [];
+      if (known.length > 0) parsed.game.originalRules = known;
+      else delete parsed.game.originalRules;
     }
     if (!validSavedCredit(parsed)) return { kind: "unusable" };
     if (parsed.game.worldId === "random" && parsed.game.randomMapSize !== undefined) {

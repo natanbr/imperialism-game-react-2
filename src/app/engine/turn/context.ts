@@ -34,6 +34,10 @@ export type GameEvent =
   | { type: "goods-produced"; nationId: NationId; output: ProductionOutput; amount: number }
   | { type: "town-receipt"; turn: number; nationId: NationId; provinceId: ProvinceId; seatTileId: TileId;
       lines: { commodity: TownCommodity; offered: number; delivered: number }[] }
+  /** FR-1566 ("random-events"): a transport accident lost one unit of each resource shipped. Private to the nation. */
+  | { type: "transport-accident"; nationId: NationId; lost: ResourceType[] }
+  /** FR-1566: `count` peasants joined the nation's untrained workers for free. Private to the nation. */
+  | { type: "peasants-joined"; nationId: NationId; count: number }
   | { type: "freight-cars-built"; nationId: NationId; count: number }
   | { type: "building-expanded"; nationId: NationId; building: BuildingType; capacity: number }
   /** FR-686: the Power Plant burned `fuel` for `labour` this turn. */
