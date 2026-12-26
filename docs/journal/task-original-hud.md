@@ -28,8 +28,8 @@ Our build, played at 1280x720, 1440x900, 1920x950 and 2560x1330, against the ori
 
 | Claim | Command | Result (quoted) |
 |---|---|---|
-| Unit tests | `npx vitest run` | `6290 passed`, 0 failed |
-| Browser tests | `npx playwright test` (4 workers) | `260 passed (6.2m)`; then, for the City's size on large monitors and New game's two buttons, the City, New game, look and tutorial specs again: 88 of 88 |
+| Unit tests | `npx vitest run` | on the merged main: 6,098 passed, and the long simulations 206 passed; 0 failed |
+| Browser tests | `npx playwright test` (4 workers) | `260 passed (6.2m)`; then, for the City's size on large monitors and New game's two buttons, the City, New game, look and tutorial specs again: 88 of 88; on the merged main all of them again, 260 of 260 |
 | Speed limits | `npm run test:perf`, alone | `Tests  5 passed (5)` |
 | Types, lint | `npx tsc --noEmit`, `npm run lint` | clean |
 | Production build | `npm run build` | exit 0, 125 kB shared |

@@ -23,4 +23,7 @@ bid unseen and showed the round afterwards (J15).
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | FR-1520 to FR-1526 covered | `npx vitest run tests/engine/offerSheet.test.ts tests/ui/offerSheet.test.tsx` | `Tests 32 passed (32)` |
-| unit suite | `npx vitest run` | `Tests 6268 passed (6268)` |
+| unit suite, with the new HUD and natural land merged | `npx vitest run` | `Tests 6337 passed (6337)` |
+| e2e, same version | `npx playwright test` | `263 passed (8.6m)` |
+| perf, alone | `npm run test:perf` | `Tests 5 passed (5)` |
+| types, lint, build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | no output, no findings, exit 0 |

@@ -2732,6 +2732,17 @@ things" (hud, actions, buttons, windows etc)" and "all menus and poups not perfe
 | FR-1412 | **No level badge on the map.** A tile's development level SHALL be shown by its picture alone, as in the original; the badge's text stays for assistive technology, and Tile Info names the level. Verify: `tests/ui/mapIcons.test.tsx`, `e2e/look.spec.ts`. | tested |
 | FR-1413 | **"n" never ends the turn under a screen.** The key "n", F5, F6 and F7 SHALL do nothing while the City covers the map, as under the other three screens. Verify: `tests/ui/originalPane.test.tsx` FR-1413. | tested |
 
+## Phase 1 before phase 2 (owner 2026-12-25; FR-1540 to FR-1543)
+
+Written as FR-1400 to FR-1403 first; renumbered on merging, as the section above holds those ids.
+
+| FR | Requirement | Status |
+|---|---|---|
+| FR-1540 | **Two phases.** Phase 2 SHALL be phone and small screens, army and battles, and computer players. Everything else SHALL be done before phase 2 starts (owner: "I would like everything else to be \"done\" before we move on"). | open; exit list in `docs/test-plan.md` |
+| FR-1541 | **The original's way of doing things.** The HUD, actions, buttons and windows SHALL follow the original more closely. A deviation already agreed MAY stay when a written reason supports it. | open; `docs/report/phase1-evaluation-2026-12-25.md` sections 2 and 4 |
+| FR-1542 | **Worker size and rivers.** Workers against the map SHALL have the original's ratio, and rivers SHALL look natural and close to the original's. | rivers built (FR-1330 to FR-1333); workers built (FR-1325 to FR-1328) |
+| FR-1543 | **Menus and popups.** Every menu and popup SHALL be reviewed for ergonomics against the original. | built (FR-1400 to FR-1413) |
+
 ## The original's world as natural land (owner 2026-12-25; land editions 6 and 7, FR-1450 to FR-1459)
 
 Owner: "try to follow more closely the original game"; the phase 1 evaluation found the default world made of notched rectangles, 92% of its land shuffled resource tiles, and no wool, horses, oil, gold or gems. Measured on the original's captures (`docs/report/original-comparison-2026-12-11/original`): the Diplomacy map draws a tile as 5 px, so its world is 108 x 60 tiles with about 1,600 of land, a Great Power about 110 and a minor nation about 48; the Prospector's panel counts 18 and 14 barren hills, 9 and 6 mountains.
