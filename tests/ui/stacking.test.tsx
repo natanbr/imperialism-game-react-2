@@ -158,8 +158,10 @@ describe('FR-384 a plain move ends the selection', () => {
     act(() => useGameStore.getState().selectWorker(FORESTER));
     fireEvent.click(tileEl(container, ORCHARD));
     expect(tileOf(FORESTER)).toBe(ORCHARD);
-    expect(useGameStore.getState().selectedWorkerId).toBeUndefined();
-    expect(useGameStore.getState().selectedTileId).toBe(ORCHARD);
+    // FR-1414: the next waiting civilian is selected; Escape's first step drops it
+    expect(useGameStore.getState().selectedWorkerId).toBeDefined();
+    expect(useGameStore.getState().selectedWorkerId).not.toBe(FORESTER);
+    act(() => useGameStore.getState().selectWorker(undefined));
 
     fireEvent.click(tileEl(container, FARM));
     expect(tileOf(FORESTER)).toBe(ORCHARD);

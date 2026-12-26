@@ -3,6 +3,7 @@ import React, { useEffect, useId, useMemo, useState } from "react";
 import { countryName, offerAdvice, type OfferSheet } from "@/engine";
 import { isMinorNation } from "@/engine/world/countries";
 import { knownFreightPlan } from "@/engine/systems/freightForecast";
+import { answerOfferAndGoOn, answerRestAndGoOn } from "../hooks/mapActions";
 import { useGameStore } from "../store/rootStore";
 import type { PendingTurn } from "../store/gameSlice";
 import { InkPicture } from "./art/ArtPicture";
@@ -18,7 +19,6 @@ import styles from "./OfferSheet.module.css";
 
 /** The paper: the offer and our answer to it. One per sheet, so the units start at the bid's number each time. */
 const Sheet: React.FC<{ sheet: OfferSheet; view: OfferSheetView; noMore: boolean; onNoMore: (noMore: boolean) => void }> = ({ sheet, view, noMore, onNoMore }) => {
-  const answer = useGameStore((s) => s.answerOfferSheet);
   const [amount, setAmount] = useState(sheet.suggested);
   const goods = commodityName(sheet.commodity);
   const unitsId = useId();
@@ -28,7 +28,7 @@ const Sheet: React.FC<{ sheet: OfferSheet; view: OfferSheetView; noMore: boolean
   return (
     <form className={styles.sheet} data-testid="offer-sheet" onSubmit={(e) => {
       e.preventDefault();
-      answer(sheet, amount, noMore);
+      answerOfferAndGoOn(sheet, amount, noMore);
     }}>
       <InkPicture src={goodsArt(sheet.commodity)} alt="" size={88} />
       <p className={styles.offer} data-testid="offer-sheet-text">
@@ -53,7 +53,7 @@ const Sheet: React.FC<{ sheet: OfferSheet; view: OfferSheetView; noMore: boolean
         No more offers of {goods}
       </label>
       <div className={styles.answers}>
-        <button type="button" className={`${styles.seal} ${styles.reject}`} title="Buy nothing from this offer (Escape)" onClick={() => answer(sheet, 0, noMore)}>Reject</button>
+        <button type="button" className={`${styles.seal} ${styles.reject}`} title="Buy nothing from this offer (Escape)" onClick={() => answerOfferAndGoOn(sheet, 0, noMore)}>Reject</button>
         <button type="submit" className={`${styles.seal} ${styles.accept}`} title="Buy the units above (Enter)" disabled={amount === 0}>Accept</button>
       </div>
     </form>
@@ -63,8 +63,6 @@ const Sheet: React.FC<{ sheet: OfferSheet; view: OfferSheetView; noMore: boolean
 const Waiting: React.FC<{ pending: PendingTurn }> = ({ pending }) => {
   const { sheet, pages, answers } = pending;
   const game = useGameStore((s) => s.game);
-  const answer = useGameStore((s) => s.answerOfferSheet);
-  const takeBids = useGameStore((s) => s.answerRestByBids);
   // the offer whose "No more offers" is ticked, so the next one starts unticked
   const [closing, setClosing] = useState<OfferSheet | null>(null);
   const noMore = closing === sheet;
@@ -86,7 +84,7 @@ const Waiting: React.FC<{ pending: PendingTurn }> = ({ pending }) => {
   }, [game, sheet, pages]);
   return (
     <Card title="Offer Sheet" icon={UI_ART.market} focusKey={String(answers.length)}
-      onEscape={() => answer(sheet, 0, noMore)}
+      onEscape={() => answerOfferAndGoOn(sheet, 0, noMore)}
       actions={<>
         <BannerFigure testId="offer-sheet-cash" title="The top bar shows it without the money our bids set aside">Cash with open bids {money(sheet.cash)}</BannerFigure>
         <BannerFigure testId="offer-sheet-holds" title="Each unit bought takes one hold this turn">Free holds {sheet.holds}</BannerFigure>
@@ -94,7 +92,7 @@ const Waiting: React.FC<{ pending: PendingTurn }> = ({ pending }) => {
       overlayClassName={screen.overlay} className={screen.screen} bodyClassName={styles.body}
       footer={<>
         <span className={styles.hint}>Enter accepts, Escape rejects</span>
-        <button type="button" className={styles.rest} onClick={takeBids} title="Take what our bids ask for from every offer left, and end the turn">Fill the rest from my bids</button>
+        <button type="button" className={styles.rest} onClick={answerRestAndGoOn} title="Take what our bids ask for from every offer left, and end the turn">Fill the rest from my bids</button>
       </>}>
       <Sheet key={answers.length} sheet={sheet} view={view} noMore={noMore} onNoMore={(on) => setClosing(on ? sheet : null)} />
       <div className={styles.right}>

@@ -7,6 +7,8 @@ import { isPlayersWorker } from './playersWorker';
 export interface MapStatusLine {
   text: string;
   id: number;
+  /** The civilian the line names as selected: the line goes when another is, or none (FR-1414). */
+  workerId?: string;
 }
 
 /**
@@ -32,7 +34,7 @@ export interface ControlsSlice {
   closeConstructionModal: () => void;
   /** FR-373, FR-374: a refusal (or a fallback move) from a map click, Tile Info or Construction Options; null when none. */
   mapStatus: MapStatusLine | null;
-  showMapStatus: (text: string) => void;
+  showMapStatus: (text: string, workerId?: string) => void;
   clearMapStatus: () => void;
   /** FR-383: the costly order the spend question waits on; null when none. */
   pendingSpend: PendingSpend | null;
@@ -58,7 +60,7 @@ export const createControlsSlice: StateCreator<GameStore, [], [], ControlsSlice>
     constructionModalWorkerId: null,
   }),
   mapStatus: null,
-  showMapStatus: (text) => set((s) => ({ mapStatus: { text, id: (s.mapStatus?.id ?? 0) + 1 } })),
+  showMapStatus: (text, workerId) => set((s) => ({ mapStatus: { text, id: (s.mapStatus?.id ?? 0) + 1, workerId } })),
   clearMapStatus: () => set((s) => (s.mapStatus ? { mapStatus: null } : {})),
   pendingSpend: null,
   askSpend: (spend) => set({ pendingSpend: spend }),

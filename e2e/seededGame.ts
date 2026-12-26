@@ -116,3 +116,10 @@ export async function chooseMenu(page: Page, entry: string) {
   await menuButton(page, entry).click();
   await page.getByRole('menuitem', { name: entry, exact: true }).click();
 }
+
+/** FR-1414: a turn opens with a waiting civilian selected: Escape drops it, a second one its tile (also with Reports open). */
+export async function dropSelection(page: Page) {
+  const selected = page.locator('[data-tile-id][data-selected="true"]');
+  for (let i = 0; i < 2 && (await selected.count()); i++) await page.keyboard.press('Escape');
+  await expect(selected).toHaveCount(0);
+}

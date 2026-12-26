@@ -124,6 +124,7 @@ describe('FR-1524 answering', () => {
     plain.getState().submitOrder(bid(3));
     plain.getState().advanceTurn();
     expect(store().game).toEqual(plain.getState().game);
+    expect(store().selectedWorkerId).toBeDefined(); // FR-1414: the settled turn opens on the next waiting civilian
   });
 
   it('FR-1524 a second answer to the same sheet, and a second End Turn, do nothing', () => {

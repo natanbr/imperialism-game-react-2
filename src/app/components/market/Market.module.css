@@ -18,6 +18,13 @@
   max-height: calc(var(--win-h) * 0.9);
 }
 
+/* FR-1419: the final scores' ten columns without a side scroll */
+.gameOver {
+  width: 940px;
+  max-width: calc(var(--win-w) - 32px);
+  max-height: calc(var(--win-h) * 0.9);
+}
+
 .cardBody {
   padding: var(--spacing-lg);
 }

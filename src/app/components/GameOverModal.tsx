@@ -70,7 +70,7 @@ export const GameOverModal: React.FC = () => {
   return (
     // FR-1300: the one card banner, no × and no onClose: neither Escape nor the backdrop ends the game-over screen (FR-236); "Back to the map" does
     <Card titleId={titleId} title="Game over" icon={UI_ART.finalScores} showClose={false}
-      overlayClassName={styles.overlay} className={styles.dialog} bodyClassName={styles.cardBody}
+      overlayClassName={styles.overlay} className={styles.gameOver} bodyClassName={styles.cardBody}
       footer={
         <>
           <button className={styles.plainButton} onClick={hide}>

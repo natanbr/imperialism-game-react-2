@@ -16,7 +16,8 @@ import { completionText } from "../hudView";
 import { selectNextCivilian } from "@/hooks/mapActions";
 import { submitAndSay } from "@/hooks/tileClickOrders";
 import { HudAction, HudActions } from "./HudAction";
-import { QuestionCard, type UnitQuestion } from "./QuestionCard";
+import { HudIcon } from "./HudIcons";
+import { QuestionCard, sendAll, type UnitQuestion } from "./QuestionCard";
 import styles from "./Orders.module.css";
 
 const capital = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -103,7 +104,6 @@ export const CivilianOrders: React.FC<{ workerId: string }> = ({ workerId }) => 
               })
             } />
         )}
-        {cancel && <HudAction name={cancel.confirm} icon="cancel" onClick={() => setQuestion(cancel)} />}
       </HudActions>
 
       <header className={styles.unitHeader}>
@@ -111,7 +111,7 @@ export const CivilianOrders: React.FC<{ workerId: string }> = ({ workerId }) => 
         <div className={styles.unitTitle}>
           <h3 className={styles.unitName}>{name}</h3>
           <p className={styles.unitLine} data-testid="civilian-place">{placeText(game, tile.id)}</p>
-          <p className={styles.unitLine} data-testid="civilian-state">{civilianStateText(tile, worker, asleep, isSkipped, game.turn)}</p>
+          {!cancel && <p className={styles.unitLine} data-testid="civilian-state">{civilianStateText(tile, worker, asleep, isSkipped, game.turn)}</p>}
         </div>
       </header>
 
@@ -124,6 +124,18 @@ export const CivilianOrders: React.FC<{ workerId: string }> = ({ workerId }) => 
               <InkPicture src={civilianArt(w.type)} alt="" size={36} />
             </button>
           ))}
+        </div>
+      )}
+
+      {cancel && (
+        // FR-1418: the original's Civilian Report (its order, the time left, Rescind Orders), here without a window over the map
+        <div className={styles.section} data-testid="civilian-report">
+          <h4 className={styles.sectionTitle}>Its orders</h4>
+          <p className={styles.report} data-testid="civilian-state">{civilianStateText(tile, worker, asleep, isSkipped, game.turn)}</p>
+          <p className={styles.unitLine}>{`If you cancel: ${cancel.consequence.charAt(0).toLowerCase()}${cancel.consequence.slice(1)}`}</p>
+          <button type="button" className="btn btn-plain" onClick={() => (cancel.free ? sendAll(cancel.orders) : setQuestion(cancel))}>
+            <HudIcon name="cancel" size={24} /> {cancel.confirm}
+          </button>
         </div>
       )}
 
