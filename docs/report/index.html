@@ -69,6 +69,7 @@ h3 { font-size: 1rem; margin: 0; }
 .st-doing { background: var(--warn-soft); color: var(--warn); }
 .st-done, .st-fixed { background: var(--ok-soft); color: var(--ok); }
 .st-blocked, .st-open { background: var(--bad-soft); color: var(--bad); }
+.st-off { background: var(--park-soft); color: var(--park); }
 .st-parked { background: var(--park-soft); color: var(--park); }
 .src-user { background: var(--user-soft); color: var(--user); }
 .src-ai { background: var(--ai-soft); color: var(--ai); }
@@ -147,7 +148,7 @@ const ICONS = {
   link: '<svg class="ico acc" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg>',
   bug: '<svg class="ico bad" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="8" cy="9" rx="3.5" ry="4.5"/><path d="M8 4.5V13M2.5 7h2M11.5 7h2M2.5 11h2M11.5 11h2M6 3l-1-1.5M10 3l1-1.5"/></svg>'
 };
-const STATUS = { todo: "To do", doing: "In progress", done: "Done", blocked: "Waiting on you", parked: "Parked", open: "Open", fixed: "Fixed" };
+const STATUS = { todo: "To do", doing: "In progress", done: "Done", blocked: "Waiting on you", parked: "Parked", open: "Open", fixed: "Fixed", off: "Built, off" };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const linkify = (s) => esc(s).replace(/https:\/\/[^\s)]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const fmt = (h) => (Math.round(h * 10) / 10).toString();
@@ -155,7 +156,7 @@ const chip = (st) => `<span class="chip st-${st}">${STATUS[st] || st}</span>`;
 let D = null;
 
 const taskHours = (t) => t.subtasks ? t.subtasks.reduce((a, s) => a + s.hours, 0) : t.hours;
-const taskDone = (t) => t.status === "done" ? taskHours(t) : t.subtasks ? t.subtasks.filter((s) => s.status === "done").reduce((a, s) => a + s.hours, 0) : 0;
+const taskDone = (t) => t.status === "done" || t.status === "off" ? taskHours(t) : t.subtasks ? t.subtasks.filter((s) => s.status === "done").reduce((a, s) => a + s.hours, 0) : 0;
 const isParked = (t) => t.status === "parked";
 
 function stats() {
@@ -172,7 +173,15 @@ function stats() {
   return { byScreen, built, left, parked, pctAll: built / (built + left + parked), pctActive: built / (built + left) };
 }
 
+function phaseStats(phase) {
+  let built = 0, left = 0;
+  for (const s of D.screens) if (s.phase === phase) built += s.built.reduce((a, b) => a + b.hours, 0);
+  for (const t of D.tasks) if (t.phase === phase) { built += taskDone(t); left += taskHours(t) - taskDone(t); }
+  return { built, left, pct: built / (built + left) };
+}
+
 function renderMain() {
+  const p1 = phaseStats(1), p2 = phaseStats(2), C = D.checks;
   const s = stats();
   const openBugs = D.bugs.filter((b) => b.status === "open");
   const ub = openBugs.filter((b) => b.source === "user").length, ab = openBugs.length - ub;
@@ -180,9 +189,10 @@ function renderMain() {
   const pct = (x) => Math.round(x * 100) + "%";
   let h = `<section><p class="lead">${esc(D.headline)}</p><p class="note">${esc(D.method)}</p></section>
   <section class="stats" aria-label="Progress">
-    <div class="stat"><div class="v">${pct(s.pctActive)}</div><div class="l">Done, by work time</div><div class="bar" style="margin-top:8px"><i style="width:${s.pctActive * 100}%"></i></div><div class="s">${pct(s.pctAll)} if the parked battles count</div></div>
-    <div class="stat"><div class="v">${fmt(s.built)} h</div><div class="l">Built</div><div class="s">Estimated work in the finished features</div></div>
-    <div class="stat"><div class="v">${fmt(s.left)} h</div><div class="l">Left</div><div class="s">Plus ${fmt(s.parked)} h parked (battles, calendar)</div></div>
+    <div class="stat"><div class="v">${C.ways.pass} of ${C.ways.total}</div><div class="l">Phase 1: ways of doing things like the original</div><div class="bar" style="margin-top:8px"><i style="width:${C.ways.pass / C.ways.total * 100}%"></i></div><div class="s">Checked by playing, 2026-12-25</div></div>
+    <div class="stat"><div class="v">${C.rules.on} of ${C.rules.total}</div><div class="l">Phase 1: original rules on in New game</div><div class="bar" style="margin-top:8px"><i style="width:${C.rules.on / C.rules.total * 100}%"></i></div><div class="s">Of the gaps found on 2026-12-11</div></div>
+    <div class="stat"><div class="v">${pct(p1.pct)}</div><div class="l">Phase 1, by work time</div><div class="s">${fmt(p1.built)} h built, ${fmt(p1.left)} h left (estimates)</div></div>
+    <div class="stat"><div class="v">${fmt(p2.left)} h</div><div class="l">Phase 2 left</div><div class="s">Phone, army and battles, computer players</div></div>
     <div class="stat"><div class="v">${openBugs.length}</div><div class="l">Open bugs</div><div class="s">${ub} you reported, ${ab} found by AI · <a href="#bugs">list</a></div></div>
     <div class="stat"><div class="v">${waiting}</div><div class="l">Need your decision</div><div class="s"><a href="#decisions">See the questions</a></div></div>
   </section>

@@ -12,7 +12,10 @@ together after each change.
   `suggestion` (starts with the recommended option's label), `objection`, `task`.
 - `bugs[]`: `source` user (owner play-tests) or ai, `status` open or fixed, `hours`, `fixWhen`, optional `task`.
 
-Progress is by work time: built hours / (built + hours left). An open bug linked to a task counts inside the task's
+Since 2026-12-25: `phase` (1, 2 or "later") on tasks and screens; `checks` holds the two counted figures from
+`phase1-evaluation-2026-12-25.md` (update them when a check changes); status `off` means built but off in new games.
+
+Work time is the third figure: built hours / (built + hours left). An open bug linked to a task counts inside the task's
 estimate. When a task lands, set it (or its subtasks) to `done`; the page moves the hours into "built".
 
 The schema-3 page (audit findings, history, Q-cards Q1 to Q148) is in `archive/`.
