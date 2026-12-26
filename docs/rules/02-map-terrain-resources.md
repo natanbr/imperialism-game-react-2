@@ -19,7 +19,7 @@ Source tags: `[M pN]` manual PDF page marker N; `[W#]` web source listed under S
 | Map wrap | random worlds wrap east-west and are blocked at the poles; scenarios are rectangles | [M p22] |
 | Tiles per province | "a dozen or more"; exact count and total tile count are in no source | [W2] [?] |
 | Map generation | seeded by a key word; same key gives the same world | [W3] |
-| Capital site (Normal and harder) | player picks; must be flat terrain with water access (coast or river) | [M p22] |
+| Capital site (Normal and harder) | player picks; must be flat terrain with water access (coast or river). Not in our game yet (roadmap R4) | [M p22], live 2026-12-26 |
 | Capital site (Introductory, Easy) | chosen by the game | [M p9] |
 | Capital food check | dialog shows how many workers the local food sustains; more is better | [M p22] |
 | Ideal capital (player advice) | 3-4 grain, 2 fruit, 2 meat (cattle or fish); a river mouth adds fish from every river tile | [W4] |
@@ -103,7 +103,7 @@ Source: [M p93] [M p94]. Feed Grasses is also what makes the Rancher unit builda
 
 ## CODE MISMATCH
 
-- RESOLVED 2026-12-26 (FR-1563): a new game's minors start with coal and iron at level 0. The capital's land that rises with the inventions (section 1) is built but off until it is seen in the original (FR-1564, BACKLOG T-077).
+- RESOLVED 2026-12-26 (FR-1563): a new game's minors start with coal and iron at level 0. The capital's land that rises with the inventions (section 1) is built but off until it is seen in the original (FR-1564, BACKLOG T-077). Live 2026-12-26: the capital's grain and orchards start at level 1, as Seed Drill allows; a later rise was not seen (roadmap S6).
 - RESOLVED in M2 (FR-027), was: `src/app/constants/gameConstants.ts` `TIME_CONFIG.STARTING_YEAR = 1900`; a random world starts in spring 1815 and each turn is one quarter. [M p15] [M p60] [W13]
 - RESOLVED 2026-11-15, was: `gameConstants.ts` `RESOURCE_VALUES` gave gold 100 and gems 1000 and `systems/logisticsSystem.ts` paid gold $100 and gems $1000 per unit. Now `definisions/cashValues.ts` holds `GOLD_CASH_PER_UNIT = 200` and `GEMS_CASH_PER_UNIT = 500`, and `engine/systems/logisticsSystem.ts` pays them (test: `tests/engine/systems/logisticsSystem.test.ts`, "gold and gems cash value"). `RESOURCE_VALUES` and `CashPerTransport` no longer exist.
 - RESOLVED 2026-11-15, was: `RESOURCE_VALUES` (grain 10 ... oil 75) far below the observed world prices (raw resources about $60-$180, see 06). The constant no longer exists (`grep -rn RESOURCE_VALUES src tests e2e` finds nothing); the start prices of the market are `START_PRICES` in `definisions/marketPrices.ts`.

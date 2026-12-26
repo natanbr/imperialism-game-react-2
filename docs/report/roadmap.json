@@ -1,9 +1,9 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not 90% done. The old figure counted hours spent, including rules that are built but switched off and a world that lacks six resources. Of the 46 gaps found against the original, 29 are closed in the game you play; of 20 checks on the original's way of doing things, 7 pass. Now: phase 1 (groups N to S), rivers are merged, worker size and the HUD are in work. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "headline": "Phase 1 is not finished. Of the 46 gaps found against the original, 34 are closed in the game you play (29 on 2026-12-25). Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the small rules and credit, the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. The original was played live on Normal (S3): it confirmed how screens, orders and Offer Sheets work, and showed two new gaps. Left: choosing your capital's site (R4), interest and the bank's warnings (R3), and City animations (G10). Six rules that are built but switched off wait for the computer-player work in phase 2, as you decided on 2026-12-26. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -435,8 +435,8 @@
   {
    "id": "N",
    "name": "Phase 1: map and HUD like the original",
-   "when": "Now",
-   "note": "Rivers are merged. Worker size and the HUD are being built by the threads \"Fix worker size on the map\" and \"Bring HUD and popups closer to original\". Measured targets: docs/report/original-reference/README.md."
+   "when": "Done 2026-12-26",
+   "note": "Rivers, worker size and the HUD are merged. Measured targets: docs/report/original-reference/README.md."
   },
   {
    "id": "O",
@@ -447,20 +447,20 @@
   {
    "id": "P",
    "name": "Phase 1: the way of doing things",
-   "when": "Next",
-   "note": "Order flow, trade between turns and diplomacy. P1 touches the side panel: start after N3 merges."
+   "when": "Done 2026-12-26",
+   "note": "Offer Sheets, the \"n\" key, the next civilian after an order, the Civilian Report and the map names are merged."
   },
   {
    "id": "R",
    "name": "Phase 1: rules still missing",
-   "when": "After O",
-   "note": "Small rules from the 46 gaps, after D5.4, D7.2 and D8.3."
+   "when": "Built 2026-12-26",
+   "note": "Five of the eight small rules and credit are on. Three are built and off: one waits for the live check (S3), two for phase 2 (T4)."
   },
   {
    "id": "S",
    "name": "Phase 1: tests that catch what you see",
-   "when": "Beside O and P",
-   "note": "The exit list of phase 1: docs/test-plan.md."
+   "when": "Built 2026-12-26; S3 waits",
+   "note": "Automatic checks, measurements and the play-through are merged. Left: the live check of the original (S3). The exit list of phase 1: docs/test-plan.md."
   },
   {
    "id": "T",
@@ -825,7 +825,7 @@
     "Estimate rule with the seeded RNG",
     "Report shows ranges and 'unknown'"
    ],
-   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32).",
+   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32). Exact on the Demo level since PR 184 (FR-1500), as you asked on 2026-12-04.",
    "hours": 4,
    "decision": "Q-04",
    "phase": 2
@@ -847,7 +847,7 @@
     "Change the line",
     "Move Details if you say so"
    ],
-   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book.",
+   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book. Your answer of 2026-12-04 kept the short \"Money back\" line, which is unchanged. Details folds under the Board since PR 181.",
    "hours": 1.5,
    "decision": "Q-07",
    "phase": 1
@@ -892,7 +892,7 @@
    "changes": [
     "Rank by the sheet's Total if you say so"
    ],
-   "notes": "Closed 2026-12-07 with the suggestion: the sheet stays a display, as in the original. No work.",
+   "notes": "Your answer of 2026-12-04: the sheet stays a display, as in the original. No work.",
    "hours": 2,
    "decision": "Q-09",
    "phase": 1
@@ -961,7 +961,7 @@
     "Send the existing trade-policy Order (no new rule)",
     "Ctrl-click and a button in Trade policies"
    ],
-   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3).",
+   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3). Since PR 184 a rival that may not trade with the minor is passed over (FR-1501). The Offer Sheet is P2.",
    "hours": 3,
    "decision": "Q-14",
    "phase": 1
@@ -1062,7 +1062,7 @@
    ],
    "title": "Research gates and computer technology",
    "screen": "tech",
-   "status": "doing",
+   "status": "todo",
    "priority": "P1",
    "currently": "Technology gates only mines from level 2, wool and oil (FR-523 parked); the computer buys no technology because buying made it weaker (Q143), so it keeps Compound Steam Engine and Dynamite as gifts while the human researches them on land edition 3 (T-019).",
    "expected": "Every development level needs its invention, and the computer buys technology at a sensible pace.",
@@ -1071,7 +1071,7 @@
     "Gates on every level (T-005, the patch is ready)",
     "A computer buyer that does not weaken it (FR-547), then end the hill and mountain rail gifts (T-019)"
    ],
-   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: the peaceful test player wins 18 / 8 / 10 of 24 on Easy / Normal / Hard (targets 18-22, 10-14, 3-7), so Hard is easier than Normal. Earlier: Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-21) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-21.",
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2. Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: the peaceful test player wins 18 / 8 / 10 of 24 on Easy / Normal / Hard (targets 18-22, 10-14, 3-7), so Hard is easier than Normal. Earlier: Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-21) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-21.",
    "decision": "Q-21",
    "subtasks": [
     {
@@ -1099,7 +1099,7 @@
      "status": "todo"
     }
    ],
-   "phase": 1
+   "phase": 2
   },
   {
    "id": "D6",
@@ -1134,7 +1134,7 @@
    ],
    "title": "Living minor markets",
    "screen": "trade",
-   "status": "doing",
+   "status": "todo",
    "priority": "P2",
    "currently": "Minor nations' supply, demand and prices never change (card Q128).",
    "expected": "Minors grow, change what they sell and want, and their prices move, as in the original.",
@@ -1144,9 +1144,9 @@
     "Board shows it",
     "Tune per level"
    ],
-   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: 18 / 15 / 7 of 24, one win over the Normal target. Earlier: Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2. Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: 18 / 15 / 7 of 24, one win over the Normal target. Earlier: Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
    "decision": "Q-22",
-   "phase": 1,
+   "phase": 2,
    "subtasks": [
     {
      "id": "D7.1",
@@ -1171,7 +1171,7 @@
    ],
    "title": "[Tuning] Switch on the original rules built off",
    "screen": "ai",
-   "status": "doing",
+   "status": "todo",
    "priority": "P1",
    "currently": "Five original-game rules from group J were built but switched off because each moved a difficulty level: militia regrowth, deals at this turn's price, trade without a consulate, the original start kit, the original Council calendar.",
    "expected": "Each rule on, one at a time, with the levels back on 20 / 12 / 5 diplomat wins of 24 and every protected floor holding.",
@@ -1182,8 +1182,8 @@
     "4. Original start kit (T-064)",
     "5. Original Council calendar (T-053): on, games 41 turns"
    ],
-   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: trade without a consulate gives 21 / 10 / 3 of 24, inside every target, but the army-pay check FR-247 fails (seed 3: Testland, the scripted person nation, loses 2 regiments). Earlier: Re-checked 2026-12-25: the original start kit (4) moved to T1, because it waits on the computer (T-068). Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 tried and left off (FR-1288 to FR-1290, T-064 updated, T-068 new): with the kit the computer never buys lumber (FR-541 0 of 24) and Normal and Hard can't reach their bands by knobs alone (best 17 / 8 / 6); militia regrowth now refills to the kit's 3 when the kit is on. 5 on (you chose \"Longer games, rule on\", FR-1291 to FR-1298): the app's game lasts 41 turns with one original Council meeting on turn 41 (Spring 1825); levels 21 / 11 / 6.",
-   "phase": 1,
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2. Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: trade without a consulate gives 21 / 10 / 3 of 24, inside every target, but the army-pay check FR-247 fails (seed 3: Testland, the scripted person nation, loses 2 regiments). Earlier: Re-checked 2026-12-25: the original start kit (4) moved to T1, because it waits on the computer (T-068). Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 tried and left off (FR-1288 to FR-1290, T-064 updated, T-068 new): with the kit the computer never buys lumber (FR-541 0 of 24) and Normal and Hard can't reach their bands by knobs alone (best 17 / 8 / 6); militia regrowth now refills to the kit's 3 when the kit is on. 5 on (you chose \"Longer games, rule on\", FR-1291 to FR-1298): the app's game lasts 41 turns with one original Council meeting on turn 41 (Spring 1825); levels 21 / 11 / 6.",
+   "phase": 2,
    "subtasks": [
     {
      "id": "D8.1",
@@ -2573,10 +2573,10 @@
    ],
    "title": "HUD, menus and popups closer to the original",
    "screen": "panel",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Windows are dialogs over a dimmed map and one must close before another opens; only the City has shortcuts (Transport, Trade, Diplomacy). The top bar holds 11 icons; the Capital window repeats the City.",
+   "currently": "Transport, City, Trade and Diplomacy have buttons in the side panel, fill the window and switch directly in one click. The top bar is one row without buttons.",
    "expected": "Original: full screens with a back arrow, the transport, industry, trade and diplomacy icons at hand on the map, few buttons elsewhere.",
    "changes": [
     "Four screen icons in the side panel",
@@ -2584,7 +2584,7 @@
     "Remove the Capital window's duplicate content",
     "Fewer top-bar buttons"
    ],
-   "notes": "Thread \"Bring HUD and popups closer to original\" owns this and decides the split.",
+   "notes": "Merged 2026-12-26 (PR 181, FR-1400 to FR-1413) by the thread \"Bring HUD and popups closer to original\". Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): all four screens switch in one click and \"n\" does nothing under any of them. The keys 1 to 4 work from the map and the City only. The Capital window still repeats the City; it is now only an entry in Help.",
    "hours": 16
   },
   {
@@ -2687,10 +2687,10 @@
    ],
    "title": "Order flow: next unit, fewer questions",
    "screen": "panel",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "After End Turn the panel keeps the old tile and selects nobody. Developing asks \"Spend $1,000?\", while laying track and buying do not. The Farmer's grain list goes first to an already developed tile. Every developed tile carries a white \"L1\" mark.",
+   "currently": "The next waiting civilian is selected in a new game, after an order and after End Turn. Undeveloped sites are listed first. The panel holds the Civilian Report: the job, the turns left, what cancelling gives back. A cancel asks only when money is lost.",
    "expected": "Order after order without hunting for the next unit, as F5, F6 and F7 do in the original.",
    "changes": [
     "After an order, and after End Turn, go to the next unit that waits",
@@ -2698,8 +2698,8 @@
     "List undeveloped sites first",
     "Level marks only while a civilian is selected"
    ],
-   "notes": "Whether the original selects a unit after End Turn is not checked live (S3). Civilian Report with Rescind and Confirm: original/13.",
-   "hours": 5
+   "notes": "Merged 2026-12-26 (PRs 181 and 188, FR-1411 to FR-1419). Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): a farmer sent to cotton, the Prospector selected next, the report read and the job cancelled. Differs from the original on purpose: the report is in the panel, not a window over the map, which would cover the tile; armies and ships are not selected by themselves, because every garrison waits each turn. Whether the original selects a unit after End Turn is not checked live (S3).",
+   "hours": 3
   },
   {
    "id": "P2",
@@ -2710,10 +2710,10 @@
    ],
    "title": "Offer Sheets between turns",
    "screen": "trade",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Amounts and sellers are fixed before End Turn and all trade settles by itself.",
+   "currently": "End Turn stops at each offer that reaches one of our bids: change the units, Accept, Reject, \"No more offers\", or \"Fill the rest from my bids\". Then the Deal Book opens.",
    "expected": "After End Turn each seller's offer comes as a sheet: change the units, Reject or Accept, \"No more offers of X\", holds and cash updating.",
    "changes": [
     "Trade phase pauses for the player's answers",
@@ -2722,7 +2722,7 @@
     "Picks from J18 fill in the sheet",
     "Saves and replays keep the answers"
    ],
-   "notes": "Thread \"Add Offer Sheets between turns\" owns this. You asked on 2026-12-11 to choose what to buy and from whom between turns. Leaving it out was my default on Q-14 after four days, not your decision. The biggest step of the original's turn that we lack.",
+   "notes": "Merged 2026-12-26 (PR 179, FR-1520 to FR-1526) by the thread \"Add Offer Sheets between turns\". Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): a bid for 2 timber brought one sheet, and the Deal Book showed the same price and cost. Differs from the original on purpose: a seller asks only while our bid still needs units, to avoid 30 to 40 sheets a turn. PR 185 shows the whole sheet, advice included, without scrolling from 1280 x 720 up.",
    "hours": 12
   },
   {
@@ -2732,19 +2732,18 @@
     "Diplomacy",
     "List"
    ],
-   "title": "Diplomacy: the country list works with an action",
+   "title": "Diplomacy: country names clear of each other",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "With an overture picked, clicking the country in the flag list drops the action and shows \"Nothing to show on this screen.\"; clicking it on the map works. Country names overlap their neighbours, also on the Tactical map.",
-   "expected": "Pick an overture, then a country, on the map or in the list.",
+   "currently": "Names on the Diplomacy and tactical maps stand clear of each other; a picked action works from the country list too.",
+   "expected": "Every name readable, clear of its neighbours.",
    "changes": [
-    "The list gives the order like the map",
     "Names placed clear of each other"
    ],
-   "notes": "",
-   "hours": 3,
+   "notes": "Merged 2026-12-26 (PR 181 and PR 188). Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): all 23 names on the Diplomacy map can be read; not played on the tactical map.",
+   "hours": 1.5,
    "bugs": [
     "B-A11"
    ]
@@ -2758,16 +2757,16 @@
    ],
    "title": "The \"n\" key ends the turn while the City is open",
    "screen": "city",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "With the City open, \"n\" ended five turns in a row behind it, with no message. End Turn cannot be undone.",
+   "currently": "\"n\", F5, F6 and F7 do nothing while the City covers the map.",
    "expected": "No turn ends while the player is giving orders in a window.",
    "changes": [
     "The City counts as an open window for the shortcuts",
     "Regression test"
    ],
-   "notes": "The shortcut checks for role=\"dialog\"; the City popup is a plain section (CityView.tsx, useKeyboardShortcuts.ts).",
+   "notes": "Merged 2026-12-26 (PR 181, FR-1413). Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): \"n\" in the City leaves the turn as it is.",
    "hours": 0.5,
    "bugs": [
     "B-A12"
@@ -2780,18 +2779,18 @@
     "Trade",
     "Credit"
    ],
-   "title": "Credit without asking for it",
+   "title": "Credit from the first turn",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "phase": 1,
-   "currently": "Credit is a switch the player must open, at 3% or 6%.",
+   "currently": "Credit is open from turn 1. The Board of Trade shows the limit ($200 at the start), the Deal Book the interest and forced-sale terms.",
    "expected": "Original: every power has a credit limit from turn 1 (\"Credit Limit = $2,362\").",
    "changes": [
     "Credit on from the start, limit shown on the Board",
     "Interest rate: 12% is stated once in the rules; check live"
    ],
-   "notes": "OC-21, Q-10.",
+   "notes": "Merged 2026-12-26 (PR 187, FR-1561). Played by the evaluation thread: \"Credit limit: $200\" on turn 1; the Deal Book terms were not looked at. Open: our interest is 3% or 6% a turn, the original's label says 12% (S3). With credit used, the peaceful test player wins 23 / 12 / 7 of 24 on Easy / Normal / Hard (21 / 11 / 6 before): Easy is one over its target of 18 to 22, for phase 2 (T-076).",
    "hours": 3
   },
   {
@@ -2802,18 +2801,63 @@
    ],
    "title": "Eight small rules of the original",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "phase": 1,
-   "currently": "Not built: prospecting in minors (OC-12), capital ring that rises with technology (OC-13), slower relations (OC-20), colony buy price (OC-23), Capitol upgrade (OC-24), one can per labour (OC-25), minor coal and iron at level 0 (OC-35), random events (OC-36).",
+   "currently": "On: a colony sells to its ruler at the lower of start and current price; Minor Nations' coal and iron start at level 0; more migrants while we hold another Great Power's capital; the Prospector may search Minor Nations with our embassy; canned food one can at a time. Built but off: the capital's land rising with inventions, slower relations, random events.",
    "expected": "Each built, or left out with a written reason.",
    "changes": [
     "OC-12, OC-23, OC-24, OC-25, OC-35: the rules state them",
-    "OC-13: confirm live first (S3)",
+    "OC-13: confirm live first (S6)",
     "OC-20, OC-36: numbers unknown, so inferred and marked"
    ],
-   "notes": "T-061, T-062. OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation.",
+   "notes": "Merged 2026-12-26 (PR 187, FR-1560 to FR-1569). Played by the evaluation thread: one can at a time; the other four were not played. Off, and why: the capital's land waits for a long game of the original (S6, T-077); slower relations give 17 wins of 24 on Normal and 0 on Hard (T-078); random events drop a protected check to 17 of 24 games, 18 needed, and their 1 in 40 chance is a guess (T-079). OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation.",
    "hours": 12
+  },
+  {
+   "id": "R3",
+   "group": "R",
+   "labels": [
+    "Rules",
+    "Trade"
+   ],
+   "title": "Interest and the bank's warnings as in the original",
+   "screen": "trade",
+   "status": "todo",
+   "priority": "P2",
+   "phase": 1,
+   "currently": "We charge 3% or 6% a turn, and the bank sells your goods in the same turn you pass the limit, at half price.",
+   "expected": "The Deal Book prints a rate that rises while you are in debt and charges half of it each turn. A purchase may pass the limit; you get a warning, a second one the next turn, and the bank sells on the third turn.",
+   "changes": [
+    "Interest: half the printed rate, on the debt after upkeep, rounded up",
+    "Rate seen: 13, 14, 15 on three turns in debt; how it falls again is unknown, so choose and mark it",
+    "Two warnings before the sale",
+    "Sale price: about 28% of the market price seen once; ours is 50%"
+   ],
+   "notes": "Found in the live check of 2026-12-26 (S3). Closes the rest of OC-21.",
+   "hours": 4
+  },
+  {
+   "id": "R4",
+   "group": "R",
+   "labels": [
+    "Setup",
+    "Map"
+   ],
+   "title": "Choose your capital's site on Normal and Hard",
+   "screen": "setup",
+   "status": "todo",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "The game always places your capital.",
+   "expected": "On Normal and harder, the game starts on the map and asks you to pick the site. Clicking flat land by water shows the local food and how many people it feeds, with Cancel and OK. On Easy the game picks.",
+   "changes": [
+    "The \"Select City Site\" step before turn 1",
+    "The candidate window: food by kind, people fed",
+    "Computer players keep their own placement"
+   ],
+   "notes": "Found in the live check of 2026-12-26 (S3); the manual says the same (page 22). Not one of the 46 gaps.",
+   "hours": 8
   },
   {
    "id": "S1",
@@ -2823,17 +2867,17 @@
    ],
    "title": "Tests that measure ergonomics",
    "screen": "map",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "78 browser test files, none of which compares a picture or measures worker size, river width or opening zoom. That is why \"done\" and what you saw differed.",
+   "currently": "Browser tests measure nine of the thirteen checks in docs/test-plan.md section 2 and compare 13 pictures, on each pull request.",
    "expected": "A failing test when the ratio, river width, opening view or number of steps leaves its target.",
    "changes": [
     "Numeric checks from docs/test-plan.md section 2",
     "Picture comparison of the map and each window",
     "Clicks counted per common order"
    ],
-   "notes": "Write each check with the task that makes it pass.",
+   "notes": "Merged 2026-12-26 (PR 186). E5 waits for the count in the original (S3); E11 comes with the change that builds it (P1). The check of the \"n\" key found it ended the turn under the open Game or Help menu; fixed there (FR-1544).",
    "hours": 6
   },
   {
@@ -2845,16 +2889,16 @@
    ],
    "title": "Tests on the world you play",
    "screen": "setup",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Only 3 browser test files mention the Original world; most play the 2-power continent.",
+   "currently": "One browser test plays the main orders on New game's default world, and one plays a whole game to turn 41, the Council and the final scores.",
    "expected": "The main turn (civilian, track, transport, factory, trade, diplomacy, End Turn, Council) runs on New game's default world.",
    "changes": [
     "One play-through test on the default world",
     "A whole-game run to the Council in the nightly tests"
    ],
-   "notes": "",
+   "notes": "Merged 2026-12-26 (PR 186). Both run on each pull request.",
    "hours": 5
   },
   {
@@ -2866,16 +2910,37 @@
    ],
    "title": "Live check of the original on Normal",
    "screen": "setup",
-   "status": "blocked",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Seven questions can only be answered in the running original.",
+   "currently": "Played on Normal for five turns on 2026-12-26. Six of the eight questions are answered; two need a long game (S6).",
    "expected": "Each answered with a screenshot.",
    "changes": [
     "The list in docs/test-plan.md section 4"
    ],
-   "notes": "Waits for about 30 minutes of your screen: the game takes over the only monitor.",
+   "notes": "Answers and 20 screenshots: docs/test-plan.md section 4. Interest is half of the printed rate each turn. New gaps: the bank warns twice before it sells your goods (R3); you choose your capital's site on Normal and harder (R4).",
    "hours": 3
+  },
+  {
+   "id": "S6",
+   "group": "S",
+   "labels": [
+    "Original",
+    "Live check"
+   ],
+   "title": "Long game of the original, to 1831",
+   "screen": "setup",
+   "status": "todo",
+   "priority": "P3",
+   "phase": 2,
+   "currently": "Two questions need about 60 turns: does the capital's land rise with inventions, and how fast do trades improve relations?",
+   "expected": "Both answered with screenshots; then the capital-land rule is switched on or dropped.",
+   "changes": [
+    "Play to Steel Plows (1831) and look at the grain beside the capital",
+    "Trade with one Minor Nation every turn and note when its colour changes"
+   ],
+   "notes": "Needs about an hour of your screen. T-077 and T-078 wait for it.",
+   "hours": 2
   },
   {
    "id": "T1",
@@ -2896,7 +2961,7 @@
     "Re-tune the levels",
     "Switch on"
    ],
-   "notes": "J7, T-064, Q-27, Q-29.",
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2. J7, T-064, Q-27, Q-29.",
    "hours": 6,
    "decision": "Q-29"
   },
@@ -2923,6 +2988,29 @@
    "hours": 24
   },
   {
+   "id": "T4",
+   "group": "T",
+   "labels": [
+    "AI",
+    "Rules"
+   ],
+   "title": "Slower relations and random events",
+   "screen": "ai",
+   "status": "todo",
+   "priority": "P2",
+   "phase": 2,
+   "currently": "Both are built and off (PR 187). Slower relations give the peaceful test player 17 wins of 24 on Normal and 0 on Hard; random events drop one protected check to 17 of 24 games, 18 needed.",
+   "expected": "Both on, with the levels at their targets and every protected check passing.",
+   "changes": [
+    "Relations: measure the pace in the original (S6), then tune (T-078)",
+    "Random events: find how often they come in the original, then tune (T-079)",
+    "Decide if the level targets are measured with credit used (T-076)"
+   ],
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2.",
+   "hours": 6,
+   "decision": "Q-29"
+  },
+  {
    "id": "S4",
    "group": "S",
    "labels": [
@@ -2930,16 +3018,16 @@
    ],
    "title": "Tests that pass on Windows and run by themselves",
    "screen": "setup",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "On a Windows PC 144 of 6,035 unit tests fail, all because two pairs of City files differ only in upper and lower case (cityView.ts and CityView.tsx, unitGrid.ts and UnitGrid.tsx). The repository has no automatic test run on pull requests.",
+   "currently": "Each pull request runs lint, types, build, unit tests on Linux and Windows, the long simulations and all browser tests, in about 8 minutes.",
    "expected": "Every test passes on Windows and Linux, and each pull request shows the result.",
    "changes": [
     "Rename the two files (already in pull request 150)",
     "Run lint, types, unit tests and the main browser tests on each pull request"
    ],
-   "notes": "Checked 2026-12-25: after a trial rename all 454 tests of the 19 failing files pass on Windows.",
+   "notes": "Merged 2026-12-26 (PR 184), all ten checks passed. The two pairs of City files are renamed, and a test stops new pairs that differ only in case.",
    "hours": 3
   }
  ],
@@ -3068,7 +3156,7 @@
    "suggestion": "Fog it like the original, and keep 'a squadron must lie off the province' for ships.",
    "objection": "",
    "status": "answered",
-   "answer": "Fog it like the original: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Estimates, for real game, keep for debug mode\" (you, 2026-12-04). Estimates on every level but Demo (PR 130); exact on Demo (FR-1500, PR 184)."
   },
   {
    "id": "Q-05",
@@ -3095,7 +3183,7 @@
    "suggestion": "Use the Stats strength.",
    "objection": "Keep as built: Stats and the map can disagree about the same country.",
    "status": "answered",
-   "answer": "Use the Stats strength: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Stats strength\" (you, 2026-12-04). Built in PR 130."
   },
   {
    "id": "Q-06",
@@ -3122,7 +3210,7 @@
    "suggestion": "Keep 'Allocated'.",
    "objection": "Rename to 'Shipping': no strong objection; it is a 1-hour wording change.",
    "status": "answered",
-   "answer": "Keep 'Allocated': taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Keep Allocated\" (you, 2026-12-04). No work."
   },
   {
    "id": "Q-07",
@@ -3149,7 +3237,7 @@
    "suggestion": "Let me choose; you can change it after.",
    "objection": "",
    "status": "answered",
-   "answer": "Let me choose: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Keep the short line as built\" (you, 2026-12-04). The short line \"Money back if Valdoria does not sell.\" is still in the game. You did not mention Details: my suggestion that day was to keep it as a second tab. It now folds under the Board (PR 130, PR 181), nearer the original, which keeps it off the trade screen. Tell me if you want the tab back."
   },
   {
    "id": "Q-08",
@@ -3203,7 +3291,7 @@
    "suggestion": "Sheet is a display, as in the original.",
    "objection": "",
    "status": "answered",
-   "answer": "Sheet is a display: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Sheet is a display\" (you, 2026-12-04). No work."
   },
   {
    "id": "Q-10",
@@ -3311,7 +3399,7 @@
    "suggestion": "Add 'Feed workers first' (C7).",
    "objection": "Computer only: one turn can starve your worker but not the computer's in the same case.",
    "status": "answered",
-   "answer": "Add 'Feed workers first': taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Feed workers first\" (you, 2026-12-04). Built in PR 130."
   },
   {
    "id": "Q-14",
@@ -3344,7 +3432,7 @@
    "suggestion": "Auto-subsidy only (C8).",
    "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience.",
    "status": "answered",
-   "answer": "Auto-subsidy only: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Both follow the original game for now\" (you, 2026-12-04). The quick subsidy was built in PR 130, the Offer Sheet in PR 179."
   },
   {
    "id": "Q-15",
@@ -3545,7 +3633,9 @@
     }
    ],
    "suggestion": "Turn on; check margin at turn 40.",
-   "objection": "Inventions count in score: a fairer scoreboard, but the score formula is the project's own (Q11)."
+   "objection": "Inventions count in score: a fairer scoreboard, but the score formula is the project's own (Q11).",
+   "status": "answered",
+   "answer": "Not now: covered by your Q-29 answer (2026-12-26). It goes on in phase 2, after the computer is tuned for it."
   },
   {
    "id": "Q-22",
@@ -3576,7 +3666,9 @@
     }
    ],
    "suggestion": "Turn on; check the computer only.",
-   "objection": "Fix the test player first: keeps every check whole at the cost of a re-tune."
+   "objection": "Fix the test player first: keeps every check whole at the cost of a re-tune.",
+   "status": "answered",
+   "answer": "Not now: covered by your Q-29 answer (2026-12-26). It goes on in phase 2, after the computer is tuned for it."
   },
   {
    "id": "Q-23",
@@ -3769,14 +3861,14 @@
    "title": "Do the switched-off original rules wait for the computer-player work in phase 2?",
    "screen": "New game",
    "task": "D8",
-   "now": "Four original rules are built but off. Measured again on 2026-12-25, none is ready: technology gates 18 / 8 / 10 wins of 24, living minors 18 / 15 / 7, trade without a consulate 21 / 10 / 3 but it fails the army-pay check, all three together 19 / 14 / 12 (targets 18-22 / 10-14 / 3-7). The start kit also needs a computer fix.",
+   "now": "Technology gates, living minor markets, trade without a consulate and the original start kit are built but off. Measured again on 2026-12-25, none is ready: technology gates 18 / 8 / 10 wins of 24, living minors 18 / 15 / 7, trade without a consulate 21 / 10 / 3 but it fails the army-pay check, all three together 19 / 14 / 12 (targets 18-22 / 10-14 / 3-7). The start kit also needs a computer fix. Since 2026-12-26 two more are built and off: slower relations (Normal 17, Hard 0 wins of 24) and random events (one protected check misses by one game).",
    "expected": "You want everything except phone, battles and computer players finished first, but these rules depend on how the computer plays.",
    "options": [
     {
-     "label": "Move all four to phase 2",
+     "label": "Move all six to phase 2",
      "text": "They go on together with the computer-player work.",
-     "pros": "The computer is tuned once, for all four rules",
-     "cons": "Phase 1 ends with four original rules missing"
+     "pros": "The computer is tuned once, for all six rules",
+     "cons": "Phase 1 ends with six original rules missing"
     },
     {
      "label": "Tune the computer for them now",
@@ -3785,8 +3877,10 @@
      "cons": "Computer-player work starts early and takes time from the screens; phase 2 changes the computer again"
     }
    ],
-   "suggestion": "Move all four to phase 2: all of them wait on how the computer plays, and that is phase 2 work.",
-   "objection": "You asked for everything else to be done first, and this leaves four rules out of phase 1."
+   "suggestion": "Move all six to phase 2: all of them wait on how the computer plays, and that is phase 2 work.",
+   "objection": "You asked for everything else to be done first, and this leaves six rules out of phase 1.",
+   "status": "answered",
+   "answer": "\"yes, if the six switches blocked on comp player it make sense to wait for phase 2\" (you, 2026-12-26). All six move to the computer-player work: D5.4, D7.2, D8.3, T1 and T4."
   }
  ],
  "bugs": [
@@ -4131,24 +4225,48 @@
    "source": "ai",
    "title": "Diplomacy: choosing the country in the flag list drops the picked overture",
    "screen": "diplomacy",
-   "status": "open",
+   "status": "fixed",
    "hours": 1,
    "fixWhen": "P3",
    "found": "Play-through 2026-12-25",
    "task": "P3",
-   "note": ""
+   "note": "A picked action applies from the list too (PR 181, FR-1410); played 2026-12-26."
   },
   {
    "id": "B-A12",
    "source": "ai",
    "title": "\"n\" ends the turn while the City is open",
    "screen": "city",
-   "status": "open",
+   "status": "fixed",
    "hours": 0.5,
    "fixWhen": "P4",
    "found": "Play-through 2026-12-25",
    "task": "P4",
-   "note": ""
+   "note": "The key does nothing under the City (PR 181, FR-1413); played 2026-12-26."
+  },
+  {
+   "id": "B-A13",
+   "source": "ai",
+   "title": "Council window: the title is cut (\"Council of Gover...\")",
+   "screen": "council",
+   "status": "fixed",
+   "hours": 0.5,
+   "fixWhen": "P1",
+   "found": "Test run 2026-12-26, 1440 x 900",
+   "task": "P1",
+   "note": "Fixed in PR 188 with a browser test; not looked at by the evaluation thread."
+  },
+  {
+   "id": "B-A14",
+   "source": "ai",
+   "title": "Final scores: the table's last column is cut off at the right",
+   "screen": "council",
+   "status": "fixed",
+   "hours": 0.5,
+   "fixWhen": "P1",
+   "found": "Test run 2026-12-26, 1440 x 900",
+   "task": "P1",
+   "note": "Fixed in PR 188 with a browser test; not looked at by the evaluation thread."
   }
  ],
  "phases": {
@@ -4158,11 +4276,11 @@
  },
  "checks": {
   "rules": {
-   "on": 29,
+   "on": 34,
    "total": 46
   },
   "ways": {
-   "pass": 12,
+   "pass": 20,
    "total": 20
   },
   "source": "docs/report/phase1-evaluation-2026-12-25.md"
