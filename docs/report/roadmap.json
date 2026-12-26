@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not finished. At the evaluation of 2026-12-25, 29 of the 46 gaps found against the original were closed in the game you play. Of 20 checks on the original's way of doing things, 18 now pass (7 before). Merged since: rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. Left: next unit after an order (P1), overlapping country names on the Diplomacy map (P3), two cut-off texts in the Council and final scores, the live check of the original (S3) and the small rules (R). Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "headline": "Phase 1 is not finished. At the evaluation of 2026-12-25, 29 of the 46 gaps found against the original were closed in the game you play. Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. Left: the small rules (R1 and R2, in PR 187), the three rules that are built but switched off (D5, D7, D8; question Q-29), City animations (G10), and the live check of the original (S3). Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -447,8 +447,8 @@
   {
    "id": "P",
    "name": "Phase 1: the way of doing things",
-   "when": "Now",
-   "note": "Offer Sheets and the \"n\" key are done. Left: the next unit after an order (P1) and country names on the Diplomacy map (P3)."
+   "when": "Done 2026-12-26",
+   "note": "Offer Sheets, the \"n\" key, the next civilian after an order, the Civilian Report and the map names are merged."
   },
   {
    "id": "R",
@@ -2687,10 +2687,10 @@
    ],
    "title": "Order flow: next unit, fewer questions",
    "screen": "panel",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "The panel shows every waiting civilian by picture, but selects nobody after an order or End Turn. Jobs ask before spending only from $5,000. Level marks are gone. The Farmer's sites are listed by place on the map, so developed tiles stand between undeveloped ones.",
+   "currently": "The next waiting civilian is selected in a new game, after an order and after End Turn. Undeveloped sites are listed first. The panel holds the Civilian Report: the job, the turns left, what cancelling gives back. A cancel asks only when money is lost.",
    "expected": "Order after order without hunting for the next unit, as F5, F6 and F7 do in the original.",
    "changes": [
     "After an order, and after End Turn, go to the next unit that waits",
@@ -2698,7 +2698,7 @@
     "List undeveloped sites first",
     "Level marks only while a civilian is selected"
    ],
-   "notes": "PR 181 did the confirmations and the level marks. The rest, next unit first (test plan E11), is with the thread \"Bring HUD and popups closer to original\". Whether the original selects a unit after End Turn is not checked live (S3). Civilian Report with Rescind and Confirm: original/13.",
+   "notes": "Merged 2026-12-26 (PRs 181 and 188, FR-1411 to FR-1419). Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): a farmer sent to cotton, the Prospector selected next, the report read and the job cancelled. Differs from the original on purpose: the report is in the panel, not a window over the map, which would cover the tile; armies and ships are not selected by themselves, because every garrison waits each turn. Whether the original selects a unit after End Turn is not checked live (S3).",
    "hours": 3
   },
   {
@@ -2734,15 +2734,15 @@
    ],
    "title": "Diplomacy: country names clear of each other",
    "screen": "diplomacy",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "A picked action now works from the country list too (PR 181). Names on the map still run into each other, for example Brastovia and Arvelia.",
+   "currently": "Names on the Diplomacy and tactical maps stand clear of each other; a picked action works from the country list too.",
    "expected": "Every name readable, clear of its neighbours.",
    "changes": [
     "Names placed clear of each other"
    ],
-   "notes": "The list half was B-A11, fixed and played on 2026-12-26.",
+   "notes": "Merged 2026-12-26 (PR 181 and PR 188). Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): all 23 names on the Diplomacy map can be read; not played on the tactical map.",
    "hours": 1.5,
    "bugs": [
     "B-A11"
@@ -2781,7 +2781,7 @@
    ],
    "title": "Credit without asking for it",
    "screen": "trade",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "phase": 1,
    "currently": "Credit is a switch the player must open, at 3% or 6%.",
@@ -2790,7 +2790,7 @@
     "Credit on from the start, limit shown on the Board",
     "Interest rate: 12% is stated once in the rules; check live"
    ],
-   "notes": "OC-21, Q-10. With the thread \"Add remaining small original rules\".",
+   "notes": "OC-21, Q-10. With the thread \"Add remaining small original rules\". Built in PR 187, not merged yet.",
    "hours": 3
   },
   {
@@ -2801,7 +2801,7 @@
    ],
    "title": "Eight small rules of the original",
    "screen": "map",
-   "status": "todo",
+   "status": "doing",
    "priority": "P2",
    "phase": 1,
    "currently": "Not built: prospecting in minors (OC-12), capital ring that rises with technology (OC-13), slower relations (OC-20), colony buy price (OC-23), Capitol upgrade (OC-24), one can per labour (OC-25), minor coal and iron at level 0 (OC-35), random events (OC-36).",
@@ -2811,7 +2811,7 @@
     "OC-13: confirm live first (S3)",
     "OC-20, OC-36: numbers unknown, so inferred and marked"
    ],
-   "notes": "T-061, T-062. OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation. With the thread \"Add remaining small original rules\".",
+   "notes": "T-061, T-062. OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation. With the thread \"Add remaining small original rules\". Built in PR 187, not merged yet.",
    "hours": 12
   },
   {
@@ -4154,24 +4154,24 @@
    "source": "ai",
    "title": "Council window: the title is cut (\"Council of Gover...\")",
    "screen": "council",
-   "status": "open",
+   "status": "fixed",
    "hours": 0.5,
    "fixWhen": "P1",
    "found": "Test run 2026-12-26, 1440 x 900",
    "task": "P1",
-   "note": "Seen by the thread \"Test ergonomics and real worlds automatically\" (PR 186). With the thread \"Bring HUD and popups closer to original\"."
+   "note": "Fixed in PR 188 with a browser test; not looked at by the evaluation thread."
   },
   {
    "id": "B-A14",
    "source": "ai",
    "title": "Final scores: the table's last column is cut off at the right",
    "screen": "council",
-   "status": "open",
+   "status": "fixed",
    "hours": 0.5,
    "fixWhen": "P1",
    "found": "Test run 2026-12-26, 1440 x 900",
    "task": "P1",
-   "note": "Seen by the thread \"Test ergonomics and real worlds automatically\" (PR 186). With the thread \"Bring HUD and popups closer to original\"."
+   "note": "Fixed in PR 188 with a browser test; not looked at by the evaluation thread."
   }
  ],
  "phases": {
@@ -4185,7 +4185,7 @@
    "total": 46
   },
   "ways": {
-   "pass": 18,
+   "pass": 20,
    "total": 20
   },
   "source": "docs/report/phase1-evaluation-2026-12-25.md"

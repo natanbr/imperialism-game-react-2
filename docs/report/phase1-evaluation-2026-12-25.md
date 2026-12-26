@@ -9,12 +9,12 @@ Phase 1 is not 90% done. The 90% on the roadmap counted hours spent. It also cou
 | Measure | Result | What it tells you |
 |---|---|---|
 | Original rules and screens (the gaps found on 2026-12-11) | **29 of 46** closed in the game you play | the rest is off, partial, missing or unchecked |
-| The original's way of doing things (section 2) | **18 of 20** checks match on 2026-12-26 (7 on 2026-12-25) | why it does not feel done |
-| Hours built against hours left, phase 1 only | about 87% | an estimate; the weakest of the three |
+| The original's way of doing things (section 2) | **20 of 20** checks match on 2026-12-26 (7 on 2026-12-25) | the comparison is with captures and the rules, not a live game (section 5) |
+| Hours built against hours left, phase 1 only | about 87% on 2026-12-25 | an estimate; the weakest of the three |
 
 The three largest causes:
 1. **The world** (fixed the same day by PR 178). New game's default world was made of notched rectangles with shuffled tiles, and lacked wool, horses, oil, gold and gems.
-2. **The flow of a turn** (mostly fixed by PRs 179 and 181). Windows had to be closed one by one and there were no Offer Sheets between turns. Still open: no unit is selected for you after End Turn.
+2. **The flow of a turn** (fixed by PRs 179, 181 and 188). Windows had to be closed one by one and there were no Offer Sheets between turns. No unit was selected for you after End Turn.
 3. **Tests did not look at what you look at.** Nothing measured worker size, river width or opening zoom, so tasks were marked done while you still saw the problem.
 
 What is strong: the City and its building windows, the Transport screen, and the side panel's order. A whole game ran to its Council on turn 41 without a page error.
@@ -50,8 +50,8 @@ Source: C = a capture of the original, R = `docs/rules`, sizes from `original-re
 | 11 | Windows | full screens, back arrow (C) | full screens that switch directly, since PR 181 | yes | N3 |
 | 12 | Top bar | date, cash, hint (C) | one row: nation, turn, cash, hint, since PR 181 (was 11 buttons) | yes | N3 |
 | 13 | Laying track | click the next tile (C) | the same, one click | yes | |
-| 14 | A civilian's work sites | counted per resource (C) | counted, but listed by place on the map, developed ones between | no | P1 |
-| 15 | Confirming an order | Civilian Report, Rescind or Confirm (C) | asks only from $5,000, since PR 181; no Civilian Report | no | P1 |
+| 14 | A civilian's work sites | counted per resource (C) | counted, undeveloped ones first, since PR 188 | yes | P1 |
+| 15 | Confirming an order | Civilian Report, Rescind or Confirm (C) | asks only from $5,000; the Civilian Report and its cancel are in the panel, not a window, since PR 188 | yes | P1 |
 | 16 | Transport | paired sliders with need marks (C) | the same | yes | |
 | 17 | Factory orders | building, then its slider (C) | the same, inputs update as you drag | yes | |
 | 18 | Trade between turns | Offer Sheet per seller (C) | Offer Sheet per seller while our bid needs units, since PR 179 | yes | P2 |
