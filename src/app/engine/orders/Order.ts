@@ -229,6 +229,19 @@ export interface BuyFromOrder extends OrderBase {
 }
 
 /**
+ * FR-1520 (rules 11 section 1.1): the answer to one Offer Sheet of this turn's trade phase: take `units` of the commodity
+ * from `sellerId` (0: reject), and with `noMore` no further offer of the commodity this turn. Several for one seller answer
+ * its sheets in order. Given while End Turn asks; the trade phase caps it by what reached the nation, its holds and money.
+ */
+export interface AnswerOfferOrder extends OrderBase {
+  kind: "answerOffer";
+  commodity: TradeCommodity;
+  sellerId: CountryId;
+  units: number;
+  noMore?: true;
+}
+
+/**
  * Diplomacy (FR-161, decision 5): each of these stores an intent that the diplomacy phase resolves at End
  * Turn; nothing of the target changes when it is applied. A consulate ($500), an embassy ($5,000) and a
  * grant are paid when ordered; every one can be taken back until End Turn (`withdrawOverture`).
@@ -431,6 +444,7 @@ export type Order =
   | SellCommodityOrder
   | BuyCommodityOrder
   | BuyFromOrder
+  | AnswerOfferOrder
   | ProposeOvertureOrder
   | GiveGrantOrder
   | SetTradePolicyOrder
@@ -476,6 +490,7 @@ export const ORDER_KINDS = [
   "sellCommodity",
   "buyCommodity",
   "buyFrom",
+  "answerOffer",
   "proposeOverture",
   "giveGrant",
   "setTradePolicy",

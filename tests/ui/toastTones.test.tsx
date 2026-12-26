@@ -16,6 +16,15 @@ import type { GameState } from '@/types/GameState';
 import { emptyWarehouse, N1, setTreasury, withoutFreight } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 
+/** The state End Turn lands on, when a test stubs the turn; null runs the engine. */
+const stub = vi.hoisted(() => ({ lands: null as unknown }));
+vi.mock('@/engine', async (original) => {
+  const engine = await original<typeof import('@/engine')>();
+  const resolveTurnOrAsk: typeof engine.resolveTurnOrAsk = (...args) =>
+    stub.lands ? { kind: 'settled', state: stub.lands as GameState, events: [], navalEngagements: [] } : engine.resolveTurnOrAsk(...args);
+  return { ...engine, resolveTurnOrAsk };
+});
+
 failOnActWarnings();
 
 function show(game: GameState) {
@@ -24,7 +33,10 @@ function show(game: GameState) {
 const arts = (el: Element) => [...el.querySelectorAll('img')].map((img) => artFileOf(img.getAttribute('src') ?? ''));
 const toast = (tone: string) => screen.getAllByTestId('toast').find((t) => t.getAttribute('data-tone') === tone)!;
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  stub.lands = null;
+  vi.useRealTimers();
+});
 
 describe('FR-738 warning and success toasts', () => {
   it('FR-738 each tone shows its own pack picture: error, warning, success, info', () => {
@@ -78,12 +90,13 @@ describe('FR-738 a turn starts with a warning for each shortfall', () => {
     vi.useFakeTimers();
     // The turn resolution itself is stubbed: it lands on a turn that is short, whatever the engine would make of it
     show(newGame({ seed: 1, world: 'continent' }));
-    useGameStore.setState({ advanceTurn: () => useGameStore.setState({ game: { ...short(), turn: 2 } }) });
+    stub.lands = { ...short(), turn: 2 };
     act(() => useGameStore.getState().endTurn());
     const expected = turnStartWarnings(useGameStore.getState().game, N1);
     expect(expected.length).toBeGreaterThan(0);
     expect(useGameStore.getState().toasts.map((t) => [t.tone, t.text])).toEqual(expected.map((t) => ['warning', t]));
 
+    stub.lands = null;
     show(newGame({ seed: 1, world: 'continent' }));
     act(() => useGameStore.getState().endTurn());
     expect(useGameStore.getState().toasts).toEqual([]);
@@ -95,8 +108,9 @@ describe('FR-738 a turn starts with a warning for each shortfall', () => {
     show(newGame({ seed: 1, world: 'continent' }));
     const over = { ...short(), turn: 2, gameOver: newGame({ seed: 1 }).gameOver ?? ({} as never) } as GameState;
     expect(turnStartWarnings(over, N1).length).toBeGreaterThan(0);
-    useGameStore.setState({ advanceTurn: () => useGameStore.setState({ game: over }) });
+    stub.lands = over;
     act(() => useGameStore.getState().endTurn());
+    expect(useGameStore.getState().game).toBe(over);
     expect(useGameStore.getState().toasts).toEqual([]);
 
     show(short());

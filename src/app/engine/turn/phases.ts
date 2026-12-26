@@ -67,5 +67,12 @@ export const TURN_PHASES: readonly TurnSystem[] = [
 const M18J_PHASES: ReadonlySet<TurnSystem> = new Set([landPurchaseSystem, developerSystem]);
 const BEFORE_M18J = TURN_PHASES.filter((system) => !M18J_PHASES.has(system));
 
-export const runTurnPhases = (state: GameState, ctx: TurnContext): GameState =>
-  (settlesUnder(ctx.rulesRevision, "m18j") ? TURN_PHASES : BEFORE_M18J).reduce((s, system) => system(s, ctx), state);
+/** Every phase in order; a trade phase that met an offer to ask about ends the run there (FR-1521: the caller drops it). */
+export function runTurnPhases(state: GameState, ctx: TurnContext): GameState {
+  let s = state;
+  for (const system of settlesUnder(ctx.rulesRevision, "m18j") ? TURN_PHASES : BEFORE_M18J) {
+    s = system(s, ctx);
+    if (ctx.asking?.sheet) break;
+  }
+  return s;
+}

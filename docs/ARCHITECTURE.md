@@ -163,7 +163,8 @@ src/app/
                            bidSellersOf; D7: minorMarketPressure; J21, FR-1263, FR-1267: tradesWithoutConsulate, true in a
                            game marked `tradeWithoutConsulate` from rules "j21", and plannedTradeBarrier, the old consulate
                            barrier the computer plans by), settlePartners.ts (the "partners" deals;
-                           `dealPrice`, FR-189), dealBook.ts (FR-244 data), marketRound.ts (J15, FR-1181/1182: the
+                           `dealPrice`, FR-189), offerSheet.ts (FR-1521, FR-1525: what a sheet shows and the
+                           minister's advice), dealBook.ts (FR-244 data), marketRound.ts (J15, FR-1181/1182: the
                            `trade-round` event's pages, marketRound, marketRoundOf), minorMarkets.ts (D7, FR-1005 to FR-1010:
                            livesMinors, growthFactor, the price answers, withMinorGrowth; numbers in
                            definisions/minorMarkets.ts), holds.ts (J4, FR-1228 to FR-1231: holdsSpentByDeals, true on a
@@ -428,6 +429,7 @@ The store (`store/rootStore.ts`) holds that state under `game`, and UI state bes
 | `mapStatus`, `pendingSpend` | the map's status line `{ text, id }` (FR-373) and the open spend question `{ question, price, order, selectTileId? }` (FR-383); a new or restored game clears both | UI |
 | `isHowToPlayOpen` | the How to play dialog (FR-430); counted by `isDialogOpen` (`controls/overlaySlice.ts`), which Accept Offer waits on (FR-409) | UI |
 | `endTurnLocked` | End Turn ignored for `END_TURN_LOCK_MS` (600) after a turn, so a double click ends one (FR-423) | UI |
+| `pendingTurn` | End Turn waiting on an Offer Sheet (FR-1524): the planned orders, the answers so far, the sheet; null otherwise. Never saved: leaving the page returns to just before End Turn. Counted by `isDialogOpen` | UI |
 | `saveFailed` | the last autosave write was refused by the browser (FR-363); written by `store/persistence.ts` | session |
 
 Only `game` is ever passed to the engine (tested with spies in
@@ -481,8 +483,13 @@ UI; the computer nations (controller not "human", FR-099) plan on that state and
 resolve with the turn:
 
 ```
-(HUD Advance Turn, key "n") -> store.endTurn()           ignored for 600 ms after a turn (FR-423), else:
-store.advanceTurn()                                      (tests and headless runs call this one directly)
+(HUD Advance Turn, key "n") -> store.endTurn()           ignored for 600 ms after a turn (FR-423) and while a sheet waits
+  -> computerOrders(game), planned once and kept in `pendingTurn`
+  -> resolveTurnOrAsk(game, orders, us, game.seed)       stops after the trade phase at an offer without an answer (FR-1521)
+       an offer: pendingTurn = { orders, answers, sheet }; `game` is untouched; the Offer Sheet asks;
+                 store.answerOfferSheet adds an `answerOffer` Order and runs the turn again from its start
+       settled:  as below, the answers logged with our orders
+store.advanceTurn()                                      (tests and headless runs call this one directly; it never asks)
   -> computerOrders(game)                                engine/ai/players.ts (nation 2: scriptedPlayer)
   -> resolveTurn(game, computerOrders, game.seed)        engine/turn/resolveTurn.ts
        game over already?  return the same state; each given order -> order-rejected game-over
@@ -814,7 +821,8 @@ button) reads only the last `eventLog` report: `dealBook` + `dealBookView`, Sold
 side, Not traded under them (each line with its `cause`, FR-255), the bottom line Sold, Bought, Trade net (sold less
 bought, so it adds up; the army upkeep is a Treasury line, FR-396) and the Treasury table from the report's `treasuries`
 (FR-256, with a line per type recruited, FR-262); it builds no order. The Market book (`MarketRoundModal.tsx`,
-J15, store flag `isMarketRoundOpen`, set by `advanceTurn` when the player traded in the round) opens after the
+J15, store flag `isMarketRoundOpen`, set when the player traded in a round without an Offer Sheet; after answered
+sheets the Deal Book opens instead, FR-1526) opens after the
 Battle, Council and reward screens and before Accept Offer, and its "Deal Book" button goes on to the Deal Book. Every dollar
 amount goes through `money` in `components/gameText.ts` (FR-258). The Diplomacy screen (`DiplomacyModal.tsx`,
 M6, store flag `isDiplomacyOpen`, opened from the HUD or the capital) renders

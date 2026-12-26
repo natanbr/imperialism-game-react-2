@@ -48,6 +48,7 @@ const ORDER_TEXT: Record<OrderKind, string> = {
   sellCommodity: "Sale",
   buyCommodity: "Purchase",
   buyFrom: "Buy from",
+  answerOffer: "Offer Sheet",
   proposeOverture: "Overture",
   giveGrant: "Grant",
   setTradePolicy: "Trade policy",
@@ -140,6 +141,7 @@ const HOLDING_LOSS_TEXT: Record<Extract<GameEvent, { type: "overseas-land-lost" 
 export const MISSED_TEXT: Record<OfferMissedReason, string> = {
   "no-hold": "no free hold",
   "no-cash": "not enough money",
+  declined: "we declined",
 };
 
 export function fundsNeededText(cost: number, available: number, cashOnly = false): string {

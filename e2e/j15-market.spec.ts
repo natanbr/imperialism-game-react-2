@@ -1,10 +1,10 @@
-import { test, expect, startSeededGame, type Page } from './seededGame';
+import { test, expect, startSeededGame, type Page, fillOffersFromBids } from './seededGame';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 
 // J15 (FR-1113, FR-1183 to FR-1185; card Q-28 "Between turns and a Trade tab"; rules 11 section 1.2): the store's first
-// game (seed 1) with Testland's consulate in Arvelia; bid 2 coal on the Board of Trade and End Turn. The Market book opens
-// on Coal: Arvelia among the Offering Nations, "Testland (us): 2 units" among the Bidding Nations; the arrow keys and the
-// spine's tabs turn the pages; its "Deal Book" button goes on to the Deal Book with the purchase; the Board of Trade's
+// game (seed 1) with Testland's consulate in Arvelia; bid 2 coal on the Board of Trade and End Turn. The Trade Book beside the
+// Offer Sheet (FR-1525; the Market book itself opens after a turn without a sheet, FR-1526) shows Coal: Arvelia among the Offering Nations, "Testland (us): 2 units" among the Bidding Nations; the arrow keys and the
+// spine's tabs turn the pages; after the offer the Deal Book opens with the purchase; the Board of Trade's
 // "Market" tab shows the same round. Set SCREENSHOT_DIR to save j15-market.png there.
 
 test.use({ viewport: { width: 1280, height: 720 } });
@@ -19,9 +19,9 @@ function collectErrors(page: Page): string[] {
 }
 
 const board = (page: Page) => page.getByRole('dialog', { name: 'Board of Trade' });
-const market = (page: Page) => page.getByRole('dialog', { name: /^Market — / });
+const market = (page: Page) => page.getByRole('dialog', { name: 'Offer Sheet' });
 
-test('FR-1113 FR-1183 FR-1184 FR-1185 a coal bid, End Turn: the Market book shows who offered and who bid, then the Deal Book', async ({ page }) => {
+test('FR-1113 FR-1183 FR-1184 FR-1185 a coal bid, End Turn: the Trade Book shows who offered and who bid, then the Deal Book', async ({ page }) => {
   test.setTimeout(90000);
   const errors = collectErrors(page);
   await startSeededGame(page, (game) => {
@@ -40,23 +40,21 @@ test('FR-1113 FR-1183 FR-1184 FR-1185 a coal bid, End Turn: the Market book show
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   await expect(market(page)).toBeVisible();
   await expect(market(page).getByTestId('market-commodity')).toHaveText('Coal');
-  await expect(market(page).getByTestId('market-date')).toHaveText('Turn 1, Spring 1815');
+  await expect(market(page).getByTestId('market-date')).toHaveText('Spring 1815');
   await expect(market(page).getByTestId('market-offers')).toContainText(/Arvelia: \d+ units?/);
   await expect(market(page).getByTestId('market-bids').getByRole('listitem').first()).toHaveText('Testland (us): 2 units');
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/j15-market.png` });
 
   // FR-1184: the book's keys and the spine's tabs
-  // the focus is on the open page's tab, so the keys work right after opening (no click first)
-  await expect(market(page).getByRole('tab', { name: 'Coal', exact: true })).toBeFocused();
+  await market(page).getByRole('tab', { name: 'Coal', exact: true }).click();
   await page.keyboard.press('ArrowRight');
   await expect(market(page).getByTestId('market-commodity')).not.toHaveText('Coal');
   await page.keyboard.press('ArrowLeft');
   await expect(market(page).getByTestId('market-commodity')).toHaveText('Coal');
 
-  // FR-1183: on to the Deal Book
-  await market(page).getByRole('button', { name: 'Deal Book', exact: true }).click();
+  // FR-1526: on to the Deal Book
+  const dealBook = await fillOffersFromBids(page);
   await expect(market(page)).toHaveCount(0);
-  const dealBook = page.getByRole('dialog', { name: /^Deal Book/ });
   await expect(dealBook.getByRole('list', { name: 'Bought' })).toContainText(/Bought \d Coal from Arvelia/);
   await page.keyboard.press('Escape');
   await expect(dealBook).toHaveCount(0);

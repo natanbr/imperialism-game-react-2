@@ -1,0 +1,221 @@
+/* The Offer Sheet between turns (FR-1525): the seller's paper at the left, the round's Trade Book at the right with the
+   minister's word under it, as the original's screen. */
+.body {
+  display: grid;
+  grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  padding: 16px;
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 4px 4px 0 var(--color-border);
+}
+
+.offer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 20px;
+}
+
+.offer strong {
+  font-family: var(--font-heading);
+  font-size: 26px;
+}
+
+.offer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.purchase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+
+.units {
+  width: 64px;
+  height: 40px;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text-primary);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  appearance: textfield;
+}
+
+.units::-webkit-inner-spin-button {
+  display: none;
+}
+
+.step {
+  width: 40px;
+  height: 40px;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--color-text-primary);
+  background: var(--color-bg-button);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.step:hover:not(:disabled) {
+  background: var(--color-bg-button-hover);
+}
+
+.step:disabled,
+.seal:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cost,
+.limit {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.limit,
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.noMore {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.noMore input {
+  width: 20px;
+  height: 20px;
+}
+
+.answers {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 320px;
+  gap: 16px;
+}
+
+/* The original's two wax seals */
+.seal {
+  flex: 1;
+  height: 48px;
+  font: inherit;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+.reject {
+  color: var(--color-text-danger);
+  background: var(--color-bg-button);
+  border-color: currentColor;
+}
+
+.reject:hover {
+  background: var(--color-bg-button-hover);
+}
+
+.accept {
+  color: var(--color-on-accent);
+  background: var(--color-bg-accent);
+}
+
+.accept:hover:not(:disabled) {
+  background: var(--color-bg-accent-hover);
+}
+
+.minister {
+  padding: 12px 16px 4px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.minister p {
+  margin: 0 0 8px;
+}
+
+.headline {
+  margin: 0 0 4px;
+  font-family: var(--font-heading);
+  font-size: 20px;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  gap: 4px 20px;
+  margin: 0 0 8px;
+}
+
+.figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.figures dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  align-self: center;
+  margin-right: auto;
+}
+
+.rest {
+  padding: 8px 14px;
+  color: var(--color-text-primary);
+  background: var(--color-bg-button);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rest:hover {
+  background: var(--color-bg-button-hover);
+}
+
+@media (max-width: 760px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
