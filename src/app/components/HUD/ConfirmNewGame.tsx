@@ -1,16 +1,18 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, { useId, useState } from "react";
 import { parseMapSeed } from "@/engine";
 import { powerFoundings, START_NATION_ID } from "@/engine/world/startWorld";
 import { startGameOnCapital } from "@/hooks/mapActions";
 import { NEW_GAME_WORLD } from "@/store/gameSlice";
 import { GREAT_POWER_COUNTS_BY_SIZE, MINOR_NATION_COUNTS, type GreatPowerCount, type MinorNationCount, type RandomMapSize } from "@/types/World";
 import type { Difficulty } from "@/types/GameState";
-import { DIFFICULTY_LABEL, GREAT_POWERS_LABEL, leftInWindow, NEW_GAME_DIFFICULTIES, NEW_GAME_MAP_LABEL, NEW_GAME_MAPS, SIZE_LABEL, type NewGameMap } from "./hudView";
+import { UI_ART } from "../art/inkArt";
+import { Card } from "../card/Card";
+import { DIFFICULTY_LABEL, GREAT_POWERS_LABEL, NEW_GAME_DIFFICULTIES, NEW_GAME_MAP_LABEL, NEW_GAME_MAPS, SIZE_LABEL, type NewGameMap } from "./hudView";
 
 export const CONFIRM_NEW_GAME_ID = "confirm-new-game";
 
 /**
- * The choices of a new game and its start: the top bar's panel and the start menu (FR-1456) show the same ones. `onDone`
+ * The choices of a new game and its start: the New game card and the start menu (FR-1456) show the same ones. `onDone`
  * runs once the game has started; `cancelLabel` names the button that leaves without starting (`onCancel`, `onDone` when
  * not given). FR-1149: the original's world is the first map and staged; it is a Random map of its own size and counts, so
  * it shows the seed and no size or count choice.
@@ -116,8 +118,8 @@ export const NewGameForm: React.FC<{ onDone: () => void; cancelLabel: string; on
         </select>
       </div>
       <div className="confirm-actions">
-        <button type="submit" className="btn btn-primary btn-sm" disabled={invalid}>Start new game</button>
-        <button type="button" className="btn btn-plain btn-sm" onClick={onCancel}>{cancelLabel}</button>
+        <button type="submit" className="btn btn-primary" disabled={invalid}>Start new game</button>
+        <button type="button" className="btn btn-plain" onClick={onCancel}>{cancelLabel}</button>
       </div>
       <div className="confirm-demo">
         <button type="button" className="btn btn-plain btn-sm" aria-describedby={`${id}-demo`}
@@ -131,58 +133,19 @@ export const NewGameForm: React.FC<{ onDone: () => void; cancelLabel: string; on
 };
 
 /**
- * New game throws the running game away, so the top bar asks first (FR-109), in a panel under New game (FR-480). The panel
- * takes the focus when it opens (FR-111), so a keyboard or screen reader user lands on the question; it is the panel and
- * not Start new game, so a stray Enter does not throw the game away. Escape closes it like Keep playing, and is taken, so
- * the map's own Escape does not also drop the selection (hooks/useMapKeyboard.ts skips a key whose default is prevented).
- * It stands in the page right after New game, so the Tab order runs New game, the question, About (M12b review A11Y-1: in
- * the body, Shift+Tab left it for the pane and Tab from Keep playing left the page). Fixed under the bar, so the strip's
- * sideways scroll (below 1024 px) does not clip it; its left edge follows the button on a resize or a scroll.
- * Trap: it lies over the pane only because the bar does (TopBar.module.css, z-index). `data-edge-scroll` keeps the map
- * still under the pointer, as over the bar (FR-366).
+ * New game throws the running game away, so it asks first (FR-109). FR-1409: the question is a Card like every other popup
+ * (FR-1300), opened from the Game menu; it was a narrow panel hung under the button (FR-480). The dialog itself takes the
+ * focus, not Start new game, so a stray Enter does not throw the game away (FR-111); Escape, × and Keep playing close it.
  */
-export const ConfirmNewGame: React.FC<{ anchor: React.RefObject<HTMLElement | null>; onDone: () => void }> = ({ anchor, onDone }) => {
-  const panel = useRef<HTMLDivElement>(null);
+export const ConfirmNewGame: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const id = useId();
-  useLayoutEffect(() => {
-    const place = () => {
-      const button = anchor.current;
-      const el = panel.current;
-      if (!button || !el) return;
-      // FR-480: under New game, kept 8 px inside the window
-      el.style.left = `${leftInWindow(button.getBoundingClientRect().left, el.getBoundingClientRect().width, window.innerWidth)}px`;
-    };
-    place();
-    window.addEventListener("resize", place);
-    // Scroll events do not bubble: caught on the way down, the strip's among them
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [anchor]);
-  useEffect(() => {
-    // Without scrolling: the panel is fixed, so the strip it sits in must not move to show it
-    panel.current?.focus({ preventScroll: true });
-  }, []);
   return (
-    <div
-      ref={panel}
-      tabIndex={-1}
-      id={CONFIRM_NEW_GAME_ID}
-      className="confirm-panel"
-      role="group"
-      aria-label="Confirm new game"
-      aria-describedby={`${id}-warning`}
-      data-edge-scroll=""
-      onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
-        e.preventDefault();
-        onDone();
-      }}
-    >
-      <p id={`${id}-warning`} className="confirm-warning">Start a new game? This game will be lost.</p>
-      <NewGameForm onDone={onDone} cancelLabel="Keep playing" />
-    </div>
+    <Card portal title="New game" icon={UI_ART.newGame} onClose={onDone} closeLabel="Close new game" initialFocus="dialog"
+      describedBy={`${id}-warning`} className="confirm-card">
+      <div id={CONFIRM_NEW_GAME_ID} className="confirm-panel" role="group" aria-label="Confirm new game">
+        <p id={`${id}-warning`} className="confirm-warning">Start a new game? This game will be lost.</p>
+        <NewGameForm onDone={onDone} cancelLabel="Keep playing" />
+      </div>
+    </Card>
   );
 };

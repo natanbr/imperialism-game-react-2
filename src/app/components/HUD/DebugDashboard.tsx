@@ -3,6 +3,7 @@ import { useGameStore } from "@/store/rootStore";
 import { developsFree } from "@/engine/orders/debugOrders";
 import { nationColor } from "@/styles/theme";
 import { BannerFigure, Card } from "../card/Card";
+import { UI_ART } from "../art/inkArt";
 import { NationFlag } from "../NationFlag";
 import { councilForecastText, DASHBOARD_SECTIONS, dashboardCards, type DashboardCard, type DashboardSectionId } from "./dashboardView";
 import { DetailsGroupContent } from "./HudGroups";
@@ -53,7 +54,7 @@ export const DebugDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
 
   return (
     // FR-1300: the one card banner with its ×; the note is its figure
-    <Card titleId={titleId} title="Dashboard" onClose={onClose} closeLabel="Close dashboard" overlayClassName="about-overlay"
+    <Card titleId={titleId} title="Dashboard" icon={UI_ART.dashboard} onClose={onClose} closeLabel="Close dashboard" overlayClassName="about-overlay"
       className={styles.dialog} bodyClassName={styles.cardBody} portal
       actions={<BannerFigure>Demo level: every nation&apos;s numbers, this turn</BannerFigure>}>
       <div className={styles.sections} role="group" aria-label="Dashboard sections">

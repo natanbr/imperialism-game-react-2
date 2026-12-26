@@ -20,6 +20,7 @@ import type { GameState } from '@/types/GameState';
 import { N1, N2, setTreasury } from '../engine/fixtures';
 import { text } from './domText';
 import { failOnActWarnings } from './actWarnings';
+import { chooseEntry, openMenu } from './pane';
 
 failOnActWarnings();
 
@@ -58,9 +59,10 @@ const Screen = () => (
   </>
 );
 
-const dashboardButton = () => screen.queryByRole('button', { name: 'Dashboard' });
+/** FR-1401: the Dashboard is an entry of the pane's Game menu, on Demo only. */
+const offersDashboard = () => openMenu('Dashboard').includes('Dashboard');
 const openDashboard = () => {
-  fireEvent.click(dashboardButton()!);
+  chooseEntry('Dashboard');
   return screen.getByRole('dialog', { name: 'Dashboard' });
 };
 const section = (dialog: HTMLElement, name: string) => {
@@ -88,11 +90,11 @@ describe('FR-562 the debug dashboard on the Demo level', () => {
     expect(rival.sections.economy.some(line => line.term === 'Debt')).toBe(false);
   });
 
-  it('FR-562 on Demo the top bar has a Dashboard button that opens a dialog with one card per Great Power, each in its nation colour', () => {
+  it('FR-562 on Demo the Game menu has a Dashboard entry that opens a dialog with one card per Great Power, each in its nation colour', () => {
     const game = demoGame();
     show(game);
     render(<Screen />);
-    expect(dashboardButton()).not.toBeNull();
+    expect(offersDashboard()).toBe(true);
     const dialog = openDashboard();
     for (const nation of game.nations) {
       const c = card(dialog, nation.id);
@@ -230,7 +232,7 @@ describe('NR-037 FR-562 the other levels are unchanged', () => {
   it('NR-037 on Normal: no Dashboard button, no rival cash anywhere, Details for bug reports still in the right pane', () => {
     show(demoGame('normal'));
     render(<Screen />);
-    expect(dashboardButton()).toBeNull();
+    expect(offersDashboard()).toBe(false);
     fireEvent.click(screen.getByTestId('hud-tab-help'));
     expect(within(screen.getByTestId('hud-groups')).getAllByRole('heading', { level: 3 }).map(text)).toEqual([
       'Nation',

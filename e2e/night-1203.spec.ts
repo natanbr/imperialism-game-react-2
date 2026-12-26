@@ -1,20 +1,20 @@
 // Play-test fixes of 2026-12-03: FR-809 place names on a new Random map, FR-810 the City button's picture.
-import { expect, startFreshSeededGame, startSeededGame, test } from './seededGame';
+import { expect, startFreshSeededGame, startSeededGame, test, chooseMenu } from './seededGame';
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
-test('FR-810 the City button shows the capitol in a 28 x 28 px box', async ({ page }) => {
+test('FR-810 the City button shows the capitol in a 34 x 34 px box (FR-1400: was 28)', async ({ page }) => {
   await startSeededGame(page);
   const picture = page.locator('[data-tutorial="city"] img');
   await expect(picture).toBeVisible();
   const box = await picture.boundingBox();
-  expect(box!.width).toBeCloseTo(28, 0);
-  expect(box!.height).toBeCloseTo(28, 0);
+  expect(box!.width).toBeCloseTo(34, 0);
+  expect(box!.height).toBeCloseTo(34, 0);
 });
 
 test('FR-809 a new 4-power Random game names every town on the map, no "Province n"', async ({ page }) => {
   await startFreshSeededGame(page);
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await chooseMenu(page, 'New game');
   const panel = page.getByRole('group', { name: 'Confirm new game' });
   await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Random' });
   await panel.getByLabel('Great Powers', { exact: true }).selectOption({ label: '4 (you and 3 rivals)' });

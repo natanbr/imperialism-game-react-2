@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp } from './seededGame';
+import { test, expect, Page, openHelp, chooseMenu } from './seededGame';
 
 // FR-235 (M5 QA fix round, items 1 and 2) at 1280x720, the QA screenshots' size. The HUD's content area
 // (`.hud-content`) scrolls while the action buttons stay pinned. M12b: the buttons are the top bar's now (FR-466), the
@@ -17,7 +17,7 @@ test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ignoreDefaul
 
 const tile = (page: Page, id: string) => page.locator(`[data-tile-id="${id}"]`);
 const content = (page: Page) => page.locator('.hud-content');
-const ACTIONS = [/Open Warehouse/, /Open Capital/, /Open Market/, /Transportation of Commodities/, /Center/, /Advance Turn/];
+const ACTIONS = [/^Help$/, /^City$/, /Open Market/, /Transportation of Commodities/, /Center/, /Advance Turn/];
 
 // FR-377 then: the Debug box showed only with `debug` in the URL's query; M12b FR-476 shows the group without it too, and
 // ?debug is kept so this file still opens the page it always did
@@ -109,8 +109,8 @@ const near = (a: number[], b: number[], tolerance = 3) => a.every((v, i) => Math
 
 test('FR-235 (1) the HUD content area shows a thin scrollbar in the palette, scrolls to the end, and the action buttons stay pinned', async ({ page }) => {
   test.setTimeout(90000);
-  // FR-1309: Tile Info left the Help tab, so a 640 px window keeps the Debug box below the fold at the start
-  await page.setViewportSize({ width: 1280, height: 640 });
+  // FR-1309: Tile Info left the Help tab, and FR-1400 put the mini map and two button rows over it: a 720 px window keeps the Debug box below the fold at the start
+  await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   // The QA turn-4 state in short: a turn of news and Arvelia's capital selected. The About panel was open on top in
   // that state; since the M6 QA fix round (FR-236) it is a modal dialog over the page, not part of the HUD's content,
@@ -118,7 +118,7 @@ test('FR-235 (1) the HUD content area shows a thin scrollbar in the palette, scr
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   await selectArvelia(page);
-  await page.getByRole('button', { name: /About/ }).click();
+  await chooseMenu(page, 'About');
   await expect(page.getByRole('dialog', { name: 'About' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'About' })).toHaveCount(0);
@@ -158,13 +158,13 @@ test('FR-235 (1) the HUD content area shows a thin scrollbar in the palette, scr
   await expect(news).toContainText('News from last turn (turn 1, Spring 1815)');
   expect(await boxes(page), 'the action buttons did not move').toEqual(pinned);
   const advance = pinned[pinned.length - 1]!;
-  expect(advance.y + advance.height).toBeLessThanOrEqual(640);
+  expect(advance.y + advance.height).toBeLessThanOrEqual(720);
 });
 
 test('FR-235 (2) no cut box edge is drawn above the action buttons while more lies below; at the end the Debug box is whole', async ({ page }) => {
   test.setTimeout(90000);
-  // FR-1309: Tile Info left the Help tab, so a 640 px window keeps the Debug box under the fade at the start
-  await page.setViewportSize({ width: 1280, height: 640 });
+  // FR-1309: Tile Info left the Help tab, and FR-1400 put the mini map and two button rows over it: a 720 px window keeps the Debug box under the fade at the start
+  await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await selectArvelia(page);
   await openGroups(page);
@@ -172,7 +172,8 @@ test('FR-235 (2) no cut box edge is drawn above the action buttons while more li
 
   const start = await area(page);
   expect(start.maxScroll, 'more lies below').toBeGreaterThan(0);
-  const band = await pixels(page, { x: Math.ceil(start.left), y: Math.floor(start.bottom) - 10, width: Math.floor(start.width) - 1, height: 10 });
+  // 6 px in on both sides: the paper's corners are round (FR-1400)
+  const band = await pixels(page, { x: Math.ceil(start.left) + 6, y: Math.floor(start.bottom) - 10, width: Math.floor(start.width) - 12, height: 10 });
   const drawn = band.filter((p) => !near(p, surface));
   expect({ pixels: band.length, notSurface: drawn.length, first: drawn[0] }).toEqual({ pixels: band.length, notSurface: 0, first: undefined });
   // The fade lets clicks through to the content under it (here the Debug box)

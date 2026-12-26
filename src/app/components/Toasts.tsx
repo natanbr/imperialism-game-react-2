@@ -37,7 +37,7 @@ const ToastItem: React.FC<{ toast: Toast }> = ({ toast }) => {
 
 /**
  * FR-569 (owner feedback 2026-11-23): refused orders, and any other message, as toasts in a fixed stack under the top
- * bar at the map area's top left (clear of the zoom buttons and the status line at its bottom; over an open dialog's
+ * bar at the map area's top left (clear of the status line at its bottom; over an open dialog's
  * title, not its buttons), so nothing is pushed down. Each refused order the store records (`lastRejection`, a new object
  * per refusal) becomes one toast. Trap: an open dialog keeps the keyboard inside it (Modal's focus trap), so an error
  * toast's Close cannot be reached by keyboard; errors therefore have no timer and leave with the next accepted order, a

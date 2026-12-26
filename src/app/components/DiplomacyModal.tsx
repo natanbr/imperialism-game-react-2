@@ -10,12 +10,13 @@ import { InfoBand } from "./diplomacy/CountryDetails";
 import { OurOrders, type Notice, type PendingConfirm } from "./diplomacy/OurOrders";
 import { armedTarget, paletteOf, type ArmedAction } from "./diplomacy/armedAction";
 import { InkPicture } from "./art/ArtPicture";
-import styles from "./diplomacy/Diplomacy.module.css";
 import screenStyles from "./diplomacy/DiplomacyScreen.module.css";
 import { Modal } from "./Modal";
 import { tradePolicyMapView } from "./market/tradePolicyMapView";
 import { GoodsAbroad } from "./diplomacy/GoodsAbroad";
 import { goodsAbroadNotes } from "./goodsSources";
+import { ScreenSwitch } from "./card/ScreenSwitch";
+import switchStyles from "./card/ScreenSwitch.module.css";
 import { BuildingBanner } from "./city/BuildingBanner";
 import { UI_ART } from "./art/inkArt";
 import { DiplomacyWorldMap } from "./diplomacy/DiplomacyWorldMap";
@@ -173,7 +174,9 @@ export const DiplomacyModal: React.FC = () => {
       cursor.current.style.opacity = "0";
       return;
     }
-    cursor.current.style.transform = `translate(${e.clientX - box.left - at.clientLeft - 4}px, ${e.clientY - box.top - at.clientTop - 4}px)`;
+    // FR-1408: the pointer is in window pixels, the picture's place in the dialog's own, which a large monitor enlarges
+    const scale = box.width / at.offsetWidth || 1;
+    cursor.current.style.transform = `translate(${(e.clientX - box.left) / scale - at.clientLeft - 4}px, ${(e.clientY - box.top) / scale - at.clientTop - 4}px)`;
     cursor.current.style.opacity = "1";
   };
   const hideCursor = () => {
@@ -182,7 +185,7 @@ export const DiplomacyModal: React.FC = () => {
   const subjectRow = rows.find((r) => r.id === subject);
 
   return (
-    <Modal titleId={titleId} onClose={close} overlayClassName={styles.overlay} className={screenStyles.dialog}>
+    <Modal titleId={titleId} onClose={close} overlayClassName={switchStyles.overlay} className={`${screenStyles.dialog} ${switchStyles.screen}`}>
       <BuildingBanner
         titleId={titleId}
         name={`Diplomacy — ${nation?.name ?? "Unknown"}`}
@@ -191,9 +194,12 @@ export const DiplomacyModal: React.FC = () => {
         closeLabel="Close diplomacy"
         extra={
           nation && (
+            <>
+            <ScreenSwitch current="diplomacy" />
             <span className={screenStyles.cash} data-testid="diplomacy-cash">
               Cash: <strong>{money(nation.treasury)}</strong>
             </span>
+            </>
           )
         }
       />
@@ -239,6 +245,7 @@ export const DiplomacyModal: React.FC = () => {
                 countries={countries}
                 screen={screen}
                 levels={levels}
+                armed={ours && armed ? { name: armed.name, reach, apply: applyTo } : undefined}
               />
             )}
           </div>

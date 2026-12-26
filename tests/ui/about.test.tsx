@@ -4,8 +4,7 @@
 // small sample drawn in the map's own colour token and line style (the MapView.module.css class).
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-// M12b (FR-466): About moved from the right pane's header to the top bar, so these tests render <TopBar /> (was <HUD />)
-import { TopBar } from '@/components/HUD/TopBar';
+// FR-1401: About is an entry of the pane's Game menu, so these tests render its rows (was <TopBar />)
 import { MapView } from '@/components/MapView';
 import mapStyles from '@/components/MapView.module.css';
 import { useGameStore } from '@/store/rootStore';
@@ -14,14 +13,15 @@ import { HowToPlay, howToPlayText } from '@/components/HowToPlay';
 import { money } from '@/components/gameText';
 import { MINOR_COLORS, NATION_COLORS, THEME } from '@/styles/theme';
 import { text } from './domText';
+import { chooseEntry, PaneRows } from './pane';
 
 describe('FR-089 credits', () => {
   it('FR-089 the HUD About button opens the attribution with links to game-icons.net and the licence; Close hides it', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 1 }), activeNationId: 'nation-1' });
-    render(<TopBar />);
+    render(<PaneRows />);
     expect(screen.queryByRole('dialog', { name: 'About' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /About/ }));
+    chooseEntry('About');
     const about = screen.getByRole('dialog', { name: 'About' });
     expect(text(about)).toContain('Icons by game-icons.net contributors, CC BY 3.0');
     const links = within(about).getAllByRole('link').map((a) => a.getAttribute('href'));
@@ -36,8 +36,8 @@ describe('FR-089 credits', () => {
 describe('FR-235 map legend in the About panel', () => {
   const openLegend = (activeNationId: string) => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 1, world: 'continent' }), activeNationId });
-    render(<TopBar />);
-    fireEvent.click(screen.getByRole('button', { name: /About/ }));
+    render(<PaneRows />);
+    chooseEntry('About');
     return within(screen.getByRole('dialog', { name: 'About' })).getByRole('list', { name: 'Map legend' });
   };
   /** Each legend row's sample: its lines' stroke and class, and whether the sample is hidden from screen readers. */
@@ -94,8 +94,8 @@ describe('FR-430 FR-431 How to play', () => {
 
   it('FR-430 About holds a "How to play" button: it closes About and opens How to play', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: continentGame(), activeNationId: 'nation-1' });
-    render(<TopBar />);
-    fireEvent.click(screen.getByRole('button', { name: /About/ }));
+    render(<PaneRows />);
+    chooseEntry('About');
     fireEvent.click(within(screen.getByRole('dialog', { name: 'About' })).getByRole('button', { name: 'How to play' }));
     expect(screen.queryByRole('dialog', { name: 'About' })).toBeNull();
     expect(useGameStore.getState().isHowToPlayOpen).toBe(true);

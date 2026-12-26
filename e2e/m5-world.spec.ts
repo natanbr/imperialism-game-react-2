@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, chooseMenu } from './seededGame';
 
 // M5 in the running app (FR-160): a new game is the continent. The map shows the 4 minor nations' names
 // on their capitals (FR-153 d), the dotted province lines and the dashed minor borders (FR-153 b, c); the
@@ -89,10 +89,10 @@ test('FR-160 FR-153 FR-155 FR-156 a new game shows the 4 minor nations, the prov
   // group, closed by default, so it is opened first (was always shown); it stays open across the End Turn below (FR-473)
   // FR-568: the score table is in the Stats dialog, opened for each look and closed before End Turn
   const scores = page.getByRole('table', { name: 'Scores' });
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await expect(scores.getByTestId(/^score-row-/)).toHaveCount(2);
   await expect(scores).not.toContainText(/Arvelia|Sundmark|Lorran|Pellis/);
-  await page.getByRole('button', { name: 'Close stats' }).click();
+  await page.getByRole('button', { name: 'Close status' }).click();
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m5-world.png` });
 
   // FR-155: the province of the player's farm
@@ -123,9 +123,9 @@ test('FR-160 FR-153 FR-155 FR-156 a new game shows the 4 minor nations, the prov
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
   // FR-569: a refusal is a toast now, not a news line
   await expect(page.getByTestId('toast')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await expect(scores.getByTestId(/^score-row-/)).toHaveCount(2);
-  await page.getByRole('button', { name: 'Close stats' }).click();
+  await page.getByRole('button', { name: 'Close status' }).click();
 
   expect(errors).toEqual([]);
 });

@@ -76,6 +76,28 @@ describe('FR-1107 pick an action, then click the map', () => {
     expect(land('Arvelia').getAttribute('aria-description')).toMatch(/^Consulate: \$500/);
   });
 
+  it('FR-1410 with an action picked, a click in the countries list applies it there as on the map; a refused country takes nothing; the arrow keys still only move', () => {
+    open();
+    showScreen('Diplomatic');
+    fireEvent.click(tile('Embassy'));
+    expect(tab('Arvelia').getAttribute('data-armed')).toBe('refused');
+    expect(tab('Arvelia').getAttribute('aria-disabled')).toBe('true');
+    expect(tab('Arvelia').title).toBe('Embassy: we need a consulate there first');
+    fireEvent.click(tab('Arvelia'));
+    expect(submitted).toEqual([]);
+    expect(tile('Embassy').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(tile('Consulate'));
+    expect(tab('Arvelia').getAttribute('data-armed')).toBe('ok');
+    fireEvent.click(tab('Arvelia'));
+    expect(submitted).toEqual([{ kind: 'proposeOverture', nationId: N1, overture: 'consulate', targetId: 'minor-1' }]);
+    // Our side still shows, with the order in its band
+    expect(tab('Testland').getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(tile('Pact'));
+    fireEvent.keyDown(tab('Testland'), { key: 'ArrowDown' });
+    expect(tab('Valdoria').getAttribute('aria-selected')).toBe('true');
+    expect(submitted).toHaveLength(1);
+  });
+
   it('review: another screen tab puts the picked action down, so a map click there sends nothing hidden', () => {
     open();
     showScreen('Diplomatic');

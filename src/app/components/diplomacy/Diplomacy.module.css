@@ -20,8 +20,8 @@
 /* FR-1300: Accept Offer and the garrison question are Cards (card/Card.tsx): the banner is the card's, the padding the body's */
 .offer {
   width: 480px;
-  max-width: calc(100vw - 32px);
-  max-height: 90vh;
+  max-width: calc(var(--win-w) - 32px);
+  max-height: calc(var(--win-h) * 0.9);
 }
 
 .offerBody {
@@ -478,4 +478,10 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* FR-1410: the picked action cannot go to this country, as on the map (FR-1143) */
+.tabRefused {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

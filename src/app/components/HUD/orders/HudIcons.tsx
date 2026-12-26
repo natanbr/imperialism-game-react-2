@@ -8,7 +8,7 @@ import { MARK_ART, NOTICE_ART, UI_ART } from "../../art/inkArt";
  * the rest are drawn here in the same manner, a brown ink outline over flat painted colour with one light and one shade,
  * and are logged in docs/art/missing-art.md section 15 for the owner to replace.
  */
-export type HudIconName = "next" | "sleep" | "wake" | "skip" | "disband" | "details" | "map" | "defend" | "cancel" | "home" | "anchor";
+export type HudIconName = "next" | "sleep" | "wake" | "skip" | "disband" | "details" | "map" | "defend" | "cancel" | "home" | "anchor" | "lens" | "gear";
 
 /** The pack's pictures used as they are. */
 const PACK: Partial<Record<HudIconName, string>> = {
@@ -102,6 +102,26 @@ const DRAWN: Partial<Record<HudIconName, React.ReactNode>> = {
       <path d="M8 36 L14 32 C15 44 22 50 32 52 C42 50 49 44 50 32 L56 36 C54 50 44 58 32 58 C20 58 10 50 8 36 Z" style={{ ...OUTLINE, fill: IRON }} />
       <path d="M13 39 C16 48 23 53 31 54.5" style={{ fill: "none", stroke: IRON_LIGHT, strokeWidth: "2.2", strokeLinecap: "round" }} />
       <path d="M31 20 V48" style={{ stroke: IRON_SHADE, strokeWidth: "1.4", fill: "none" }} />
+    </>
+  ),
+  // A brass magnifying glass, the original's view button: the world map in place of the terrain
+  lens: (
+    <>
+      <path d="M39 39 L56 56" style={{ stroke: INK, strokeWidth: 11, strokeLinecap: "round" }} />
+      <path d="M41 41 L55 55" style={{ stroke: WOOD, strokeWidth: 6.5, strokeLinecap: "round" }} />
+      <circle cx="26" cy="26" r="19" style={{ ...OUTLINE, fill: BRASS }} />
+      <circle cx="26" cy="26" r="13.5" style={{ ...OUTLINE, fill: GLASS, strokeWidth: 1.8 }} />
+      <path d="M17.5 25 A9 9 0 0 1 26 17" style={{ fill: "none", stroke: GLINT, strokeWidth: 3, strokeLinecap: "round" }} />
+    </>
+  ),
+  // An iron cog on a brass axle: technology
+  gear: (
+    <>
+      <path d="M27 5 H37 L39 13 L45 16 L52 12 L59 21 L54 27 L55 34 L61 39 L56 49 L48 48 L42 52 L40 60 H29 L26 52 L20 49 L12 52 L5 43 L10 37 L9 30 L3 24 L9 14 L17 16 L24 12 Z" style={{ ...OUTLINE, fill: IRON }} />
+      <path d="M13 19 L18 20 L26 15 L28.5 8.5" style={{ fill: "none", stroke: IRON_LIGHT, strokeWidth: 2.6, strokeLinecap: "round" }} />
+      <circle cx="32" cy="32" r="12" style={{ ...OUTLINE, fill: BRASS }} />
+      <circle cx="32" cy="32" r="5" style={{ fill: INK }} />
+      <path d="M24.5 30 A8 8 0 0 1 31 24" style={{ fill: "none", stroke: BRASS_LIGHT, strokeWidth: 2.4, strokeLinecap: "round" }} />
     </>
   ),
 };

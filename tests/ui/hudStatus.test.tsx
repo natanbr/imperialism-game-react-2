@@ -20,6 +20,7 @@ import { emptyWarehouse, N1, N2, setPair, setTreasury, withoutFreight } from '..
 import { addRegiments, ARVELIA, ARVELIA_P, clearArmy, NE1, SE1 } from '../engine/armyFixtures';
 import { text } from './domText';
 import { failOnActWarnings } from './actWarnings';
+import { chooseEntry } from './pane';
 
 vi.mock('@/components/MapView', () => ({ MapView: () => null }));
 
@@ -47,7 +48,7 @@ it('FR-506 the HUD Council line describes both ways to win, also readable in Nat
   show({ ...continent(), turnLimit: 35 });
   render(<Home />);
   const rule = '7 of 12 votes wins at any meeting. At the last meeting (turn 30) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).';
-  fireEvent.click(screen.getByRole('button', { name: 'Stats' }));
+  chooseEntry('Status');
   const line = screen.getByTestId('next-council');
   expect(text(line)).toMatch(/^7 of 12 votes wins · Council: turn 10/);
   expect(text(line)).toContain('This threshold applies at any meeting. At the last meeting (turn 30)');

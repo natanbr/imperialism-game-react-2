@@ -4,8 +4,7 @@
 // meets on turn 41, then every 40 turns (the schedule is the engine's, councilProjection.test.ts); an unmarked one on
 // turn 10, every 10.
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { TopBar } from '@/components/HUD/TopBar';
+import { render, screen, within } from '@testing-library/react';
 import { HowToPlay } from '@/components/HowToPlay';
 import { dashboardCards } from '@/components/HUD/dashboardView';
 import { councilProjection, newGame } from '@/engine';
@@ -13,6 +12,7 @@ import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { PaneRows, chooseEntry } from './pane';
 
 failOnActWarnings();
 
@@ -33,16 +33,16 @@ describe('FR-1159 the screens follow the marker\'s calendar', () => {
 
   it('FR-1159 Stats says "Every 40 turns" and the next Council is turn 41 (Spring 1825); an unmarked game says every 10 and turn 10', () => {
     show(marked(81));
-    const { unmount } = render(<TopBar />);
-    fireEvent.click(screen.getByRole('button', { name: 'Stats' }));
-    let dialog = screen.getByRole('dialog', { name: 'Stats' });
+    const { unmount } = render(<PaneRows />);
+    chooseEntry('Status');
+    let dialog = screen.getByRole('dialog', { name: 'Status' });
     expect(text(within(dialog).getByLabelText('Starting settings'))).toMatch(/Council\s*Every 40 turns/);
     expect(text(within(dialog).getByTestId('next-council'))).toContain('Council: turn 41 (Spring 1825)');
     unmount();
     show(newGame({ seed: 1, world: 'continent' }));
-    render(<TopBar />);
-    fireEvent.click(screen.getByRole('button', { name: 'Stats' }));
-    dialog = screen.getByRole('dialog', { name: 'Stats' });
+    render(<PaneRows />);
+    chooseEntry('Status');
+    dialog = screen.getByRole('dialog', { name: 'Status' });
     expect(text(within(dialog).getByLabelText('Starting settings'))).toMatch(/Council\s*Every 10 turns/);
     expect(text(within(dialog).getByTestId('next-council'))).toContain('Council: turn 10 (Summer 1817)');
   });

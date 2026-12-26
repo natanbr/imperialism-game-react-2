@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame, expectFreshGameSeed, oldCouncilCalendar, openHelp } from './seededGame';
+import { test, expect, Page, startSeededGame, expectFreshGameSeed, oldCouncilCalendar, openHelp, chooseMenu } from './seededGame';
 import { closeWarScreens } from './idleWar';
 
 // FR-078: the market and the end of the game in the running app. A new game starts with $10,000 and 4 holds, and lasts
@@ -40,9 +40,9 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   await page.goto('/');
   await expectStart(page);
   await expect(cash(page)).toContainText('Cash: $10,000');
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await expect(page.getByTestId('hud-score')).toContainText(/Score: \d+/);
-  await page.getByRole('button', { name: 'Close stats' }).click();
+  await page.getByRole('button', { name: 'Close status' }).click();
 
   // Turn 1: a consulate with Pellis, and 1 furniture from 2 lumber in the capital
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
@@ -53,7 +53,7 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   await diplomacy.getByTestId('action-Consulate').click();
   await diplomacy.getByRole('group', { name: /map$/ }).getByText('Pellis', { exact: true }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: 'Capital' });
   await capital.getByTestId('output-furniture').getByRole('button', { name: 'More Furniture' }).click();
   await expect(capital.getByTestId('order-furniture')).toHaveText(/^1 of/);
@@ -76,6 +76,7 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
   await expect(market.getByTestId('market-holds')).toHaveText('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
   // Re-targeted by M18c FR-575: the buyers with their units and the favourites (FR-251, once, in the note) are in the Details under the Board (FR-906)
+  await market.locator('summary').click(); // FR-1407: the Details are folded
   await expect(market.getByTestId('detail-row-furniture').getByRole('list', { name: 'Buyers' }).getByRole('listitem').last()).toHaveText('Pellis: 2 units');
   await expect(market.getByTestId('board-favourites')).toHaveText(/\bPellis\b.* favours? (Testland|Valdoria)/);
   await market.getByRole('tab', { name: 'Board', exact: true }).click();
@@ -157,7 +158,7 @@ test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nati
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('News from last turn (turn 40, Winter 1824)');
 
-  await page.getByRole('button', { name: /Final scores/ }).click();
+  await chooseMenu(page, 'Final scores');
   await expect(over).toBeVisible();
 
   // FR-109: New game on the game-over screen starts the next game at once
@@ -170,7 +171,7 @@ test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nati
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText('News for turn 1');
   await expect(page.getByTestId('news-list').getByRole('listitem')).toHaveText(['New Invention: Cotton Gin']);
   // M12b (FR-474): the score table is in the right pane's Nation group, closed by default (was always shown)
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await expect(page.getByRole('table', { name: 'Scores' }).getByTestId(/^score-row-/)).toHaveCount(7); // FR-1122: New game starts the original's world, 7 Great Powers
 
   expect(errors).toEqual([]);

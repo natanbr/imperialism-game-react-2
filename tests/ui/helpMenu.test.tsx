@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 // J20 (FR-1260, FR-1261; the original's "Help" menu, live Easy pass docs/report/original-comparison-2026-12-11/original/easy/
-// e26): one menu in the top bar that groups the screens we already have: Advice, Tips, Newspaper, Deal Book, Battle Report,
-// Status. The bar's layout rows are re-recorded in topBar.test.tsx (FR-1262).
+// e26): one menu in the side pane (FR-1401; it was in the top bar) that groups the screens we already have: Advice, Tips, Newspaper, Deal Book, Battle Report,
+// Status.
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { TopBar } from '@/components/HUD/TopBar';
 import { useGameStore } from '@/store/rootStore';
 import type { TurnReport } from '@/store/gameSlice';
 import type { GameEvent } from '@/engine';
@@ -14,15 +13,16 @@ import { N1, N2 } from '../engine/fixtures';
 import { continent } from '../engine/armyFixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
+import { PaneRows } from './pane';
 
 failOnActWarnings();
 
-const ITEMS = ['Advice', 'Tips', 'Newspaper', 'Deal Book', 'Battle Report', 'Status'];
+const ITEMS = ['Advice', 'Tips', 'Newspaper', 'Deal Book', 'Battle Report', 'Status', 'Warehouse', 'Capital'];
 
 function show(state: GameState, events: GameEvent[] = []) {
   const report: TurnReport = { turn: 1, year: 1815, events };
   useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, eventLog: events.length ? [report] : [] });
-  render(<TopBar />);
+  render(<PaneRows />);
 }
 const help = () => screen.getByRole('button', { name: 'Help' });
 const menu = () => screen.getByRole('menu', { name: 'Help' });
@@ -33,8 +33,8 @@ const warOnUs = { type: 'war-declared', nationId: N2, targetId: N1, startsTurn: 
 /** A battle Testland fought (FR-232's `battlesFoughtBy` reads attackers and defender). */
 const battle = { type: 'battle-resolved', nationId: N2, attackerIds: [N2], defenderId: N1, provinceTaken: false, regiments: [] } as unknown as GameEvent;
 
-describe('FR-1260 one help menu in the top bar', () => {
-  it('FR-1260 "Help" after About opens a menu of the six entries in the original\'s order; it closes when one is chosen', () => {
+describe('FR-1260 one help menu', () => {
+  it('FR-1260 FR-1401 "Help" opens a menu of the six entries in the original\'s order, then our Warehouse and Capital; it closes when one is chosen', () => {
     show(continent());
     expect(help().getAttribute('aria-haspopup')).toBe('menu');
     expect(help().getAttribute('aria-expanded')).toBe('false');
@@ -58,7 +58,7 @@ describe('FR-1260 one help menu in the top bar', () => {
     expect(store().isImperialTimesOpen).toBe(true);
     fireEvent.click(help());
     fireEvent.click(item('Status'));
-    expect(screen.getByRole('dialog', { name: 'Stats' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Status' })).toBeTruthy();
   });
 
   it('FR-1260 with no advice and no battle last turn, Advice and Battle Report are disabled with their reason, and do nothing', () => {
@@ -101,11 +101,11 @@ describe('FR-1261 the menu by keyboard', () => {
     expect(document.activeElement).toBe(item('Tips'));
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(item('Status'));
+    expect(document.activeElement).toBe(item('Capital'));
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(item('Advice'));
     fireEvent.keyDown(document.activeElement!, { key: 'End' });
-    expect(document.activeElement).toBe(item('Status'));
+    expect(document.activeElement).toBe(item('Capital'));
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
     expect(document.activeElement).toBe(item('Advice'));
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
@@ -117,7 +117,7 @@ describe('FR-1261 the menu by keyboard', () => {
     show(continent());
     help().focus();
     fireEvent.keyDown(help(), { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(item('Status'));
+    expect(document.activeElement).toBe(item('Capital'));
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     fireEvent.keyDown(help(), { key: 'ArrowDown' });
     expect(document.activeElement).toBe(item('Advice'));
@@ -134,12 +134,14 @@ describe('FR-1261 the menu by keyboard', () => {
     show(continent());
     help().focus();
     fireEvent.keyDown(help(), { key: 'ArrowUp' });
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
     expect(document.activeElement).toBe(item('Status'));
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
-    const stats = screen.getByRole('dialog', { name: 'Stats' });
+    const stats = screen.getByRole('dialog', { name: 'Status' });
     expect(screen.queryByRole('menu')).toBeNull();
     fireEvent.keyDown(stats, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'Stats' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Status' })).toBeNull();
     expect(document.activeElement).toBe(help());
   });
 });

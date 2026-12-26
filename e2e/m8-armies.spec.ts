@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, openHelp } from './seededGame';
+import { test, expect, Page, Locator, openHelp, chooseMenu } from './seededGame';
 
 // FR-214 (M8 done) in the running app, on a new game: order 1 armaments in the capital dialog and end the turn; open the
 // Armoury, recruit 1 Regulars and end the turn; see the capital province marker at force size 5 and "3rd Regulars" in the
@@ -37,7 +37,7 @@ async function endTurn(page: Page, next: number) {
 const capital = (page: Page) => page.getByRole('dialog', { name: /Capital/ });
 
 async function openCapital(page: Page) {
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   await expect(capital(page)).toBeVisible();
 }
 

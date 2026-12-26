@@ -7,15 +7,14 @@ import styles from './Tile.module.css';
 
 export interface TileResourceProps {
   resource: Resource;
-  /** The tile holds a depot and a port, side by side along the top: the badge stands below them (FR-356). */
-  low?: boolean;
 }
 
 /**
- * The resource's level as a small badge, "L1" to "L3", nothing at level 0 (FR-085); and a known mineral's or oil's
+ * The resource's level in words for assistive technology, nothing at level 0 (FR-085). FR-1412: no "L1" badge is drawn: the
+ * farm, mine or well in the tile's picture grows with the level, as in the original, and Tile Info names it. And a known mineral's or oil's
  * goods picture as a 16 px mark at the bottom-left, since a mine or an oil well does not say which one it is (FR-323).
  */
-const TileResourceInner: React.FC<TileResourceProps> = ({ resource, low = false }) => {
+const TileResourceInner: React.FC<TileResourceProps> = ({ resource }) => {
   const mark = resourceMarkArt({ resource });
   const coal = resource.type === ResourceType.Coal;
   return (
@@ -25,7 +24,7 @@ const TileResourceInner: React.FC<TileResourceProps> = ({ resource, low = false 
           className={coal ? `${styles.resourceMark} ${styles.leftFrame}` : styles.resourceMark} testId="resource-mark" />
       )}
       {resource.level > 0 && (
-        <span className={low ? `${styles.levelBadge} ${styles.levelBadgeLow}` : styles.levelBadge} data-testid="level-badge" aria-label={`Development level ${resource.level}`}>
+        <span className={styles.levelText} data-testid="level-badge" aria-label={`Development level ${resource.level}`}>
           L{resource.level}
         </span>
       )}

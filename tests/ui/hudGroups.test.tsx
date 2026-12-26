@@ -49,7 +49,7 @@ const GROUP_NAMES = ['Nation', 'Work in progress', 'Details for bug reports'];
 it('FR-605 the Stats forecast and HUD alert identify debt before interest and excess at the posted limit', () => {
   show(applyOrder(setTreasury(continent(), N1, -150), { kind: 'openCredit', nationId: N1 }));
   render(<><HUD initialTab="help" /><StatsDialog onClose={() => {}} /></>);
-  for (const message of [within(openGroup('Nation')).getByTestId('upkeep-forecast'), screen.getByTestId('upkeep-warning'), screen.getByRole('dialog', { name: 'Stats' })]) {
+  for (const message of [within(openGroup('Nation')).getByTestId('upkeep-forecast'), screen.getByTestId('upkeep-warning'), screen.getByRole('dialog', { name: 'Status' })]) {
     expect(text(message)).toMatch(/debt.*\$250|\$250.*debt/i);
     expect(text(message)).toMatch(/\$50 over/i);
     expect(text(message)).toMatch(/before interest/i);
@@ -170,7 +170,7 @@ describe('FR-474 the Nation group', () => {
     render(<><HUD initialTab="help" /><StatsDialog onClose={() => {}} /></>);
     const panel = openGroup('Nation');
     // FR-568: the projection, the score parts and the score table moved to the Stats dialog; the upkeep stays here
-    const stats = screen.getByRole('dialog', { name: 'Stats' });
+    const stats = screen.getByRole('dialog', { name: 'Status' });
     const projection = within(stats).getByTestId('council-projection');
     expect(text(projection)).toBe(PROJECTION);
     expect(projection.id).toBe(COUNCIL_PROJECTION_ID);

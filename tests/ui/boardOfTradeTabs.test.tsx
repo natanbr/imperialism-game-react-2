@@ -366,11 +366,14 @@ describe('FR-906 Details under the Board', () => {
     // No tab of its own: the Board's panel holds the table and, after it, the section
     expect(tabs().map(text)).not.toContain('Details');
     expect(within(dialog()).queryByRole('tab', { name: 'Details' })).toBeNull();
-    const details = within(within(panel()).getByRole('region', { name: 'Details' }));
+    const details = within(within(panel()).getByTestId('board-details'));
     const table = panel().querySelector('table')!;
     const section = within(panel()).getByTestId('board-details');
     expect(table.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(section).getByRole('heading', { name: 'Details' })).toBeTruthy();
+    // FR-1407: folded, so the Board opens on its rows
+    expect(section.tagName).toBe('DETAILS');
+    expect(section.hasAttribute('open')).toBe(false);
+    expect(text(section.querySelector('summary')!)).toBe('Details');
     const texts = {
       explanation: text(details.getByTestId('board-explanation')),
       favourites: text(details.getByTestId('board-favourites')),

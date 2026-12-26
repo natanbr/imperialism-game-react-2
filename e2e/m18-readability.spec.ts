@@ -3,7 +3,7 @@
 // FR-569 a refused order (Expand Steel mill with no lumber or steel) is a toast over the page, not a line in the dialog.
 // No sideways page scroll. Screenshots go to the test's output folder (testInfo.outputPath), or SCREENSHOT_DIR when set.
 import type { TestInfo } from '@playwright/test';
-import { continueSavedGame, expect, startSeededGame, test, type Page } from './seededGame';
+import { continueSavedGame, expect, startSeededGame, test, type Page, chooseMenu, menuButton } from './seededGame';
 import { createGameStore } from '../src/app/store/rootStore';
 import { saveOf } from '../src/app/store/persistence';
 import { newGame } from '../src/app/engine/newGame';
@@ -26,7 +26,7 @@ async function expectInsideWindow(page: Page, box: { x: number; y: number; width
 test('FR-404 scrolling a focused score out of Overview hides its parts until the score returns', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await startSeededGame(page);
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   const overview = page.getByRole('tabpanel', { name: 'Overview' });
   const score = overview.getByTestId('hud-score');
   const parts = overview.getByTestId('score-parts');
@@ -88,8 +88,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(bar.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
       await expect(bar.locator('.nation-stats')).toContainText('$');
       for (const id of ['hud-score', 'score-rank', 'next-council']) await expect(page.getByTestId(id), id).toHaveCount(0);
-      await page.getByRole('button', { name: 'Stats', exact: true }).click();
-      const stats = page.getByRole('dialog', { name: 'Stats' });
+      await chooseMenu(page, 'Status');
+      const stats = page.getByRole('dialog', { name: 'Status' });
       await expect(stats.getByTestId('hud-score')).toHaveText(/^Score: \d+$/);
       await expect(stats.getByTestId('score-rank')).toHaveText(/^(1st|2nd) of 2$/);
       await expect(stats.getByTestId(/^score-row-/)).toHaveCount(2);
@@ -98,7 +98,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expectInsideWindow(page, (await stats.boundingBox())!);
       await expectNoSidewaysScroll(page);
       await page.screenshot({ path: shotPath(testInfo, `m18b-stats-${at}.png`) });
-      await stats.getByRole('button', { name: 'Close stats' }).click();
+      await stats.getByRole('button', { name: 'Close status' }).click();
       await expect(stats).toHaveCount(0);
       expect(errors).toEqual([]);
     });
@@ -119,9 +119,9 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       expect(store.getState().rankHistory?.[0].places.industry).toEqual([{ nationId: human.id, place: 1 }, { nationId: rival.id, place: 1 }]);
       expect(store.getState().rankHistory?.[2].places.industry).toEqual([{ nationId: human.id, place: 1 }, { nationId: rival.id, place: 2 }]);
       await continueSavedGame(page, saveOf(store.getState()));
-      const opener = page.getByRole('button', { name: 'Stats', exact: true });
-      await opener.click();
-      const stats = page.getByRole('dialog', { name: 'Stats' });
+      const opener = menuButton(page, 'Status');
+      await chooseMenu(page, 'Status');
+      const stats = page.getByRole('dialog', { name: 'Status' });
       await stats.getByRole('tab', { name: 'Overview' }).focus();
       await page.keyboard.press('ArrowRight');
       const rankings = stats.getByRole('tabpanel', { name: 'Rankings' });
@@ -171,7 +171,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
         warehouse.lumber = 0;
         warehouse.steel = 0;
       });
-      await page.getByRole('button', { name: 'Open Capital' }).click();
+      await chooseMenu(page, 'Capital');
       const capital = page.getByRole('dialog', { name: /Capital/ });
       await expect(capital).toBeVisible();
       const top = (await capital.boundingBox())!.y;
@@ -187,8 +187,9 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       // Review 2026-11-23: clear of the map's zoom buttons and its status line (MapView.module.css, bottom of the map area)
       const toastBox = (await toast.boundingBox())!;
       const overlaps = (a: typeof toastBox, b: typeof toastBox) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+      // FR-1403: the zoom steps are the pane's now; below 700 px the toasts span the window, the pane too
       const zoom = (await page.getByRole('group', { name: 'Map zoom' }).boundingBox())!;
-      expect(overlaps(toastBox, zoom), 'the toast covers the zoom buttons').toBe(false);
+      if (page.viewportSize()!.width >= 700) expect(overlaps(toastBox, zoom), 'the toast covers the zoom buttons').toBe(false);
       const status = await page.getByTestId('map-status').boundingBox();
       if (status) expect(overlaps(toastBox, status), 'the toast covers the map status line').toBe(false);
       expect((await capital.boundingBox())!.y).toBe(top);

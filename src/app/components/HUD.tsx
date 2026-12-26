@@ -5,6 +5,7 @@ import { NewsPanel } from "./HUD/index";
 import { Alerts } from "./HUD/Alerts";
 import { ALL_GROUPS_CLOSED, HudGroups, type GroupId, type GroupsOpen } from "./HUD/HudGroups";
 import { MiniMap } from "./HUD/MiniMap";
+import { ScreenButtons, ViewButtons } from "./HUD/PaneButtons";
 import { EndTurnButton } from "./HUD/EndTurnButton";
 import { HudOrders, hudSelection } from "./HUD/orders/HudOrders";
 import { foodWarningText, upkeepWarningText } from "./gameText";
@@ -12,7 +13,7 @@ import { borderThreat, playerWars } from "./HUD/hudView";
 
 export type HudTab = "orders" | "help";
 const TABS: readonly HudTab[] = ["orders", "help"];
-const TAB_NAME: Record<HudTab, string> = { orders: "Orders", help: "Help" };
+const TAB_NAME: Record<HudTab, string> = { orders: "Orders", help: "Reports" };
 
 /** FR-1309: how many alert lines the Help tab holds (its badge), so a shortfall or a war is never out of sight. */
 function useAlertCount(): number {
@@ -29,9 +30,10 @@ function useAlertCount(): number {
 
 /**
  * The right pane, like the original's (FR-1301, owner 2026-12-11: "show minimap on top, and selected item actions ... and
- * advance turn at the bottom"; replaces the M12b pane of FR-470 to FR-473): the mini map at its top (FR-1096), then two
- * tabs: Orders, the selected unit's buttons or tile (HudOrders), and Help (FR-1309: "the other information should be in a
- * help section"): the alerts (FR-471), the news (FR-472) and the groups (FR-473), with a badge counting the alerts; End
+ * advance turn at the bottom"; replaces the M12b pane of FR-470 to FR-473). FR-1400 (owner 2026-12-25): in the original's
+ * fixed order: the view buttons (FR-1401), the mini map (FR-1096), the four screens (FR-1402), the selection with its
+ * order buttons first (FR-1404), End Turn. Between the last two, two tabs: Orders, the selected unit's buttons or tile (HudOrders), and Help (FR-1309: "the other information should be in a
+ * help section"; titled Reports since FR-1401 has the Help button): the alerts (FR-471), the news (FR-472) and the groups (FR-473), with a badge counting the alerts; End
  * Turn at its foot (FR-1308). A new selection shows Orders. `.hud-content` is the one scroll area with its fade (FR-235).
  * The groups' open state and the tab are this component's view state, never saved.
  */
@@ -59,7 +61,20 @@ export const HUD: React.FC<{ initialTab?: HudTab }> = ({ initialTab = "orders" }
 
   return (
     <div className="hud-container" data-edge-scroll="horizontal-only">
+      <ViewButtons />
       <MiniMap />
+      <ScreenButtons />
+      <div className="hud-content" id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${tab}`}>
+        {tab === "orders" ? (
+          <HudOrders />
+        ) : (
+          <>
+            <Alerts />
+            <NewsPanel />
+            <HudGroups open={open} onToggle={toggle} />
+          </>
+        )}
+      </div>
       <div role="tablist" aria-label="Right pane" className="hud-tabs">
         {TABS.map((t, index) => (
           <button key={t} id={`${tabsId}-${t}`} type="button" role="tab" className="hud-tab" aria-selected={t === tab}
@@ -78,17 +93,6 @@ export const HUD: React.FC<{ initialTab?: HudTab }> = ({ initialTab = "orders" }
             )}
           </button>
         ))}
-      </div>
-      <div className="hud-content" id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${tab}`}>
-        {tab === "orders" ? (
-          <HudOrders />
-        ) : (
-          <>
-            <Alerts />
-            <NewsPanel />
-            <HudGroups open={open} onToggle={toggle} />
-          </>
-        )}
       </div>
       <EndTurnButton />
     </div>

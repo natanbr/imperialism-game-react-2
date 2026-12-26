@@ -91,7 +91,7 @@ export function tutorialSteps(game: GameState, playerId: string): TutorialStep[]
     {
       id: "city",
       title: "Visit your City",
-      text: ['Click City at the bottom left of the map, or press the key "c", to see your capital\'s buildings.'],
+      text: ['Click City (the capitol) under the mini map, or press the key "c", to see your capital\'s buildings.'],
       target: '[data-tutorial="city"]',
       done: (now) => now.isCityOpen,
     },
@@ -114,14 +114,14 @@ export function tutorialSteps(game: GameState, playerId: string): TutorialStep[]
     partners && {
       id: "diplomacy",
       title: "Find buyers",
-      text: [howTo.money, "Open Diplomacy in the top bar now."],
+      text: [howTo.money, "Open Diplomacy (the treaty scroll) under the mini map now."],
       target: '[data-tutorial="diplomacy"]',
       done: (now) => now.isDiplomacyOpen,
     },
     partners && {
       id: "market",
       title: "Trade on the Board of Trade",
-      text: ["Open Market in the top bar: offer the goods you can spare and bid for what your mills need."],
+      text: ["Open the Board of Trade (the scales) under the mini map: offer the goods you can spare and bid for what your mills need."],
       target: '[data-tutorial="market"]',
       done: (now) => now.isMarketOpen,
     },

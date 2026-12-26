@@ -100,10 +100,8 @@ describe('FR-093 depot and port state is named, not only coloured', () => {
     expect(rule('stationPicture')).toMatch(/object-fit:\s*cover/);
     expect([px(rule('stationMark'), 'width'), px(rule('stationMark'), 'height'), px(rule('stationMark'), 'right'), px(rule('stationMark'), 'top')]).toEqual([11, 11, -1, -1]);
     expect(rule('stationMark')).not.toMatch(/bottom:/);
-    // One station: clear of the level badge and the job markers below it, both from x 1 at the top-left (the badge's "L3" is
-    // 13 px wide, e2e/look.spec.ts measures it): the station starts 40 - 1 - 20 = 19 px from the content box's left
+    // One station: clear of the job markers, from x 1 at the left: the station starts 40 - 1 - 20 = 19 px from the content box's left
     const left = 40 - px(rule('stations'), 'right') - px(rule('station'), 'width');
-    expect(left).toBeGreaterThan(px(rule('levelBadge'), 'left') + 13);
     expect(px(rule('jobs'), 'left') + 10).toBeLessThan(left);
     const { container } = render(<TileInfrastructure depot depotActive port portActive />);
     expect([...container.querySelectorAll('[role="img"]')].map((s) => s.getAttribute('aria-label'))).toEqual(['Depot: connected', 'Port: connected']);
@@ -153,7 +151,6 @@ describe('FR-093 depot and port state is named, not only coloured', () => {
     const tile = (id: string) => container.querySelector(`[data-tile-id="${id}"]`)!;
     const stations = (id: string) => tile(id).querySelector('[aria-label^="Depot: "]')!.parentElement!;
     expect(tile('3-9').querySelector('[data-testid="level-badge"]')?.textContent).toBe('L1');
-    expect(tile('3-9').querySelector('[data-testid="level-badge"]')!.className).toBe(`${tileStyles.levelBadge} ${tileStyles.levelBadgeLow}`);
     expect(tile(level0.id).querySelector('[data-testid="level-badge"]')).toBeNull();
     for (const id of ['3-9', level0.id]) {
       expect([...stations(id).children].map((s) => s.getAttribute('aria-label')?.split(':')[0])).toEqual(['Depot', 'Port']);
@@ -203,23 +200,19 @@ describe('FR-356 civilians on a tile with a depot or a port leave the stations c
     expect(area(meet(port, count()))).toBe(0);
   });
 
-  it('FR-356 with two stations the level badge and the job markers stand below the row, left of the civilians\' button', () => {
+  it('FR-356 with two stations the job markers stand below the row, left of the civilians\' button', () => {
     const row = stationRow();
-    const badgeLeft = px(rule('levelBadge'), 'left');
-    const badgeTop = px(rule('levelBadgeLow'), 'top');
-    const badge = { x0: badgeLeft, x1: badgeLeft + 13, y0: badgeTop, y1: badgeTop + px(rule('levelBadge'), 'line-height') };
     const jobsTop = px(rule('jobsLow'), 'top');
     const job = { x0: px(rule('jobs'), 'left'), x1: px(rule('jobs'), 'left') + 10, y0: jobsTop, y1: jobsTop + 10 };
-    for (const mark of [badge, job]) {
+    for (const mark of [job]) {
       expect(area(meet(mark, drawingOf(row.port, PORT_DRAWING)))).toBe(0);
       expect(area(meet(mark, drawingOf(row.depot, DEPOT_DRAWING)))).toBe(0);
       expect(area(meet(mark, button()))).toBe(0);
       expect(mark.y1).toBeLessThanOrEqual(40);
     }
-    expect(area(meet(badge, job))).toBe(0);
   });
 
-  it('FR-356 on the map: civilians on a station tile sit in the corner, elsewhere 5 px in; only two stations move the badge and jobs', () => {
+  it('FR-356 on the map: civilians on a station tile sit in the corner, elsewhere 5 px in; only two stations move the jobs', () => {
     const game = newGame({ seed: 1, world: 'continent' });
     const farms = game.map.tiles.flat().filter((t) => t.ownerNationId === N && t.terrain === TerrainType.Farm && t.workers.length === 0 && t.resource?.level === 0);
     const [lone, plain, empty] = farms;
@@ -244,8 +237,7 @@ describe('FR-356 civilians on a tile with a depot or a port leave the stations c
       `${tileStyles.workers} ${tileStyles.workersCorner}`,
       `${tileStyles.workers} ${tileStyles.workersLarge}`, // FR-680: the large figure on open ground
     ]);
-    // Two stations: the badge and the job markers below the row; one station: in their places
-    expect(tile('3-9').querySelector('[data-testid="level-badge"]')!.className).toBe(`${tileStyles.levelBadge} ${tileStyles.levelBadgeLow}`);
+    // Two stations: the job markers below the row; one station: in their place
     expect(tile('3-9').querySelector('[title="Prospecting in progress"]')!.parentElement!.className).toBe(`${tileStyles.jobs} ${tileStyles.jobsLow}`);
     expect(tile(empty.id).querySelector('[title="Prospecting in progress"]')!.parentElement!.className).toBe(tileStyles.jobs);
     // The names stay (FR-093)

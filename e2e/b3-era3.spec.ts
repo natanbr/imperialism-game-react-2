@@ -1,4 +1,4 @@
-import { test, expect, startSeededGame } from './seededGame';
+import { test, expect, startSeededGame, chooseMenu } from './seededGame';
 
 // FR-862, FR-864 (roadmap B3) in the running app: a game whose Testland owns Machine Guns, Internal Combustion and Large
 // Artillery, with armaments and Fuel in its warehouse. The Armoury shows the seven era-3 tiles; Armor costs 4 Fuel, shown
@@ -13,7 +13,7 @@ test('FR-862 FR-864 the Armoury offers the era-3 regiments and their Fuel', asyn
     us.warehouse = { ...us.warehouse, armaments: 12, fuel: 6 };
   });
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /Capital/ });
   await capital.getByRole('button', { name: 'Armoury' }).click();
   const armoury = page.getByRole('dialog', { name: 'Armoury' });

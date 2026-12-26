@@ -5,6 +5,7 @@ import type { GameEvent } from "@/engine/turn/context";
 import { useGameStore } from "../store/rootStore";
 import { dateText, interceptedDealText } from "./gameText";
 import { Card } from "./card/Card";
+import { NAVAL_MARK_ART } from "./art/inkArt";
 import marketStyles from "./market/Market.module.css";
 import styles from "./ImperialTimes.module.css";
 
@@ -28,7 +29,7 @@ export const InterceptionsModal: React.FC = () => {
 
   return (
     // FR-1300: the one card banner with its ×
-    <Card titleId={titleId} title="Enemy Merchants Intercepted!" onClose={close} closeLabel="Close Enemy Merchants Intercepted"
+    <Card titleId={titleId} title="Enemy Merchants Intercepted!" icon={NAVAL_MARK_ART.seaBattle} onClose={close} closeLabel="Close Enemy Merchants Intercepted"
       overlayClassName={marketStyles.overlay} className={styles.paper} bodyClassName={styles.paperBody}>
       {report && <p className={styles.date}>{dateText(report.turn, report.year)}</p>}
       {caught.length > 0 ? (

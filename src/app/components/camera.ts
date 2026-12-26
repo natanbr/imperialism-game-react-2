@@ -4,12 +4,12 @@
 import type { MapConfig } from "@/types/Map";
 import type { GameState } from "@/types/GameState";
 import type { Tile } from "@/types/Tile";
-import { HUD_PX, TILE_PX, topBarPx } from "@/styles/theme";
+import { HUD_PX, hudPx, TILE_PX, TOPBAR_PX } from "@/styles/theme";
 import { useGameStore } from "@/store/rootStore";
 import { isLandTerrain } from "./map/shoreline";
 
 // The grid as MapView draws it (FR-088): odd rows are shifted half a tile.
-export { HUD_PX, TILE_PX, topBarPx };
+export { HUD_PX, TILE_PX, TOPBAR_PX };
 
 /** Steps shared by all maps (FR-368). Oversized maps may have one more step below 100% (FR-598). */
 export const ZOOM_STEPS = [1, 1.5, 2] as const;
@@ -66,10 +66,10 @@ export function minZoom(area: MapArea, map: MapSize): number {
 
 export const clampZoom = (zoom: number, area: MapArea, map: MapSize): number => Math.min(ZOOM_MAX, Math.max(minZoom(area, map), zoom));
 
-/** The window less the right pane and the top bar (FR-465): 1030 x 680 at 1280x720, 550 x 370 at 800x450 (two-row bar). */
+/** The window less the right pane and the top bar (FR-465): 1030 x 680 at 1280x720, 1600 x 1040 at 1920x1080. */
 export const mapAreaOf = ({ innerWidth, innerHeight }: { innerWidth: number; innerHeight: number }): MapArea => ({
-  width: Math.max(0, innerWidth - HUD_PX),
-  height: Math.max(0, innerHeight - topBarPx(innerWidth)),
+  width: Math.max(0, innerWidth - hudPx(innerWidth)),
+  height: Math.max(0, innerHeight - TOPBAR_PX),
 });
 
 /** Where the map is drawn in the map area (FR-367): half the spare space on an axis with more than 64 px spare, else 0. */
