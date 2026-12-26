@@ -2695,6 +2695,17 @@ FR-542 (i) fell to 0 of 24: no scripted nation courted a first meeting it never 
 | FR-1298 | **The e2e suite on both calendars.** Specs that start the app's game SHALL expect 41 turns ("Turn: 1 of 41", How to play's "meets on turn 41", the Council line's "turn 41 (Spring 1825)"); specs written around the old calendar's meetings (turn 10 to 40: `m10-council`, `m10-qa`, `m4-1`, `m12-dialogs` FR-425, `m13-hud`'s last-meeting part, `m14-endgame` via `councilSave`, `market-and-game-over`'s 40-turn game, `m17-sea-war`'s saved game) SHALL play that calendar as an older save (`oldCouncilCalendar` in `e2e/seededGame.ts`). | Built (T5); run by the orchestrator |
 | FR-1299 | Unused. | — |
 
+## Phase 1 before phase 2 (owner 2026-12-25; FR-1400 to FR-1403)
+
+| FR | Requirement | Status |
+|---|---|---|
+| FR-1400 | **Two phases.** Phase 2 SHALL be phone and small screens, army and battles, and computer players. Everything else SHALL be done before phase 2 starts (owner: "I would like everything else to be \"done\" before we move on"). | open; exit list in `docs/test-plan.md` |
+| FR-1401 | **The original's way of doing things.** The HUD, actions, buttons and windows SHALL follow the original more closely. A deviation already agreed MAY stay when a written reason supports it. | open; `docs/report/phase1-evaluation-2026-12-25.md` sections 2 and 4 |
+| FR-1402 | **Worker size and rivers.** Workers against the map SHALL have the original's ratio, and rivers SHALL look natural and close to the original's. | rivers built (FR-1330 to FR-1333); workers built (FR-1325 to FR-1328) |
+| FR-1403 | **Menus and popups.** Every menu and popup SHALL be reviewed for ergonomics against the original. | open; roadmap N3 |
+
+## The original's world as natural land (owner 2026-12-25; land edition 6, FR-1450 to FR-1455)
+
 ## The original's world as natural land (owner 2026-12-25; land editions 6 and 7, FR-1450 to FR-1459)
 
 Owner: "try to follow more closely the original game"; the phase 1 evaluation found the default world made of notched rectangles, 92% of its land shuffled resource tiles, and no wool, horses, oil, gold or gems. Measured on the original's captures (`docs/report/original-comparison-2026-12-11/original`): the Diplomacy map draws a tile as 5 px, so its world is 108 x 60 tiles with about 1,600 of land, a Great Power about 110 and a minor nation about 48; the Prospector's panel counts 18 and 14 barren hills, 9 and 6 mountains.
