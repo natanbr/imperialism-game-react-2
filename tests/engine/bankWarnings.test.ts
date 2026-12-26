@@ -2,7 +2,7 @@
 // numbers read off the original on Normal (docs/journal/task-capital-site-and-bank.md).
 import { describe, expect, it } from 'vitest';
 import { bankInterest, bankStep } from '@/engine/credit/settlement';
-import { upkeepForecast, validateOrder } from '@/engine';
+import { applyOrder, NEW_GAME_ORIGINAL_RULES, upkeepForecast, validateOrder } from '@/engine';
 import { BOARD_ORDER } from '@/definisions/partnersMarket';
 import { marketOf, priceOf } from '@/engine/market/market';
 import { newGame } from '@/engine/newGame';
@@ -102,11 +102,44 @@ describe('FR-1583 a purchase may pass the limit', () => {
   });
 });
 
+describe('FR-1583 a bid past the limit', () => {
+  const consulates = (state: GameState): GameState => ({ ...state, diplomacy: Object.fromEntries(Object.entries(state.diplomacy).map(([key, d]) =>
+    [key, key.split('|').includes(N1) ? { ...d, consulates: [N1] } : d])) as GameState['diplomacy'] });
+  const world = (seed: number, cash: number) => setTreasury(consulates(newGame({ seed, world: 'random', randomMapSize: 'original', landEdition: 7, difficulty: 'normal', levelStart: true, computerDiplomacy: true, originalCouncil: true, militiaRegrowth: true, originalRules: NEW_GAME_ORIGINAL_RULES })), N1, cash);
+  const bidOn = (commodity: string, amount: number) => ({ kind: 'buyCommodity', nationId: N1, commodity, amount } as Order);
+
+  it('goes as far unit by unit as ordered at once', () => {
+    const one = applyOrder(world(1, -199), bidOn('timber', 1));
+    expect(validateOrder(one, bidOn('timber', 2))).toEqual({ ok: true });
+    expect(validateOrder(one, bidOn('coal', 1))).toMatchObject({ ok: false, reason: 'insufficient-funds' });
+  });
+
+  it('is filled when the price rises at End Turn', () => {
+    const state = world(1, -199);
+    const board = priceOf(marketOf(state), 'timber' as never);
+    const { events } = settle(state, bidOn('timber', 1));
+    const bought = eventsOf(events, 'goods-bought').filter(e => e.nationId === N1);
+    expect(bought).toEqual([expect.objectContaining({ commodity: 'timber', amount: 1 })]);
+    expect(bought[0].price).toBeGreaterThan(board);
+  });
+});
+
 describe('FR-1584 the forecast says what the bank will do', () => {
   it.each([[-150, undefined, undefined], [-500, undefined, 'first-warning'], [-500, 1, 'last-warning'], [-500, 2, 'auction']] as const)('cash %i after %s warnings: %s', (cash, warnings, action) => {
     const forecast = upkeepForecast(account(start(cash), warnings ? { warnings } : {}), N1);
     expect(forecast.bank?.action).toBe(action);
     expect(forecast.forcedSaleRisk).toBeUndefined();
+  });
+});
+
+describe('FR-1584 the limit End Turn will set', () => {
+  it('a sale that leaves the four turns lowers it: the forecast warns before the bank does', () => {
+    const state = account(start(-1500), { limit: 2000, saleReceipts: [20000, 0, 0, 0] });
+    const { action, interest, rate } = upkeepForecast(state, N1).bank!;
+    expect(action).toBe('first-warning');
+    const { events } = settle(state);
+    expect(eventsOf(events, 'bank-warning')).toHaveLength(1);
+    expect(eventsOf(events, 'credit-interest')[0]).toMatchObject({ amount: interest, printedRate: rate });
   });
 });
 

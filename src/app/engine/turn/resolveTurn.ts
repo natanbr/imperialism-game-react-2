@@ -124,8 +124,11 @@ function runTurn(
     return { state, events, navalEngagements };
   }
 
-  const { state: ordered, accepted } = applyTurnOrders(settleCapitalChoice(state), ordersByNation, emit);
-  const ctx = createTurnContext({ turn: ordered.turn, seed, orders: accepted, emit, rulesRevision, asking,
+  // FR-1571: the suggested site stands unless these orders choose one
+  const choosesNow = Object.values(ordersByNation).some((orders) => orders?.some((o) => o.kind === "chooseCapitalSite"));
+  const applied = applyTurnOrders(choosesNow ? state : settleCapitalChoice(state), ordersByNation, emit);
+  const ordered = settleCapitalChoice(applied.state);
+  const ctx = createTurnContext({ turn: ordered.turn, seed, orders: applied.accepted, emit, rulesRevision, asking,
     onNavalEngagement: engagement => navalEngagements.push(engagement) });
 
   let s = runTurnPhases(ordered, ctx);

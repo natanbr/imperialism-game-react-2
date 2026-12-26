@@ -56,9 +56,11 @@ export function validateTradeOrder(state: GameState, nation: Nation, order: Trad
 
   // FR-1123 (J8): on a province map an offer may not take this turn's industry inputs (rules 06 section 2)
   if (side === "sell") return sellableStock(state, nation, commodity) >= added ? OK : reject("insufficient-resources");
-  // FR-1583: the original lets a purchase itself pass the credit limit, while any buying power is left; the bank then warns
-  if (added <= 0 || (warnsFirst(state) && hasOpenCredit(nation) && buyingPower(nation) > 0)) return OK;
-  return canAfford(nation, added * priceOf(marketOf(state), commodity));
+  const price = priceOf(marketOf(state), commodity);
+  // FR-1583: the original lets a purchase itself pass the credit limit, while any buying power is left without it; the bank
+  // then warns. The bid's own reserve is counted back, so units added one by one go as far as one order for them all.
+  if (added <= 0 || (warnsFirst(state) && hasOpenCredit(nation) && buyingPower(nation, nation.treasury + current * price) > 0)) return OK;
+  return canAfford(nation, added * price);
 }
 
 /** FR-1241: whether `buyFrom` may be ordered: a province map in the partners market (rules "j18" on); never two islands. */

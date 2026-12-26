@@ -37,6 +37,13 @@ describe("who chooses (FR-1570)", () => {
 });
 
 describe("before the choice (FR-1571)", () => {
+  test("a turn that carries the choice plays it, as if ordered first", () => {
+    const state = start();
+    const to = sites(state).find((t) => t.id !== capitalTileOf(state, me)!.id)!.id;
+    const { state: next, events } = resolveTurn(state, { [me]: [{ kind: "chooseCapitalSite", nationId: me, tileId: to }] });
+    expect(events.filter((e) => e.type === "order-rejected" && e.nationId === me)).toEqual([]);
+    expect([capitalTileOf(next, me)!.id, next.capitalSite]).toEqual([to, "chosen"]);
+  });
   test("our other orders wait, a computer nation's do not", () => {
     const state = start();
     expect(validateOrder(state, { kind: "setTransportAllocations", nationId: me, allocations: {} })).toEqual({ ok: false, reason: "capital-first" });

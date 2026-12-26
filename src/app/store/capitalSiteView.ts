@@ -9,6 +9,9 @@ import type { GameStore } from "./rootStore";
 
 export const selectIsChoosingCapital = (s: GameStore): boolean => isChoosingCapital(s.game, s.activeNationId);
 
+/** FR-1222, FR-1577: whether the tactical map covers the terrain; never while the site is chosen on the terrain. */
+export const selectShowsProvinces = (s: GameStore): boolean => s.mapLayer === "provinces" && !selectIsChoosingCapital(s);
+
 /** The site the map suggests, while the choice is open. */
 export const selectSuggestedSite = createSelector(
   [(s: GameStore) => s.game, (s: GameStore) => s.activeNationId],

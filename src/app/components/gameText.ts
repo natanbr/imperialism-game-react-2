@@ -281,14 +281,14 @@ export const upkeepDueText = (forecast: Pick<UpkeepForecast, "due">): string => 
 export function creditUpkeepText(forecast: Pick<UpkeepForecast, "due" | "projectedDebt" | "overLimitBy" | "forcedSaleRisk" | "bank">): string | null {
   if (!forecast.projectedDebt) return null;
   const debt = `Projected debt after ${money(forecast.due)} upkeep: ${money(forecast.projectedDebt)} before interest and sale receipts.`;
-  const before = forecast.overLimitBy ? `${debt} This is ${money(forecast.overLimitBy)} over the current limit.` : debt;
   if (forecast.bank?.action) {
-    return `${before} ${{
-      "first-warning": "The bank will send its first warning.",
-      "last-warning": "The bank will send its last warning, and sell our goods the turn after.",
-      auction: "The bank will sell our goods.",
+    return `${debt} This is ${money(forecast.overLimitBy ?? 0)} over the limit. Unless sales cover that, the bank will ${{
+      "first-warning": "send its first warning.",
+      "last-warning": "send its last warning, and sell our goods the turn after.",
+      auction: "sell our goods.",
     }[forecast.bank.action]}`;
   }
+  const before = forecast.overLimitBy ? `${debt} This is ${money(forecast.overLimitBy)} over the current limit.` : debt;
   const risk = forecast.forcedSaleRisk;
   if (!risk) return before;
   return `${before} At the posted limit, ${money(risk.interest)} interest would bring debt to ${money(risk.debt)}, ${money(risk.excess)} over. A forced sale may follow.`;
@@ -610,7 +610,7 @@ export function eventText(event: GameEvent, nameOf: (countryId: string) => strin
     case "credit-interest":
       return `Interest charged: ${money(event.amount)}.`;
     case "bank-warning":
-      return event.last ? `The bank's last warning: we owe ${money(event.debt)}, over our limit of ${money(event.limit)}. Next turn it sells our goods.`
+      return event.last ? `The bank's last warning: we owe ${money(event.debt)}, over our limit of ${money(event.limit)}. If it still is next turn, the bank sells our goods.`
         : `The bank warns us: we owe ${money(event.debt)}, over our limit of ${money(event.limit)}.`;
     case "bank-auction":
       return event.sold.length > 0 ? `The bank sold our goods for ${money(event.proceeds)}.` : "The bank came to sell our goods and found none.";

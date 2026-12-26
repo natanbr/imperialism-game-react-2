@@ -28,6 +28,22 @@ afterEach(() => {
 });
 
 describe('choosing the site', () => {
+  it('works with the tactical map left on, and under our garrison\'s marker', () => {
+    useGameStore.getState().setMapLayer('provinces');
+    render(<Home />);
+    open();
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Choose the city site' })).getByRole('button', { name: 'OK' }));
+    const zoom = store().zoom;
+    fireEvent.keyDown(document.body, { key: '-' });
+    expect(store().zoom).toBeLessThan(zoom);
+    const town = selectCapitalSites(store()).find((t) => t.id !== site().id && tile(t.id)?.querySelector('button[data-testid="army-marker"]'));
+    if (!town) throw new Error('no town of ours among the sites of this seed');
+    fireEvent.click(tile(town.id).querySelector('button[data-testid="army-marker"]')!);
+    expect(store().siteAsked).toBe(town.id);
+    fireEvent.click(screen.getByRole('button', { name: 'Build the capital' }));
+    expect(store().mapLayer).toBe('terrain');
+  });
+
   it('request, framed sites, the food question, Cancel, then the capital and the first turn', () => {
     render(<Home />);
     open();

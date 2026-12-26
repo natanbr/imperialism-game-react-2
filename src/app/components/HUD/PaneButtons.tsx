@@ -1,6 +1,6 @@
 import React, { useCallback, useRef, useState } from "react";
 import { centreOnCapital, toggleMapLayer } from "@/hooks/mapActions";
-import { selectIsChoosingCapital } from "@/store/capitalSiteView";
+import { selectIsChoosingCapital, selectShowsProvinces } from "@/store/capitalSiteView";
 import { useGameStore } from "@/store/rootStore";
 import { nextZoom, zoomBy } from "@/hooks/useMapKeyboard";
 import { UiIcon } from "../art/ArtPicture";
@@ -26,7 +26,7 @@ const SITE_FIRST = "choose the site of our capital first";
 /** FR-1117, FR-1222: the terrain or the tactical map (the original's magnifier, which leaves the terrain for the world). */
 const TacticalButton: React.FC = () => {
   const choosing = useGameStore(selectIsChoosingCapital);
-  const on = useGameStore((s) => s.mapLayer === "provinces") && !choosing;
+  const on = useGameStore(selectShowsProvinces);
   return (
     <PaneButton
       name="Tactical map"

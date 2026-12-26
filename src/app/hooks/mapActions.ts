@@ -42,6 +42,8 @@ export function buildCapitalAt(tileId: string): void {
   askCapitalSite(null);
   if (!submitOrder({ kind: "chooseCapitalSite", nationId: activeNationId, tileId }).ok) return;
   selectTile(undefined);
+  // The capital was placed on the terrain, so the first turn opens on it
+  useGameStore.getState().setMapLayer("terrain");
   centreOnCapital();
   selectWaitingCivilian();
 }

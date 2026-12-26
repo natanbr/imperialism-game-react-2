@@ -2,7 +2,7 @@
 import React, { useId, useMemo, useRef } from "react";
 import { countryName, dealBook, validateOrder, type DealEntry, type OverseasProfitEntry } from "@/engine";
 import { buyingPower, creditDebt, hasOpenCredit } from "@/engine/credit/account";
-import { BANK_BASE_RATE, CREDIT_FLOOR, CREDIT_HIGH_RATE_PERCENT, CREDIT_LOW_RATE_PERCENT } from "@/engine/credit/definitions";
+import { BANK_BASE_RATE, BANK_TOP_RATE, CREDIT_FLOOR, CREDIT_HIGH_RATE_PERCENT, CREDIT_LOW_RATE_PERCENT } from "@/engine/credit/definitions";
 import { warnsFirst } from "@/engine/credit/settlement";
 import type { Nation } from "@/types/Nation";
 import { useGameStore } from "../store/rootStore";
@@ -122,7 +122,7 @@ function CurrentCreditLine({ nation }: { nation: Nation }) {
       {(open || canOpen) &&
         <p id={termsId}>
           {warnsFirst(game) ? <>
-            The bank&apos;s rate is {nation.creditAccount?.rate ?? BANK_BASE_RATE}%; each turn takes half of it. The rate goes up a point each turn our debt is over the limit.
+            The bank&apos;s rate is {nation.creditAccount?.rate ?? BANK_BASE_RATE}%; each turn takes half of it. The rate goes up a point each turn our debt is over the limit, to {BANK_TOP_RATE}% at most.
             {" "}A purchase may take us over the limit. The bank then warns us twice, and on the third turn it sells our goods cheaply until the debt is paid. Embassies require cash.
           </> : <>
           Interest per turn is {CREDIT_LOW_RATE_PERCENT}% on debt up to half the limit and {CREDIT_HIGH_RATE_PERCENT}% on the whole debt above half.

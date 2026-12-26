@@ -18,6 +18,10 @@ FR-1578, FR-1580 to FR-1585, BACKLOG T-080. Owner 2026-12-25: "try to follow mor
   the limit each time, so "a point a turn over the limit" is a reading too.
 - The Interior Minister has no portrait: `docs/art/missing-art.md` section 16.
 
+- Review (one reviewer): 7 findings, all fixed: a bid past the limit is filled when its price rises, and goes equally far
+  unit by unit; the forecast uses the limit End Turn will set; a headless turn may carry the choice; zoom and our garrison's
+  marker no longer stop the choice; texts and rows match the code.
+
 ## Evidence
 
 | Claim | Command | Result (quoted) |

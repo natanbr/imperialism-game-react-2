@@ -10,7 +10,8 @@
 import type { CountryId, MinorNationId, NationId } from "@/types/Common";
 import type { DiplomacyState } from "@/types/Diplomacy";
 import { playsRule, type GameState, type RulesRevision } from "@/types/GameState";
-import { buyingPower } from "../credit/account";
+import { buyingPower, hasOpenCredit } from "../credit/account";
+import { warnsFirst } from "../credit/settlement";
 import type { OfferAnswer, TradeAmounts, TradeCommodity, TradeOrders } from "@/types/Market";
 import type { Nation } from "@/types/Nation";
 import { BOARD_ORDER, TRADE_RELATION_POINTS, TRADES_PER_RELATION_POINT } from "@/definisions/partnersMarket";
@@ -243,7 +244,10 @@ export function settlePartnerTrade(
      */
     const affordableUnits = (buyerId: NationId, unitPrice: number): number => {
       const buyer = accounts.get(buyerId)!;
-      return unitPrice <= 0 ? Infinity : Math.floor((reserve.get(buyerId)! + buyingPower(buyer.nation, buyer.treasury)) / unitPrice);
+      if (unitPrice <= 0) return Infinity;
+      const paid = Math.floor((reserve.get(buyerId)! + buyingPower(buyer.nation, buyer.treasury)) / unitPrice);
+      // FR-1583: the bank lends for a bid it let past the limit, also when the price has gone up since
+      return warnsFirst(state) && hasOpenCredit(buyer.nation) ? Math.max(paid, buyer.bid[commodity] ?? 0) : paid;
     };
     /** The units a buyer's merchants would carry: what its holds and money allow (FR-669 intercepts only those). */
     const carried = (buyerId: NationId, unitPrice: number, reach: number) =>

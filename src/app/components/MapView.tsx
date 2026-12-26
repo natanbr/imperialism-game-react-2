@@ -20,7 +20,7 @@ import { riverDrawing, riverSteps } from "./map/riverCourse";
 import { TerrainType } from "@/types/Tile";
 import { SeaNames, SquadronMarks } from "./map/SeaLayer";
 import { CapitalSiteLayer } from "./map/CapitalSiteLayer";
-import { selectShownMap, selectSuggestedSite } from "@/store/capitalSiteView";
+import { selectShownMap, selectSuggestedSite, selectShowsProvinces } from "@/store/capitalSiteView";
 import { MapStatus } from "./MapStatus";
 import { ConfirmSpend } from "./ConfirmSpend";
 import { groundSignature } from "./map/shoreline";
@@ -126,7 +126,7 @@ export const MapView: React.FC = () => {
   // store already holds (FR-092).
   const cameraMoves = useGameStore((s) => s.cameraMoves);
   // FR-1222: the province layer in place of the terrain (the "Tactical map" switch)
-  const provinceLayer = useGameStore((s) => s.mapLayer === "provinces") && !suggestedSite;
+  const provinceLayer = useGameStore(selectShowsProvinces);
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
