@@ -54,7 +54,7 @@ At 1440 x 900, New game's defaults, seed 1815. Targets come from `docs/report/or
 8. Save, reload, Continue: every order is still there.
 9. End Turn to turn 41: the Council meets, final scores open, no page error.
 
-Phase 2 starts when sections 2 and 3 pass, D5.4, D7.2 and D8.3 are settled, and you have played a game and agree.
+Phase 2 starts when sections 2 and 3 pass, the live checks of section 4 are done, and you have played a game and agree.
 
 ## 4. Live checks in the original (Normal level; pick it by hand, Introductory is preselected)
 

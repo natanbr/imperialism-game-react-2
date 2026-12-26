@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not finished. Of the 46 gaps found against the original, 34 are closed in the game you play (29 on 2026-12-25). Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the small rules and credit, the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. Left: the live check of the original (S3), City animations (G10), and your answer on the six rules that are built but switched off and need the computer tuned (Q-29). Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "headline": "Phase 1 is not finished. Of the 46 gaps found against the original, 34 are closed in the game you play (29 on 2026-12-25). Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the small rules and credit, the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. Left: the live check of the original (S3) and City animations (G10). Six rules that are built but switched off wait for the computer-player work in phase 2, as you decided on 2026-12-26. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -454,7 +454,7 @@
    "id": "R",
    "name": "Phase 1: rules still missing",
    "when": "Built 2026-12-26",
-   "note": "Five of the eight small rules and credit are on. Three are built and off: one waits for the live check (S3), two for the computer-player work (Q-29)."
+   "note": "Five of the eight small rules and credit are on. Three are built and off: one waits for the live check (S3), two for phase 2 (T4)."
   },
   {
    "id": "S",
@@ -1062,7 +1062,7 @@
    ],
    "title": "Research gates and computer technology",
    "screen": "tech",
-   "status": "doing",
+   "status": "todo",
    "priority": "P1",
    "currently": "Technology gates only mines from level 2, wool and oil (FR-523 parked); the computer buys no technology because buying made it weaker (Q143), so it keeps Compound Steam Engine and Dynamite as gifts while the human researches them on land edition 3 (T-019).",
    "expected": "Every development level needs its invention, and the computer buys technology at a sensible pace.",
@@ -1071,7 +1071,7 @@
     "Gates on every level (T-005, the patch is ready)",
     "A computer buyer that does not weaken it (FR-547), then end the hill and mountain rail gifts (T-019)"
    ],
-   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: the peaceful test player wins 18 / 8 / 10 of 24 on Easy / Normal / Hard (targets 18-22, 10-14, 3-7), so Hard is easier than Normal. Earlier: Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-21) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-21.",
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2. Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: the peaceful test player wins 18 / 8 / 10 of 24 on Easy / Normal / Hard (targets 18-22, 10-14, 3-7), so Hard is easier than Normal. Earlier: Built 2026-12-09 behind a switch (FR-997 to FR-1004, PR 135): every development level needs its invention (rules 02 section 3), the computer buys inventions by a payback rule per level (Q-08's suggestion), the hill and mountain rail gifts end. With the gates on the levels play 21 / 11 / 3 of 24 and every floor holds except FR-528's early margin (1.23x at turn 25, card Q-21) and one Large-map pay shortfall (T-030). New games keep the gates off until you answer Q-21.",
    "decision": "Q-21",
    "subtasks": [
     {
@@ -1099,7 +1099,7 @@
      "status": "todo"
     }
    ],
-   "phase": 1
+   "phase": 2
   },
   {
    "id": "D6",
@@ -1134,7 +1134,7 @@
    ],
    "title": "Living minor markets",
    "screen": "trade",
-   "status": "doing",
+   "status": "todo",
    "priority": "P2",
    "currently": "Minor nations' supply, demand and prices never change (card Q128).",
    "expected": "Minors grow, change what they sell and want, and their prices move, as in the original.",
@@ -1144,9 +1144,9 @@
     "Board shows it",
     "Tune per level"
    ],
-   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: 18 / 15 / 7 of 24, one win over the Normal target. Earlier: Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2. Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: 18 / 15 / 7 of 24, one win over the Normal target. Earlier: Built 2026-12-09 behind a switch (FR-1005 to FR-1013): minors grow with time, trade and developed land (up to twice their 1815 market), sell more of what their land makes, want more goods, and their supply and demand move prices. With it on the levels play 19 / 13 / 7 of 24 and every computer floor holds; one check of the frozen test player (FR-247: it loses regiments for want of pay in 6 of 72 games) misses, card Q-22. New games keep it off until you answer.",
    "decision": "Q-22",
-   "phase": 1,
+   "phase": 2,
    "subtasks": [
     {
      "id": "D7.1",
@@ -1171,7 +1171,7 @@
    ],
    "title": "[Tuning] Switch on the original rules built off",
    "screen": "ai",
-   "status": "doing",
+   "status": "todo",
    "priority": "P1",
    "currently": "Five original-game rules from group J were built but switched off because each moved a difficulty level: militia regrowth, deals at this turn's price, trade without a consulate, the original start kit, the original Council calendar.",
    "expected": "Each rule on, one at a time, with the levels back on 20 / 12 / 5 diplomat wins of 24 and every protected floor holding.",
@@ -1182,8 +1182,8 @@
     "4. Original start kit (T-064)",
     "5. Original Council calendar (T-053): on, games 41 turns"
    ],
-   "notes": "Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: trade without a consulate gives 21 / 10 / 3 of 24, inside every target, but the army-pay check FR-247 fails (seed 3: Testland, the scripted person nation, loses 2 regiments). Earlier: Re-checked 2026-12-25: the original start kit (4) moved to T1, because it waits on the computer (T-068). Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 tried and left off (FR-1288 to FR-1290, T-064 updated, T-068 new): with the kit the computer never buys lumber (FR-541 0 of 24) and Normal and Hard can't reach their bands by knobs alone (best 17 / 8 / 6); militia regrowth now refills to the kit's 3 when the kit is on. 5 on (you chose \"Longer games, rule on\", FR-1291 to FR-1298): the app's game lasts 41 turns with one original Council meeting on turn 41 (Spring 1825); levels 21 / 11 / 6.",
-   "phase": 1,
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2. Measured again 2026-12-25 on the 41-turn game (T-073), not switched on: trade without a consulate gives 21 / 10 / 3 of 24, inside every target, but the army-pay check FR-247 fails (seed 3: Testland, the scripted person nation, loses 2 regiments). Earlier: Re-checked 2026-12-25: the original start kit (4) moved to T1, because it waits on the computer (T-068). Owner 2026-12-12: \"Yes, one rule at a time\". 1 merged (PR 167, FR-1270 to FR-1272): levels 20 / 13 / 5 with no knob change. 2 merged (PR 169, FR-1273 to FR-1278, rules \"j25\"): 20 / 12 / 5 with three knobs; T-067 opened. 3 tuned to 20 / 12 / 5 but only by making FR-247 measure two computers instead of the frozen person script; waits on your call. 4 tried and left off (FR-1288 to FR-1290, T-064 updated, T-068 new): with the kit the computer never buys lumber (FR-541 0 of 24) and Normal and Hard can't reach their bands by knobs alone (best 17 / 8 / 6); militia regrowth now refills to the kit's 3 when the kit is on. 5 on (you chose \"Longer games, rule on\", FR-1291 to FR-1298): the app's game lasts 41 turns with one original Council meeting on turn 41 (Spring 1825); levels 21 / 11 / 6.",
+   "phase": 2,
    "subtasks": [
     {
      "id": "D8.1",
@@ -2895,7 +2895,7 @@
     "Re-tune the levels",
     "Switch on"
    ],
-   "notes": "J7, T-064, Q-27, Q-29.",
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2. J7, T-064, Q-27, Q-29.",
    "hours": 6,
    "decision": "Q-29"
   },
@@ -2920,6 +2920,29 @@
    ],
    "notes": "From the backlog's measurements, not re-measured on 2026-12-25.",
    "hours": 24
+  },
+  {
+   "id": "T4",
+   "group": "T",
+   "labels": [
+    "AI",
+    "Rules"
+   ],
+   "title": "Slower relations and random events",
+   "screen": "ai",
+   "status": "todo",
+   "priority": "P2",
+   "phase": 2,
+   "currently": "Both are built and off (PR 187). Slower relations give the peaceful test player 17 wins of 24 on Normal and 0 on Hard; random events drop one protected check to 17 of 24 games, 18 needed.",
+   "expected": "Both on, with the levels at their targets and every protected check passing.",
+   "changes": [
+    "Relations: measure the pace in the original, then tune (T-078)",
+    "Random events: find how often they come in the original, then tune (T-079)",
+    "Decide if the level targets are measured with credit used (T-076)"
+   ],
+   "notes": "Your answer to Q-29 (2026-12-26): waits for phase 2.",
+   "hours": 6,
+   "decision": "Q-29"
   },
   {
    "id": "S4",
@@ -3544,7 +3567,9 @@
     }
    ],
    "suggestion": "Turn on; check margin at turn 40.",
-   "objection": "Inventions count in score: a fairer scoreboard, but the score formula is the project's own (Q11)."
+   "objection": "Inventions count in score: a fairer scoreboard, but the score formula is the project's own (Q11).",
+   "status": "answered",
+   "answer": "Not now: covered by your Q-29 answer (2026-12-26). It goes on in phase 2, after the computer is tuned for it."
   },
   {
    "id": "Q-22",
@@ -3575,7 +3600,9 @@
     }
    ],
    "suggestion": "Turn on; check the computer only.",
-   "objection": "Fix the test player first: keeps every check whole at the cost of a re-tune."
+   "objection": "Fix the test player first: keeps every check whole at the cost of a re-tune.",
+   "status": "answered",
+   "answer": "Not now: covered by your Q-29 answer (2026-12-26). It goes on in phase 2, after the computer is tuned for it."
   },
   {
    "id": "Q-23",
@@ -3785,7 +3812,9 @@
     }
    ],
    "suggestion": "Move all six to phase 2: all of them wait on how the computer plays, and that is phase 2 work.",
-   "objection": "You asked for everything else to be done first, and this leaves six rules out of phase 1."
+   "objection": "You asked for everything else to be done first, and this leaves six rules out of phase 1.",
+   "status": "answered",
+   "answer": "\"yes, if the six switches blocked on comp player it make sense to wait for phase 2\" (you, 2026-12-26). All six move to the computer-player work: D5.4, D7.2, D8.3, T1 and T4."
   }
  ],
  "bugs": [
