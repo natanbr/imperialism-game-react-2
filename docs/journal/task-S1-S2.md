@@ -5,7 +5,8 @@ Size M. Roadmap S1 and S2; owner 2026-12-25: "game ergonomics is still far behin
 - `e2e/ergonomics.spec.ts`: the checks E1 to E4, E8 to E10, E12 of the test plan, measured on what the browser draws, and the clicks of
   five common orders (E13). `e2e/pictures.spec.ts`: 13 pictures. `e2e/default-world.spec.ts`: the play-through and a whole game.
 - Pictures are compared at 240 x 150, a point off by more than 24 of 255 counting, 1% allowed: full-size comparison fails on letters
-  drawn a little differently by another browser build. Small sizes are the measured checks' work.
+  drawn a little differently by another browser build. Small sizes are the measured checks' work. First recorded with full Chromium, two windows
+  differed on GitHub (Shipyard 9.38%, Board 5.48%); the headless shell here gave the same figures, so they were recorded again with it.
 - Found by E10: "n" ended the turn while the Game or Help menu was open. Fixed (FR-1544).
 - Not measured: E5 (its target waits for the count in the original), E11 (comes with the change that builds it).
 - Seen on the way, not changed: at 1440 x 900 the Council's title is cut ("Council of Gover...") and the final scores' last column is

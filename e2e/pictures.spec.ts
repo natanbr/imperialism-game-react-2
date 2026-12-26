@@ -2,7 +2,8 @@
 // 240 x 150 first: letters and edges, which every machine draws a little differently, disappear; a window that moved, a missing
 // picture, another colour or another map stays. The measured checks (e2e/ergonomics.spec.ts) hold the small sizes.
 // After a change that is meant to look different: UPDATE_PICTURES=1 npx playwright test e2e/pictures.spec.ts, look at the new
-// pictures, and commit them with the change.
+// pictures, and commit them with the change. Record them with the browser Playwright starts by itself (its headless shell), as
+// GitHub does: the full Chromium spaces letters differently, so a line wraps elsewhere and a popup grows.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TestInfo } from '@playwright/test';
@@ -62,16 +63,6 @@ async function expectPicture(page: Page, testInfo: TestInfo, name: string) {
     return;
   }
   console.log(`picture ${name}: ${(share * 100).toFixed(2)}% differs${share > POINTS_OFF ? ` (of 6 x 6 blocks of 1,000 points, ${where})` : ''}`);
-  if (share > POINTS_OFF && process.env.CI) {
-    // TEMPORARY: the picture in the log
-    const d = await page.evaluate(async (data) => {
-      const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode();
-      const c = Object.assign(document.createElement('canvas'), { width: 960, height: 600 });
-      c.getContext('2d')!.drawImage(img, 0, 0, 960, 600);
-      return c.toDataURL('image/webp', 0.6).split(',')[1];
-    }, shot.toString('base64'));
-    if (testInfo.retry === 0) console.log(`SHOT ${name} ${d}`);
-  }
   if (share > POINTS_OFF) await testInfo.attach(`${name}-now.png`, { body: shot, contentType: 'image/png' });
   expect.soft(share, `${name} against e2e/pictures/${name}.png`).toBeLessThanOrEqual(POINTS_OFF);
 }

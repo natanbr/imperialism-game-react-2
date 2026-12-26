@@ -18,7 +18,7 @@ GitHub runs every row but the last on each pull request and on `main` (`.github/
 | Pictures | `npx playwright test e2e/pictures.spec.ts` | with the browser tests |
 | Speed limits | `npm run test:perf`, alone | on the developer's machine: a shared one is too uneven |
 
-A change that is meant to look different fails the pictures test. Run it with `UPDATE_PICTURES=1`, look at the new files in `e2e/pictures/`, and commit them with the change.
+A change that is meant to look different fails the pictures test. Run it with `UPDATE_PICTURES=1`, look at the new files in `e2e/pictures/`, and commit them with the change. Use the browser Playwright starts by itself (the headless shell); full Chromium wraps some lines elsewhere.
 
 ## 2. Phase 1 exit: measured checks
 
