@@ -15,3 +15,4 @@ Size M. Roadmap S4; owner 2026-12-25: "re-evaluate test plan". NR-044 (from PR 1
 | Claim | Command | Result (quoted) |
 |---|---|---|
 | Unit tests | `npx vitest run --exclude "tests/engine/sim/**"` | "Test Files 342 passed (342)", "Tests 6152 passed (6152)" |
+| Windows and Linux on GitHub | the checks of PR 184 | 10 of 10 "success" |
