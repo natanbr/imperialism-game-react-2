@@ -27,6 +27,7 @@ import { BattleModal } from './components/BattleModal';
 import { CouncilModal } from './components/CouncilModal';
 import { GameOverModal } from './components/GameOverModal';
 import { SavedGameDialog } from './components/SavedGameDialog';
+import { StartMenu } from './components/StartMenu';
 import { HowToPlay } from './components/HowToPlay';
 import TransportAllocationModal from './components/TransportAllocationModal';
 import { ConstructionOptionsModal } from './components/ConstructionOptionsModal';
@@ -51,14 +52,16 @@ const MarketModal = dynamic(() => import('./components/MarketModal').then(module
 
 /**
  * The game in play (FR-359, FR-360, FR-362): at the start the page reads the save slot once (the only place that loads a
- * save). An empty slot plays the store's new game at once; a save, usable or not, waits for the player's choice in the
- * "Saved game" dialog. Once the game in play is decided the autosave keeps the slot up to date (FR-357, FR-358) and the
+ * save). A save, usable or not, waits for the player's choice in the "Saved game" dialog. An empty slot is a first visit
+ * and opens the start menu (FR-1456), unless this browser has closed How to play before (its save is gone): that plays the
+ * store's new game at once. Once the game in play is decided the autosave keeps the slot up to date (FR-357, FR-358) and the
  * page asks before leaving only while the game is not stored (FR-363). A game started or continued here opens How to play
  * in a browser that has not closed it before (FR-430): the first game autosaves at once, so a reload before Close offers
  * that game to continue (M12 review L3-03).
  */
 function useSavedGame() {
   const [offered, setOffered] = useState<Exclude<SaveSlot, { kind: 'empty' }> | null>(null);
+  const [firstVisit, setFirstVisit] = useState(false);
   const [playing, setPlaying] = useState(false);
   // Read once per page load: React's development double effects must not read the slot the first run just wrote
   const decided = useRef(false);
@@ -67,10 +70,9 @@ function useSavedGame() {
     if (decided.current) return;
     decided.current = true;
     const slot = readSave();
-    if (slot.kind === 'empty') {
-      setPlaying(true);
-      offerHowToPlay();
-    } else setOffered(slot);
+    if (slot.kind !== 'empty') setOffered(slot);
+    else if (readFlag(HOW_TO_PLAY_SEEN_KEY)) setPlaying(true);
+    else setFirstVisit(true);
   }, []);
 
   useEffect(() => {
@@ -93,10 +95,21 @@ function useSavedGame() {
   const decide = (start: () => void) => {
     start();
     setOffered(null);
+    setFirstVisit(false);
     setPlaying(true);
   };
   return {
     offered,
+    firstVisit,
+    // The menu's form has started the game (startGameOnCapital closes every dialog), so How to play opens after it
+    onStarted: () => decide(offerHowToPlay),
+    onTutorial: () =>
+      decide(() => {
+        startNewGameOnCapital();
+        // As from How to play: starting the tutorial counts as having seen it (FR-430, FR-790)
+        writeFlag(HOW_TO_PLAY_SEEN_KEY);
+        useGameStore.getState().startTutorial();
+      }),
     onContinue: () =>
       decide(() => {
         if (offered?.kind === 'usable') useGameStore.getState().restoreGame(offered.save);
@@ -130,15 +143,16 @@ export default function Home() {
   const isHowToPlayOpen = useGameStore((s) => s.isHowToPlayOpen);
   const isCityOpen = useGameStore((s) => s.isCityOpen);
   const closeHowToPlay = useGameStore((s) => s.closeHowToPlay);
-  const { offered, onContinue, onNewGame } = useSavedGame();
+  const { offered, firstVisit, onStarted, onTutorial, onContinue, onNewGame } = useSavedGame();
 
-  // Enable keyboard shortcuts: "n" ends the turn as Advance Turn does, under the same lock (FR-423)
+  // Enable keyboard shortcuts: "n" ends the turn as Advance Turn does, under the same lock (FR-423); FR-1413: not from the
+  // City, which covers the map and Advance Turn as the other three screens do
   // FR-1216: F5, F6, F7 the next civilian, army, squadron
   useKeyboardShortcuts({
-    onAdvanceTurn: endTurn,
-    onNextCivilian: selectNextCivilian,
-    onNextArmy: selectNextArmyOnly,
-    onNextSquadron: selectNextSquadron,
+    onAdvanceTurn: isCityOpen ? undefined : endTurn,
+    onNextCivilian: isCityOpen ? undefined : selectNextCivilian,
+    onNextArmy: isCityOpen ? undefined : selectNextArmyOnly,
+    onNextSquadron: isCityOpen ? undefined : selectNextSquadron,
     // FR-1402: the pane's four screens, 1 to 4
     onScreen: { 1: openTransport, 2: openCity, 3: openMarket, 4: openDiplomacy },
   });
@@ -200,6 +214,7 @@ export default function Home() {
       <Tutorial />
       {/* FR-359: last, above every dialog the saved game may open (its game-over screen) */}
       {offered && <SavedGameDialog save={offered.kind === 'usable' ? offered.save : undefined} onContinue={onContinue} onNewGame={onNewGame} />}
+      {firstVisit && <StartMenu onStarted={onStarted} onTutorial={onTutorial} />}
     </div>
   );
 }

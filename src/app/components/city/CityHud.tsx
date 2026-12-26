@@ -35,8 +35,8 @@ const Item: React.FC<{ testId: string; sentence: string; short?: boolean; childr
 /**
  * FR-981 (amends FR-730): the City's HUD, a strip of icons with numbers along the scene's edge: the workers by grade, free
  * of total labour, the cargo holds left of the total (FR-1210), and the food the meal asks for, held against needed, livestock and fish as one item, a shortage in the
- * warn colour and marked ✗ (FR-1050's orders buttons moved to the title bar, FR-1406). The warehouse and the Capital are the City's building and
- * the top bar's. It reads the same views as the Capital's labour bar (FR-566) and sends no order.
+ * warn colour and marked ✗ (FR-1050's orders buttons moved to the title bar, FR-1406). The Warehouse is the City's building,
+ * the Capital in the Help menu. It reads the same views as the Capital's labour bar (FR-566) and sends no order.
  */
 export const CityHud: React.FC = () => {
   const game = useGameStore((s) => s.game);

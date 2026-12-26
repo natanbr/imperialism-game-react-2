@@ -76,6 +76,7 @@ test('FR-268 the news list: whole lines above the HUD fade, its own scroll reach
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const list = page.getByTestId('news-list');
   await expect(list).toBeVisible();
+  await page.locator('.hud-content').evaluate((el) => el.scrollTo(0, 0)); // opening the last group scrolled to it
   const at = await newsLayout(page);
   expect(at.maxScroll, 'more news than the list shows at once').toBeGreaterThan(0);
   expect(at.overflowY).toBe('auto');

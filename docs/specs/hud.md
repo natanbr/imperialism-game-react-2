@@ -1,5 +1,8 @@
 # HUD redesign spec: a top bar and a right pane with groups
 
+> Superseded in part on 2026-12-25: FR-1400 to FR-1413 in `docs/requirements.md` moved every button from the top bar to the
+> right pane. The groups, alerts and news below still hold.
+
 Committed copy (2026-11-16, docs agent) of the research agent's spec `.gate/m12/hud-spec.md` (`.gate` is git-ignored), so future sessions have it.
 Numbers replaced: the spec's HUD-1 to HUD-16 are FR-465 to FR-480 (HUD-n is FR-(464 + n)) in docs/requirements.md, section "M12b HUD";
 its decision cards D1 to D7 are Q113, Q102 (it replaces that card's default), Q108, Q109, Q110, Q111 and Q112. Nathan's answers to D1 and D2

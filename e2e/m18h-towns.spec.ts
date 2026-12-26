@@ -1,5 +1,5 @@
 import type { TestInfo } from '@playwright/test';
-import { continueSavedGame, expect, test, type Page, openHelp } from './seededGame';
+import { continueSavedGame, expect, test, type Page, openHelp, chooseMenu } from './seededGame';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import { createGameStore } from '../src/app/store/rootStore';
 import { coastalFreightTown } from '../tests/engine/townFreightFixture';
@@ -43,7 +43,7 @@ async function loadTown(page: Page) {
 }
 
 async function openIncome(page: Page) {
-  await page.getByRole('button', { name: 'Open Capital' }).click();
+  await chooseMenu(page, 'Capital');
   await page.getByRole('navigation', { name: 'Capital sections' }).getByRole('button', { name: 'Transport' }).click();
   await expect(income(page)).toBeVisible();
 }
@@ -87,7 +87,7 @@ test('FR-621–624 from the first lumber to furniture, one car reconciles across
   await expect(tile(page, seat.id)).toHaveAttribute('data-selected', 'true');
   await expect(page.getByTestId('tile-info').getByRole('heading', { name: /Tile Info/ })).toBeFocused();
   await expect(details(page)).toContainText(province.name);
-  await page.getByRole('button', { name: 'Open Capital' }).click();
+  await chooseMenu(page, 'Capital');
   await page.getByRole('button', { name: 'Expand Furniture Factory' }).click();
   await expect(page.getByTestId('building-furnitureFactory').getByTestId('capacity')).toContainText('(+4 next turn)');
   await closeCapital(page);

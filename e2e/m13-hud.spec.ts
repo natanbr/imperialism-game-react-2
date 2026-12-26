@@ -1,14 +1,12 @@
-import { test, expect, Page, openHelp } from './seededGame';
+import { test, expect, Page, openHelp, chooseMenu, menuButton } from './seededGame';
 
 // M12b (NR-034) "better HUD" in the running app (docs/specs/hud.md; the file keeps the name the spec gave it although the
 // milestone is M12b). A new game; nation 1 (Testland) has its capital at 2-9.
-// FR-465, FR-467: the top bar spans the window's top, one 40 px row from 1024 px of width, two rows (80 px) below; every
-// part lies inside the window, the bar and the page never scroll sideways, every button can be reached. FR-466, FR-467
-// (Nathan, card Q113): exactly one Advance Turn, always inside the window with no scrolling of the page, the pane or the
-// bar, on turn 1 and once the news list holds more than its box. FR-468: from 1800 px (T2's measured breakpoint, see
-// docs/requirements.md FR-468) the labels show beside the icons inside the bar. FR-473: the groups open and close by
-// mouse and keyboard, stay open across End Turn, and a reload closes them. FR-465, FR-088: at 1280x720 the map sits at
-// camera 0, 0 under the bar and cannot scroll. FR-480: New game's question opens under the bar, above the map and pane.
+// FR-465, FR-467, FR-1405: the top bar spans the window's top, one 40 px row at every width, no buttons, every part inside
+// the window; the bar and the page never scroll sideways. FR-466, FR-467 (Nathan, card Q113): exactly one Advance Turn,
+// always inside the window with no scrolling of the page or the pane, on turn 1 and once the news list holds more than its
+// box. FR-473: the groups open and close by mouse and keyboard, stay open across End Turn, and a reload closes them. FR-465,
+// FR-088: at 1280x720 the map sits at camera 0, 0 under the bar and cannot scroll. FR-1409: New game's question is a card.
 // Set SCREENSHOT_DIR to also save m13-hud-<width>x<height>.png there; each shot is attached to the test's report.
 
 function collectErrors(page: Page): string[] {
@@ -57,10 +55,9 @@ const scrolls = (page: Page) =>
       appY: app.scrollTop,
       appWide: Math.max(0, app.scrollWidth - app.clientWidth),
       pane: el('.hud-content').scrollTop,
-      strip: el('[data-testid="topbar-strip"]').scrollLeft,
     };
   });
-const UNSCROLLED = { pageX: 0, pageY: 0, pageWide: 0, appX: 0, appY: 0, appWide: 0, pane: 0, strip: 0 };
+const UNSCROLLED = { pageX: 0, pageY: 0, pageWide: 0, appX: 0, appY: 0, appWide: 0, pane: 0 };
 
 /**
  * Advance Turn: the only one on the page, its whole box inside the window and (FR-1308, was the top bar) at the foot of the
@@ -82,9 +79,8 @@ async function advanceInSight(page: Page, viewport: { width: number; height: num
  * (one row) into the buttons, nothing in a one-row bar lies outside it, and the frame is no wider than the window.
  */
 async function barFits(page: Page, viewport: { width: number; height: number }, when: string) {
-  const rows = viewport.width >= 1024 ? 1 : 2;
   const found = await page.evaluate(
-    ({ w, rows }) => {
+    ({ w }) => {
       const box = (el: Element) => el.getBoundingClientRect();
       const bar = document.querySelector('[data-testid="topbar"]') as HTMLElement;
       const problems: string[] = [];
@@ -98,10 +94,10 @@ async function barFits(page: Page, viewport: { width: number; height: number }, 
       // The blocks in order, none into the next; in one row, none into the buttons
       const blocks = [...bar.querySelectorAll('[data-testid="topbar-status"] > *')].map(box).filter((r) => r.width > 1);
       for (let i = 1; i < blocks.length; i++) if (blocks[i].left < blocks[i - 1].right - 0.5) problems.push(`block ${i} starts at ${blocks[i].left}, before the end of block ${i - 1} at ${blocks[i - 1].right}`);
-      const actions = box(bar.querySelector('[data-testid="topbar-actions"]')!);
-      if (rows === 1 && blocks.at(-1)!.right > actions.left + 0.5) problems.push(`the score block ends at ${blocks.at(-1)!.right}, past the buttons' start at ${actions.left}`);
-      if (rows === 1) {
-        if (bar.scrollWidth > bar.clientWidth) problems.push(`bar scrollWidth ${bar.scrollWidth} > ${bar.clientWidth}`);
+      const hint = box(bar.querySelector('[data-testid="hover-hint"]')!);
+      if (hint.width > 1 && blocks.at(-1)!.right > hint.left + 0.5) problems.push(`the cash block ends at ${blocks.at(-1)!.right}, past the hint line's start at ${hint.left}`);
+      if (bar.scrollWidth > bar.clientWidth) problems.push(`bar scrollWidth ${bar.scrollWidth} > ${bar.clientWidth}`);
+      if (w >= 1024) {
         for (const child of bar.querySelectorAll('*')) {
           const r = box(child);
           if (r.width === 0 && r.height === 0) continue;
@@ -110,37 +106,38 @@ async function barFits(page: Page, viewport: { width: number; height: number }, 
       }
       return problems;
     },
-    { w: viewport.width, rows }
+    { w: viewport.width }
   );
   expect(found, `${when} at ${viewport.width}x${viewport.height}`).toEqual([]);
   const { appWide, appX } = await scrolls(page);
   expect({ appWide, appX }, `${when} at ${viewport.width}x${viewport.height}: the frame no wider than the window`).toEqual({ appWide: 0, appX: 0 });
 }
 
-const ONE_ROW = [
+// FR-1405: one row at every width since the buttons left the bar
+const WIDE = [
   { width: 1920, height: 1080 },
   { width: 1280, height: 720 },
   { width: 1024, height: 768 },
 ];
-const TWO_ROWS = [
+const NARROW = [
   { width: 800, height: 600 },
   { width: 640, height: 360 },
   { width: 390, height: 844 },
 ];
 
-for (const viewport of [...ONE_ROW, ...TWO_ROWS]) {
-  const rows = viewport.width >= 1024 ? 1 : 2;
-  test(`FR-465 FR-466 FR-467 at ${viewport.width}x${viewport.height} the top bar is ${rows === 1 ? 'one 40 px row' : 'two 40 px rows'} inside the window, the turn, date, cash and score in sight, one Advance Turn, no sideways scroll`, async ({ page }, testInfo) => {
+for (const viewport of [...WIDE, ...NARROW]) {
+  test(`FR-465 FR-466 FR-467 FR-1405 at ${viewport.width}x${viewport.height} the top bar is one 40 px row inside the window, the turn, date, cash and score in sight, one Advance Turn, no sideways scroll`, async ({ page }, testInfo) => {
     const errors = collectErrors(page);
     await page.setViewportSize(viewport);
     await open(page);
     const window_ = { x: 0, y: 0, ...viewport };
     const bar = page.getByTestId('topbar');
     const barBox = (await bar.boundingBox())!;
-    expect([barBox.x, barBox.y, barBox.width, barBox.height]).toEqual([0, 0, viewport.width, 40 * rows]);
+    expect([barBox.x, barBox.y, barBox.width, barBox.height]).toEqual([0, 0, viewport.width, 40]);
     // The pane starts under the bar (FR-465)
     const pane = (await page.locator('.hud-container').boundingBox())!;
-    expect([pane.x, pane.y, pane.width, pane.height]).toEqual([viewport.width - 250, 40 * rows, 250, viewport.height - 40 * rows]);
+    const wide = viewport.width >= 1600 ? 320 : 250; // FR-1404
+    expect([pane.x, pane.y, pane.width, pane.height]).toEqual([viewport.width - wide, 40, wide, viewport.height - 40]);
 
     for (const part of [page.getByTestId('turn-indicator'), page.locator('.turn-date'), page.locator('.nation-stats')]) {
       const box = (await part.boundingBox())!;
@@ -148,52 +145,14 @@ for (const viewport of [...ONE_ROW, ...TWO_ROWS]) {
       expect(inside(box, barBox), 'inside the bar').toBe(true);
     }
     await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
-    await expect(page.getByRole('button', { name: 'Stats', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Game', exact: true })).toBeVisible();
     await advanceInSight(page, viewport, 'turn 1');
 
-    if (rows === 1) {
-      // One row: nothing in the bar overflows it or the window
-      expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-      const outside = await bar.evaluate((el, w) => {
-        const out: string[] = [];
-        for (const child of el.querySelectorAll('*')) {
-          const r = child.getBoundingClientRect();
-          if (r.width === 0 && r.height === 0) continue;
-          if (r.left < -0.5 || r.right > w + 0.5 || r.top < -0.5 || r.bottom > 40.5) out.push(`${child.tagName}.${child.className} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`);
-        }
-        return out;
-      }, viewport.width);
-      expect(outside).toEqual([]);
-    } else {
-      // Two rows: the status blocks, then the buttons; every button of the strip can be scrolled to and lies inside the
-      // window there, and Advance Turn stays in sight at the right whatever the strip's scroll
-      const status = (await page.getByTestId('topbar-status').boundingBox())!;
-      const actions = (await page.getByTestId('topbar-actions').boundingBox())!;
-      expect([status.y, status.height, actions.y, actions.height]).toEqual([0, 40, 40, 40]);
-      const strip = page.getByTestId('topbar-strip');
-      const stripBox = (await strip.boundingBox())!;
-      const buttons = strip.getByRole('button');
-      const names = await buttons.evaluateAll((els) => els.map((el) => el.getAttribute('title')));
-      expect(names.length).toBeGreaterThanOrEqual(9);
-      for (let i = 0; i < names.length; i++) {
-        const button = buttons.nth(i);
-        await button.scrollIntoViewIfNeeded();
-        const box = (await button.boundingBox())!;
-        expect(inside(box, stripBox), `${names[i]} reached inside the strip`).toBe(true);
-        expect(inside(box, window_), `${names[i]} inside the window`).toBe(true);
-        expect(inside((await advance(page).boundingBox())!, window_), `Advance Turn in sight with ${names[i]} scrolled to`).toBe(true);
-      }
-      await strip.evaluate((el) => el.scrollTo(0, 0));
-    }
-
-    if (viewport.width >= 1800) {
-      // FR-468: the labels show beside the icons, inside the bar
-      const labels = await bar.locator('.topbar-label').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as Box));
-      expect(labels.length).toBeGreaterThanOrEqual(9);
-      for (const label of labels) {
-        expect(label.width).toBeGreaterThan(1);
-        expect(inside(label, barBox)).toBe(true);
-      }
+    // FR-1400: no button in the bar; the hint line at its right end says what the pointer is over (FR-1405)
+    await expect(bar.getByRole('button')).toHaveCount(0);
+    if (viewport.width >= 1024) {
+      await page.getByRole('button', { name: 'Diplomacy', exact: true }).hover();
+      await expect(page.getByTestId('hover-hint')).toHaveText('Diplomacy: embassies, treaties, grants and trade policy (key 4)');
     }
     // M12b review LP-4 (a), old -> new: "document.documentElement.scrollWidth <= the window's width" (it could not fail:
     // the page's frame hides its overflow) -> barFits, the frame's own scroll width and every status part, Council line
@@ -309,34 +268,39 @@ test('FR-465 FR-088 at 1280x720 the whole map lies under the bar at camera 0, 0,
   expect(errors).toEqual([]);
 });
 
-test('FR-480 New game opens its question under the bar, above the map and the pane, with the focus on it; Keep playing gives the focus back', async ({ page }) => {
+test('FR-480 FR-1409 New game asks on a card over the map and the pane, inside the window at every size; Keep playing and Escape give the focus back to Game and leave the game and the selection as they were', async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
-  const newGame = page.getByRole('button', { name: 'New game', exact: true });
-  await newGame.click();
-  await expect(newGame).toHaveAttribute('aria-expanded', 'true');
-  const panel = page.locator('#confirm-new-game');
-  await expect(panel).toBeVisible();
-  await expect(panel).toBeFocused();
-  await expect(newGame).toHaveAttribute('aria-controls', 'confirm-new-game');
-  const box = (await panel.boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(40 - 0.5);
-  expect(inside(box, { x: 0, y: 0, width: 1280, height: 720 })).toBe(true);
-  // Nothing lies over it: the topmost element at its middle and near its corners is the panel or inside it
-  const onTop = await panel.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return [
-      [r.left + r.width / 2, r.top + r.height / 2],
-      [r.left + 4, r.top + 4],
-      [r.right - 4, r.bottom - 4],
-    ].map(([x, y]) => el.contains(document.elementFromPoint(x, y)));
-  });
-  expect(onTop).toEqual([true, true, true]);
-  await panel.getByRole('button', { name: 'Keep playing' }).click();
-  await expect(panel).toHaveCount(0);
-  await expect(newGame).toBeFocused();
-  await expect(newGame).toHaveAttribute('aria-expanded', 'false');
+  const plain = page.locator('[data-tile-id="4-9"]');
+  await plain.click({ position: { x: 6, y: 6 } });
+  await expect(plain).toHaveAttribute('data-selected', 'true');
+  const game = menuButton(page, 'New game');
+  const card = page.getByRole('dialog', { name: 'New game' });
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }, { width: 800, height: 600 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await chooseMenu(page, 'New game');
+    await expect(card).toBeFocused();
+    const box = (await card.boundingBox())!;
+    expect(inside(box, { x: 0, y: 0, ...viewport }), `${JSON.stringify(box)} inside ${viewport.width}x${viewport.height}`).toBe(true);
+    expect(await onTopAt(page, '#confirm-new-game', 'corners'), 'covered corners').toEqual([]);
+    await card.getByRole('button', { name: 'Keep playing' }).click();
+    await expect(card).toHaveCount(0);
+    await expect(game).toBeFocused();
+  }
+  await chooseMenu(page, 'New game');
+  // Tab runs the card's fields and stays on it
+  const stops = [card.getByRole('button', { name: 'Close new game' }), card.getByLabel('Map', { exact: true }), card.getByLabel('Seed', { exact: true }), card.getByLabel('You play', { exact: true }), card.getByLabel('Difficulty', { exact: true }),
+    ...['Start new game', 'Keep playing', 'Start Demo game', 'Close new game'].map((name) => card.getByRole('button', { name }))];
+  for (const stop of stops) {
+    await page.keyboard.press('Tab');
+    await expect(stop).toBeFocused();
+  }
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(game).toBeFocused();
+  await expect(plain).toHaveAttribute('data-selected', 'true');
+  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
   expect(errors).toEqual([]);
 });
 
@@ -344,7 +308,7 @@ test('FR-480 New game opens its question under the bar, above the map and the pa
 // M12b review fixes (2026-11-17). Each test below names the review finding it answers.
 
 const SAVE_KEY = 'imperialism-remake.save';
-const ALL_SIZES = [{ width: 1920, height: 1080 }, { width: 1800, height: 1000 }, ...ONE_ROW.slice(1), ...TWO_ROWS];
+const ALL_SIZES = [{ width: 1920, height: 1080 }, { width: 1800, height: 1000 }, ...WIDE.slice(1), ...NARROW];
 
 // LP-4 (b), ST-4: the fit tests above run on turn 1, where the cash block has no change line. The widest states the bar
 // holds: turn 2 (the change line), a late turn with cash in millions and the longest Council line (two-digit turns), and
@@ -377,9 +341,9 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 39 of 40');
   // FR-506 preserves the date and leads with the winning threshold. FR-502 elects a winner at turn 40.
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
+  await chooseMenu(page, 'Status');
   await expect(page.getByTestId('next-council')).toHaveText('7 of 12 votes wins · Council: turn 40 (Winter 1824). This threshold applies at any meeting. At the last meeting (turn 40) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).');
-  await page.getByRole('button', { name: 'Close stats' }).click();
+  await page.getByRole('button', { name: 'Close status' }).click();
   await expect(page.locator('.nation-stats')).toHaveText('Cash: $1,234,567');
   await expect(page.getByTestId('cash-change')).toContainText('last turn');
   for (const viewport of ALL_SIZES) {
@@ -397,7 +361,9 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
   await expect(over).toBeVisible();
   await over.getByRole('button', { name: 'Back to the map' }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Game over after turn 40 of 40');
-  await expect(page.getByRole('button', { name: 'Final scores' })).toHaveCount(1);
+  await menuButton(page, 'Final scores').click();
+  await expect(page.getByRole('menuitem', { name: 'Final scores' })).toHaveCount(1);
+  await page.keyboard.press('Escape');
   for (const viewport of ALL_SIZES) {
     await page.setViewportSize(viewport);
     await barFits(page, viewport, 'game over');
@@ -435,7 +401,7 @@ for (const viewport of [{ width: 800, height: 600 }, { width: 640, height: 360 }
     const errors = collectErrors(page);
     await page.setViewportSize(viewport);
     await open(page);
-    await page.getByRole('button', { name: 'Stats', exact: true }).click();
+    await chooseMenu(page, 'Status');
     await page.getByTestId('hud-score').hover();
     const parts = page.getByTestId('score-parts');
     await expect(parts).toBeVisible();
@@ -446,148 +412,30 @@ for (const viewport of [{ width: 800, height: 600 }, { width: 640, height: 360 }
   });
 }
 
-// A11Y-1: the question was portaled to the end of the body, so Shift+Tab from it went to the pane's last control and Tab
-// from Keep playing left the page. Now it sits right after New game: New game, the question, About. Escape closes it.
-test('FR-480 FR-111 the question sits in the Tab order right after New game (Shift+Tab back to it, Tab on to About), and Escape closes it, the focus back on New game', async ({ page }) => {
+// LP-2, A11Y-2, FR-1400: the focus ring on each of the pane's picture buttons is drawn and lies inside the window; FR-1405:
+// the keyboard's focus writes the button's name in the hint line, as the pointer does
+test('FR-467 FR-1405 at 1280x720 a keyboard focus on each picture button shows a ring and its name in the hint line', async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
-  const newGame = page.getByRole('button', { name: 'New game', exact: true });
-  const panel = page.locator('#confirm-new-game');
-  await newGame.click();
-  await expect(panel).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(newGame).toBeFocused();
-  // FR-595 old -> new: Start / Demo / Keep -> staged fields, Start / Keep / Demo. Tab still leaves for About.
-  await page.keyboard.press('Tab');
-  await expect(panel.getByLabel('Map', { exact: true })).toBeFocused();
-  // FR-1149 (J3) old -> new: "Set replay seed" -> the Seed field, shown for the staged Original world
-  await page.keyboard.press('Tab');
-  await expect(panel.getByLabel('Seed', { exact: true })).toBeFocused();
-  // FR-813: "You play" before Difficulty
-  await page.keyboard.press('Tab');
-  await expect(panel.getByLabel('You play', { exact: true })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(panel.getByLabel('Difficulty', { exact: true })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(panel.getByRole('button', { name: 'Start new game' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(panel.getByRole('button', { name: 'Keep playing' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(panel.getByRole('button', { name: 'Start Demo game' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'About', exact: true })).toBeFocused();
-  await panel.getByRole('button', { name: 'Keep playing' }).click();
-  await expect(panel).toHaveCount(0);
-
-  // Escape from inside the question: closed, the focus back on New game, the game and the tile selection untouched (the
-  // map's own Escape would have dropped the selection, FR-370)
-  const plain = page.locator('[data-tile-id="4-9"]');
-  await plain.click({ position: { x: 6, y: 6 } });
-  await expect(plain).toHaveAttribute('data-selected', 'true');
-  await newGame.click();
-  await expect(panel).toBeFocused();
-  await page.keyboard.press('Tab');
-  // FR-595 old -> new: the first field after the panel is now Map, before Start new game.
-  await expect(panel.getByLabel('Map', { exact: true })).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(panel).toHaveCount(0);
-  await expect(newGame).toBeFocused();
-  await expect(newGame).toHaveAttribute('aria-expanded', 'false');
-  await expect(plain).toHaveAttribute('data-selected', 'true');
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
-  expect(errors).toEqual([]);
-});
-
-// LP-3: FR-480 says "a panel under the button"; it was pinned to the window's right edge (at 800x600 New game is at x 268
-// and the panel opened at x 520 to 792). Now its left edge is the button's, kept 8 px inside the window.
-for (const viewport of [{ width: 800, height: 600 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
-  test(`FR-480 at ${viewport.width}x${viewport.height} New game's question opens under the button, inside the window, over the map and the pane`, async ({ page }) => {
-    const errors = collectErrors(page);
-    await page.setViewportSize(viewport);
-    await open(page);
-    const newGame = page.getByRole('button', { name: 'New game', exact: true });
-    await newGame.scrollIntoViewIfNeeded();
-    await newGame.click();
-    const panel = page.locator('#confirm-new-game');
-    await expect(panel).toBeVisible();
-    const button = (await newGame.boundingBox())!;
-    const box = (await panel.boundingBox())!;
-    const bar = (await page.getByTestId('topbar').boundingBox())!;
-    expect(inside(box, { x: 0, y: 0, ...viewport }), `${JSON.stringify(box)} inside the window`).toBe(true);
-    // Under the bar, and under the button: its left edge at the button's unless the window's right edge pushes it left
-    expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 0.5);
-    expect(box.y).toBeLessThanOrEqual(bar.y + bar.height + 8);
-    expect(Math.abs(box.x - Math.max(8, Math.min(button.x, viewport.width - 8 - box.width))), `panel left ${box.x}, button left ${button.x}`).toBeLessThanOrEqual(1);
-    const middle = button.x + button.width / 2;
-    expect(middle >= box.x && middle <= box.x + box.width, `the button's middle ${middle} over the panel ${box.x} to ${box.x + box.width}`).toBe(true);
-    expect(await onTopAt(page, '#confirm-new-game', 'corners'), 'covered corners').toEqual([]);
-    expect(errors).toEqual([]);
-  });
-}
-
-/** The bar's first button, Open Warehouse (FR-568: the score, the stop before it, moved to the Stats dialog). */
-async function tabIntoTheButtons(page: Page) {
-  await page.getByRole('button', { name: 'Open Warehouse' }).focus();
-  await expect(page.getByRole('button', { name: 'Open Warehouse' })).toBeFocused();
-}
-
-// LP-2, A11Y-2: below 1024 px the strip scrolls sideways (overflow-x: auto, so overflow-y is auto too) and is as high as
-// its buttons, so the browser's ring, drawn outside a button, was cut off. The ring is now drawn inside each button.
-test('FR-467 at 800x600 a keyboard focus ring on each strip button lies inside the button, and the button inside the strip', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.setViewportSize({ width: 800, height: 600 });
-  await open(page);
-  await tabIntoTheButtons(page);
-  const strip = (await page.getByTestId('topbar-strip').boundingBox())!;
-  const count = await page.getByTestId('topbar-strip').getByRole('button').count();
-  // FR-1262 (J20): the Help menu button after About, 10 -> 11
-  expect(count).toBe(11);
-  for (let i = 0; i < count; i++) {
-    if (i > 0) await page.keyboard.press('Tab');
-    const ring = await page.evaluate(() => {
-      const el = document.activeElement as HTMLElement;
-      const style = getComputedStyle(el);
-      return { name: el.getAttribute('title'), visible: el.matches(':focus-visible'), style: style.outlineStyle, outside: parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth), box: el.getBoundingClientRect().toJSON() as Box };
-    });
-    expect(ring.visible, `${ring.name}: focus-visible`).toBe(true);
-    expect(ring.style, `${ring.name}: a ring`).not.toBe('none');
-    expect(ring.outside, `${ring.name}: the ring reaches ${ring.outside} px outside the button`).toBeLessThanOrEqual(0);
-    expect(inside(ring.box, strip), `${ring.name} inside the strip`).toBe(true);
+  for (const row of ['pane-views', 'pane-screens']) {
+    const buttons = page.getByTestId(row).getByRole('button');
+    await expect(buttons).toHaveCount(4);
+    await buttons.first().focus();
+    // A key first, so the browser counts the focus as the keyboard's
+    await page.keyboard.press('Shift+Tab');
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab');
+      const ring = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement;
+        const style = getComputedStyle(el);
+        return { title: el.getAttribute('title') ?? '', visible: el.matches(':focus-visible'), style: style.outlineStyle, box: el.getBoundingClientRect().toJSON() as Box };
+      });
+      expect(ring.visible, ring.title).toBe(true);
+      expect(ring.style, ring.title).not.toBe('none');
+      expect(inside(ring.box, { x: 0, y: 0, width: 1280, height: 720 }, -2), ring.title).toBe(true);
+      await expect(page.getByTestId('hover-hint')).toHaveText(ring.title);
+    }
   }
-  expect(errors).toEqual([]);
-});
-
-// A11Y-4: from 1024 to 1799 px the buttons are icons only and the name was only a mouse tooltip (title). A keyboard focus
-// now shows the name under the button, over the map and the pane.
-test('FR-468 at 1280x720 a keyboard focus on an icon button shows its name under it, whole and inside the window', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await open(page);
-  await tabIntoTheButtons(page);
-  const count = await page.getByTestId('topbar-strip').getByRole('button').count();
-  // FR-1262 (J20): the Help menu button after About, 10 -> 11
-  expect(count).toBe(11);
-  for (let i = 0; i < count; i++) {
-    if (i > 0) await page.keyboard.press('Tab');
-    const shown = await page.evaluate(() => {
-      const button = document.activeElement as HTMLElement;
-      const label = button.querySelector('.topbar-label') as HTMLElement;
-      const r = label.getBoundingClientRect();
-      const b = button.getBoundingClientRect();
-      // The label lets the pointer through (pointer-events: none), so hit testing skips it: for this one read it may be
-      // hit, and the topmost thing drawn at its middle is then the label or what lies over it
-      label.style.pointerEvents = 'auto';
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      label.style.pointerEvents = '';
-      return { name: label.textContent, width: r.width, below: r.top >= b.bottom, inside: r.left >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight, onTop: label.contains(hit) };
-    });
-    expect(shown, `${shown.name}`).toMatchObject({ below: true, inside: true, onTop: true });
-    expect(shown.width, `${shown.name}: shown`).toBeGreaterThan(20);
-  }
-  // A mouse user keeps the title only: no label once the focus has left
-  await page.mouse.click(5, 300);
-  const width = await page.getByRole('button', { name: 'Open Warehouse' }).locator('.topbar-label').evaluate((el) => el.getBoundingClientRect().width);
-  expect(width).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });

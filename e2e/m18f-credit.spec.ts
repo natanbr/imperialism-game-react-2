@@ -1,7 +1,7 @@
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import { createGameStore } from '../src/app/store/rootStore';
-import { continueSavedGame, expect, startSeededGame, test, type Locator, type Page, fillOffersFromBids } from './seededGame';
+import { continueSavedGame, expect, startSeededGame, test, type Locator, type Page, fillOffersFromBids, chooseMenu, menuButton } from './seededGame';
 
 async function expectFits(surface: Locator) {
   const overflow = await surface.evaluate(el => {
@@ -55,7 +55,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
           nation.warehouse[key] = key === 'wool' ? 10 : 0;
         }
       });
-      await page.getByRole('button', { name: /Open Warehouse/ }).click();
+      await chooseMenu(page, 'Warehouse');
       const warehouse = page.getByRole('dialog', { name: /Warehouse/ });
       const wool = warehouse.getByTestId('stock-wool');
       await expect(wool).toContainText('10');
@@ -75,9 +75,9 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(abroad.getByTestId(/^supply-(?!wool$)/).first()).toBeVisible();
       await page.keyboard.press('Escape');
 
-      const bookButton = page.getByRole('button', { name: 'Deal Book', exact: true });
+      const bookButton = menuButton(page, 'Deal Book');
       const book = page.getByRole('dialog', { name: /Deal Book/ });
-      await bookButton.press('Enter');
+      await chooseMenu(page, 'Deal Book');
       await book.getByRole('button', { name: 'Open credit line' }).press('Enter');
       const account = book.getByRole('region', { name: 'Current credit line' });
       await expect(account).toContainText(/buying power\D*750/i);
@@ -123,13 +123,12 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const debt = 263 - proceeds;
       await expect(cash.locator('.nation-stats')).toContainText(`-$${debt}`);
       await expect(cash.getByTestId('cash-change')).toHaveText(`-$${550 + debt} last turn`);
-      // FR-467 gives the phone action strip its own scroll. The credit flow and cash require no horizontal movement.
+      // The credit flow and cash require no horizontal movement
       await expectFits(page.getByTestId('topbar-status'));
-      expect(await page.getByTestId('topbar-strip').evaluate(strip => strip.scrollLeft)).toBe(0);
       await expect(cash).toBeInViewport({ ratio: 1 });
       await capture(page, info, `top-bar-${size}`);
 
-      await bookButton.click();
+      await chooseMenu(page, 'Deal Book');
       await expect(book.getByTestId('deal-book-turn')).toHaveText('Turn 1, Spring 1815');
       await expect(book.getByRole('list', { name: 'Bought' })).toContainText('Bought 2 Coal from Arvelia @ $99'); // T2 (FR-1125): was @ $100
       const treasury = book.getByRole('table', { name: 'Treasury', exact: true });
@@ -147,7 +146,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.reload();
       await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
       await expect(cash.locator('.nation-stats')).toContainText(`-$${debt}`);
-      await bookButton.click();
+      await chooseMenu(page, 'Deal Book');
       await expect(treasury).toHaveText(statement, { useInnerText: true });
     });
   });

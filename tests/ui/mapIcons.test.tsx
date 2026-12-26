@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // M11 (NR-032) rewrote these FR-085 map tests for the art pack's pictures. FR-322: each land tile shows one pack picture
 // (`tile-icon`, alt "", 40 x 40) for what it holds, the sea none; it never shrinks or moves for civilians, except on a
-// capital or town (FR-346, QA, replacing FR-341's 24 px: 48 px, lifted 18 px, while civilians or a minor's name tag stand
+// capital or town (FR-346, FR-1336: 56 px, lifted 21 px, while civilians or a minor's name tag stand
 // there, the civilians in the corner and the army chip low). FR-323:
 // a known mineral or oil shows its goods picture as a 16 px mark at the bottom-left, the level badge "L1" stays, the
 // river marker stays GiRiver beside the mark. FR-325: worker buttons, and another nation's lone civilian, show the
@@ -67,7 +67,7 @@ describe('FR-322 the tile picture', () => {
 
   it('FR-322 FR-346 the picture fills the 40 x 40 content box below the overlay; only a crowded capital or town draws it larger', () => {
     // A farm with one civilian keeps the whole box (FR-322); a capital or town with civilians or a minor's name tag draws
-    // its picture at 48 px, lifted 18 px, with its civilians in the corner and its army chip low (FR-346, QA; FR-341's
+    // its picture at 56 px, lifted 21 px (FR-1336; FR-346 had 48 px), with its civilians in the corner and its army chip low (FR-346, QA; FR-341's
     // 24 px left only a small dome)
     const farmhand = game.map.tiles.flat().find((t) => t.ownerNationId === N && t.terrain === TerrainType.Farm && t.workers.length === 0)!;
     const lone: Worker = { id: 'w-lone', type: WorkerType.Farmer, nationId: N, efficiency: 100, status: WorkerStatus.Available, justMoved: false };
@@ -84,17 +84,17 @@ describe('FR-322 the tile picture', () => {
     const icon = (id: string) => container.querySelector(`[data-tile-id="${id}"] [data-testid="tile-icon"]`)!;
     const box = (id: string) => ({ size: `${icon(id).getAttribute('width')} x ${icon(id).getAttribute('height')}`, class: icon(id).getAttribute('class') });
     const whole = { size: '40 x 40', class: tileStyles.icon };
-    const crowded = { size: '48 x 48', class: `${tileStyles.icon} ${tileStyles.iconCrowded}` };
+    const crowded = { size: '56 x 56', class: `${tileStyles.icon} ${tileStyles.iconCrowded}` };
     const emptyCapital = game.map.tiles.flat().find((t) => t.terrain === TerrainType.Capital && t.ownerNationId === 'nation-2')!.id;
     // 2-9 holds seven civilians, 11-4 is Arvelia's capital with its name tag, 3-9 holds neither
     expect(['2-9', '11-4', town.id, '3-9', farmhand.id, emptyCapital].map(box)).toEqual([crowded, crowded, crowded, whole, whole, whole]);
     const lifted = rule('iconCrowded');
-    expect(lifted).toMatch(/width:\s*48px/);
-    expect(lifted).toMatch(/height:\s*48px/);
-    expect(lifted).toMatch(/left:\s*-4px/);
-    // Lifted 18 px: capital.png's drawing (y 47 to 209 of 256) then spans -9.2 to 21.2 px, its top between the two pictures
-    // of the row above, its foot above the civilians' button in the corner (from 16 px down)
-    expect(lifted).toMatch(/top:\s*-18px/);
+    expect(lifted).toMatch(/width:\s*56px/);
+    expect(lifted).toMatch(/height:\s*56px/);
+    expect(lifted).toMatch(/left:\s*-8px/);
+    // Lifted 21 px: capital.png's drawing (y 47 to 209 of 256) then spans -10.7 to 24.7 px, its top between the two pictures
+    // of the row above
+    expect(lifted).toMatch(/top:\s*-21px/);
     const body = rule('icon');
     expect(body).toMatch(/width:\s*40px/);
     expect(body).toMatch(/height:\s*40px/);
@@ -318,26 +318,25 @@ describe('FR-388 forts can be seen', () => {
     [...container.querySelectorAll<HTMLElement>('[data-testid="fort-mark"]')].map((m) => ({
       tile: m.closest('[data-testid="tile"]')!.getAttribute('data-tile-id'),
       title: m.getAttribute('title'),
-      side: m.classList.contains(tileStyles.fortMarkLeft) ? 'left' : m.classList.contains(tileStyles.fortMarkRight) ? 'right' : '?',
+      side: m.classList.contains(tileStyles.fortMarkLeft) ? 'left' : m.classList.contains(tileStyles.fortMarkRight) ? 'right'  : m.classList.contains(tileStyles.fortInName) && m.closest('[data-testid="town-name"]') ? 'name' : '?',
       art: m.querySelector('img')?.getAttribute('data-art'),
       alt: m.querySelector('img')?.getAttribute('alt'),
       size: [m.querySelector('img')?.getAttribute('width'), m.querySelector('img')?.getAttribute('height')],
     }));
 
-  it('FR-388 on turn 1 the two capitals, and no other tile (no minor\'s capital), show the pack\'s fort at 16 px, alt "", titled "Fort level 1"', () => {
+  it('FR-388 on turn 1 the two capitals, and no other tile (no minor\'s capital), show the pack\'s fort at 12 px in their name label (FR-1336), alt "", titled "Fort level 1"', () => {
     const game = newGame({ seed: 1, world: 'continent' });
     show(game);
     const { container, unmount } = render(<MapView />);
-    const fort = { title: 'Fort level 1', art: artFileOf(fortArt(1)!), alt: '', size: ['16', '16'] };
-    // Each capital holds its seven civilians: their stack's count reaches into the top-right, so the fort takes the top-left
+    const fort = { title: 'Fort level 1', art: artFileOf(fortArt(1)!), alt: '', size: ['12', '12'] };
     expect(marksOf(container)).toEqual([
-      { tile: '2-9', side: 'left', ...fort },
-      { tile: '14-9', side: 'left', ...fort },
+      { tile: '2-9', side: 'name', ...fort },
+      { tile: '14-9', side: 'name', ...fort },
     ]);
     unmount();
   });
 
-  it('FR-388 the top-right when free; the top-left beside a depot or under a count; level 2 titled "Fort level 2"', () => {
+  it('FR-388 the top-right when free; the top-left beside a depot; a named capital\'s in its label; level 2 titled "Fort level 2"', () => {
     const start = newGame({ seed: 1, world: 'continent' });
     const capital = tileOf(start, '2-9');
     show(
@@ -350,9 +349,9 @@ describe('FR-388 forts can be seen', () => {
     const { container, unmount } = render(<MapView />);
     expect(marksOf(container).map(({ tile, side, title, art }) => ({ tile, side, title, art }))).toEqual([
       { tile: '4-8', side: 'right', title: 'Fort level 1', art: artFileOf(fortArt(1)!) },
-      { tile: '2-9', side: 'right', title: 'Fort level 1', art: artFileOf(fortArt(1)!) },
+      { tile: '2-9', side: 'name', title: 'Fort level 1', art: artFileOf(fortArt(1)!) },
       { tile: '3-9', side: 'left', title: 'Fort level 2', art: artFileOf(fortArt(2)!) },
-      { tile: '14-9', side: 'left', title: 'Fort level 1', art: artFileOf(fortArt(1)!) },
+      { tile: '14-9', side: 'name', title: 'Fort level 1', art: artFileOf(fortArt(1)!) },
     ]);
     unmount();
   });

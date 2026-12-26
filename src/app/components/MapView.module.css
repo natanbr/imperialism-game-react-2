@@ -47,7 +47,7 @@
 }
 
 /* FR-373 (UIV-05, card Q81): the map's status line, at the bottom centre of the map area (left of the HUD), over the map
-   and its zoom buttons' row, under the HUD at 10; clicks pass through the empty band to the map */
+   under the HUD at 10; clicks pass through the empty band to the map */
 .mapStatus {
   position: absolute;
   bottom: 12px;

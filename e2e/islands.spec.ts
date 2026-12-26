@@ -26,9 +26,9 @@ test.describe('on a screen too small for the whole map', () => {
     const errors = collectErrors(page);
     await page.goto('/');
     await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-    // FR-091: ready means scrolled, read at once with no waiting. M12b (FR-465): the map area is 550 x 370 under the
-    // 80 px top bar (was 550 x 450), so the camera is 399 - 185 = 214 (was 174)
-    expect(await page.getByTestId('map-scroll').evaluate((el) => ({ x: el.scrollLeft, y: el.scrollTop }))).toEqual({ x: 0, y: 214 });
+    // FR-091: ready means scrolled, read at once with no waiting. M12b (FR-465): the map area is 550 x 410 under the
+    // 40 px top bar (FR-1405: one row at every width), so the camera is 399 - 205 = 194
+    expect(await page.getByTestId('map-scroll').evaluate((el) => ({ x: el.scrollLeft, y: el.scrollTop }))).toEqual({ x: 0, y: 194 });
     await expect(tile(page, '2-9')).toBeInViewport({ timeout: 15000 });
     await expect(tile(page, '2-9')).toHaveAttribute('data-terrain', 'capital');
 

@@ -56,3 +56,10 @@
   height: calc(100% - 30px);
   max-height: none;
 }
+
+/* No room beside a title in a phone's bar: there the pane's own four buttons open the screens (small screens: phase 2) */
+@media (max-width: 599.98px) {
+  .switch {
+    display: none;
+  }
+}

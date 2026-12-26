@@ -131,14 +131,14 @@ test.describe('FR-1046 to FR-1053 the City at 1440x900', () => {
     await page.screenshot({ path: shotPath(testInfo, 'g8-city-hover-1440.png') });
   });
 
-  test('FR-1050 the HUD\'s orders buttons open Transport, the Board of Trade and Diplomacy; they fit the strip', async ({ page }, testInfo) => {
+  test('FR-1050 the banner\'s screen buttons open Transport, the Board of Trade and Diplomacy; they fit the banner', async ({ page }, testInfo) => {
     await startSeededGame(page);
     await openCity(page);
     const hud = page.getByTestId('city-hud');
     await page.screenshot({ path: shotPath(testInfo, 'g8-city-hud-1440.png'), clip: (await hud.boundingBox())! });
     expect(await hud.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
     for (const [name, dialog] of [['Transport orders', 'Transportation of Commodities'], ['Board of Trade orders', 'Board of Trade'], ['Diplomacy orders', /^Diplomacy/]] as const) {
-      const button = hud.getByRole('button', { name });
+      const button = page.getByTestId('screen-switch').getByRole('button', { name }); // FR-1406: in the banner
       await expect(button).toHaveAttribute('title', new RegExp(`^${name}: `));
       await button.click();
       await expect(page.getByRole('dialog', { name: dialog }), name).toBeVisible();
@@ -191,11 +191,11 @@ test.describe('FR-1046 to FR-1053 the City at 1440x900', () => {
 test.describe('FR-1050 the City HUD at 1024x768', () => {
   test.use({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1 });
 
-  test('FR-1050 the orders buttons fit the strip with no scroll bar', async ({ page }, testInfo) => {
+  test('FR-1050 the summary fits its strip with no scroll bar, the four screen buttons the banner', async ({ page }, testInfo) => {
     await startSeededGame(page);
     await openCity(page);
     const hud = page.getByTestId('city-hud');
-    await expect(hud.getByRole('button')).toHaveCount(3);
+    await expect(page.getByTestId('screen-switch').getByRole('button')).toHaveCount(4);
     expect(await hud.evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth])).toEqual([0, 0]);
     await page.screenshot({ path: shotPath(testInfo, 'g8-city-1024.png') });
   });

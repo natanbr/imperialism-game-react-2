@@ -2,7 +2,7 @@ import type { TestInfo } from '@playwright/test';
 import { pairKey } from '../src/app/engine';
 import { createGameStore } from '../src/app/store/rootStore';
 import { readSave, SAVE_KEY, saveOf, serializeSave, type SavedGame } from '../src/app/store/persistence';
-import { expect, startSeededGame, test, type Locator, type Page, fillOffersFromBids } from './seededGame';
+import { expect, startSeededGame, test, type Locator, type Page, fillOffersFromBids, menuButton, chooseMenu } from './seededGame';
 
 const viewports = [{ width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 390, height: 844 }];
 
@@ -64,9 +64,9 @@ for (const viewport of viewports) {
       await page.keyboard.press('Escape');
       await expect(market).toBeFocused();
 
-      const stats = page.getByRole('button', { name: 'Stats', exact: true });
-      await stats.click();
-      const dialog = page.getByRole('dialog', { name: 'Stats' });
+      const stats = menuButton(page, 'Status');
+      await chooseMenu(page, 'Status');
+      const dialog = page.getByRole('dialog', { name: 'Status' });
       await dialog.getByRole('tab', { name: 'Overview' }).press('End');
       await expect(dialog.getByRole('tab', { name: 'Garrison Book' })).toBeFocused();
       const garrison = dialog.getByRole('tabpanel', { name: 'Garrison Book' });

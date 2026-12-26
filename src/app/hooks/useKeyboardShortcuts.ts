@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 
 interface KeyboardShortcutsOptions {
-  onAdvanceTurn: () => void;
+  /** Left out while the City covers the map (FR-1413). */
+  onAdvanceTurn?: () => void;
   /** FR-1216: F5, the next civilian with no orders (FR-1215). */
   onNextCivilian?: () => void;
   /** FR-1216: F6, the next free army. */

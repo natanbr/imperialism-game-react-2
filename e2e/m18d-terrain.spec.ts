@@ -2,7 +2,7 @@ import type { TestInfo } from '@playwright/test';
 import { ResourceType } from '../src/app/types/Resource';
 import { TerrainType } from '../src/app/types/Tile';
 import { WorkerType } from '../src/app/types/Workers';
-import { expect, startFreshSeededGame, startSeededGame, test, type Page } from './seededGame';
+import { expect, startFreshSeededGame, startSeededGame, test, type Page, chooseMenu } from './seededGame';
 
 async function ready(page: Page) {
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true');
@@ -51,7 +51,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await capture(page, info, 'transport-fish');
       await page.keyboard.press('Escape');
 
-      await page.getByRole('button', { name: /Open Warehouse/ }).click();
+      await chooseMenu(page, 'Warehouse');
       const stock = page.getByRole('dialog', { name: /Warehouse/ }).getByTestId('stock-fish');
       await expect(stock).toContainText('Fish');
       await page.keyboard.press('Escape');

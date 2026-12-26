@@ -2,7 +2,7 @@
 // saves and comes back. Desktop only (the phone layout is parked, roadmap F2).
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Page } from './seededGame';
+import { expect, startFreshSeededGame, test, type Page, chooseMenu } from './seededGame';
 
 async function capture(page: Page, testInfo: TestInfo, name: string) {
   const path = process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name);
@@ -16,7 +16,7 @@ test.use({ viewport: { width: 1366, height: 768 } });
 test('FR-846 FR-840 FR-843 seven Great Powers and sixteen minors on a Large Random map: start, Stats, Diplomacy, End Turn, save and continue', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await startFreshSeededGame(page);
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await chooseMenu(page, 'New game');
   const panel = page.getByRole('group', { name: 'Confirm new game' });
   await panel.getByLabel('Map', { exact: true }).selectOption({ label: 'Random' });
   await expect(panel.getByLabel('Minor nations', { exact: true })).toHaveCount(0);
@@ -40,11 +40,11 @@ test('FR-846 FR-840 FR-843 seven Great Powers and sixteen minors on a Large Rand
   await expect(tiles.and(page.locator('[data-terrain="capital"]'))).toHaveCount(7 + 16);
   await capture(page, testInfo, 'bigger-world-map.png');
 
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
-  const stats = page.getByRole('dialog', { name: 'Stats' });
+  await chooseMenu(page, 'Status');
+  const stats = page.getByRole('dialog', { name: 'Status' });
   await expect(stats.locator('dt:text-is("Great Powers") + dd')).toHaveText('7');
   await expect(stats.locator('dt:text-is("Minor nations") + dd')).toHaveText('16');
-  await stats.getByRole('button', { name: 'Close stats' }).click();
+  await stats.getByRole('button', { name: 'Close status' }).click();
 
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });

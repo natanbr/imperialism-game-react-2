@@ -1,4 +1,4 @@
-import { test, expect, Page } from './seededGame';
+import { test, expect, Page, chooseMenu, menuButton } from './seededGame';
 
 // FR-236 (M6 QA fix round, item 1) in the running app: every game dialog is a modal dialog built on one shared
 // component. Opened from its HUD button it is aria-modal and takes the focus; Tab and Shift+Tab keep the focus inside;
@@ -25,15 +25,16 @@ async function open(page: Page) {
 const focusInside = (page: Page, name: string) =>
   page.getByRole('dialog', { name }).evaluate((el) => el.contains(document.activeElement) && document.activeElement !== el);
 
-const DIALOGS: { opener: RegExp; name: string }[] = [
-  { opener: /Open Warehouse/, name: 'Warehouse' },
-  { opener: /Open Capital/, name: 'Capital' },
+/** FR-1401: without an `opener` the dialog is an entry of the Game or the Help menu, which gets the focus back. */
+const DIALOGS: { opener?: RegExp; name: string; window?: true }[] = [
+  { name: 'Warehouse' },
+  { name: 'Capital' },
   // FR-250: the continent's market is "partners", so the market dialog is the Board of Trade (FR-194); the Deal Book (FR-195)
-  { opener: /Open Market/, name: 'Board of Trade' },
-  { opener: /^Deal Book$/, name: 'Deal Book' },
-  { opener: /^Diplomacy$/, name: 'Diplomacy' },
-  { opener: /Transportation of Commodities/, name: 'Transportation of Commodities' },
-  { opener: /^About$/, name: 'About' },
+  { opener: /Open Market/, name: 'Board of Trade', window: true },
+  { name: 'Deal Book' },
+  { opener: /^Diplomacy$/, name: 'Diplomacy', window: true },
+  { opener: /Transportation of Commodities/, name: 'Transportation of Commodities', window: true },
+  { name: 'About' },
 ];
 
 test('FR-236 FR-250 each HUD dialog: aria-modal, the focus inside on open, Tab and Shift+Tab stay inside, Escape closes it and the focus goes back', async ({ page }) => {
@@ -41,9 +42,9 @@ test('FR-236 FR-250 each HUD dialog: aria-modal, the focus inside on open, Tab a
   const errors = collectErrors(page);
   await open(page);
 
-  for (const { opener, name } of DIALOGS) {
-    const button = page.getByRole('button', { name: opener });
-    await button.click();
+  for (const { name, opener } of DIALOGS) {
+    const button = opener ? page.getByRole('button', { name: opener }) : menuButton(page, name);
+    await (opener ? button.click() : chooseMenu(page, name));
     const dialog = page.getByRole('dialog', { name });
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute('aria-modal', 'true');
@@ -63,14 +64,14 @@ test('FR-236 FR-250 each HUD dialog: aria-modal, the focus inside on open, Tab a
   expect(errors).toEqual([]);
 });
 
-test('FR-236 FR-250 a click on the backdrop outside the dialog closes it; a click inside does not', async ({ page }) => {
+test('FR-236 FR-250 a click on the backdrop outside the dialog closes it; a click inside does not; FR-1407 the full-window screens have no outside, so nothing there closes them', async ({ page }) => {
   test.setTimeout(90000);
   const errors = collectErrors(page);
   await open(page);
 
-  for (const { opener, name } of DIALOGS) {
-    const button = page.getByRole('button', { name: opener });
-    await button.click();
+  for (const { name, opener, window } of DIALOGS) {
+    const button = opener ? page.getByRole('button', { name: opener }) : menuButton(page, name);
+    await (opener ? button.click() : chooseMenu(page, name));
     const dialog = page.getByRole('dialog', { name });
     await expect(dialog).toBeVisible();
 
@@ -79,6 +80,10 @@ test('FR-236 FR-250 a click on the backdrop outside the dialog closes it; a clic
     await expect(dialog).toBeVisible();
     // Outside: the top-left corner of the window, over the map
     await page.mouse.click(20, 20);
+    if (window) {
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
     await expect(dialog).toHaveCount(0);
     await expect(button, `${name}: the focus is back on its button`).toBeFocused();
   }
@@ -88,7 +93,7 @@ test('FR-236 FR-250 a click on the backdrop outside the dialog closes it; a clic
 test('FR-236 Diplomacy over Capital: Escape closes Diplomacy only and the focus goes back to the capital\'s Diplomacy button', async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
-  await page.getByRole('button', { name: /Open Capital/ }).click();
+  await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: 'Capital' });
   const fromCapital = capital.getByRole('button', { name: 'Diplomacy' });
   await fromCapital.click();
@@ -100,13 +105,6 @@ test('FR-236 Diplomacy over Capital: Escape closes Diplomacy only and the focus 
   await expect(diplomacy).toHaveCount(0);
   await expect(capital).toBeVisible();
   await expect(fromCapital).toBeFocused();
-
-  // The backdrop of the top dialog closes it alone, too
-  await fromCapital.click();
-  await expect(diplomacy).toBeVisible();
-  await page.mouse.click(20, 20);
-  await expect(diplomacy).toHaveCount(0);
-  await expect(capital).toBeVisible();
 
   await page.keyboard.press('Escape');
   await expect(capital).toHaveCount(0);

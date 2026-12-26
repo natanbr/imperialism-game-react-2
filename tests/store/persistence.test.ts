@@ -470,11 +470,52 @@ describe('FR-363 leaving the page and a failed write', () => {
 // FR-430 (card Q98): "How to play" opens on the first new game in a browser, once; closing it records the flag
 describe('FR-430 How to play on the first new game', () => {
   const howTo = () => screen.queryByRole('dialog', { name: 'How to play' });
+  /** FR-1456: a first visit opens the start menu; its New game offers the choices, and the form starts the game. */
+  const startFromMenu = () => {
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Imperialism' })).getByRole('button', { name: 'New game' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'New game' })).getByRole('button', { name: 'Start new game' }));
+  };
 
-  it('FR-430 a browser without the flag: an empty slot starts a new game and "How to play" opens, Close focused; closing it records "imperialism-remake.howto-seen"', () => {
+  it('FR-1456 a first visit: nothing is saved and no key plays until the player picks; New game holds the panel\'s choices and Back, and starts the original\'s world', () => {
     window.localStorage.removeItem(HOW_TO_PLAY_SEEN_KEY);
     useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 5, world: 'continent' }) });
     render(React.createElement(Home));
+    const menu = screen.getByRole('dialog', { name: 'Imperialism' });
+    expect(within(menu).getAllByRole('button').map((b) => text(b))).toEqual(['New game', 'Start the tutorial']);
+    expect(document.activeElement).toBe(within(menu).getByRole('button', { name: 'New game' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'n' });
+    expect(useGameStore.getState().game.turn).toBe(1);
+    expect(window.localStorage.getItem(SAVE_KEY)).toBeNull();
+
+    fireEvent.click(within(menu).getByRole('button', { name: 'New game' }));
+    const choices = screen.getByRole('dialog', { name: 'New game' });
+    expect(within(choices).getAllByRole('combobox').map((el) => (el as HTMLSelectElement).selectedOptions[0].textContent)).toEqual(['Original world', 'Testland', 'Normal']);
+    fireEvent.click(within(choices).getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('dialog', { name: 'Imperialism' })).toBeTruthy();
+    startFromMenu();
+    expect(useGameStore.getState().game).toMatchObject({ worldId: 'random', randomMapSize: 'original', turn: 1, landEdition: 6 });
+    expect(screen.queryByRole('dialog', { name: 'New game' })).toBeNull();
+    expect(howTo()).toBeTruthy();
+    expect(window.localStorage.getItem(SAVE_KEY)).not.toBeNull();
+  });
+
+  it('FR-1456 its tutorial starts the original\'s world with the first step, and counts as having seen How to play', () => {
+    window.localStorage.removeItem(HOW_TO_PLAY_SEEN_KEY);
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 5, world: 'continent' }) });
+    render(React.createElement(Home));
+    fireEvent.click(screen.getByRole('button', { name: 'Start the tutorial' }));
+    expect(useGameStore.getState()).toMatchObject({ tutorialStep: 0, game: { randomMapSize: 'original' } });
+    expect(howTo()).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Imperialism' })).toBeNull();
+    expect(window.localStorage.getItem(HOW_TO_PLAY_SEEN_KEY)).not.toBeNull();
+  });
+
+  it('FR-430 a browser without the flag: the first new game opens "How to play", Close focused; closing it records "imperialism-remake.howto-seen"', () => {
+    window.localStorage.removeItem(HOW_TO_PLAY_SEEN_KEY);
+    useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 5, world: 'continent' }) });
+    render(React.createElement(Home));
+    startFromMenu();
 
     expect(howTo()).toBeTruthy();
     expect(document.activeElement).toBe(within(howTo()!).getByRole('button', { name: 'Close' }));
@@ -489,6 +530,7 @@ describe('FR-430 How to play on the first new game', () => {
     window.localStorage.removeItem(HOW_TO_PLAY_SEEN_KEY);
     useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 5, world: 'continent' }) });
     const first = render(React.createElement(Home));
+    startFromMenu();
     fireEvent.click(within(howTo()!).getByRole('button', { name: 'Close' }));
     first.unmount();
 
@@ -502,6 +544,7 @@ describe('FR-430 How to play on the first new game', () => {
     window.localStorage.removeItem(HOW_TO_PLAY_SEEN_KEY);
     useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 5, world: 'continent' }) });
     render(React.createElement(Home));
+    startFromMenu();
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(howTo()).toBeNull();
     expect(window.localStorage.getItem(HOW_TO_PLAY_SEEN_KEY)).not.toBeNull();
@@ -514,6 +557,7 @@ describe('FR-430 How to play on the first new game', () => {
     window.localStorage.removeItem(SAVE_KEY);
     useGameStore.setState({ ...useGameStore.getInitialState(), game: newGame({ seed: 5, world: 'continent' }) });
     const first = render(React.createElement(Home));
+    startFromMenu();
     expect(howTo()).toBeTruthy();
     expect(window.localStorage.getItem(SAVE_KEY)).not.toBeNull();
     first.unmount();

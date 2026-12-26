@@ -7,7 +7,7 @@ import type { RiverStep } from '../map/riverCourse';
 /** The tile's 40 x 40 content box: the picture fills it, as the art pack's demo draws its map objects. */
 const PICTURE_PX = 40;
 /** A crowded capital's or town's picture: larger and lifted, so the civilians' button and the army chip leave it readable (FR-346). */
-const CROWDED_PX = 48;
+const CROWDED_PX = 56;
 /** FR-692: a mine standing at the foot of its hills or mountains (`ground`). */
 const MINE_PX = 26;
 

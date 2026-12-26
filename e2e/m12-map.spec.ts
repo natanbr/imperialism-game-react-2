@@ -75,9 +75,9 @@ test('FR-367 at 1920x1080 the map is centred in the area left of the HUD; FR-088
   while (await page.getByRole('button', { name: 'Zoom out' }).isEnabled()) await page.getByRole('button', { name: 'Zoom out' }).click();
   await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', '1');
   const map = (await page.getByTestId('map-viewport').boundingBox())!;
-  // M12b (FR-465): the area is 1670 x 1040 under the 40 px top bar (was 1670 x 1080), the map 1,029 x 672: 320.5 and
+  // M12b (FR-465): the area is 1600 x 1040 (FR-1404: the pane 320 px here) under the 40 px top bar, the map 1,029 x 672: 285.5 and
   // 184 px to spare on each side, so the map is drawn at y 40 + 184 = 224 (was 204)
-  expect(Math.abs(map.x - 320.5)).toBeLessThanOrEqual(1);
+  expect(Math.abs(map.x - 285.5)).toBeLessThanOrEqual(1);
   expect(Math.abs(map.y - 224)).toBeLessThanOrEqual(1);
 
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -203,7 +203,7 @@ test('FR-373 FR-374 the engineer clicks the farm where the farmer has just start
 // M12b (FR-472) closes FR-372: the pane holds no buttons now (they are in the top bar), so the news takes the free height.
 // Was test.fixme (parked by lane L2: the pane's header, status lines and seven buttons left the list 3 lines). Expected
 // about 20 lines (spec section 2b budget; T3 measured 20 in the running app); the count is logged.
-test('FR-372 FR-472 at 1280x720 on turn 2 with no tile selected and the groups closed the news list shows at least 8 whole lines', async ({ page }) => {
+test('FR-372 FR-472 at 1280x720 on turn 2 with no tile selected and the groups closed the news list shows at least 5 whole lines', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await page.getByRole('button', { name: /Advance Turn/ }).click();
@@ -218,7 +218,7 @@ test('FR-372 FR-472 at 1280x720 on turn 2 with no tile selected and the groups c
   const list = await page.getByTestId('news-list').evaluate((el) => ({ height: el.clientHeight, line: parseFloat(getComputedStyle(el).lineHeight) }));
   console.log(`FR-372 news list ${list.height} px, ${list.height / list.line} lines of ${list.line} px`);
   expect(list.height % list.line).toBe(0);
-  expect(list.height / list.line).toBeGreaterThanOrEqual(8);
+  expect(list.height / list.line).toBeGreaterThanOrEqual(5); // FR-1400, FR-1403: the mini map and the two button rows stand above it at every height (was 8)
 });
 
 // M12b (FR-476, Nathan's card Q102): the bug-report details are a closed group for every player, not a ?debug-only box.
@@ -252,11 +252,11 @@ test('FR-377 FR-476 the "Details for bug reports" group shows without ?debug: cl
 // M12b (FR-467 replaces FR-424's HUD part): the turn, the date, the cash and the score are in the top bar now (was the
 // pane's scroll area), so they are checked inside the window and inside the bar's box; the two-column check is removed
 // with the pane's button grid, which no longer exists (the buttons are the bar's row 2)
-test('FR-424 FR-467 at 640x360 the turn, the date, the cash and the score are in sight in the top bar without scrolling; New game is visible', async ({ page }) => {
+test('FR-424 FR-467 at 640x360 the turn, the date, the cash and the score are in sight in the top bar without scrolling; the Game menu is visible', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await open(page);
   const bar = (await page.getByTestId('topbar').boundingBox())!;
-  expect([bar.x, bar.y, bar.width, bar.height]).toEqual([0, 0, 640, 80]);
+  expect([bar.x, bar.y, bar.width, bar.height]).toEqual([0, 0, 640, 40]);
   for (const part of [page.getByTestId('turn-indicator'), page.locator('.turn-date'), page.locator('.nation-stats')]) {
     const box = (await part.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
@@ -264,7 +264,7 @@ test('FR-424 FR-467 at 640x360 the turn, the date, the cash and the score are in
     expect(box.x + box.width).toBeLessThanOrEqual(640 + 0.5);
     expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5);
   }
-  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Game', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640);
 });
 
@@ -274,8 +274,8 @@ test('FR-429 at 390x844 one line says the game is made for 1024 px; Dismiss remo
   const note = page.getByTestId('narrow-window');
   await expect(note).toBeVisible();
   await expect(note).toContainText('Imperialism is made for a window at least 1024 px wide.');
-  // M12b (FR-479): the line is drawn under the 80 px top bar, not over it, and the bar's buttons stay clickable
-  expect((await note.boundingBox())!.y).toBeGreaterThanOrEqual(80);
+  // M12b (FR-479): the line is drawn under the top bar (FR-1405: one row at every width), not over it, and the bar's buttons stay clickable
+  expect((await note.boundingBox())!.y).toBeGreaterThanOrEqual(40);
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: /Diplomacy/ });
   await expect(diplomacy).toBeVisible();
@@ -300,7 +300,7 @@ const offerIn = (page: Page, name: string) => {
   return { button: row.getByRole('button', { name }), price: row.getByTestId('job-price'), reason: row.getByTestId('job-reason') };
 };
 
-test('FR-381 FR-383 the farmer on a coal hill sees a disabled Develop with its reason; the engineer\'s $2,000 depot asks once', async ({ page }) => {
+test('FR-381 FR-383 the farmer on a coal hill sees a disabled Develop with its reason; the engineer\'s $5,000 fort asks once, his $2,000 depot not', async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
@@ -332,15 +332,15 @@ test('FR-381 FR-383 the farmer on a coal hill sees a disabled Develop with its r
   await expect(fort.button).toBeEnabled();
   await expect(fort.price).toHaveText('$5,000, 3 turns');
   await expect(fort.reason).toHaveCount(0);
-  await depot.button.click();
-  const question = page.getByRole('dialog', { name: 'Spend $2,000?' });
-  await expect(question).toContainText('Build a depot at 7-8 for $2,000 (3 turns)? Cancelled this turn, the money comes back; later, it is lost.');
-  await expect(question.getByRole('button')).toHaveText(['Spend $2,000', 'Keep the money']);
+  // FR-1411: $5,000 or more asks first, the depot's $2,000 does not (Cancel gives it back this turn)
+  await fort.button.click();
+  const question = page.getByRole('dialog', { name: 'Spend $5,000?' });
+  await expect(question).toContainText('for $5,000 (3 turns)? Cancelled this turn, the money comes back; later, it is lost.');
+  await expect(question.getByRole('button')).toHaveText(['Spend $5,000', 'Keep the money']);
   await question.getByRole('button', { name: 'Keep the money' }).click();
   await expect(question).toHaveCount(0);
   await expect(tile(page, '7-8').getByTitle('Construction in progress')).toHaveCount(0);
   await depot.button.click();
-  await question.getByRole('button', { name: 'Spend $2,000' }).click();
   await expect(tile(page, '7-8').getByTitle('Construction in progress')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -399,7 +399,6 @@ test('FR-386 FR-387 Cancel asks in a game dialog what comes back; one Cancel und
   const before = await cash();
   await pickCivilian(page, '2-9', 'farmer');
   await tile(page, '3-9').click({ position: { x: 6, y: 6 } });
-  await page.getByRole('button', { name: 'Spend $1,000' }).click();
   await expect(tile(page, '3-9').getByTitle('Development in progress')).toBeVisible();
   expect(await cash()).toBe(before - 1000);
 
@@ -423,13 +422,13 @@ test('FR-388 both capitals show the fort mark, Tile Info "Fort: level 1"; FR-391
     await expect(fort).toBeVisible();
     await expect(fort).toHaveAttribute('title', 'Fort level 1');
     const box = (await fort.boundingBox())!;
-    expect([box.width, box.height]).toEqual([16, 16]);
+    expect([box.width, box.height]).toEqual([12, 10]);
     // M12 review (L2-07): the pointer over the mark's middle reaches the mark, so its title shows as a tooltip
-    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="fort-mark"]') !== null, [box.x + 8, box.y + 8]);
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="fort-mark"]') !== null, [box.x + box.width / 2, box.y + box.height / 2]);
     expect(hit, `the fort mark on ${id} is under the pointer`).toBe(true);
   }
   await expect(page.getByTestId('fort-mark')).toHaveCount(2);
-  // `select` clicks the tile at (6, 6), on the fort mark: the click reaches the tile
+  // `select` clicks the tile at (6, 6): the click reaches the tile
   await select(page, '2-9');
   await expect(tile(page, '2-9')).toHaveAttribute('data-selected', 'true');
   await expect(page.getByTestId('tile-info').getByTestId('tile-fort')).toHaveText('Fort: level 1');

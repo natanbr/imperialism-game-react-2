@@ -377,8 +377,8 @@ only (FR-018).
 - **City view** (UI, FR-726 to FR-730): `components/city/cityView.ts` lists the capital's plots from the game (the same
   rules as the Capital's cards, pinned by a parity test); `CityView.tsx` is a layer under the top bar, not a dialog, shown
   while the store's `isCityOpen`; a plot calls `openCityTarget`, which opens a dialog (Warehouse, Armoury, Diplomacy for
-  the Foreign Office) or `CityBuildingModal.tsx` on the store's `cityBuilding`; the whole Capital opens from the top bar
-  (FR-1047). Its HUD's holds item (FR-1210, FR-1230) is `holdsItem.ts`: the holds the bids leave under rules "j4"
+  the Foreign Office) or `CityBuildingModal.tsx` on the store's `cityBuilding`; the whole Capital opens from the pane's
+  Help menu (FR-1401). Its HUD's holds item (FR-1210, FR-1230) is `holdsItem.ts`: the holds the bids leave under rules "j4"
   (`bidHoldsOf`), what offers and bids leave together otherwise (`tradeCapacityOf`). The scene (FR-958 to FR-963) is `cityDevelopment.ts`: the development set's base and one registered
   patch per site at the building's size (`layerLevel`: built capacity on its ladder), each lone plot's label on its layer
   and its picture a click area clipped to its outline; the Capitol's picture is two buttons, its outline cut at the middle
@@ -897,11 +897,15 @@ again on the next request (FR-342). `components/art/prefetch.ts` `prefetchPictur
 (the pointer on a tile with the player's stack, or the focus on the stack button, loads the tray's figures); both keep
 their Image, since Chromium fetched a picture again for a later `<img>` once a detached Image was gone. No source file under
 `src/app` holds an emoji (tests/ui/noEmoji.test.ts). The HUD (M12b, docs/specs/hud.md) is two parts. The top bar
-(`HUD/TopBar.tsx`, FR-466) shows the nation, "Turn: N of 40" and the date ("Spring 1815") with the next Council line, the
-cash with last turn's change, the score with its rank, then the buttons (`HUD/ActionButtons.tsx`: the six dialogs as
-32 px icon buttons whose names are `.topbar-label` spans hidden from sight below 1800 px, Center, New game with its
-question `HUD/ConfirmNewGame.tsx`, About, Final scores at game over) in a strip that scrolls sideways below 1024 px, and
-Advance Turn last, outside the strip: the one End Turn control on the page (card Q113). The right pane (`HUD.tsx`) shows
+(`HUD/TopBar.tsx`, FR-1405) is one row: the nation, "Turn: N of 41" and the date, the cash with last turn's change, and at its
+right end the hint line (`HUD/HoverHint.tsx`: the tooltip or name of what the pointer or the focus is on). It has no buttons.
+The right pane (`HUD.tsx`, FR-1400) follows the original's: `HUD/PaneButtons.tsx` `ViewButtons` (Tactical map, Technology, the
+Game and Help menus, `PaneMenu.tsx`), the mini map with `ZoomButtons` and `CenterButton` on its ribbon, `ScreenButtons`
+(Transport, City, Board of Trade, Diplomacy; keys 1 to 4), the Orders and Reports tabs, and Advance Turn, the one End Turn
+control on the page (card Q113). The four main screens carry `card/ScreenSwitch.tsx` in their banner; its `showScreen` opens
+one in place of another. Transport, the Board and Diplomacy fill the window under the bar (`--win-w`, `--win-h`), and
+`--ui-zoom` (tokens.css, FR-1408) enlarges the pane and the dialogs on large monitors: code that places something inside a
+dialog from pointer coordinates must divide by it. The pane's tabs show the selected unit's orders and
 Tile Info (or the line "No tile selected", FR-470), the alerts (`HUD/Alerts.tsx`: not saved, food and upkeep warnings,
 wars, idle civilians, FR-471), the news of the last turn and the last refused order (`components/HUD/NewsPanel.tsx`;
 `newsLines` puts the player's lines first and names the other nations on theirs), then three groups closed by default
@@ -909,22 +913,20 @@ wars, idle civilians, FR-471), the news of the last turn and the last refused or
 FR-473): Nation (Council projection, score parts, every nation ranked by score with its flag mark and name,
 `HUD/ScoreTable.tsx`, `NationFlag.tsx`, upkeep and treasury lines), Work in progress and Details for bug reports. Their
 texts come from pure helpers in `HUD/hudView.ts` (`workInProgressRows`, `leftInWindow` for what hangs from the bar and others), tested without React.
-On the Demo level (FR-562) the top bar adds a Dashboard button (`HUD/DebugDashboard.tsx`, a portal `Modal`, open state in
-the bar's component state): one card per Great Power in its nation colour, with section buttons; its lines come from
+On the Demo level (FR-562) the Game menu adds a Dashboard entry (`HUD/DebugDashboard.tsx`, a portal `Modal`, open state in
+the pane's component state): one card per Great Power in its nation colour, with section buttons; its lines come from
 `HUD/dashboardView.ts` (pure reads, no orders), and Details for bug reports moves from the pane into it. The pane's
 information scrolls on its own (`.hud-content`). `.hud-content` is a flex column: the
 news panel takes the height left, and its list scrolls on its own in whole lines (a size container and
-`round()` in globals.css, FR-268), so the fade at the bottom never covers a line of news. New game (the top bar, asked in a panel under it, FR-480, and
+`round()` in globals.css, FR-268), so the fade at the bottom never covers a line of news. New game (the Game menu, asked on a card, FR-1409, and
 the game-over screen) calls `hooks/mapActions.ts` `startNewGameOnCapital`: the store's `startNewGame`
 clears the session (selection, dialogs, logs) and the camera goes back to the capital. The
 camera is the scroll position of MapView's container (FR-083), so the browser keeps it inside the
 map; the store's `cameraX`/`cameraY` mirror it (written on each scroll event) and `setCamera`
 scrolls the container. The page frame (M12b, FR-465): `components/HUD/TopBar.tsx` spans the window's top at
-`--topbar-height` (40 px from 1024 px of width, 80 px in two rows below; `styles/theme.ts` `topBarPx` says the same and
+`--topbar-height` (40 px at every width; `styles/theme.ts` `TOPBAR_PX` says the same and
 tests/ui/palette.test.ts checks both), and the right pane (`.hud-container`) and the map scroller both start under it, so
-the map area is the window less the bar and the 250 px pane (`camera.ts` `mapAreaOf`: 1030 x 680 at 1280x720). What hangs
-from the bar (the score parts, New game's question, a focused button's name) is drawn in the bar's stacking context, so the
-bar's z-index (30) must stay above the pane's (10) and the FR-429 line's (20) and under the dialogs' (60 and up). A news
+the map area is the window less the bar and the pane, 250 px or 320 px from 1600 px of width (`hudPx`; `camera.ts` `mapAreaOf`: 1030 x 680 at 1280x720). A news
 place line and a Work in progress row both go through `HUD/showTile.ts` (select the tile, centre it, focus Tile Info's
 heading). The first
 view and the HUD's Center button centre the capital
@@ -998,7 +1000,7 @@ Orders only, every dialog renders `Modal.tsx`, only `components/art/inkArt.ts` n
   its reason (`offerRefusalText`, the engine's reason worded with the tile's facts); Construction Options does the same
   (a refused button there is `aria-disabled`, so it stays in the Tab order). The engineer is offered a fort only where
   `isFortSite` holds.
-- **Questions, not `window.confirm`** (FR-383, FR-386, FR-387): a job costing $1,000 or more (`ASK_BEFORE_SPENDING`,
+- **Questions, not `window.confirm`** (FR-383, FR-386, FR-387): a job costing $5,000 or more, or more than the treasury holds (`asksFirst`,
   `spendQuestion`) is held in `pendingSpend` and asked by `ConfirmSpend` ("Spend $X" or "Keep the money"); a map click
   keeps the civilian selected until the answer. Tile Info's Cancel asks `cancelQuestion`, worded from the refund the
   engine gives (this turn the price comes back, earlier it is lost); a job started in the same turn as its move is

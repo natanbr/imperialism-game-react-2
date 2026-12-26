@@ -418,7 +418,7 @@ describe('FR-960 to FR-963 the City draws the development set', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
     // FR-980: the area under the top bar is the size container; the popup's formula gives the scene's height, the ratio its width
     expect(css).toMatch(/\.city \{[^}]*container: city-area \/ size;/);
-    expect(css).toMatch(/\.popup \{[^}]*--city-scene-h: min\(\s*calc\(100cqh - 2 \* var\(--city-gap\) - var\(--city-title\) - 2 \* var\(--city-edge\)\),\s*calc\(\(100cqw - 2 \* var\(--city-gap\) - var\(--city-strip\) - 2 \* var\(--city-edge\)\) \/ 1\.5\)\s*\);/);
+    expect(css).toMatch(/\.popup \{[^}]*--city-scene-h: min\(\s*calc\(100cqh \/ var\(--ui-zoom\) - 2 \* var\(--city-gap\) - var\(--city-title\) - 2 \* var\(--city-edge\)\),\s*calc\(\(100cqw \/ var\(--ui-zoom\) - 2 \* var\(--city-gap\) - var\(--city-strip\) - 2 \* var\(--city-edge\)\) \/ 1\.5\)\s*\);/);
     expect(css).toMatch(/\.scene \{[^}]*flex: none;[^}]*height: var\(--city-scene-h\);[^}]*aspect-ratio: 3 \/ 2;/);
     expect(css).toMatch(/\.layers \{[^}]*position: absolute;[^}]*inset: 0;[^}]*z-index: 0;/);
     expect(css).toMatch(/\.grid \{[^}]*z-index: 1;[^}]*pointer-events: none;/);
