@@ -77,11 +77,11 @@ test.describe('FR-598 at 1366x768', () => {
     const panel = await stageLargeMap(page, 'Brete');
     await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
     const tiles = page.getByTestId('tile');
-    await expect(tiles).toHaveCount(32 * 20);
+    await expect(tiles).toHaveCount(40 * 24);
     await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', '1.5');
     await expect(page.locator('[data-tile-id]').filter({ has: page.getByTestId('worker-stack') })).toBeInViewport();
     for (let step = 0; step < 2; step++) await page.getByRole('button', { name: 'Zoom out' }).click();
-    await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', String(34 / 42));
+    await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', String(27 / 42));
     const margins = await tiles.evaluateAll(elements => {
       const area = document.querySelector('[data-testid="map-scroll"]')!.getBoundingClientRect();
       const hud = document.querySelector('.hud-container')!.getBoundingClientRect();
@@ -96,7 +96,7 @@ test.describe('FR-598 at 1366x768', () => {
     for (const [edge, margin] of Object.entries(margins)) {
       expect(margin, `whole-map ${edge} margin in pixels`).toBeGreaterThanOrEqual(0);
     }
-    await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', String(34 / 42));
+    await expect(page.getByTestId('map-viewport')).toHaveAttribute('data-zoom', String(27 / 42));
     await expect(page.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
     await capture(page, testInfo, 'fr598-large-map-1366x768.png');
   });
@@ -117,7 +117,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const tiles = page.getByTestId('tile');
       const capitalTiles = tiles.and(page.locator('[data-terrain="capital"]'));
       const capitalIds = () => capitalTiles.evaluateAll(elements => elements.map(el => el.getAttribute('data-tile-id')));
-      await expect(tiles).toHaveCount(32 * 20);
+      await expect(tiles).toHaveCount(40 * 24);
       await expect(capitalTiles).toHaveCount(6);
       const capitals = await capitalIds();
       const original = await savedPosition(page);

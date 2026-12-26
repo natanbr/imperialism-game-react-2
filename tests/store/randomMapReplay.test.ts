@@ -40,6 +40,8 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     appBeforeT5: newGame({ seed: 7, world: 'continent', landEdition: 5, levelStart: true, computerDiplomacy: true, militiaRegrowth: true }),
     // FR-1455: the app's start before land edition 6 is still the same bytes
     appEdition5: newGame({ seed: 7, world: 'continent', landEdition: 5, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }),
+    // FR-1459: and before land edition 7
+    appEdition6: newGame({ seed: 7, world: 'continent', landEdition: 6, levelStart: true, computerDiplomacy: true, militiaRegrowth: true, originalCouncil: true }),
     // FR-684: the app's start before FR-585, the original land, is still the same bytes.
     appOriginalLand: newGame({ seed: 7, world: 'continent' }),
     // FR-690: the app's start on land edition 2, before the hills and mountains, is still the same bytes.
@@ -60,7 +62,9 @@ it('NR-038 preserves the serialized seed-only, app, Normal and Demo fixed starts
     // T1 (FR-1270) re-recorded: the app's game is now marked `militiaRegrowth`, 85b906bc… -> da2e3b0f… (the old bytes: appBeforeT1).
     // T5 (FR-1291) re-recorded: the app's game is now marked `originalCouncil` and lasts 41 turns, da2e3b0f… -> 98711455… (the old bytes: appBeforeT5).
     // FR-1455 re-recorded: the app now records land edition 6 (the continent's land is edition 5's), 98711455… -> 57ad32cc… (the old bytes: appEdition5).
-    app: '57ad32cc95a600a0e978bfaba4472a5a8ef627d42507a2fec48e85619c33d9b0',
+    // FR-1459 re-recorded: the app now records land edition 7 (the continent's land is still edition 5's), 57ad32cc… -> 578fb182… (the old bytes: appEdition6).
+    app: '578fb1828bfae235a0997342a21add498097660aebf8880580c0e3019958d6b4',
+    appEdition6: '57ad32cc95a600a0e978bfaba4472a5a8ef627d42507a2fec48e85619c33d9b0',
     appEdition5: '98711455831cbe92b85db42fbac9672e6d69f65d1d1ad30b55e4db96319cfa74',
     appBeforeT5: 'da2e3b0fae9413d03cb58424403c95f6303fcecfcc03f8281a3672924fc05267',
     appBeforeT1: '85b906bcc6d32e81de42b66dfbb4ba2fc30ec691af7d54b9c8d38bf2b35752e0',

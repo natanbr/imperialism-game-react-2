@@ -36,7 +36,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await panel.getByRole('button', { name: 'Start new game', exact: true }).click();
 
       const tiles = page.getByTestId('tile');
-      await expect(tiles).toHaveCount(24 * 24);
+      await expect(tiles).toHaveCount(36 * 22);
       await expect(tiles.and(page.locator('[data-terrain="capital"]'))).toHaveCount(8);
       await capture(page, testInfo, `four-powers-map-${size}.png`);
 
