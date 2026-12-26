@@ -438,3 +438,15 @@ The stand-ins copy the pack's manner (brown ink outline, flat paint, one light a
 Optional painted replacements: `hud/next.png`, `hud/sleep.png`, `hud/defend.png`, `hud/cancel.png`, `hud/home.png`,
 `hud/anchor.png`, `hud/lens.png`, `hud/gear.png`, 128×128 transparent, the subjects in the table above in the pack's style preamble. Wire each by adding
 it to `PACK` in `HudIcons.tsx`.
+
+## 16. The Interior Minister and the bank (2026-12-26, roadmap R4, R3, FR-1576, FR-1585): wanted
+
+The Interior Minister asks for the capital's site and passes on the bank's letters. He has no portrait: the request card
+shows our flag, the bank's cards show the Deal Book's picture (`UI_ART.dealBook`).
+
+| File | Size | Shown at | Subject |
+|---|---|---|---|
+| `ui/interior-minister.png` | as `ui/foreign-minister.png` | 40 px beside his name | A stout official of about 1820 with side whiskers, a dark tailcoat and a rolled town plan under his arm; the pack's charcoal contours and ivory wash. |
+| `ui/bank.png` | 256×256, transparent, centre | 112 px on the bank's cards | A strongbox with a wax-sealed letter and a gavel on it. |
+
+Wire them in `MINISTER_ART` and `UI_ART` (`inkArt.ts`), `CapitalSiteCards.tsx` and `RewardModal.tsx`.

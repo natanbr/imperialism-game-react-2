@@ -35,6 +35,8 @@ Games: 24 diplomat games and 8 idle games a level, the app's game, each rule on 
 | capital-ring | 21 | 11 | 6 | unchanged |
 | slow-relations | 21 | **17** | **0** | 1118 / 1102 / 954 |
 | random-events | 19 | 11 | 6 | 1146 / 1103 / 954 |
+| New game's three (credit, colonies, mines), 2026-12-26 | 23 | 12 | 7 | 1116 / 1114 / 907 |
+| the same with bank-warnings (R3, FR-1580): 4 warnings in 72 games, no auction | 23 | 12 | 7 | 1116 / 1114 / 907 |
 
 - **Credit is on although Easy reads 23.** The frozen diplomat spends the $200 as soon as it may. A person could already open the
   line on turn 1 with one press, so the game got no easier than it was; the band was set for a script that pays cash, and
@@ -43,6 +45,13 @@ Games: 24 diplomat games and 8 idle games a level, the app's game, each rule on 
 - For the tuning phase: decide whether the bands should be measured with credit, then bring Easy back if so. Teach the
   computer to borrow (`hasOpenCredit` is human only), to send a Prospector abroad, and to make an odd can
   (`ai/economy.ts` still cans in twos).
+
+### T-080 A person may place the capital, a computer player may not (2026-12-26, roadmap R4, FR-1570)
+
+- The suggested site is already the best or next to it: on the original's world, seeds 1 to 24, it feeds 8 people (we have 7 workers)
+  in every game; the best site feeds 8 in 21 games and 9 in 3 (seeds 6, 10, 23). So the choice gives a person at most one meal.
+- The level sims play the continent, which has no choice, so no level can move. If a later land edition makes the suggestion
+  worse, measure again. Whether the original's rivals choose their own site is not known.
 
 ### T-077 The capital ring that rises with inventions waits for a check in the original (2026-12-26, roadmap R2, S3, FR-1564, OC-13)
 
