@@ -1,17 +1,17 @@
 # Test plan
 
-Updated 2026-12-25. `docs/verify-and-tune.md` stays the list of defaults to confirm; this file says how "done" is proven.
+Updated 2026-12-26. `docs/verify-and-tune.md` stays the list of defaults to confirm; this file says how "done" is proven.
 
 **Rule: a task on the map, a window or an order is done when its check below passes on New game's default world, with a screenshot beside the original's.** Passing unit tests alone is not enough.
 
 ## 1. What runs when
 
-| Layer | Command | When | State on 2026-12-25 |
+| Layer | Command | When | State on 2026-12-26 |
 |---|---|---|---|
-| Lint and types | `npm run lint`, `npx tsc --noEmit` | each pull request | not run by itself: the repository has no automatic checks (S4) |
-| Unit tests | `npx vitest run --exclude "tests/engine/sim/**"` | each pull request | Windows: 5,891 of 6,035; the rest needs S4's rename |
-| Long simulations | `npx vitest run tests/engine/sim` | rules and computer changes, nightly | over 9 minutes together with the unit tests |
-| Browser tests | `npx playwright test --trace off` | each pull request | 78 files, 3 of them on the Original world (S2) |
+| Lint and types | `npm run lint`, `npx tsc --noEmit` | each pull request | runs by itself on GitHub (S4, PR 184) |
+| Unit tests | `npx vitest run --exclude "tests/engine/sim/**"` | each pull request | runs by itself, on Linux and Windows; passed on PR 184 |
+| Long simulations | `npx vitest run tests/engine/sim` | each pull request | runs by itself, about 3 minutes |
+| Browser tests | `npx playwright test --trace off` | each pull request | runs by itself; few files play the Original world (S2) |
 | Measurements and pictures | to be built (S1) | each pull request that touches the screen | none exist |
 
 ## 2. Phase 1 exit: measured checks

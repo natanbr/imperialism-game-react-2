@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not 90% done. The old figure counted hours spent, including rules that are built but switched off and a world that lacks six resources. Of the 46 gaps found against the original, 29 are closed in the game you play; of 20 checks on the original's way of doing things, 7 pass. Now: phase 1 (groups N to S), rivers are merged, worker size and the HUD are in work. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "headline": "Phase 1 is not finished. At the evaluation of 2026-12-25, 29 of the 46 gaps found against the original were closed in the game you play. Of 20 checks on the original's way of doing things, 18 now pass (7 before). Merged since: rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks on each pull request. Left: next unit after an order (P1), tests that measure ergonomics (S1, S2) and the small rules (R). Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -825,7 +825,7 @@
     "Estimate rule with the seeded RNG",
     "Report shows ranges and 'unknown'"
    ],
-   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32).",
+   "notes": "Built 2026-12-07 (FR-900 to FR-904): each regiment made out at 40%, +20 consulate or +30 embassy, +30 squadron off the province; the rest as a range of unknown units. Attack preview stays exact (Q32). Exact on the Demo level since PR 184 (FR-1500), as you asked on 2026-12-04.",
    "hours": 4,
    "decision": "Q-04",
    "phase": 2
@@ -847,7 +847,7 @@
     "Change the line",
     "Move Details if you say so"
    ],
-   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book.",
+   "notes": "Built 2026-12-07 (FR-905 to FR-907): 'Valdoria sought 2 last turn.' / 'had 1 for sale last turn'; Details now sit under the Board table; tabs are Board, Trade policies, Trade Book. Your answer of 2026-12-04 kept the short \"Money back\" line, which is unchanged. Details folds under the Board since PR 181.",
    "hours": 1.5,
    "decision": "Q-07",
    "phase": 1
@@ -892,7 +892,7 @@
    "changes": [
     "Rank by the sheet's Total if you say so"
    ],
-   "notes": "Closed 2026-12-07 with the suggestion: the sheet stays a display, as in the original. No work.",
+   "notes": "Your answer of 2026-12-04: the sheet stays a display, as in the original. No work.",
    "hours": 2,
    "decision": "Q-09",
    "phase": 1
@@ -961,7 +961,7 @@
     "Send the existing trade-policy Order (no new rule)",
     "Ctrl-click and a button in Trade policies"
    ],
-   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3).",
+   "notes": "Built 2026-12-07 (FR-914 to FR-917): 'Favoured partner: N%' button and Ctrl-click (Cmd-click on a Mac) on a Minor Nation; can be one step off the original (rules gaps A3). Since PR 184 a rival that may not trade with the minor is passed over (FR-1501). The Offer Sheet is P2.",
    "hours": 3,
    "decision": "Q-14",
    "phase": 1
@@ -2722,7 +2722,7 @@
     "Picks from J18 fill in the sheet",
     "Saves and replays keep the answers"
    ],
-   "notes": "Merged 2026-12-26 (PR 179, FR-1520 to FR-1526) by the thread \"Add Offer Sheets between turns\". Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): a bid for 2 timber brought one sheet, and the Deal Book showed the same price and cost. Differs from the original on purpose: a seller asks only while our bid still needs units, to avoid 30 to 40 sheets a turn. At 900 px of window height the minister's advice is cut off at the bottom until you scroll.",
+   "notes": "Merged 2026-12-26 (PR 179, FR-1520 to FR-1526) by the thread \"Add Offer Sheets between turns\". Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): a bid for 2 timber brought one sheet, and the Deal Book showed the same price and cost. Differs from the original on purpose: a seller asks only while our bid still needs units, to avoid 30 to 40 sheets a turn. PR 185 shows the whole sheet, advice included, without scrolling from 1280 x 720 up.",
    "hours": 12
   },
   {
@@ -2790,7 +2790,7 @@
     "Credit on from the start, limit shown on the Board",
     "Interest rate: 12% is stated once in the rules; check live"
    ],
-   "notes": "OC-21, Q-10.",
+   "notes": "OC-21, Q-10. With the thread \"Add remaining small original rules\".",
    "hours": 3
   },
   {
@@ -2811,7 +2811,7 @@
     "OC-13: confirm live first (S3)",
     "OC-20, OC-36: numbers unknown, so inferred and marked"
    ],
-   "notes": "T-061, T-062. OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation.",
+   "notes": "T-061, T-062. OC-37 (minister extras) stays out: its triggers are unknown. OC-40 (map wrap) stays out: agreed deviation. With the thread \"Add remaining small original rules\".",
    "hours": 12
   },
   {
@@ -2832,7 +2832,7 @@
     "Picture comparison of the map and each window",
     "Clicks counted per common order"
    ],
-   "notes": "Write each check with the task that makes it pass.",
+   "notes": "Write each check with the task that makes it pass. With the thread \"Test ergonomics and real worlds automatically\".",
    "hours": 6
   },
   {
@@ -2853,7 +2853,7 @@
     "One play-through test on the default world",
     "A whole-game run to the Council in the nightly tests"
    ],
-   "notes": "",
+   "notes": "With the thread \"Test ergonomics and real worlds automatically\".",
    "hours": 5
   },
   {
@@ -2929,16 +2929,16 @@
    ],
    "title": "Tests that pass on Windows and run by themselves",
    "screen": "setup",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "On a Windows PC 144 of 6,035 unit tests fail, all because two pairs of City files differ only in upper and lower case (cityView.ts and CityView.tsx, unitGrid.ts and UnitGrid.tsx). The repository has no automatic test run on pull requests.",
+   "currently": "Each pull request runs lint, types, build, unit tests on Linux and Windows, the long simulations and all browser tests, in about 8 minutes.",
    "expected": "Every test passes on Windows and Linux, and each pull request shows the result.",
    "changes": [
     "Rename the two files (already in pull request 150)",
     "Run lint, types, unit tests and the main browser tests on each pull request"
    ],
-   "notes": "Checked 2026-12-25: after a trial rename all 454 tests of the 19 failing files pass on Windows.",
+   "notes": "Merged 2026-12-26 (PR 184), all ten checks passed. The two pairs of City files are renamed, and a test stops new pairs that differ only in case.",
    "hours": 3
   }
  ],
@@ -3067,7 +3067,7 @@
    "suggestion": "Fog it like the original, and keep 'a squadron must lie off the province' for ships.",
    "objection": "",
    "status": "answered",
-   "answer": "Fog it like the original: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Estimates, for real game, keep for debug mode\" (you, 2026-12-04). Estimates on every level but Demo (PR 130); exact on Demo (FR-1500, PR 184)."
   },
   {
    "id": "Q-05",
@@ -3094,7 +3094,7 @@
    "suggestion": "Use the Stats strength.",
    "objection": "Keep as built: Stats and the map can disagree about the same country.",
    "status": "answered",
-   "answer": "Use the Stats strength: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Stats strength\" (you, 2026-12-04). Built in PR 130."
   },
   {
    "id": "Q-06",
@@ -3121,7 +3121,7 @@
    "suggestion": "Keep 'Allocated'.",
    "objection": "Rename to 'Shipping': no strong objection; it is a 1-hour wording change.",
    "status": "answered",
-   "answer": "Keep 'Allocated': taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Keep Allocated\" (you, 2026-12-04). No work."
   },
   {
    "id": "Q-07",
@@ -3148,7 +3148,7 @@
    "suggestion": "Let me choose; you can change it after.",
    "objection": "",
    "status": "answered",
-   "answer": "Let me choose: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Keep the short line as built\" (you, 2026-12-04). The short line \"Money back if Valdoria does not sell.\" is still in the game. You did not mention Details: my suggestion that day was to keep it as a second tab. It now folds under the Board (PR 130, PR 181), nearer the original, which keeps it off the trade screen. Tell me if you want the tab back."
   },
   {
    "id": "Q-08",
@@ -3202,7 +3202,7 @@
    "suggestion": "Sheet is a display, as in the original.",
    "objection": "",
    "status": "answered",
-   "answer": "Sheet is a display: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Sheet is a display\" (you, 2026-12-04). No work."
   },
   {
    "id": "Q-10",
@@ -3310,7 +3310,7 @@
    "suggestion": "Add 'Feed workers first' (C7).",
    "objection": "Computer only: one turn can starve your worker but not the computer's in the same case.",
    "status": "answered",
-   "answer": "Add 'Feed workers first': taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Feed workers first\" (you, 2026-12-04). Built in PR 130."
   },
   {
    "id": "Q-14",
@@ -3343,7 +3343,7 @@
    "suggestion": "Auto-subsidy only (C8).",
    "objection": "Both: it changes the turn loop and every protected result for one screen. Neither: no strong objection; it is a convenience.",
    "status": "answered",
-   "answer": "Auto-subsidy only: taken with my suggestion on 2026-12-07 after four days open, built in PR 130; tell me to change it."
+   "answer": "\"Both follow the original game for now\" (you, 2026-12-04). The quick subsidy was built in PR 130, the Offer Sheet in PR 179."
   },
   {
    "id": "Q-15",
