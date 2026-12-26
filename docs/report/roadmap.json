@@ -3,7 +3,7 @@
  "schema": 4,
  "updated": "2026-12-26",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is not finished. Of the 46 gaps found against the original, 34 are closed in the game you play (29 on 2026-12-25). Of 20 checks on the original's way of doing things, all 20 now match (7 before). Merged since: the small rules and credit, the next civilian after an order, rivers, worker size, the full-window screens, the natural default world, Offer Sheets, and automatic checks, measurements and a whole test game on each pull request. The original was played live on Normal (S3): it confirmed how screens, orders and Offer Sheets work, and showed two new gaps. Left: choosing your capital's site (R4), interest and the bank's warnings (R3), and City animations (G10). Six rules that are built but switched off wait for the computer-player work in phase 2, as you decided on 2026-12-26. Phase 2 starts when the phase 1 exit list in docs/test-plan.md passes.",
+ "headline": "Phase 1 is built except City animations (G10), which wait for animated art. What it still needs is a game played by you. Of the 46 gaps found against the original, 35 are closed in the game you play (29 on 2026-12-25), and all 20 checks on the original's way of doing things match (7 before). The original was played live on Normal (S3); the two gaps it showed, choosing your capital's site (R4) and the bank's warnings (R3), are built and played. Six rules that are built but switched off wait for the computer-player work in phase 2, as you decided on 2026-12-26; a seventh, the capital land rising with inventions, waits for a long game of the original (S6). Phase 2 starts when you have played a game and agree.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -454,7 +454,7 @@
    "id": "R",
    "name": "Phase 1: rules still missing",
    "when": "Built 2026-12-26",
-   "note": "Five of the eight small rules and credit are on. Three are built and off: one waits for the live check (S3), two for phase 2 (T4)."
+   "note": "Credit, the bank, the capital's site and five of the eight small rules are on. Three rules are built and off until phase 2 (S6, T4)."
   },
   {
    "id": "S",
@@ -2823,10 +2823,10 @@
    ],
    "title": "Interest and the bank's warnings as in the original",
    "screen": "trade",
-   "status": "todo",
+   "status": "done",
    "priority": "P2",
    "phase": 1,
-   "currently": "We charge 3% or 6% a turn, and the bank sells your goods in the same turn you pass the limit, at half price.",
+   "currently": "As in the original: half the printed rate each turn, two warnings, then the bank sells whole stocks at 27.5% of the market price.",
    "expected": "The Deal Book prints a rate that rises while you are in debt and charges half of it each turn. A purchase may pass the limit; you get a warning, a second one the next turn, and the bank sells on the third turn.",
    "changes": [
     "Interest: half the printed rate, on the debt after upkeep, rounded up",
@@ -2834,7 +2834,7 @@
     "Two warnings before the sale",
     "Sale price: about 28% of the market price seen once; ours is 50%"
    ],
-   "notes": "Found in the live check of 2026-12-26 (S3). Closes the rest of OC-21.",
+   "notes": "Merged 2026-12-26 (PR 189, FR-1580 to FR-1585). Played by the evaluation thread: a debt of $598 went to $744, then $904, then the sale, the same dollars as in the original. Inferred, not seen in the original: the 20% cap, how the rate falls, and which goods go first. Diplomat wins 23 / 12 / 7 of 24, the same with and without the rule. New art wanted: docs/art/missing-art.md section 16.",
    "hours": 4
   },
   {
@@ -2846,17 +2846,17 @@
    ],
    "title": "Choose your capital's site on Normal and Hard",
    "screen": "setup",
-   "status": "todo",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "The game always places your capital.",
+   "currently": "On Random maps on Normal, Hard and Nigh-On Impossible you choose the site before turn 1. Allowed tiles are framed, a star marks our suggestion, and each site shows its food and how many workers it feeds.",
    "expected": "On Normal and harder, the game starts on the map and asks you to pick the site. Clicking flat land by water shows the local food and how many people it feeds, with Cancel and OK. On Easy the game picks.",
    "changes": [
     "The \"Select City Site\" step before turn 1",
     "The candidate window: food by kind, people fed",
     "Computer players keep their own placement"
    ],
-   "notes": "Found in the live check of 2026-12-26 (S3); the manual says the same (page 22). Not one of the 46 gaps.",
+   "notes": "Merged 2026-12-26 (PR 189, FR-1570 to FR-1578). Played by the evaluation thread on seed 1815: two sites compared (one feeds 5 workers, the other all 7), Cancel, then a new capital built; the civilians start there. The hand-made worlds keep their capitals. Our own addition: the original shows no frames.",
    "hours": 8
   },
   {
@@ -4276,7 +4276,7 @@
  },
  "checks": {
   "rules": {
-   "on": 34,
+   "on": 35,
    "total": 46
   },
   "ways": {
