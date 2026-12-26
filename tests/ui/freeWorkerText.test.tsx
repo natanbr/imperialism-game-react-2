@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import { workerShortText } from '@/components/army/armouryView';
-import { tradeSchoolGrid, universityGrid } from '@/components/city/unitGrid';
+import { tradeSchoolGrid, universityGrid } from '@/components/city/unitGridView';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
 import TransportAllocationModal from '@/components/TransportAllocationModal';
 import { labourOf } from '@/engine/industry/productionPlan';

@@ -27,3 +27,15 @@ bid unseen and showed the round afterwards (J15).
 | e2e, same version | `npx playwright test` | `263 passed (8.6m)` |
 | perf, alone | `npm run test:perf` | `Tests 5 passed (5)` |
 | types, lint, build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | no output, no findings, exit 0 |
+
+## 2026-12-26, the advice cut off (size S, FR-1525)
+
+On the original's world 16 nations offer a good, so the Trade Book pushed the minister's advice under the edge at every
+window up to 1920 x 1080 and at 2560 x 1440 (found by the roadmap thread's play-through; the first tests used the small
+continent with 3 sellers). Now the book takes the height the advice leaves and lists the sellers in columns
+(`MarketBook` `fill`). Test: `e2e/offer-sheet.spec.ts`, nine window sizes.
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| unit suite | `npx vitest run` | `Tests 6337 passed (6337)` |
+| trade e2e specs | `npx playwright test offer-sheet j15-market m13-trade m18g-books j18-buy` | `16 passed (1.9m)` |

@@ -9,7 +9,7 @@ import { CapitalModal } from '@/components/CapitalModal';
 import { freeWorkersOf } from '@/engine';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
-import type { CityBuildingId } from '@/components/city/cityView';
+import type { CityBuildingId } from '@/components/city/cityLayout';
 import { emptyWarehouse, game, N1, nationOf, setTechnologies, setTreasury } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';

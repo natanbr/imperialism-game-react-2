@@ -21,7 +21,7 @@ import {
   stepsReached,
   type CityLayer,
 } from '@/components/city/cityDevelopment';
-import { cityPlots } from '@/components/city/cityView';
+import { cityPlots } from '@/components/city/cityLayout';
 import { BUILDINGS, capacitySteps, nextCapacity } from '@/definisions/industryBuildings';
 import { POWER_PLANT_STEPS, nextPowerPlantCapacity } from '@/definisions/powerPlant';
 import type { BuildingType } from '@/types/Industry';
