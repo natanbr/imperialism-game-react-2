@@ -1,6 +1,7 @@
 // FR-1450 to FR-1455 (land edition 6; owner 2026-12-25: follow the original more closely): the original's world drawn as
 // land instead of blocks. Landmasses grow from noise, so coasts and borders are irregular; hills and mountains lie in
 // ranges, forests and fields in patches, with open plains between; every resource of rules 02 section 2 has a source.
+// FR-1457 to FR-1459 (land edition 7): the Standard and Large random maps are drawn the same way, on smaller countries.
 // The measures come from the original's captures (docs/report/original-comparison-2026-12-11/original): the Diplomacy map
 // draws a tile as 5 px, which gives a Great Power about 110 tiles and a minor nation about 48; the Prospector's panel
 // counts 14 and 18 barren hills and 6 and 9 mountains in a Great Power.
@@ -9,7 +10,7 @@ import { MapStyle, type GameMap } from "@/types/Map";
 import type { Province } from "@/types/Province";
 import { ResourceType } from "@/types/Resource";
 import { TerrainType, type Tile } from "@/types/Tile";
-import { ORIGINAL_WORLD } from "@/types/World";
+import { ORIGINAL_WORLD, type RandomMapSize } from "@/types/World";
 import { createTileId } from "@/utils/tileIdUtils";
 import { getAdjacentTiles, getNeighborCoords, isOcean } from "../map/mapHelpers";
 import { createMulberry32, type Rng } from "../rng";
@@ -71,6 +72,97 @@ export const NATURAL_QUOTAS: Readonly<Record<"power" | "minor", readonly GroundQ
 /** FR-1453: how many minor nations hold a gems mine (rules 02: gems only in Minor Nations). */
 export const GEM_MINORS = 4;
 
+/** What a natural world is made of; the size of its map and the number of its countries are the plan's. */
+interface NaturalSize {
+  land: Readonly<Record<"power" | "minor", number>>;
+  provinces: Readonly<Record<"power" | "minor", number>>;
+  /** FR-1452: a province has at least this many tiles where the country's shape allows it. */
+  provinceTiles: number;
+  /** FR-1458: sites of cotton (or timber, when the capital's ring holds the cotton) on the free land nearest a Great Power's capital. */
+  nearIndustry: number;
+  quotas: Readonly<Record<"power" | "minor", readonly GroundQuota[]>>;
+}
+
+/** FR-1450 to FR-1454: the original's world; its provinces average 12 to 14 tiles. */
+const ORIGINAL_SIZE: NaturalSize = {
+  land: NATURAL_LAND,
+  provinces: { power: ORIGINAL_WORLD.powerProvinces, minor: ORIGINAL_WORLD.minorProvinces },
+  provinceTiles: 8,
+  nearIndustry: 0,
+  quotas: NATURAL_QUOTAS,
+};
+
+/**
+ * FR-1457, FR-1458: the other two Random sizes. A Great Power keeps its four provinces and a minor nation its one. Large
+ * has provinces of the original's size (15 tiles) and its minor nations; Standard is the small, quick map: every resource still
+ * has a source, with one or two sites of each. The counts are ours, not the original's, which has no such sizes.
+ */
+export const SMALLER_SIZES: Readonly<Record<"standard" | "large", NaturalSize>> = {
+  standard: {
+    land: { power: 40, minor: 24 },
+    provinces: { power: 4, minor: 1 },
+    provinceTiles: 5,
+    nearIndustry: 2,
+    quotas: {
+      power: [
+        { terrain: TerrainType.Mountains, sites: 3, holds: [[ResourceType.Coal, 1], [ResourceType.IronOre, 1], [ResourceType.Gold, 1]] },
+        { terrain: TerrainType.BarrenHills, sites: 4, holds: [[ResourceType.Coal, 2], [ResourceType.IronOre, 2]] },
+        every(TerrainType.FertileHills, ResourceType.Wool, 2),
+        every(TerrainType.HardwoodForest, ResourceType.Timber, 4),
+        every(TerrainType.ScrubForest, ResourceType.Timber, 1),
+        every(OIL_LAND, ResourceType.Oil, 1),
+        every(TerrainType.Farm, ResourceType.Grain, 4),
+        every(TerrainType.Orchard, ResourceType.Fruit, 3),
+        every(TerrainType.Plantation, ResourceType.Cotton, 4),
+        every(TerrainType.OpenRange, ResourceType.Livestock, 3),
+        every(TerrainType.HorseRanch, ResourceType.Horses, 1),
+      ],
+      minor: [
+        // The second mountain is empty, or the gems mine
+        { terrain: TerrainType.Mountains, sites: 2, holds: [[ResourceType.Coal, 1]] },
+        { terrain: TerrainType.BarrenHills, sites: 3, holds: [[ResourceType.IronOre, 2], [ResourceType.Coal, 1]] },
+        every(TerrainType.FertileHills, ResourceType.Wool, 1),
+        every(TerrainType.HardwoodForest, ResourceType.Timber, 3),
+        every(OIL_LAND, ResourceType.Oil, 1),
+        every(TerrainType.Farm, ResourceType.Grain, 3),
+        every(TerrainType.Orchard, ResourceType.Fruit, 2),
+        every(TerrainType.Plantation, ResourceType.Cotton, 3),
+        every(TerrainType.OpenRange, ResourceType.Livestock, 2),
+        every(TerrainType.HorseRanch, ResourceType.Horses, 1),
+      ],
+    },
+  },
+  large: {
+    land: { power: 60, minor: 48 },
+    provinces: { power: 4, minor: 1 },
+    provinceTiles: 8,
+    nearIndustry: 3,
+    quotas: {
+      power: [
+        { terrain: TerrainType.Mountains, sites: 4, holds: [[ResourceType.Coal, 1], [ResourceType.IronOre, 1], [ResourceType.Gold, 1]] },
+        { terrain: TerrainType.BarrenHills, sites: 8, holds: [[ResourceType.Coal, 3], [ResourceType.IronOre, 3]] },
+        every(TerrainType.FertileHills, ResourceType.Wool, 3),
+        every(TerrainType.HardwoodForest, ResourceType.Timber, 7),
+        every(TerrainType.ScrubForest, ResourceType.Timber, 2),
+        { terrain: OIL_LAND, sites: 3, holds: [[ResourceType.Oil, 2]] },
+        every(TerrainType.Farm, ResourceType.Grain, 6),
+        every(TerrainType.Orchard, ResourceType.Fruit, 4),
+        every(TerrainType.Plantation, ResourceType.Cotton, 7),
+        every(TerrainType.OpenRange, ResourceType.Livestock, 4),
+        every(TerrainType.HorseRanch, ResourceType.Horses, 1),
+      ],
+      minor: NATURAL_QUOTAS.minor,
+    },
+  },
+};
+
+/** FR-1457: the map of a smaller size: a third of it land, as the original's world, 8 wide by 5 deep, in even rows. */
+function mapFor(size: NaturalSize, powers: number, minors: number): { cols: number; rows: number } {
+  const tiles = (powers * size.land.power + minors * size.land.minor) / 0.33;
+  const cols = 2 * Math.ceil(Math.sqrt(tiles * 1.6) / 2);
+  return { cols, rows: 2 * Math.ceil(tiles / cols / 2) };
+}
+
 const HIDDEN: readonly ResourceType[] = [ResourceType.Coal, ResourceType.IronOre, ResourceType.Gold, ResourceType.Gems, ResourceType.Oil];
 /** Level 0 is all these ever give (`FIXED_OUTPUT_TERRAINS`). */
 const FIXED: readonly TerrainType[] = [TerrainType.DryPlains, TerrainType.ScrubForest, TerrainType.HorseRanch];
@@ -115,15 +207,30 @@ function gridOf(cols: number, rows: number): Grid {
     getNeighborCoords(shape, i % cols, Math.floor(i / cols)).map(([x, y]) => y * cols + x)) };
 }
 
+/** The Great Powers of each mainland, by how many the world has. */
+const MAINLANDS: Readonly<Record<number, readonly (readonly number[])[]>> = {
+  2: [[2], [1, 1]],
+  3: [[2, 1], [3], [1, 1, 1]],
+  4: [[2, 2], [2, 1, 1], [3, 1]],
+  5: [[2, 2, 1], [3, 2], [2, 1, 1, 1]],
+  6: [[2, 2, 2], [2, 2, 1, 1], [3, 2, 1]],
+  7: [[2, 2, 2, 1], [3, 2, 1, 1], [2, 2, 1, 1, 1], [3, 2, 2]],
+};
+
 /**
  * The world's landmasses as groups of countries, like the original's: mainlands of one to three Great Powers with about
  * as many minor nations between and beside them, and the other minors as islands of one to three.
  */
 function landmasses(powers: readonly Placed[], minors: readonly Placed[], rng: Rng): Placed[][] {
-  const shapes = [[2, 2, 2, 1], [3, 2, 1, 1], [2, 2, 1, 1, 1], [3, 2, 2]];
+  const least = (count: number) => Math.max(1, count - 1);
+  // The shapes with a minor nation for every mainland, and two for one of three Great Powers
+  const shapes = MAINLANDS[powers.length].filter((s) => s.reduce((sum, count) => sum + least(count), 0) <= minors.length);
   const shape = shapes[draw(rng, shapes.length)];
   const [p, m] = [shuffled(powers, rng), shuffled(minors, rng)];
-  const mainlands = shape.map((count) => [...p.splice(0, count), ...m.splice(0, Math.max(1, count - 1 + draw(rng, 2)))]);
+  const mainlands = shape.map((count, i) => {
+    const kept = shape.slice(i + 1).reduce((sum, other) => sum + least(other), 0);
+    return [...p.splice(0, count), ...m.splice(0, Math.min(m.length - kept, Math.max(1, count - 1 + draw(rng, 2))))];
+  });
   const islands: Placed[][] = [];
   while (m.length) islands.push(m.splice(0, 1 + draw(rng, 3)));
   return [...mainlands, ...islands];
@@ -151,11 +258,11 @@ const isCapitalSite = (owner: readonly (CountryId | number | undefined)[], grid:
  * lies best by distance, noise and how much land is around it, until each has exactly its tiles. Undefined when a country
  * is shut in, a lake is left, a country has no place for a capital, or a Great Power touches no minor nation.
  */
-function growLandmass(countries: Placed[], rng: Rng): Landmass | undefined {
+function growLandmass(countries: Placed[], size: NaturalSize, rng: Rng): Landmass | undefined {
   const { cols, rows, near } = SCRATCH;
   const owner = new Array<number | undefined>(cols * rows).fill(undefined);
   const [broad, fine] = [noise(cols, rows, 5, rng), noise(cols, rows, 2, rng)];
-  const target = countries.map((c) => (c.minor ? NATURAL_LAND.minor : NATURAL_LAND.power));
+  const target = countries.map((c) => (c.minor ? size.land.minor : size.land.power));
   const total = target.reduce((a, b) => a + b, 0);
   const spread = Math.sqrt(total) * 0.36;
   // Each country's spot: apart from the others, within the landmass
@@ -257,17 +364,17 @@ function placeLandmasses(masses: readonly Landmass[], grid: Grid, rng: Rng): (Co
 }
 
 /** Every country's land on the map (FR-1450, FR-1451), tried again until the landmasses fit. */
-function drawLand(countries: readonly Placed[], grid: Grid, rng: Rng): (CountryId | undefined)[] {
+function drawLand(countries: readonly Placed[], size: NaturalSize, grid: Grid, rng: Rng): (CountryId | undefined)[] {
   const [powers, minors] = [countries.filter((c) => !c.minor), countries.filter((c) => c.minor)];
   for (;;) {
     const masses = landmasses(powers, minors, rng).map((group) => {
       for (;;) {
-        const mass = growLandmass(group, rng);
+        const mass = growLandmass(group, size, rng);
         if (mass) return mass;
       }
     });
-    const size = (m: Landmass) => m.tiles.reduce((sum, t) => sum + t.length, 0);
-    masses.sort((a, b) => size(b) - size(a));
+    const area = (m: Landmass) => m.tiles.reduce((sum, t) => sum + t.length, 0);
+    masses.sort((a, b) => area(b) - area(a));
     for (let tries = 0; tries < 12; tries++) {
       const owner = placeLandmasses(masses, grid, rng);
       if (owner) return owner;
@@ -277,14 +384,11 @@ function drawLand(countries: readonly Placed[], grid: Grid, rng: Rng): (CountryI
 
 const squared = (a: Tile, b: Tile) => (across(a.x, a.y) - across(b.x, b.y)) ** 2 + (a.y - b.y) ** 2;
 
-/** FR-1452: a province has at least this many tiles where the country's shape allows it (the average is 12 to 14). */
-const PROVINCE_TILES = 8;
-
 /** FR-1452: of a few ways to part the country, the first without a small province, else the one whose smallest is largest. */
-function provincesOf(map: GameMap, land: readonly Tile[], capital: Tile, ring: readonly Tile[], count: number, rng: Rng): Area[] {
+function provincesOf(map: GameMap, land: readonly Tile[], capital: Tile, ring: readonly Tile[], count: number, least: number, rng: Rng): Area[] {
   const smallest = (areas: readonly Area[]) => Math.min(...areas.map((a) => a.tiles.length));
   let best = partition(map, land, capital, ring, count, true, rng);
-  for (let tries = 0; tries < 12 && smallest(best) < PROVINCE_TILES; tries++) {
+  for (let tries = 0; tries < 12 && smallest(best) < least; tries++) {
     const other = partition(map, land, capital, ring, count, false, rng);
     if (smallest(other) > smallest(best)) best = other;
   }
@@ -344,7 +448,7 @@ function oilTerrain(y: number, rows: number): TerrainType {
  * FR-1453, FR-1454: a country's ground. Hills and mountains take its highest land, forest its wettest, so both run on
  * across borders; the driest of the rest is open plains, and fields and oil land lie in patches of two to four between.
  */
-function layGround(map: GameMap, land: readonly Tile[], capital: Tile, ring: readonly Tile[], towns: readonly Tile[], minor: boolean, gems: boolean,
+function layGround(map: GameMap, land: readonly Tile[], capital: Tile, ring: readonly Tile[], towns: readonly Tile[], size: NaturalSize, minor: boolean, gems: boolean,
   height: (t: Tile) => number, wet: (t: Tile) => number, dry: (t: Tile) => number, rng: Rng): void {
   const plant = (tile: Tile, terrain: TerrainType, type: ResourceType | undefined, level: number, discovered = true) => {
     tile.terrain = terrain;
@@ -353,7 +457,7 @@ function layGround(map: GameMap, land: readonly Tile[], capital: Tile, ring: rea
   plant(capital, TerrainType.Farm, ResourceType.Grain, 0);
   for (const town of towns) town.terrain = TerrainType.Town;
 
-  const quotas = NATURAL_QUOTAS[minor ? "minor" : "power"];
+  const quotas = size.quotas[minor ? "minor" : "power"];
   const left = new Map(quotas.map((q) => [q.terrain, q.sites]));
   const industry = draw(rng, 2) === 0 ? TerrainType.HardwoodForest : TerrainType.Plantation;
   // FR-590, FR-592: the same food beside every capital
@@ -372,6 +476,11 @@ function layGround(map: GameMap, land: readonly Tile[], capital: Tile, ring: rea
     const wanted = left.get(terrain) ?? 0;
     if (wanted > 0) claim(terrain, [...free].sort((a, b) => rank(b) - rank(a)).slice(0, wanted));
   };
+  if (!minor && size.nearIndustry > 0) {
+    const other = industry === TerrainType.HardwoodForest ? TerrainType.Plantation : TerrainType.HardwoodForest;
+    claim(other, [...free].sort((a, b) => squared(a, capital) - squared(b, capital)).slice(0, size.nearIndustry));
+    left.set(other, left.get(other)! - size.nearIndustry);
+  }
   for (const terrain of [TerrainType.Mountains, TerrainType.BarrenHills, TerrainType.FertileHills]) top(terrain, height);
   for (const terrain of [TerrainType.HardwoodForest, TerrainType.ScrubForest]) top(terrain, wet);
   // The plains lie together where it is driest, so the fields that fill the rest lie together too
@@ -417,16 +526,17 @@ function layGround(map: GameMap, land: readonly Tile[], capital: Tile, ring: rea
 export interface NaturalPlan { map: GameMap; capitals: Record<CountryId, TileId>; provinces: Province[] }
 
 /**
- * FR-1450 to FR-1454: the original's world on land edition 6, fixed by the seed alone. `nameOf` gives a country's n-th
- * province its name.
+ * FR-1450 to FR-1454: the original's world on land edition 6, and FR-1457, FR-1458: Standard and Large on edition 7, fixed
+ * by the seed and the countries alone. `nameOf` gives a country's n-th province its name.
  */
-export function naturalWorldPlan(seed: number, powers: readonly Country[], minors: readonly Country[],
+export function naturalWorldPlan(seed: number, mapSize: RandomMapSize, powers: readonly Country[], minors: readonly Country[],
   nameOf: (country: Country, i: number, minor: boolean) => string): NaturalPlan {
   const rng = createMulberry32(seed);
-  const { cols, rows } = NATURAL_MAP;
+  const size = mapSize === "original" ? ORIGINAL_SIZE : SMALLER_SIZES[mapSize];
+  const { cols, rows } = mapSize === "original" ? NATURAL_MAP : mapFor(size, powers.length, minors.length);
   const grid = gridOf(cols, rows);
   const countries: Placed[] = [...powers.map((c) => ({ ...c, minor: false })), ...minors.map((c) => ({ ...c, minor: true }))];
-  const owner = drawLand(countries, grid, rng);
+  const owner = drawLand(countries, size, grid, rng);
   const map: GameMap = {
     config: { cols, rows, style: MapStyle.HexGrid },
     tiles: Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x): Tile => ({
@@ -443,7 +553,7 @@ export function naturalWorldPlan(seed: number, powers: readonly Country[], minor
   const height = (t: Tile) => inland(t) * 0.12 + 1 - Math.abs(ridge(t.x, t.y) * 2 - 1) * 1.6 + rough(t.x, t.y) * 0.3;
   const dry = (t: Tile) => open(t.x, t.y);
   const wet = (t: Tile) => damp(t.x, t.y) + dampFine(t.x, t.y) * 0.35;
-  const withGems = new Set(shuffled(minors, rng).slice(0, GEM_MINORS).map((m) => m.id));
+  const withGems = new Set(shuffled(minors, rng).slice(0, Math.ceil(minors.length * GEM_MINORS / ORIGINAL_WORLD.minorNations)).map((m) => m.id));
   const capitals: Record<CountryId, TileId> = {};
   const provinces: Province[] = [];
   for (const country of countries) {
@@ -454,10 +564,12 @@ export function naturalWorldPlan(seed: number, powers: readonly Country[], minor
     const capital = coastal.slice(0, 4).reduce((best, t) => (middle(t) < middle(best) ? t : best));
     capitals[country.id] = capital.id;
     const ring = getAdjacentTiles(map, capital.x, capital.y).filter((t) => !isOcean(t));
-    const areas = provincesOf(map, land, capital, ring, country.minor ? ORIGINAL_WORLD.minorProvinces : ORIGINAL_WORLD.powerProvinces, rng);
-    layGround(map, land, capital, ring, areas.slice(1).map((a) => a.seat), country.minor, withGems.has(country.id), height, wet, dry, rng);
+    const kind = country.minor ? "minor" : "power";
+    const areas = provincesOf(map, land, capital, ring, size.provinces[kind], size.provinceTiles, rng);
+    layGround(map, land, capital, ring, areas.slice(1).map((a) => a.seat), size, country.minor, withGems.has(country.id), height, wet, dry, rng);
     areas.forEach(({ seat, tiles }, i) => {
-      const id = `province-${country.id}-${i + 1}`;
+      // As on the block maps: a country of one province has no number
+      const id = areas.length === 1 ? `province-${country.id}` : `province-${country.id}-${i + 1}`;
       provinces.push({ id, name: nameOf(country, i, country.minor), ownerId: country.id, startOwnerId: country.id, seatTileId: seat.id, tileIds: tiles.map((t) => t.id) });
       for (const t of tiles) t.provinceId = id;
     });

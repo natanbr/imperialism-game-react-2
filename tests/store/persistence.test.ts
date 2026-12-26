@@ -494,7 +494,7 @@ describe('FR-430 How to play on the first new game', () => {
     fireEvent.click(within(choices).getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('dialog', { name: 'Imperialism' })).toBeTruthy();
     startFromMenu();
-    expect(useGameStore.getState().game).toMatchObject({ worldId: 'random', randomMapSize: 'original', turn: 1, landEdition: 6 });
+    expect(useGameStore.getState().game).toMatchObject({ worldId: 'random', randomMapSize: 'original', turn: 1, landEdition: 7 });
     expect(screen.queryByRole('dialog', { name: 'New game' })).toBeNull();
     expect(howTo()).toBeTruthy();
     expect(window.localStorage.getItem(SAVE_KEY)).not.toBeNull();

@@ -11,6 +11,13 @@ import { atTurn, runGame } from './harness';
 import { COMPUTER_ID, HUMAN_ID } from './humans';
 import baseline from './randomMapsBaseline.json';
 
+// FR-1459 (land edition 7, 2026-12-25) re-recorded FR-597: both sizes are natural land with every resource, so all 72 rows
+// changed. No rejection, violation, changed scripted plan, starvation or unpaid idle disband. Per group, old -> new,
+// unpaid disbands / games the human (nation-1) wins / peaceful diplomat wins: standard idle 0/0/0 -> 0/0/0, scripted
+// 3/2/0 -> 3/7/0, diplomat 7/1/1 -> 0/5/5; large idle 0/0/0 -> 0/0/0, scripted 6/4/0 -> 11/5/0, diplomat 6/2/2 -> 8/7/7.
+// The computer's mean score at turn 40 in the idle games: standard 972 -> 1062, large 1089 -> 1133. More seeds and what is
+// left for the tuning phase: BACKLOG T-075.
+//
 // T2 (FR-1125, FR-1273 to FR-1275, 2026-12-12) re-recorded FR-597: Great Power deals settle at this turn's clearing price
 // (rules revision j25), Normal's computer stands its late offers to the person everywhere and Normal's and Hard's computers
 // recruit above $1,500 (was $2,000). Prices, treasuries and so every later Order move, so all 72 rows changed.
@@ -323,7 +330,7 @@ function measure(size: Size, policy: Policy, seed: number) {
     observe(registered, { events, state }, before) {
       if (before.turn === 1) {
         expect(before.worldId).toBe('random');
-        expect(before.map.config.cols).toBe(size === 'standard' ? 24 : 32);
+        expect(before.map.config.cols).toBe(size === 'standard' ? 30 : 40);
       }
       if (firstDepot === null && hasProductiveDepot(state)) firstDepot = before.turn;
       const free = new Set(registered.minorNations.filter(m => !m.colonyOf).map(m => m.id));
@@ -471,7 +478,8 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // to the computer 238 -> 169 (every row moved; listed at the top of this file). FR-628 has no floor beyond delivery.
   // T5 (FR-1291 to FR-1294, 41 turns, the original Council): offered 552 -> 593, delivered 202 -> 209, games 22 -> 20, to the
   // computer 169 -> 170.
-  expect(towns).toEqual({ offered: 593, delivered: 209, gamesWithDelivery: 20, computerDelivered: 170 });
+  // FR-1459 (land edition 7): offered 593 -> 2592, delivered 209 -> 617, games 20 -> 48, to the computer 170 -> 315.
+  expect(towns).toEqual({ offered: 2592, delivered: 617, gamesWithDelivery: 48, computerDelivered: 315 });
   // The freight changes alter subsequent plans and available payroll. Each seed above checks zero refused Orders.
   // FR-627 / FR-628: 37,557 -> 37,522 accepted computer Orders; Task 60 per-offer cars (large diplomat 8): 37,522 -> 37,526.
   // FR-688 / FR-689: conquered land feeds the computer's freight and later Orders: 37,526 -> 37,717.
@@ -484,9 +492,11 @@ it('FR-628 towns deliver goods across the 72 generated games', () => {
   // T1 (FR-1271, militia regrowth): 38,736 -> 38,678 (13 rows, -13 to +6, listed at the top of this file).
   // T2 (FR-1125, FR-1273 to FR-1275): 38,678 -> 39,380 (all 72 rows, -73 to +118, listed at the top of this file).
   // T5 (FR-1291 to FR-1294): 39,380 -> 40,361 (all 72 rows: a 41st turn, and the original Council's calendar).
-  expect(sum(g => g.submitted)).toBe(40_361);
+  // FR-1459 (land edition 7): 40,361 -> 40,773.
+  expect(sum(g => g.submitted)).toBe(40_773);
   // FR-627 / FR-628: 50 -> 51 unpaid disbands; tuning 2 (FR-992, FR-993): 51 -> 19 (none in an idle game); D2: 19 -> 16
   // (standard scripted 3 3 -> 0). T2 (deals at this turn's price): 16 -> 22 (standard diplomat 3 0 -> 1, 4 3 -> 2, 11 0 -> 4;
   // large scripted 9 4 -> 0, 11 0 -> 6; large diplomat 2 0 -> 3, 9 3 -> 0; none in an idle game). T5: 22 -> 22, the same rows.
+  // FR-1459 (land edition 7): 22 -> 22, other rows.
   expect(sum(g => g.noPay)).toBe(22);
 });
