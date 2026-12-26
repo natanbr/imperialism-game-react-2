@@ -166,6 +166,9 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
     /Army upkeep\s*-\$100/,
     /Consulate in Arvelia\s*-\$500/,
     /Treasury change\s*-\$798/,
+    // FR-1561: credit is open from the start, so the statement ends with it, as the original's ledger does
+    /Closing debt\s*\$0/,
+    /Credit limit\s*\$200/,
   ]);
   await expect(dealBook.getByTestId('treasury')).toContainText('From $10,000 to $9,202');
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m7-deal-book.png` });

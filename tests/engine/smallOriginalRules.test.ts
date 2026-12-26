@@ -98,8 +98,10 @@ describe('FR-1561 (OC-21) credit from the start', () => {
     const store = createGameStore({ game: newGame({ seed: 5, world: 'continent', landEdition: CURRENT_LAND_EDITION, originalRules: ['open-credit'] }) });
     const saved = () => slotOf(store.getState()).kind;
     expect(saved()).toBe('usable');
-    store.getState().advanceTurn();
-    expect(saved()).toBe('usable');
+    for (let turn = 2; turn <= 8; turn++) {
+      store.getState().advanceTurn();
+      expect({ turn, saved: saved() }).toEqual({ turn, saved: 'usable' });
+    }
   });
 });
 

@@ -13,6 +13,9 @@ export async function continueCouncilSave(page: Page, scenario: 'last' | 'grant'
     // T5 (FR-1291): these scenarios are written for the old calendar (meetings on turns 10 to 40), as an older save has it
     delete (game as { originalCouncil?: true }).originalCouncil;
     (game as { turnLimit?: number }).turnLimit = 40;
+    // FR-1561: and as a game begun before the open credit line, whose save would need the sales of the turns skipped here
+    delete (game as { originalRules?: unknown }).originalRules;
+    for (const nation of game.nations) delete nation.creditAccount;
     game.turn = scenario === 'last' ? 39 : 10;
     game.year = scenario === 'last' ? 1824 : 1817;
     if (scenario === 'last') {

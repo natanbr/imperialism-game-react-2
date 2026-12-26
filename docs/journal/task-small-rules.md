@@ -25,4 +25,6 @@ Size L. Roadmap R1 and R2 (OC-12, 13, 20, 21, 23, 24, 25, 35, 36). FR-1560 to FR
 | Protected games | `npx vitest run tests/engine/sim` files, one by one | m13 "42 passed", m14 "6 passed", randomMaps "73 passed", difficultyLevels "9 passed", naval "50 passed" and "4 passed" |
 | Units before the review | `npx vitest run --exclude "tests/engine/sim/**"` | "Test Files 343 passed (343)", "Tests 6170 passed (6170)" |
 | Views, saves and the rules after it | `npx vitest run tests/engine/smallOriginalRules.test.ts tests/ui tests/store tests/engine/developer tests/tooling` | "Tests 2437 passed (2437)" |
+| Browser tests | `npx playwright test` on the production build | "5 failed, 259 passed"; the 5 jump a save to a later turn, fixed as saves older than the credit line, their three files then "24 passed" |
+| Time limits | `npm run test:perf`, alone | "Tests 5 passed (5)" |
 | All checks | GitHub, pull request 187 | shown on the pull request, which merges only when green |
