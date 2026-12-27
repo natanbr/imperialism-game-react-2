@@ -11,8 +11,8 @@ import type { GameState } from "@/types/GameState";
 import type { Fleet } from "@/types/Navy";
 import type { Tile } from "@/types/Tile";
 import { TILE_PX } from "@/styles/theme";
-import { NAVAL_MARK_ART, shipArt } from "../art/inkArt";
-import { nationMark } from "../nationMark";
+import { MASTHEAD, NAVAL_MARK_ART, shipArt } from "../art/inkArt";
+import { nationMark, type NationMark } from "../nationMark";
 import { sidesOf } from "../territoryBorders";
 
 /** A tile's centre in map pixels, odd rows shifted half a tile (as MapView draws them). */
@@ -71,6 +71,9 @@ export interface SquadronMarkView {
   art: string;
   ships: number;
   colour: string;
+  /** FR-1622: the owner's flag, and the masthead of the ship's picture it flies from (shares of the picture's side). */
+  flag: NationMark;
+  masthead: { x: number; y: number };
   place: SquadronPlace;
   /** The mission's mark: a blockade or a landing site; none in port, on patrol or holding. */
   placeArt?: string;
@@ -118,8 +121,8 @@ function regionTiles(map: GameMap, regionId: string): Tile[] {
   return region.tileIds.map((id) => byId.get(id)!).sort((a, b) => d(a) - d(b) || a.y - b.y || a.x - b.x);
 }
 
-/** Where marks on one tile lie from its centre: side by side, 32 px apart. */
-const STACK_STEP = 32;
+/** Where marks on one tile lie from its centre: side by side, a ship's width apart (FR-1622). */
+const STACK_STEP = 38;
 
 /**
  * FR-697: every squadron with ships, where the engine has it: off the coast it holds, on its sea's water nearest the
@@ -164,13 +167,17 @@ export function squadronMarks(state: GameState, viewerId: string, tilePx = TILE_
     onTile.set(tile.id, i + 1);
     const centre = tileCentrePx(tile, tilePx);
     const shift = (i - ((counts.get(tile.id) ?? 1) - 1) / 2) * STACK_STEP;
+    const strongest = strongestType(fleet);
+    const flag = nationMark(state, fleet.ownerNationId);
     return {
       fleetId: fleet.id,
       ownerId: fleet.ownerNationId,
       own: fleet.ownerNationId === viewerId,
-      art: shipArt(strongestType(fleet)),
+      art: shipArt(strongest),
       ships: fleet.ships.length,
-      colour: nationMark(state, fleet.ownerNationId).colour,
+      colour: flag.colour,
+      flag,
+      masthead: MASTHEAD[strongest],
       place,
       ...(place === "blockade" && { placeArt: NAVAL_MARK_ART.blockade }),
       ...(place === "landing" && { placeArt: NAVAL_MARK_ART.landing }),

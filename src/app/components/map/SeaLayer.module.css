@@ -39,70 +39,102 @@
   z-index: 5;
 }
 
+/* FR-1622: a ship on the open water, no box; the box is only the target it is clicked and focused by */
 .squadron {
   position: absolute;
   width: 30px;
   height: 26px;
   margin: -13px 0 0 -15px;
-  padding: 0 1px 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  border: 2px solid var(--color-border-strong);
-  border-radius: 4px;
-  background: var(--color-surface-raised);
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--color-ink);
   font: inherit;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  box-shadow: var(--shadow-panel);
 }
 
 button.squadron {
   cursor: pointer;
 }
 
-/* FR-784: a squadron at sea between coasts */
-.squadron[data-place="underway"] {
-  border-style: dashed;
-}
-
-button.squadron:hover,
 button.squadron:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+  outline-offset: 4px;
 }
 
-/* FR-890: our squadron selected on the map: a thick accent ring, raised over the other marks, until it is sent or
-   dropped (after the hover and focus rings, so it keeps its own) */
-button.squadron[data-selected] {
-  z-index: 1;
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
-  transform: scale(1.15);
-}
-
+/* The picture's drawing spans 0.84 of its side, its middle 0.62 down: it is centred on the target */
 .ship {
   position: absolute;
-  left: -1px;
-  bottom: 0;
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
+  left: -7px;
+  top: -14px;
+  width: 44px;
+  height: 44px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px var(--color-surface-raised));
+}
+
+.ship .shipArt {
+  width: 44px;
+  height: 44px;
+  max-width: none;
+}
+
+/* Its pole (x 1.6 of the drawing's 12.5) stands on the masthead, its foot a little below the mast's top */
+.flag {
+  position: absolute;
+  width: 12px;
+  height: 16px;
+  margin: -9px 0 0 -1.5px;
+}
+
+/* FR-784, FR-1622: a squadron at sea between coasts trails a wake */
+.squadron[data-place="underway"]::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  bottom: -2px;
+  width: 24px;
+  border-bottom: 2px dashed var(--color-surface-raised);
+}
+
+button.squadron:hover .ship {
+  filter: drop-shadow(0 0 1px var(--color-surface-raised)) drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
+}
+
+/* FR-890: our squadron selected on the map: outlined along the ship's shape, as a selected civilian is (FR-1326), and
+   raised over the other marks until it is sent or dropped */
+button.squadron[data-selected] {
+  z-index: 1;
+}
+
+button.squadron[data-selected] .ship {
+  filter: drop-shadow(1px 0 0 var(--color-surface-raised)) drop-shadow(-1px 0 0 var(--color-surface-raised))
+    drop-shadow(0 1px 0 var(--color-surface-raised)) drop-shadow(0 -1px 0 var(--color-surface-raised))
+    drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
+}
+
+/* The number of ships, under the hull's middle (clear of a camp or a town on either side), only for more than one */
+.count {
+  position: absolute;
+  left: 9px;
+  bottom: -9px;
+  min-width: 12px;
+  padding: 1px 2px;
+  border-radius: 6px;
+  background: var(--color-surface-raised);
+  box-shadow: 0 0 0 1px var(--color-ink);
+  text-align: center;
   pointer-events: none;
 }
 
-.count {
-  position: relative;
-}
-
-/* A blockade or a landing site: a small mark at the top right corner */
+/* A blockade or a landing site: a small mark at the top right corner, clear of the flag */
 .mission {
   position: absolute;
   top: -9px;
-  right: -9px;
+  right: -15px;
   width: 16px;
   height: 16px;
   border-radius: 50%;

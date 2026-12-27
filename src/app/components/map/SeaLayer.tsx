@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { useGameStore } from "@/store/rootStore";
 import type { GameMap } from "@/types/Map";
 import { InkPicture } from "../art/ArtPicture";
+import { FlagDrawing } from "../NationFlag";
 import { seaLabels, seaRegionBorderPath, squadronMarks } from "../navy/squadronView";
 import { fleetSelectedText } from "../navy/fleetOnMap";
 import styles from "./SeaLayer.module.css";
@@ -27,8 +28,8 @@ export const SeaNames: React.FC<{ map: GameMap; width: number; height: number }>
 SeaNames.displayName = "SeaNames";
 
 /**
- * FR-697: every squadron on the water where it is, its strongest ship's picture, its number of ships and its owner's
- * colour; a blockade or a landing site has its mark. FR-890 (owner 2026-12-05, replaces FR-698's Shipyard): our own are
+ * FR-697, FR-1622: every squadron on the water where it is: its strongest ship, about a tile wide, under its owner's
+ * flag as in the original, with its number of ships when there are more than one; a blockade or a landing site has its mark. FR-890 (owner 2026-12-05, replaces FR-698's Shipyard): our own are
  * toggle buttons that select the squadron on the map, as in Imp1, so a click on a coast sends it there (no City, no
  * Capital); the others name themselves on hover.
  */
@@ -54,14 +55,18 @@ export const SquadronMarks: React.FC = () => {
       {marks.map((m) => {
         const body = (
           <>
-            <InkPicture src={m.art} alt="" className={styles.ship} />
-            <span className={styles.count}>{m.ships}</span>
+            <span className={styles.ship} data-testid="squadron-ship">
+              <InkPicture src={m.art} alt="" className={styles.shipArt} />
+              <FlagDrawing mark={m.flag} className={styles.flag} data-testid="squadron-flag"
+                style={{ color: m.colour, left: `${m.masthead.x * 100}%`, top: `${m.masthead.y * 100}%` }} />
+            </span>
+            {m.ships > 1 && <span className={styles.count} data-testid="squadron-count">{m.ships}</span>}
             {m.placeArt && <InkPicture src={m.placeArt} alt="" className={styles.mission} testId="squadron-mission" />}
           </>
         );
         const common = {
           className: styles.squadron,
-          style: { left: m.x, top: m.y, borderColor: m.colour },
+          style: { left: m.x, top: m.y },
           title: m.label,
           "data-testid": "squadron",
           "data-fleet-id": m.fleetId,

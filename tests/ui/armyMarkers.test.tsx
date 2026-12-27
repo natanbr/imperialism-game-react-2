@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 // M8 UI half. FR-210 (plan M8; Imp1 encampment tents, rules 11 section 5.1): on each province's seat tile the map draws one
 // marker per country with regiments there, in its colour (the Great Power's slot colour, a minor's own colour, FR-564),
-// showing its force size and militia count, named "Testland army: force size 4, 3 regiments, 4 militia" or "Arvelia
+// as flagged tents (FR-1620), named "Testland army: force size 4, 3 regiments, 4 militia" or "Arvelia
 // militia: 3". The player's own marker is a button that opens the Army screen (FR-211); the others are images.
 // The markers come from the engine's `armyMarkers` through the React-free components/army/armyView.ts.
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { ArmyModal } from '@/components/ArmyModal';
-import { ARROW_MAX_PX, attackArrows, markerLabel } from '@/components/army/armyView';
+import { ARROW_MAX_PX, attackArrows, markerLabel, tentsFor } from '@/components/army/armyView';
 import { ARROW_SHAPE, ATTACK_ARROW_ART } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import { newGame, type Order } from '@/engine';
@@ -82,26 +82,30 @@ describe('FR-210 army markers on the seat tiles', () => {
     expect(screen.getAllByRole('button').filter((b) => b.dataset.testid === 'army-marker')).toHaveLength(4);
   });
 
-  it('FR-210 the marker shows the force size and the militia count; a militia-only marker shows the militia alone', () => {
-    show(continent());
-    const { container } = render(<MapView />);
-    const [army] = markersIn(container, '2-9');
-    expect(text(within(army).getByTestId('army-force'))).toBe('4');
-    expect(text(within(army).getByTestId('army-militia'))).toBe('4');
-    const [militia] = markersIn(container, '11-4');
-    expect(within(militia).queryByTestId('army-force')).toBeNull();
-    expect(text(within(militia).getByTestId('army-militia'))).toBe('3');
+  // FR-1620 (owner 2026-12-27: "the square icon on the map takes too much space ... more similar to original game (number
+  // of flags)"; replaces FR-210's numbers and FR-677's camp and militia marks): flagged tents, their number by the army's size
+  it('FR-1620 one flagged tent for 1 to 4 units, two for 5 to 8, three for 9 to 12, four for more', () => {
+    expect([1, 4, 5, 8, 9, 12, 13, 40].map(tentsFor)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
   });
 
-  it("FR-210 in its owner's colour: the Great Power's slot colour, a minor's own colour (FR-564)", () => {
+  it('FR-1620 the marker draws its tents, each under a flag, and no number; the name keeps the numbers', () => {
     show(continent());
     const { container } = render(<MapView />);
-    expect(markersIn(container, '2-9')[0].style.borderColor).toBe(NATION_COLORS[0]);
-    expect(markersIn(container, '14-9')[0].style.borderColor).toBe(NATION_COLORS[1]);
-    // FR-564: Arvelia's own colour
-    expect(markersIn(container, '11-4')[0].style.borderColor).toBe(MINOR_COLORS[0]);
-    // The force size sits on the owner's colour
-    expect(within(markersIn(container, '2-9')[0]).getByTestId('army-force').style.backgroundColor).toBe(NATION_COLORS[0]);
+    // The capital's 3 regiments and 4 militia; Arvelia's 3 militia
+    for (const [tileId, tents] of [['2-9', 2], ['11-4', 1]] as const) {
+      const [marker] = markersIn(container, tileId);
+      expect(within(marker).getAllByTestId('army-tent')).toHaveLength(tents);
+      expect(within(marker).getAllByTestId('army-flag')).toHaveLength(tents);
+      expect(text(marker)).toBe('');
+    }
+    expect(markersIn(container, '2-9')[0].title).toBe('Testland army: force size 4, 3 regiments, 4 militia');
+  });
+
+  it("FR-1620 the flags fly the owner's colour: the Great Power's slot colour, a minor's own colour (FR-564)", () => {
+    show(continent());
+    const { container } = render(<MapView />);
+    const flagOf = (tileId: string) => within(markersIn(container, tileId)[0]).getAllByTestId('army-flag')[0].style.color;
+    expect([flagOf('2-9'), flagOf('14-9'), flagOf('11-4')]).toEqual([NATION_COLORS[0], NATION_COLORS[1], MINOR_COLORS[0]]);
   });
 
   // FR-1305 (replaces FR-211's "opens the Army screen"): the click shows the army in the right pane; the Army screen

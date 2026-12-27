@@ -46,6 +46,13 @@ test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map an
   const theirs = page.getByRole('img', { name: /squadron, 1 Ship-of-the-Line: blockade of / });
   await expect(theirs).toBeVisible();
   await expect(theirs.getByTestId('squadron-mission')).toHaveCount(1);
+  // FR-1622: a ship about a tile wide (42 px here) on the open water, no box; FR-1623: one ship shows no count
+  await expect(theirs).toHaveText('');
+  for (const mark of [ours, theirs]) {
+    expect(await mark.evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopWidth])).toEqual(['rgba(0, 0, 0, 0)', '0px']);
+    expect((await mark.locator('[data-testid="squadron-ship"] img').boundingBox())!.width).toBe(44);
+    await expect(mark.getByTestId('squadron-flag')).toBeVisible();
+  }
   for (const mark of await marks.all()) {
     const tileId = await mark.getAttribute('data-tile-id');
     await expect(page.locator(`[data-testid="tile"][data-tile-id="${tileId}"]`)).toHaveAttribute('data-terrain', /water|coast/i);

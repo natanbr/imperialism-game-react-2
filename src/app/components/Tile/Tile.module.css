@@ -592,83 +592,69 @@
   top: 16px;
 }
 
-/* The owner's colour is its border (inline); the force size sits on that colour, the militia below it on the surface */
+/* FR-1620: a camp on the open map, no box: up to four flagged tents, two a row, in a 24 px target the arrows aim at */
 .armyMarker {
   width: 24px;
   height: 24px;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  border: 2px solid var(--color-border-strong);
-  border-radius: 4px;
-  background: var(--color-surface-raised);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1;
-  overflow: hidden;
-  box-shadow: var(--shadow-panel);
+  display: block;
+  border: 0;
+  background: transparent;
 }
 
 button.armyMarker {
   cursor: pointer;
 }
 
-button.armyMarker:hover,
 button.armyMarker:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 
-.armyForce,
-.armyMilitia {
-  flex: 1;
-  min-height: 0;
+/* A light halo keeps the flags and tents clear of woods and hills */
+.armyCamp {
+  width: 24px;
+  height: 24px;
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-content: center;
   justify-content: center;
-  gap: 1px;
-  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px var(--color-surface-raised));
 }
 
-/* The background is the owner's colour (inline) */
-.armyForce {
-  color: var(--color-on-accent);
+.armyTent {
+  position: relative;
+  width: 12px;
+  height: 12px;
 }
 
-.armyMilitia {
-  color: var(--color-ink);
+/* Two tents stand one above the other, as in the original */
+.armyCamp[data-tents="2"] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
 }
 
-/* FR-677: the pack's camp and militia pictures, on a light disc so the ink reads on the owner's colour */
 .tile .armyArt {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--color-surface-raised);
+  position: absolute;
+  left: -4px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  max-width: none;
 }
 
-/* One line only (militia alone, or regiments without militia): larger */
-.armyMarkerSingle {
-  font-size: 11px;
-}
-
-/* FR-350 kept for the pack's militia: its wash is pale at 10 px, so its ink is deepened to read on the chip */
-.tile .armyMilitia .armyArt {
-  filter: contrast(1.8) brightness(0.85);
-}
-
-/* A one-line chip: the 11 px mark and a digit fill the chip's 20 px inside, so no gap */
-.armyMarkerSingle .armyForce,
-.armyMarkerSingle .armyMilitia {
-  gap: 0;
-}
-
-.tile .armyMarkerSingle .armyArt {
+.armyFlag {
+  position: absolute;
+  left: 5px;
+  top: -4px;
   width: 11px;
-  height: 11px;
+  height: 14px;
+}
+
+button.armyMarker:hover .armyCamp {
+  filter: drop-shadow(0 0 1px var(--color-surface-raised)) drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
 }
 
 /* Our marker and its disband mark (FR-263) */
@@ -698,9 +684,11 @@ button.armyMarker:focus-visible {
 
 /* FR-230: our regiments here are selected (ticked in the Army screen): a click on a bordering enemy province attacks with
    them. A ring in the accent colour around the marker, the same as its focus ring but always shown */
-button.armyMarkerSelected {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+button.armyMarkerSelected .armyCamp,
+button.armyMarkerSelected:hover .armyCamp {
+  filter: drop-shadow(1px 0 0 var(--color-surface-raised)) drop-shadow(-1px 0 0 var(--color-surface-raised))
+    drop-shadow(0 1px 0 var(--color-surface-raised)) drop-shadow(0 -1px 0 var(--color-surface-raised))
+    drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
 }
 
 /* FR-821, FR-956: a port's lighthouse, the pack's picture at 14 px (the tower 7 x 12 in its middle), seen through an

@@ -448,7 +448,7 @@ export const MARK_ART = {
   construction: icon("map-ui", "map-ui/job-construct.png"),
   surveyEmpty: icon("map-ui", "map-ui/survey-empty.png"),
   army: figure("army", "army/camp-1.png"),
-  // FR-677: the army chip's camp grows with its regiments, and its militia mark
+  // FR-677: the pane's camp grows with its regiments; the militia mark is not drawn since FR-1620, its frame stays
   camp2: figure("army", "army/camp-2.png"),
   camp3: figure("army", "army/camp-3.png"),
   camp4: figure("army", "army/camp-4.png"),
@@ -456,7 +456,7 @@ export const MARK_ART = {
 } as const;
 export type MarkArtName = keyof typeof MARK_ART;
 
-/** FR-677: the army chip's camp by its regiments: 1 the one tent, 2 and 3 their camps, 4 or more the largest. */
+/** FR-677: an army's camp in the right pane by its regiments: 1 the one tent, 2 and 3 their camps, 4 or more the largest. */
 export const campArt = (regiments: number): string =>
   regiments >= 4 ? MARK_ART.camp4 : regiments === 3 ? MARK_ART.camp3 : regiments === 2 ? MARK_ART.camp2 : MARK_ART.army;
 
@@ -607,6 +607,18 @@ export const SHIP_ART: Record<MerchantShipType | WarshipType, string> = {
   dreadnought: figure("navy", "navy/dreadnought.png"),
 };
 export const shipArt = (type: MerchantShipType | WarshipType): string => SHIP_ART[type];
+
+/** FR-1622: the top of the mast each warship's picture flies its owner's flag from, as shares of the picture's side. */
+export const MASTHEAD: Record<WarshipType, { x: number; y: number }> = {
+  frigate: { x: 0.392, y: 0.328 },
+  shipOfTheLine: { x: 0.387, y: 0.289 },
+  raider: { x: 0.578, y: 0.414 },
+  ironclad: { x: 0.633, y: 0.477 },
+  armouredCruiser: { x: 0.621, y: 0.43 },
+  advancedIronclad: { x: 0.297, y: 0.367 },
+  battleCruiser: { x: 0.633, y: 0.555 },
+  dreadnought: { x: 0.574, y: 0.441 },
+};
 
 /** The Fleet screen's marks (FR-666): a squadron, a landing site and a blockade; FR-737: the Sea Battle report's three. */
 export const NAVAL_MARK_ART = {

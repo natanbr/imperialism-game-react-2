@@ -200,53 +200,34 @@ test('FR-322 FR-323 FR-327 the map\'s pictures load, the minerals carry their ma
   expect(errors).toEqual([]);
 });
 
-// QA fix round. FR-350: the militia's pitchfork on the army chip was a light grey smudge at 8 px (one pixel reaching 3:1
-// on the chip); at least a quarter of its box's pixels SHALL reach 3:1 against the chip's surface. FR-355: the sea showed
-// a brick-like grid of tile lines over the water texture; water tiles SHALL draw none, land tiles keep it (FR-087).
-test("FR-350 FR-677 the militia mark reads on the army chip: its ink at 3:1, deepened", async ({ page }) => {
+// FR-1620 (replaces FR-350's and FR-677's militia mark on the army chip): the camp as drawn: no box behind it, a flag wide
+// enough to read, all of it by the 24 px target
+test("FR-1620 an army is flagged tents on the open map, with no box", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await picturesLoaded(page);
-
-  // The glyph as drawn at 1x: its share of pixels at 3:1 against the chip's surface (WCAG relative luminance), read back
-  // from a screenshot of it through a canvas
-  const inked = async (id: string) => {
-    // FR-677: the pack's militia mark replaced the pitchfork; the same contrast bar holds for its picture
-    const glyph = page.locator(`[data-tile-id="${id}"] [data-testid="army-militia-art"]`).first();
-    const png = (await glyph.screenshot()).toString('base64');
-    const surface = await page.locator(`[data-tile-id="${id}"] [data-testid="army-marker"]`).first().evaluate((el) => getComputedStyle(el).backgroundColor);
-    return page.evaluate(
-      async ([data, back]) => {
-        const img = new Image();
-        img.src = `data:image/png;base64,${data}`;
-        await img.decode();
-        const canvas = document.createElement('canvas');
-        [canvas.width, canvas.height] = [img.width, img.height];
-        const ctx = canvas.getContext('2d')!;
-        ctx.drawImage(img, 0, 0);
-        const px = ctx.getImageData(0, 0, img.width, img.height).data;
-        const lum = (r: number, g: number, b: number) =>
-          [r, g, b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-        const [br, bg, bb] = back.match(/\d+/g)!.map(Number);
-        const backL = lum(br, bg, bb);
-        let at3 = 0;
-        for (let i = 0; i < px.length; i += 4) if ((backL + 0.05) / (lum(px[i], px[i + 1], px[i + 2]) + 0.05) >= 3) at3++;
-        return Math.round((at3 / (px.length / 4)) * 100) / 100;
-      },
-      [png, surface] as const
-    );
-  };
-  // Testland's two-line chip (10 px mark) and Arvelia's militia-only chip (11 px)
-  const shares = [await inked('2-9'), await inked('11-4')];
-  console.log(`FR-350 FR-677 militia mark share at 3:1: ${shares.join(', ')}`);
-  // FR-677 (owner 2026-11-30: the pack's art): a painted mark is mostly wash, so FR-350's quarter is lowered to the
-  // measured share less a margin, with its ink deepened: the two-line chip's 10 px mark 0.10, the militia-only 11 px 0.14
-  expect(shares[0]).toBeGreaterThanOrEqual(0.08);
-  expect(shares[1]).toBeGreaterThanOrEqual(0.12);
+  for (const [id, tents] of [['2-9', 2], ['11-4', 1]] as const) {
+    const marker = page.locator(`[data-tile-id="${id}"]`).getByTestId('army-marker').first();
+    expect(await marker.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopWidth])).toEqual(['rgba(0, 0, 0, 0)', '0px']);
+    await expect(marker.getByTestId('army-tent')).toHaveCount(tents);
+    const target = (await marker.boundingBox())!;
+    for (const flag of await marker.getByTestId('army-flag').all()) {
+      const box = (await flag.boundingBox())!;
+      expect(box.width, id).toBeGreaterThanOrEqual(10);
+      expect(box.x, id).toBeGreaterThanOrEqual(target.x - 1);
+      expect(box.x + box.width, id).toBeLessThanOrEqual(target.x + target.width + 5);
+      expect(box.y, id).toBeGreaterThanOrEqual(target.y - 5);
+      expect(box.y + box.height, id).toBeLessThanOrEqual(target.y + target.height + 1);
+    }
+    // The tent is drawn at its size, not capped at its cell (Tailwind's max-width, FR-1325)
+    expect((await marker.locator('img').first().boundingBox())!.width, id).toBe(18);
+  }
   expect(errors).toEqual([]);
 });
 
+// FR-355: the sea showed a brick-like grid of tile lines over the water texture; water tiles SHALL draw none, land tiles
+// keep it (FR-087).
 test('FR-355 the sea shows no grid line over the water texture, the land keeps it', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
