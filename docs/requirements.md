@@ -2820,3 +2820,16 @@ Built 2026-12-26 from the live check of the original on Normal (`docs/test-plan.
 | FR-1583 | **A purchase may pass the limit (amends FR-600).** A bid on one commodity SHALL be allowed, up to the free holds, while any buying power is left without it, even when its cost takes the debt over the limit; ordered at once or unit by unit it goes equally far. A bid allowed so is filled also when the price rises at End Turn. Once over the limit no other bid and no other cost is allowed. | built |
 | FR-1584 | **The forecast says what the bank will do.** The debt alert SHALL say, against the limit End Turn will set if nothing is sold, whether the bank will send its warning, its last warning or sell our goods; the Deal Book SHALL print the rate and that each turn takes half of it. | built |
 | FR-1585 | **The bank's letters.** Each warning and the auction SHALL show as a card before the Deal Book, naming the debt with its interest, the limit, and for the auction the goods and what they brought. | built |
+
+## Moving the map with Space and the mouse (owner 2026-12-27)
+
+Owner: "I would really much like to be able to navigate the map while holding space and dragging the mouse around". Read as
+in drawing programs: Space held, the left mouse button drags. FR-1605 to FR-1609 are free.
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-1600 | **Space and drag moves the map.** WHILE Space is held, a drag with the left mouse button that starts on the map SHALL move the map with the pointer, both ways, inside the map's edges, also while the pointer passes over the pane or the bar, until the button is let go. The pointer SHALL be an open hand while Space is held and a closed one during the drag. | built |
+| FR-1601 | **The drag is no click.** A press on the map with Space held SHALL select nothing and give no order. | built |
+| FR-1602 | **Space keeps its keyboard use (amends FR-369).** Space on a focused button or tile SHALL press it when the key is let go, and SHALL NOT when the map was dragged, or the pointer moved over it, while the key was held: Advance Turn, still focused from its last click, does not end the turn. | built |
+| FR-1603 | **What it leaves alone.** The map SHALL NOT scroll by its edges while Space is held. With a window or the City open, on the Tactical map and in a text field, Space SHALL NOT take the map. | built |
+| FR-1604 | **How to play says so.** How to play SHALL name the ways to move and zoom the map: Space and drag, the wheel, the edges, Ctrl and the wheel. | built |
