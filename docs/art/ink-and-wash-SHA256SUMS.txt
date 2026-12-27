@@ -35,7 +35,7 @@ b4e3f09712f7790d39275868c1445bfb2bf028b632a3d7fe58105f38fd4a2d8c  public/assets/
 756d39a875512f503018cdfa67f880789c6759fb1532f1d60fe7336038a9dd52  public/assets/ink-and-wash/army/scouts.png
 2313d45c9c8da4c24478dfffc227679842dc9edf79e2f165661ed6be2c4964c1  public/assets/ink-and-wash/army/sharpshooters.png
 d52c4da229007c36de40977d0b5ef48ba03b4ded76a44db24bdaad3f7a2c0585  public/assets/ink-and-wash/army/siege-artillery.png
-bc2a6005f8a4c8545ba0e71cf75ff2eb14321b062e9c8dc741c03384e147a1bc  public/assets/ink-and-wash/asset-catalog.js
+bbfbed5be3872afe44ce86c9fc5763299f07a81c84834b6a17273de75c61edb9  public/assets/ink-and-wash/asset-catalog.js
 de78d96f2408cabfd67bb83cf87e9846969b8dbf272404452e5f69b3f9e92daf  public/assets/ink-and-wash/buildings/armory.png
 11bebe89d6cb984454a59a3e961499989a86f5789e754cb16b91526c19ab27a3  public/assets/ink-and-wash/buildings/board-of-trade.png
 f492692664bd09931e8e8e4ae157d88b405b2464acf7a193cd210ddf258536d9  public/assets/ink-and-wash/buildings/capitol.png
@@ -117,7 +117,7 @@ dfe1fb47f77143a3d217fa69dca51d2e52d69719763100640891f83d456d4ec2  public/assets/
 9973daf08215c6a35ac01192ee833de9430b465f51f5a08bd34a233a722705b9  public/assets/ink-and-wash/improvements/wool-1.png
 4fa8c7055441fdc3feb25e7a64eccd12e50f0a8c101285354ae381c64ef01071  public/assets/ink-and-wash/improvements/wool-2.png
 7bf05f878e9b26fb8b6309dbcd06b98c2e8954027951e186a8c31b4945f7cbf2  public/assets/ink-and-wash/improvements/wool-3.png
-76212af5644ffb552f0ef2e753f77bef43daf313101a2f06ea2b257534f0ad1c  public/assets/ink-and-wash/index.html
+251cfef7d5dc66a0d661577a9dce765cddf14836bc477c5821c58648858774b1  public/assets/ink-and-wash/index.html
 eb8c81254a8d573c2664f7fc5f32064d61e2916f53672ab0219e754d8f274fb0  public/assets/ink-and-wash/infrastructure/depot.png
 755c31bec2204e2c342d6e18004b255fbc3a9bf17a060176dd7290856d7d8e22  public/assets/ink-and-wash/infrastructure/fort-1.png
 8bf402b526fd898811efcbc6ef3ef6e811add95dd2b21aa60eb2f3d11726208c  public/assets/ink-and-wash/infrastructure/fort-2.png
@@ -126,7 +126,7 @@ ed6fb3ce4c9e97c008d3fdf9b91a08dc718d43540738750610fc88901c3e1dd8  public/assets/
 dc2ecc83fbe347d66ef68ac22c594c76d00e84488ae330d8fddb32bf713537aa  public/assets/ink-and-wash/infrastructure/rail-bridge.svg
 fb280182101e718fc512a1601332e7c2cf6e56d71734e55b3559addb167b58c0  public/assets/ink-and-wash/infrastructure/rail-curve.svg
 db2b7e93accf302c26c7c34564b8f4ef9e69ae34a34aa8b1e7204f20db53eabf  public/assets/ink-and-wash/infrastructure/rail-straight.svg
-88d1af652fd3fcd3962c77d2af12eb50ccd8f548b0b5c5bef60262152b275654  public/assets/ink-and-wash/manifest.json
+a419da527bb0bcc40079aaf73131a4884a4fb557676a15050f972b7898c1eeef  public/assets/ink-and-wash/manifest.json
 5f4ce0fa9b84121251e7983fc6ccfdcd6879d6d8726e3043212d1f09446d9038  public/assets/ink-and-wash/map-ui/army-attack.svg
 fa328773f870ad40092471140c76669451ef6519de102a8ddf282f4c471857b6  public/assets/ink-and-wash/map-ui/army-movement-arrowhead.svg
 b9e825bb67962fde484a273c08e34decaded38365a7c34d4423afe52729094ed  public/assets/ink-and-wash/map-ui/army-movement-committed.svg
@@ -209,7 +209,7 @@ a0f010eec8b2d6a24bc4d0294e9a31b871818f5cd2438c9cd79e533f1a149a5b  public/assets/
 3eee9a3fcc9e7bc62000c0d8dd5c5767081c7703ca8f804b0742ad2053339868  public/assets/ink-and-wash/technology/steelAndIronPlows.png
 4bfdc77ff38e12679ab5709a420d9c0ac9dca37c45fea7d5a99ac1100b896c5f  public/assets/ink-and-wash/technology/steelArmourPlate.png
 0d4723ff621d471ceb3a548b465894d2fc6c92c4ca0331f99c7b3ef801e57eeb  public/assets/ink-and-wash/technology/streamlinedHulls.png
-a83e56f3372c4c4674dc73d4ad8430489c63817bf2cd8f992fc4d736ff740261  public/assets/ink-and-wash/terrain-demo.html
+830903afe17dcc370b132812b75b5e6d9f6bc91d26bff9029d59579bd6aaea9f  public/assets/ink-and-wash/terrain-demo.html
 f4b683e11be3dcd6b273885d0aff3c723c5d6128e07b1a95cf07b8128494bf70  public/assets/ink-and-wash/terrain-renderer.js
 be4544fc0a41839bbceafd623ab1e6ce4a05f8159184ea81a2adb1ff0c8c2960  public/assets/ink-and-wash/terrain/barren-hills.png
 f088ada3192f66b0cf8125e209fde3b1cc3af3070b783756917976271eea5efd  public/assets/ink-and-wash/terrain/capital.png
@@ -265,5 +265,5 @@ d421aa3a161a54cbb63f640a0f04a9680ef5c8716cbb66868557bdbd332b5227  public/assets/
 bfa202c10875e34ea645637245c3709f15d39184a2d87250fdf22e944a96ca24  public/assets/ink-and-wash/workers/forester.png
 97cae432db9b07f777c8a59d8e66b6acd75f82078bd6d75a56892369b0d8eba0  public/assets/ink-and-wash/workers/group.png
 b7e5c827401b1f41cdbbe0fbd938afb91099d2fa0ee3e905949fd5d7395d1d19  public/assets/ink-and-wash/workers/miner.png
-1f9e681c05a472a8f6a29338dde6eed5e445e078c70586169df4c59b590b72fa  public/assets/ink-and-wash/workers/prospector.png
+e30511debc37178e4e7931a89b2f317c4f9a148dc7289a6cfee4c553fc4cf580  public/assets/ink-and-wash/workers/prospector.png
 134e8836eb129fe26ee44a8845960fc62ca177ee5002c3c0be32f7ae00824af4  public/assets/ink-and-wash/workers/rancher.png

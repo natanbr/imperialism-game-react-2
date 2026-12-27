@@ -2829,3 +2829,9 @@ Owner 2026-12-27: "ship should be deplyed by clicking on any cell in the sea not
 |---|---|---|
 | FR-1610 | **Any cell of the sea sends the squadron (amends FR-891, FR-892, FR-1093, FR-1142).** With a squadron of ours selected, a click on open water SHALL give the Order a click on the water beside a coast gives, for the coast nearest over the water within the clicked cell's sea region (FR-696), of those off which a squadron lies in that region (`approachRegion`); in a region with none, the nearest coast of that sea. Water beside a coast keeps FR-891's coast. "Not allowed" stays for land away from the sea and for a coast the engine refuses (already holding off it, other waters). Verify: `fleetOnMap.test.tsx` FR-1610; e2e `sea-map.spec.ts`. | tested |
 | FR-1611 | **The sea names where the ships go.** Water whose click sails the squadron SHALL have the tooltip "Sail to X". Verify: `fleetOnMap.test.tsx` FR-1610 (first test); e2e `sea-map.spec.ts`. | tested |
+
+### The prospector told apart (FR-1630, owner 2026-12-27: "current icon is not working for me it's too confusing with other")
+
+| Id | Requirement | Status |
+|---|---|---|
+| FR-1630 | **The prospector's own tool.** The prospector's figure SHALL hold a large magnifying glass (the glass of the prospecting mark, `map-ui/job-prospect.png`), with no pickaxe, and no other civilian SHALL hold one; it SHALL still show at the map's size (43 px). The pickaxe is the miner's alone. | tested (tests/ui/civilianFigures.test.ts) |
