@@ -33,17 +33,19 @@ export const FlagDrawing: React.FC<{ mark: NationMark } & React.SVGProps<SVGSVGE
   const clipId = `flag-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <svg viewBox="3 2 12.5 16.5" focusable="false" {...props}>
-      <defs>
-        <clipPath id={clipId}>
-          <path d={FLAG_CLOTH_PATH} />
-        </clipPath>
-      </defs>
       <path d={FLAG_POLE_PATH} fill="none" stroke={THEME.ink} strokeWidth={1.35} strokeLinecap="round" />
       <path d={FLAG_CLOTH_PATH} fill="currentColor" data-part="cloth" />
       {PATTERN_SHAPES[mark.pattern] && (
-        <g clipPath={`url(#${clipId})`} fill={THEME.flagPattern}>
-          {PATTERN_SHAPES[mark.pattern]}
-        </g>
+        <>
+          <defs>
+            <clipPath id={clipId}>
+              <path d={FLAG_CLOTH_PATH} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`} fill={THEME.flagPattern}>
+            {PATTERN_SHAPES[mark.pattern]}
+          </g>
+        </>
       )}
       <path d={FLAG_CLOTH_PATH} fill="none" stroke={THEME.ink} strokeWidth={0.7} strokeLinejoin="round" />
     </svg>
