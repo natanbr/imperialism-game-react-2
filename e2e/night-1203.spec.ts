@@ -3,9 +3,9 @@ import { expect, startFreshSeededGame, startSeededGame, test, chooseMenu, takeSu
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
-test('FR-810 the City button shows the capitol in a 34 x 34 px box (FR-1400: was 28)', async ({ page }) => {
+test('FR-810 FR-1640 the City button shows its emblem in a 34 x 34 px box (FR-1400: was 28; the mill, was the capitol)', async ({ page }) => {
   await startSeededGame(page);
-  const picture = page.locator('[data-tutorial="city"] img');
+  const picture = page.locator('[data-tutorial="city"] svg.hud-icon');
   await expect(picture).toBeVisible();
   const box = await picture.boundingBox();
   expect(box!.width).toBeCloseTo(34, 0);
