@@ -14,9 +14,9 @@ const HOTSPOT = CURSOR_PX / 2;
 /**
  * What a click on a tile would do, for its cursor (FR-379): a job or a construction (its picture), a plain move (`move`:
  * the pointer, no picture), a click the game would refuse (`blocked`: "not allowed", FR-1140), or a plain click (null:
- * `auto`).
+ * `auto`). An `army` sea move's `hint` is the tooltip on water: the coast our squadron sails to (FR-1611).
  */
-export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind } | FleetMissionCursor | { type: "city-site" } | BlockedCursor;
+export type CursorAction = PossibleAction | { type: "move" } | { type: "army"; kind: MoveKind; hint?: string } | FleetMissionCursor | { type: "city-site" } | BlockedCursor;
 
 /**
  * FR-1212 (owner 2026-12-11: the original's Blockade click looks like its Landing site click): with our squadron off a

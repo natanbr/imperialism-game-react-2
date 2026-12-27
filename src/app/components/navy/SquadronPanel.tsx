@@ -181,7 +181,7 @@ export function TaskForceReport({ game, squadron, coastName }: ReportProps) {
       <p className={styles.note} data-testid="task-force-how">
         {coastName
           ? "Click this coast's province to land troops (at war) or patrol (at peace), or its dock to blockade (at war); click another coast to sail there."
-          : "Click a coast on the map to sail there; once there, click its province or dock for the orders."}
+          : "Click a coast or the sea on the map to sail there; once there, click its province or dock for the orders."}
       </p>
     </section>
   );

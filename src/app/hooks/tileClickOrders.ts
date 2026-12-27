@@ -12,7 +12,7 @@ import {
   type ValidationResult,
 } from "@/engine";
 import { capitalSiteRefusal } from "@/engine/world/capitalSite";
-import { areTilesAdjacent } from "@/engine/map/mapHelpers";
+import { areTilesAdjacent, isOcean } from "@/engine/map/mapHelpers";
 import { DEVELOPMENT_WORKER_TYPES, findWorker, isRailNode, nextFortLevel, railOnMoveStart, railSectionStart, tileById } from "@/engine/orders/queries";
 import { holderOf, minorLandOf, overseasEntryRefusal } from "@/engine/overseas/holdings";
 import { REFUSAL_TEXT, refusalText } from "@/components/gameText";
@@ -29,7 +29,7 @@ import { moveChoice } from "@/components/army/moveChoice";
 import { attackPlanAt } from "@/components/army/attackView";
 import { ARMY_REASON, selectedRegimentIds } from "@/components/army/armyView";
 import { getPossibleAction } from "./useTileActions";
-import { NO_COAST_TEXT, coastalProvinceIds, fleetClickOrder, fleetRefusalText, missionHint } from '@/components/navy/fleetOnMap';
+import { NO_COAST_TEXT, fleetClickOrder, fleetRefusalText, missionHint, sailHint } from '@/components/navy/fleetOnMap';
 
 /**
  * The orders a plain move tries, best first. An engineer stepping onto a neighbour builds rail on
@@ -332,29 +332,29 @@ export function armyCursorTo(state: GameState, nationId: string, selection: { pr
 
 /**
  * FR-892, FR-1142: with our squadron `fleetId` selected, every tile whose click gives it an Order the engine takes shows
- * the sea way's mark (the ship), or (FR-1212) off the coast it holds the mission's own mark and name; every other tile is `blocked`: the land away from the coast and the open sea (no coast
+ * the sea way's mark (the ship), or (FR-1212) off the coast it holds the mission's own mark and name; water names the coast it sails to (FR-1611); every other tile is `blocked`: the land away from the coast (no coast
  * there), and a coast the engine refuses (other waters, out of reach, already bound there), each with its reason.
  */
 export function fleetCursors(state: GameState, fleetId: string): ReadonlyMap<string, CursorAction> {
   const fleet = state.fleets.find((f) => f.id === fleetId);
   const cursors = new Map<string, CursorAction>();
   if (!fleet) return cursors;
-  const coastal = coastalProvinceIds(state);
-  // One Order per coast and mission: validated once, not per tile
+  // One Order per coast and mission, on land or water: validated once, not per tile
   const judged = new Map<string, CursorAction>();
   const noCoast: CursorAction = { type: "blocked", reason: NO_COAST_TEXT };
   for (const tile of state.map.tiles.flat()) {
-    const order = fleetClickOrder(state, fleet, tile, coastal);
+    const order = fleetClickOrder(state, fleet, tile);
     if (!order) {
       cursors.set(tile.id, noCoast);
       continue;
     }
-    const key = `${order.mission}:${order.provinceId}`;
+    const water = isOcean(tile);
+    const key = `${order.mission}:${order.provinceId}:${water}`;
     if (!judged.has(key)) {
       const result = validateOrder(state, order);
       // FR-1212: a mission its own mark and name; a move the sea way's mark (FR-892)
       const mission = order.mission === "patrol" || order.mission === "blockade" || order.mission === "station" ? order.mission : undefined;
-      const ok: CursorAction = mission && order.provinceId ? { type: "fleet", mission, hint: missionHint(state, mission, order.provinceId) } : { type: "army", kind: "sea" };
+      const ok: CursorAction = mission && order.provinceId ? { type: "fleet", mission, hint: missionHint(state, mission, order.provinceId) } : { type: "army", kind: "sea", ...(water && order.provinceId && { hint: sailHint(state, order.provinceId) }) };
       judged.set(key, result.ok ? ok : { type: "blocked", reason: fleetRefusalText(state, fleet, order, result) });
     }
     cursors.set(tile.id, judged.get(key)!);
