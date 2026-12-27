@@ -16,6 +16,7 @@ import type { GameEvent, Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import type { Ship } from '@/types/Navy';
 import { ARVELIA, ARVELIA_P, continent, NE1, SW1 } from '../engine/armyFixtures';
+import { setPair } from '../engine/fixtures';
 import { text } from './domText';
 
 const N1 = 'nation-1';
@@ -112,7 +113,9 @@ describe('FR-1192 the Army screen\'s moves into a colony', () => {
   it('FR-1192 our colony\'s bordering province is a march; a far one by rail; a free minor\'s is an attack', () => {
     const s = continent();
     const colony = { ...s, minorNations: s.minorNations.map(m => (m.id === ARVELIA ? { ...m, colonyOf: N1 } : m)) };
-    expect(moveKindTo(s, N1, NE1, ARVELIA_P)).toBe('attack');
+    // FR-1627: at war with it; at peace it is left alone
+    expect(moveKindTo(setPair(s, N1, ARVELIA, { war: { since: 1, aggressors: [N1] } }), N1, NE1, ARVELIA_P)).toBe('attack');
+    expect(moveKindTo(s, N1, NE1, ARVELIA_P)).toBeUndefined();
     expect(moveKindTo(colony, N1, NE1, ARVELIA_P)).toBe('walk');
     expect(moveKindTo(colony, N1, SW1, ARVELIA_P)).toBe('rail');
     expect(farTargets(colony, N1, SW1).map(t => t.id)).toContain(ARVELIA_P);

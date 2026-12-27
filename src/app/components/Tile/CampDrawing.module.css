@@ -1,0 +1,38 @@
+/* FR-1625: the army camps in the art pack's ink and canvas */
+.camp {
+  display: block;
+  overflow: visible;
+}
+
+.canvas,
+.shade,
+.door,
+.stakes {
+  stroke: var(--color-art-ink);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+.canvas {
+  fill: var(--color-art-paper);
+}
+
+.shade {
+  fill: var(--color-art-backing);
+}
+
+.door {
+  fill: var(--color-art-wood-shade);
+  stroke-width: 0.4;
+}
+
+.trim {
+  fill: none;
+  stroke: var(--color-art-wax);
+  stroke-width: 1.1;
+}
+
+.stakes {
+  fill: var(--color-art-wood-light);
+  stroke-width: 0.7;
+}

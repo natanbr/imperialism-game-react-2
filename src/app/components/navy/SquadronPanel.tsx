@@ -4,8 +4,8 @@
 import { useId, useState } from "react";
 import { capitalProvinceOf, provinceById, validateOrder, type Order } from "@/engine";
 import { sortieTargets } from "@/engine/navy/ports";
-import { approachesOf, deployedFleet, firstLandingTurn, fleetApproach, fleetArms, fleetFirepower, fleetUnderway, homeApproach, homeFleet, isPortClosed, pendingFleetMission, standingMission, threatenedPorts } from "@/engine/navy/fleets";
-import { squadronSpeed, turnsToArrival, voyageRoute, voyageTurns } from "@/engine/navy/voyages";
+import { approachesOf, deployedFleet, firstLandingTurn, fleetArms, fleetFirepower, fleetUnderway, homeFleet, isPortClosed, pendingFleetMission, standingMission, threatenedPorts } from "@/engine/navy/fleets";
+import { squadronSpeed, turnsToArrival } from "@/engine/navy/voyages";
 import { WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
@@ -15,6 +15,7 @@ import { NAVAL_MARK_ART } from "../art/inkArt";
 import { REFUSAL_TEXT } from "../gameText";
 
 const sentence = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
+import { returnEstimate, voyageEstimate } from "./fleetBound";
 import { squadronSea, turnsText } from "./squadronView";
 import { fleetName, landingNextTurnText, missionName } from "./fleetOnMap";
 import styles from "./Squadron.module.css";
@@ -83,24 +84,6 @@ const MISSION_TEXT = {
 /** FR-785: the coast a squadron under way is bound for, in words ("Arvelia North" or "the home berth"). */
 const boundFor = (game: GameState, fleet: Fleet) =>
   fleet.voyage?.to ? provinceById(game, fleet.voyage.to.provinceId)?.name ?? fleet.voyage.to.provinceId : "the home berth";
-
-/**
- * FR-785: how many turns a voyage to `provinceId` would take from where the squadron is, counting the coming End Turn;
- * undefined when it is already there or no water of its sea joins them.
- */
-export function voyageEstimate(game: GameState, fleet: Fleet, provinceId: string | undefined): number | undefined {
-  if (!provinceId || fleet.approach?.provinceId === provinceId) return undefined;
-  const sea = (fleet.voyage ? fleet.voyage.to ?? homeApproach(game, fleet.ownerNationId) : fleetApproach(game, fleet))?.seaId;
-  const to = approachesOf(game, provinceId).find(a => a.seaId === sea);
-  const route = to && voyageRoute(game, fleet, to);
-  return route ? voyageTurns(route, squadronSpeed(fleet)) : undefined;
-}
-
-/** FR-785: the turns the voyage home takes from where the squadron is. */
-function returnEstimate(game: GameState, fleet: Fleet): number | undefined {
-  const route = fleet.approach || fleet.voyage?.to ? voyageRoute(game, fleet, undefined) : undefined;
-  return route ? voyageTurns(route, squadronSpeed(fleet)) : undefined;
-}
 
 /** FR-706: the squadron's standing orders, in words. */
 function ordersText(fleet: Fleet, coastName: string | undefined, game?: GameState): string {

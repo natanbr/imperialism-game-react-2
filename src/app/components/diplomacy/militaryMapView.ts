@@ -48,6 +48,8 @@ export interface MilitaryShipView {
   x: number;
   y: number;
   label: string;
+  /** FR-1624: ours on its way is drawn where it goes; where it is now. */
+  from?: Point;
 }
 
 export interface MilitaryMapView {
@@ -138,9 +140,11 @@ export function militaryMapView(game: GameState, viewer: NationId, width = 1000,
     const label = `${province.name}, ${mine ? "ours" : ownerName}: ${ours ? plural(ours, "regiment") + " of ours" : "none of ours"}, ${othersWords(others)}`;
     return [{ id: province.id, name: province.name, ownerId: province.ownerId, ownerName, fill: flagFill(game, province.ownerId), d: group.d, seat, ours, others, label }];
   });
+  const now = squadronMarks(game, undefined);
   const ships = squadronMarks(game, viewer).map((m): MilitaryShipView => {
     const at = byProvince.project({ x: m.x, y: m.y });
-    return { fleetId: m.fleetId, own: m.own, ships: m.ships, art: m.art, colour: m.colour, x: at.x, y: at.y, label: m.label };
+    const from = m.onTheWay ? now.find((n) => n.fleetId === m.fleetId) : undefined;
+    return { fleetId: m.fleetId, own: m.own, ships: m.ships, art: m.art, colour: m.colour, x: at.x, y: at.y, label: m.label, ...(from && { from: byProvince.project({ x: from.x, y: from.y }) }) };
   });
   const counts = provinces.flatMap((p) => [p.ours, p.others.kind === "exact" ? p.others.count : p.others.kind === "estimate" ? p.others.high : 0]);
   return {

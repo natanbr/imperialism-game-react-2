@@ -4,11 +4,13 @@
 // squadron holds when no rail reaches it. An attack on a bordering foreign province still opens the Attack screen (FR-230). No React, no store;
 // validateOrder stays the judge.
 import { attackTargets, isGameOver, marchTargets, provinceById, reinforceable, validateOrder, type Order } from "@/engine";
+import { warActive } from "@/engine/diplomacy/queries";
 import { bookedArms, regimentArms } from "@/engine/army/deployment";
 import { FREIGHT_CARS_PER_REGIMENT_ARMS, railMoveLimit, sameLandmass } from "@/engine/army/railDeployment";
 import { deployedFleet, fleetArms, fleetUnderway, firstLandingTurn } from "@/engine/navy/fleets";
 import { turnsToArrival } from "@/engine/navy/voyages";
 import type { GameState } from "@/types/GameState";
+import type { Province } from "@/types/Province";
 import { ARMY_REASON, noneToTick, refusalSentence, type ArmyControl } from "./armyView";
 
 /** How regiments go to a province: on foot, by rail, by sea; or an attack (the Attack screen's). */
@@ -30,10 +32,20 @@ export const seaCoastOf = (state: GameState, nationId: string): string | undefin
 export const selectedForceText = (state: GameState, regimentIds: readonly string[]): string =>
   `Selected force size: ${regimentArms(state, regimentIds)} (counted in ARMS; militia stay home)`;
 
+/**
+ * FR-1627 (owner 2026-12-27: "only when im in war show the icon"): the bordering provinces an attack can be ordered on
+ * now: their country is at war with us. The engine's `attackTargets` lists every bordering country's.
+ */
+export const warTargets = (state: GameState, nationId: string, fromProvinceId: string): Province[] =>
+  attackTargets(state, nationId, fromProvinceId).filter((p) => warActive(state, nationId, p.ownerId));
+
 /** The kind of move to `toProvinceId`, or undefined when the regiments cannot go there in any way. */
 export function moveKindTo(state: GameState, nationId: string, fromProvinceId: string, toProvinceId: string): MoveKind | undefined {
   if (toProvinceId === fromProvinceId) return undefined;
-  if (attackTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId)) return "attack";
+  // FR-1627: a bordering country's province is attacked or, at peace, left alone
+  if (attackTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId)) {
+    return warTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId) ? "attack" : undefined;
+  }
   if (marchTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId)) return "walk";
   // FR-1192: our colonies' provinces as our own
   if (reinforceable(state, nationId, toProvinceId) && sameLandmass(state, fromProvinceId, toProvinceId)) return "rail";

@@ -211,7 +211,7 @@ export function MilitaryMap({ view, subject, selectedProvince, select, tactical 
           const button = tactical && s.own;
           const pick = () => tactical?.selectShip(s.fleetId);
           return (
-          <g key={s.fleetId} data-ship={s.fleetId} data-own={s.own} transform={`translate(${s.x} ${s.y})`} role={button ? "button" : "img"} aria-label={s.label}
+          <g key={s.fleetId} data-ship={s.fleetId} data-own={s.own} data-on-the-way={s.from ? true : undefined} opacity={s.from ? 0.6 : undefined} transform={`translate(${s.x} ${s.y})`} role={button ? "button" : "img"} aria-label={s.label}
             {...(button && { tabIndex: 0, "aria-pressed": tactical.fleetId === s.fleetId, onClick: pick, onKeyDown: onKey(pick), style: { cursor: "pointer" } })}>
             <title>{s.label}</title>
             <circle r={tactical?.fleetId === s.fleetId ? 24 : 20} className={s.own ? styles.shipOurs : styles.shipOthers} style={{ stroke: s.own ? undefined : s.colour }} />

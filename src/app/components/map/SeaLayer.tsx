@@ -27,11 +27,21 @@ export const SeaNames: React.FC<{ map: GameMap; width: number; height: number }>
 });
 SeaNames.displayName = "SeaNames";
 
+/** FR-1624: a compass and its needle: our squadron is on its way here, not here yet. */
+const NavigationMark: React.FC = () => (
+  <svg viewBox="0 0 18 18" className={styles.navigation} data-testid="squadron-navigation" aria-hidden="true" focusable="false">
+    <circle cx="9" cy="9" r="8" className={styles.navigationDial} />
+    <path d="M9 2.2V3.8M9 14.2V15.8M2.2 9H3.8M14.2 9H15.8" className={styles.navigationTicks} />
+    <path d="M13.2 4.8L10.6 10.6 7.4 7.4Z" className={styles.navigationNorth} />
+    <path d="M4.8 13.2L7.4 7.4 10.6 10.6Z" className={styles.navigationSouth} />
+  </svg>
+);
+
 /**
  * FR-697, FR-1622: every squadron on the water where it is: its strongest ship, about a tile wide, under its owner's
  * flag as in the original, with its number of ships when there are more than one; a blockade or a landing site has its mark. FR-890 (owner 2026-12-05, replaces FR-698's Shipyard): our own are
  * toggle buttons that select the squadron on the map, as in Imp1, so a click on a coast sends it there (no City, no
- * Capital); the others name themselves on hover.
+ * Capital); the others name themselves on hover. FR-1624: ours on its way is drawn faded where it goes, under a compass.
  */
 export const SquadronMarks: React.FC = () => {
   const game = useGameStore((s) => s.game);
@@ -62,6 +72,7 @@ export const SquadronMarks: React.FC = () => {
             </span>
             {m.ships > 1 && <span className={styles.count} data-testid="squadron-count">{m.ships}</span>}
             {m.placeArt && <InkPicture src={m.placeArt} alt="" className={styles.mission} testId="squadron-mission" />}
+            {m.onTheWay && <NavigationMark />}
           </>
         );
         const common = {
@@ -72,6 +83,7 @@ export const SquadronMarks: React.FC = () => {
           "data-fleet-id": m.fleetId,
           "data-tile-id": m.tileId,
           "data-place": m.place,
+          "data-on-the-way": m.onTheWay || undefined,
         };
         return m.own ? (
           <button key={m.fleetId} type="button" aria-label={`${m.label}. Select it to sail`} aria-pressed={fleetSelection === m.fleetId}

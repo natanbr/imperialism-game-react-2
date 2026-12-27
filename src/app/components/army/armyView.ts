@@ -3,7 +3,6 @@
 import {
   armyAt,
   armyMarkers,
-  attackTargets,
   countryName,
   forceSize,
   isGameOver,
@@ -32,7 +31,7 @@ import { nationMark, type NationMark } from "../nationMark";
 import { money, REFUSAL_TEXT, upkeepDueText, upkeepWarningText } from "../gameText";
 import { namesText } from "../market/dealBookView";
 import { ATTACK_ARROW_ART, MOVE_KIND_ART } from "../art/inkArt";
-import { farTargets, type MoveKind } from "./moveChoice";
+import { farTargets, warTargets, type MoveKind } from "./moveChoice";
 
 // --- the map markers (FR-210) ------------------------------------------------------------------
 
@@ -45,8 +44,8 @@ export interface MarkerView {
   color: string;
   /** FR-1620: the owner's flag, flown over each tent. */
   flag: NationMark;
-  /** FR-1620: how many flagged tents stand for the army, 1 to 4. */
-  tents: number;
+  /** FR-1625: which of the four camps stands for the army, 1 the smallest. */
+  camp: number;
   forceSize: number;
   /** Its non-militia regiments. */
   regiments: number;
@@ -70,12 +69,12 @@ export interface MarkerOrders {
   selected?: number;
 }
 
-/** FR-1620: units a tent stands for (the original draws one tent for 3 units and two for 6), and the most it draws. */
-const UNITS_A_TENT = 4;
-const MOST_TENTS = 4;
+/** FR-1620: units a camp grows by (the original draws one tent for 3 units and two for 6), and the largest camp. */
+const UNITS_A_CAMP = 4;
+const LARGEST_CAMP = 4;
 
-/** FR-1620: the flagged tents of an army of `units` regiments and militia: 1 to 4 one, 5 to 8 two, 9 to 12 three, then four. */
-export const tentsFor = (units: number): number => Math.min(MOST_TENTS, Math.max(1, Math.ceil(units / UNITS_A_TENT)));
+/** FR-1625: the camp of an army of `units` regiments and militia: 1 to 4 the first, 5 to 8 the second, 9 to 12 the third, then the fourth. */
+export const campFor = (units: number): number => Math.min(LARGEST_CAMP, Math.max(1, Math.ceil(units / UNITS_A_CAMP)));
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -144,7 +143,7 @@ export function markersBySeat(
       label: markerLabel(m, countryName(state, m.ownerId) ?? m.ownerId, orders),
       color: ownerColor(state, m.ownerId),
       flag: nationMark(state, m.ownerId),
-      tents: tentsFor(m.regiments + m.militia),
+      camp: campFor(m.regiments + m.militia),
       forceSize: m.forceSize,
       regiments: m.regiments,
       militia: m.militia,
@@ -588,7 +587,7 @@ export function armyView(state: GameState, nationId: string, provinceId: string)
     targets: [
       ...marchTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ id: p.id, name: p.name, kind: "march", text: p.name })),
       ...farTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ ...p, text: `${p.name} (by ${p.kind})` })),
-      ...attackTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ id: p.id, name: p.name, kind: "attack", text: `Attack ${p.name}` })),
+      ...warTargets(state, nationId, provinceId).map((p): ArmyTarget => ({ id: p.id, name: p.name, kind: "attack", text: `Attack ${p.name}` })),
     ],
   };
 }

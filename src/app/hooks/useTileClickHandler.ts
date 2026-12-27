@@ -11,7 +11,7 @@ import { fleetClickOrder, fleetOrderedText } from '@/components/navy/fleetOnMap'
 import { selectClickCursors } from '@/store/selectors';
 import { isBlocked } from './tileCursor';
 import { goOnAfterCivilianOrder } from './mapActions';
-import { clickStatusText, mayEnterOverseas, moveOrders, notNextToText, spendAskOf, submitFirstAccepted, tileClickOrders } from './tileClickOrders';
+import { clickStatusText, mayEnterOverseas, moveOrders, notAtWarText, notNextToText, spendAskOf, submitFirstAccepted, tileClickOrders } from './tileClickOrders';
 
 /**
  * Click handler for a tile. A tile of another country is only selected for viewing (FR-108, FR-155). With a
@@ -79,7 +79,7 @@ export function useTileClickHandler(
 
     // FR-230: with regiments of ours selected, a tile of a bordering enemy province opens the Attack screen (no order
     // yet: its Attack button orders it); FR-770, FR-773: one of ours sends them there; FR-1141: a refused move and another
-    // country's province they do not border show "not allowed" (the gate above); any other tile drops the selection and
+    // country's province they do not border or are not at war with (FR-1627) show "not allowed" (the gate above); any other tile drops the selection and
     // is clicked as usual
     if (armySelection) {
       const plan = tile.provinceId ? attackPlanAt(game, activeNationId, armySelection, tile.provinceId) : undefined;
@@ -102,7 +102,7 @@ export function useTileClickHandler(
         selectTile(tile.id);
         return;
       }
-      if (tile.provinceId && notNextToText(game, activeNationId, armySelection, tile.provinceId)) return;
+      if (tile.provinceId && (notNextToText(game, activeNationId, armySelection, tile.provinceId) ?? notAtWarText(game, activeNationId, armySelection, tile.provinceId))) return;
       clearArmySelection();
     }
 

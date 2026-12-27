@@ -1,8 +1,6 @@
 import React from 'react';
 import type { MarkerView } from '../army/armyView';
-import { MARK_ART } from '../art/inkArt';
-import { UiIcon } from '../art/ArtPicture';
-import { FlagDrawing } from '../NationFlag';
+import { CampDrawing } from './CampDrawing';
 import { selectIsChoosingCapital } from '@/store/capitalSiteView';
 import { useGameStore } from '@/store/rootStore';
 import styles from './Tile.module.css';
@@ -19,17 +17,12 @@ export interface TileArmyProps {
 }
 
 /**
- * FR-1620: the army as the original draws it: small tents, here each under its country's flag, more for a larger army.
+ * FR-1620, FR-1625: the army as the original draws it: a small camp under its country's flag, larger for a larger army.
  * The numbers are in the marker's name and title, and in the right pane.
  */
 const MarkerBody: React.FC<{ marker: MarkerView }> = ({ marker }) => (
-  <span className={styles.armyCamp} data-tents={marker.tents} aria-hidden="true">
-    {Array.from({ length: marker.tents }, (_, i) => (
-      <span key={i} className={styles.armyTent} data-testid="army-tent">
-        <UiIcon src={MARK_ART.army} size={18} className={styles.armyArt} />
-        <FlagDrawing mark={marker.flag} className={styles.armyFlag} style={{ color: marker.color }} data-testid="army-flag" />
-      </span>
-    ))}
+  <span className={styles.armyCamp} aria-hidden="true">
+    <CampDrawing size={marker.camp} flag={marker.flag} colour={marker.color} />
   </span>
 );
 
@@ -43,7 +36,7 @@ const DisbandMark: React.FC<{ count: number }> = ({ count }) =>
 
 /**
  * The army markers on a province's seat tile (FR-210; Imp1 encampment tents): one camp per country with regiments
- * there, its tents under its flag (FR-1620). The player's own is a button that opens the Army
+ * there, under its flag (FR-1620). The player's own is a button that opens the Army
  * screen, marked "−1" while regiments there are to be disbanded (FR-263) and ringed while regiments there are selected
  * (FR-230); another country's is an image, and a click on it is a click on the tile.
  */

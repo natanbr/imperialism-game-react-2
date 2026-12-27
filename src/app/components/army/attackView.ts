@@ -3,7 +3,6 @@
 // now. No React, no store: the dialog renders this view and sends its one order; validateOrder stays the judge.
 import {
   attackStatus,
-  attackTargets,
   battleEstimate,
   COMBAT,
   countryName,
@@ -24,6 +23,7 @@ import {
 } from "@/engine";
 import type { GameState } from "@/types/GameState";
 import { refusalSentence, selectedRegimentIds } from "./armyView";
+import { warTargets } from "./moveChoice";
 
 /** The regiments the Attack button sends, where from and where to (the store's `attackPlan`, FR-230). */
 export interface AttackPlanView {
@@ -70,8 +70,6 @@ export interface AttackView {
   /** "Entrenched: takes 20% less damage." while a defender is entrenched (FR-278); absent otherwise. */
   entrenchedText?: string;
   status: AttackStatus;
-  /** Why no attack can be ordered yet (no war, or one that starts next turn); absent when at war. */
-  warNote?: string;
   /** "Attack": the order and, when validateOrder refuses it, why. Absent while no war is active. */
   attack?: { order: Order; refusal?: string };
 }
@@ -143,12 +141,6 @@ export function attackView(state: GameState, nationId: string, plan: AttackPlanV
   const status = attackStatus(state, nationId, plan.toProvinceId);
   const order: Order = { kind: "moveArmy", nationId, fromProvinceId: plan.fromProvinceId, regimentIds: [...plan.regimentIds], toProvinceId: plan.toProvinceId };
   const result = validateOrder(state, order);
-  const warNote =
-    status === "not-at-war"
-      ? `We are not at war with ${ownerName}. Declare war in Diplomacy; the war starts next turn.`
-      : status === "war-starts-next-turn"
-        ? "The war starts next turn."
-        : undefined;
   return {
     title: `Attack ${provinceName}`,
     provinceName,
@@ -165,14 +157,13 @@ export function attackView(state: GameState, nationId: string, plan: AttackPlanV
     estimateExplanation: estimateExplanation(standing.map((d) => d.protection)),
     ...(entrenched ? { entrenchedText: `Entrenched: takes ${COMBAT.entrenchedPercent}% less damage.` } : {}),
     status,
-    ...(warNote ? { warNote } : {}),
     ...(status === "ready" ? { attack: result.ok ? { order } : { order, refusal: refusalSentence(result.reason) } } : {}),
   };
 }
 
 /**
  * A click on a tile with regiments selected (FR-230): the Attack screen's plan when the tile's province borders the
- * selection's and belongs to another country, with the selected regiments still Available there (the army's order);
+ * selection's and belongs to a country at war with us (FR-1627), with the selected regiments still Available there (the army's order);
  * undefined otherwise.
  */
 export function attackPlanAt(
@@ -181,7 +172,7 @@ export function attackPlanAt(
   selection: { provinceId: string; regimentIds: readonly string[] },
   toProvinceId: string
 ): AttackPlanView | undefined {
-  if (!attackTargets(state, nationId, selection.provinceId).some((p) => p.id === toProvinceId)) return undefined;
+  if (!warTargets(state, nationId, selection.provinceId).some((p) => p.id === toProvinceId)) return undefined;
   const regimentIds = selectedRegimentIds(state, nationId, selection);
   return regimentIds.length > 0 ? { fromProvinceId: selection.provinceId, toProvinceId, regimentIds } : undefined;
 }

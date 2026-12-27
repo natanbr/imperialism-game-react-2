@@ -592,7 +592,7 @@
   top: 16px;
 }
 
-/* FR-1620: a camp on the open map, no box: up to four flagged tents, two a row, in a 24 px target the arrows aim at */
+/* FR-1620: a camp on the open map, no box (FR-1625: 13 to 23 px wide), in a 24 px target the arrows aim at */
 .armyMarker {
   width: 24px;
   height: 24px;
@@ -611,49 +611,14 @@ button.armyMarker:focus-visible {
   outline-offset: 1px;
 }
 
-/* A light halo keeps the flags and tents clear of woods and hills */
+/* A light halo keeps the flag and tents clear of woods and hills */
 .armyCamp {
   width: 24px;
   height: 24px;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   pointer-events: none;
   filter: drop-shadow(0 0 1px var(--color-surface-raised));
-}
-
-/* A tent and its flag take 12 x 12 px of the camp; the picture's empty edges run over the next ones */
-.armyTent {
-  position: relative;
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: -4px -2px -2px -4px;
-}
-
-/* Two tents stand one above the other, as in the original */
-.armyCamp[data-tents="2"] {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-.tile .armyArt {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 18px;
-  height: 18px;
-  max-width: none;
-}
-
-.armyFlag {
-  position: absolute;
-  left: 9px;
-  top: 0;
-  width: 11px;
-  height: 14px;
 }
 
 button.armyMarker:hover .armyCamp {
