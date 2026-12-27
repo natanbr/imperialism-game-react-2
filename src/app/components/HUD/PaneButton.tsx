@@ -14,7 +14,7 @@ type PaneButtonProps = Omit<React.ComponentProps<"button">, "children" | "title"
  * pointer or the focus is on it (HoverHint.tsx).
  */
 export const PaneButton: React.FC<PaneButtonProps> = ({ name, icon, title = name, className, ...button }) => (
-  <button type="button" className={`pane-button${className ? ` ${className}` : ""}`} title={title} {...button}>
+  <button type="button" className={`pane-button pane-plate${className ? ` ${className}` : ""}`} title={title} {...button}>
     {icon}
     <span className="pane-button-label">{name}</span>
   </button>

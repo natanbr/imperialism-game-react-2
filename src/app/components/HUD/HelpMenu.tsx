@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import { battlesFoughtBy } from "@/engine";
 import { useGameStore } from "@/store/rootStore";
 import { ministerAdvice } from "../news/ministerAdvice";
+import { HudIcon } from "./orders/HudIcons";
 import { PaneMenu, type PaneMenuEntry } from "./PaneMenu";
 
 /**
@@ -34,7 +35,7 @@ export const HelpMenu: React.FC<{ onStatus: () => void }> = ({ onStatus }) => {
       buttonRef={button}
       name="Help"
       title="Help and reports: advice, tips, newspaper, Deal Book, last battle, status, warehouse"
-      icon={<span className="pane-button-glyph" aria-hidden="true" />}
+      icon={<HudIcon name="help" size={34} />}
       entries={entries}
     />
   );

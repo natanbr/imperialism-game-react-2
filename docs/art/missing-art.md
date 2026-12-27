@@ -413,31 +413,11 @@ mark (`NAVAL_MARK_ART.fleet`) as a stand-in, in `RewardModal.tsx`; the General's
 
 Wire `army/admiral.png` in `RewardModal.tsx` (an `ADMIRAL_ART` beside `GENERAL_ART` in `inkArt.ts`).
 
-## 15. HUD unit buttons (2026-12-12, roadmap L, FR-1301, FR-1312): five from the pack, six painted stand-ins
+## 15. The menu's buttons: nothing wanted since 2026-12-27 (FR-1640)
 
-Owner 2026-12-12: "can you generate those icons/resources yourself?", then "the icons not matching the theme". So the
-unit buttons (`HudIcon` in `src/app/components/HUD/orders/HudIcons.tsx`, 36 px) now wear the pack's painted objects:
-
-| Button | Picture | Source |
-|---|---|---|
-| Map (choose on the map) | the brass compass, `ui/center.png` | pack |
-| Details | the open ledger and quill, `ui/deal-book.png` | pack |
-| No orders this turn | the hourglass, `map-ui/job-develop.png` | pack |
-| Wake | the hand bell, `status/warning.png` | pack |
-| Disband | the broken wax seal, `status/error.png` | pack |
-| Next | a wooden signpost arrow | stand-in SVG, `data-art="hud-next-standin"` |
-| Sleep | a pale crescent moon, star and "z" | stand-in SVG |
-| Defend | an iron heater shield, brass rim, red band | stand-in SVG |
-| Cancel | a red arrow curling back over a paper slip | stand-in SVG |
-| Home | a cottage, cream walls, red roof | stand-in SVG |
-| Anchor | an iron anchor with a rope ring | stand-in SVG |
-| Tactical map (`lens`, FR-1401) | a magnifying glass, brass rim | stand-in SVG |
-| Technology (`gear`, FR-1401) | an iron cogwheel | stand-in SVG |
-
-The stand-ins copy the pack's manner (brown ink outline, flat paint, one light and one shade) on a 64×64 grid.
-Optional painted replacements: `hud/next.png`, `hud/sleep.png`, `hud/defend.png`, `hud/cancel.png`, `hud/home.png`,
-`hud/anchor.png`, `hud/lens.png`, `hud/gear.png`, 128×128 transparent, the subjects in the table above in the pack's style preamble. Wire each by adding
-it to `PACK` in `HudIcons.tsx`.
+The owner did not like the mix of pack pictures and coloured stand-ins on the right pane's buttons. They now wear one set of
+20 brass emblems drawn in code (`src/app/components/HUD/orders/HudIcons.tsx`), so no painted replacement is wanted: a painted
+picture among them would bring the mix back. A new button needs a new emblem there, in the same brass.
 
 ## 16. The Interior Minister and the bank (2026-12-26, roadmap R4, R3, FR-1576, FR-1585): wanted
 

@@ -3,8 +3,6 @@ import { centreOnCapital, toggleMapLayer } from "@/hooks/mapActions";
 import { selectIsChoosingCapital, selectShowsProvinces } from "@/store/capitalSiteView";
 import { useGameStore } from "@/store/rootStore";
 import { nextZoom, zoomBy } from "@/hooks/useMapKeyboard";
-import { UiIcon } from "../art/ArtPicture";
-import { buildingArt } from "../art/inkArt";
 import type { MapArea } from "../camera";
 import { CityButton } from "../city/CityView";
 import { TechnologyModal } from "../TechnologyModal";
@@ -63,7 +61,7 @@ export const ViewButtons: React.FC = () => {
     <div className="pane-row" role="group" aria-label="Views" data-testid="pane-views">
       <TacticalButton />
       <PaneButton name="Technology" title={choosing ? `Technology: ${SITE_FIRST}` : "Technology: invest in new inventions"} aria-disabled={choosing || undefined} icon={<HudIcon name="gear" size={ICON} />} aria-haspopup="dialog" onClick={choosing ? undefined : () => setShown("technology")} />
-      <PaneMenu buttonRef={game} name="Game" title="Game: start a new game, settings and credits" icon={<UiIcon name="newGame" size={ICON} />} entries={entries} />
+      <PaneMenu buttonRef={game} name="Game" title="Game: start a new game, settings and credits" icon={<HudIcon name="globe" size={ICON} />} entries={entries} />
       {shown === "new-game" && (
         <ConfirmNewGame
           onDone={() => {
@@ -91,10 +89,10 @@ export const ScreenButtons: React.FC = () => {
   const openDiplomacy = useGameStore((s) => s.openDiplomacy);
   return (
     <div className="pane-row" role="group" aria-label="Screens" data-testid="pane-screens">
-      <PaneButton name="Transportation of Commodities" title="Transport: what the railways carry to the capital (key 1)" icon={<UiIcon src={buildingArt("railyard")} size={ICON} />} onClick={openTransport} />
+      <PaneButton name="Transportation of Commodities" title="Transport: what the railways carry to the capital (key 1)" icon={<HudIcon name="train" size={ICON} />} onClick={openTransport} />
       <CityButton />
-      <PaneButton name="Open Market" title="Board of Trade: buy and sell goods (key 3)" icon={<UiIcon name="market" size={ICON} />} data-tutorial="market" onClick={openMarket} />
-      <PaneButton name="Diplomacy" title="Diplomacy: embassies, treaties, grants and trade policy (key 4)" icon={<UiIcon name="diplomacy" size={ICON} />} data-tutorial="diplomacy" onClick={openDiplomacy} />
+      <PaneButton name="Open Market" title="Board of Trade: buy and sell goods (key 3)" icon={<HudIcon name="scales" size={ICON} />} data-tutorial="market" onClick={openMarket} />
+      <PaneButton name="Diplomacy" title="Diplomacy: embassies, treaties, grants and trade policy (key 4)" icon={<HudIcon name="treaty" size={ICON} />} data-tutorial="diplomacy" onClick={openDiplomacy} />
     </div>
   );
 };
@@ -111,7 +109,7 @@ export const ZoomButtons: React.FC<{ area: MapArea | undefined }> = ({ area }) =
   const config = useGameStore((s) => s.game.map.config);
   const provinceLayer = useGameStore((s) => s.mapLayer === "provinces");
   const step = (by: 1 | -1, name: string, sign: string) => (
-    <button type="button" className="minimap-button" aria-label={name} title={provinceLayer ? ZOOM_ON_TERRAIN : name}
+    <button type="button" className="minimap-button pane-plate" aria-label={name} title={provinceLayer ? ZOOM_ON_TERRAIN : name}
       disabled={provinceLayer || area === undefined || nextZoom(zoom, by, area, config) === undefined} onClick={() => zoomBy(by)}>
       {sign}
     </button>
@@ -126,7 +124,7 @@ export const ZoomButtons: React.FC<{ area: MapArea | undefined }> = ({ area }) =
 
 /** FR-1403: Center on the mini map's ribbon, beside the zoom steps. */
 export const CenterButton: React.FC = () => (
-  <button type="button" className="minimap-button" aria-label="Center" title="Center Camera" onClick={centreOnCapital}>
-    <UiIcon name="center" size={20} />
+  <button type="button" className="minimap-button pane-plate" aria-label="Center" title="Center Camera" onClick={centreOnCapital}>
+    <HudIcon name="map" size={18} />
   </button>
 );

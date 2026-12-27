@@ -240,7 +240,7 @@ const paneButtons = (page: Page) =>
   );
 
 // FR-1400 (replaces FR-468's 32 x 32 icon buttons with labels in the top bar): two rows of four picture buttons in the pane
-test("FR-334 FR-1400 the pane's eight picture buttons share one size and one picture box, their pictures loaded, at 1280 and 1920 px; a dialog's title icon is the banner's 48 px picture", async ({ page }) => {
+test("FR-334 FR-1400 the pane's eight picture buttons share one size and one picture box, an emblem each, at 1280 and 1920 px; a dialog's title icon is the banner's 48 px picture", async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
   for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
@@ -250,7 +250,8 @@ test("FR-334 FR-1400 the pane's eight picture buttons share one size and one pic
     expect(new Set(buttons.map((b) => b.size.join('x'))).size, JSON.stringify(buttons)).toBe(1);
     expect(buttons[0].size[1]).toBeGreaterThanOrEqual(40);
   }
-  for (const name of [/^City$/, /Open Market/, /^Diplomacy$/, /Transportation of Commodities/]) await expectLoaded(page.getByRole('button', { name }), 1);
+  // FR-1640: one drawn emblem each, no picture to load
+  for (const name of [/^City$/, /Open Market/, /^Diplomacy$/, /Transportation of Commodities/]) await expect(page.getByRole('button', { name }).locator('svg.hud-icon')).toHaveCount(1);
 
   // FR-1300: a dialog's title icon is the one card banner's 48 px picture (the Board of Trade's interface icon, the
   // Warehouse's building; FR-664, FR-1064)

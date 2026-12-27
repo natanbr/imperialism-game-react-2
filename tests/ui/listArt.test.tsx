@@ -119,17 +119,16 @@ describe('FR-333 the capital\'s buildings', () => {
 });
 
 describe('FR-334 HUD and dialog titles', () => {
-  it('FR-334 FR-664 FR-1402 the pane\'s screen buttons show their buildings or interface icons, all frames of the one interface sheet', () => {
+  it('FR-334 FR-1402 FR-1640 the pane\'s buttons show one set of brass emblems, no pack picture and no Game Icon', () => {
     show(continent());
     render(<><PaneRows /><CenterButton /><EndTurnButton /></>);
-    const button = (name: string | RegExp) => screen.getByRole('button', { name });
-    expect(['Transportation of Commodities', 'City', 'Open Market', 'Diplomacy', 'Game', 'Center', 'Advance Turn'].map((name) => [art(button(name)), icons(button(name))])).toEqual([
-      [['buildings/railyard.png'], []], [['buildings/capitol.png'], []], [['ui/market.png'], []], [['ui/diplomacy.png'], []],
-      [['ui/new-game.png'], []], [['ui/center.png'], []], [['ui/advance-turn.png'], []],
+    const emblem = (name: string) => screen.getByRole('button', { name }).querySelector('svg.hud-icon')?.getAttribute('data-art');
+    expect(['Tactical map', 'Technology', 'Game', 'Help', 'Transportation of Commodities', 'City', 'Open Market', 'Diplomacy', 'Center', 'Advance Turn'].map(emblem)).toEqual([
+      'hud-lens', 'hud-gear', 'hud-globe', 'hud-help', 'hud-train', 'hud-factory', 'hud-scales', 'hud-treaty', 'hud-map', 'hud-turn',
     ]);
-    for (const img of screen.getAllByRole('button').flatMap((b) => [...b.querySelectorAll('img')])) {
-      expect(img.getAttribute('src'), img.getAttribute('data-art') ?? '').toBe('/assets/map-atlases/ui-icons.webp');
-      expect(img.getAttribute('alt')).toBe('');
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.querySelector('img'), button.textContent ?? '').toBeNull();
+      expect(icons(button)).toEqual([]);
     }
   });
 

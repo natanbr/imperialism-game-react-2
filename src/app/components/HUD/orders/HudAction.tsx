@@ -18,7 +18,7 @@ export const HudAction: React.FC<{
 }> = ({ name, icon, onClick, refusal, pressed, testId }) => (
   <button
     type="button"
-    className={styles.action}
+    className={`pane-plate ${styles.action}`}
     aria-label={name}
     title={refusal ? `${name}: ${refusal}` : name}
     aria-disabled={refusal ? true : undefined}
