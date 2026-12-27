@@ -2831,3 +2831,9 @@ Owner 2026-12-27: "the square icon on the map takes too much space, I would pref
 | FR-1621 | **Selected along its shape.** A selected army or squadron SHALL be outlined along its drawing, as a selected civilian is (FR-1326), not by a ring round a box; keyboard focus keeps its ring. | built |
 | FR-1622 | **A squadron is a ship (replaces FR-697's look).** The squadron mark SHALL have no box: its strongest ship's picture, 44 px on a 42 px tile, under its owner's flag at that ship's masthead (`MASTHEAD`), the blockade or landing mark at its upper right, clear of the flag; at sea between coasts it trails a dashed wake (was FR-784's dashed border). Place, target, name and click are unchanged. | tested (tests/ui/seaMap.test.tsx, e2e/sea-map.spec.ts; the wake by eye) |
 | FR-1623 | **Count only when it says something.** The number of ships SHALL show under the hull only for two or more. The original shows none; ours is kept because the player acts on it. | tested (tests/ui/seaMap.test.tsx, e2e/sea-map.spec.ts) |
+
+### The prospector told apart (FR-1630, owner 2026-12-27: "current icon is not working for me it's too confusing with other")
+
+| Id | Requirement | Status |
+|---|---|---|
+| FR-1630 | **The prospector's own tool.** The prospector's figure SHALL hold a large magnifying glass (the glass of the prospecting mark, `map-ui/job-prospect.png`), with no pickaxe, and no other civilian SHALL hold one; it SHALL still show at the map's size (43 px). The pickaxe is the miner's alone. | tested (tests/ui/civilianFigures.test.ts) |
