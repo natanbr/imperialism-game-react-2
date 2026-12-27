@@ -2820,3 +2820,9 @@ Built 2026-12-26 from the live check of the original on Normal (`docs/test-plan.
 | FR-1583 | **A purchase may pass the limit (amends FR-600).** A bid on one commodity SHALL be allowed, up to the free holds, while any buying power is left without it, even when its cost takes the debt over the limit; ordered at once or unit by unit it goes equally far. A bid allowed so is filled also when the price rises at End Turn. Once over the limit no other bid and no other cost is allowed. | built |
 | FR-1584 | **The forecast says what the bank will do.** The debt alert SHALL say, against the limit End Turn will set if nothing is sold, whether the bank will send its warning, its last warning or sell our goods; the Deal Book SHALL print the rate and that each turn takes half of it. | built |
 | FR-1585 | **The bank's letters.** Each warning and the auction SHALL show as a card before the Deal Book, naming the debt with its interest, the limit, and for the auction the goods and what they brought. | built |
+
+### The prospector told apart (FR-1630, owner 2026-12-27: "current icon is not working for me it's too confusing with other")
+
+| Id | Requirement | Status |
+|---|---|---|
+| FR-1630 | **The prospector's own tool.** The prospector's figure SHALL hold a large magnifying glass (the glass of the prospecting mark, `map-ui/job-prospect.png`), with no pickaxe, and no other civilian SHALL hold one; it SHALL still show at the map's size (43 px). The pickaxe is the miner's alone. | tested (tests/ui/civilianFigures.test.ts) |
