@@ -22,3 +22,4 @@ theme". View only.
 | Emblems, plates, contrast | `npx vitest run tests/ui/hudIcons.test.tsx tests/ui/listArt.test.tsx` and six neighbours | "104 passed", the one left (the City title bar's `img`) updated: "Tests 24 passed (24)" |
 | In the browser | m11-lists, look, g8-city, ergonomics specs | "21 passed", the one left (pictures loaded) updated; with the pictures spec "2 passed", 12 pictures re-recorded and looked at |
 | Seen in all four themes | screenshots at 1440 x 900 | project files, screens/2026-12-27-menu-art/ |
+| Found by GitHub's run, fixed | the 5 failing checks run here again | the mini map's short-window rules were outweighed by a new selector (4 HUD specs), the gradient's address sat in a style (FR-870); the interface sheet left the first paint (16 files, 1,962,227 bytes) and loads at the first input. "11 passed" |

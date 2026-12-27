@@ -104,8 +104,8 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 20 pack files, each 
     ['improvements/orchard-2.png', atlas, 128 * 43, 128, 'cover', '57.1429% 50%'],
     ['terrain/horse-ranch.png', atlas, 128 * 43, 128, 'cover', '4.7619% 50%'],
   ]);
-  // FR-664: the HUD's pictures (its three buildings and the interface icons) are one request, the interface sheet
-  expect(distinct).toContain('/assets/map-atlases/ui-icons.webp');
+  // FR-1640: the HUD's emblems are drawn, so the interface sheet (FR-664) is not a first-paint request: the first input fetches it
+  expect(distinct).not.toContain('/assets/map-atlases/ui-icons.webp');
   expect(distinct.filter((f) => ['warehouse', 'capitol', 'railyard'].some((b) => f === `${PACK}buildings/${b}.png`))).toEqual([]);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m11-map.png` });
 

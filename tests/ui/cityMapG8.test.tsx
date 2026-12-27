@@ -23,7 +23,7 @@ import {
   trainArea,
 } from '@/components/city/cityDevelopment';
 import { CityBuildingModal } from '@/components/city/CityBuildingModal';
-import { buildingArt, cityPopupArt, goodsArt, LABOUR_ART } from '@/components/art/inkArt';
+import { buildingArt, UI_ATLAS, cityPopupArt, goodsArt, LABOUR_ART } from '@/components/art/inkArt';
 import { __resetCityArt, cityArtDecoded, preloadCityArt, setCityArtLoader } from '@/components/city/cityArtPreload';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
@@ -236,14 +236,14 @@ describe('FR-1052 the City\'s art is preloaded after first paint and kept', () =
     const first = drawn(state);
     expect(calls.slice(0, first.length)).toEqual(first);
     // FR-1311: then every building popup's pictures, after the City's own
-    expect([...calls].sort()).toEqual([...new Set([...allCityArt(), ...cityPopupArt()])].sort());
+    expect([...calls].sort()).toEqual([...new Set([...allCityArt(), UI_ATLAS, ...cityPopupArt()])].sort()); // FR-1640: the windows' title pictures too
     expect(calls.slice(-cityPopupArt().length)).toEqual(cityPopupArt());
     fireEvent.keyDown(window, { key: 'x' });
     fireEvent.pointerDown(window);
     await act(async () => {
       vi.advanceTimersByTime(2_000);
     });
-    expect(calls).toHaveLength(49 + cityPopupArt().length);
+    expect(calls).toHaveLength(50 + cityPopupArt().length);
   });
 
   it('FR-1311 the popups\' pictures are in the preload: every good, every building and labour, each once', () => {

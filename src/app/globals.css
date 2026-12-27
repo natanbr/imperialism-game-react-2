@@ -1389,6 +1389,7 @@ img[data-art-anchor="bottom-center"] {
   color: color-mix(in srgb, var(--color-art-brass-light) 40%, transparent);
 }
 
+/* The land, not Center's emblem on the ribbon (FR-1640) */
 .hud-minimap svg:not(.hud-icon) {
   display: block;
   width: 100%;
@@ -1454,13 +1455,13 @@ img[data-art-anchor="bottom-center"] {
 
 /* A short window: a lower mini map, then only its ribbon with the zoom steps */
 @media (max-height: 799.98px) {
-  .hud-minimap svg {
+  .hud-minimap svg:not(.hud-icon) {
     max-height: 104px;
   }
 }
 
 @media (max-height: 599.98px) {
-  .hud-minimap svg {
+  .hud-minimap svg:not(.hud-icon) {
     display: none;
   }
 
