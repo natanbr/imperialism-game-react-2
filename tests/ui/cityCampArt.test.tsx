@@ -3,8 +3,10 @@
 // draws the pack's town, the seat's mark is the pack's town mark of its state, and the army draws the pack's camp
 // instead of Game Icons.
 import { describe, expect, it } from 'vitest';
-import { render, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
+import { ArmyOrders } from '@/components/HUD/orders/ArmyOrders';
+import { CampDrawing } from '@/components/Tile/CampDrawing';
 import { artFileOf, campArt, seatTileArt, TOWN_STATUS_ART } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
@@ -26,14 +28,30 @@ describe('FR-677 FR-1620 the army draws the pack camp', () => {
       ['army/camp-1.png', 'army/camp-2.png', 'army/camp-3.png', 'army/camp-4.png', 'army/camp-4.png']);
   });
 
-  it("on the map: no Game Icon in any marker; every tent is the pack's", () => {
+  it("FR-1625 on the map: no Game Icon in any marker; each size is a camp drawing of its own", () => {
     show(addRegiments(continent(), N1, NW1, ['regulars', 'regulars']));
     const { container, unmount } = render(<MapView />);
     expect(container.querySelector('[data-testid="army-marker"] [data-icon]')).toBeNull();
-    const tents = within(within(tileEl(container, NW_SEAT)).getByTestId('army-marker')).getAllByTestId('army-tent');
-    expect(tents.map((t) => t.querySelector('img')!.getAttribute('data-art'))).toEqual(['army/camp-1.png', 'army/camp-1.png']);
+    expect(within(within(tileEl(container, NW_SEAT)).getByTestId('army-marker')).getByTestId('army-camp').getAttribute('data-camp')).toBe('2');
     unmount();
+    const drawings = [1, 2, 3, 4].map((size) => {
+      const camp = render(<CampDrawing size={size} flag={{ colour: 'red', pattern: 'solid' }} colour="red" />);
+      const svg = camp.getByTestId('army-camp');
+      const [tents, width] = [svg.innerHTML.slice(svg.innerHTML.indexOf('</svg>')), Number(svg.getAttribute('width'))];
+      camp.unmount();
+      return { tents, width };
+    });
+    expect(new Set(drawings.map((d) => d.tents)).size).toBe(4);
+    // Larger army, wider camp, and all within the 24 px target
+    expect(drawings.map((d) => d.width)).toEqual([13, 17, 21, 23]);
   });
+});
+
+it("FR-1626 the right pane shows the pack's own picture of the camp, not a frame of the map's small sheet", () => {
+  show(continent());
+  render(<ArmyOrders provinceId={NW1} />);
+  const picture = screen.getByTestId('army-orders').querySelector('header img')!;
+  expect(picture.getAttribute('src')).toMatch(/army\/camp-\d\.png$/);
 });
 
 describe('FR-675 FR-676 the town seat and its mark', () => {

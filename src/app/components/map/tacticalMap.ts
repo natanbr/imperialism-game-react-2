@@ -135,7 +135,7 @@ export interface TacticalLine {
 /**
  * FR-1208: the marches, rail and sea moves and attacks ordered this turn (the main map's arrows, FR-263, FR-273, with
  * their words) between the provinces' seats, where the Military map's columns stand; then our squadron's pending order
- * or voyage, from its mark to the coast it goes to.
+ * or voyage, from where it is to its mark off the coast it goes to (FR-1624).
  */
 export function tacticalLines(state: GameState, nationId: string, view: MilitaryMapView): TacticalLine[] {
   const seat = new Map(view.provinces.map((p) => [p.id, { x: p.seat.x, y: p.seat.y + 14 }]));
@@ -162,7 +162,7 @@ export function tacticalLines(state: GameState, nationId: string, view: Military
     const to = toId ? seat.get(toId) : undefined;
     if (!mark || !toId || !to || (own && own.mission === "return")) continue;
     const text = own ? fleetOrderedText(state, fleet, own.mission, toId).replace(/ at End Turn\..*$/, "") : `${fleetName(state, fleet)} at sea, bound for ${nameOf(state, toId)}`;
-    lines.push({ key: `voyage:${fleet.id}`, kind: "voyage", from: { x: mark.x, y: mark.y }, to, label: text });
+    lines.push({ key: `voyage:${fleet.id}`, kind: "voyage", from: mark.from ?? { x: mark.x, y: mark.y }, to: mark.from ? { x: mark.x, y: mark.y } : to, label: text });
   }
   return lines;
 }

@@ -357,7 +357,11 @@ describe('FR-211 the Army screen: March and Cancel march', () => {
     // provinces of other countries are "Attack ..." entries (FR-230), so the select is no longer empty here.
     let s = continent();
     for (const p of [NW1, NE1, SE1]) s = transferProvince(s, p, 'nation-2');
-    openArmy(s);
+    // FR-1627: at peace there is nowhere to go; at war the attacks are offered
+    const peace = openArmy(s);
+    expect((within(dialog()).getByRole('combobox', { name: 'March to' }) as HTMLSelectElement).options).toHaveLength(0);
+    peace.unmount();
+    openArmy(setPair(s, N1, 'nation-2', { war: { since: 1, aggressors: [N1] } }));
     fireEvent.click(within(dialog()).getByRole('checkbox', { name: '1st Regulars' }));
     const select = within(dialog()).getByRole('combobox', { name: 'March to' }) as HTMLSelectElement;
     expect([...select.options].map((o) => [o.text, o.value])).toEqual([

@@ -88,7 +88,7 @@ test.describe('FR-1061 to FR-1063 the Shipyard and the fleet on the map at 1440x
     page.on('pageerror', (err) => errors.push(err.message));
     await startSeededGame(page, prepare);
     await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-    const ours = page.getByRole('button', { name: /Testland squadron, 2 Frigates: in port at .*Select it to sail/ });
+    const ours = page.getByRole('button', { name: /Testland squadron, 2 Frigates: .*Select it to sail/ });
     const orders = page.locator('.hud-container').getByTestId('fleet-orders');
     await expect(orders).toHaveCount(0);
     await ours.click();

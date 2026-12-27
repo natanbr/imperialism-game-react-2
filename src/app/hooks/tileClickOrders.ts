@@ -4,6 +4,9 @@
 // submitAndSay and submitOrAsk are the functions that reach the store.
 import {
   adjacentProvinces,
+  attackStatus,
+  attackTargets,
+  countryName,
   countryOfTile,
   provinceById,
   validateOrder,
@@ -188,6 +191,18 @@ export function notNextToText(
   return `Not next to ${to.name}: the selected regiments are in ${from.name}.`;
 }
 
+/**
+ * FR-1627: with regiments selected, a bordering province of a country we are not at war with: "We are not at war with
+ * Valdoria."; undefined for any other. No attack mark and no Attack screen there, only the "not allowed" cursor (FR-1140).
+ */
+export function notAtWarText(state: GameState, nationId: string, selection: { provinceId: string }, toProvinceId: string): string | undefined {
+  if (!attackTargets(state, nationId, selection.provinceId).some((p) => p.id === toProvinceId)) return undefined;
+  const status = attackStatus(state, nationId, toProvinceId);
+  if (status === "war-starts-next-turn") return "The war starts next turn.";
+  const ownerId = provinceById(state, toProvinceId)!.ownerId;
+  return status === "not-at-war" ? `We are not at war with ${countryName(state, ownerId) ?? ownerId}.` : undefined;
+}
+
 /** The cursor of a click whose first accepted order is `order` (FR-379): its job's or construction's picture, or a move. */
 function cursorOfOrder(order: Order, action: PossibleAction): CursorAction {
   switch (order.kind) {
@@ -326,8 +341,8 @@ export function armyCursorTo(state: GameState, nationId: string, selection: { pr
     if (choice.kind === "attack") return attackPlanAt(state, nationId, selection, toProvinceId) ? { type: "army", kind: "attack" } : { type: "blocked", reason: choice.control.refusal ?? ARMY_REASON.tickToAttack };
     return choice.control.refusal ? { type: "blocked", reason: choice.control.refusal } : { type: "army", kind: choice.kind };
   }
-  const notNext = notNextToText(state, nationId, selection, toProvinceId);
-  return notNext ? { type: "blocked", reason: notNext } : null;
+  const reason = notNextToText(state, nationId, selection, toProvinceId) ?? notAtWarText(state, nationId, selection, toProvinceId);
+  return reason ? { type: "blocked", reason } : null;
 }
 
 /**

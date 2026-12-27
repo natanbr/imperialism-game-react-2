@@ -9,6 +9,8 @@ import { capitalProvinceOf } from '@/engine/army/armies';
 import { seaRegionsOf } from '@/engine/map/seaRegions';
 import { homeApproach } from '@/engine/navy/fleets';
 import { voyageRoute } from '@/engine/navy/voyages';
+import { approachTiles } from '@/engine/navy/approaches';
+import { tryApplyOrder } from '@/engine/orders/apply';
 import { resolveTurn } from '@/engine/turn/resolveTurn';
 import { newGame } from '@/engine/newGame';
 import { HUD } from '@/components/HUD';
@@ -49,7 +51,8 @@ describe('FR-784 a squadron at sea on the map', () => {
     const game = atSea();
     const fleet = game.fleets[0];
     expect(fleet.voyage).toBeDefined();
-    const [mark] = squadronMarks(game, N1);
+    // As another nation sees it (FR-1624 draws ours where it goes)
+    const [mark] = squadronMarks(game, N2);
     expect(mark.place).toBe('underway');
     const region = seaRegionsOf(game.map).regions.find(r => r.id === fleet.voyage!.route[fleet.voyage!.reached])!;
     expect(region.tileIds).toContain(mark.tileId);
@@ -64,7 +67,43 @@ describe('FR-784 a squadron at sea on the map', () => {
     render(<MapView />);
     const mark = within(screen.getByTestId('squadrons')).getByTestId('squadron');
     expect(mark.getAttribute('data-place')).toBe('underway');
-    expect(mark.getAttribute('aria-label')).toMatch(/: at sea, bound for .*, arrives in 1 turn\. Select it to sail$/);
+    expect(mark.getAttribute('data-on-the-way')).toBe('true');
+    expect(within(mark).getByTestId('squadron-navigation')).toBeTruthy();
+    expect(mark.getAttribute('aria-label')).toMatch(/: on the way to .*, arrives in 1 turn \(now in the .*\)\. Select it to sail$/);
+  });
+
+  // FR-1624 (owner 2026-12-27: "after sending the ship to sail to another sea I expect to see the ship appears there with
+  // some 'navigation' icon ... leaving the ship in the original location is confusing")
+  it('FR-1624 the turn it is sent, and each turn at sea, ours stands off the coast it goes to; cancelled, it is back', () => {
+    const start = inPort();
+    const target = capitalProvinceOf(start, N2)!;
+    const home = squadronMarks(start, N1)[0];
+    expect(home).toMatchObject({ place: 'berth', onTheWay: false });
+    const goal = approachTiles(start, homeApproach(start, N2)!)[0].id;
+    const move = { kind: 'setFleetMission', nationId: N1, fleetId: start.fleets[0].id, mission: 'move', provinceId: target.id } as const;
+    const sent = tryApplyOrder(start, move).state;
+    const [mark] = squadronMarks(sent, N1);
+    expect(mark).toMatchObject({ place: 'underway', onTheWay: true, tileId: goal });
+    expect(mark.label).toContain(`on the way to ${target.name}`);
+    expect(mark.label).toContain(`arrives in 2 turns (now in the ${squadronSea(start, start.fleets[0])})`);
+    // The others still see it where it is, and so do our own reports
+    expect(squadronMarks(sent, N2)[0]).toMatchObject({ place: 'berth', onTheWay: false, tileId: home.tileId });
+    expect(squadronSea(sent, sent.fleets[0])).toBe(squadronSea(start, start.fleets[0]));
+    expect(squadronMarks(atSea(), N1)[0]).toMatchObject({ onTheWay: true, tileId: goal });
+    const back = tryApplyOrder(sent, { ...move, mission: 'cancel', provinceId: undefined }).state;
+    expect(squadronMarks(back, N1)[0]).toEqual(home);
+    // There at last: an ordinary squadron, on the tile it was shown on
+    const there = resolveTurn(atSea(), {}).state;
+    expect(squadronMarks(there, N1)[0]).toMatchObject({ place: 'move', onTheWay: false, tileId: goal });
+  });
+
+  it('FR-1624 a Return shows it at the home berth; a mission off its own coast leaves it there', () => {
+    const start = inPort();
+    const off = { provinceId: capitalProvinceOf(start, N2)!.id, seaId: homeApproach(start, N2)!.seaId };
+    const away: GameState = { ...start, fleets: [{ ...start.fleets[0], approach: off, location: off.seaId, mission: 'move' }] };
+    const order = (mission: 'return' | 'patrol', provinceId?: string) => tryApplyOrder(away, { kind: 'setFleetMission', nationId: N1, fleetId: away.fleets[0].id, mission, provinceId }).state;
+    expect(squadronMarks(order('return'), N1)[0]).toMatchObject({ onTheWay: true, tileId: squadronMarks(start, N1)[0].tileId });
+    expect(squadronMarks(order('patrol', off.provinceId), N1)[0]).toMatchObject({ onTheWay: false, tileId: squadronMarks(away, N1)[0].tileId });
   });
 });
 

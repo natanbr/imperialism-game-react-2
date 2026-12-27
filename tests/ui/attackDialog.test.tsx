@@ -16,6 +16,8 @@ import { ArmyModal } from '@/components/ArmyModal';
 import { AttackModal } from '@/components/AttackModal';
 import { MapView } from '@/components/MapView';
 import { attackPlanAt, estimateText, strengthText } from '@/components/army/attackView';
+import { armyView } from '@/components/army/armyView';
+import { armyCursorTo } from '@/hooks/tileClickOrders';
 import { useGameStore } from '@/store/rootStore';
 import { applyOrder, battleEstimate, defendersOf, findRegiment, fortGunsOf, REGIMENTS, type Order, type Regiment } from '@/engine';
 import type { GameState } from '@/types/GameState';
@@ -172,23 +174,20 @@ describe('FR-230 the Attack screen: Attack and Cancel', () => {
     expect(submitted).toEqual([]);
   });
 
-  it('FR-230 without a war: "We are not at war with Arvelia. Declare war in Diplomacy; the war starts next turn." and no Attack button', () => {
-    openAttack(onTheBorder(false));
-    expect(text(within(attackDialog()).getByTestId('attack-war-note'))).toBe(
-      'We are not at war with Arvelia. Declare war in Diplomacy; the war starts next turn.'
-    );
-    expect(within(attackDialog()).queryByRole('button', { name: 'Attack' })).toBeNull();
-    expect(within(attackDialog()).getByRole('button', { name: 'Cancel' })).toBeTruthy();
-    // The scouting still shows: both sides and the estimate
-    expect(within(attackDialog()).getAllByRole('listitem')).toHaveLength(6);
-    expect(text(within(attackDialog()).getByTestId('attack-estimate'))).toBe('Our strength 36, theirs 18.8: Likely victory');
-  });
-
-  it('FR-230 war declared this turn: "The war starts next turn." and no Attack button', () => {
-    const declared = applyOrder(onTheBorder(false), { kind: 'proposeOverture', nationId: N1, overture: 'war', targetId: ARVELIA });
-    openAttack(declared);
-    expect(text(within(attackDialog()).getByTestId('attack-war-note'))).toBe('The war starts next turn.');
-    expect(within(attackDialog()).queryByRole('button', { name: 'Attack' })).toBeNull();
+  // FR-1627 (owner 2026-12-27: "If I'm not in war with a country there is no reason to show the attack icon and popup
+  // saying im not in war. only when im in war show the icon"; replaces FR-230's Attack screen without a war)
+  it('FR-1627 at peace, or with a war that starts next turn, no attack is offered: no plan, no "Attack Arvelia" in the list, "not allowed" with the reason', () => {
+    const peace = onTheBorder(false);
+    const declared = applyOrder(peace, { kind: 'proposeOverture', nationId: N1, overture: 'war', targetId: ARVELIA });
+    const selection = { provinceId: NE1, regimentIds: FIELD };
+    for (const [state, reason] of [[peace, 'We are not at war with Arvelia.'], [declared, 'The war starts next turn.']] as const) {
+      expect(attackPlanAt(state, N1, selection, ARVELIA_P)).toBeUndefined();
+      expect(armyView(state, N1, NE1).targets.filter((t) => t.kind === 'attack' || t.id === ARVELIA_P)).toEqual([]);
+      expect(armyCursorTo(state, N1, selection, FIELD, ARVELIA_P)).toEqual({ type: 'blocked', reason });
+    }
+    const war = onTheBorder();
+    expect(armyView(war, N1, NE1).targets.filter((t) => t.kind === 'attack').map((t) => t.text)).toEqual(['Attack Arvelia']);
+    expect(armyCursorTo(war, N1, selection, FIELD, ARVELIA_P)).toEqual({ type: 'army', kind: 'attack' });
   });
 
   it('FR-230 an attack the engine would refuse is disabled with the refusal text (game over)', () => {
@@ -314,6 +313,16 @@ describe('FR-230 from the map: a click on a bordering enemy province with our re
     const ours = within(attackDialog()).getByRole('list', { name: 'Our regiments' });
     expect(within(ours).getAllByTestId('name').map((n) => text(n))).toEqual(['1st Regulars', '2nd Regulars']);
     expect(submitted).toEqual([]);
+  });
+
+  it('FR-1627 at peace the same click opens nothing and keeps the selection', () => {
+    const { container } = mapWith(onTheBorder(false));
+    act(() => useGameStore.getState().selectRegiments(NE1, FIELD));
+    fireEvent.click(tileAt(container, ARVELIA_SEAT));
+    expect(useGameStore.getState().attackPlan).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(tileAt(container, ARVELIA_SEAT).title).toBe('We are not at war with Arvelia.');
+    expect(useGameStore.getState().armySelection).toEqual({ provinceId: NE1, regimentIds: FIELD });
   });
 
   // M12 FR-373 (lane L2) keeps the selection here and says why on the map; tests/ui/mapStatus.test.tsx checks the line

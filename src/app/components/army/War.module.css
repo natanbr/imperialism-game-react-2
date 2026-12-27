@@ -79,17 +79,6 @@
 
 /* --- the Attack screen (FR-230; Imp1 Scouting Report) ------------------------------------------------------------ */
 
-/* No war yet: why there is no Attack button */
-.warNote {
-  flex: none;
-  margin: 0 0 var(--spacing-md);
-  padding: 4px 12px;
-  background: var(--color-bg-warn);
-  color: var(--color-ink);
-  border: 1px solid var(--color-warn);
-  border-radius: var(--radius-sm);
-}
-
 /* Our regiments on the left, the defenders on the right */
 .sides {
   flex: 1;
