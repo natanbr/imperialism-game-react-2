@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { armyKey } from "@/store/controls/unitOrdersSlice";
-import { RegimentPicture, UiIcon } from "../../art/ArtPicture";
+import { InkPicture, RegimentPicture } from "../../art/ArtPicture";
 import { campArt } from "../../art/inkArt";
 import { activeGroupIds, armyView, disbandControl, disbandQuestion, stanceControl } from "../../army/armyView";
 import { selectedForceText } from "../../army/moveChoice";
@@ -89,7 +89,8 @@ export const ArmyOrders: React.FC<{ provinceId: string }> = ({ provinceId }) => 
       </HudActions>
 
       <header className={styles.unitHeader}>
-        <UiIcon src={campArt(Math.max(1, active.length))} size={72} className={styles.unitPicture} />
+        {/* FR-1626: the pack's own picture; the map sheet's 48 px frame blurs at this size */}
+        <InkPicture src={campArt(Math.max(1, active.length))} alt="" size={72} className={styles.unitPicture} />
         <div className={styles.unitTitle}>
           <h3 className={styles.unitName}>{view.title}</h3>
           <p className={styles.unitLine} data-testid="army-hud-force">Force size {view.forceSize} · {regiments === 1 ? "1 regiment" : `${regiments} regiments`}</p>

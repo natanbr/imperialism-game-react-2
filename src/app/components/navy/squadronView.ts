@@ -12,6 +12,7 @@ import type { Fleet } from "@/types/Navy";
 import type { Tile } from "@/types/Tile";
 import { TILE_PX } from "@/styles/theme";
 import { MASTHEAD, NAVAL_MARK_ART, shipArt } from "../art/inkArt";
+import { fleetBound } from "./fleetBound";
 import { nationMark, type NationMark } from "../nationMark";
 import { sidesOf } from "../territoryBorders";
 
@@ -75,6 +76,8 @@ export interface SquadronMarkView {
   flag: NationMark;
   masthead: { x: number; y: number };
   place: SquadronPlace;
+  /** FR-1624: our own on its way, drawn where it goes though it is not there yet: faded, under the navigation mark. */
+  onTheWay: boolean;
   /** The mission's mark: a blockade or a landing site; none in port, on patrol or holding. */
   placeArt?: string;
   tileId: string;
@@ -129,13 +132,32 @@ const STACK_STEP = 38;
  * province's city; in port, on the water nearest its capital. A squadron takes the nearest water no squadron before it
  * took (in the state's order), and only when there is none sits beside another. All squadrons'
  * places are public (the Fleet screen lists rivals at sea too), so the viewer sees every nation's.
+ *
+ * FR-1624 (owner 2026-12-27: "after sending the ship to sail to another sea I expect to see the ship appears there"): the
+ * viewer's own squadron on its way, by this turn's order or its voyage, stands off the coast it goes to (`onTheWay`), and
+ * its name says where it is now. Without a viewer every squadron is where the engine has it.
  */
-export function squadronMarks(state: GameState, viewerId: string, tilePx = TILE_PX): SquadronMarkView[] {
+export function squadronMarks(state: GameState, viewerId: string | undefined, tilePx = TILE_PX): SquadronMarkView[] {
   const taken = new Set<string>();
-  const placed = state.fleets.flatMap((fleet): { fleet: Fleet; tile: Tile; place: SquadronPlace; label: string }[] => {
+  const boundOf = new Map(state.fleets.filter((f) => f.ownerNationId === viewerId && f.ships.length > 0).map((f) => [f.id, fleetBound(state, f)]));
+  // Those on their way take their water last, so an order never moves a squadron that is there
+  const order = [...state.fleets.filter((f) => !boundOf.get(f.id)), ...state.fleets.filter((f) => boundOf.get(f.id))];
+  const places = order.flatMap((fleet): { fleet: Fleet; tile: Tile; place: SquadronPlace; onTheWay?: true; label: string }[] => {
     if (fleet.ships.length === 0) return [];
     const owner = state.nations.find((n) => n.id === fleet.ownerNationId);
     const name = fleet.name || `${owner?.name ?? fleet.ownerNationId} squadron`;
+    const bound = boundOf.get(fleet.id);
+    if (bound) {
+      const water = approachTiles(state, bound.to);
+      const tile = water.find((t) => !taken.has(t.id)) ?? water[0];
+      if (!tile) return [];
+      taken.add(tile.id);
+      const goal = bound.home ? "the home berth" : provinceById(state, bound.to.provinceId)?.name ?? bound.to.provinceId;
+      const sea = seaRegionAt(state.map, tile.id)?.name;
+      const now = squadronSea(state, fleet);
+      return [{ fleet, tile, place: "underway", onTheWay: true,
+        label: `${name}, ${composition(fleet)}: on the way to ${goal}${sea ? `, ${sea}` : ""}, arrives in ${turnsText(bound.turns)}${now ? ` (now in the ${now})` : ""}` }];
+    }
     if (fleet.voyage) {
       // FR-784: at sea between coasts, in the region its voyage has reached
       const water = regionTiles(state.map, fleet.voyage.route[fleet.voyage.reached]);
@@ -159,10 +181,11 @@ export function squadronMarks(state: GameState, viewerId: string, tilePx = TILE_
     const sea = seaRegionAt(state.map, tile.id)?.name;
     return [{ fleet, tile, place, label: `${name}, ${composition(fleet)}: ${PLACE_TEXT[place]} ${coast}${sea ? `, ${sea}` : ""}` }];
   });
+  const placed = state.fleets.flatMap((f) => places.filter((p) => p.fleet === f));
   const onTile = new Map<string, number>();
   const counts = new Map<string, number>();
   for (const p of placed) counts.set(p.tile.id, (counts.get(p.tile.id) ?? 0) + 1);
-  return placed.map(({ fleet, tile, place, label }): SquadronMarkView => {
+  return placed.map(({ fleet, tile, place, onTheWay = false, label }): SquadronMarkView => {
     const i = onTile.get(tile.id) ?? 0;
     onTile.set(tile.id, i + 1);
     const centre = tileCentrePx(tile, tilePx);
@@ -179,6 +202,7 @@ export function squadronMarks(state: GameState, viewerId: string, tilePx = TILE_
       flag,
       masthead: MASTHEAD[strongest],
       place,
+      onTheWay,
       ...(place === "blockade" && { placeArt: NAVAL_MARK_ART.blockade }),
       ...(place === "landing" && { placeArt: NAVAL_MARK_ART.landing }),
       tileId: tile.id,
@@ -189,8 +213,8 @@ export function squadronMarks(state: GameState, viewerId: string, tilePx = TILE_
   });
 }
 
-/** FR-699: the sea region a squadron lies in: the region of the tile its map mark is on (FR-697), so the two agree. */
+/** FR-699: the sea region a squadron lies in: the region of the tile it is drawn on where the engine has it (FR-697). */
 export function squadronSea(state: GameState, fleet: Fleet): string | undefined {
-  const mark = squadronMarks(state, fleet.ownerNationId).find((m) => m.fleetId === fleet.id);
+  const mark = squadronMarks(state, undefined).find((m) => m.fleetId === fleet.id);
   return mark && seaRegionAt(state.map, mark.tileId)?.name;
 }

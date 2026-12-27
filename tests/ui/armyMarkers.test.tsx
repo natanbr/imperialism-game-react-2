@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 // M8 UI half. FR-210 (plan M8; Imp1 encampment tents, rules 11 section 5.1): on each province's seat tile the map draws one
 // marker per country with regiments there, in its colour (the Great Power's slot colour, a minor's own colour, FR-564),
-// as flagged tents (FR-1620), named "Testland army: force size 4, 3 regiments, 4 militia" or "Arvelia
+// as a camp under its flag (FR-1620, FR-1625), named "Testland army: force size 4, 3 regiments, 4 militia" or "Arvelia
 // militia: 3". The player's own marker is a button that opens the Army screen (FR-211); the others are images.
 // The markers come from the engine's `armyMarkers` through the React-free components/army/armyView.ts.
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { ArmyModal } from '@/components/ArmyModal';
-import { ARROW_MAX_PX, attackArrows, markerLabel, tentsFor } from '@/components/army/armyView';
+import { ARROW_MAX_PX, attackArrows, campFor, markerLabel } from '@/components/army/armyView';
 import { ARROW_SHAPE, ATTACK_ARROW_ART } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import { newGame, type Order } from '@/engine';
@@ -83,19 +83,19 @@ describe('FR-210 army markers on the seat tiles', () => {
   });
 
   // FR-1620 (owner 2026-12-27: "the square icon on the map takes too much space ... more similar to original game (number
-  // of flags)"; replaces FR-210's numbers and FR-677's camp and militia marks): flagged tents, their number by the army's size
-  it('FR-1620 one flagged tent for 1 to 4 units, two for 5 to 8, three for 9 to 12, four for more', () => {
-    expect([1, 4, 5, 8, 9, 12, 13, 40].map(tentsFor)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+  // of flags)"), then FR-1625 (owner the same day: "dedicated artwork for each camp not reuse the same one 3 times")
+  it('FR-1625 the first camp for 1 to 4 units, the second for 5 to 8, the third for 9 to 12, the fourth for more', () => {
+    expect([1, 4, 5, 8, 9, 12, 13, 40].map(campFor)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
   });
 
-  it('FR-1620 the marker draws its tents, each under a flag, and no number; the name keeps the numbers', () => {
+  it('FR-1625 the marker draws one camp of its size under one flag, and no number; the name keeps the numbers', () => {
     show(continent());
     const { container } = render(<MapView />);
     // The capital's 3 regiments and 4 militia; Arvelia's 3 militia
-    for (const [tileId, tents] of [['2-9', 2], ['11-4', 1]] as const) {
+    for (const [tileId, camp] of [['2-9', 2], ['11-4', 1]] as const) {
       const [marker] = markersIn(container, tileId);
-      expect(within(marker).getAllByTestId('army-tent')).toHaveLength(tents);
-      expect(within(marker).getAllByTestId('army-flag')).toHaveLength(tents);
+      expect(within(marker).getAllByTestId('army-camp').map((c) => c.getAttribute('data-camp'))).toEqual([String(camp)]);
+      expect(within(marker).getAllByTestId('army-flag')).toHaveLength(1);
       expect(text(marker)).toBe('');
     }
     expect(markersIn(container, '2-9')[0].title).toBe('Testland army: force size 4, 3 regiments, 4 militia');

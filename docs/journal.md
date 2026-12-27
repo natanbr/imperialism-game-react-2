@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Ships on the way, camps by size, attack only in war** on `claude/project-thread-2yk7xr` (2026-12-27, owner's play-test, FR-1624 to FR-1627): our squadron is drawn where it was sent, faded under a compass (`navy/fleetBound.ts`); four camp drawings, one flag each (`Tile/CampDrawing.tsx`); no attack mark, entry or screen for a country at peace (`warTargets`). View only. FR-1628, FR-1629 free. [Entry](journal/task-map-marks-2.md)
 - **Army flags and ships on the map** on `claude/project-thread-2yk7xr` (2026-12-27, owner: "more similar to original game", FR-1620 to FR-1623): the square chips are gone; an army is one to four flagged tents by its size, a squadron a tile-wide ship under its flag, with a count only from two ships. View only. FR-1624 to FR-1629 free. [Entry](journal/task-map-marks.md)
 - **Space and drag moves the map** on `claude/project-thread-9dpxu8` (2026-12-27, owner's ask, size M, FR-1600 to FR-1604): `hooks/useMapDragPan.ts`; the drag gives no order, and letting Space go never presses Advance Turn after one. [Entry](journal/task-drag-pan.md)
 - **The prospector told apart** on `claude/project-thread-djmruu` (2026-12-27, owner: the icon is "too confusing with other", FR-1630): he holds a large magnifying glass instead of the miner's pickaxe; art only. FR-1631 to FR-1639 free. [Entry](journal/task-prospector-icon.md)

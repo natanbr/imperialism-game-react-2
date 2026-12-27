@@ -46,8 +46,10 @@ test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map an
   // FR-697: both squadrons on the water, with their ship counts and the blockade mark on the rival's
   const marks = page.getByTestId('squadron');
   await expect(marks).toHaveCount(2);
-  const ours = page.getByRole('button', { name: /Testland squadron, 2 Frigates: in port at .*Select it to sail/ });
-  await expect(ours).toBeVisible();
+  const ours = page.getByRole('button', { name: /Testland squadron, 2 Frigates: .*Select it to sail/ });
+  await expect(ours).toHaveAccessibleName(/: in port at /);
+  await expect(ours.getByTestId('squadron-navigation')).toHaveCount(0);
+  const port = await ours.getAttribute('data-tile-id');
   await expect(ours).toHaveText('2');
   const theirs = page.getByRole('img', { name: /squadron, 1 Ship-of-the-Line: blockade of / });
   await expect(theirs).toBeVisible();
@@ -79,6 +81,11 @@ test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map an
   await openSea.click();
   await expect(page.getByTestId('map-status')).toContainText(`Testland squadron sails to ${coast} and holds there at End Turn.`);
   await expect(ours).toHaveAttribute('aria-pressed', 'false');
+  // FR-1624: at once off that coast, faded under the compass; not at its port, though it leaves only at End Turn
+  await expect(ours).toHaveAccessibleName(new RegExp(`: on the way to ${coast}, .*arrives in \\d turns? \\(now in the `));
+  expect(await ours.getAttribute('data-tile-id')).not.toBe(port);
+  await expect(ours.getByTestId('squadron-navigation')).toBeVisible();
+  await expect(ours.getByTestId('squadron-ship')).toHaveCSS('opacity', '0.55');
   await ours.click();
   await expect(ours).toHaveAttribute('aria-pressed', 'true');
   const capitalTile = page.locator('[data-testid="tile"][data-terrain="capital"]').first();

@@ -100,6 +100,41 @@ button.squadron:focus-visible {
   border-bottom: 2px dashed var(--color-surface-raised);
 }
 
+/* FR-1624: our squadron on its way, drawn where it goes: a faded ship under a compass, so it does not look at hand */
+.squadron[data-on-the-way] .ship,
+.squadron[data-on-the-way] .count {
+  opacity: 0.55;
+}
+
+.navigation {
+  position: absolute;
+  top: -10px;
+  right: -16px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.navigationDial {
+  fill: var(--color-art-paper);
+  stroke: var(--color-art-ink);
+  stroke-width: 1.4;
+}
+
+.navigationTicks {
+  fill: none;
+  stroke: var(--color-art-ink);
+  stroke-width: 1;
+}
+
+.navigationNorth {
+  fill: var(--color-art-wax);
+}
+
+.navigationSouth {
+  fill: var(--color-art-night);
+}
+
 button.squadron:hover .ship {
   filter: drop-shadow(0 0 1px var(--color-surface-raised)) drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
 }

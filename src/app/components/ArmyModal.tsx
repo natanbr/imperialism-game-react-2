@@ -286,7 +286,7 @@ const AttackCancels: React.FC<{ cancels: AttackCancelView[]; onCancel: (cancel: 
 };
 
 /** FR-770: the map's line once "Choose on map" closes the Army screen. */
-export const MAP_PICK_TEXT = "Click where to send them: a province of ours (on foot next door, by rail farther, by sea to our squadron's coast), or a bordering foreign one to attack.";
+export const MAP_PICK_TEXT = "Click where to send them: a province of ours (on foot next door, by rail farther, by sea to our squadron's coast), or a bordering one of a country we are at war with, to attack.";
 
 /** The Army screen of one province (FR-211); keyed by the province, so the ticks start empty for each. */
 const ArmyScreen: React.FC<{ provinceId: string }> = ({ provinceId }) => {

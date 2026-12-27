@@ -142,12 +142,6 @@ const AttackScreen: React.FC = () => {
           </button>
         </>
       }>
-      {view.warNote && (
-        <p className={styles.warNote} role="status" data-testid="attack-war-note">
-          {view.warNote}
-        </p>
-      )}
-
       <div className={styles.sides}>
         <section className={styles.side}>
           <h3 id={oursId} className={styles.sideHeading}>
