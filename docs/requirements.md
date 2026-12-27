@@ -2832,6 +2832,19 @@ Owner 2026-12-27: "the square icon on the map takes too much space, I would pref
 | FR-1622 | **A squadron is a ship (replaces FR-697's look).** The squadron mark SHALL have no box: its strongest ship's picture, 44 px on a 42 px tile, under its owner's flag at that ship's masthead (`MASTHEAD`), the blockade or landing mark at its upper right, clear of the flag; at sea between coasts it trails a dashed wake (was FR-784's dashed border). Place, target, name and click are unchanged. | tested (tests/ui/seaMap.test.tsx, e2e/sea-map.spec.ts; the wake by eye) |
 | FR-1623 | **Count only when it says something.** The number of ships SHALL show under the hull only for two or more. The original shows none; ours is kept because the player acts on it. | tested (tests/ui/seaMap.test.tsx, e2e/sea-map.spec.ts) |
 
+## Moving the map with Space and the mouse (owner 2026-12-27)
+
+Owner: "I would really much like to be able to navigate the map while holding space and dragging the mouse around". Read as
+in drawing programs: Space held, the left mouse button drags. FR-1605 to FR-1609 are free.
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-1600 | **Space and drag moves the map.** WHILE Space is held, a drag with the left mouse button that starts on the map SHALL move the map with the pointer, both ways, inside the map's edges, also while the pointer passes over the pane or the bar, until the button is let go. The pointer SHALL be an open hand while Space is held and a closed one during the drag. | built |
+| FR-1601 | **The drag is no click.** A press on the map with Space held SHALL select nothing and give no order. | built |
+| FR-1602 | **Space keeps its keyboard use (amends FR-369).** Space on a focused button or tile SHALL press it when the key is let go, and SHALL NOT when the map was dragged, or the pointer moved over it, while the key was held: Advance Turn, still focused from its last click, does not end the turn. | built |
+| FR-1603 | **What it leaves alone.** The map SHALL NOT scroll by its edges while Space is held. With a window or the City open, on the Tactical map and in a text field, Space SHALL NOT take the map. | built |
+| FR-1604 | **How to play says so.** How to play SHALL name the ways to move and zoom the map: Space and drag, the wheel, the edges, Ctrl and the wheel. | built |
+
 ### The prospector told apart (FR-1630, owner 2026-12-27: "current icon is not working for me it's too confusing with other")
 
 | Id | Requirement | Status |

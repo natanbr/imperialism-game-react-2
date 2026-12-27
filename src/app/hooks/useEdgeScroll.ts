@@ -12,7 +12,7 @@ interface EdgeScrollOptions {
 /**
  * Scrolls the map while the pointer is near an edge of the map area (FR-083), and only while it is over the map itself:
  * never over the HUD (`data-edge-scroll`) or a dialog, which are not inside the container, and never after the pointer
- * has left the window (FR-366, UIV-03).
+ * has left the window (FR-366, UIV-03), nor while Space holds the map to drag it (`data-pan`, FR-1603).
  */
 export function useEdgeScroll({ containerRef, onMove, speed = 10, edgeSize = 20, rightInset = 0 }: EdgeScrollOptions) {
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useEdgeScroll({ containerRef, onMove, speed = 10, edgeSize = 20,
         e.target instanceof Node &&
         container.contains(e.target) &&
         !(e.target instanceof Element && e.target.closest('[data-edge-scroll], [role="dialog"]'));
-      if (!overMap) {
+      if (!overMap || container.dataset.pan) {
         stop();
         return;
       }
@@ -44,6 +44,7 @@ export function useEdgeScroll({ containerRef, onMove, speed = 10, edgeSize = 20,
 
       if (dx !== 0 || dy !== 0) {
         const step = () => {
+          if (container.dataset.pan) return;
           onMove(dx, dy);
           animationFrame = requestAnimationFrame(step);
         };
