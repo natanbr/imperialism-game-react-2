@@ -1,7 +1,8 @@
 import React from 'react';
 import type { MarkerView } from '../army/armyView';
-import { campArt, MARK_ART } from '../art/inkArt';
+import { MARK_ART } from '../art/inkArt';
 import { UiIcon } from '../art/ArtPicture';
+import { FlagDrawing } from '../NationFlag';
 import { selectIsChoosingCapital } from '@/store/capitalSiteView';
 import { useGameStore } from '@/store/rootStore';
 import styles from './Tile.module.css';
@@ -17,22 +18,19 @@ export interface TileArmyProps {
   low?: boolean;
 }
 
-/** The force size on the owner's colour (with the pack's camp, FR-677), then the militia (with its mark). */
+/**
+ * FR-1620: the army as the original draws it: small tents, here each under its country's flag, more for a larger army.
+ * The numbers are in the marker's name and title, and in the right pane.
+ */
 const MarkerBody: React.FC<{ marker: MarkerView }> = ({ marker }) => (
-  <>
-    {marker.regiments > 0 && (
-      <span className={styles.armyForce} data-testid="army-force" style={{ backgroundColor: marker.color }}>
-        <UiIcon src={campArt(marker.regiments)} className={styles.armyArt} testId="army-camp" />
-        {marker.forceSize}
+  <span className={styles.armyCamp} data-tents={marker.tents} aria-hidden="true">
+    {Array.from({ length: marker.tents }, (_, i) => (
+      <span key={i} className={styles.armyTent} data-testid="army-tent">
+        <UiIcon src={MARK_ART.army} size={18} className={styles.armyArt} />
+        <FlagDrawing mark={marker.flag} className={styles.armyFlag} style={{ color: marker.color }} data-testid="army-flag" />
       </span>
-    )}
-    {marker.militia > 0 && (
-      <span className={styles.armyMilitia} data-testid="army-militia">
-        <UiIcon src={MARK_ART.militia} className={styles.armyArt} testId="army-militia-art" />
-        {marker.militia}
-      </span>
-    )}
-  </>
+    ))}
+  </span>
 );
 
 /** FR-263: "−1" on the corner of our marker while regiments there have a disband order; the marker's name says it. */
@@ -44,15 +42,15 @@ const DisbandMark: React.FC<{ count: number }> = ({ count }) =>
   ) : null;
 
 /**
- * The army markers on a province's seat tile (FR-210; Imp1 encampment tents): one chip per country with regiments
- * there, in its colour, with its force size and its militia count. The player's own is a button that opens the Army
+ * The army markers on a province's seat tile (FR-210; Imp1 encampment tents): one camp per country with regiments
+ * there, its tents under its flag (FR-1620). The player's own is a button that opens the Army
  * screen, marked "−1" while regiments there are to be disbanded (FR-263) and ringed while regiments there are selected
  * (FR-230); another country's is an image, and a click on it is a click on the tile.
  */
 const TileArmyInner: React.FC<TileArmyProps> = ({ markers, onOpen, high = false, low = false }) => (
   <div className={`${styles.armies} ${high ? styles.armiesHigh : low ? styles.armiesLow : ''}`}>
     {markers.map((marker) => {
-      const className = `${styles.armyMarker} ${marker.regiments > 0 && marker.militia > 0 ? '' : styles.armyMarkerSingle} ${marker.selected > 0 ? styles.armyMarkerSelected : ''}`;
+      const className = `${styles.armyMarker} ${marker.selected > 0 ? styles.armyMarkerSelected : ''}`;
       return marker.own ? (
         <span key={marker.ownerId} className={styles.armySlot}>
           <button
@@ -61,7 +59,6 @@ const TileArmyInner: React.FC<TileArmyProps> = ({ markers, onOpen, high = false,
             data-owner-id={marker.ownerId}
             data-selected={marker.selected > 0 ? 'true' : undefined}
             className={className}
-            style={{ borderColor: marker.color }}
             aria-label={marker.label}
             title={marker.label}
             onClick={(e) => {
@@ -84,7 +81,6 @@ const TileArmyInner: React.FC<TileArmyProps> = ({ markers, onOpen, high = false,
           data-testid="army-marker"
           data-owner-id={marker.ownerId}
           className={className}
-          style={{ borderColor: marker.color }}
           aria-label={marker.label}
           title={marker.label}
         >

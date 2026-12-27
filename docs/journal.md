@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Army flags and ships on the map** on `claude/project-thread-2yk7xr` (2026-12-27, owner: "more similar to original game", FR-1620 to FR-1623): the square chips are gone; an army is one to four flagged tents by its size, a squadron a tile-wide ship under its flag, with a count only from two ships. View only. FR-1624 to FR-1629 free. [Entry](journal/task-map-marks.md)
 - **Space and drag moves the map** on `claude/project-thread-9dpxu8` (2026-12-27, owner's ask, size M, FR-1600 to FR-1604): `hooks/useMapDragPan.ts`; the drag gives no order, and letting Space go never presses Advance Turn after one. [Entry](journal/task-drag-pan.md)
 - **The prospector told apart** on `claude/project-thread-djmruu` (2026-12-27, owner: the icon is "too confusing with other", FR-1630): he holds a large magnifying glass instead of the miner's pickaxe; art only. FR-1631 to FR-1639 free. [Entry](journal/task-prospector-icon.md)
 - **The capital's site is yours, the bank warns twice** on `claude/project-thread-f977xc` (2026-12-26, roadmap R4 and R3, FR-1570 to FR-1578, FR-1580 to FR-1585): New game on Normal and Hard opens on the choice of the capital's site; interest is half the printed rate, two warnings come before the bank sells. No level moved (T-076). Browser tests that start a Random game call `takeSuggestedSite` (`e2e/seededGame.ts`). [Entry](journal/task-capital-site-and-bank.md)

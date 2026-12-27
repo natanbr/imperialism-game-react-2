@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // FR-675 to FR-677 (play-test round 2026-11-30, owner: "city and camp not using the correct art resources"): a town seat
-// draws the pack's town, the seat's mark is the pack's town mark of its state, and the army chip shows the pack's camp
-// (by its regiments) and militia instead of Game Icons.
+// draws the pack's town, the seat's mark is the pack's town mark of its state, and the army draws the pack's camp
+// instead of Game Icons.
 import { describe, expect, it } from 'vitest';
 import { render, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
-import { artFileOf, campArt, MARK_ART, seatTileArt, TOWN_STATUS_ART } from '@/components/art/inkArt';
+import { artFileOf, campArt, seatTileArt, TOWN_STATUS_ART } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import { TerrainType } from '@/types/Tile';
@@ -19,26 +19,19 @@ const show = (game: GameState) => useGameStore.setState({ ...useGameStore.getIni
 const tileEl = (container: HTMLElement, id: string) => container.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
 const NW_SEAT = '4-4';
 const CAPITAL = '2-9';
-const ARVELIA_SEAT = '11-4';
 
-describe('FR-677 the army chip draws the pack camp and militia', () => {
-  it('the camp grows with the regiments: 1, 2, 3, then 4 or more', () => {
+describe('FR-677 FR-1620 the army draws the pack camp', () => {
+  it("the pane's camp grows with the regiments: 1, 2, 3, then 4 or more", () => {
     expect([1, 2, 3, 4, 9].map((n) => artFileOf(campArt(n)))).toEqual(
       ['army/camp-1.png', 'army/camp-2.png', 'army/camp-3.png', 'army/camp-4.png', 'army/camp-4.png']);
   });
 
-  it('on the map: no Game Icon in any chip; regiments show their camp, militia the militia mark', () => {
-    const game = addRegiments(continent(), N1, NW1, ['regulars', 'regulars']);
-    show(game);
+  it("on the map: no Game Icon in any marker; every tent is the pack's", () => {
+    show(addRegiments(continent(), N1, NW1, ['regulars', 'regulars']));
     const { container, unmount } = render(<MapView />);
     expect(container.querySelector('[data-testid="army-marker"] [data-icon]')).toBeNull();
-    const chip = within(tileEl(container, NW_SEAT)).getByTestId('army-marker');
-    expect(within(chip).getByTestId('army-camp').getAttribute('data-art')).toBe('army/camp-2.png');
-    expect(within(chip).getByTestId('army-militia-art').getAttribute('data-art')).toBe(artFileOf(MARK_ART.militia));
-    // A militia-only seat: the militia mark alone
-    const militiaOnly = within(tileEl(container, ARVELIA_SEAT)).getByTestId('army-marker');
-    expect(within(militiaOnly).queryByTestId('army-camp')).toBeNull();
-    expect(within(militiaOnly).getByTestId('army-militia-art')).toBeTruthy();
+    const tents = within(within(tileEl(container, NW_SEAT)).getByTestId('army-marker')).getAllByTestId('army-tent');
+    expect(tents.map((t) => t.querySelector('img')!.getAttribute('data-art'))).toEqual(['army/camp-1.png', 'army/camp-1.png']);
     unmount();
   });
 });

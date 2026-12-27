@@ -28,7 +28,7 @@ import {
 import type { GameState } from "@/types/GameState";
 import { TerrainType } from "@/types/Tile";
 import { THEME, TILE_PX } from "@/styles/theme";
-import { nationMark } from "../nationMark";
+import { nationMark, type NationMark } from "../nationMark";
 import { money, REFUSAL_TEXT, upkeepDueText, upkeepWarningText } from "../gameText";
 import { namesText } from "../market/dealBookView";
 import { ATTACK_ARROW_ART, MOVE_KIND_ART } from "../art/inkArt";
@@ -43,6 +43,10 @@ export interface MarkerView {
   label: string;
   /** The owner's one colour (FR-564): a Great Power's slot colour, a minor's own colour. */
   color: string;
+  /** FR-1620: the owner's flag, flown over each tent. */
+  flag: NationMark;
+  /** FR-1620: how many flagged tents stand for the army, 1 to 4. */
+  tents: number;
   forceSize: number;
   /** Its non-militia regiments. */
   regiments: number;
@@ -65,6 +69,13 @@ export interface MarkerOrders {
   /** FR-230: regiments of it the player has selected. */
   selected?: number;
 }
+
+/** FR-1620: units a tent stands for (the original draws one tent for 3 units and two for 6), and the most it draws. */
+const UNITS_A_TENT = 4;
+const MOST_TENTS = 4;
+
+/** FR-1620: the flagged tents of an army of `units` regiments and militia: 1 to 4 one, 5 to 8 two, 9 to 12 three, then four. */
+export const tentsFor = (units: number): number => Math.min(MOST_TENTS, Math.max(1, Math.ceil(units / UNITS_A_TENT)));
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -132,6 +143,8 @@ export function markersBySeat(
       ownerId: m.ownerId,
       label: markerLabel(m, countryName(state, m.ownerId) ?? m.ownerId, orders),
       color: ownerColor(state, m.ownerId),
+      flag: nationMark(state, m.ownerId),
+      tents: tentsFor(m.regiments + m.militia),
       forceSize: m.forceSize,
       regiments: m.regiments,
       militia: m.militia,

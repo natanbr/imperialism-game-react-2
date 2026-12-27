@@ -117,6 +117,9 @@ describe('FR-697 squadrons on the map', () => {
     render(<><MapView /><HUD /><CapitalModal /></>);
     const squadrons = within(screen.getByTestId('squadrons'));
     expect(squadrons.getAllByTestId('squadron')).toHaveLength(2);
+    // FR-1622: each ship under its owner's flag; FR-1623: a count only for more than one ship
+    expect(squadrons.getAllByTestId('squadron-flag').map((f) => f.style.color)).toEqual(squadronMarks(useGameStore.getState().game, N1).map((m) => m.colour));
+    expect(squadrons.getAllByTestId('squadron-count').map((c) => c.textContent)).toEqual(['2', '2']);
     const theirs = squadrons.getByRole('img', { name: /^Valdoria squadron/ });
     expect(within(theirs).getByTestId('squadron-mission')).toBeTruthy();
     const ours = squadrons.getByRole('button', { name: /^Testland squadron, 2 Frigates: in port at .*\. Select it to sail$/ });
