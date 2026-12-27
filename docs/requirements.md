@@ -2433,6 +2433,15 @@ the action from happening to avoid a need of error message."
 | FR-1142 | **A refused fleet move is blocked.** With our squadron selected, every tile whose click reaches no coast (since FR-1610 only land away from the sea) and every coast whose Order the engine refuses (other waters, already bound there) SHALL show `not-allowed` with the reason as the tooltip (`NO_COAST_TEXT`, `fleetRefusalText`); the click SHALL do nothing and the squadron stays selected. Verify: `fleetOnMap.test.tsx` FR-892, FR-1093, FR-1142; e2e `sea-map.spec.ts`. |
 | FR-1143 | **A refused Diplomacy map action is blocked.** With a Diplomacy action picked (FR-1107), a country it cannot go to SHALL show `not-allowed` (the action's picture hidden there), keep its dimming and reason (FR-1108), be `aria-disabled`, and its click SHALL do nothing (no notice; the action stays picked). Verify: `diplomacyArmed.test.tsx`, `diplomacyDialog.test.tsx`, `diplomacyG12.test.tsx`, `allianceShortcut.test.tsx` FR-1143. |
 
+### Ships by a click on any sea cell (owner 2026-12-27)
+
+Owner 2026-12-27: "ship should be deplyed by clicking on any cell in the sea not only the one closest to the shore". A squadron still lies off a coast (approaches, voyages, blockades and saves unchanged); the map picks the coast. View only. FR-1612 to FR-1619 free.
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-1610 | **Any cell of the sea sends the squadron (amends FR-891, FR-892, FR-1093, FR-1142).** With a squadron of ours selected, a click on open water SHALL give the Order a click on the water beside a coast gives, for the coast nearest over the water within the clicked cell's sea region (FR-696), of those off which a squadron lies in that region (`approachRegion`); in a region with none, the nearest coast of that sea. Water beside a coast keeps FR-891's coast. "Not allowed" stays for land away from the sea and for a coast the engine refuses (already holding off it, other waters). Verify: `fleetOnMap.test.tsx` FR-1610; e2e `sea-map.spec.ts`. | tested |
+| FR-1611 | **The sea names where the ships go.** Water whose click sails the squadron SHALL have the tooltip "Sail to X". Verify: `fleetOnMap.test.tsx` FR-1610 (first test); e2e `sea-map.spec.ts`. | tested |
+
 ## Paddlewheeler and Freighter, then the later warships (roadmap J1; OC-03; gaps D2, H7)
 
 Rules 06 §3 (merchant ships; the Paddlewheeler card seen: 8 holds, 6 lumber + 2 steel + 10 coal), 08 §6 (the eight warships' stats; costs known for the Frigate, Ship-of-the-Line and Raider only) and 09 (Paddlewheels, Advanced Iron Working, Steel Armour Plate, Marine Engineering, Improved Range-Finding). Costs and holds the rules do not give are **inferred** from the nearest documented ship and marked so here and in `definisions/ships.ts` (gaps D2, H7 stay open). No rules revision: no existing game could order these ships (every such order was refused as an unknown ship) and no computer player builds them, so every old save and protected sim plays as before.
@@ -2821,14 +2830,18 @@ Built 2026-12-26 from the live check of the original on Normal (`docs/test-plan.
 | FR-1584 | **The forecast says what the bank will do.** The debt alert SHALL say, against the limit End Turn will set if nothing is sold, whether the bank will send its warning, its last warning or sell our goods; the Deal Book SHALL print the rate and that each turn takes half of it. | built |
 | FR-1585 | **The bank's letters.** Each warning and the auction SHALL show as a card before the Deal Book, naming the debt with its interest, the limit, and for the auction the goods and what they brought. | built |
 
-### Ships by a click on any sea cell (owner 2026-12-27)
+## Moving the map with Space and the mouse (owner 2026-12-27)
 
-Owner 2026-12-27: "ship should be deplyed by clicking on any cell in the sea not only the one closest to the shore". A squadron still lies off a coast (approaches, voyages, blockades and saves unchanged); the map picks the coast. View only. FR-1612 to FR-1619 free.
+Owner: "I would really much like to be able to navigate the map while holding space and dragging the mouse around". Read as
+in drawing programs: Space held, the left mouse button drags. FR-1605 to FR-1609 are free.
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-1610 | **Any cell of the sea sends the squadron (amends FR-891, FR-892, FR-1093, FR-1142).** With a squadron of ours selected, a click on open water SHALL give the Order a click on the water beside a coast gives, for the coast nearest over the water within the clicked cell's sea region (FR-696), of those off which a squadron lies in that region (`approachRegion`); in a region with none, the nearest coast of that sea. Water beside a coast keeps FR-891's coast. "Not allowed" stays for land away from the sea and for a coast the engine refuses (already holding off it, other waters). Verify: `fleetOnMap.test.tsx` FR-1610; e2e `sea-map.spec.ts`. | tested |
-| FR-1611 | **The sea names where the ships go.** Water whose click sails the squadron SHALL have the tooltip "Sail to X". Verify: `fleetOnMap.test.tsx` FR-1610 (first test); e2e `sea-map.spec.ts`. | tested |
+| FR-1600 | **Space and drag moves the map.** WHILE Space is held, a drag with the left mouse button that starts on the map SHALL move the map with the pointer, both ways, inside the map's edges, also while the pointer passes over the pane or the bar, until the button is let go. The pointer SHALL be an open hand while Space is held and a closed one during the drag. | built |
+| FR-1601 | **The drag is no click.** A press on the map with Space held SHALL select nothing and give no order. | built |
+| FR-1602 | **Space keeps its keyboard use (amends FR-369).** Space on a focused button or tile SHALL press it when the key is let go, and SHALL NOT when the map was dragged, or the pointer moved over it, while the key was held: Advance Turn, still focused from its last click, does not end the turn. | built |
+| FR-1603 | **What it leaves alone.** The map SHALL NOT scroll by its edges while Space is held. With a window or the City open, on the Tactical map and in a text field, Space SHALL NOT take the map. | built |
+| FR-1604 | **How to play says so.** How to play SHALL name the ways to move and zoom the map: Space and drag, the wheel, the edges, Ctrl and the wheel. | built |
 
 ### The prospector told apart (FR-1630, owner 2026-12-27: "current icon is not working for me it's too confusing with other")
 

@@ -150,6 +150,17 @@
   scroll-padding-right: var(--hud-width);
 }
 
+/* FR-1600: the hand while Space is held (useMapDragPan.ts), over every tile's and mark's own pointer */
+.container[data-pan="ready"],
+.container[data-pan="ready"] * {
+  cursor: grab !important;
+}
+
+.container[data-pan="dragging"],
+.container[data-pan="dragging"] * {
+  cursor: grabbing !important;
+}
+
 .container::-webkit-scrollbar {
   display: none;
 }
