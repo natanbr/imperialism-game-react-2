@@ -34,7 +34,7 @@ interface Metal {
 
 const ROUND = { strokeLinejoin: "round", strokeLinecap: "round" } as const;
 const metal = (fill: string): Metal => ({
-  part: { style: { fill, stroke: INK, strokeWidth: 2, ...ROUND } },
+  part: { fill, style: { stroke: INK, strokeWidth: 2, ...ROUND } },
   dim: { style: { fill: SHADE, stroke: INK, strokeWidth: 2, ...ROUND } },
   rim: { style: { fill: "none", stroke: INK, strokeWidth: 8, ...ROUND } },
   bar: { style: { fill: "none", stroke: BRASS, strokeWidth: 4.4, ...ROUND } },
@@ -258,7 +258,7 @@ const DRAWN: Record<HudIconName, (m: Metal) => React.ReactNode> = {
 };
 
 export const HudIcon: React.FC<{ name: HudIconName; size?: number }> = ({ name, size = 36 }) => {
-  const id = `brass-${useId().replace(/:/g, "")}`;
+  const id = `brass-${useId().replace(/\W/g, "")}`;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-art={`hud-${name}`} className="hud-icon">
       <defs>
