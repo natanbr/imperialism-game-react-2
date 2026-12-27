@@ -290,7 +290,7 @@ img[data-art-anchor="bottom-center"] {
   font-size: 14px;
 }
 
-/* FR-1400: a row of four square picture buttons, as the original's: raised plates on the board, pressed in while on */
+/* FR-1400: a row of four square picture buttons, as the original's */
 .pane-row {
   flex: none;
   display: grid;
@@ -299,43 +299,68 @@ img[data-art-anchor="bottom-center"] {
 }
 
 .pane-button {
-  display: grid;
-  place-items: center;
   height: 44px;
   min-width: 0;
+}
+
+/* FR-1641: a button of the pane is a raised plate of the frame's own material, tinted by its board, with a brass rim: lit
+   from the upper left as the emblem on it, sunk with a bright rim while pressed or on. */
+.pane-plate {
+  display: grid;
+  place-items: center;
   padding: 0;
   border: 1px solid var(--chrome-brass);
   border-radius: var(--radius-sm);
-  background: linear-gradient(var(--color-surface-raised), var(--color-surface-sunken));
-  color: var(--color-ink);
-  box-shadow: inset 0 1px 0 var(--chrome-inset-light), 0 2px 0 var(--chrome-frame-edge);
+  background: var(--plate-tint), var(--chrome-material) center / var(--chrome-texture-size) var(--plate-base);
+  color: var(--chrome-ribbon-ink);
+  box-shadow: inset 1px 1px 0 var(--plate-light), inset -1px -1px 0 var(--plate-dark), 0 2px 0 var(--chrome-frame-edge);
   cursor: pointer;
+  --plate-base: var(--chrome-ribbon);
+  --plate-shine: var(--chrome-frame-highlight);
+  --plate-top: color-mix(in srgb, var(--plate-base) 76%, var(--plate-shine));
+  --plate-light: color-mix(in srgb, var(--chrome-frame-highlight) 80%, transparent);
+  --plate-dark: color-mix(in srgb, var(--chrome-frame-edge) 90%, transparent);
+  --plate-tint: linear-gradient(160deg, color-mix(in srgb, var(--plate-top) 88%, transparent), color-mix(in srgb, var(--plate-base) 88%, transparent));
 }
 
-.pane-button[aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: not-allowed;
+.pane-plate:hover:not(:disabled, [aria-disabled="true"]) {
+  --plate-top: color-mix(in srgb, var(--plate-base) 55%, var(--plate-shine));
 }
 
-.pane-button:hover:not([aria-disabled="true"]) {
-  background: var(--color-surface-raised);
+.pane-plate:active:not(:disabled, [aria-disabled="true"]),
+.pane-plate[aria-pressed="true"],
+.pane-plate[aria-expanded="true"],
+.pane-plate[aria-current] {
+  --plate-top: var(--chrome-frame-edge);
+  border-color: var(--color-art-brass-light);
+  box-shadow: inset 0 0 0 1px var(--color-art-brass-light), inset 2px 3px 4px var(--plate-dark);
 }
 
-.pane-button:active,
-.pane-button[aria-pressed="true"],
-.pane-button[aria-expanded="true"] {
-  background: var(--color-surface-sunken);
-  box-shadow: inset 0 0 0 2px var(--color-highlight);
-}
-
-.pane-button:focus-visible {
+.pane-plate:focus-visible {
   outline: 2px solid var(--chrome-ribbon-ink);
   outline-offset: 1px;
 }
 
-/* A sheet's frame keeps its square box (FR-810) */
-.pane-button > img {
-  height: 34px;
+/* The pale limestone's green board is too light under brass: its plates are darker, with less shine */
+[data-theme="limestone"] .pane-plate {
+  --plate-base: color-mix(in srgb, var(--chrome-ribbon) 60%, var(--color-ink));
+  --plate-shine: var(--chrome-frame-edge);
+}
+
+/* FR-1140: a refused button is "not allowed"; the plate stays and its emblem dulls */
+.pane-plate:disabled,
+.pane-plate[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.pane-plate:disabled > *,
+.pane-plate[aria-disabled="true"]:not([aria-current]) > * {
+  opacity: 0.4;
+}
+
+/* The emblem's cast shadow on its plate */
+.pane-plate > .hud-icon {
+  filter: drop-shadow(0 1px 1px var(--chrome-frame-edge));
 }
 
 /* The name, hidden from sight only (WCAG 4.1.2): the top bar's hint line shows it to the eye (FR-1405) */
@@ -346,14 +371,6 @@ img[data-art-anchor="bottom-center"] {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.pane-button-glyph::before {
-  content: "?";
-  font-family: var(--font-heading);
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 /* The right pane's one scroll area (M12b FR-470 to FR-473: Tile Info, alerts, news, groups); the commands live in the top
@@ -1284,14 +1301,6 @@ img[data-art-anchor="bottom-center"] {
   }
 }
 
-/* Advance Turn's icon after its label (FR-664), at the foot of the pane since FR-1308: a 1em box; the gap is the
-   button's */
-.btn.hud-end-turn > img[data-art-inline] {
-  width: 1em;
-  height: 1em;
-  margin: 0;
-}
-
 /* Viewport positioning keeps the score parts clear of the Stats tab panel's scrolling clip (FR-404). */
 .topbar-popover {
   position: fixed;
@@ -1367,40 +1376,15 @@ img[data-art-anchor="bottom-center"] {
 }
 
 .minimap-button {
-  display: grid;
-  place-items: center;
   width: 28px;
   height: 24px;
-  padding: 0;
-  border: 1px solid var(--chrome-brass);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  color: var(--color-art-brass-light);
   font-size: 17px;
   font-weight: 700;
   line-height: 1;
-  cursor: pointer;
 }
 
-.minimap-button > img {
-  height: 20px;
-}
-
-.minimap-button:hover:not(:disabled) {
-  background: var(--color-surface-raised);
-}
-
-.minimap-button:focus-visible {
-  outline: 2px solid var(--chrome-ribbon-ink);
-  outline-offset: 1px;
-}
-
-.minimap-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.hud-minimap svg {
+.hud-minimap svg:not(.hud-icon) {
   display: block;
   width: 100%;
   height: auto;

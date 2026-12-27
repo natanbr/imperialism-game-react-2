@@ -186,7 +186,7 @@ describe('FR-1050 FR-1406 the screen buttons in the City title bar', () => {
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Transport orders', 'Board of Trade orders', 'Diplomacy orders']);
     for (const b of buttons) {
       expect(b.getAttribute('title')!.startsWith(`${b.getAttribute('aria-label')}:`), b.getAttribute('aria-label')!).toBe(true);
-      expect(b.querySelector('img'), b.getAttribute('aria-label')!).not.toBeNull();
+      expect(b.querySelector('svg.hud-icon'), b.getAttribute('aria-label')!).not.toBeNull();
     }
     const flags = ['isTransportAllocationOpen', 'isMarketOpen', 'isDiplomacyOpen'] as const;
     buttons.forEach((b, i) => {

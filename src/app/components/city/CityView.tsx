@@ -2,8 +2,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { selectActiveNation } from "@/store/selectors";
-import { UiIcon } from "../art/ArtPicture";
-import { CAPITOL_ART } from "../art/inkArt";
 import { isDialogOpen, isField } from "@/hooks/useMapKeyboard";
 import { cityPlots, type CityPlot } from "./cityLayout";
 import {
@@ -23,6 +21,7 @@ import {
 import { useCityArtPreload, useCityArtReady } from "./cityArtPreload";
 import { CityHud } from "./CityHud";
 import { ScreenSwitch } from "../card/ScreenSwitch";
+import { HudIcon } from "../HUD/orders/HudIcons";
 import { PaneButton } from "../HUD/PaneButton";
 import styles from "./City.module.css";
 
@@ -121,7 +120,7 @@ export const CityButton: React.FC = () => {
   }, []);
   return (
     // The picture is from the interface sheet, already loaded for the pane: no extra first-paint file (FR-339)
-    <PaneButton name="City" title="City: your industry, click a building to open it (key 2 or C)" icon={<UiIcon src={CAPITOL_ART} size={34} />} onClick={openCity} data-tutorial="city" />
+    <PaneButton name="City" title="City: your industry, click a building to open it (key 2 or C)" icon={<HudIcon name="factory" size={34} />} onClick={openCity} data-tutorial="city" />
   );
 };
 

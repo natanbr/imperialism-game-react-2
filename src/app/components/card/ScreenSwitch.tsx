@@ -2,8 +2,7 @@
 import React from "react";
 import { useGameStore } from "@/store/rootStore";
 import { ordersGiven, orderStatusText } from "../city/orderStatus";
-import { UiIcon } from "../art/ArtPicture";
-import { buildingArt, CAPITOL_ART } from "../art/inkArt";
+import { HudIcon } from "../HUD/orders/HudIcons";
 import styles from "./ScreenSwitch.module.css";
 
 export type GameScreen = "transport" | "city" | "trade" | "diplomacy";
@@ -32,17 +31,17 @@ export const ScreenSwitch: React.FC<{ current: GameScreen }> = ({ current }) => 
   const activeNationId = useGameStore((s) => s.activeNationId);
   const given = ordersGiven(ordersThisTurn, activeNationId);
   const screens: { id: GameScreen; name: string; tip: string; given?: boolean; icon: React.ReactNode }[] = [
-    { id: "transport", name: "Transport orders", tip: "what the railways carry to the capital", given: given.transport, icon: <UiIcon src={buildingArt("railyard")} size={30} /> },
-    { id: "city", name: "City", tip: "your industry, building by building", icon: <UiIcon src={CAPITOL_ART} size={30} /> },
-    { id: "trade", name: "Board of Trade orders", tip: "buy and sell goods", given: given.trade, icon: <UiIcon name="market" size={30} /> },
-    { id: "diplomacy", name: "Diplomacy orders", tip: "embassies, treaties, grants and trade policy", given: given.diplomacy, icon: <UiIcon name="diplomacy" size={30} /> },
+    { id: "transport", name: "Transport orders", tip: "what the railways carry to the capital", given: given.transport, icon: <HudIcon name="train" size={30} /> },
+    { id: "city", name: "City", tip: "your industry, building by building", icon: <HudIcon name="factory" size={30} /> },
+    { id: "trade", name: "Board of Trade orders", tip: "buy and sell goods", given: given.trade, icon: <HudIcon name="scales" size={30} /> },
+    { id: "diplomacy", name: "Diplomacy orders", tip: "embassies, treaties, grants and trade policy", given: given.diplomacy, icon: <HudIcon name="treaty" size={30} /> },
   ];
   return (
     <div role="group" aria-label="Screens" className={styles.switch} data-testid="screen-switch">
       {screens.map((s) => {
         const here = s.id === current;
         return (
-          <button key={s.id} type="button" className={styles.button} aria-label={s.name} aria-current={here ? "page" : undefined} aria-disabled={here || undefined}
+          <button key={s.id} type="button" className={`pane-plate ${styles.button}`} aria-label={s.name} aria-current={here ? "page" : undefined} aria-disabled={here || undefined}
             title={here ? `${s.name}: this screen` : `${s.name}: ${s.tip}${s.given === undefined ? "" : ` ${orderStatusText(s.given)}`}`}
             data-orders-given={s.given} onClick={here ? undefined : () => showScreen(s.id)}>
             {s.icon}
