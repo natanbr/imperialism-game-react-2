@@ -2833,3 +2833,9 @@ in drawing programs: Space held, the left mouse button drags. FR-1605 to FR-1609
 | FR-1602 | **Space keeps its keyboard use (amends FR-369).** Space on a focused button or tile SHALL press it when the key is let go, and SHALL NOT when the map was dragged, or the pointer moved over it, while the key was held: Advance Turn, still focused from its last click, does not end the turn. | built |
 | FR-1603 | **What it leaves alone.** The map SHALL NOT scroll by its edges while Space is held. With a window or the City open, on the Tactical map and in a text field, Space SHALL NOT take the map. | built |
 | FR-1604 | **How to play says so.** How to play SHALL name the ways to move and zoom the map: Space and drag, the wheel, the edges, Ctrl and the wheel. | built |
+
+### The prospector told apart (FR-1630, owner 2026-12-27: "current icon is not working for me it's too confusing with other")
+
+| Id | Requirement | Status |
+|---|---|---|
+| FR-1630 | **The prospector's own tool.** The prospector's figure SHALL hold a large magnifying glass (the glass of the prospecting mark, `map-ui/job-prospect.png`), with no pickaxe, and no other civilian SHALL hold one; it SHALL still show at the map's size (43 px). The pickaxe is the miner's alone. | tested (tests/ui/civilianFigures.test.ts) |
