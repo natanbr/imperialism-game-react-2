@@ -1384,6 +1384,11 @@ img[data-art-anchor="bottom-center"] {
   line-height: 1;
 }
 
+/* Its sign is lettering, not a child the plate's own rule can dull */
+.minimap-button:disabled {
+  color: color-mix(in srgb, var(--color-art-brass-light) 40%, transparent);
+}
+
 .hud-minimap svg:not(.hud-icon) {
   display: block;
   width: 100%;
