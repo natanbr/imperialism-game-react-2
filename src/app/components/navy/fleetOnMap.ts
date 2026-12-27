@@ -49,19 +49,21 @@ export function coastsByTile(state: GameState): ReadonlyMap<string, string> {
   const { regionOf } = seaRegionsOf(state.map);
   // A province touching two seas has a berth in each
   const berths = new Map([...coastal].map((id) => [id, new Set(approachesOf(state, id).map((a) => approachRegion(state, a)))]));
-  // Breadth first from the shore outwards; open water takes the coast of the water it was reached from
-  const spread = (from: Tile[], sameRegion: boolean) => {
+  // Breadth first from the shore outwards, so open water takes its nearest shore's coast
+  const nearest = (from: Tile[], sameRegion: boolean) => {
+    const reached = new Map(from.map((t) => [t.id, coasts.get(t.id)!]));
     const queue = [...from];
     for (let i = 0; i < queue.length; i++) {
       for (const n of getAdjacentTiles(state.map, queue[i].x, queue[i].y)) {
-        if (!isOcean(n) || coasts.has(n.id) || (sameRegion && regionOf.get(n.id) !== regionOf.get(queue[i].id))) continue;
-        coasts.set(n.id, coasts.get(queue[i].id)!);
+        if (!isOcean(n) || reached.has(n.id) || (sameRegion && regionOf.get(n.id) !== regionOf.get(queue[i].id))) continue;
+        reached.set(n.id, reached.get(queue[i].id)!);
         queue.push(n);
       }
     }
+    return reached;
   };
-  spread(shore.filter((t) => berths.get(coasts.get(t.id)!)!.has(regionOf.get(t.id))), true);
-  spread(state.map.tiles.flat().filter((t) => isOcean(t) && coasts.has(t.id)), false);
+  const inRegion = nearest(shore.filter((t) => berths.get(coasts.get(t.id)!)!.has(regionOf.get(t.id))), true);
+  for (const reached of [inRegion, nearest(shore, false)]) for (const [id, coast] of reached) if (!coasts.has(id)) coasts.set(id, coast);
   coastsByMap.set(state.map, { provinces: state.provinces, coasts });
   return coasts;
 }
