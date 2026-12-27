@@ -623,10 +623,13 @@ button.armyMarker:focus-visible {
   filter: drop-shadow(0 0 1px var(--color-surface-raised));
 }
 
+/* A tent and its flag take 12 x 12 px of the camp; the picture's empty edges run over the next ones */
 .armyTent {
   position: relative;
-  width: 12px;
-  height: 12px;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: -4px -2px -2px -4px;
 }
 
 /* Two tents stand one above the other, as in the original */
@@ -638,8 +641,8 @@ button.armyMarker:focus-visible {
 
 .tile .armyArt {
   position: absolute;
-  left: -4px;
-  bottom: -2px;
+  left: 0;
+  bottom: 0;
   width: 18px;
   height: 18px;
   max-width: none;
@@ -647,8 +650,8 @@ button.armyMarker:focus-visible {
 
 .armyFlag {
   position: absolute;
-  left: 5px;
-  top: -4px;
+  left: 9px;
+  top: 0;
   width: 11px;
   height: 14px;
 }

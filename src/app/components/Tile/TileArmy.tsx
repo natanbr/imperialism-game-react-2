@@ -26,7 +26,7 @@ const MarkerBody: React.FC<{ marker: MarkerView }> = ({ marker }) => (
   <span className={styles.armyCamp} data-tents={marker.tents} aria-hidden="true">
     {Array.from({ length: marker.tents }, (_, i) => (
       <span key={i} className={styles.armyTent} data-testid="army-tent">
-        <UiIcon src={MARK_ART.army} className={styles.armyArt} />
+        <UiIcon src={MARK_ART.army} size={18} className={styles.armyArt} />
         <FlagDrawing mark={marker.flag} className={styles.armyFlag} style={{ color: marker.color }} data-testid="army-flag" />
       </span>
     ))}
