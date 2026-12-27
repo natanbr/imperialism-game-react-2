@@ -17,6 +17,8 @@ export interface HowToPlayText {
   goal: string;
   money: string;
   firstTurn: string[];
+  /** FR-1604: the ways to move and zoom the map. */
+  moveMap: string;
 }
 
 /**
@@ -43,6 +45,7 @@ export function howToPlayText(state: GameState): HowToPlayText {
       "Open the City and click a mill or factory to set what it makes.",
       'End the turn with Advance Turn or the key "n".',
     ],
+    moveMap: "Hold Space and drag with the mouse. The wheel and the edges of the map move it too; Ctrl and the wheel zoom.",
   };
 }
 
@@ -88,6 +91,8 @@ export const HowToPlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             <li key={line}>{line}</li>
           ))}
         </ol>
+        <h3>Moving the map</h3>
+        <p data-testid="howto-move-map">{text.moveMap}</p>
       </div>
     </Card>
   );

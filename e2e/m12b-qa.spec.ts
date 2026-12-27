@@ -63,7 +63,7 @@ test.describe('FR-529 a browser that has not seen How to play', () => {
     expect(sizes.scroll, `the text is taller than its box at 640x360 ${JSON.stringify(sizes)}`).toBeGreaterThan(sizes.client);
     const titleBefore = (await title.boundingBox())!;
     await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    const last = howTo.getByTestId('howto-first-turn').getByRole('listitem').last();
+    const last = howTo.getByTestId('howto-move-map');
     expect(inside((await last.boundingBox())!, (await body.boundingBox())!), 'the last line inside the scrolled text').toBe(true);
     expect((await title.boundingBox())!.y).toBeCloseTo(titleBefore.y, 0);
     expect(inside((await close.boundingBox())!, window), 'Close still inside the window').toBe(true);

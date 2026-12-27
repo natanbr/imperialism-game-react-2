@@ -37,7 +37,11 @@ function show(ui: Partial<ReturnType<typeof useGameStore.getState>> = {}) {
 const tile = (id: string) => document.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
 const tabStops = () => [...document.querySelectorAll('[data-testid="tile"]')].filter((t) => t.getAttribute('tabindex') === '0').map((t) => t.getAttribute('data-tile-id'));
 const focusedTile = () => (document.activeElement as HTMLElement | null)?.getAttribute('data-tile-id');
-const press = (key: string) => fireEvent.keyDown(document.activeElement as HTMLElement, { key });
+const press = (key: string) => {
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key });
+  // FR-1602: a tile takes Space at its release, as a button does
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key });
+};
 
 describe('FR-369 the map by keyboard', () => {
   beforeEach(() => show());

@@ -12,6 +12,7 @@ import { ARROW_SHAPE, GROUND_ART, GROUND_ART_PX } from "./art/inkArt";
 import { mapAreaOf, mapOffset, type MapArea } from "./camera";
 import { useMapKeyboard, zoomMapTo } from "@/hooks/useMapKeyboard";
 import { useMapZoomGestures } from "@/hooks/useMapZoomGestures";
+import { useMapDragPan } from "@/hooks/useMapDragPan";
 import { openMap, restoreMapLayer } from "@/hooks/mapActions";
 import { TacticalLayer } from "./map/TacticalLayer";
 import { MapGround } from "./map/MapGround";
@@ -169,6 +170,8 @@ export const MapView: React.FC = () => {
   useMapKeyboard();
   // FR-567: Ctrl and the wheel, a trackpad pinch and two fingers zoom the map, not the page
   useMapZoomGestures(containerRef);
+  // FR-1600: Space held, the mouse drags the map
+  useMapDragPan(containerRef);
   // FR-368: the map is zoomed as one layer (CSS zoom scales every length inside it, so tiles, rail, borders, marks, arrows
   // and clicks stay together); the offset and the HUD padding are screen pixels, so they are divided by the zoom
   const viewportStyle: React.CSSProperties = {};
@@ -201,14 +204,21 @@ export const MapView: React.FC = () => {
   }
   const tabStopId = keyboardTileId ?? selectedTileId ?? capitalTileId ?? suggestedSite?.id;
   const [isNarrowNoteDismissed, setNarrowNoteDismissed] = useState(false);
+  // The tile Space went down on: a tile is pressed by the key's release, as a button is (FR-1602)
+  const spaceDownOn = useRef<HTMLElement | null>(null);
   const onMapKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       const el = e.target as HTMLElement;
       // Only the tile itself: a civilian or army button on it handles its own keys
       if (el.getAttribute("data-testid") !== "tile") return;
-      if (e.key === "Enter" || e.key === " ") {
+      if (e.key === "Enter") {
         e.preventDefault();
         el.click();
+        return;
+      }
+      if (e.key === " ") {
+        e.preventDefault();
+        if (!e.repeat) spaceDownOn.current = el;
         return;
       }
       const next = neighbourTileId(el.getAttribute("data-tile-id") ?? "", e.key, map.config);
@@ -221,6 +231,13 @@ export const MapView: React.FC = () => {
     },
     [map.config]
   );
+  const onMapKeyUp = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== " ") return;
+    const pressed = spaceDownOn.current;
+    spaceDownOn.current = null;
+    // FR-1602: prevented when Space moved the map (useMapDragPan)
+    if (pressed === e.target && !e.defaultPrevented) pressed.click();
+  }, []);
   const onMapFocus = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
     const el = e.target as HTMLElement;
     focusedTileId.current = el.getAttribute("data-testid") === "tile" ? (el.getAttribute("data-tile-id") ?? undefined) : undefined;
@@ -287,6 +304,7 @@ export const MapView: React.FC = () => {
           data-testid="map-viewport"
           data-zoom={zoom}
           onKeyDown={onMapKeyDown}
+          onKeyUp={onMapKeyUp}
           onFocus={onMapFocus}
           onBlur={onMapBlur}
         >

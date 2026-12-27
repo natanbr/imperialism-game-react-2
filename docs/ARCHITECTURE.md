@@ -985,8 +985,11 @@ Orders only, every dialog renders `Modal.tsx`, only `components/art/inkArt.ts` n
   the map area in place; the buttons at the map area's bottom left and the keys "+" and "-" (`useMapKeyboard`) call
   `zoomBy`. A map smaller than the window is centred by `mapOffset`. The `camera.ts` functions take a zoom, and
   `cameraOnTileId` centres any tile.
+- **Space and drag** (FR-1600 to FR-1603): `hooks/useMapDragPan.ts` sets the container's scroll position from the drag. It listens on the
+  window in the capture phase, so it can stop the click a drag ends with and the press Space's release gives a focused
+  button. The container's `data-pan` ("ready", "dragging") draws the hand and pauses `useEdgeScroll`.
 - **Keyboard** (FR-369, FR-370): one tile is the map's Tab stop (the keyboard's tile, else the selected one, else the
-  capital); the arrow keys move to a neighbour (`neighbourTileId` in `MapView.tsx`), Enter or Space is a click, Escape
+  capital); the arrow keys move to a neighbour (`neighbourTileId` in `MapView.tsx`), Enter or Space (at its release) is a click, Escape
   drops the civilian and then the tile (`useMapKeyboard`, not while a dialog is open), and Tile Info's heading has a
   "Close tile info" button. The civilians' and armies' buttons keep their own Tab stops.
 - **Status line** (FR-373, FR-374): `MapStatus.tsx` (`role="status"`, the map area's bottom centre) shows the store's

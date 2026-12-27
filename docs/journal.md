@@ -2,6 +2,7 @@
 
 ## Resuming here
 
+- **Space and drag moves the map** on `claude/project-thread-9dpxu8` (2026-12-27, owner's ask, size M, FR-1600 to FR-1604): `hooks/useMapDragPan.ts`; the drag gives no order, and letting Space go never presses Advance Turn after one. [Entry](journal/task-drag-pan.md)
 - **The prospector told apart** on `claude/project-thread-djmruu` (2026-12-27, owner: the icon is "too confusing with other", FR-1630): he holds a large magnifying glass instead of the miner's pickaxe; art only. FR-1631 to FR-1639 free. [Entry](journal/task-prospector-icon.md)
 - **The capital's site is yours, the bank warns twice** on `claude/project-thread-f977xc` (2026-12-26, roadmap R4 and R3, FR-1570 to FR-1578, FR-1580 to FR-1585): New game on Normal and Hard opens on the choice of the capital's site; interest is half the printed rate, two warnings come before the bank sells. No level moved (T-076). Browser tests that start a Random game call `takeSuggestedSite` (`e2e/seededGame.ts`). [Entry](journal/task-capital-site-and-bank.md)
 - **The original's small rules, and credit from the start** on `claude/project-thread-3rksvc` (2026-12-26, roadmap R1, R2, FR-1560 to FR-1569, T-061 and T-062 done, T-076 to T-079 new): on: credit from turn 1, colony prices, the minors' ore at level 0, the Capitol upgrade, prospecting in minors, single cans. Built but off, each one word in `NEW_GAME_ORIGINAL_RULES`: the capital ring (waits for S3), slower relations (Normal 17, Hard 0 of 24), random events (FR-542 at 17, bar 18). [Entry](journal/task-small-rules.md)

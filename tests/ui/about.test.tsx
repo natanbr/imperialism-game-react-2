@@ -106,7 +106,7 @@ describe('FR-430 FR-431 How to play', () => {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: continentGame(), activeNationId: 'nation-1' });
     render(<HowToPlay onClose={() => {}} />);
     const dialog = screen.getByRole('dialog', { name: 'How to play' });
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => text(h))).toEqual(['The goal', 'Making money', 'Your first turn']);
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => text(h))).toEqual(['The goal', 'Making money', 'Your first turn', 'Moving the map']);
     expect(text(within(dialog).getByTestId('howto-goal'))).toBe(
       'The Council of Governors meets on turns 10, 20, 30 and 40. 7 of 12 votes wins at any meeting. At the last meeting (turn 40) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).'
     );
@@ -119,6 +119,10 @@ describe('FR-430 FR-431 How to play', () => {
       'Open the City and click a mill or factory to set what it makes.',
       'End the turn with Advance Turn or the key "n".',
     ]);
+    // FR-1604
+    expect(text(within(dialog).getByTestId('howto-move-map'))).toBe(
+      'Hold Space and drag with the mouse. The wheel and the edges of the map move it too; Ctrl and the wheel zoom.'
+    );
   });
 
   it('FR-431 the numbers come from the game: a 60-turn game says 60 turns and six Council meetings', () => {
