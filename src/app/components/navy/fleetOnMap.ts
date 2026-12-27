@@ -2,9 +2,11 @@
 // goes; the Task Force Report then gives its mission). Words and which tiles answer a click, not rules: the engine's
 // `setFleetMission` Order decides what a squadron may do.
 import { getAdjacentTiles, isOcean } from "@/engine/map/mapHelpers";
+import { seaRegionsOf } from "@/engine/map/seaRegions";
 import { provinceById } from "@/engine/world/provinces";
 import { warActive } from "@/engine/diplomacy/queries";
-import { fleetArms } from "@/engine/navy/fleets";
+import { approachesOf, fleetArms } from "@/engine/navy/fleets";
+import { approachRegion } from "@/engine/navy/voyages";
 import type { Order, ValidationResult } from "@/engine/orders/Order";
 import type { GameState } from "@/types/GameState";
 import type { Fleet } from "@/types/Navy";
@@ -20,27 +22,57 @@ export function coastalProvinceIds(state: GameState): Set<string> {
   return coastal;
 }
 
+const coastsByMap = new WeakMap<GameState["map"], { provinces: GameState["provinces"]; coasts: ReadonlyMap<string, string> }>();
+
 /**
- * FR-891: the coast a click on `tileId` sends a selected squadron to: a coastal province's own tile, or water beside a
- * coast (the first coastal province among its land neighbours, in the map's neighbour order); else undefined.
+ * FR-891, FR-1610: the coast (province id) a click on each tile sends a selected squadron to; a tile not in it reaches
+ * none (land away from the sea). A coastal province's own tile: that province. Water beside a coast: the first coastal
+ * province among its land neighbours, in the map's neighbour order. Open water (owner 2026-12-27: "by clicking on any
+ * cell in the sea not only the one closest to the shore"): the coast nearest over the water of its sea region, of those
+ * where a squadron then lies in that region (`approachRegion`); in a region with none, the nearest coast of the sea.
+ * Cached per map and provinces, which an order for the squadron leaves as they are.
  */
-export function coastAt(state: GameState, tileId: string, coastal = coastalProvinceIds(state)): string | undefined {
-  const tile = state.map.tiles.flat().find((t) => t.id === tileId);
-  return tile && coastOfTile(state, tile, coastal);
+export function coastsByTile(state: GameState): ReadonlyMap<string, string> {
+  const cached = coastsByMap.get(state.map);
+  if (cached?.provinces === state.provinces) return cached.coasts;
+  const coastal = coastalProvinceIds(state);
+  const coasts = new Map<string, string>();
+  const shore: Tile[] = [];
+  for (const tile of state.map.tiles.flat()) {
+    const coast = isOcean(tile)
+      ? getAdjacentTiles(state.map, tile.x, tile.y).find((n) => !isOcean(n) && n.provinceId && coastal.has(n.provinceId))?.provinceId
+      : tile.provinceId && coastal.has(tile.provinceId) ? tile.provinceId : undefined;
+    if (!coast) continue;
+    coasts.set(tile.id, coast);
+    if (isOcean(tile)) shore.push(tile);
+  }
+  const { regionOf } = seaRegionsOf(state.map);
+  // A province touching two seas has a berth in each
+  const berths = new Map([...coastal].map((id) => [id, new Set(approachesOf(state, id).map((a) => approachRegion(state, a)))]));
+  // Breadth first from the shore outwards, so open water takes its nearest shore's coast
+  const nearest = (from: Tile[], sameRegion: boolean) => {
+    const reached = new Map(from.map((t) => [t.id, coasts.get(t.id)!]));
+    const queue = [...from];
+    for (let i = 0; i < queue.length; i++) {
+      for (const n of getAdjacentTiles(state.map, queue[i].x, queue[i].y)) {
+        if (!isOcean(n) || reached.has(n.id) || (sameRegion && regionOf.get(n.id) !== regionOf.get(queue[i].id))) continue;
+        reached.set(n.id, reached.get(queue[i].id)!);
+        queue.push(n);
+      }
+    }
+    return reached;
+  };
+  const inRegion = nearest(shore.filter((t) => berths.get(coasts.get(t.id)!)!.has(regionOf.get(t.id))), true);
+  for (const reached of [inRegion, nearest(shore, false)]) for (const [id, coast] of reached) if (!coasts.has(id)) coasts.set(id, coast);
+  coastsByMap.set(state.map, { provinces: state.provinces, coasts });
+  return coasts;
 }
 
-function coastOfTile(state: GameState, tile: Tile, coastal: Set<string>): string | undefined {
-  if (!isOcean(tile)) return tile.provinceId && coastal.has(tile.provinceId) ? tile.provinceId : undefined;
-  return getAdjacentTiles(state.map, tile.x, tile.y).find((n) => !isOcean(n) && n.provinceId && coastal.has(n.provinceId))?.provinceId;
-}
+/** FR-891, FR-1610: the coast a click on `tileId` sends a selected squadron to, or undefined when it reaches none. */
+export const coastAt = (state: GameState, tileId: string): string | undefined => coastsByTile(state).get(tileId);
 
 /** FR-892: every tile whose click sends the selected squadron somewhere (they show the sea way's cursor). */
-export function fleetTargetTiles(state: GameState): Set<string> {
-  const coastal = coastalProvinceIds(state);
-  const tiles = new Set<string>();
-  for (const tile of state.map.tiles.flat()) if (coastOfTile(state, tile, coastal)) tiles.add(tile.id);
-  return tiles;
-}
+export const fleetTargetTiles = (state: GameState): Set<string> => new Set(coastsByTile(state).keys());
 
 /** "Testland squadron": a squadron's name, as its map mark gives it. */
 export function fleetName(state: GameState, fleet: Fleet): string {
@@ -51,7 +83,7 @@ export function fleetName(state: GameState, fleet: Fleet): string {
 export const fleetSelectedText = (state: GameState, fleet: Fleet): string =>
   fleet.approach && !fleet.voyage
     ? `${fleetName(state, fleet)} selected. Click another coast to sail there; at this coast click the province to land or patrol, or its port to blockade; Escape to drop it.`
-    : `${fleetName(state, fleet)} selected. Click a coast or the water beside it to send it there; Escape to drop it.`;
+    : `${fleetName(state, fleet)} selected. Click a coast or anywhere on the sea to send it there; Escape to drop it.`;
 
 type FleetOrder = Extract<Order, { kind: "setFleetMission" }>;
 
@@ -63,8 +95,8 @@ type FleetOrder = Extract<Order, { kind: "setFleetMission" }>;
  * blockades (a built port or the city) and a click on its other land lands (a landing site, "station"); otherwise a click on its land or port patrols.
  * A click on the water there leaves it holding ("move"). The engine judges the Order.
  */
-export function fleetClickOrder(state: GameState, fleet: Fleet, tile: Tile, coastal = coastalProvinceIds(state)): FleetOrder | undefined {
-  const coast = coastOfTile(state, tile, coastal);
+export function fleetClickOrder(state: GameState, fleet: Fleet, tile: Tile): FleetOrder | undefined {
+  const coast = coastAt(state, tile.id);
   if (!coast) return undefined;
   const order = (mission: FleetOrder["mission"]): FleetOrder => ({ kind: "setFleetMission", nationId: fleet.ownerNationId, fleetId: fleet.id, mission, provinceId: coast });
   const arrived = fleet.approach?.provinceId === coast && !fleet.voyage;
@@ -92,8 +124,11 @@ export function fleetRefusalText(state: GameState, fleet: Fleet, order: FleetOrd
   }
 }
 
-/** FR-891: a click that reaches no coast. */
-export const NO_COAST_TEXT = "Ships sail to a coast: click a coastal province or the water beside it.";
+/** FR-891: a click that reaches no coast (FR-1610: land away from the sea). */
+export const NO_COAST_TEXT = "Ships sail to a coast: click a coastal province or anywhere on the sea.";
+
+/** FR-1611: the tooltip of water whose click sails the squadron: open water may be far from the coast it goes to. */
+export const sailHint = (state: GameState, provinceId: string): string => `Sail to ${provinceById(state, provinceId)?.name ?? provinceId}`;
 
 /** FR-1211, FR-1212: a mission's name ("Patrol off X", "Blockade X's port", "Landing site X"); undefined for a move or a return. */
 export function missionName(mission: string, coast: string): string | undefined {

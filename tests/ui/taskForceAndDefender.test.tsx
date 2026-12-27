@@ -52,7 +52,7 @@ describe('FR-706 Task Force Report', () => {
     const s = atWar();
     cleanup();
     const home = renderPanel(withFleets(s, [{ ...frigate(N1, homeApproach(s, N2)!), approach: undefined }]));
-    expect(text(within(home.report).getByTestId('task-force-how'))).toBe('Click a coast on the map to sail there; once there, click its province or dock for the orders.');
+    expect(text(within(home.report).getByTestId('task-force-how'))).toBe('Click a coast or the sea on the map to sail there; once there, click its province or dock for the orders.');
   });
 });
 

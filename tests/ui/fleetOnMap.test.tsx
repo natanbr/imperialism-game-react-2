@@ -8,12 +8,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { newHomeSquadron, WARSHIPS } from '@/definisions/ships';
 import { newGame } from '@/engine/newGame';
-import { isOcean } from '@/engine/map/mapHelpers';
+import { getAdjacentTiles, isOcean } from '@/engine/map/mapHelpers';
+import { seaRegionsOf } from '@/engine/map/seaRegions';
+import { approachesOf } from '@/engine/navy/approaches';
+import { approachRegion } from '@/engine/navy/voyages';
 import { fleetArms, pendingFleetMission } from '@/engine/navy/fleets';
 import { MapView } from '@/components/MapView';
 import { HUD } from '@/components/HUD';
 import { MOVE_KIND_ART, NAVAL_MARK_ART } from '@/components/art/inkArt';
-import { NO_COAST_TEXT, coastAt, coastalProvinceIds, fleetSelectedText, fleetTargetTiles } from '@/components/navy/fleetOnMap';
+import { NO_COAST_TEXT, coastAt, coastsByTile, fleetSelectedText, fleetTargetTiles } from '@/components/navy/fleetOnMap';
 import { cursorArtOf } from '@/hooks/tileCursor';
 import { deselectOneStep } from '@/hooks/useMapKeyboard';
 import { selectClickCursors } from '@/store/selectors';
@@ -42,11 +45,14 @@ function withOurSquadron(): GameState {
 const tile = (id: string) => document.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
 const ours = () => within(screen.getByTestId('squadrons')).getByRole('button', { name: /^Testland squadron, 2 Frigates: .*\. Select it to sail$/ });
 const capitalTileOf = (game: GameState, nationId: string) => game.map.tiles.flat().find(t => t.cityId === game.nations.find(n => n.id === nationId)!.cities[0])!;
-/** A tile whose click reaches no coast: open sea (on the continent every province has a coast). */
-const noCoast = (game: GameState) => {
-  const coastal = coastalProvinceIds(game);
-  return game.map.tiles.flat().find(t => coastAt(game, t.id, coastal) === undefined)!;
-};
+/** Open sea: water with no land beside it. */
+const openSea = (game: GameState) => game.map.tiles.flat().filter(t => isOcean(t) && getAdjacentTiles(game.map, t.x, t.y).every(isOcean));
+/** The game with one inland tile of no province, as every province of the continent has a coast: its click reaches none. */
+function withInlandTile(game: GameState): { game: GameState; inland: string } {
+  const inland = game.map.tiles.flat().find(t => !isOcean(t) && !t.cityId && !t.workers.length && t.id !== game.provinces.find(p => p.id === t.provinceId)?.seatTileId && getAdjacentTiles(game.map, t.x, t.y).every(n => !isOcean(n)))!.id;
+  const tiles = game.map.tiles.map(row => row.map(t => (t.id === inland ? { ...t, provinceId: undefined } : t)));
+  return { game: { ...game, map: { ...game.map, tiles } }, inland };
+}
 
 describe('FR-890 our squadron is selected on the map, not opened in the City or the Capital', () => {
   beforeEach(() => useGameStore.setState({ ...useGameStore.getInitialState(), game: withOurSquadron(), activeNationId: N1 }));
@@ -61,7 +67,7 @@ describe('FR-890 our squadron is selected on the map, not opened in the City or 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(ours().getAttribute('aria-pressed')).toBe('true');
     expect(ours().hasAttribute('data-selected')).toBe(true);
-    expect(text(screen.getByTestId('map-status'))).toBe('Testland squadron selected. Click a coast or the water beside it to send it there; Escape to drop it.');
+    expect(text(screen.getByTestId('map-status'))).toBe('Testland squadron selected. Click a coast or anywhere on the sea to send it there; Escape to drop it.');
     act(() => fireEvent.click(ours()));
     expect(useGameStore.getState().fleetSelection).toBeNull();
     expect(ours().getAttribute('aria-pressed')).toBe('false');
@@ -165,9 +171,10 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron: Blockade ${name}'s port at End Turn.`);
   });
 
-  it('FR-1093 FR-1142 open sea far from a coast shows "not allowed" with where ships go as its tooltip; its click orders nothing, says nothing and keeps the squadron selected', () => {
-    const game = useGameStore.getState().game;
-    const land = noCoast(game);
+  it('FR-1093 FR-1142 land away from the sea shows "not allowed" with where ships go as its tooltip; its click orders nothing, says nothing and keeps the squadron selected', () => {
+    const { game, inland } = withInlandTile(useGameStore.getState().game);
+    act(() => useGameStore.setState({ game }));
+    const land = { id: inland };
     render(<MapView />);
     act(() => fireEvent.click(ours()));
     const selectedLine = text(screen.getByTestId('map-status'));
@@ -261,19 +268,62 @@ describe('FR-1211 FR-1212 a mission is named, and Blockade and Landing site do n
 });
 
 describe('FR-892 the sea way\'s cursor while a squadron is selected', () => {
-  it('FR-892 FR-1142 the ship over coasts and the water beside them, "not allowed" on open sea; gone with the selection', () => {
-    const game = withOurSquadron();
+  it('FR-892 FR-1142 the ship over coasts and the sea, "not allowed" on land away from it; gone with the selection', () => {
+    const { game, inland } = withInlandTile(withOurSquadron());
     useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
     act(() => useGameStore.getState().selectFleet(game.fleets[0].id));
     const cursors = selectClickCursors(useGameStore.getState());
     const coast = capitalTileOf(game, N2);
     expect(cursors.get(coast.id)).toEqual({ type: 'army', kind: 'sea' });
     expect(cursorArtOf(cursors.get(coast.id)!)).toBe(MOVE_KIND_ART.sea);
-    expect(cursors.get(noCoast(game).id)).toEqual({ type: 'blocked', reason: NO_COAST_TEXT });
+    expect(cursors.get(inland)).toEqual({ type: 'blocked', reason: NO_COAST_TEXT });
     const ship = [...cursors.values()].filter(c => c?.type === 'army');
     expect(ship.length).toBe(fleetTargetTiles(game).size);
     expect(cursors.size).toBe(game.map.tiles.flat().length);
     act(() => useGameStore.getState().selectFleet(null));
     expect(selectClickCursors(useGameStore.getState()).get(coast.id)).toBeUndefined();
+  });
+});
+
+// Owner 2026-12-27: "ship should be deployed by clicking on any cell in the sea not only the one closest to the shore".
+describe('FR-1610 FR-1611 a click on any cell of the sea sends the squadron there', () => {
+  beforeEach(() => useGameStore.setState({ ...useGameStore.getInitialState(), game: withOurSquadron(), activeNationId: N1 }));
+
+  it('FR-1610 a click on open sea orders "move" to the coast its tooltip names, and the map line says it', () => {
+    const { game } = useGameStore.getState();
+    const water = openSea(game)[0];
+    const coast = coastAt(game, water.id)!;
+    const name = game.provinces.find(p => p.id === coast)!.name;
+    render(<MapView />);
+    act(() => fireEvent.click(ours()));
+    expect(tile(water.id).dataset.blocked).toBeUndefined();
+    expect(tile(water.id).title).toBe(`Sail to ${name}`);
+    act(() => fireEvent.click(tile(water.id)));
+    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'move', provinceId: coast });
+    expect(useGameStore.getState().fleetSelection).toBeNull();
+    expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron sails to ${name} and holds there at End Turn.`);
+  });
+
+  it('FR-1610 from the home berth no cell of the sea is refused', () => {
+    const { game } = useGameStore.getState();
+    act(() => useGameStore.getState().selectFleet(game.fleets[0].id));
+    const cursors = selectClickCursors(useGameStore.getState());
+    const sea = game.map.tiles.flat().filter(isOcean);
+    expect(openSea(game).length).toBeGreaterThan(50);
+    expect(sea.filter(t => cursors.get(t.id)?.type !== 'army').map(t => t.id)).toEqual([]);
+  });
+
+  it.each([['continent', { world: 'continent' }], ["original's", { world: 'random', randomMapSize: 'original', landEdition: 7 }]] as const)('FR-1610 on the %s world every cell of the sea reaches a coast, and the squadron ends in the clicked cell\'s sea region where that region has a coast to lie off', (_name, options) => {
+    const game = newGame({ seed: 1, ...options });
+    const coasts = coastsByTile(game);
+    const { regionOf } = seaRegionsOf(game.map);
+    const berths = (provinceId: string) => approachesOf(game, provinceId).map(a => approachRegion(game, a));
+    const sea = game.map.tiles.flat().filter(isOcean);
+    expect(sea.filter(t => !coasts.has(t.id))).toEqual([]);
+    // Regions some shore cell of theirs is a berth for: all their open water goes to a berth in the same region
+    const reachable = new Set(sea.filter(t => !openSea(game).includes(t) && berths(coasts.get(t.id)!).includes(regionOf.get(t.id))).map(t => regionOf.get(t.id)));
+    expect(reachable.size).toBeGreaterThan(4);
+    const wrong = openSea(game).filter(t => reachable.has(regionOf.get(t.id)) && !berths(coasts.get(t.id)!).includes(regionOf.get(t.id)));
+    expect(wrong.map(t => t.id)).toEqual([]);
   });
 });

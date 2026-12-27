@@ -1,5 +1,6 @@
 import { newHomeSquadron, WARSHIPS } from '../src/app/definisions/ships';
 import { approachesOf } from '../src/app/engine/navy/fleets';
+import { getAdjacentTiles, isOcean } from '../src/app/engine/map/mapHelpers';
 import type { GameState } from '../src/app/types/GameState';
 import type { Ship } from '../src/app/types/Navy';
 import { expect, startSeededGame, test } from './seededGame';
@@ -28,7 +29,12 @@ function withSquadrons(game: GameState) {
 test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map and every squadron is drawn on the water', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
-  await startSeededGame(page, withSquadrons);
+  let openSeaId = '';
+  await startSeededGame(page, (game) => {
+    withSquadrons(game);
+    // Water with only water around it, off the map's edge
+    openSeaId = game.map.tiles.flat().find(t => isOcean(t) && t.x > 0 && t.y > 0 && getAdjacentTiles(game.map, t.x, t.y).every(isOcean))!.id;
+  });
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
 
   // FR-696: the nine compass seas of the continent, each named once, with the faint lines between them
@@ -58,13 +64,16 @@ test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map an
   await expect(ours).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('map-status')).toContainText('Testland squadron selected.');
-  // FR-1142: a tile its click cannot send it to shows "not allowed" with why, and its click does nothing
-  const blocked = page.locator('[data-testid="tile"][data-blocked="true"]').first();
-  await expect(blocked).toHaveAttribute('title', /.+/);
-  expect(await blocked.evaluate((el) => getComputedStyle(el).cursor)).toBe('not-allowed');
-  await blocked.dispatchEvent('click');
+  // FR-1610, FR-1611: no cell of the sea is refused; open water, far from any land, names the coast and sails there
+  await expect(page.locator('[data-testid="tile"][data-blocked="true"]:is([data-terrain="water"], [data-terrain="coast"])')).toHaveCount(0);
+  const openSea = page.locator(`[data-testid="tile"][data-tile-id="${openSeaId}"]`);
+  await expect(openSea).toHaveAttribute('title', /^Sail to .+/);
+  const coast = (await openSea.getAttribute('title'))!.replace('Sail to ', '');
+  await openSea.click();
+  await expect(page.getByTestId('map-status')).toContainText(`Testland squadron sails to ${coast} and holds there at End Turn.`);
+  await expect(ours).toHaveAttribute('aria-pressed', 'false');
+  await ours.click();
   await expect(ours).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('map-status')).toContainText('Testland squadron selected.');
   const capitalTile = page.locator('[data-testid="tile"][data-terrain="capital"]').first();
   await capitalTile.dispatchEvent('click');
   await expect(page.getByRole('dialog')).toHaveCount(0);
