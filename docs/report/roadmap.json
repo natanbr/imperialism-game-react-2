@@ -1,7 +1,7 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-26",
+ "updated": "2026-12-28",
  "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
  "headline": "Phase 1 is built except City animations (G10), which wait for animated art. What it still needs is a game played by you. Of the 46 gaps found against the original, 35 are closed in the game you play (29 on 2026-12-25), and all 20 checks on the original's way of doing things match (7 before). The original was played live on Normal (S3); the two gaps it showed, choosing your capital's site (R4) and the bank's warnings (R3), are built and played. Six rules that are built but switched off wait for the computer-player work in phase 2, as you decided on 2026-12-26; a seventh, the capital land rising with inventions, waits for a long game of the original (S6). Phase 2 starts when you have played a game and agree.",
  "unit": "hours of agent work: build, tests and review",
@@ -435,8 +435,8 @@
   {
    "id": "N",
    "name": "Phase 1: map and HUD like the original",
-   "when": "Done 2026-12-26",
-   "note": "Rivers, worker size and the HUD are merged. Measured targets: docs/report/original-reference/README.md."
+   "when": "Done 2026-12-28",
+   "note": "Rivers, worker size, the HUD and the map's land as one picture are merged. Measured targets: docs/report/original-reference/README.md."
   },
   {
    "id": "O",
@@ -2589,6 +2589,56 @@
    ],
    "notes": "Merged 2026-12-26 (PR 181, FR-1400 to FR-1413) by the thread \"Bring HUD and popups closer to original\". Played by the evaluation thread on 2026-12-26 (seed 1815, 1440 x 900): all four screens switch in one click and \"n\" does nothing under any of them. The keys 1 to 4 work from the map and the City only. The Capital window still repeats the City; it is now only an entry in Help.",
    "hours": 16
+  },
+  {
+   "id": "N4",
+   "group": "N",
+   "labels": [
+    "Map",
+    "Art"
+   ],
+   "title": "The map's land as one picture",
+   "screen": "map",
+   "status": "done",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "The land is drawn as one continuous picture: mountains read as one range, woods as one wood, and no lines around tiles. Buildings are added on top of land that never changes.",
+   "expected": "No feeling of separate tiles: one continuous map (your words of 2026-12-27).",
+   "changes": [
+    "One land picture under all tiles, no grid lines",
+    "Mountains, woods and bare hills join into ranges, woods and ridges",
+    "New farms and orchards",
+    "Beside a river, pictures keep their size and stand on dry land",
+    "Towns and buildings as a layer on top"
+   ],
+   "notes": "Merged 2026-12-28 (PR 198, FR-1650 to FR-1654, docs/journal/task-map-land.md). You picked look 1 of the looks drawn, and approved it on 2026-12-28: \"looks good keep going with this optino\". Drawing only: no rule, order or save changes. Not yet played by the evaluation thread.",
+   "hours": 12
+  },
+  {
+   "id": "N5",
+   "group": "N",
+   "labels": [
+    "Map",
+    "HUD",
+    "Art"
+   ],
+   "title": "Map marks, ship orders and menu emblems",
+   "screen": "map",
+   "status": "done",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "Armies are tents under a flag and squadrons are ships, a click on any sea cell sends ships, Space and drag moves the map, attack shows only in war, and the menus use one set of brass emblems.",
+   "expected": "Marks and buttons in the original's manner, in one style.",
+   "changes": [
+    "The prospector holds a magnifying glass (PR 191, FR-1630)",
+    "Ships sent by a click on any sea cell (PR 192, FR-1610, FR-1611)",
+    "Hold Space and drag to move the map (PR 193, FR-1600 to FR-1604)",
+    "Army camps and ships as map marks (PR 194, FR-1620 to FR-1623)",
+    "Ships shown where they were sent, attack only in war (PR 195, FR-1624 to FR-1627)",
+    "One set of brass emblems for the menus (PR 196, FR-1640, FR-1641)"
+   ],
+   "notes": "Merged 2026-12-27 by other threads, from your play-test notes. Recorded here from the pull requests; not yet played by the evaluation thread.",
+   "hours": 14
   },
   {
    "id": "O1",
