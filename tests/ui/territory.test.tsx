@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
-import { territoryBorderSegments } from '@/components/territoryBorders';
+import { borderPaths, provinceBorderPaths, territoryBorderSegments, type ProvinceBorderSegment } from '@/components/territoryBorders';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
 import { getNeighborCoords } from '@/engine/map/mapHelpers';
@@ -66,6 +66,26 @@ describe('FR-087 territory borders', () => {
     unmount();
   });
 
+  it('FR-1650 the border is one line round each stretch of land, turning round its corners inside the shorter side', () => {
+    const [ours] = borderPaths(segments);
+    // The island and nothing else of nation 1's: one closed line, straight runs joined by curves, no tile side on its own
+    expect(ours.d.match(/M/g)).toHaveLength(1);
+    expect(ours.d.endsWith('Z')).toBe(true);
+    expect(ours.d.match(/Q/g)!.length).toBeGreaterThan(8);
+    // Every corner is on the tile grid, and the line turns within a quarter of a tile of it
+    for (const [, x, y, ex, ey] of ours.d.matchAll(/Q([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)/g)) {
+      expect([Number(x) % (TILE_PX / 2), Number(y) % TILE_PX]).toEqual([0, 0]);
+      expect(Math.hypot(Number(ex) - Number(x), Number(ey) - Number(y))).toBeLessThanOrEqual(TILE_PX / 4 + 1e-9);
+    }
+  });
+
+  it('FR-1650 a line between two provinces starts and ends where it did, straight through a side that runs on, and a fork keeps every branch', () => {
+    const side = (x1: number, y1: number, x2: number, y2: number): ProvinceBorderSegment => ({ x1, y1, x2, y2, neighbour: { x: 0, y: 0 }, tileId: 't', ownerId: 'n' });
+    expect(provinceBorderPaths([side(21, 0, 0, 0), side(21, 0, 42, 0), side(42, 0, 42, 42)])[0].d).toBe('M0 0L31.5 0Q42 0 42 10.5L42 42');
+    const fork = provinceBorderPaths([side(0, 0, 42, 0), side(42, 0, 84, 0), side(42, 0, 42, 42)])[0].d;
+    expect(fork.match(/M/g)).toHaveLength(3);
+  });
+
   it('FR-327 each nation\'s border lies on a halo path with the same d in the map-halo colour, drawn before it', () => {
     show(game);
     const { container, unmount } = render(<MapView />);
@@ -96,7 +116,7 @@ describe('FR-087 the selected tile looks different from owned tiles', () => {
     const owned = style('3-8');
     const sea = style('1-9');
     expect(game.map.tiles[9][1].terrain).toBe('water');
-    expect(owned.border).toBe(`1px solid ${THEME.line}`);
+    expect(owned.border).toBe('1px solid transparent'); // FR-1650: no tile lines
     expect(style(theirs).border).toBe(owned.border);
     expect(sea.border).toBe('1px solid transparent');
     expect(selected.border).toBe(owned.border);

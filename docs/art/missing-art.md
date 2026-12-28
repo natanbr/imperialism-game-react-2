@@ -259,8 +259,8 @@ a frock coat with a sash), `ui/defense-minister.png` (a bust in a military coat 
 2. Name each file in `src/app/components/art/inkArt.ts` (or list it in `INK_ART_UNUSED` with a reason), since
    `tests/ui/inkArt.test.ts` fails on any file that is in neither.
 3. Map pictures count against the FR-339 first-paint budget: 12 requests (FR-739 lowered it from 20) and 2,050,000 bytes
-   at 1280×720 (the opening continent uses 7 and 1,483,585, measured 2026-12-08 by `e2e/m11-map.spec.ts`). A new map tile picture goes on the map-tiles sheet
-   (`MAP_TILE_FRAMES`, `scripts/build-map-tiles-atlas.mjs`); a small mark on the map-marks sheet (`scripts/build-ui-atlas.mjs`).
+   at 1280×720 (the opening continent uses 7 and 1,483,585, measured 2026-12-08 by `e2e/m11-map.spec.ts`). A new land or building picture goes on the map-land sheet
+   (`scripts/build-map-land-atlas.mjs`, FR-1650), a town's on the map-tiles sheet (`scripts/build-map-tiles-atlas.mjs`); a small mark on the map-marks sheet (`scripts/build-ui-atlas.mjs`).
 
 ## 6. City view (2026-12-02, FR-726 to FR-728): delivered 2026-12-07, wired 2026-12-08
 
@@ -296,12 +296,12 @@ lighthouse or port-state mark. A pack picture would replace it:
 
 Both would go on the map-marks sheet (`scripts/build-ui-atlas.mjs`), not as separate first-paint files (FR-339).
 
-## 8. Mines in hills and in mountains (2026-12-04, FR-690 to FR-692): still wanted
+## 8. Mines in hills and in mountains (2026-12-04, FR-690 to FR-692): no longer needed since FR-1654
 
 Owner 2026-12-04: "original game has hills and mountains, our game only mountains". The pack has one mine per level
 (`improvements/mine-1..3.png`, a rocky mound with an adit), so a mine in barren hills and one in mountains looked the same.
-Since FR-692 the map draws the land's own picture (`terrain/barren-hills.png` or `terrain/mountains.png`) with the mine at
-26 px at its foot (`tileGroundArt`, `Tile/TileIcon.tsx`). Two drawn sets would replace that stand-in:
+Since FR-1654 the mine's buildings alone stand at the foot of the unchanged hills or mountains, so the two differ. The table
+stays as a record of what was asked for:
 
 | Picture | Canvas | Prompt subject |
 |---|---|---|
@@ -312,8 +312,6 @@ Since FR-692 the map draws the land's own picture (`terrain/barren-hills.png` or
 | `improvements/mine-mountains-2.png` | same | The same peaks, the adit with a rail track, an ore cart and a shed. |
 | `improvements/mine-mountains-3.png` | same | The same peaks with a headframe, an engine house with a chimney and an ore chute down the slope. |
 
-Wire them in `IMPROVEMENT_ART` by terrain (and drop `tileGroundArt`), appended to the end of the map-tiles sheet
-(`MAP_TILE_FRAMES`, `scripts/build-map-tiles-atlas.mjs`) so first paint stays one sheet (FR-339).
 
 ## 9. City development set (handoff 2026-12-07, FR-958 to FR-964): delivered and wired 2026-12-08
 

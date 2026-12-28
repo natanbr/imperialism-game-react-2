@@ -1,5 +1,6 @@
 export { TileBase } from './TileBase';
 export { TileIcon } from './TileIcon';
+export { TileBuilding } from './TileBuilding';
 export { TileResource } from './TileResource';
 export { TileInfrastructure } from './TileInfrastructure';
 export { TileWorkers } from './TileWorkers';

@@ -1,9 +1,8 @@
-// FR-739 (replaces the capital-farmland and wool-town sheets of FR-339 and FR-585): every picture a map tile can show,
-// the terrains' and the improvements' at levels 1 to 3, is a 128 px frame of one lossless WebP, so the whole map costs one
-// request of the FR-339 first-paint budget and a developed tile never asks for a new file. 128 px is above twice the
-// 40 to 48 px a tile draws them at. The frame order is written beside the sheet (map-tiles.json) and must equal
-// MAP_TILE_FRAMES in src/app/components/art/inkArt.ts (tests/ui/mapTilesAtlas.test.tsx). The coal and fish marks keep
-// their own 128 px sheet. Run from the checkout root after changing a list. The pack itself is not changed.
+// FR-739, FR-1650: the pictures a map tile itself draws, a town, a capital, a hamlet and a village, as 128 px frames of one
+// lossless WebP: above twice the 40 to 56 px they are drawn at. The land and the buildings on it are on the map-land sheet
+// (build-map-land-atlas.mjs). The frame order is written beside the sheet (map-tiles.json) and must equal MAP_TILE_FRAMES in
+// src/app/components/art/inkArt.ts (tests/ui/mapTilesAtlas.test.tsx). The coal and fish marks keep their own 128 px sheet.
+// Run from the checkout root after changing a list. The pack itself is not changed.
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
@@ -37,18 +36,7 @@ async function buildAtlas(name, files, size, { sidecar = false } = {}) {
   console.log(`${name}: verified ${raw.width} × ${raw.height}, ${webp.length} bytes`);
 }
 
-// The order of TERRAIN_ART, the wool pasture, then IMPROVEMENT_STEM's stems at levels 1, 2 and 3 (inkArt.ts)
-const TERRAIN = [
-  "dry-plains", "open-range", "horse-ranch", "plantation", "farm", "orchard", "fertile-hills", "barren-hills", "mountains",
-  "hardwood-forest", "scrub-forest", "swamp", "desert", "tundra", "town", "capital", "wool-pasture",
-].map((stem) => `terrain/${stem}.png`);
-const IMPROVEMENTS = ["farm", "ranch", "orchard", "plantation", "wool", "forestry", "mine", "oil-well"].flatMap((stem) =>
-  [1, 2, 3].map((level) => `improvements/${stem}-${level}.png`)
-);
-
 await mkdir("public/assets/map-atlases", { recursive: true });
-// FR-733: the town sizes, after the rest so the frames before keep their places (FR-871: the rivers are drawn as lines,
-// so FR-732's four river pieces left the sheet)
-const ADDED = ["town-hamlet", "town-village"].map((stem) => `terrain/${stem}.png`);
-await buildAtlas("map-tiles", [...TERRAIN, ...IMPROVEMENTS, ...ADDED], 128, { sidecar: true });
+const TOWNS = ["town", "capital", "town-hamlet", "town-village"].map((stem) => `terrain/${stem}.png`);
+await buildAtlas("map-tiles", TOWNS, 128, { sidecar: true });
 await buildAtlas("coal-fish", ["goods/coal.png", "goods/fish.png"], 128);

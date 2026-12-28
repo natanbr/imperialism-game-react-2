@@ -1,7 +1,7 @@
 import React, { useId, useMemo } from "react";
 import { GROUND_ART, GROUND_ART_PX } from "../art/inkArt";
 import { THEME } from "@/styles/theme";
-import { shorelineLayout, type GroundBox } from "./shoreline";
+import { shorelineLayout, type GroundBox, type GroundTint } from "./shoreline";
 import styles from "./MapGround.module.css";
 
 export interface MapGroundProps {
@@ -19,12 +19,19 @@ const Texture: React.FC<{ id: string; href: string }> = ({ id, href }) => (
   </pattern>
 );
 
+const TINT: Record<GroundTint["kind"], { fill: string; opacity: number }> = {
+  rock: { fill: THEME.groundRock, opacity: 0.45 },
+  hills: { fill: THEME.groundHills, opacity: 0.34 },
+  wood: { fill: THEME.groundWood, opacity: 0.42 },
+};
+
 const box = (b: GroundBox) => ({ x: b.x, y: b.y, width: b.width, height: b.height });
 
 /**
  * The map's ground (FR-321): deep water, a band of shallows, a sand rim and the grass of the land, through three rounded
- * masks drawn from the land tiles, as the art pack's demo draws its shoreline; desert and tundra tiles add a 48 px patch
- * of their base texture with a soft edge. One SVG behind the tile rows, hidden from assistive technology. Its filters are
+ * masks drawn from the land tiles, as the art pack's demo draws its shoreline. FR-1650: neighbouring desert (and tundra)
+ * tiles are one area of their base texture with a wandering edge, and mountains, bare hills and woods tint the grass around
+ * them. One SVG behind the tile rows, hidden from assistive technology. Its filters are
  * costly to paint, so it is built only when the land and water pattern changes (React.memo on the signature) and drawn
  * on a layer of its own (MapGround.module.css).
  */
@@ -36,16 +43,15 @@ const MapGroundInner: React.FC<MapGroundProps> = ({ signature }) => {
     cells: `${prefix}-land-cells`,
     water: `${prefix}-water`,
     grass: `${prefix}-grass`,
-    desert: `${prefix}-desert`,
-    tundra: `${prefix}-tundra`,
-    fade: `${prefix}-fade`,
-    patch: `${prefix}-patch`,
+    desert: `${prefix}-sand-texture`,
+    tundra: `${prefix}-snow-texture`,
+    tint: `${prefix}-tint`,
     mask: (name: string) => `${prefix}-${name}`,
     filter: (name: string) => `${prefix}-${name}-filter`,
   };
   const url = (ref: string) => `url(#${ref})`;
   const bounds = { x: 0, y: 0, width: layout.width, height: layout.height };
-  const kinds = new Set(layout.patches.map((p) => p.kind));
+  const kinds = new Set(layout.areas.map((a) => a.kind));
 
   return (
     <svg
@@ -81,17 +87,30 @@ const MapGroundInner: React.FC<MapGroundProps> = ({ signature }) => {
         <Texture id={id.grass} href={GROUND_ART.grass} />
         {kinds.has("desert") && <Texture id={id.desert} href={GROUND_ART.desert} />}
         {kinds.has("tundra") && <Texture id={id.tundra} href={GROUND_ART.tundra} />}
-        {kinds.size > 0 && (
-          <>
-            {/* The patch's soft edge: whole inside half its radius, fading out to its edge */}
-            <radialGradient id={id.fade}>
-              <stop offset="0.5" stopOpacity={1} />
-              <stop offset="1" stopOpacity={0} />
-            </radialGradient>
-            <mask id={id.patch} maskContentUnits="objectBoundingBox" style={ALPHA_MASK}>
-              <rect width={1} height={1} fill={url(id.fade)} />
+        {layout.areas.map((a) => (
+          <React.Fragment key={a.kind}>
+            <filter id={id.filter(a.kind)} {...box(layout.region)} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+              <feGaussianBlur stdDeviation={layout.blur * 0.6} />
+              <feComponentTransfer>
+                <feFuncA type="linear" slope={2.4} intercept={-0.7} />
+              </feComponentTransfer>
+            </filter>
+            <mask id={id.mask(a.kind)} {...box(layout.region)} maskUnits="userSpaceOnUse" style={ALPHA_MASK}>
+              <g filter={url(id.filter(a.kind))}>
+                {a.cells.map((c) => (
+                  <rect key={`${c.x},${c.y}`} {...box(c)} />
+                ))}
+                {a.lobes.map((l, i) => (
+                  <circle key={i} cx={l.x} cy={l.y} r={l.r} />
+                ))}
+              </g>
             </mask>
-          </>
+          </React.Fragment>
+        ))}
+        {layout.tints.length > 0 && (
+          <filter id={id.tint} {...box(layout.region)} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+            <feGaussianBlur stdDeviation={layout.blur * 1.4} />
+          </filter>
         )}
       </defs>
       <rect {...bounds} fill={THEME.groundWater} />
@@ -101,13 +120,20 @@ const MapGroundInner: React.FC<MapGroundProps> = ({ signature }) => {
       <g mask={url(id.mask("land"))}>
         <rect {...bounds} fill={THEME.groundGrass} />
         <rect {...bounds} fill={url(id.grass)} />
+        {layout.tints.length > 0 && (
+          <g filter={url(id.tint)} data-testid="ground-tints">
+            {layout.tints.map((t) => (
+              <rect key={`${t.x},${t.y}`} {...box(t)} fill={TINT[t.kind].fill} fillOpacity={TINT[t.kind].opacity} data-ground-tint={t.kind} />
+            ))}
+          </g>
+        )}
+        {layout.areas.map((a) => (
+          <g key={a.kind} mask={url(id.mask(a.kind))} data-ground-area={a.kind}>
+            <rect {...bounds} fill={a.kind === "desert" ? THEME.groundDesert : THEME.groundTundra} />
+            <rect {...bounds} fill={url(a.kind === "desert" ? id.desert : id.tundra)} />
+          </g>
+        ))}
       </g>
-      {layout.patches.map((p) => (
-        <g key={`${p.x},${p.y}`} mask={url(id.patch)} data-ground-patch={p.kind}>
-          <rect {...box(p)} fill={p.kind === "desert" ? THEME.groundDesert : THEME.groundTundra} />
-          <rect {...box(p)} fill={url(p.kind === "desert" ? id.desert : id.tundra)} />
-        </g>
-      ))}
     </svg>
   );
 };

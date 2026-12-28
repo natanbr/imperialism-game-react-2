@@ -103,7 +103,7 @@ async function expectAttackArrowOnMarkers(arrow: Locator, from: Locator, to: Loc
 
 /**
  * FR-233 (review R7): the nation's territory outline as drawn (its stroke, and how far east it runs in the rows of a
- * tile), and that tile's centre, in map pixels. The outline is one path of "M x1 y1 L x2 y2" sides (territoryBorders.ts).
+ * tile), and that tile's centre, in map pixels. The outline is one path round the land (territoryBorders.ts), read every px.
  */
 async function outlineAround(page: Page, nationId: string, tileId: string) {
   const tile = (await page.locator(`[data-tile-id="${tileId}"]`).boundingBox())!;
@@ -111,11 +111,11 @@ async function outlineAround(page: Page, nationId: string, tileId: string) {
     const toMap = (path as SVGPathElement).ownerSVGElement!.getScreenCTM()!.inverse();
     const map = (x: number, y: number) => new DOMPoint(x, y).matrixTransform(toMap);
     const [top, bottom] = [map(box.x, box.y).y, map(box.x, box.y + box.height).y];
-    const sides = (path.getAttribute('d') ?? '').match(/M[^M]+/g)!.map((side) => side.match(/-?[\d.]+/g)!.map(Number));
-    const inRows = sides.filter(([, y1, , y2]) => Math.min(y1, y2) >= top - 0.5 && Math.max(y1, y2) <= bottom + 0.5);
+    const outline = path as SVGPathElement;
+    const inRows = Array.from({ length: Math.ceil(outline.getTotalLength()) }, (_, i) => outline.getPointAtLength(i)).filter((p) => p.y >= top - 0.5 && p.y <= bottom + 0.5);
     return {
       stroke: path.getAttribute('stroke'),
-      east: Math.max(...inRows.flatMap(([x1, , x2]) => [x1, x2])),
+      east: Math.max(...inRows.map((p) => p.x)),
       centre: map(box.x + box.width / 2, box.y + box.height / 2).x,
     };
   }, tile);

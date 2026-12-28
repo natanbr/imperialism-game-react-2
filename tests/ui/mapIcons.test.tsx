@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// M11 (NR-032) rewrote these FR-085 map tests for the art pack's pictures. FR-322: each land tile shows one pack picture
-// (`tile-icon`, alt "", 40 x 40) for what it holds, the sea none; it never shrinks or moves for civilians, except on a
-// capital or town (FR-346, FR-1336: 56 px, lifted 21 px, while civilians or a minor's name tag stand
+// M11 (NR-032) rewrote these FR-085 map tests for the art pack's pictures. FR-1650, FR-1654 (replace FR-322): a tile itself
+// draws its capital or town (`tile-icon`, alt "", 40 x 40) and what was built on it (`tile-building`); the land is the land
+// layer's (mapLand.test.tsx). The picture never shrinks or moves for civilians, except on a crowded capital or town (FR-346, FR-1336: 56 px, lifted 21 px, while civilians or a minor's name tag stand
 // there, the civilians in the corner and the army chip low). FR-323:
 // a known mineral or oil shows its goods picture as a 16 px mark at the bottom-left, the level badge "L1" stays, the
 // river marker stays GiRiver beside the mark. FR-325: worker buttons, and another nation's lone civilian, show the
@@ -12,7 +12,7 @@ import { join } from 'path';
 import { render, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import tileStyles from '@/components/Tile/Tile.module.css';
-import { artFileOf, civilianArt, fortArt, goodsArt, seatTileArt } from '@/components/art/inkArt';
+import { artFileOf, civilianArt, fortArt, goodsArt, tileBuildingArt, townTileArt } from '@/components/art/inkArt';
 import { townSize } from '@/components/towns/townView';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
@@ -38,7 +38,7 @@ const rule = (name: string) => new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`).exec(cs
 describe('FR-322 the tile picture', () => {
   const game = newGame({ seed: 1, world: 'continent' });
 
-  it('FR-322 on a new continent game the 226 land tiles each show one pack picture of what they hold, the sea none', () => {
+  it('FR-1650 FR-1654 on a new continent game a tile draws its town or what is built on it, nothing for the land itself', () => {
     show(game);
     // FR-675: a province's seat that is not a capital draws the town; FR-733 at its size (a new game's are hamlets)
     const seats = new Map(game.provinces.map((p) => [p.seatTileId, townSize(p, game.townProgress?.[p.id])] as const));
@@ -46,27 +46,28 @@ describe('FR-322 the tile picture', () => {
     const tiles = [...container.querySelectorAll('[data-testid="tile"]')];
     expect(tiles).toHaveLength(24 * 16);
     expect(tiles.filter((el) => !isSea(el.getAttribute('data-terrain')))).toHaveLength(226);
+    const drawn = (el: Element, testId: string) => [...el.querySelectorAll(`[data-testid="${testId}"]`)].map((i) => i.getAttribute('data-art'));
     const wrong = tiles.filter((el) => {
-      const icons = [...el.querySelectorAll('[data-testid="tile-icon"]')];
-      if (isSea(el.getAttribute('data-terrain'))) return icons.length !== 0;
       const id = el.getAttribute('data-tile-id')!;
-      const expected = artFileOf(seatTileArt(tileOf(game, id), seats.get(id) ?? false)!);
-      return icons.length !== 1 || icons[0].tagName !== 'IMG' || icons[0].getAttribute('data-art') !== expected || icons[0].getAttribute('alt') !== '';
+      const town = townTileArt(tileOf(game, id), seats.get(id) ?? false);
+      const building = town ? undefined : tileBuildingArt(tileOf(game, id));
+      const files = (src: string | undefined) => (src ? [artFileOf(src)] : []);
+      return JSON.stringify([drawn(el, 'tile-icon'), drawn(el, 'tile-building')]) !== JSON.stringify([files(town), files(building)]);
     });
     expect(wrong.map((el) => el.getAttribute('data-tile-id'))).toEqual([]);
-    const art = (id: string) => container.querySelector(`[data-tile-id="${id}"] [data-testid="tile-icon"]`)?.getAttribute('data-art');
-    expect(art('2-9')).toBe('terrain/capital.png');
-    expect(art('3-9')).toBe('improvements/farm-1.png'); // grain at level 1
-    expect(art('5-2')).toBe('terrain/barren-hills.png'); // coal not yet prospected
-    expect(art('12-4')).toBe('improvements/mine-1.png'); // Arvelia's iron ore at level 1
-    expect(art('7-5')).toBe('terrain/open-range.png'); // livestock at level 0
-    // The old Game Icon is gone from the tile
+    const of = (id: string) => container.querySelector(`[data-tile-id="${id}"]`)!;
+    const both = (id: string) => [...drawn(of(id), 'tile-icon'), ...drawn(of(id), 'tile-building')];
+    expect(both('2-9')).toEqual(['terrain/capital.png']);
+    expect(both('3-9')).toEqual(['improvements/farm-1.png']); // grain at level 1
+    expect(both('5-2')).toEqual([]); // coal not yet prospected
+    expect(both('12-4')).toEqual(['improvements/mine-1.png']); // Arvelia's iron ore at level 1
+    expect(both('7-5')).toEqual([]); // livestock at level 0
     expect(container.querySelector('[data-testid="tile-icon"][data-icon]')).toBeNull();
     unmount();
   });
 
   it('FR-322 FR-346 the picture fills the 40 x 40 content box below the overlay; only a crowded capital or town draws it larger', () => {
-    // A farm with one civilian keeps the whole box (FR-322); a capital or town with civilians or a minor's name tag draws
+    // A capital or town with civilians or a minor's name tag draws
     // its picture at 56 px, lifted 21 px (FR-1336; FR-346 had 48 px), with its civilians in the corner and its army chip low (FR-346, QA; FR-341's
     // 24 px left only a small dome)
     const farmhand = game.map.tiles.flat().find((t) => t.ownerNationId === N && t.terrain === TerrainType.Farm && t.workers.length === 0)!;
@@ -86,8 +87,8 @@ describe('FR-322 the tile picture', () => {
     const whole = { size: '40 x 40', class: tileStyles.icon };
     const crowded = { size: '56 x 56', class: `${tileStyles.icon} ${tileStyles.iconCrowded}` };
     const emptyCapital = game.map.tiles.flat().find((t) => t.terrain === TerrainType.Capital && t.ownerNationId === 'nation-2')!.id;
-    // 2-9 holds seven civilians, 11-4 is Arvelia's capital with its name tag, 3-9 holds neither
-    expect(['2-9', '11-4', town.id, '3-9', farmhand.id, emptyCapital].map(box)).toEqual([crowded, crowded, crowded, whole, whole, whole]);
+    // 2-9 holds seven civilians, 11-4 is Arvelia's capital with its name tag
+    expect(['2-9', '11-4', town.id, emptyCapital].map(box)).toEqual([crowded, crowded, crowded, whole]);
     const lifted = rule('iconCrowded');
     expect(lifted).toMatch(/width:\s*56px/);
     expect(lifted).toMatch(/height:\s*56px/);
@@ -116,21 +117,17 @@ describe('FR-322 the tile picture', () => {
     unmount();
   });
 
-  it('FR-322 hand-built tiles: desert, tundra, fertile hills with and without wool, and the other terrains; river and coast none', () => {
+  it('FR-1654 hand-built tiles: buildings at levels 1 to 3 of an improvement, none at level 0, on unimproved land or the sea', () => {
     const land = game.map.tiles.flat().filter((t) => t.ownerNationId === N && t.workers.length === 0 && t.terrain !== TerrainType.Capital);
     const cases: [Partial<Tile>, string | undefined][] = [
-      [{ terrain: TerrainType.Desert, resource: undefined }, 'terrain/desert.png'],
-      [{ terrain: TerrainType.Tundra, resource: undefined }, 'terrain/tundra.png'],
-      [{ terrain: TerrainType.FertileHills, resource: { type: ResourceType.Wool, level: 0 } }, 'terrain/wool-pasture.png'],
-      [{ terrain: TerrainType.FertileHills, resource: undefined }, 'terrain/fertile-hills.png'],
+      [{ terrain: TerrainType.Desert, resource: undefined }, undefined],
+      [{ terrain: TerrainType.FertileHills, resource: { type: ResourceType.Wool, level: 0 } }, undefined],
       [{ terrain: TerrainType.FertileHills, resource: { type: ResourceType.Wool, level: 2 } }, 'improvements/wool-2.png'],
       [{ terrain: TerrainType.Mountains, resource: { type: ResourceType.Gold, level: 3, discovered: true } }, 'improvements/mine-3.png'],
-      [{ terrain: TerrainType.Mountains, resource: undefined }, 'terrain/mountains.png'],
-      [{ terrain: TerrainType.Swamp, resource: { type: ResourceType.Oil, level: 0, discovered: false } }, 'terrain/swamp.png'],
+      [{ terrain: TerrainType.Swamp, resource: { type: ResourceType.Oil, level: 0, discovered: false } }, undefined],
+      [{ terrain: TerrainType.Swamp, resource: { type: ResourceType.Oil, level: 1, discovered: true } }, 'improvements/oil-well-1.png'],
       [{ terrain: TerrainType.Town, resource: undefined }, 'terrain/town.png'],
-      [{ terrain: TerrainType.ScrubForest, resource: undefined }, 'terrain/scrub-forest.png'],
-      [{ terrain: TerrainType.DryPlains, resource: undefined }, 'terrain/dry-plains.png'],
-      [{ terrain: TerrainType.HorseRanch, resource: { type: ResourceType.Horses, level: 1 } }, 'terrain/horse-ranch.png'],
+      [{ terrain: TerrainType.HorseRanch, resource: { type: ResourceType.Horses, level: 1 } }, undefined],
       [{ terrain: TerrainType.River, resource: undefined }, undefined],
       [{ terrain: TerrainType.Coast, resource: undefined }, undefined],
     ];
@@ -138,7 +135,7 @@ describe('FR-322 the tile picture', () => {
     show(withTiles(game, patches));
     const { container, unmount } = render(<MapView />);
     const drawn = cases.map((_, i) => {
-      const icons = [...container.querySelectorAll(`[data-tile-id="${land[i].id}"] [data-testid="tile-icon"]`)];
+      const icons = [...container.querySelectorAll(`[data-tile-id="${land[i].id}"] :is([data-testid="tile-icon"], [data-testid="tile-building"])`)];
       return icons.length === 0 ? undefined : icons.map((el) => el.getAttribute('data-art')).join(' ');
     });
     expect(drawn).toEqual(cases.map(([, file]) => file));
@@ -192,8 +189,8 @@ describe('FR-323 which mineral, and the level', () => {
     );
     const { container, unmount } = render(<MapView />);
     expect(mark(container, '5-2')?.getAttribute('data-art')).toBe('goods/coal.png');
-    // The picture stays the hills' at level 0 (FR-322)
-    expect(container.querySelector('[data-tile-id="5-2"] [data-testid="tile-icon"]')?.getAttribute('data-art')).toBe('terrain/barren-hills.png');
+    // Found, not opened: nothing stands on the hills yet (FR-1654)
+    expect(container.querySelector('[data-tile-id="5-2"] [data-testid="tile-building"]')).toBeNull();
     expect([0, 1, 2, 3].map((i) => mark(container, land[i].id)?.getAttribute('data-art') ?? null)).toEqual(['goods/gold.png', 'goods/gems.png', 'goods/oil.png', null]);
     unmount();
   });

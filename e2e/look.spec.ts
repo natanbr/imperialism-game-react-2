@@ -106,19 +106,21 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
   // The app plays the continent (FR-144, FR-160): the two islands' 200 land tiles plus the minor nations'
   // 26 (Arvelia 12, Sundmark 5, Lorran 4, Pellis 5; FR-145)
   await expect(page.locator('[data-testid="tile"]:not([data-terrain="water"])')).toHaveCount(226);
-  await expect(page.locator('[data-testid="tile"]:not([data-terrain="water"]) [data-testid="tile-icon"]')).toHaveCount(226);
-  await expect(page.locator('[data-testid="tile"][data-terrain="water"] [data-testid="tile-icon"]')).toHaveCount(0);
-  // FR-322 (M11): the pack's pictures, each loaded, filling the tile's 40 x 40 content box
-  await expect(page.locator('[data-testid="tile"]:not([data-terrain="water"]) img[data-testid="tile-icon"][data-art]')).toHaveCount(226);
+  // FR-1650: the 12 province seats draw their towns, each loaded; the land under and round them is one layer
+  await expect(page.locator('[data-testid="tile"]:not([data-terrain="water"]) img[data-testid="tile-icon"][data-art]')).toHaveCount(12);
+  await expect(page.locator('[data-testid="tile"][data-terrain="water"] :is([data-testid="tile-icon"], [data-testid="tile-building"])')).toHaveCount(0);
   await expect(tile(page, '2-9').getByTestId('tile-icon')).toHaveAttribute('data-art', 'terrain/capital.png');
-  await expect(tile(page, '3-9').getByTestId('tile-icon')).toHaveAttribute('data-art', 'improvements/farm-1.png');
-  await expect(tile(page, '5-2').getByTestId('tile-icon')).toHaveAttribute('data-art', 'terrain/barren-hills.png');
+  await expect(tile(page, '3-9').getByTestId('tile-building')).toHaveAttribute('data-art', 'improvements/farm-1.png');
+  await expect(tile(page, '5-2').getByTestId('tile-building')).toHaveCount(0);
+  await expect(page.locator('[data-land-tile="5-2"][data-land="barren-hills"]').first()).toBeVisible();
   await expect
     .poll(() => page.locator('img[data-testid="tile-icon"]').evaluateAll((imgs) => imgs.filter((i) => !(i as HTMLImageElement).complete || (i as HTMLImageElement).naturalWidth === 0).length))
     .toBe(0);
-  const picture = (await tile(page, '3-9').getByTestId('tile-icon').boundingBox())!;
+  // FR-1654: the farm's barn stands on its field, inside the tile's sides
+  const barn = (await tile(page, '3-9').getByTestId('tile-building').boundingBox())!;
   const farm = (await tile(page, '3-9').boundingBox())!;
-  expect([picture.x - farm.x, picture.y - farm.y, picture.width, picture.height]).toEqual([1, 1, 40, 40]);
+  expect(barn.x).toBeGreaterThanOrEqual(farm.x);
+  expect(barn.x + barn.width).toBeLessThanOrEqual(farm.x + farm.width);
   await expect(tile(page, '3-9').getByTestId('level-badge')).toHaveAttribute('aria-label', 'Development level 1'); // FR-1412: read out, not drawn
   // FR-341 (review F2), kept by FR-346: what lies on top at the middle of the capital's picture, and of Arvelia's (its
   // name tag, its army chip), is the picture itself, not the civilians' stack, its count or the army chip. The probe lets the pictures and

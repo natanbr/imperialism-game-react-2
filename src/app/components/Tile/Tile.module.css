@@ -106,13 +106,13 @@
   max-width: none;
 }
 
-/* FR-692: a mine at the foot of its hills or mountains, which fill the box behind it: bottom right, over the land. */
-.iconOnGround {
-  left: 14px;
-  top: 14px;
-  width: 26px;
-  height: 26px;
+/* FR-1654: what was built on the tile, over the land's pictures and under every mark of the tile */
+.building {
+  position: absolute;
   z-index: 0;
+  display: block;
+  background-repeat: no-repeat;
+  pointer-events: none;
 }
 
 /* Keep the town gable at the top of the raised picture, clear of its centre and the seat's controls. */
@@ -697,16 +697,4 @@ button.armyMarkerSelected:hover .armyCamp {
   width: 10px;
   height: 10px;
   margin-left: -2px;
-}
-
-/* FR-1313: the box a picture beside a river steps off the water in (TileIcon's translate and scale); it is the tile's
-   40 px content box, so the picture inside keeps its own place in it */
-.riverStep {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 40px;
-  height: 40px;
-  transform-origin: center;
-  pointer-events: none;
 }

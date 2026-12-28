@@ -7,7 +7,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { ArmyOrders } from '@/components/HUD/orders/ArmyOrders';
 import { CampDrawing } from '@/components/Tile/CampDrawing';
-import { artFileOf, campArt, seatTileArt, TOWN_STATUS_ART } from '@/components/art/inkArt';
+import { artFileOf, campArt, townTileArt, TOWN_STATUS_ART } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import { TerrainType } from '@/types/Tile';
@@ -56,9 +56,9 @@ it("FR-1626 the right pane shows the pack's own picture of the camp, not a frame
 
 describe('FR-675 FR-676 the town seat and its mark', () => {
   it('a seat that is not a capital draws the town; the capital keeps its own picture', () => {
-    expect(artFileOf(seatTileArt({ terrain: TerrainType.HardwoodForest }, true)!)).toBe('terrain/town.png');
-    expect(artFileOf(seatTileArt({ terrain: TerrainType.Capital }, true)!)).toBe('terrain/capital.png');
-    expect(artFileOf(seatTileArt({ terrain: TerrainType.Desert }, false)!)).toBe('terrain/desert.png');
+    expect(artFileOf(townTileArt({ terrain: TerrainType.HardwoodForest }, true)!)).toBe('terrain/town.png');
+    expect(artFileOf(townTileArt({ terrain: TerrainType.Capital }, true)!)).toBe('terrain/capital.png');
+    expect(townTileArt({ terrain: TerrainType.Desert }, false)).toBeUndefined();
   });
 
   it('on the map: the town picture at its size on our town seat (FR-733: a hamlet until connected), and each seat mark is a pack picture of its state', () => {

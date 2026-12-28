@@ -66,6 +66,21 @@ async function expectLoaded(where: Locator, atLeast: number) {
     .toEqual([]);
 }
 
+/** FR-1650, FR-1654: every land tile without a town has its land drawn, and the sheet it and the buildings come from loads. */
+async function expectLand(page: Page) {
+  const land = await page.evaluate(async () => {
+    const drawn = new Set([...document.querySelectorAll('[data-land-tile], [data-parcel-tile]')].map((el) => el.getAttribute('data-land-tile') ?? el.getAttribute('data-parcel-tile')));
+    const bare = [...document.querySelectorAll('[data-testid="tile"]:not([data-terrain="water"])')]
+      .filter((el) => !el.querySelector('[data-testid="tile-icon"]') && !drawn.has(el.getAttribute('data-tile-id')))
+      .map((el) => el.getAttribute('data-tile-id'));
+    const sheet = new Image();
+    sheet.src = getComputedStyle(document.querySelector('[data-land-tile]')!).backgroundImage.slice(5, -2);
+    await sheet.decode();
+    return { bare, sheet: sheet.naturalWidth > 0 };
+  });
+  expect(land).toEqual({ bare: [], sheet: true });
+}
+
 /**
  * FR-331: a picture on a text line never pushes its label out of its box: the nearest box around each inline picture
  * (a table cell, a button, a flex line) does not overflow. The ones that do, as "file: text" (none expected). Found at
@@ -95,9 +110,10 @@ test('FR-338 a new game: every pack picture loaded on the map, in the Capital di
   const seen = watch(page);
   await open(page);
 
-  // The map on turn 1: a picture on each of the 226 land tiles (FR-322), the marks and the civilians' figures
+  // The map on turn 1: the 12 seats' towns (FR-1650: the land is one layer), the marks and the civilians' figures
   const map = page.getByTestId('map-scroll');
-  await expectLoaded(map, 226);
+  await expectLoaded(map, 24);
+  await expectLand(page);
   // The HUD's buttons with a building's picture (FR-334)
   await expectFit(page.locator('body'));
   await shot(page, 'm11-art-map.png');
@@ -132,7 +148,7 @@ test('FR-338 a new game: every pack picture loaded on the map, in the Capital di
   await expect(transport).toHaveCount(0);
 
   // The map's pictures are still loaded after the dialogs closed
-  await expectLoaded(map, 226);
+  await expectLoaded(map, 24);
   expect(seen.badPack).toEqual([]);
   expect(seen.errors).toEqual([]);
 });
@@ -169,7 +185,8 @@ test('FR-338 the map after a rail link and a depot built through the UI: every p
   await expect(page.locator('[data-testid="rail-tile"][data-rail-tile-id="2-7"]')).toHaveAttribute('data-station', 'true');
   await expect(page.getByTestId('rail-art')).toHaveCount(0);
 
-  await expectLoaded(page.getByTestId('map-scroll'), 226);
+  await expectLoaded(page.getByTestId('map-scroll'), 24);
+  await expectLand(page);
   await shot(page, 'm11-art-rail-depot.png');
   expect(seen.badPack).toEqual([]);
   expect(seen.errors).toEqual([]);

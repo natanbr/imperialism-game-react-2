@@ -17,8 +17,9 @@ import { openMap, restoreMapLayer } from "@/hooks/mapActions";
 import { TacticalLayer } from "./map/TacticalLayer";
 import { MapGround } from "./map/MapGround";
 import { RiverLayer, RiverMouths, riverSignature } from "./map/RiverLayer";
-import { riverDrawing, riverSteps } from "./map/riverCourse";
-import { TerrainType } from "@/types/Tile";
+import { riverDrawing } from "./map/riverCourse";
+import { LandLayer, LandParcels } from "./map/LandLayer";
+import { buildingSteps, landDrawing, landSignature } from "./map/landDrawing";
 import { SeaNames, SquadronMarks } from "./map/SeaLayer";
 import { CapitalSiteLayer } from "./map/CapitalSiteLayer";
 import { selectShownMap, selectSuggestedSite, selectShowsProvinces } from "@/store/capitalSiteView";
@@ -254,10 +255,15 @@ export const MapView: React.FC = () => {
   const riverKey = useMemo(() => riverSignature(map), [map]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rivers = useMemo(() => riverDrawing(map), [riverKey]);
-  // FR-1313: the pictures beside a river step off it (capitals keep theirs; town seats are left out below). Worked out
-  // again only when the rivers are
+  // FR-1650: what grows and stands on the land by nature, drawn as one over the whole map; worked out again only when a
+  // tile's land or the rivers change, never for what is built, found or ordered
+  const seatIds = useMemo(() => new Set(townMarkers.keys()), [townMarkers]);
+  const landKey = useMemo(() => landSignature(map, seatIds), [map, seatIds]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const riverStepOf = useMemo(() => riverSteps(map, rivers, (t) => t.terrain === TerrainType.Capital), [rivers]);
+  const land = useMemo(() => landDrawing(map, rivers, seatIds), [landKey, rivers]);
+  // FR-1653: the buildings beside a river stand off it, at their full size
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const buildingStepOf = useMemo(() => buildingSteps(map, rivers), [landKey, rivers]);
   // The rail graph the depot lights use, drawn as it is (FR-079): one line per link that paints nothing (FR-348), and
   // over the links each railed tile's piece and each section under construction in the ink and wash style (FR-570)
   const railLinks = useMemo(() => railLinksOf({ transportNetwork }), [transportNetwork]);
@@ -309,10 +315,13 @@ export const MapView: React.FC = () => {
           onBlur={onMapBlur}
         >
           <MapGround signature={ground} />
-          {/* FR-1313: the rivers lie on the ground, under the tile pictures, which step off them */}
+          {/* The rivers lie on the ground, over the farms' earth (FR-1652) and under what stands on the land, which keeps
+              off them (FR-1653) */}
           <svg width={overlayWidth} height={overlayHeight} className={styles.riverGround} aria-hidden="true">
+            <LandParcels parcels={land.parcels} />
             <RiverLayer rivers={rivers} />
           </svg>
+          <LandLayer pieces={land.pieces} />
           {map.tiles.map((row, y) => (
             <div key={y} className={`${styles.row} ${y % 2 === 1 ? styles.rowOdd : ''}`}>
               {row.map((tile) => (
@@ -328,7 +337,7 @@ export const MapView: React.FC = () => {
                   portState={portMarks.get(tile.id)?.state}
                   portLabel={portMarks.get(tile.id)?.label}
                   tabbable={tile.id === tabStopId}
-                  riverStep={townMarkers.has(tile.id) ? undefined : riverStepOf.get(tile.id)}
+                  buildingStep={buildingStepOf.get(tile.id)}
                 />
               ))}
             </div>

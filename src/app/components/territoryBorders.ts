@@ -137,8 +137,68 @@ export function minorBorderSegments(
   return segments;
 }
 
-/** "M x1 y1 L x2 y2" for each side, as one SVG path. */
-const pathOf = (segments: readonly TileSide[]): string => segments.map((s) => `M${s.x1} ${s.y1}L${s.x2} ${s.y2}`).join("");
+/** How far from a corner a border line starts to turn, as a part of the shorter side meeting there (FR-1650). */
+const TURN = 0.5;
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * The sides joined end to end into lines: closed ones, and open ones between two places where not exactly two sides meet.
+ * Each side is used once.
+ */
+function linesOf(segments: readonly TileSide[]): { points: Point[]; closed: boolean }[] {
+  const key = (p: Point) => `${p.x},${p.y}`;
+  const sides = segments.map((s) => [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }] as const);
+  const at = new Map<string, number[]>();
+  sides.forEach((ends, i) => ends.forEach((p) => at.set(key(p), [...(at.get(key(p)) ?? []), i])));
+  const used = new Set<number>();
+  const runsOn = (p: Point) => at.get(key(p))!.length === 2;
+  const follow = (first: number, from: Point): Point[] => {
+    const points = [from];
+    for (let i: number | undefined = first; i !== undefined && !used.has(i); ) {
+      used.add(i);
+      const last = points[points.length - 1];
+      const next: Point = key(sides[i][0]) === key(last) ? sides[i][1] : sides[i][0];
+      points.push(next);
+      i = runsOn(next) ? at.get(key(next))!.find((j) => !used.has(j)) : undefined;
+    }
+    return points;
+  };
+  const lines: { points: Point[]; closed: boolean }[] = [];
+  sides.forEach((ends, i) => {
+    const open = ends.find((p) => !runsOn(p));
+    if (open && !used.has(i)) lines.push({ points: follow(i, open), closed: false });
+  });
+  sides.forEach((ends, i) => {
+    if (!used.has(i)) lines.push({ points: follow(i, ends[0]).slice(0, -1), closed: true });
+  });
+  return lines;
+}
+
+/** FR-1650: the sides as one SVG path of lines that turn round their corners, as the shore under them does. */
+function pathOf(segments: readonly TileSide[]): string {
+  const straight = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - b.y) === (b.y - a.y) * (c.x - b.x);
+  return linesOf(segments).map(({ points, closed }) => {
+    const n = points.length;
+    const corners = points.filter((p, i) => (!closed && (i === 0 || i === n - 1)) || !straight(points[(i + n - 1) % n], p, points[(i + 1) % n]));
+    const m = corners.length;
+    /** The point on the way from corner `p` to corner `q` where the line turns. */
+    const towards = (p: Point, q: Point, reach: number) => {
+      const f = reach / Math.hypot(q.x - p.x, q.y - p.y);
+      return `${p.x + (q.x - p.x) * f} ${p.y + (q.y - p.y) * f}`;
+    };
+    const turns = corners.map((p, i) => {
+      if (!closed && (i === 0 || i === m - 1)) return { from: `${p.x} ${p.y}`, d: "" };
+      const [before, after] = [corners[(i + m - 1) % m], corners[(i + 1) % m]];
+      const reach = TURN * Math.min(Math.hypot(before.x - p.x, before.y - p.y), Math.hypot(after.x - p.x, after.y - p.y), TILE_PX / 2);
+      return { from: towards(p, before, reach), d: `Q${p.x} ${p.y} ${towards(p, after, reach)}` };
+    });
+    return `M${turns[0].from}${turns[0].d}${turns.slice(1).map((t) => `L${t.from}${t.d}`).join("")}${closed ? "Z" : ""}`;
+  }).join("");
+}
 
 /** Segments grouped by a key, in the order each key first appears. */
 function groupBy<T>(segments: readonly T[], key: (s: T) => string): [string, T[]][] {
@@ -152,7 +212,7 @@ function groupBy<T>(segments: readonly T[], key: (s: T) => string): [string, T[]
   return [...groups];
 }
 
-/** One SVG path per nation: "M x1 y1 L x2 y2" for each of its border sides. */
+/** One SVG path per nation, round all its land. */
 export function borderPaths(segments: readonly BorderSegment[]): { nationId: string; color: string; d: string }[] {
   return groupBy(segments, (s) => s.nationId).map(([nationId, parts]) => ({ nationId, color: parts[0].color, d: pathOf(parts) }));
 }

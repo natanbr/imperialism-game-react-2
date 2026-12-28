@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// FR-739 (replaces the capital-farmland and wool-town sheets): every picture a map tile can show is a 128 px frame of one
-// lossless sheet (scripts/build-map-tiles-atlas.mjs), so the map costs one request of the FR-339 first-paint budget.
+// FR-739, FR-1650: the pictures a map tile itself draws (a capital, a town at its three sizes) are 128 px frames of one
+// lossless sheet (scripts/build-map-tiles-atlas.mjs). The land and its buildings are on the map-land sheet (mapLand.test.tsx).
 // FR-739: the map's fort mark is a frame of the map-marks sheet.
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
@@ -16,51 +16,35 @@ import {
   MARKS_ATLAS_FRAMES,
   artFileOf,
   fortArt,
-  improvementArt,
   mapTileFrame,
-  seatTileArt,
   terrainArt,
-  tileArt,
+  townTileArt,
 } from '@/components/art/inkArt';
-import { ResourceType } from '@/types/Resource';
 import { TerrainType } from '@/types/Tile';
 
 const ROOT = join(__dirname, '..', '..');
 const ATLAS_FILE = join(ROOT, 'public', ...MAP_TILES_ATLAS.split('/').filter(Boolean));
 const sidecar = JSON.parse(readFileSync(join(ROOT, 'public', 'assets', 'map-atlases', 'map-tiles.json'), 'utf8')) as { frame: number; frames: string[] };
 
-/** Every picture `tileArt` and `seatTileArt` return over each terrain, with no resource or each at levels 0 to 3. */
-const everyTilePicture = () => {
-  const pictures = new Set<string>();
-  for (const terrain of Object.values(TerrainType)) {
-    const resources = [undefined, ...Object.values(ResourceType).flatMap((type) => [0, 1, 2, 3].map((level) => ({ type, level })))];
-    for (const resource of resources) {
-      for (const seat of [false, true]) {
-        const src = seatTileArt({ terrain, resource }, seat);
-        if (src) pictures.add(src);
-      }
-      const src = tileArt({ terrain, resource });
-      if (src) pictures.add(src);
-    }
-  }
-  return [...pictures];
-};
+/** Every picture `townTileArt` returns over each terrain, on a seat of each size and off one. */
+const everyTilePicture = () => [
+  ...new Set(Object.values(TerrainType).flatMap((terrain) => ([false, 'hamlet', 'village', 'town'] as const).map((seat) => townTileArt({ terrain }, seat)))),
+].filter((src) => src !== undefined);
 
 describe('FR-739 the map-tiles sheet', () => {
-  it('FR-739 holds every picture a map tile can show, each once, and the recorded frame list is the table\'s', () => {
+  it('FR-739 holds every picture a map tile itself draws, each once, and the recorded frame list is the table\'s', () => {
     expect(MAP_TILES_ATLAS).toBe('/assets/map-atlases/map-tiles.webp');
     expect(everyTilePicture().filter((src) => mapTileFrame(src) === undefined)).toEqual([]);
     expect(MAP_TILE_FRAMES.filter((f, i) => MAP_TILE_FRAMES.indexOf(f) !== i)).toEqual([]);
-    // 17 terrain pictures (the wool pasture among them) and 8 improvements at three levels
-    expect(MAP_TILE_FRAMES).toHaveLength(43);
+    expect(MAP_TILE_FRAMES).toHaveLength(4);
     expect(MAP_TILE_FRAMES.map(artFileOf)).toEqual(sidecar.frames);
     expect(sidecar.frame).toBe(128);
   });
 
-  it('FR-739 FR-733 FR-871 the WebP is the 43 frames side by side at 128 px (41, then the town sizes; the river pieces left it), each the pack picture reduced', async () => {
+  it('FR-739 FR-733 the WebP is the four frames side by side at 128 px, each the pack picture reduced', async () => {
     const meta = await sharp(ATLAS_FILE).metadata();
-    expect([meta.width, meta.height]).toEqual([128 * 43, 128]);
-    for (const file of ['terrain/capital.png', 'terrain/town.png', 'improvements/wool-1.png', 'improvements/oil-well-3.png']) {
+    expect([meta.width, meta.height]).toEqual([128 * 4, 128]);
+    for (const file of sidecar.frames) {
       const index = sidecar.frames.indexOf(file);
       const frame = await sharp(ATLAS_FILE).extract({ left: index * 128, top: 0, width: 128, height: 128 }).ensureAlpha().raw().toBuffer();
       const reduced = await sharp(join(ROOT, 'public', 'assets', 'ink-and-wash', file)).ensureAlpha().resize(128, 128, { kernel: 'lanczos3' }).raw().toBuffer();
@@ -73,12 +57,10 @@ describe('FR-739 the map-tiles sheet', () => {
     }
   });
 
-  it('FR-739 a frame is the picture\'s place in the table, out of 43; a picture off the map is on no frame', () => {
-    expect(mapTileFrame(terrainArt(TerrainType.Capital)!)).toEqual({ index: sidecar.frames.indexOf('terrain/capital.png'), count: 43 });
-    expect(mapTileFrame(improvementArt(ResourceType.Coal, 2)!)).toEqual(mapTileFrame(improvementArt(ResourceType.Gold, 2)!));
+  it('FR-739 a frame is the picture\'s place in the table, out of 4; a picture off the map is on no frame', () => {
+    expect(mapTileFrame(terrainArt(TerrainType.Capital)!)).toEqual({ index: sidecar.frames.indexOf('terrain/capital.png'), count: 4 });
+    expect(mapTileFrame(terrainArt(TerrainType.Mountains)!)).toBeUndefined();
     expect(mapTileFrame(fortArt(1)!)).toBeUndefined();
-    // FR-871: the rivers are drawn as lines, no river piece is on the sheet
-    expect(sidecar.frames.filter((f: string) => f.startsWith('terrain/river-'))).toEqual([]);
   });
 });
 
@@ -90,17 +72,15 @@ describe('FR-739 TileIcon draws every tile picture from the sheet', () => {
 
   it('FR-739 the sheet, its frame by object-position, data-art the pack file, plain and crowded', () => {
     for (const [src, file] of [
-      [terrainArt(TerrainType.DryPlains)!, 'terrain/dry-plains.png'],
+      [terrainArt(TerrainType.Capital)!, 'terrain/capital.png'],
       [terrainArt(TerrainType.Town)!, 'terrain/town.png'],
-      [improvementArt(ResourceType.Wool, 1)!, 'improvements/wool-1.png'],
-      [improvementArt(ResourceType.Oil, 3)!, 'improvements/oil-well-3.png'],
     ] as const) {
       for (const crowded of [false, true]) {
         const el = img(src, crowded);
         const index = sidecar.frames.indexOf(file);
         expect(new URL(el.src, 'http://x').pathname).toBe(MAP_TILES_ATLAS);
         expect(el.style.objectFit).toBe('cover');
-        expect(el.style.objectPosition).toBe(`${(index / 42) * 100}% 50%`);
+        expect(el.style.objectPosition).toBe(`${(index / 3) * 100}% 50%`);
         expect(el.dataset.art).toBe(file);
         expect(el.getAttribute('width')).toBe(crowded ? '56' : '40');
       }
@@ -109,7 +89,7 @@ describe('FR-739 TileIcon draws every tile picture from the sheet', () => {
 
   it('FR-739 the first and last frames sit at the sheet\'s two ends', () => {
     expect(img(MAP_TILE_FRAMES[0]).style.objectPosition).toBe('0% 50%');
-    expect(img(MAP_TILE_FRAMES[42]).style.objectPosition).toBe('100% 50%');
+    expect(img(MAP_TILE_FRAMES[3]).style.objectPosition).toBe('100% 50%');
   });
 });
 

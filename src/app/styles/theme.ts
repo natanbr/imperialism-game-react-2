@@ -53,6 +53,10 @@ export const THEME = {
   groundGrass: v("color-ground-grass"),
   groundDesert: v("color-ground-desert"),
   groundTundra: v("color-ground-tundra"),
+  /** FR-1650: the tint of the ground under mountains, bare hills and woods. */
+  groundRock: v("color-ground-rock"),
+  groundHills: v("color-ground-hills"),
+  groundWood: v("color-ground-wood"),
   /** The pale halo under every border line (FR-327, FR-329): the pack's territory line's halo colour. */
   mapHalo: v("color-map-halo"),
   /** The field behind every goods picture in a list (FR-353). */

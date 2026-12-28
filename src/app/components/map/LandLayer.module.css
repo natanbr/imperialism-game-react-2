@@ -1,0 +1,61 @@
+/* FR-1650: the land's pictures over the whole map, between the ground with its rivers and the tiles. No pointer: clicks go
+   to the tiles. */
+.land {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+}
+
+.flip {
+  transform: scaleX(-1);
+}
+
+/* FR-1652: the parcels under the crops, drawn under the rivers */
+.farm {
+  fill: var(--color-field-earth);
+  fill-opacity: 0.75;
+  stroke: var(--color-field-edge);
+  stroke-opacity: 0.55;
+  stroke-width: 0.45;
+}
+
+.farmRows {
+  fill: none;
+  stroke: var(--color-field-row);
+  stroke-width: 0.7;
+}
+
+.plough {
+  fill: var(--color-field-ploughed);
+  stroke: var(--color-field-furrow);
+  stroke-width: 0.55;
+}
+
+.furrows {
+  fill: none;
+  stroke: var(--color-field-furrow);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+
+.orchard {
+  fill: var(--color-field-grass);
+  fill-opacity: 0.9;
+  stroke: var(--color-field-edge);
+  stroke-opacity: 0.45;
+  stroke-width: 0.45;
+}
+
+.orchardRows {
+  fill: none;
+  stroke: var(--color-field-mown);
+  stroke-width: 2.4;
+}

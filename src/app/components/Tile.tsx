@@ -10,15 +10,16 @@ import { nextFortLevel } from '@/engine/orders/queries';
 import { useTileActions } from '@/hooks/useTileActions';
 import { useTileVisuals } from '@/hooks/useTileVisuals';
 import { useTileClickHandler } from '@/hooks/useTileClickHandler';
-import { civilianArt, seatTileArt, surveyMarkArt, tileGroundArt, type TownSize } from './art/inkArt';
+import { civilianArt, townTileArt, surveyMarkArt, tileBuildingArt, type TownSize } from './art/inkArt';
 import { UiIcon } from './art/ArtPicture';
 import { prefetchPictures } from './art/prefetch';
 import { tileLabel } from './gameText';
 import { NationFlag } from './NationFlag';
-import { isLandTerrain } from './map/shoreline';
+import { buildingFoot } from './map/landDrawing';
 import {
   TileBase,
   TileIcon,
+  TileBuilding,
   TileResource,
   TileInfrastructure,
   TileWorkers,
@@ -31,7 +32,6 @@ import type { TrayPlacement } from './Tile/TileWorkers';
 import type { LighthouseState } from './Tile/TileLighthouse';
 import type { MarkerView } from './army/armyView';
 import styles from './Tile/Tile.module.css';
-import type { RiverStep } from './map/riverCourse';
 
 interface TileProps {
   tile: Tile;
@@ -47,15 +47,15 @@ interface TileProps {
   /** FR-821: a port's or coastal capital's lighthouse state and its words; absent elsewhere. */
   portState?: LighthouseState;
   portLabel?: string;
-  /** FR-1313: how the tile's picture steps off a river beside it; absent elsewhere. */
-  riverStep?: RiverStep;
+  /** FR-1653: where the tile's buildings stand when a river runs by; absent elsewhere. */
+  buildingStep?: { x: number; y: number };
 }
 
 /**
  * One map tile: three hooks for the logic (useTileActions, useTileVisuals, useTileClickHandler) and
- * sub-components in Tile/ for what it shows (the art pack's pictures, FR-322 to FR-325). Ownership is not
- * drawn here: MapView draws each nation's territory as a border overlay (FR-087), and the land and sea
- * under the tiles as one ground (FR-321).
+ * sub-components in Tile/ for what stands on it (the art pack's pictures, FR-323 to FR-325, FR-1654). Ownership is not
+ * drawn here: MapView draws each nation's territory as a border overlay (FR-087), the land and sea
+ * under the tiles as one ground (FR-321) and what grows on it as one land (FR-1650).
  *
  * Props come from MapView, so tiles do not each subscribe to the whole map; React.memo skips tiles
  * whose props did not change.
@@ -71,7 +71,7 @@ const TileComponentInner: React.FC<TileProps> = ({
   tabbable = false,
   portState,
   portLabel,
-  riverStep,
+  buildingStep,
 }) => {
   // Store selectors (only for actions and map reference)
   const selectWorker = useGameStore((s) => s.selectWorker);
@@ -107,7 +107,7 @@ const TileComponentInner: React.FC<TileProps> = ({
   const possibleAction = useTileActions(tile, selectedWorker, map, fortCanRise);
   // FR-379: the cursor follows what the click does first (a job, a construction, rail, a move), one table for the map
   const cursorAction = useGameStore((s) => selectClickCursors(s).get(tile.id) ?? null);
-  const tileVisuals = useTileVisuals(cursorAction, isLandTerrain(tile.terrain));
+  const tileVisuals = useTileVisuals(cursorAction);
   const handleTileClick = useTileClickHandler(tile, selectedWorker, possibleAction);
 
   // The stack button opens the tray: the tile selected, no worker (FR-110)
@@ -152,6 +152,8 @@ const TileComponentInner: React.FC<TileProps> = ({
   // Not on a crowded capital, whose army chips stand low (FR-346).
   const marksLow = twoStations || (fortLevel > 0 && !fortInName && fortRightTaken && !crowded);
 
+  const foot = buildingStep ?? buildingFoot(tile.terrain);
+
   // Compute infrastructure status
   const nationNetwork = tile.ownerNationId
     ? transportNetwork.railroadNetworks?.[tile.ownerNationId]
@@ -190,7 +192,8 @@ const TileComponentInner: React.FC<TileProps> = ({
       onPointerEnter={prefetchStack}
       tabbable={tabbable}
     >
-      <TileIcon src={seatTileArt(tile, townMarker?.size ?? false)} ground={townMarker ? undefined : tileGroundArt(tile)} crowded={crowded} riverStep={riverStep} />
+      <TileIcon src={townTileArt(tile, townMarker?.size ?? false)} crowded={crowded} />
+      {!townMarker && <TileBuilding src={tileBuildingArt(tile)} footX={foot.x} footY={foot.y} />}
       {townMarker && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}
         data-testid="town-marker"><UiIcon src={townMarker.art} size={14} className={styles.townMarkerArt} /></span>}
       {minorCapital && <TileName minorId={minorCapital.id} name={minorCapital.name} />}

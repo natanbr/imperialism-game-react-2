@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // M11 (NR-032). FR-321: the map's ground is one SVG behind the tile rows, a TypeScript port of the pack demo's shoreline
 // (terrain-renderer.js renderShoreline): deep water with open-water.png, a band of shallows, a sand rim and the land with
-// grass-base.png through three rounded masks of the land (no edge extension), desert and tundra 48 px patches with a soft
-// edge; textures repeat at their own 512 px from the map's origin; colours only through the ground tokens (FR-329); ids
+// grass-base.png through three rounded masks of the land (no edge extension); FR-1650: desert and tundra as areas over
+// neighbouring tiles, and a tint under mountains, bare hills and woods; textures repeat at their own 512 px from the map's origin; colours only through the ground tokens (FR-329); ids
 // unique per instance; built once per land and water pattern, so End Turn, a selection and a scroll keep the same node.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
@@ -69,7 +69,7 @@ describe('FR-321 the ground SVG', () => {
     const { unmount } = render(<MapView />);
     const ground = screen.getByTestId('map-ground');
     const layers = [...ground.children].filter((el) => el.tagName.toLowerCase() !== 'defs');
-    const fills = (el: Element) => [el, ...el.querySelectorAll('*')].map((e) => e.getAttribute('fill')).filter(Boolean);
+    const fills = (el: Element) => [el, ...el.querySelectorAll('*')].filter((e) => !e.closest('[data-testid="ground-tints"]')).map((e) => e.getAttribute('fill')).filter(Boolean);
     expect(layers.map((el) => ({ fills: fills(el).map((f) => (f!.startsWith('url(') ? refOf(ground, f!)?.tagName.toLowerCase() : f)), masked: el.getAttribute('mask') !== null }))).toEqual([
       { fills: [THEME.groundWater], masked: false },
       { fills: ['pattern'], masked: false },
@@ -123,7 +123,7 @@ describe('FR-321 the ground SVG', () => {
     const html = screen.getByTestId('map-ground').outerHTML;
     expect(html).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(html).not.toMatch(/\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i);
-    const tokens = new Set([THEME.groundWater, THEME.groundShallows, THEME.groundSand, THEME.groundGrass, THEME.groundDesert, THEME.groundTundra]);
+    const tokens = new Set([THEME.groundWater, THEME.groundShallows, THEME.groundSand, THEME.groundGrass, THEME.groundDesert, THEME.groundTundra, THEME.groundRock, THEME.groundHills, THEME.groundWood]);
     const colours = [...html.matchAll(/(?:fill|stroke|stop-color|flood-color)="([^"]*)"/g)].map((m) => m[1]);
     expect(colours.filter((c) => !tokens.has(c) && c !== 'none' && !/^url\(#[^)]+\)$/.test(c))).toEqual([]);
     unmount();
@@ -171,49 +171,45 @@ describe('FR-321 the ground SVG', () => {
     unmount();
   });
 
-  it('FR-321 a desert or tundra tile adds its base texture as a 48 px patch with a soft edge; none without one', () => {
+  it('FR-1650 all the desert (and all the tundra) is one area of its base texture through one mask; none without one', () => {
     show(continent);
     const first = render(<MapView />);
-    expect(screen.getByTestId('map-ground').querySelectorAll('[data-ground-patch]')).toHaveLength(0);
+    expect(screen.getByTestId('map-ground').querySelectorAll('[data-ground-area]')).toHaveLength(0);
     first.unmount();
 
-    const desert = continent.map.tiles[9][3];
-    const tundra = continent.map.tiles[8][3];
-    show(withTiles(continent, { [desert.id]: { terrain: TerrainType.Desert, resource: undefined }, [tundra.id]: { terrain: TerrainType.Tundra, resource: undefined } }));
+    show(withTiles(continent, Object.fromEntries([['3-8', TerrainType.Tundra], ['3-9', TerrainType.Desert], ['4-9', TerrainType.Desert]].map(([id, terrain]) => [id, { terrain: terrain as TerrainType, resource: undefined }]))));
     const { unmount } = render(<MapView />);
     const ground = screen.getByTestId('map-ground');
-    const patches = [...ground.querySelectorAll('[data-ground-patch]')];
-    const origin = (t: Tile) => ({ x: t.x * TILE_PX + (t.y % 2) * (TILE_PX / 2), y: t.y * TILE_PX });
-    expect(
-      patches.map((p) => {
-        const rects = [...p.querySelectorAll('rect')];
-        const fill = rects[1].getAttribute('fill')!;
-        return {
-          kind: p.getAttribute('data-ground-patch'),
-          box: rects.map((r) => [r.getAttribute('x'), r.getAttribute('y'), r.getAttribute('width'), r.getAttribute('height')].map(Number)),
-          colour: rects[0].getAttribute('fill'),
-          texture: refOf(ground, fill)?.querySelector('image')?.getAttribute('href'),
-          soft: refOf(ground, p.getAttribute('mask')!)?.querySelector('rect')?.getAttribute('fill')?.startsWith('url(#'),
-        };
-      })
-    ).toEqual(
-      [
-        [tundra, 'tundra', THEME.groundTundra, GROUND_ART.tundra],
-        [desert, 'desert', THEME.groundDesert, GROUND_ART.desert],
-      ].map(([t, kind, colour, texture]) => {
-        const o = origin(t as Tile);
-        const box = [o.x - 3, o.y - 3, 48, 48];
-        return { kind, box: [box, box], colour, texture, soft: true };
-      })
-    );
-    // The soft edge is a radial fade: full inside half the radius, transparent at the edge
-    const mask = refOf(ground, patches[0].getAttribute('mask')!)!;
-    const fade = refOf(ground, mask.querySelector('rect')!.getAttribute('fill')!)!;
-    expect(fade.tagName).toBe('radialGradient');
-    expect([...fade.querySelectorAll('stop')].map((s) => [s.getAttribute('offset'), s.getAttribute('stop-opacity')])).toEqual([
-      ['0.5', '1'],
-      ['1', '0'],
+    const areas = [...ground.querySelectorAll('[data-ground-area]')].map((g) => {
+      const [colour, texture] = [...g.querySelectorAll('rect')].map((r) => r.getAttribute('fill')!);
+      const mask = refOf(ground, g.getAttribute('mask')!)!;
+      return {
+        kind: g.getAttribute('data-ground-area'),
+        colour,
+        texture: refOf(ground, texture)?.querySelector('image')?.getAttribute('href'),
+        // The reference must reach the mask: a mask and a texture of one id would leave the whole land sand
+        mask: mask.tagName.toLowerCase(),
+        tiles: mask.querySelectorAll('rect').length,
+        soft: refOf(ground, mask.querySelector('g')!.getAttribute('filter')!)?.querySelector('feGaussianBlur') != null,
+        inLand: g.parentElement!.getAttribute('mask') !== null,
+      };
+    });
+    expect(areas).toEqual([
+      { kind: 'tundra', colour: THEME.groundTundra, texture: GROUND_ART.tundra, mask: 'mask', tiles: 1, soft: true, inLand: true },
+      { kind: 'desert', colour: THEME.groundDesert, texture: GROUND_ART.desert, mask: 'mask', tiles: 2, soft: true, inLand: true },
     ]);
+    unmount();
+  });
+
+  it('FR-1650 mountains, bare hills and woods tint the ground under them, blurred together, inside the land', () => {
+    show(continent);
+    const { unmount } = render(<MapView />);
+    const tints = screen.getByTestId('ground-tints');
+    const count = (terrain: TerrainType) => continent.map.tiles.flat().filter((t) => t.terrain === terrain).length;
+    expect(['rock', 'hills', 'wood'].map((k) => tints.querySelectorAll(`[data-ground-tint="${k}"]`).length)).toEqual(
+      [TerrainType.Mountains, TerrainType.BarrenHills, TerrainType.HardwoodForest].map(count)
+    );
+    expect(refOf(screen.getByTestId('map-ground'), tints.getAttribute('filter')!)?.querySelector('feGaussianBlur')).toBeTruthy();
     unmount();
   });
 
@@ -222,14 +218,9 @@ describe('FR-321 the ground SVG', () => {
     const { container, unmount } = render(<MapView />);
     const tiles = [...container.querySelectorAll('[data-testid="tile"]')] as HTMLElement[];
     expect(tiles.filter((t) => t.style.backgroundColor !== '' || t.style.background !== '')).toEqual([]);
-    // The faint grid line stays on land (FR-087); the sea shows none over the water texture (FR-355, QA: the shifted rows'
-    // lines drew a brick-like grid on the water), with a border just as wide, so every tile stays 42 px (FR-088)
-    const isSea = (t: HTMLElement) => ['water', 'river', 'coast'].includes(t.getAttribute('data-terrain') ?? '');
-    const land = tiles.filter((t) => !isSea(t));
-    const sea = tiles.filter(isSea);
-    expect([land.length, sea.length]).toEqual([226, 24 * 16 - 226]);
-    expect([...new Set(land.map((t) => t.style.border))]).toEqual([`1px solid ${THEME.line}`]);
-    expect([...new Set(sea.map((t) => t.style.border))]).toEqual(['1px solid transparent']);
+    // FR-1650 (replaces FR-087's grid line): no tile draws a line round itself, land or sea; the clear border keeps every
+    // tile 42 px (FR-088)
+    expect([...new Set(tiles.map((t) => t.style.border))]).toEqual(['1px solid transparent']);
     // Under the water texture (FR-340), while it loads
     expect(rule(mapCss, 'container')).toMatch(/background-color:\s*var\(--color-ground-water\)/);
     unmount();
@@ -263,7 +254,7 @@ describe('FR-321 shoreline.ts, the port of renderShoreline', () => {
     expect(sea.sort()).toEqual([...SEA].sort());
   });
 
-  it('FR-321 the land and water pattern changes with a tile turning land, water, desert or tundra, and with nothing else', () => {
+  it('FR-321 the land and water pattern changes with the kind of land, and with nothing built or owned', () => {
     const base = groundSignature(continent.map.tiles);
     expect(base.split('/')).toHaveLength(16);
     expect(base.split('/').every((row) => row.length === 24)).toBe(true);
@@ -272,6 +263,7 @@ describe('FR-321 shoreline.ts, the port of renderShoreline', () => {
     expect(sig({ resource: { type: ResourceType.Grain, level: 3 } })).toBe(base);
     expect(sig({ workers: [] , depot: true, connected: true })).toBe(base);
     expect(sig({ terrain: TerrainType.Orchard })).toBe(base);
+    expect(sig({ terrain: TerrainType.Mountains })).not.toBe(base);
     expect(sig({ terrain: TerrainType.Water })).not.toBe(base);
     expect(sig({ terrain: TerrainType.Desert })).not.toBe(base);
     expect(sig({ terrain: TerrainType.Tundra })).not.toBe(base);
@@ -291,6 +283,6 @@ describe('FR-321 shoreline.ts, the port of renderShoreline', () => {
       { name: 'land', expansion: 0 },
     ]);
     expect(layout.blur).toBe(42 / 6.5);
-    expect(layout.patches).toEqual([]);
+    expect(layout.areas).toEqual([]);
   });
 });
