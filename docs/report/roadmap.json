@@ -1510,9 +1510,12 @@
     "One battle engine for manual, auto and computer-vs-computer",
     "Manual battlefield screen",
     "Auto playback and a Settings switch (manual | auto)",
-    "Computer battle tactics"
+    "Computer battle tactics",
+    "Your direction of 2026-12-28, after Glory of Generals 3: a hex war map with units drawn as figures on their hex, each with a type badge and a strength bar",
+    "Mountain hexes give the units on them better stats",
+    "Generals differ: each has their own skills"
    ],
-   "notes": "Parked by you (2026-12-02) until the rest is done. Needs your concept pick: concepts page https://claude.ai/artifact/A4t8TQ4jNtetREz6qK2rBk",
+   "notes": "Parked by you (2026-12-02) until the rest is done. Needs your concept pick: concepts page https://claude.ai/artifact/A4t8TQ4jNtetREz6qK2rBk Direction added 2026-12-28 (NR-048), recorded only, not started: you like the hex war map, the look of the units, better unit stats on mountains and generals with different skills in Glory of Generals 3. Reference: \"Screenshot_20261217_134631_Glory of Generals 3.jpg\" in the project files (not copied here: the repository is public and the picture is another game's). This points to concept A (Q-11). To settle when E1 starts: that game fights on the campaign map itself, while concept A opens a separate battlefield.",
    "decision": "Q-11",
    "subtasks": [
     {
@@ -3324,7 +3327,7 @@
    "screen": "Battle",
    "task": "E1",
    "card": "battle redesign (parked)",
-   "now": "Battles resolve on their own. Three concepts are on the concepts page: A Field of Hexes, B Three Fronts, C Sealed Orders.",
+   "now": "Battles resolve on their own. Three concepts are on the concepts page: A Field of Hexes, B Three Fronts, C Sealed Orders. On 2026-12-28 you said you like the hex war map of Glory of Generals 3, which is closest to A.",
    "expected": "Manual and auto battles on one engine.",
    "options": [
     {
