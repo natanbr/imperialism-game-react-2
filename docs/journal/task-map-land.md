@@ -22,7 +22,7 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 |---|---|---|
 | All UI tests before the old look's tests were rewritten | `npx vitest run tests/ui` | "24 failed, 2132 passed (2156)": 23 on the replaced look, 1 pack file named in a comment (fixed) |
 | The rewritten and new map tests, and those that touch the map | `npx vitest run` on 17 `tests/ui` files | "215 passed (215)" |
-| Browser: map, look, world, war, art, sizes and clicks | `npx playwright test m11-map look m5-world m9-war pictures m11-art ergonomics` | "17 passed, 5 failed" on old expectations; changed, those 5 pass. Six kept pictures were recorded again and looked at |
+| Browser: map, look, world, war, art, sizes and clicks | `npx playwright test m11-map look m5-world m9-war pictures m11-art ergonomics` | "17 passed, 5 failed" on old expectations; changed, those 5 pass. Seven kept pictures were recorded again and looked at |
 | First paint | `e2e/m11-map.spec.ts` | "17 pack files, 1594413 bytes" (limits 20 and 2,100,000) |
 | Scrolling the Original world, opening zoom, software drawing | 120 frames, main against this branch | median 57.7 and 56.1 ms on main, 61.7 and 54.1 ms here |
 | Types, lint, build, speed limits | `npx tsc --noEmit`, `npx eslint src scripts tests e2e`, `npm run build`, `npm run test:perf` | no output, no output, built, "5 passed (5)" |
