@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { TileWorkers } from '@/components/Tile/TileWorkers';
-import { TOWN_SIZE_ART, artFileOf, seatTileArt } from '@/components/art/inkArt';
-import { RIVER_PEN, RIVER_STEP, riverDrawing, riverSteps } from '@/components/map/riverCourse';
+import { TOWN_SIZE_ART, artFileOf, townTileArt } from '@/components/art/inkArt';
+import { RIVER_PEN, riverDrawing } from '@/components/map/riverCourse';
 import { TILE_PX } from '@/styles/theme';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -151,29 +151,6 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(r.body.match(/M/g)).toHaveLength(2);
   });
 
-  it('FR-1313 FR-1333 the pictures beside a river shrink and step off the water; far tiles and skipped tiles keep theirs', () => {
-    // A straight run west to east along row 2, its mouth on the sea at 6-2
-    const map = grid(8, 6, ['1-2', '2-2', '3-2', '4-2', '5-2'], ['6-2']);
-    const rivers = riverDrawing(map);
-    const steps = riverSteps(map, rivers);
-    const line = rivers.flatMap((r) => r.lines.flat());
-    const gap = (p: { x: number; y: number }) => Math.min(...line.map((q) => Math.hypot(p.x - q.x, p.y - q.y)));
-    for (const id of ['2-2', '3-2', '4-2']) {
-      const step = steps.get(id)!;
-      expect(step, id).toBeDefined();
-      expect(step.scale).toBe(RIVER_STEP.scale);
-      // moved away: the picture's new centre lies farther from the water than the tile's centre
-      const c = centre(id);
-      expect(gap({ x: c.x + step.dx, y: c.y + step.dy })).toBeGreaterThan(gap(c));
-    }
-    // two rows off the river, nothing moves; the sea never steps
-    expect(steps.has('3-4')).toBe(false);
-    expect(steps.has('6-2')).toBe(false);
-    // a skipped tile (the map skips capitals and town seats) keeps its picture
-    expect(riverSteps(map, rivers, (t) => t.id === '3-2').has('3-2')).toBe(false);
-    expect(riverSteps(map, [])).toEqual(new Map());
-  });
-
   it('FR-871 FR-872 FR-1313 on a new continent game the map draws both rivers on the ground, under the tile pictures, and no tile draws a river piece', () => {
     const game = newGame({ world: 'continent', seed: 1, landEdition: 2 });
     const riverTiles = game.map.tiles.flat().filter((t) => t.hasRiver).map((t) => t.id);
@@ -190,8 +167,6 @@ describe('FR-871 to FR-873 rivers drawn as thin curving lines (owner play-test 2
     expect(svg.previousElementSibling?.getAttribute('data-testid')).toBe('map-ground');
     expect(svg.querySelector('[data-testid="territory-border"]')).toBeNull();
     expect(svg.compareDocumentPosition(container.querySelector('[data-testid="tile"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // and the pictures beside the rivers step off them (FR-1313)
-    expect(container.querySelectorAll('[data-river-step]').length).toBeGreaterThan(0);
     expect(container.querySelector('[data-river-piece], [data-testid="river-course"]')).toBeNull();
     expect(container.querySelector('svg[data-icon="GiRiver"]')).toBeNull();
     unmount();
@@ -220,10 +195,10 @@ describe('FR-733 towns drawn by size', () => {
   });
 
   it('the seat draws its size picture; a capital keeps its own', () => {
-    expect(artFileOf(seatTileArt({ terrain: TerrainType.OpenRange }, 'hamlet')!)).toBe('terrain/town-hamlet.png');
-    expect(artFileOf(seatTileArt({ terrain: TerrainType.OpenRange }, 'village')!)).toBe('terrain/town-village.png');
-    expect(artFileOf(seatTileArt({ terrain: TerrainType.OpenRange }, 'town')!)).toBe('terrain/town.png');
-    expect(artFileOf(seatTileArt({ terrain: TerrainType.Capital }, 'hamlet')!)).toBe('terrain/capital.png');
+    expect(artFileOf(townTileArt({ terrain: TerrainType.OpenRange }, 'hamlet')!)).toBe('terrain/town-hamlet.png');
+    expect(artFileOf(townTileArt({ terrain: TerrainType.OpenRange }, 'village')!)).toBe('terrain/town-village.png');
+    expect(artFileOf(townTileArt({ terrain: TerrainType.OpenRange }, 'town')!)).toBe('terrain/town.png');
+    expect(artFileOf(townTileArt({ terrain: TerrainType.Capital }, 'hamlet')!)).toBe('terrain/capital.png');
     expect(Object.values(TOWN_SIZE_ART).map(artFileOf)).toEqual(['terrain/town-hamlet.png', 'terrain/town-village.png', 'terrain/town.png']);
   });
 

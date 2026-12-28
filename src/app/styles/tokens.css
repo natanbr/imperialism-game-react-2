@@ -107,6 +107,18 @@
   --color-ground-grass: #a6b282;
   --color-ground-desert: #dcb976;
   --color-ground-tundra: #afb69e;
+  /* FR-1650: the ground's tint under a range, bare hills and a wood, fading into the grass around them */
+  --color-ground-rock: #a39c78;
+  --color-ground-hills: #bca871;
+  --color-ground-wood: #7f8f4c;
+  /* FR-1652: a farm's earth, its rows and edge, a ploughed strip and its furrows; an orchard's grass and its mown rows */
+  --color-field-earth: #b79a62;
+  --color-field-row: #c6aa72;
+  --color-field-edge: #5b4526;
+  --color-field-ploughed: #94704a;
+  --color-field-furrow: #6d4e30;
+  --color-field-grass: #a9b56a;
+  --color-field-mown: #bcc67c;
   /* FR-1312: the art pack's painted palette, for the HUD buttons' stand-in pictures */
   --color-art-ink: #3b2a1c;
   --color-art-brass: #d2a64a;

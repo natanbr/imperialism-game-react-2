@@ -1,0 +1,29 @@
+# The land as one map (2026-12-28)
+
+Size L, view only. Owner 2026-12-27: "each tile is seperated and there is no feeling of one continues map (in particular with
+mountains)"; mountains and plains as single ranges; "I prefer to always have the original map at the bottom and only additional
+layers added on top"; a river must not make the tile next to it smaller. Four rounds of pictures; on 2026-12-28 he picked look 1,
+"From today's map", with new farms and orchards. FR-1650 to FR-1654.
+
+- **One drawing.** `map/landDrawing.ts` (pure) places every tree, peak and animal of the whole map; `LandLayer` draws them back
+  to front between the rivers and the tiles. Its input is `landSignature`: terrain, wool pasture, town seats. What is built is
+  not in it, so the land cannot change under a building.
+- **Ranges.** A second picture stands on the seam between two like neighbours. No new art: the pack's own pictures.
+- **Rivers.** Beside one the tile's picture is taken apart (single trees, cows, bushes) and each part steps to dry land at its
+  full size. A mountain is not taken apart: a river stops at its foot (FR-873).
+- **Buildings.** The pack's improvement pictures hold their own field or hill; the sheet's builder cuts the buildings out.
+- **Lines.** The grid line is gone. Borders are joined into lines and turn round their corners, as the shore already did.
+- **Sheets.** `map-land.webp` (182 KB) is new; `map-tiles.webp` falls from 592 KB to 43 KB with the four town pictures left.
+- Objection: farm beds and orchards are regular; over a whole province of farms the three patterns can be seen to repeat.
+
+## Evidence
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| All UI tests before the old look's tests were rewritten | `npx vitest run tests/ui` | "24 failed, 2132 passed (2156)": 23 on the replaced look, 1 pack file named in a comment (fixed) |
+| The rewritten and new map tests, and those that touch the map | `npx vitest run` on 17 `tests/ui` files | "215 passed (215)" |
+| Browser: map, look, world, war, art, sizes and clicks | `npx playwright test m11-map look m5-world m9-war pictures m11-art ergonomics` | "17 passed, 5 failed" on old expectations; changed, those 5 pass. Seven kept pictures were recorded again and looked at |
+| First paint | `e2e/m11-map.spec.ts` | "17 pack files, 1594413 bytes" (limits 20 and 2,100,000) |
+| Scrolling the Original world, opening zoom, software drawing | 120 frames, main against this branch | median 57.7 and 56.1 ms on main, 61.7 and 54.1 ms here |
+| Types, lint, build, speed limits | `npx tsc --noEmit`, `npx eslint src scripts tests e2e`, `npm run build`, `npm run test:perf` | no output, no output, built, "5 passed (5)" |
+| The whole suite | GitHub's checks on the pull request | see the pull request |

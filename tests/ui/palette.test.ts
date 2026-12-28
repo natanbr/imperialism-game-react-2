@@ -376,6 +376,9 @@ describe("FR-329 the tokens of the pack's look (M11, NR-032)", () => {
     groundGrass: ['--color-ground-grass', '#a6b282'],
     groundDesert: ['--color-ground-desert', '#dcb976'],
     groundTundra: ['--color-ground-tundra', '#afb69e'],
+    groundRock: ['--color-ground-rock', '#a39c78'],
+    groundHills: ['--color-ground-hills', '#bca871'],
+    groundWood: ['--color-ground-wood', '#7f8f4c'],
     mapHalo: ['--color-map-halo', '#c8b18a'],
   } as const;
 

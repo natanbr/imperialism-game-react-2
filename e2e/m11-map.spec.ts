@@ -85,25 +85,18 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 20 pack files, each 
   const files = await mapFiles(page);
   expect(files.length).toBeGreaterThanOrEqual(4);
   expect(files.filter((f) => !distinct.includes(f))).toEqual([]);
-  // FR-739: every tile picture is a frame of the one map-tiles sheet (128 px frames); no terrain or improvement file is asked
-  // for, and the two capital farms show their own square frame of it
+  // FR-739: every town picture is a frame of the map-tiles sheet; no terrain or improvement file is asked for
   const atlas = '/assets/map-atlases/map-tiles.webp';
   expect(distinct).toContain(atlas);
   expect(distinct.filter((f) => /\/(terrain|improvements)\//.test(f) && !/-base\.png$|open-water\.png$/.test(f))).toEqual([]);
   // FR-739: the fort marks are frames of the map-marks sheet
   expect(distinct.filter((f) => f.includes('/infrastructure/fort-'))).toEqual([]);
-  const frames = await page.locator('[data-tile-id="2-10"] [data-testid="tile-icon"], [data-tile-id="3-8"] [data-testid="tile-icon"]').evaluateAll(images =>
-    images.map(el => {
-      const img = el as HTMLImageElement;
-      return [img.dataset.art, new URL(img.currentSrc).pathname, img.naturalWidth, img.naturalHeight, getComputedStyle(img).objectFit, getComputedStyle(img).objectPosition];
-    })
-  );
-  // orchard-2 is frame 24 and horse-ranch frame 2 of 43 (map-tiles.json; FR-871 took the river pieces off): object-position
-  // i / 42 of the overflow
-  expect(frames).toEqual([
-    ['improvements/orchard-2.png', atlas, 128 * 43, 128, 'cover', '57.1429% 50%'],
-    ['terrain/horse-ranch.png', atlas, 128 * 43, 128, 'cover', '4.7619% 50%'],
-  ]);
+  // FR-1650, FR-1654: the land and what is built on it come from one more sheet, the orchard's barns among them
+  const landSheet = '/assets/map-atlases/map-land.webp';
+  expect(distinct).toContain(landSheet);
+  const sheetOf = (selector: string) => page.locator(selector).first().evaluate((el) => new URL(getComputedStyle(el).backgroundImage.slice(5, -2)).pathname);
+  await expect(page.locator('[data-tile-id="3-8"] [data-testid="tile-building"]')).toHaveAttribute('data-art', 'improvements/orchard-2.png');
+  expect([await sheetOf('[data-tile-id="3-8"] [data-testid="tile-building"]'), await sheetOf('[data-land-tile="2-10"]')]).toEqual([landSheet, landSheet]);
   // FR-1640: the HUD's emblems are drawn, so the interface sheet (FR-664) is not a first-paint request: the first input fetches it
   expect(distinct).not.toContain('/assets/map-atlases/ui-icons.webp');
   expect(distinct.filter((f) => ['warehouse', 'capitol', 'railyard'].some((b) => f === `${PACK}buildings/${b}.png`))).toEqual([]);
@@ -175,18 +168,19 @@ test('FR-322 FR-323 FR-327 the map\'s pictures load, the minerals carry their ma
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await picturesLoaded(page);
 
-  // FR-322: one picture per land tile, none on the sea, below the border and rail overlay
-  await expect(page.locator('[data-testid="tile"]:not([data-terrain="water"]) [data-testid="tile-icon"]')).toHaveCount(226);
-  await expect(page.locator('[data-testid="tile"][data-terrain="water"] [data-testid="tile-icon"]')).toHaveCount(0);
+  // FR-1650: the land is one layer over the ground, the 12 seats' towns lie on it, all below the border and rail overlay
+  await expect(page.locator('[data-testid="tile"]:not([data-terrain="water"]) [data-testid="tile-icon"]')).toHaveCount(12);
+  await expect(page.locator('[data-testid="tile"][data-terrain="water"] :is([data-testid="tile-icon"], [data-testid="tile-building"])')).toHaveCount(0);
   const stacking = await page.evaluate(() => {
     const z = (el: Element | null) => (el ? Number(getComputedStyle(el).zIndex) : NaN);
     return {
+      land: z(document.querySelector('[data-testid="land-layer"]')),
       picture: z(document.querySelector('[data-testid="tile-icon"]')),
       overlay: z(document.querySelector('[data-testid="territory-border"]')!.closest('svg')),
       ground: z(document.querySelector('[data-testid="map-ground"]')),
     };
   });
-  expect(stacking).toEqual({ picture: 0, overlay: 1, ground: 0 });
+  expect(stacking).toEqual({ land: 0, picture: 0, overlay: 1, ground: 0 });
   // FR-323: Arvelia's coal and iron ore hills show their goods marks; Testland's hidden coal none
   await expect(page.locator('[data-tile-id="12-3"] [data-testid="resource-mark"]')).toHaveAttribute('data-art', 'goods/coal.png');
   await expect(page.locator('[data-tile-id="12-4"] [data-testid="resource-mark"]')).toHaveAttribute('data-art', 'goods/iron-ore.png');
@@ -228,14 +222,13 @@ test("FR-1620 FR-1625 an army is one flagged camp on the open map, with no box",
   expect(errors).toEqual([]);
 });
 
-// FR-355: the sea showed a brick-like grid of tile lines over the water texture; water tiles SHALL draw none, land tiles
-// keep it (FR-087).
-test('FR-355 the sea shows no grid line over the water texture, the land keeps it', async ({ page }) => {
+// FR-1650 (after FR-355, which took them off the sea): tile lines cut the map into boxes; no tile draws one.
+test('FR-1650 FR-355 no tile, land or sea, shows a grid line', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
 
-  // FR-355: the same 1 px border on every tile (42 px each, FR-088), transparent on the sea
+  // FR-355: the same 1 px border on every tile (42 px each, FR-088), transparent
   const borders = await page.locator('[data-testid="tile"]').evaluateAll((els) => {
     const seen: Record<string, string[]> = {};
     for (const el of els) {
@@ -246,7 +239,7 @@ test('FR-355 the sea shows no grid line over the water texture, the land keeps i
     }
     return seen;
   });
-  expect(borders).toEqual({ land: ['1px rgba(59, 59, 59, 0.12) rgba(59, 59, 59, 0.12)'], sea: ['1px rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)'] });
+  expect(borders).toEqual({ land: ['1px rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)'], sea: ['1px rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)'] });
   expect(errors).toEqual([]);
 });
 

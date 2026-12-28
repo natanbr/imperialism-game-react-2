@@ -252,51 +252,23 @@ export const TOWN_SIZE_ART: Readonly<Record<TownSize, string>> = {
 };
 
 /**
- * FR-739 (replaces the capital-farmland and wool-town sheets): every picture a map tile can show (`tileArt`,
- * `seatTileArt`), each terrain's, the wool pasture, each improvement at levels 1 to 3, and the hamlet and village (FR-733),
- * is a 128 px frame of one lossless
- * sheet (scripts/build-map-tiles-atlas.mjs, public/assets/map-atlases/map-tiles.json), so the map costs one request of the
- * FR-339 first-paint budget and a tile that gains a level asks for no new file.
+ * FR-739, FR-1650: the pictures a tile itself draws, a capital's and a town's at its three sizes, each a 128 px frame of
+ * one lossless sheet (scripts/build-map-tiles-atlas.mjs, public/assets/map-atlases/map-tiles.json). The land and what is
+ * built on it come from the map-land sheet (map/landSprites.ts).
  */
 export const MAP_TILES_ATLAS = "/assets/map-atlases/map-tiles.webp";
-export const MAP_TILE_FRAMES: readonly string[] = [
-  ...new Set([
-    ...Object.values(TERRAIN_ART).filter((src): src is string => src !== undefined),
-    WOOL_PASTURE_ART,
-    ...Object.values(IMPROVEMENT_ART).flatMap((levels) => levels ?? []),
-    // FR-733: appended, so the frames before keep their places
-    TOWN_SIZE_ART.hamlet,
-    TOWN_SIZE_ART.village,
-  ]),
-];
+export const MAP_TILE_FRAMES: readonly string[] = [TOWN_SIZE_ART.town, CAPITAL_ART, TOWN_SIZE_ART.hamlet, TOWN_SIZE_ART.village];
 /** A map tile picture's frame on the map-tiles sheet and the sheet's frame count; undefined when it is not on it. */
 export const mapTileFrame = (src: string): { index: number; count: number } | undefined => {
   const index = MAP_TILE_FRAMES.indexOf(src);
   return index >= 0 ? { index, count: MAP_TILE_FRAMES.length } : undefined;
 };
 
-/**
- * The one picture a map tile shows (FR-322): a capital or town its terrain's; else a resource at level 1 to 3 with an
- * improvement that level's improvement; else the terrain's (a hidden coal hill and an opened one at level 0 both show
- * barren hills). None on water, river and coast.
- */
-export const tileArt = (tile: Pick<Tile, "terrain" | "resource">): string | undefined => {
-  if (tile.terrain === TerrainType.Capital || tile.terrain === TerrainType.Town) return terrainArt(tile.terrain);
-  const improved = tile.resource ? improvementArt(tile.resource.type, tile.resource.level) : undefined;
-  return improved ?? terrainArt(tile.terrain, tile.resource?.type);
-};
-
-/** The terrains a mine stands in: barren or fertile hills, and mountains (FR-692). */
-const MINE_LAND: readonly TerrainType[] = [TerrainType.BarrenHills, TerrainType.FertileHills, TerrainType.Mountains];
-
-/**
- * FR-692 (owner 2026-12-04: "the original game has hills and mountains, our game only mountains"): a mine at level 1 to 3
- * stands on its land's picture, hills or mountains, so a mine in the hills and one in the mountains differ on the map.
- * The land picture; undefined for every other tile (one picture, FR-322).
- */
-export const tileGroundArt = (tile: Pick<Tile, "terrain" | "resource">): string | undefined =>
-  tile.resource && IMPROVEMENT_STEM[tile.resource.type] === "mine" && improvementArt(tile.resource.type, tile.resource.level)
-    && MINE_LAND.includes(tile.terrain) ? TERRAIN_ART[tile.terrain] : undefined;
+/** FR-1654: the improvement whose buildings stand on the tile (at level 1 to 3); none on a capital or town. */
+export const tileBuildingArt = (tile: Pick<Tile, "terrain" | "resource">): string | undefined =>
+  tile.resource && tile.terrain !== TerrainType.Capital && tile.terrain !== TerrainType.Town
+    ? improvementArt(tile.resource.type, tile.resource.level)
+    : undefined;
 
 /** Each warehouse commodity's picture (FR-318 (c)), by game id; the manifest's labels are not the game's names. */
 const GOODS_ART: Record<WarehouseCommodities, string> = {
@@ -461,11 +433,13 @@ export const campArt = (regiments: number): string =>
   regiments >= 4 ? MARK_ART.camp4 : regiments === 3 ? MARK_ART.camp3 : regiments === 2 ? MARK_ART.camp2 : MARK_ART.army;
 
 /**
- * FR-675, FR-733: a province's seat that is not a capital draws its town at its size (`true`: the full town); any other
- * tile its own picture (FR-322).
+ * FR-675, FR-733: the picture of a tile that is a town: a capital its own, a province's seat its town at its size (`true`:
+ * the full town), any other town the full one. None on every other tile (FR-1650: the land is drawn as one, LandLayer).
  */
-export const seatTileArt = (tile: Pick<Tile, "terrain" | "resource">, seat: boolean | TownSize): string | undefined =>
-  seat && tile.terrain !== TerrainType.Capital ? TOWN_SIZE_ART[seat === true ? "town" : seat] : tileArt(tile);
+export const townTileArt = (tile: Pick<Tile, "terrain">, seat: boolean | TownSize): string | undefined =>
+  tile.terrain === TerrainType.Capital ? CAPITAL_ART
+    : seat ? TOWN_SIZE_ART[seat === true ? "town" : seat]
+      : tile.terrain === TerrainType.Town ? TOWN_SIZE_ART.town : undefined;
 
 /** The empty-survey mark (FR-665): a site a prospector searched and found nothing on; none anywhere else. */
 export const surveyMarkArt = (tile: Pick<Tile, "prospected" | "resource">): string | undefined =>

@@ -41,7 +41,7 @@ const onKey = (act: () => void) => (e: React.KeyboardEvent) => {
  * or "not allowed" with the reason as its tooltip, FR-1141), pressed while its regiments are selected.
  */
 function TargetProvince({ p, target, pressed, select }: { p: MilitaryProvinceView; target: CursorAction | undefined; pressed: boolean; select: (id: string) => void }) {
-  const { cursor } = useTileVisuals(target ?? null, true);
+  const { cursor } = useTileVisuals(target ?? null);
   const blocked = target?.type === "blocked";
   const kind = !target ? undefined : target.type === "blocked" ? "blocked" : target.type === "army" ? target.kind : target.type;
   return (

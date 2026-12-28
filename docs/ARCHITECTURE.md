@@ -877,10 +877,16 @@ river marker `GiRiver` (removed by FR-732: rivers are the pack's river pieces, `
 `HUD_PX` (a test checks both files agree, and that no colour literal sits in components, hooks or
 `globals.css`). Under the tile rows `components/map/MapGround.tsx` draws the map's ground as one SVG
 (FR-321): `map/shoreline.ts`, a TypeScript port of the pack demo's shoreline, turns the land and water pattern into
-rounded masks for deep water, shallows, a sand rim and the grass, with desert and tundra patches; textures repeat at
+rounded masks for deep water, shallows, a sand rim and the grass, with desert and tundra as areas and a tint under
+mountains, hills and woods (FR-1650); textures repeat at
 their own 512 px; the SVG is memoised on the land and water signature (the same DOM node after End Turn) and its layer
 is isolated (`contain: strict`; e2e/m11-map.spec.ts measures the frames while scrolling); past the map the scroller's
-background is the same open-water texture, scrolling with the map from its origin (FR-340). On a capital or town that
+background is the same open-water texture, scrolling with the map from its origin (FR-340). The land on it is one drawing
+over the whole map (FR-1650 to FR-1653): `map/landDrawing.ts` (pure) turns terrain, rivers and town seats into field parcels
+(SVG, in the rivers' SVG and under them) and pictures at a place (`map/LandLayer.tsx`), worked out again only when
+`landSignature` or the rivers change, so nothing built, found or ordered can alter it. A tile adds its town
+(`Tile/TileIcon.tsx`) or its buildings (`Tile/TileBuilding.tsx`, FR-1654). The sprites are cut from the pack into
+`map-atlases/map-land.webp` by `scripts/build-map-land-atlas.mjs`, which writes `map/landSprites.json`. On a capital or town that
 holds civilians or a minor's name tag the tile picture moves to the top centre at 24 px, above the civilians' button
 (FR-341). MapView's SVG overlay
 draws, above the tile pictures and below every tile mark and the selection, first a pale halo (`--color-map-halo`,
@@ -947,8 +953,8 @@ in `public/assets/ink-and-wash/`, which stay as supplied (`.gitattributes` marks
 `core.autocrlf=true` checkout keeps the manifest's checksums). Each export gives a URL `/assets/ink-and-wash/<manifest
 file>` (no query string), or `undefined` where the pack draws nothing: `terrainArt(terrain, resource?)` (fertile hills
 with wool: the wool pasture), `improvementArt(resource, level)` (levels 1 to 3; none at 0, for fish and horses),
-`tileArt(tile)` (FR-322: capital or town its terrain, else the improvement of a level 1 to 3 resource, else the
-terrain), `resourceMarkArt(tile)` (a known coal, iron ore, gold, gems or oil), `goodsArt(commodity)`,
+`townTileArt(tile, seat)` and `tileBuildingArt(tile)` (FR-1650, FR-1654: a capital's or town's picture; the improvement of
+a level 1 to 3 resource), `resourceMarkArt(tile)` (a known coal, iron ore, gold, gems or oil), `goodsArt(commodity)`,
 `civilianArt(workerType)`, `gradeArt(grade)` and `LABOUR_ART`, `buildingArt(industryType)` and `CAPITOL_ART`,
 `regimentArt(type)`, `fortArt(level)`, `DEPOT_ART`, `PORT_ART`, `RAIL_ART` / `SELECTION_ART` (`{ url, width, height }`),
 `STATION_ART.connected` / `.disconnected` (`STATION_ART_PX` 12), `GROUND_ART.grass` / `.water` / `.desert` / `.tundra`

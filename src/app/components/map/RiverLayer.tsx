@@ -27,8 +27,8 @@ export interface RiverLayerProps {
 }
 
 /**
- * The map's rivers (FR-871, FR-1330, FR-1331), in their own SVG on the ground under the tile pictures (FR-1313: the
- * pictures beside a river step aside, `riverSteps`), as the original draws them: the sea's water in a thin, wandering
+ * The map's rivers (FR-871, FR-1330, FR-1331), in their own SVG on the ground under the tile pictures (what stands
+ * on the land beside a river keeps off it, FR-1653), as the original draws them: the sea's water in a thin, wandering
  * channel between ragged earth banks. Decorative: Tile Info says River.
  */
 const RiverLayerInner: React.FC<RiverLayerProps> = ({ rivers }) => {

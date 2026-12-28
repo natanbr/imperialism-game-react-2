@@ -11,7 +11,7 @@
 // building, the depot and port, the rail piece, the selection and station marks, the ground textures and the cursors map to
 // a pack file by game id, and INK_ART_FILES / INK_ART_UNUSED split the manifest. FR-319: its guards, iterating INK_ART_FILES
 // (manifest family, size, anchor, file on disk, checksum), enum completeness, no other source naming a pack file, and the
-// .gitattributes line that keeps the pack's bytes on a core.autocrlf=true checkout. FR-322 and FR-323's rules (tileArt,
+// .gitattributes line that keeps the pack's bytes on a core.autocrlf=true checkout. FR-1650, FR-1654 and FR-323's rules (townTileArt, tileBuildingArt,
 // resourceMarkArt) on the new continent game.
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'child_process';
@@ -64,7 +64,8 @@ import {
   regimentArt,
   resourceMarkArt,
   terrainArt,
-  tileArt,
+  tileBuildingArt,
+  townTileArt,
 } from '@/components/art/inkArt';
 import type { GameState } from '@/types/GameState';
 import type { IndustryType, WorkerGrade } from '@/types/Industry';
@@ -591,36 +592,29 @@ describe("FR-322 FR-323 what the table gives a tile (the map's rules)", () => {
   const continent = newGame({ seed: 1, world: 'continent' });
   const tileOf = (game: GameState, id: string): Tile => game.map.tiles.flat().find((t) => t.id === id)!;
 
-  it('FR-322 a new continent game: the capital 2-9 its terrain picture, the level-1 farm 3-9 farm-1, the hidden coal hills 5-2 barren hills', () => {
+  it('FR-1650 FR-1654 a new continent game: the capital 2-9 its picture, the level-1 farm 3-9 farm-1, the hidden coal hills 5-2 nothing', () => {
     expect(tileOf(continent, '2-9').terrain).toBe(TerrainType.Capital);
-    expect(fileOf(tileArt(tileOf(continent, '2-9')))).toBe('terrain/capital.png');
+    expect(fileOf(townTileArt(tileOf(continent, '2-9'), false))).toBe('terrain/capital.png');
     expect(tileOf(continent, '3-9').resource).toMatchObject({ type: ResourceType.Grain, level: 1 });
-    expect(fileOf(tileArt(tileOf(continent, '3-9')))).toBe('improvements/farm-1.png');
+    expect(fileOf(tileBuildingArt(tileOf(continent, '3-9')))).toBe('improvements/farm-1.png');
     expect(tileOf(continent, '5-2').resource).toMatchObject({ type: ResourceType.Coal, level: 0, discovered: false });
-    expect(fileOf(tileArt(tileOf(continent, '5-2')))).toBe('terrain/barren-hills.png');
-    // Every land tile has a picture, the sea none
-    const tiles = continent.map.tiles.flat();
-    const wrong = tiles.filter((t) => (t.terrain === TerrainType.Water ? tileArt(t) !== undefined : tileArt(t) === undefined));
-    expect(wrong.map((t) => t.id)).toEqual([]);
+    expect(tileBuildingArt(tileOf(continent, '5-2'))).toBeUndefined();
+    expect(continent.map.tiles.flat().filter((t) => t.terrain === TerrainType.Water && (tileBuildingArt(t) || townTileArt(t, false)))).toEqual([]);
   });
 
-  it('FR-322 on hand-built tiles: capital and town keep their picture whatever they hold; level 0 and unimproved resources show the terrain', () => {
-    const grain1 = { type: ResourceType.Grain, level: 1 };
-    expect(fileOf(tileArt({ terrain: TerrainType.Capital, resource: grain1 }))).toBe('terrain/capital.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.Town, resource: grain1 }))).toBe('terrain/town.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.Farm, resource: { type: ResourceType.Grain, level: 0 } }))).toBe('terrain/farm.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.Farm, resource: { type: ResourceType.Grain, level: 3 } }))).toBe('improvements/farm-3.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.BarrenHills, resource: { type: ResourceType.Coal, level: 0, discovered: true } }))).toBe('terrain/barren-hills.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.BarrenHills, resource: { type: ResourceType.Coal, level: 2, discovered: true } }))).toBe('improvements/mine-2.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.Swamp, resource: { type: ResourceType.Oil, level: 1, discovered: true } }))).toBe('improvements/oil-well-1.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.HorseRanch, resource: { type: ResourceType.Horses, level: 1 } }))).toBe('terrain/horse-ranch.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.FertileHills, resource: { type: ResourceType.Wool, level: 0 } }))).toBe('terrain/wool-pasture.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.FertileHills, resource: { type: ResourceType.Wool, level: 1 } }))).toBe('improvements/wool-1.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.FertileHills }))).toBe('terrain/fertile-hills.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.Desert }))).toBe('terrain/desert.png');
-    expect(fileOf(tileArt({ terrain: TerrainType.Tundra }))).toBe('terrain/tundra.png');
-    expect(tileArt({ terrain: TerrainType.River })).toBeUndefined();
-    expect(tileArt({ terrain: TerrainType.Coast })).toBeUndefined();
+  it('FR-1650 FR-1654 on hand-built tiles: a capital or town shows no other building; level 0 and unimproved resources none', () => {
+    const at = (terrain: TerrainType, type: ResourceType, level: number) => fileOf(tileBuildingArt({ terrain, resource: { type, level, discovered: true } }));
+    expect(tileBuildingArt({ terrain: TerrainType.Capital, resource: { type: ResourceType.Grain, level: 1 } })).toBeUndefined();
+    expect(tileBuildingArt({ terrain: TerrainType.Town, resource: { type: ResourceType.Grain, level: 1 } })).toBeUndefined();
+    expect(fileOf(townTileArt({ terrain: TerrainType.Town }, false))).toBe('terrain/town.png');
+    expect(townTileArt({ terrain: TerrainType.Farm }, false)).toBeUndefined();
+    expect(tileBuildingArt({ terrain: TerrainType.Farm, resource: { type: ResourceType.Grain, level: 0 } })).toBeUndefined();
+    expect(tileBuildingArt({ terrain: TerrainType.HorseRanch, resource: { type: ResourceType.Horses, level: 1 } })).toBeUndefined();
+    expect(tileBuildingArt({ terrain: TerrainType.Desert })).toBeUndefined();
+    expect(at(TerrainType.Farm, ResourceType.Grain, 3)).toBe('improvements/farm-3.png');
+    expect(at(TerrainType.BarrenHills, ResourceType.Coal, 2)).toBe('improvements/mine-2.png');
+    expect(at(TerrainType.Swamp, ResourceType.Oil, 1)).toBe('improvements/oil-well-1.png');
+    expect(at(TerrainType.FertileHills, ResourceType.Wool, 1)).toBe('improvements/wool-1.png');
   });
 
   it('FR-323 a known coal, iron ore, gold, gems or oil resource gets its goods mark; a hidden one or any other resource none', () => {
