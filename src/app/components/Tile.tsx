@@ -41,7 +41,7 @@ interface TileProps {
   transportNetwork: TransportNetwork;
   /** On a province's seat: its army markers (FR-210); absent elsewhere. */
   armyMarkers?: readonly MarkerView[];
-  townMarker?: { label: string; name: string; art: string; size: TownSize };
+  townMarker?: { label: string; name: string; art: string | undefined; size: TownSize };
   /** The map's one Tab stop (FR-369). */
   tabbable?: boolean;
   /** FR-821: a port's or coastal capital's lighthouse state and its words; absent elsewhere. */
@@ -194,7 +194,7 @@ const TileComponentInner: React.FC<TileProps> = ({
     >
       <TileIcon src={townTileArt(tile, townMarker?.size ?? false)} crowded={crowded} />
       {!townMarker && <TileBuilding src={tileBuildingArt(tile)} footX={foot.x} footY={foot.y} />}
-      {townMarker && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}
+      {townMarker?.art && <span aria-hidden="true" className={styles.townMarker} title={townMarker.label}
         data-testid="town-marker"><UiIcon src={townMarker.art} size={14} className={styles.townMarkerArt} /></span>}
       {minorCapital && <TileName minorId={minorCapital.id} name={minorCapital.name} />}
       {/* FR-772: a town's name, a Great Power's capital its country's; hidden from assistive technology (the tile's own

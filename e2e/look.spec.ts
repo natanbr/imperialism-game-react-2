@@ -157,8 +157,10 @@ test('FR-090 the whole map fits 1280x720 next to the HUD, with an icon on every 
   for (const id of capitals) {
     expect(await onTop(id), `FR-623 capital picture at ${id}`).toBe('picture');
     const marker = tile(page, id).getByTestId('town-marker');
-    await expect(marker).toBeInViewport();
-    const coveredControls = await marker.evaluate(el => {
+    // FR-1655: our own capital has no idle mark
+    await expect(marker).toHaveCount(id === '2-9' ? 0 : 1);
+    if (id !== '2-9') await expect(marker).toBeInViewport();
+    const coveredControls = id === '2-9' ? [] : await marker.evaluate(el => {
       const markerBox = el.getBoundingClientRect();
       const controls = document.querySelectorAll(
         '[data-testid="army-marker"], [data-testid="worker-button"], [data-testid="worker-stack"], [data-testid="worker-marker"], [data-testid="minor-name"]'

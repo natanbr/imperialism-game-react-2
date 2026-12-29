@@ -68,11 +68,12 @@ describe('FR-675 FR-676 the town seat and its mark', () => {
     expect(icon(NW_SEAT)).toBe('terrain/town-hamlet.png');
     expect(icon(CAPITAL)).toBe('terrain/capital.png');
     const marks = [...container.querySelectorAll('[data-testid="town-marker"]')];
-    expect(marks).toHaveLength(12);
+    // FR-1655: the 12 seats but our own four, all idle on turn 1
+    expect(marks).toHaveLength(8);
     const states = new Set(Object.values(TOWN_STATUS_ART).map(artFileOf));
     for (const mark of marks) expect(states.has(mark.querySelector('img')?.getAttribute('data-art') ?? '')).toBe(true);
-    // Our town is Idle on turn 1; a rival's seat shows the plain seat mark
-    expect(tileEl(container, NW_SEAT).querySelector('[data-testid="town-marker"] img')?.getAttribute('data-art')).toBe('map-ui/town-idle.png');
+    expect(tileEl(container, NW_SEAT).querySelector('[data-testid="town-marker"]')).toBeNull();
+    // A rival's seat shows the plain seat mark
     expect(tileEl(container, '16-4').querySelector('[data-testid="town-marker"] img')?.getAttribute('data-art')).toBe('map-ui/town-seat.png');
     expect(marks.some((m) => /[○◐●×⌂]/.test(m.textContent ?? ''))).toBe(false);
     unmount();
