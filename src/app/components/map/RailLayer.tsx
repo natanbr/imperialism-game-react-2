@@ -18,7 +18,13 @@ export const RailPiece = React.memo(function RailPiece({ piece }: { piece: RailP
       aria-hidden="true"
     >
       <path d={piece.wash} className={styles.wash} data-testid="rail-wash" />
-      {piece.trestle && <path d={piece.trestle} className={styles.trestle} data-testid="rail-trestle" />}
+      {piece.trestle && (
+        <>
+          {/* The dark edge first, then the planks over it, so the decks of a junction's tracks join into one */}
+          <path d={piece.trestle} className={styles.trestle} data-testid="rail-trestle" />
+          <path d={piece.trestle} className={styles.deck} data-testid="rail-deck" />
+        </>
+      )}
       <path d={piece.ties} className={styles.ties} data-testid="rail-ties" />
       <path d={piece.rails} className={styles.rails} data-testid="rail-rails" />
       {piece.platform && <path d={piece.platform} className={styles.platform} data-testid="rail-platform" />}

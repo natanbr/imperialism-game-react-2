@@ -27,3 +27,10 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 | Scrolling the Original world, opening zoom, software drawing | 120 frames, main against this branch | median 57.7 and 56.1 ms on main, 61.7 and 54.1 ms here |
 | Types, lint, build, speed limits | `npx tsc --noEmit`, `npx eslint src scripts tests e2e`, `npm run build`, `npm run test:perf` | no output, no output, built, "5 passed (5)" |
 | The whole suite | GitHub's checks on the pull request | see the pull request |
+
+## 2026-12-29: the owner's notes after playing it (FR-1655 to FR-1657)
+
+- The shutter over an idle town is off the map; Tile Info keeps it.
+- The "weird railroad icon" was FR-570's timber trestle, drawn along 60% of every river tile's track wherever the water ran.
+  Now `railDrawing` takes the rivers' middle lines and lays a plank deck only where the track is within 3 px of one.
+- A civilian on a job is grey and rocks (CSS `rotate` only, off under reduced motion).

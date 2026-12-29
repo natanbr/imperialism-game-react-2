@@ -4,6 +4,7 @@ import type { GameMap } from "@/types/Map";
 import type { Tile } from "@/types/Tile";
 import { TILE_PX } from "@/styles/theme";
 import { createTileId, parseTileId } from "@/utils/tileIdUtils";
+import type { RiverDrawing } from "./map/riverCourse";
 
 /**
  * FR-570: the rail in the ink and wash style, drawn tile by tile. Each railed tile draws its own piece from its centre to
@@ -14,8 +15,8 @@ import { createTileId, parseTileId } from "@/utils/tileIdUtils";
  * - two other links: one smooth curve from edge to edge that bends past the centre (a quadratic curve with the centre
  *   as its control point, so it leaves each edge along its link);
  * - three or more: a junction, a spoke from the centre to each edge.
- * A piece is two thin rails with short cross ties over a faint wash; on a river tile a timber trestle (two beams and three
- * bents) lies under it, on a depot or a port a platform beside it. A rail job draws its section, from the tile it starts
+ * A piece is two thin rails with short cross ties over a faint wash; where it crosses a river's water, and only there, a
+ * short bridge deck lies under it (FR-1656), on a depot or a port a platform beside it. A rail job draws its section, from the tile it starts
  * on to its own, as pencil ties without rails. The wobble that makes it a pen line is drawn from the tile id, never
  * from Math.random, so a tile looks the same on every render. Each piece is cached by what it is drawn from.
  */
@@ -43,9 +44,11 @@ export const RAIL_PEN = {
   tieSpacing: 5.6,
   /** How far a rail bows from a true line at most (the pen's unevenness). */
   wobble: 0.45,
-  /** A bridge's beams this far beyond each rail, its bents this far beyond the beams. */
-  beamGap: 1.8,
-  bentOverhang: 1.6,
+  /** A bridge's deck runs this far beyond each rail. */
+  deckOverhang: 1.8,
+  /** How near a river's middle line the track is over its water, and how far a bridge runs on past it onto each bank. */
+  water: 3,
+  bridgeBank: 2.5,
   /** A station's platform: length along the track, width, gap from the rail. */
   platform: [7, 2, 1] as const,
 } as const;
@@ -59,7 +62,8 @@ export interface RailPieceInput {
   nationId: string;
   /** The directions (0 east, then clockwise) of the tile's links. */
   dirs: readonly number[];
-  bridge: boolean;
+  /** The rivers' middle lines round the tile, as points in map px; none where no river runs. */
+  water?: readonly P[];
   station: boolean;
 }
 
@@ -198,19 +202,28 @@ function ties(q: Quad, pen: () => number, skip = 0): string {
 const rails = (q: Quad, pen: () => number) =>
   [1, -1].map((side) => quadPath(offset(q, (side * RAIL_PEN.gauge) / 2, pen() * RAIL_PEN.wobble))).join("");
 
-/** A bridge's timber over the middle of a curve: two beams outside the rails and three bents across them. */
-function trestle(q: Quad): string {
-  const middle = part(q, 0.2, 0.8);
-  const beam = RAIL_PEN.gauge / 2 + RAIL_PEN.beamGap;
-  const bent = beam + RAIL_PEN.bentOverhang;
-  const beams = [beam, -beam].map((off) => quadPath(offset(middle, off))).join("");
-  const bents = [0.2, 0.5, 0.8]
-    .map((t) => {
-      const [p, n] = [at(q, t), perp(tangentAt(q, t))];
-      return segPath(add(p, mul(n, -bent)), add(p, mul(n, bent)));
-    })
-    .join("");
-  return beams + bents;
+/** The stretches of a curve that lie over the water, bank to bank, as lengths along it; none where it only runs beside it. */
+function crossings(q: Quad, water: readonly P[]): [number, number][] {
+  if (water.length === 0) return [];
+  const { length, tAt } = arc(q);
+  const spans: [number, number][] = [];
+  for (let s = 0; s <= length; s += 0.5) {
+    const p = at(q, tAt(s));
+    if (!water.some((w) => Math.hypot(w.x - p.x, w.y - p.y) < RAIL_PEN.water)) continue;
+    const last = spans[spans.length - 1];
+    if (last && s - last[1] <= 2 * RAIL_PEN.bridgeBank) last[1] = s;
+    else spans.push([s, s]);
+  }
+  return spans.map(([a, b]) => [Math.max(0, a - RAIL_PEN.bridgeBank), Math.min(length, b + RAIL_PEN.bridgeBank)]);
+}
+
+/** A bridge's deck over one stretch of a curve: a closed strip a little wider than the ties, square to the track at both banks. */
+function bridgeDeck(q: Quad, [from, to]: [number, number]): string {
+  const { tAt } = arc(q);
+  const middle = part(q, tAt(from), tAt(to));
+  const half = RAIL_PEN.gauge / 2 + RAIL_PEN.deckOverhang;
+  const [left, right] = [offset(middle, half), offset(middle, -half)];
+  return `${quadPath(left)}L${pt(right.p2)}Q${pt(right.c)} ${pt(right.p0)}Z`;
 }
 
 /** A station's platform: a strip beside the track at `t` of the curve, on the side away from `away`. */
@@ -257,19 +270,20 @@ export function drawRailPiece(input: RailPieceInput, tileSize: number = TILE_PX)
   // A junction's rails run on past the centre by half the gauge, so its spokes cross there instead of leaving a gap
   const railStrokes =
     shape === "junction" ? strokes.map((q) => ({ ...q, p0: sub(q.p0, mul(unit(sub(q.p2, q.p0)), RAIL_PEN.gauge / 2)) })) : strokes;
+  const deck = strokes.map((q) => crossings(q, input.water ?? []).map((span) => bridgeDeck(q, span)).join("")).join("");
   const drawing: RailPieceDrawing = {
     tileId: input.tileId,
     nationId: input.nationId,
     shape,
     station: input.station,
-    bridge: input.bridge,
+    bridge: deck !== "",
     cx: o.x,
     cy: o.y,
     wash: strokes.map(quadPath).join(""),
     ties: strokes.map((q) => ties(q, pen, shape === "junction" ? RAIL_PEN.gauge + 1 : 0)).join(""),
     rails: railStrokes.map((q) => rails(q, pen)).join(""),
   };
-  if (input.bridge) drawing.trestle = strokes.map(trestle).join("");
+  if (deck) drawing.trestle = deck;
   if (input.station) drawing.platform = platform(strokes[0], dirs.length === 2 ? 0.5 : 0, o);
   return drawing;
 }
@@ -281,6 +295,10 @@ export function drawRailConstruction(tileId: string, from: P, to: P, fromTileId:
   const c = add(mul(add(a, b), 0.5), mul(perp(unit(sub(b, a))), pen() * RAIL_PEN.wobble));
   return { tileId, fromTileId, ties: ties({ p0: a, c, p2: b }, pen) };
 }
+
+/** The points of the rivers' middle lines within `reach` px of a place, each way. */
+const waterNear = (rivers: readonly RiverDrawing[], o: P, reach: number): P[] =>
+  rivers.flatMap((r) => r.lines.flat().filter((p) => Math.abs(p.x - o.x) <= reach && Math.abs(p.y - o.y) <= reach));
 
 // Per tile: a piece is drawn once for what it is drawn from and reused on every later render while that stays the same
 const pieceCache = new Map<string, RailPieceDrawing>();
@@ -298,9 +316,9 @@ function cached<V>(cache: Map<string, V>, key: string, make: () => V): V {
 /**
  * The rail drawing of the map: one piece for every tile at the end of a link of the rail graph (`railLinksOf`, FR-079),
  * none for a tile without a link, and one section for every rail job with its start tile. A tile in two nations' graphs
- * draws one piece with both nations' links, named after the first.
+ * draws one piece with both nations' links, named after the first. `rivers` is the map's river drawing, for the bridges.
  */
-export function railDrawing(map: GameMap, links: readonly RailLink[], tileSize: number = TILE_PX): RailDrawing {
+export function railDrawing(map: GameMap, links: readonly RailLink[], rivers: readonly RiverDrawing[], tileSize: number = TILE_PX): RailDrawing {
   const tileAt = (x: number, y: number): Tile | undefined => map.tiles[y]?.[x];
   const byTile = new Map<string, { x: number; y: number; nationId: string; dirs: number[] }>();
   const note = (node: { x: number; y: number }, dir: number, nationId: string) => {
@@ -317,11 +335,12 @@ export function railDrawing(map: GameMap, links: readonly RailLink[], tileSize: 
   }
   const pieces = [...byTile].map(([tileId, { x, y, nationId, dirs }]) => {
     const tile = tileAt(x, y);
-    const bridge = !!tile?.hasRiver;
+    const o = centreOf(x, y, tileSize);
+    const water = waterNear(rivers, o, tileSize * 0.75);
     const station = !!(tile?.depot || tile?.port);
     const mask = dirs.reduce((m, d) => m | (1 << d), 0);
-    return cached(pieceCache, `${tileId}|${nationId}|${mask}|${+bridge}${+station}|${tileSize}`, () =>
-      drawRailPiece({ tileId, x, y, nationId, dirs, bridge, station }, tileSize)
+    return cached(pieceCache, `${tileId}|${nationId}|${mask}|${water.map(pt).join()}|${+station}|${tileSize}`, () =>
+      drawRailPiece({ tileId, x, y, nationId, dirs, water, station }, tileSize)
     );
   });
   const constructions: RailConstructionDrawing[] = [];

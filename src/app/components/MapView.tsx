@@ -268,7 +268,7 @@ export const MapView: React.FC = () => {
   // over the links each railed tile's piece and each section under construction in the ink and wash style (FR-570)
   const railLinks = useMemo(() => railLinksOf({ transportNetwork }), [transportNetwork]);
   const railSegments = useMemo(() => computeRailSegmentsPixels(railLinks, TILE_PX, TILE_PX / 2), [railLinks]);
-  const rail = useMemo(() => railDrawing(map, railLinks, TILE_PX), [map, railLinks]);
+  const rail = useMemo(() => railDrawing(map, railLinks, rivers, TILE_PX), [map, railLinks, rivers]);
   // Each nation's territory as one outline in its colour (FR-087); inside it the provinces, dotted, and
   // each minor nation's land, dashed (FR-153)
   const borders = useMemo(() => borderPaths(territoryBorderSegments(map, nations)), [map, nations]);

@@ -64,6 +64,7 @@
      the timber and the pencil reach 3:1 on --color-ground-grass */
   --color-rail-tie: #725943;
   --color-rail-timber: #574b3c;
+  --color-rail-deck: #cbb083;
   --color-rail-pencil: #5a5853;
   /* Minor nations' dashed borders and name tags: one dark slate green for every minor, apart from both
      nation colours and from "bad", also for colour-blind eyes (FR-154), and at 3:1 on the map halo it

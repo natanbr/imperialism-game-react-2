@@ -24,12 +24,16 @@
   stroke-linecap: butt;
 }
 
-/* A bridge over a river tile: the timber beams and bents, under the ties and rails */
+/* FR-1656: a bridge where the track crosses a river: a plank deck in a dark timber edge, under the ties and rails */
 .trestle {
   fill: none;
   stroke: var(--color-rail-timber);
-  stroke-width: 1.1;
-  stroke-linecap: square;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.deck {
+  fill: var(--color-rail-deck);
 }
 
 /* A depot's or a port's platform beside the track */
