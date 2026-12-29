@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // FR-570 (M18b, NR-037: no rule change): the rail in the ink-and-wash style. Each railed tile draws its own piece from its
 // centre to the middles of the edges it is linked across: two thin rails with short cross ties over a faint wash, a smooth
-// curve when the two links turn, a timber trestle on a river tile, a platform on a depot or port; a section under
+// curve when the two links turn, a bridge where it crosses a river, a platform on a depot or port; a section under
 // construction is pencil ties without rails. The wobble that makes it a pen line comes from the tile id, never
 // Math.random. The geometry is read back from the path data (`M x y Q cx cy x y` rails, `M x y L x y` ties).
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -9,6 +9,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { render } from '@testing-library/react';
 import { drawRailPiece, railDrawing, type RailPieceDrawing } from '@/components/railDrawing';
+import type { RiverDrawing } from '@/components/map/riverCourse';
 import { MapView } from '@/components/MapView';
 import { useGameStore } from '@/store/rootStore';
 import { newGame, railLinksOf, type RailLink } from '@/engine';
@@ -76,13 +77,13 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('FR-570 rail in the ink-and-wash style', () => {
   it('FR-570 nothing is drawn for a tile without rail: no links draw nothing, and only the ends of links get a piece', () => {
-    expect(railDrawing(blankMap(), [])).toEqual({ pieces: [], constructions: [] });
-    const { pieces } = railDrawing(blankMap(), line(W, C));
+    expect(railDrawing(blankMap(), [], [])).toEqual({ pieces: [], constructions: [] });
+    const { pieces } = railDrawing(blankMap(), line(W, C), []);
     expect(pieces.map((p) => p.tileId).sort()).toEqual(['3-4', '4-4']);
   });
 
   it('FR-570 the shape follows the connection pattern: one link an end, two opposite ones straight, two others a curve, three a junction', () => {
-    const shape = (links: RailLink[]) => pieceAt(railDrawing(blankMap(), links).pieces, C)?.shape;
+    const shape = (links: RailLink[]) => pieceAt(railDrawing(blankMap(), links, []).pieces, C)?.shape;
     expect(shape(line(C, E))).toBe('end');
     expect(shape(line(W, C, E))).toBe('straight');
     expect(shape(line(NW, C, SE))).toBe('straight');
@@ -94,7 +95,7 @@ describe('FR-570 rail in the ink-and-wash style', () => {
   });
 
   it('FR-570 a straight piece: two thin rails from edge to edge with short ties across them, over a faint wash', () => {
-    const piece = pieceAt(railDrawing(blankMap(), line(W, C, E)).pieces, C)!;
+    const piece = pieceAt(railDrawing(blankMap(), line(W, C, E), []).pieces, C)!;
     const rails = curves(piece.rails);
     expect(rails).toHaveLength(2);
     expect(piece.rails).not.toMatch(/L/);
@@ -124,7 +125,7 @@ describe('FR-570 rail in the ink-and-wash style', () => {
 
   it('FR-570 a curve is one smooth arc past the centre, leaving each edge along its link: no straight segments meeting at an angle', () => {
     for (const [from, to] of [[E, NW], [E, NE], [SW, SE], [NE, W]] as [XY, XY][]) {
-      const piece = pieceAt(railDrawing(blankMap(), line(from, C, to)).pieces, C)!;
+      const piece = pieceAt(railDrawing(blankMap(), line(from, C, to), []).pieces, C)!;
       expect(piece.rails).not.toMatch(/L/);
       const rails = curves(piece.rails);
       expect(rails).toHaveLength(2);
@@ -141,7 +142,7 @@ describe('FR-570 rail in the ink-and-wash style', () => {
   });
 
   it('FR-570 neighbouring pieces meet: the rails of two linked tiles end on the same two points of their shared edge', () => {
-    const { pieces } = railDrawing(blankMap(), line(W, C, NE, [5, 2]));
+    const { pieces } = railDrawing(blankMap(), line(W, C, NE, [5, 2]), []);
     const ends = (p: RailPieceDrawing, at: P) =>
       curves(p.rails)
         .flatMap((r) => [r.p0, r.p2])
@@ -160,7 +161,7 @@ describe('FR-570 rail in the ink-and-wash style', () => {
     const map = blankMap();
     map.tiles[4][4] = { ...map.tiles[4][4], constructionJob: { workerId: 'w', kind: 'rail', startedOnTurn: 1, durationTurns: 1, railFrom: '5-4' } };
     map.tiles[6][6] = { ...map.tiles[6][6], constructionJob: { workerId: 'v', kind: 'fort', startedOnTurn: 1, durationTurns: 2 } };
-    const { pieces, constructions } = railDrawing(map, []);
+    const { pieces, constructions } = railDrawing(map, [], []);
     expect(pieces).toEqual([]);
     expect(constructions.map((c) => [c.tileId, c.fromTileId])).toEqual([['4-4', '5-4']]);
     const c = constructions[0];
@@ -177,37 +178,48 @@ describe('FR-570 rail in the ink-and-wash style', () => {
     }
   });
 
-  it('FR-570 a bridge: a piece on a river tile has a timber trestle (two beams and the bents across) under its rails; without the river none', () => {
-    const map = blankMap();
-    map.tiles[4][4] = { ...map.tiles[4][4], hasRiver: true };
-    const bridge = pieceAt(railDrawing(map, line(W, C, E)).pieces, C)!;
+  /** A river whose middle line runs through the points, a point every pixel as the river drawing samples it. */
+  const riverAlong = (a: P, b: P) => {
+    const n = Math.ceil(dist(a, b));
+    return { lines: [Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n }))] } as unknown as RiverDrawing;
+  };
+
+  it('FR-570 FR-1656 a bridge: a short deck under the rails where the track crosses the water, bank to bank, and nowhere else', () => {
+    const o = centre(C);
+    const across = [riverAlong({ x: o.x + 6, y: o.y - T }, { x: o.x + 6, y: o.y + T })];
+    const bridge = pieceAt(railDrawing(blankMap(), line(W, C, E), across).pieces, C)!;
     expect(bridge.bridge).toBe(true);
-    expect(bridge.trestle).toBeDefined();
-    const beams = curves(bridge.trestle!);
-    expect(beams).toHaveLength(2);
-    // The beams lie outside the rails, still close: 1 to 3 px beyond each rail
+    const pts = [...bridge.trestle!.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+    const xs = pts.map((p) => p.x);
+    // Over the river and on to both banks, about a quarter of the tile, not the length of the tile's track as before
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(o.x + 6, 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(8);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(T / 3);
+    // One closed strip, a little wider than the rails
+    expect(bridge.trestle!.match(/M/g)).toHaveLength(1);
+    expect(bridge.trestle).toMatch(/Z$/);
     const rails = curves(bridge.rails);
     const half = dist(rails[0].p0, rails[1].p0) / 2;
-    const o = centre(C);
-    for (const beam of beams) {
-      const away = offLine(beam.p0, centre(W), centre(E));
-      expect(away - half).toBeGreaterThan(1);
-      expect(away - half).toBeLessThan(3);
-      expect(dist(beam.p0, o)).toBeLessThan(T / 2);
+    for (const p of pts) {
+      expect(offLine(p, centre(W), centre(E)) - half).toBeGreaterThan(1);
+      expect(offLine(p, centre(W), centre(E)) - half).toBeLessThan(3);
     }
-    // Three bents, each longer than a tie and across the track
-    const bents = segments(bridge.trestle!);
-    expect(bents).toHaveLength(3);
-    const tie = Math.max(...segments(bridge.ties).map((t) => dist(t.a, t.b)));
-    for (const b of bents) expect(dist(b.a, b.b)).toBeGreaterThan(tie);
-    expect(pieceAt(railDrawing(blankMap(), line(W, C, E)).pieces, C)!.trestle).toBeUndefined();
+  });
+
+  it('FR-1656 a river tile whose track only runs beside the water has no bridge', () => {
+    const map = blankMap();
+    map.tiles[4][4] = { ...map.tiles[4][4], hasRiver: true };
+    const o = centre(C);
+    const beside = [riverAlong({ x: o.x - T, y: o.y + 10 }, { x: o.x + T, y: o.y + 10 })];
+    const piece = pieceAt(railDrawing(map, line(W, C, E), beside).pieces, C)!;
+    expect([piece.bridge, piece.trestle]).toEqual([false, undefined]);
   });
 
   it('FR-570 a station: a depot or a port with rail is drawn with a platform beside the track; a plain tile is not', () => {
     for (const flag of ['depot', 'port'] as const) {
       const map = blankMap();
       map.tiles[4][4] = { ...map.tiles[4][4], [flag]: true };
-      const piece = pieceAt(railDrawing(map, line(C, E)).pieces, C)!;
+      const piece = pieceAt(railDrawing(map, line(C, E), []).pieces, C)!;
       expect([flag, piece.station, piece.shape]).toEqual([flag, true, 'end']);
       expect(piece.platform).toMatch(/^M.*Z$/);
       // Beside the track: the platform's middle 2 to 6 px from the tile centre
@@ -216,13 +228,13 @@ describe('FR-570 rail in the ink-and-wash style', () => {
       expect(dist(mid, centre(C))).toBeGreaterThan(2);
       expect(dist(mid, centre(C))).toBeLessThan(6);
     }
-    const plain = pieceAt(railDrawing(blankMap(), line(C, E)).pieces, C)!;
+    const plain = pieceAt(railDrawing(blankMap(), line(C, E), []).pieces, C)!;
     expect([plain.station, plain.platform]).toEqual([false, undefined]);
   });
 
   it('FR-570 deterministic: the same tile draws the same paths every time from its id, never Math.random; two tiles wobble differently', () => {
     const random = vi.spyOn(Math, 'random');
-    const input = (x: number, y: number) => ({ tileId: `${x}-${y}`, x, y, nationId: N, dirs: [0, 3], bridge: false, station: false });
+    const input = (x: number, y: number) => ({ tileId: `${x}-${y}`, x, y, nationId: N, dirs: [0, 3], station: false });
     const first = drawRailPiece(input(7, 6), T);
     expect(drawRailPiece(input(7, 6), T)).toEqual(first);
     expect(random).not.toHaveBeenCalled();
@@ -232,7 +244,7 @@ describe('FR-570 rail in the ink-and-wash style', () => {
     expect(local(other)).not.toBe(local(first));
   });
 
-  it('FR-570 the marks that carry a state, the pencil ties and the trestle timber, reach 3:1 on the ground grass (WCAG 2.2, 1.4.11)', () => {
+  it('FR-570 the marks that carry a state, the pencil ties and the bridge\'s timber edge, reach 3:1 on the ground grass (WCAG 2.2, 1.4.11)', () => {
     const tokens = readFileSync(join(__dirname, '..', '..', 'src/app/styles/tokens.css'), 'utf8');
     const token = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-f]{6});`, 'i').exec(tokens)?.[1] ?? '';
     const luminance = (hex: string) => {
@@ -256,8 +268,8 @@ describe('FR-570 rail in the ink-and-wash style', () => {
   it('FR-570 memoized per tile: a new turn\'s map with the same rail returns the same drawing objects', () => {
     const map = blankMap();
     const links = line(W, C, NE);
-    const before = railDrawing(map, links).pieces;
-    const after = railDrawing({ ...map, tiles: map.tiles.map((row) => [...row]) }, links).pieces;
+    const before = railDrawing(map, links, []).pieces;
+    const after = railDrawing({ ...map, tiles: map.tiles.map((row) => [...row]) }, links, []).pieces;
     expect(after).toHaveLength(before.length);
     for (const [i, p] of after.entries()) expect(p).toBe(before[i]);
   });

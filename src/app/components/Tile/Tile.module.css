@@ -471,6 +471,30 @@
     drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
 }
 
+/* FR-1657 (owner 2026-12-29: "in the original game there was some type of indication (the image color + animation)"): a man on
+   a job loses his colour and rocks at his work, his feet in place; the selected one keeps his outline. Only `rotate` moves,
+   on the compositor, so it repaints nothing. Three quick strokes, then a rest. */
+.workers .workerButton:not(.workerButtonSelected, :hover) .workerBusy {
+  filter: grayscale(0.85) sepia(0.25) brightness(0.92) drop-shadow(0 0 1px var(--color-surface-raised));
+}
+
+.workers .workerBusy {
+  transform-origin: 50% 100%;
+  animation: at-work 2.4s ease-in-out infinite;
+}
+
+@keyframes at-work {
+  0%, 60%, 100% { rotate: 0deg; }
+  8%, 28%, 48% { rotate: -9deg; }
+  18%, 38%, 56% { rotate: 7deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workers .workerBusy {
+    animation: none;
+  }
+}
+
 .workerButtonSelected:hover {
   color: var(--color-on-accent);
 }

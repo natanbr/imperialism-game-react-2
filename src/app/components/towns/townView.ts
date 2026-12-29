@@ -142,11 +142,12 @@ export const selectTownMarkers = createSelector(
     return new Map(provinces.map(province => {
       const status = statuses.get(province.id);
       const label = `${province.name} town${status ? `, ${status}` : ""}`;
-      // FR-676: the pack's town mark of its state; a seat with no state of ours its plain mark
+      // FR-676: the pack's town mark of its state; a seat with no state of ours its plain mark. FR-1655: an idle town of
+      // ours has none on the map (its state stays in the tile's description and Tile Info)
       return [province.seatTileId, {
         label,
         name: townShortName(province.name, powerNames),
-        art: status ? TOWN_STATUS_ART[status] : TOWN_STATUS_ART.seat,
+        art: !status ? TOWN_STATUS_ART.seat : status === "Idle" ? undefined : TOWN_STATUS_ART[status],
         size: province.ownerId === viewer ? townSize(province, progress?.[province.id]) : publicTownSize(seatOf(province.seatTileId)),
       }];
     }));

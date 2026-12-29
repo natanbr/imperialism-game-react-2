@@ -104,8 +104,11 @@ it('FR-623 FR-665 distinguishes an idle seat awaiting its first connection from 
   for (const [position, status] of [[neverServed, 'Idle'], [game, 'Disconnected']] as const) {
     show(position);
     const { container, unmount } = render(<><MapView /><TileInfoPanel selectedTile={tileAt(position, seat.id)} /></>);
-    const marker = within(container.querySelector<HTMLElement>(`[data-tile-id="${seat.id}"]`)!).getByTestId('town-marker');
-    expect(marker.title).toBe(`${province.name} town, ${status}`);
+    // FR-1655: no mark on the map for an idle town; the tile still says it in words
+    const seatTile = container.querySelector<HTMLElement>(`[data-tile-id="${seat.id}"]`)!;
+    const marker = within(seatTile).queryByTestId('town-marker');
+    expect(marker?.title).toBe(status === 'Idle' ? undefined : `${province.name} town, ${status}`);
+    expect(seatTile.querySelector(`#${seatTile.getAttribute('aria-describedby')}`)?.textContent).toBe(`${province.name} town, ${status}`);
     const info = screen.getByRole('region', { name: 'Town development' });
     expect(info.textContent).toContain(status);
     // FR-665: the state's picture before it, the pack's shutter or broken rail
@@ -158,8 +161,7 @@ it('FR-623 identifies the capital exception and ordinary startup on map seats wi
   show(game);
   const { container } = render(<><MapView /><TileInfoPanel selectedTile={tileAt(game, capital.seatTileId)} /></>);
   const marker = (id: string) => within(container.querySelector<HTMLElement>(`[data-tile-id="${id}"]`)!);
-  const capitalMarker = marker(capital.seatTileId).getByTestId('town-marker');
-  expect(capitalMarker.title).toMatch(/idle/i);
+  expect(marker(capital.seatTileId).queryByTestId('town-marker')).toBeNull(); // FR-1655: idle
   expect(marker(seat.id).getByTestId('town-marker').title).toMatch(/developing/i);
   expect(marker(province.tileIds.find(id => id !== seat.id)!).queryByTestId('town-marker')).toBeNull();
   expect(screen.getByRole('region', { name: 'Town development' }).textContent).toMatch(/own capital/i);

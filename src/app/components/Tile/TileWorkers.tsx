@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/store/rootStore';
-import { Worker, WorkerType } from '@/types/Workers';
+import { Worker, WorkerStatus, WorkerType } from '@/types/Workers';
 import { InkPicture } from '../art/ArtPicture';
 import { civilianArt } from '../art/inkArt';
 import { prefetchPictures } from '../art/prefetch';
@@ -12,9 +12,12 @@ import styles from './Tile.module.css';
  * the civilian. Several civilians on one tile show the first of them with their count (FR-1327): the original stands one man
  * on his city, and the pack's group of three (FR-665) drew each at half a civilian's size and hid the capital.
  */
-const Figure: React.FC<{ type: WorkerType }> = ({ type }) => (
-  <InkPicture src={civilianArt(type)} alt="" size={20} className={styles.workerFigure} />
+const Figure: React.FC<{ type: WorkerType; busy?: boolean }> = ({ type, busy = false }) => (
+  <InkPicture src={civilianArt(type)} alt="" size={20} className={busy ? `${styles.workerFigure} ${styles.workerBusy}` : styles.workerFigure} />
 );
+
+/** FR-1657: on a job of several turns, so no order can be given: drawn dull and at work, and named so. */
+const isBusy = (w: Worker) => w.status === WorkerStatus.Working;
 
 /** The space kept between the tray and the edge of the visible map (FR-653). */
 const TRAY_EDGE_GAP = 4;
@@ -90,11 +93,12 @@ const WorkerButton: React.FC<{
       e.stopPropagation();
       onSelect(selected ? undefined : worker.id);
     }}
-    title={selectedElsewhere ? selectThis(worker.type) : worker.type}
-    aria-label={selectedElsewhere ? selectThis(worker.type) : worker.type}
+    data-busy={isBusy(worker) ? 'true' : undefined}
+    title={`${selectedElsewhere ? selectThis(worker.type) : worker.type}${isBusy(worker) ? ', working' : ''}`}
+    aria-label={`${selectedElsewhere ? selectThis(worker.type) : worker.type}${isBusy(worker) ? ', working' : ''}`}
     aria-pressed={selected}
   >
-    <Figure type={worker.type} />
+    <Figure type={worker.type} busy={isBusy(worker)} />
   </button>
 );
 
@@ -200,6 +204,8 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
     onWorkerSelect(workerId);
     stackRef.current?.focus();
   };
+  // FR-1657: a stack shows a man who can still be given an order, if it has one, so it looks busy only when all are
+  const shown = selectedHere ?? own.find((w) => !isBusy(w)) ?? own[0];
   const stackName = selectedHere ? `${own.length} civilians, ${selectedHere.type} selected` : `${own.length} civilians: choose one`;
 
   return (
@@ -230,6 +236,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
             data-nation-id={playerId}
             data-count={own.length}
             data-selected-worker={selectedHere?.type}
+            data-busy={isBusy(shown) ? 'true' : undefined}
             aria-expanded={showTray}
             aria-label={stackName}
             title={stackName}
@@ -243,7 +250,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
             // From the keyboard: the tray's figures start loading before Enter opens it (FR-342; the pointer: Tile.tsx)
             onFocus={() => prefetchPictures(own.map((w) => civilianArt(w.type)))}
           >
-            <Figure type={(selectedHere ?? own[0]).type} />
+            <Figure type={shown.type} busy={isBusy(shown)} />
             <span className={styles.count} aria-hidden="true">{own.length}</span>
           </button>
         )}
