@@ -643,7 +643,7 @@ export function attackScreenControl(state: GameState, nationId: string, fromProv
 
 /** "Disband": the ticked regiments (`disbandRegiments`). Game over first, then no regiment that can be ticked, then nothing ticked. */
 export function disbandControl(state: GameState, nationId: string, provinceId: string, regimentIds: readonly string[]): ArmyControl {
-  const order: Order = { kind: "disbandRegiments", nationId, provinceId, regimentIds: [...regimentIds] };
+  const order: Order = { kind: "disbandRegiments", nationId, provinceId, regimentIds: [...regimentIds], atOnce: true };
   const result = validateOrder(state, order);
   if (result.ok) return { order };
   if (result.reason !== "game-over") {
@@ -701,9 +701,9 @@ export const groupSelectedText = (group: ArmyGroup): string =>
 /** FR-719: no free active regiment of ours anywhere. */
 export const NO_ARMY_TEXT = "Every active regiment of ours has its orders this turn.";
 
-/** "Disband 2nd Regulars and 1st Artillery? They leave at End Turn; no money, armaments or workers come back." (FR-207) */
+/** "Disband 2nd Regulars and 1st Artillery? They leave at once; no money, armaments or workers come back." (FR-207, FR-1662) */
 export const disbandQuestion = (names: readonly string[]): string =>
-  `Disband ${namesText(names)}? They leave at End Turn; no money, armaments or workers come back.`;
+  `Disband ${namesText(names)}? They leave at once; no money, armaments or workers come back.`;
 
 /** FR-1218 (J12, OC-34): one category's line on the Active tab: how many of its tickable regiments are ticked. */
 export interface CategoryCount {

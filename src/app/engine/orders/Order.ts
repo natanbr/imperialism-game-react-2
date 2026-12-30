@@ -352,11 +352,15 @@ export interface CancelArmyMoveOrder extends OrderBase {
   regimentIds: RegimentId[];
 }
 
-/** Disbands regiments of the nation's army in the province at End Turn, before the upkeep step; nothing comes back (FR-207). */
+/**
+ * Disbands regiments of the nation's army in the province; nothing comes back (FR-207). `atOnce` (FR-1662): they leave as
+ * the order is given. Without it, as in the order logs of older games, they leave at End Turn, before the upkeep step.
+ */
 export interface DisbandRegimentsOrder extends OrderBase {
   kind: "disbandRegiments";
   provinceId: ProvinceId;
   regimentIds: RegimentId[];
+  atOnce?: true;
 }
 
 /** Takes the regiments out of this turn's disband intents, so they stay (FR-207; M8 review F4). */
@@ -371,9 +375,11 @@ export interface SetUniversityOrder extends OrderBase {
   count: number;
 }
 
+/** The civilian becomes an expert worker again (FR-512): with `atOnce` as the order is given (FR-1662), without it at End Turn. */
 export interface DisbandCivilianOrder extends OrderBase {
   kind: "disbandCivilian";
   workerId: string;
+  atOnce?: true;
 }
 
 export interface CancelDisbandCivilianOrder extends OrderBase {

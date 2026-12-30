@@ -71,6 +71,14 @@ describe('FR-710 paid upgrades', () => {
     expect(nationOf(back, N1)).toEqual(before);
   });
 
+  it('FR-1662 a regiment disbanded at once gives back the upgrade ordered for it this turn', () => {
+    const s = deepFreeze(ready());
+    const ordered = tryApplyOrder(s, upgrade('regiment-1')).state;
+    const { state, result } = tryApplyOrder(ordered, { kind: 'disbandRegiments', nationId: N1, provinceId: 'province-nation-1-sw', regimentIds: ['regiment-1'], atOnce: true });
+    expect(result).toEqual({ ok: true });
+    expect(nationOf(state, N1)).toEqual(nationOf(s, N1));
+  });
+
   it('refused without the technology, for militia, for another country\'s regiment and without armaments', () => {
     expect(tryApplyOrder(setWarehouse(continent(), N1, { armaments: 6 }), upgrade('regiment-1')).result).toEqual({ ok: false, reason: 'not-available' });
     const s = ready();

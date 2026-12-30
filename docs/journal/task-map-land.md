@@ -49,3 +49,6 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 - Same day: "the general will be only for non defending army": militia, and our regiments on guard, are the banner and the bars alone (FR-1660).
 - Same day, the ship cursor over land: until now a click on any tile of a coastal province sailed there, so the ship showed over
   all land. Now only the sea sails and patrols; land takes a blockade or a landing in war, off that coast (FR-1661).
+- Same day: "disband should happen at the same turn" (FR-1662). The order has a flag, `atOnce`, sent by every Disband button, so an
+  older game's log, which has none, replays its disbands at End Turn as it was played. "Canned food is doubled": the single
+  can of FR-1569 had a second recipe row; the rule stays, the row is gone (FR-1663).

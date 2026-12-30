@@ -125,6 +125,17 @@ describe("FR-511 University", () => {
 });
 
 describe("FR-512 civilian disband", () => {
+  it("FR-1662 at once: off the map and an expert worker the same turn, free for the University; none comes at End Turn", () => {
+    const initial = deepFreeze(start(0));
+    const after = applyOrder(initial, { ...disband, atOnce: true });
+    expect(locate(after, engineer)).toBeUndefined();
+    expect(industryOf(after, N1).workers.expert).toBe(1);
+    expect(treasury(after, N1)).toBe(treasury(initial, N1));
+    expect(validateOrder(after, university(WorkerType.Engineer))).toEqual({ ok: true });
+    expect(validateOrder(after, cancel)).toEqual({ ok: false, reason: "unknown-worker" });
+    expect(industryOf(resolveTurn(after, {}).state, N1).workers.expert).toBe(1);
+  });
+
   it("reserves only the specified civilian, forbids work and duplicate orders, and allows cancellation", () => {
     const initial = deepFreeze(start(0));
     const { state, result } = tryApplyOrder(initial, disband);

@@ -402,7 +402,7 @@ describe('FR-211 the Army screen: Disband, asked in place', () => {
     fireEvent.click(button('Disband'));
     const question = within(dialog()).getByRole('group', { name: 'Confirm disband' });
     expect(text(within(question).getByTestId('disband-question'))).toBe(
-      'Disband 2nd Regulars? They leave at End Turn; no money, armaments or workers come back.'
+      'Disband 2nd Regulars? They leave at once; no money, armaments or workers come back.'
     );
     fireEvent.click(within(question).getByRole('button', { name: 'Keep them' }));
     expect(submitted).toEqual([]);
@@ -410,27 +410,26 @@ describe('FR-211 the Army screen: Disband, asked in place', () => {
     expect(document.activeElement).toBe(button('Disband'));
   });
 
-  it('FR-211 "Yes, disband" sends one disbandRegiments order; the row reads "Disband ordered" and has no checkbox', () => {
-    openArmy(continent());
+  it('FR-211 FR-1662 "Yes, disband" sends one disbandRegiments order; the regiments leave the list at once', () => {
+    const before = continent();
+    openArmy(before);
     fireEvent.click(within(dialog()).getByRole('checkbox', { name: '2nd Regulars' }));
     fireEvent.click(within(dialog()).getByRole('checkbox', { name: '1st Artillery' }));
     fireEvent.click(button('Disband'));
     expect(text(within(dialog()).getByTestId('disband-question'))).toBe(
-      'Disband 2nd Regulars and 1st Artillery? They leave at End Turn; no money, armaments or workers come back.'
+      'Disband 2nd Regulars and 1st Artillery? They leave at once; no money, armaments or workers come back.'
     );
     fireEvent.click(button('Yes, disband'));
-    const s = now();
-    expect(submitted).toEqual([{ kind: 'disbandRegiments', nationId: N1, provinceId: SW1, regimentIds: [idOf(s, N1, '2nd Regulars'), idOf(s, N1, '1st Artillery')] }]);
-    expect(statusOf('2nd Regulars')).toBe('Disband ordered');
-    expect(within(rowOf('2nd Regulars')).queryByRole('checkbox')).toBeNull();
+    expect(submitted).toEqual([{ kind: 'disbandRegiments', nationId: N1, provinceId: SW1, regimentIds: [idOf(before, N1, '2nd Regulars'), idOf(before, N1, '1st Artillery')], atOnce: true }]);
+    expect(within(dialog()).queryByText('2nd Regulars')).toBeNull();
+    expect(within(dialog()).queryByText('1st Artillery')).toBeNull();
+    expect(within(dialog()).getByText('1st Regulars')).toBeTruthy();
     expect(within(dialog()).queryByRole('group', { name: 'Confirm disband' })).toBeNull();
   });
 
-  it('FR-211 review F4: "Cancel disband" on a disband-ordered row sends cancelDisband for it; it is Available again', () => {
-    openArmy(continent());
-    fireEvent.click(within(dialog()).getByRole('checkbox', { name: '1st Artillery' }));
-    fireEvent.click(button('Disband'));
-    fireEvent.click(button('Yes, disband'));
+  it('FR-211 review F4: a disband an older game left waiting for End Turn has "Cancel disband"; it is Available again', () => {
+    const older = continent();
+    openArmy(applyOrder(older, { kind: 'disbandRegiments', nationId: N1, provinceId: SW1, regimentIds: [idOf(older, N1, '1st Artillery')] }));
     const cancel = within(rowOf('1st Artillery')).getByRole('button', { name: 'Cancel disband of 1st Artillery' });
     expect(text(cancel)).toBe('Cancel disband');
 
@@ -496,13 +495,10 @@ describe('FR-211 a refused order: the control is disabled with the refusal text'
     expect(button('Disband')).toBeTruthy();
   });
 
-  it('FR-211 review F1: once every regiment here is marching or to be disbanded, March and Disband say so, not "tick"', () => {
+  it('FR-211 review F1: once every regiment here is marching, March and Disband say so, not "tick"', () => {
     openArmy(continent());
-    for (const name of ['1st Regulars', '2nd Regulars']) fireEvent.click(within(dialog()).getByRole('checkbox', { name }));
+    for (const name of ['1st Regulars', '2nd Regulars', '1st Artillery']) fireEvent.click(within(dialog()).getByRole('checkbox', { name }));
     fireEvent.click(button('March'));
-    fireEvent.click(within(dialog()).getByRole('checkbox', { name: '1st Artillery' }));
-    fireEvent.click(button('Disband'));
-    fireEvent.click(button('Yes, disband'));
 
     expect(within(dialog()).queryAllByRole('checkbox')).toEqual([]);
     for (const reasonId of ['march-reason', 'disband-reason']) {

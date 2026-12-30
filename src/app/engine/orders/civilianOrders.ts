@@ -61,7 +61,8 @@ export function applyCivilianOrder(state: GameState, order: CivilianOrder): Game
     return { ...state, nations: state.nations.map(n => n.id === order.nationId ? withUniversity(n, order.civilianType, order.count) : n) };
   }
   const { tile } = findWorker(state, order.workerId)!;
-  const workers = tile.workers.map(worker => {
+  const now = order.kind === "disbandCivilian" && order.atOnce === true;
+  const workers = now ? tile.workers.filter(worker => worker.id !== order.workerId) : tile.workers.map(worker => {
     if (worker.id !== order.workerId) return worker;
     const updated = { ...worker };
     if (order.kind === "disbandCivilian") updated.pendingDisband = true;
@@ -69,5 +70,8 @@ export function applyCivilianOrder(state: GameState, order: CivilianOrder): Game
     return updated;
   });
   const tiles = state.map.tiles.map((row, y) => y === tile.y ? row.map(t => t.id === tile.id ? { ...t, workers } : t) : row);
-  return { ...state, map: { ...state.map, tiles } };
+  // FR-1662: back in industry as an expert worker the moment it is disbanded
+  const nations = !now ? state.nations : state.nations.map(n => n.id !== order.nationId ? n
+    : { ...n, industry: { ...n.industry, workers: { ...n.industry.workers, expert: n.industry.workers.expert + 1 } } });
+  return { ...state, nations, map: { ...state.map, tiles } };
 }
