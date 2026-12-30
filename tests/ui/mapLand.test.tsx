@@ -4,7 +4,7 @@
 // smaller; look 1 picked 2026-12-28): the land is one drawing over the whole map, and a tile adds only what was built on it.
 import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import sharp from 'sharp';
 import { MapView } from '@/components/MapView';
@@ -183,5 +183,15 @@ describe('FR-1650 FR-1654 the land under a tile never changes', () => {
     order.slice(1).forEach((el, i) => expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
     expect(screen.getByTestId('land-layer').getAttribute('aria-hidden')).toBe('true');
     unmount();
+  });
+});
+
+describe('FR-339 the fishing mark shows its own half of the shared coal and fish sheet', () => {
+  it('has a square box on river land too, so the coal beside it on the sheet stays hidden (owner 2026-12-29)', () => {
+    const css = readFileSync(join(__dirname, '..', '..', 'src/app/components/Tile/Tile.module.css'), 'utf8');
+    const rule = /\n\.fishing \{([^}]*)\}/.exec(css)![1].replace(/\/\*[\s\S]*?\*\//g, '');
+    const px = (name: string) => new RegExp(`(?:^|[\\s;])${name}: (\\d+)px;`).exec(rule)?.[1];
+    expect(px('width')).toBeDefined();
+    expect(px('height')).toBe(px('width'));
   });
 });
