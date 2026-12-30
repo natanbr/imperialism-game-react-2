@@ -16,7 +16,7 @@ import { fleetArms, pendingFleetMission } from '@/engine/navy/fleets';
 import { MapView } from '@/components/MapView';
 import { HUD } from '@/components/HUD';
 import { MOVE_KIND_ART, NAVAL_MARK_ART } from '@/components/art/inkArt';
-import { NO_COAST_TEXT, coastAt, coastsByTile, fleetSelectedText, fleetTargetTiles } from '@/components/navy/fleetOnMap';
+import { SHIPS_AT_SEA_TEXT, coastAt, coastsByTile, fleetSelectedText } from '@/components/navy/fleetOnMap';
 import { cursorArtOf } from '@/hooks/tileCursor';
 import { deselectOneStep } from '@/hooks/useMapKeyboard';
 import { selectClickCursors } from '@/store/selectors';
@@ -44,6 +44,8 @@ function withOurSquadron(): GameState {
 
 const tile = (id: string) => document.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
 const ours = () => within(screen.getByTestId('squadrons')).getByRole('button', { name: /^Testland squadron, 2 Frigates: .*\. Select it to sail$/ });
+/** A sea tile whose click goes to the coast of `provinceId`. */
+const waterOf = (game: GameState, provinceId: string | undefined) => game.map.tiles.flat().find(t => isOcean(t) && coastAt(game, t.id) === provinceId)!;
 const capitalTileOf = (game: GameState, nationId: string) => game.map.tiles.flat().find(t => t.cityId === game.nations.find(n => n.id === nationId)!.cities[0])!;
 /** Open sea: water with no land beside it. */
 const openSea = (game: GameState) => game.map.tiles.flat().filter(t => isOcean(t) && getAdjacentTiles(game.map, t.x, t.y).every(isOcean));
@@ -67,7 +69,7 @@ describe('FR-890 our squadron is selected on the map, not opened in the City or 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(ours().getAttribute('aria-pressed')).toBe('true');
     expect(ours().hasAttribute('data-selected')).toBe(true);
-    expect(text(screen.getByTestId('map-status'))).toBe('Testland squadron selected. Click a coast or anywhere on the sea to send it there; Escape to drop it.');
+    expect(text(screen.getByTestId('map-status'))).toBe('Testland squadron selected. Click anywhere on the sea to send it there; Escape to drop it.');
     act(() => fireEvent.click(ours()));
     expect(useGameStore.getState().fleetSelection).toBeNull();
     expect(ours().getAttribute('aria-pressed')).toBe('false');
@@ -112,7 +114,7 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     const target = capitalTileOf(game, N2);
     render(<MapView />);
     act(() => fireEvent.click(ours()));
-    act(() => fireEvent.click(tile(target.id)));
+    act(() => fireEvent.click(tile(waterOf(game, target.provinceId).id)));
     expect(screen.queryByRole('dialog')).toBeNull();
     const s = useGameStore.getState();
     expect(pendingFleetMission(s.game, N1)).toMatchObject({ mission: 'move', provinceId: target.provinceId });
@@ -121,16 +123,18 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron sails to ${name} and holds there at End Turn.`);
   });
 
-  it('FR-1093 a click on our own army chip on a coast is a click on its tile: the squadron sails there, no Army screen', () => {
+  it('FR-1661 our own land, army chip and all, is not for ships: "not allowed", and a click gives no order and opens no Army screen', () => {
     const game = useGameStore.getState().game;
     const capital = capitalTileOf(game, N1);
     render(<MapView />);
     act(() => fireEvent.click(ours()));
+    expect(tile(capital.id).title).toBe(SHIPS_AT_SEA_TEXT);
     const chip = tile(capital.id).querySelector('[data-testid="army-marker"][data-owner-id="nation-1"]') as HTMLElement;
     expect(chip).toBeTruthy();
     act(() => fireEvent.click(chip));
     expect(useGameStore.getState().armyProvinceId).toBeNull();
-    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'move', provinceId: capital.provinceId });
+    expect(useGameStore.getState().game.fleets[0]).toEqual(game.fleets[0]);
+    expect(useGameStore.getState().fleetSelection).toBe(game.fleets[0].id);
   });
 
   it('FR-1093 the water beside a coast sails to that coast', () => {
@@ -143,12 +147,12 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'move', provinceId: capital.provinceId });
   });
 
-  it('FR-1093 arrived and not at war: a click on the province patrols there', () => {
+  it('FR-1093 FR-1661 arrived and not at war: a click on the sea there patrols', () => {
     const { away, target, name } = arrive();
     render(<MapView />);
     act(() => useGameStore.getState().selectFleet(away.id));
-    expect(fleetSelectedText(useGameStore.getState().game, away)).toMatch(/at this coast click the province to land or patrol, or its port to blockade/);
-    act(() => fireEvent.click(tile(target.id)));
+    expect(fleetSelectedText(useGameStore.getState().game, away)).toMatch(/Click the sea here to patrol, or elsewhere to sail there; in war click this coast's land to land troops or its port to blockade/);
+    act(() => fireEvent.click(tile(waterOf(useGameStore.getState().game, target.provinceId).id)));
     expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'patrol', provinceId: target.provinceId });
     // Re-recorded by FR-1211: the mission named ("patrols off X" before)
     expect(text(screen.getByTestId('map-status'))).toBe(`Testland squadron: Patrol off ${name} at End Turn.`);
@@ -180,7 +184,7 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     const selectedLine = text(screen.getByTestId('map-status'));
     expect(tile(land.id).style.cursor).toBe('not-allowed');
     expect(tile(land.id).dataset.blocked).toBe('true');
-    expect(tile(land.id).title).toBe(NO_COAST_TEXT);
+    expect(tile(land.id).title).toBe(SHIPS_AT_SEA_TEXT);
     act(() => fireEvent.click(tile(land.id)));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(text(screen.getByTestId('map-status'))).toBe(selectedLine);
@@ -192,10 +196,11 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     const { away, target } = arrive();
     render(<MapView />);
     act(() => useGameStore.getState().selectFleet(away.id));
-    // a water click at the coast it holds: "move" there again is the mission it has already
-    const water = useGameStore.getState().game.map.tiles.flat().find(t => isOcean(t) && coastAt(useGameStore.getState().game, t.id) === target.provinceId)!;
+    // The sea off the coast it patrols already
+    const water = waterOf(useGameStore.getState().game, target.provinceId);
+    act(() => useGameStore.setState(({ game }) => ({ game: { ...game, fleets: game.fleets.map(f => (f.id === away.id ? { ...f, mission: 'patrol' as const } : f)) } })));
     expect(tile(water.id).style.cursor).toBe('not-allowed');
-    expect(tile(water.id).title).toMatch(/^Testland squadron is already bound for or holding off /);
+    expect(tile(water.id).title).toMatch(/^Testland squadron already does that off /);
     const before = useGameStore.getState().game;
     act(() => fireEvent.click(tile(water.id)));
     expect(useGameStore.getState().game).toBe(before);
@@ -238,7 +243,7 @@ describe('FR-1211 FR-1212 a mission is named, and Blockade and Landing site do n
     const { away, target, name } = arrived(false);
     render(<><MapView /><HUD /></>);
     act(() => useGameStore.getState().selectFleet(away.id));
-    act(() => fireEvent.click(tile(target.id)));
+    act(() => fireEvent.click(tile(waterOf(useGameStore.getState().game, target.provinceId).id)));
     expect(text(screen.getByTestId('fleet-mission'))).toBe(`Mission: Patrol off ${name}.`);
   });
 
@@ -256,29 +261,33 @@ describe('FR-1211 FR-1212 a mission is named, and Blockade and Landing site do n
     expect(tile(target.id).dataset.blocked).toBeUndefined();
   });
 
-  it('FR-1212 at peace the coast shows the squadron mark and "Patrol off X"; a coast it sails to keeps the sea way\'s mark', () => {
+  it('FR-1212 FR-1661 at peace the sea off the coast shows the squadron mark and "Patrol off X"; other sea keeps the sea way\'s mark; the land is refused, with why', () => {
     const { away, target, name } = arrived(false);
     act(() => useGameStore.getState().selectFleet(away.id));
     const cursors = selectClickCursors(useGameStore.getState());
-    expect(cursors.get(target.id)).toEqual({ type: 'fleet', mission: 'patrol', hint: `Patrol off ${name}` });
-    expect(cursorArtOf(cursors.get(target.id)!)).toBe(NAVAL_MARK_ART.fleet);
-    const home = capitalTileOf(useGameStore.getState().game, N1);
-    expect(cursors.get(home.id)).toEqual({ type: 'army', kind: 'sea' });
+    const game = useGameStore.getState().game;
+    const here = cursors.get(waterOf(game, target.provinceId).id)!;
+    expect(here).toEqual({ type: 'fleet', mission: 'patrol', hint: `Patrol off ${name}` });
+    expect(cursorArtOf(here)).toBe(NAVAL_MARK_ART.fleet);
+    const home = capitalTileOf(game, N1);
+    expect(cursors.get(waterOf(game, home.provinceId).id)).toMatchObject({ type: 'army', kind: 'sea' });
+    expect(cursors.get(target.id)).toEqual({ type: 'blocked', reason: 'Ships can land troops or blockade here only in war: we are at peace with Valdoria.' });
   });
 });
 
 describe('FR-892 the sea way\'s cursor while a squadron is selected', () => {
-  it('FR-892 FR-1142 the ship over coasts and the sea, "not allowed" on land away from it; gone with the selection', () => {
-    const { game, inland } = withInlandTile(withOurSquadron());
+  it('FR-892 FR-1661 the ship over the sea alone, "not allowed" on all land (owner 2026-12-30), an enemy\'s coast we are not off too; gone with the selection', () => {
+    const { game: peace, inland } = withInlandTile(withOurSquadron());
+    const game = setPair(peace, N1, N2, { war: { since: 1, aggressors: [N1] } });
     useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
     act(() => useGameStore.getState().selectFleet(game.fleets[0].id));
     const cursors = selectClickCursors(useGameStore.getState());
     const coast = capitalTileOf(game, N2);
-    expect(cursors.get(coast.id)).toEqual({ type: 'army', kind: 'sea' });
-    expect(cursorArtOf(cursors.get(coast.id)!)).toBe(MOVE_KIND_ART.sea);
-    expect(cursors.get(inland)).toEqual({ type: 'blocked', reason: NO_COAST_TEXT });
-    const ship = [...cursors.values()].filter(c => c?.type === 'army');
-    expect(ship.length).toBe(fleetTargetTiles(game).size);
+    const name = game.provinces.find(p => p.id === coast.provinceId)!.name;
+    expect(cursors.get(coast.id)).toEqual({ type: 'blocked', reason: `First sail to the sea beside ${name}; from there the squadron can land troops or blockade.` });
+    expect(cursors.get(inland)).toEqual({ type: 'blocked', reason: SHIPS_AT_SEA_TEXT });
+    expect(cursorArtOf(cursors.get(waterOf(game, coast.provinceId).id)!)).toBe(MOVE_KIND_ART.sea);
+    for (const t of game.map.tiles.flat()) expect(cursors.get(t.id)?.type, t.id).toBe(isOcean(t) ? 'army' : 'blocked');
     expect(cursors.size).toBe(game.map.tiles.flat().length);
     act(() => useGameStore.getState().selectFleet(null));
     expect(selectClickCursors(useGameStore.getState()).get(coast.id)).toBeUndefined();

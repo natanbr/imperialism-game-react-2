@@ -47,12 +47,12 @@ describe('FR-706 Task Force Report', () => {
     const { report } = renderPanel(offValdoria());
     expect(within(report).queryAllByRole('radio')).toEqual([]);
     expect(within(report).queryByRole('button', { name: 'OK' })).toBeNull();
-    expect(text(within(report).getByTestId('task-force-how'))).toContain("its dock to blockade (at war)");
+    expect(text(within(report).getByTestId('task-force-how'))).toContain("at war, click this coast's land to land troops or its dock to blockade");
     // At the home berth: click a coast to sail there
     const s = atWar();
     cleanup();
     const home = renderPanel(withFleets(s, [{ ...frigate(N1, homeApproach(s, N2)!), approach: undefined }]));
-    expect(text(within(home.report).getByTestId('task-force-how'))).toBe('Click a coast or the sea on the map to sail there; once there, click its province or dock for the orders.');
+    expect(text(within(home.report).getByTestId('task-force-how'))).toBe('Click the sea on the map to sail there; once there, click the sea to patrol or, in war, the land or its dock.');
   });
 });
 

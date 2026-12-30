@@ -32,7 +32,7 @@ import { moveChoice } from "@/components/army/moveChoice";
 import { attackPlanAt } from "@/components/army/attackView";
 import { ARMY_REASON, selectedRegimentIds } from "@/components/army/armyView";
 import { getPossibleAction } from "./useTileActions";
-import { NO_COAST_TEXT, fleetClickOrder, fleetRefusalText, missionHint, sailHint } from '@/components/navy/fleetOnMap';
+import { fleetClickOrder, fleetLandText, fleetRefusalText, missionHint, sailHint } from '@/components/navy/fleetOnMap';
 
 /**
  * The orders a plain move tries, best first. An engineer stepping onto a neighbour builds rail on
@@ -346,9 +346,9 @@ export function armyCursorTo(state: GameState, nationId: string, selection: { pr
 }
 
 /**
- * FR-892, FR-1142: with our squadron `fleetId` selected, every tile whose click gives it an Order the engine takes shows
- * the sea way's mark (the ship), or (FR-1212) off the coast it holds the mission's own mark and name; water names the coast it sails to (FR-1611); every other tile is `blocked`: the land away from the coast (no coast
- * there), and a coast the engine refuses (other waters, out of reach, already bound there), each with its reason.
+ * FR-892, FR-1142, FR-1661: with our squadron `fleetId` selected, the sea shows the sea way's mark (the ship) and names
+ * the coast it sails to (FR-1611), or off the coast it holds the patrol; that coast's land shows the blockade or landing
+ * mark in war (FR-1212). Every other tile is `blocked`: all other land, and what the engine refuses, each with its reason.
  */
 export function fleetCursors(state: GameState, fleetId: string): ReadonlyMap<string, CursorAction> {
   const fleet = state.fleets.find((f) => f.id === fleetId);
@@ -356,11 +356,10 @@ export function fleetCursors(state: GameState, fleetId: string): ReadonlyMap<str
   if (!fleet) return cursors;
   // One Order per coast and mission, on land or water: validated once, not per tile
   const judged = new Map<string, CursorAction>();
-  const noCoast: CursorAction = { type: "blocked", reason: NO_COAST_TEXT };
   for (const tile of state.map.tiles.flat()) {
     const order = fleetClickOrder(state, fleet, tile);
     if (!order) {
-      cursors.set(tile.id, noCoast);
+      cursors.set(tile.id, { type: "blocked", reason: fleetLandText(state, fleet, tile) });
       continue;
     }
     const water = isOcean(tile);

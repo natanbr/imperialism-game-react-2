@@ -99,7 +99,7 @@ export const FleetOrders: React.FC<{ fleetId: string }> = ({ fleetId }) => {
         </div>
       )}
 
-      <p className={styles.hint}>{coast ? `Click ${nameOf(coast)} or its dock for orders there, or another coast or sea to sail.` : "Click a coast or anywhere on the sea to sail there."}</p>
+      <p className={styles.hint}>{coast ? `Click the sea here to patrol, or elsewhere to sail. In war, click ${nameOf(coast)} to land troops, or its dock to blockade.` : "Click anywhere on the sea to sail there."}</p>
 
       {details && (
         <Card title={name} icon={NAVAL_MARK_ART.fleet} onClose={() => setDetails(false)} closeLabel="Close Fleet operations" portal>

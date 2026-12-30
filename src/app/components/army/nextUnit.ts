@@ -64,7 +64,7 @@ export function nextUnit(state: GameState, nationId: string, cursor: UnitCursor 
 
 /** FR-1092: the map's line once "Next unit" selected a squadron. */
 export const squadronSelectedText = (name: string): string =>
-  `${name} selected. Click a coast or the sea to send it; Next unit for the next, Escape to drop it.`;
+  `${name} selected. Click the sea to send it; Next unit for the next, Escape to drop it.`;
 
 /** FR-1092: nothing left without orders. */
 export const NO_UNIT_TEXT = "Every army and squadron of ours has its orders this turn.";

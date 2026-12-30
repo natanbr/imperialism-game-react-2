@@ -47,3 +47,5 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 - 2026-12-30, "let's stop this annoying animation you added. can we create sprite animations?": the rocking is gone; frames drawn
   as sprites come next. The yellow square round a tile whose job had just finished is gone too; the news names the job.
 - Same day: "the general will be only for non defending army": militia, and our regiments on guard, are the banner and the bars alone (FR-1660).
+- Same day, the ship cursor over land: until now a click on any tile of a coastal province sailed there, so the ship showed over
+  all land. Now only the sea sails and patrols; land takes a blockade or a landing in war, off that coast (FR-1661).
