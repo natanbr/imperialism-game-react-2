@@ -197,6 +197,63 @@
   padding: 2px 10px;
 }
 
+/* FR-1673: a figure under its name; the money figures stand as a sum */
+.figure {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.figureLabel {
+  font-size: var(--font-size-sm);
+}
+
+.figure strong {
+  font-size: 16px;
+}
+
+.figure.figureStrong strong {
+  color: var(--color-accent-strong);
+}
+
+/* A limit on buying that is reached: why the Buy buttons went faint */
+.figure[data-full="true"] strong {
+  color: var(--color-warn);
+}
+
+.figureSign {
+  align-self: flex-end;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.figureGap {
+  width: 28px;
+}
+
+/* FR-1670: the tabs, and at the row's end how to order */
+.tabsRow {
+  flex: none;
+  position: relative;
+}
+
+.orderHint {
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* FR-577: views of the Board, including the FR-612 Trade Book. */
 .tabs {
   flex: none;
@@ -305,9 +362,7 @@
 }
 
 .sideButton[aria-pressed="true"],
-.sideButton[aria-pressed="true"]:hover,
-.sideButton[aria-checked="true"],
-.sideButton[aria-checked="true"]:hover {
+.sideButton[aria-pressed="true"]:hover {
   color: var(--color-on-accent);
   background: var(--color-bg-accent);
   border-color: var(--color-bg-accent);
@@ -317,6 +372,159 @@
 .sideButton:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* FR-1670: Buy and Sell stand apart, neither filled until it is the row's order; Buy fills with the accent, Sell with wood */
+.orderButtons {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.orderButton {
+  border-radius: var(--radius-sm);
+}
+
+.orderButton[data-side="sell"][aria-pressed="true"],
+.orderButton[data-side="sell"][aria-pressed="true"]:hover {
+  background: var(--color-art-wood-shade);
+  border-color: var(--color-art-wood-shade);
+}
+
+.orderButton[aria-disabled="true"],
+.orderButton[aria-disabled="true"]:hover {
+  color: var(--color-text-muted);
+  background: transparent;
+  border-color: var(--color-border);
+  cursor: not-allowed;
+}
+
+.orderButton[aria-disabled="true"] img {
+  opacity: 0.35;
+}
+
+.orderCell .stepButton[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* FR-1675: a row with an order is easy to find; a stronger line begins the next kind of goods */
+.boardTable tr[data-order="buy"] {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.boardTable tr[data-order="sell"] {
+  background: color-mix(in srgb, var(--color-art-brass) 22%, transparent);
+}
+
+.boardTable tr.kindStart td {
+  border-top: 2px solid var(--color-border-strong);
+}
+
+/* FR-1672: "− 4 +", the slider, "of 10" and the money on one line; the column keeps its width with and without an order */
+.orderCell {
+  width: 420px;
+  white-space: nowrap;
+}
+
+.orderAmount {
+  display: grid;
+  grid-template-columns: auto minmax(56px, 1fr) 3.2em 9em;
+  align-items: center;
+  gap: 0 10px;
+}
+
+.orderAmount .amountValue {
+  min-width: 26px;
+}
+
+/* FR-605: the debt one more unit would make, under the whole amount */
+.orderWarning {
+  grid-column: 1 / -1;
+  margin: 0;
+  white-space: normal;
+  font-size: var(--font-size-sm);
+  line-height: 1.25;
+}
+
+.orderMost {
+  color: var(--color-text-muted);
+}
+
+.orderSlider {
+  --track: 6px;
+  --thumb: 18px;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+}
+
+.orderSlider:active {
+  cursor: grabbing;
+}
+
+.orderSlider:disabled {
+  visibility: hidden;
+}
+
+.orderSlider:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+  border-radius: var(--radius-sm);
+}
+
+.orderSlider::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--color-accent-strong) var(--fill), var(--color-border-strong) var(--fill));
+}
+
+.orderSlider::-moz-range-track {
+  height: var(--track);
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--color-accent-strong) var(--fill), var(--color-border-strong) var(--fill));
+}
+
+.orderSlider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track) - var(--thumb)) / 2);
+  border: 2px solid var(--color-accent-strong);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+}
+
+.orderSlider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 2px solid var(--color-accent-strong);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+}
+
+/* FR-1674: who trades the good, on one line: open partners' flags, the others counted by reason */
+.partnersLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+
+.partnersLine .partners {
+  align-items: center;
+  margin: 0;
+}
+
+.partnersLine .flagList {
+  align-items: center;
+}
+
+.barredCount {
+  color: var(--color-text-muted);
+  cursor: help;
 }
 
 /* FR-574: the Market column's flags, one short line per side */
@@ -331,8 +539,7 @@
 
 /* The flag at its usual 14x18 with no padding above or below, so a row stays one stepper high (measured at 1280x720:
    17 rows of 27 px, as with the old 11x14 flags) */
-.flag,
-.flagBarred {
+.flag {
   display: inline-flex;
   padding: 0 2px;
   line-height: 18px;
@@ -340,18 +547,10 @@
   border-radius: var(--radius-sm);
 }
 
-.flag :global(.nation-flag),
-.flagBarred :global(.nation-flag) {
+.flag :global(.nation-flag) {
   width: 14px;
   height: 18px;
   vertical-align: top;
-}
-
-/* A minor we cannot trade with this turn: a little faded and outlined in dashes, its colours kept so the nations stay
-   apart (at the start of a game every flag is barred); its reason is its name */
-.flagBarred {
-  opacity: 0.7;
-  border: 1px dashed var(--color-border-strong);
 }
 
 /* FR-575: the Details table, the minors in words and the notes of each commodity */
@@ -490,13 +689,15 @@
     font-size: 17px;
   }
 
-  .boardTable .flag,
-  .boardTable .flagBarred {
+  .boardTable .orderCell {
+    width: 500px;
+  }
+
+  .boardTable .flag {
     line-height: 24px;
   }
 
-  .boardTable .flag :global(.nation-flag),
-  .boardTable .flagBarred :global(.nation-flag) {
+  .boardTable .flag :global(.nation-flag) {
     width: 19px;
     height: 24px;
   }
@@ -505,25 +706,6 @@
 .fixed {
   white-space: nowrap;
   width: 1%;
-}
-
-/* A Buy or Sell stepper with its line beside it (FR-257): the line wraps in two short lines so the row stays one
-   stepper high */
-.stepCell {
-  width: 1%;
-  white-space: nowrap;
-}
-
-/* A block, not a line box: the row stays as high as the stepper */
-.stepCell .amount {
-  display: flex;
-}
-
-/* Where "−" stands when there is nothing to take back (FR-257) */
-.stepPlace {
-  display: inline-block;
-  width: 22px;
-  height: 22px;
 }
 
 .stepNote {
@@ -807,6 +989,11 @@
 /* FR-425 (UIV-13): up to 1000 px (800x600 among them) the Board's Market column and the Details tab's Minor nations fit
    without sideways scrolling: flags and chips wrap under their label, the heads wrap and the step lines narrow */
 @media (max-width: 1000px) {
+  .orderHint {
+    position: static;
+    margin-bottom: var(--spacing-xs);
+  }
+
   .boardTable th {
     white-space: normal;
   }
@@ -826,6 +1013,15 @@
 
   .partner {
     white-space: normal;
+  }
+
+  .boardTable .orderCell {
+    width: 330px;
+  }
+
+  .boardTable .partners {
+    flex-direction: row;
+    gap: 6px;
   }
 }
 
@@ -910,7 +1106,22 @@
 
   .boardTable td:nth-child(5)::before {
     display: block;
-    content: "Quantity";
+    content: "Amount";
+  }
+
+  /* FR-1672: the amount's slider takes the whole row; nothing stands there without an order */
+  .boardTable .orderCell {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .boardTable tr:not([data-order]) .orderCell {
+    display: none;
+  }
+
+  .orderAmount {
+    grid-template-columns: auto minmax(40px, 1fr) auto auto;
+    gap: 0 8px;
   }
 
   .worldTable td::before {
@@ -979,22 +1190,23 @@
     white-space: normal;
   }
 
-  .stepCell {
-    white-space: normal;
-  }
-
   .stepNote {
     width: auto;
   }
 
   /* A refused "+"'s reason under its stepper, ending under the "+": beside it, it would run past a phone's edge (the
-     Quantity cell is the card's right column) */
+     World market's cells are the card's right column) */
   .stepReason {
     left: auto;
     right: 0;
     top: calc(100% + 2px);
     transform: none;
     max-width: 200px;
+  }
+
+  .orderButtons .stepReason {
+    left: 0;
+    right: auto;
   }
 }
 

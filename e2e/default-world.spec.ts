@@ -146,10 +146,9 @@ test('a first visit plays the main turn on the default world: civilians, track a
     await pane(page, 'Open Market').click();
     const board = page.getByRole('dialog', { name: 'Board of Trade' });
     const furniture = board.getByTestId('trade-row-furniture');
-    await furniture.getByRole('radio', { name: 'Sell Furniture', exact: true }).click();
-    await furniture.getByRole('button', { name: 'Sell one more Furniture' }).click();
+    await furniture.getByRole('button', { name: 'Sell Furniture', exact: true }).click();
     await expect(furniture.getByTestId('offer')).toHaveText('1');
-    await board.getByRole('button', { name: 'Buy one more Coal' }).click();
+    await board.getByRole('button', { name: 'Buy Coal', exact: true }).click();
     await expect(board.getByTestId('trade-row-coal').getByTestId('bid')).toHaveText('1');
     await shot(page, '6-board');
     await closeAll(page);

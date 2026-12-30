@@ -1,4 +1,4 @@
-import { test, expect, Page, openHelp, fillOffersFromBids, menuButton, chooseMenu } from './seededGame';
+import { buyOnBoard, test, expect, Page, openHelp, fillOffersFromBids, menuButton, chooseMenu } from './seededGame';
 
 // FR-197 (M7 done) in the running app, on a new game: order a consulate with Arvelia in Diplomacy, bid 2 coal on the
 // Board of Trade, end the turn and see "Bought 2 Coal from Arvelia" in the Deal Book. On turn 1 both Great Powers have
@@ -77,28 +77,29 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   await openBoard(page);
   await expect(board(page).getByRole('heading', { level: 2 })).toHaveText(/Board of Trade — Testland/);
   // FR-574: on the Board tab Arvelia is a dimmed flag named with its mark
-  await expect(row(page, 'coal').getByRole('img', { name: 'Arvelia (no consulate)', exact: true })).toHaveAttribute('title', 'Arvelia (no consulate)');
-  const coalPlus = row(page, 'coal').getByRole('button', { name: 'Buy one more Coal', exact: true });
+  // FR-1674: the sellers without our consulate are one count, named in its tooltip
+  await expect(row(page, 'coal').locator('[data-barred="no consulate"]')).toHaveAttribute('title', /^Arvelia, .*\(no consulate\)$/);
+  const coalPlus = row(page, 'coal').getByRole('button', { name: 'Buy Coal', exact: true });
   // toBeDisabled reads aria-disabled too: since the M18c review round the refused "+" is aria-disabled, not disabled
   await expect(coalPlus).toBeDisabled();
   await expect(coalPlus).not.toHaveAttribute('disabled');
   // Old: the note beside the "+" and its accessible description; M18c FR-574: its tooltip and the end of its name; the
   // M18c review round: its tooltip and its accessible description, the name plain
   await expect(coalPlus).toHaveAttribute('title', 'We need a consulate with a seller');
-  await expect(coalPlus).toHaveAccessibleName('Buy one more Coal');
+  await expect(coalPlus).toHaveAccessibleName('Buy Coal');
   await expect(coalPlus).toHaveAccessibleDescription('We need a consulate with a seller');
   // Old: not in textContent; the reason is in the row now, hidden until the "+" has focus, so not drawn (innerText)
   await expect(row(page, 'coal')).not.toContainText('We need a consulate', { useInnerText: true });
   // The keyboard reaches it, and its reason shows beside it; a press sends nothing (no toast, the bid stays 0)
   await coalPlus.focus();
-  await expect(row(page, 'coal').getByTestId('bid-reason')).toBeVisible();
-  await expect(row(page, 'coal').getByTestId('bid-reason')).toHaveText('We need a consulate with a seller');
+  await expect(row(page, 'coal').getByTestId('buy-reason')).toBeVisible();
+  await expect(row(page, 'coal').getByTestId('buy-reason')).toHaveText('We need a consulate with a seller');
   await page.keyboard.press('Enter');
-  await expect(row(page, 'coal').getByTestId('bid')).toHaveText('0');
+  await expect(row(page, 'coal').getByTestId('amount')).toHaveText('No order');
   await expect(page.getByTestId('toast')).toHaveCount(0);
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
   // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
-  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
+  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds for buying 0 of 4');
   // FR-931 re-recorded (land edition 5): Arvelia's coal hill 10-4 is now a gems mountain, one coal fewer; old 3 units
   await board(page).locator('summary').click(); // FR-1407: the Details are folded
   await expect(sellers(page, 'coal').first()).toHaveText('Arvelia: 2 units (no consulate)');
@@ -114,26 +115,25 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   await expect(board(page).getByRole('tab', { name: 'Board', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(row(page, 'coal').getByRole('img', { name: 'Arvelia', exact: true })).toBeVisible();
   await expect(coalPlus).toBeEnabled();
-  await expect(coalPlus).toHaveAccessibleName('Buy one more Coal');
+  await expect(coalPlus).toHaveAccessibleName('Buy Coal');
   await board(page).locator('summary').click();
   await expect(sellers(page, 'coal').first()).toHaveText('Arvelia: 2 units');
   // M12 FR-401: on a seed where Arvelia favours Valdoria at equal points the bid says so (FR-252); no other note
   await expect(detailRow(page, 'coal').getByTestId('bid-note').filter({ hasNotText: 'Arvelia favours Valdoria' })).toHaveCount(0);
   await openTab(page, 'Board');
-  await coalPlus.click();
-  await coalPlus.click();
+  await buyOnBoard(page, 'Coal', 2);
   await expect(row(page, 'coal').getByTestId('bid')).toHaveText('2');
   await expect(row(page, 'coal').getByRole('button', { name: /^Sell one/ })).toHaveCount(0);
   // Re-recorded by M18c FR-573: old "Holds: 2 of 4 free", "Buying: 1 of 4" and "Cash: $<start − 700>"; that last figure,
   // the treasury once the consulate and the coal are paid, is "Buying power" now, Cash the treasury before the coal
   // Re-recorded by J4 FR-1230: old "Holds: 2 of 4 used (1 Indiaman)"
-  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 2 of 4 for buying; selling up to 4 a row (1 Indiaman)');
-  await expect(board(page).getByTestId('market-bids')).toHaveText('Buying 1 of 4 commodities');
+  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds for buying 2 of 4');
+  await expect(board(page).getByTestId('market-bids')).toHaveText('Goods we buy 1 of 4');
   // FR-1561: and the $200 of credit open from the start
-  await expect(board(page).getByTestId('market-power')).toHaveText(`Buying power: $${(start - 700 + 200).toLocaleString('en-US')}`);
-  await expect(board(page).getByTestId('market-committed')).toHaveText('Committed: $200');
+  await expect(board(page).getByTestId('market-power')).toHaveText(`Left to spend $${(start - 700 + 200).toLocaleString('en-US')}`);
+  await expect(board(page).getByTestId('market-committed')).toHaveText('Purchases $200');
   // M18c review round: "Cash" -> "Cash before purchases", apart from the top bar's cash
-  await expect(board(page).getByTestId('market-cash')).toHaveText(`Cash before purchases: $${(start - 500).toLocaleString('en-US')}`);
+  await expect(board(page).getByTestId('market-cash')).toHaveText(`Cash before orders $${(start - 500).toLocaleString('en-US')}`);
   await expect(page.getByTestId('toast')).toHaveCount(0);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m7-board.png` });
   await closeBoard(page);
@@ -211,23 +211,13 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   });
   expect(await tableOverflow()).toBeLessThanOrEqual(1);
   await expect(row(page, 'horses')).toBeInViewport({ ratio: 1 });
-  // M18c review round: on a new game every flag is barred (no consulate) and was grey at 0.45, so the nations looked
-  // alike; a barred flag keeps its colours (no filter), a little faded and outlined, at the usual 14x18, and the rows fit
-  const barredFlag = await row(page, 'coal').locator('li[data-barred="true"]').first().evaluate((li) => {
-    const style = getComputedStyle(li);
-    const flag = li.querySelector('.nation-flag')!.getBoundingClientRect();
-    return { filter: style.filter, opacity: style.opacity, outline: style.borderStyle, size: [Math.round(flag.width), Math.round(flag.height)] };
-  });
-  expect(barredFlag).toEqual({ filter: 'none', opacity: '0.7', outline: 'dashed', size: [14, 18] });
   // Re-recorded by M13 FR-494: old 'No minor nation sells this' (a refusal), new 'A purchase is refunded if Valdoria does not
   // sell.' beside an enabled "+" (a bid where no minor sells goes to Valdoria, FR-492). Re-targeted by M18c: that line is
   // in the Details under the table (FR-906); the refused Sell "+" says 'No one buys this' in its tooltip (FR-574), once Sell is chosen
   // FR-1259 (J20): no Oil row before the oil era; Steel is a row no minor trades as well (was Oil)
-  await expect(row(page, 'steel').getByRole('button', { name: 'Buy one more Steel', exact: true })).toBeEnabled();
-  // M18c review round: Buy and Sell are radios (were toggle buttons)
-  await row(page, 'steel').getByRole('radio', { name: 'Sell Steel', exact: true }).click();
-  await expect(row(page, 'steel').getByRole('button', { name: 'Sell one more Steel' })).toHaveAttribute('title', 'No one buys this');
-  await expect(row(page, 'steel').getByRole('img', { name: 'No minor trades this' })).toBeVisible();
+  await expect(row(page, 'steel').getByRole('button', { name: 'Buy Steel', exact: true })).toBeEnabled();
+  await expect(row(page, 'steel').getByRole('button', { name: 'Sell Steel', exact: true })).toHaveAttribute('title', 'No one buys this');
+  await expect(row(page, 'steel').getByTestId('no-minor-mark')).toHaveText('No minor trades this');
   // FR-251: our own stock, now "Available" (FR-574; in capitals on the screen, by CSS)
   await expect(board(page).locator('thead th').nth(2)).toHaveText(/^Available$/i);
   await expect(detailRow(page, 'steel').getByTestId('bid-note')).toHaveText('Money back if Valdoria does not sell.');
@@ -248,7 +238,7 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   await consulateWithArvelia(page);
   await openBoard(page);
   for (const c of ['Coal', 'Timber', 'Iron Ore', 'Cotton']) {
-    await board(page).getByRole('button', { name: `Buy one more ${c}` }).click();
+    await board(page).getByRole('button', { name: `Buy ${c}`, exact: true }).click();
   }
   const coal = board(page).getByRole('button', { name: 'Buy one more Coal', exact: true });
   await expect(coal).toBeDisabled();
@@ -258,10 +248,10 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   await expect(coal).toHaveAccessibleName('Buy one more Coal');
   await expect(coal).toHaveAccessibleDescription('No free hold this turn');
   // FR-585 re-recorded: Pellis sells Wool on land edition 2 and we have no consulate there; old 'No free hold this turn'
-  await expect(row(page, 'wool').getByRole('button', { name: 'Buy one more Wool' })).toHaveAttribute('title', 'We need a consulate with a seller');
+  await expect(row(page, 'wool').getByRole('button', { name: 'Buy Wool', exact: true })).toHaveAttribute('title', 'We need a consulate with a seller');
   // Re-recorded by M18c FR-573: old "Holds: 0 of 4 free"
   // Re-recorded by J4 FR-1230: old "Holds: 4 of 4 used (1 Indiaman)"
-  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds: 4 of 4 for buying; selling up to 4 a row (1 Indiaman)');
+  await expect(board(page).getByTestId('market-holds')).toHaveText('Holds for buying 4 of 4');
   expect(await fit(page)).toEqual(fits);
   // FR-1259 (J20): the last row is Horses before the oil era (was Oil)
   const last = row(page, 'horses');

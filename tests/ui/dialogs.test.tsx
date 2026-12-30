@@ -537,6 +537,6 @@ describe('FR-425 FR-428 the Board of Trade on smaller windows', () => {
     show(start(), { isMarketOpen: true });
     render(<MarketModal />);
     const head = within(screen.getByRole('dialog', { name: 'Board of Trade — Testland' }).querySelector('table')!).getAllByRole('columnheader').map((th) => text(th));
-    expect(head).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
+    expect(head).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Amount', 'Who trades it']);
   });
 });

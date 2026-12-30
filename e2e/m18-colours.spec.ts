@@ -2,6 +2,7 @@
 // and the Board of Trade show each nation's flag mark beside its name, in the nation's one colour, with its pattern; each
 // Diplomacy card has a large flag and a left edge in that colour.
 // No sideways page scroll. Screenshots go to the test's output folder (testInfo.outputPath), or SCREENSHOT_DIR when set.
+import { pairKey } from '../src/app/engine/diplomacy/relations';
 import type { TestInfo } from '@playwright/test';
 import { expect, startSeededGame, test, type Locator, type Page } from './seededGame';
 
@@ -45,7 +46,13 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
     test(`FR-564 at ${at} Diplomacy and the Board of Trade show each nation's flag in its colour`, async ({ page }, testInfo) => {
       const errors: string[] = [];
       page.on('pageerror', (err) => errors.push(err.message));
-      await startSeededGame(page);
+      // FR-1674: the Board shows the flag of a partner we may trade with, so we hold a consulate with each minor
+      await startSeededGame(page, (game) => {
+        for (const id of ['minor-1', 'minor-2', 'minor-3', 'minor-4']) {
+          const key = pairKey('nation-1', id);
+          game.diplomacy[key] = { ...game.diplomacy[key], consulates: [...game.diplomacy[key].consulates, 'nation-1'].sort() };
+        }
+      });
 
       await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
       const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });

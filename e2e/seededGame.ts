@@ -98,6 +98,13 @@ export async function openArmyDetails(page: Page) {
   await page.getByTestId('army-details').click();
 }
 
+/** FR-1670: orders `amount` units of a good on the open Board of Trade: Buy (one unit), then "+" for the rest. */
+export async function buyOnBoard(page: Page, good: string, amount: number) {
+  const board = page.getByRole('dialog', { name: 'Board of Trade' });
+  await board.getByRole('button', { name: `Buy ${good}`, exact: true }).click();
+  for (let n = 1; n < amount; n++) await board.getByRole('button', { name: `Buy one more ${good}`, exact: true }).click();
+}
+
 /**
  * FR-1524, FR-1526: after End Turn with a bid that offers reach, the Offer Sheet waits. This takes what the bids ask for from
  * every offer, so the turn settles as the bids alone would, and returns with the Deal Book it opens.

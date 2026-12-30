@@ -1,0 +1,24 @@
+# Task: a friendlier trade screen (2026-12-30, branch `claude/project-thread-40a6l4`)
+
+Size: M (owner 2026-12-30: "I don't like the trade screen currently orders are ether buy or sell should be non by default (currently represented by 0 but that's too confusing) I like the way it was setup in original game also improve this screen in general to be more player friendly"; FR-1670 to FR-1675). View only: the same two orders, `buyCommodity` and `sellCommodity`.
+
+- **Read as**: each good has no order until Buy or Sell is pressed, as the original's Bid and Offer tabs; pressed again it is cancelled.
+- **Sell starts with the most, Buy with 1.** The original's Offer opens at its maximum. A purchase costs money at once, so it starts small.
+- **The buttons stay side by side**, where the original has a tab at each end of the row: one short way for the pointer.
+- **Unchanged**: orders last one turn (NR-018; the original's stand until changed), so Repeat stays; the World market of Two
+  islands keeps its own dialog.
+- **Fixed on the way**: the City popups' slider ignored the same drag done again after the amount had changed in between
+  (`useSliderDraft.ts`, now shared).
+
+## Evidence
+
+| Claim | Command | Result (quoted) |
+|---|---|---|
+| Unit tests | `npx vitest run --shard=1/2`, `--shard=2/2` | "Tests 3714 passed (3714)", "Tests 2769 passed (2769)" |
+| Types, lint | `npx tsc --noEmit`, `npx eslint` on the changed folders | no output |
+| Trading in the browser | `npx playwright test` m7-trade, market-and-game-over, j15, j18, m12-money, m13-trade, m18-readability | "20 passed (1.4m)" |
+| Other screens that trade | m18g, m18-colours, m12-dialogs, m12-qa, ergonomics, m11-lists, m18l-screens, offer-sheet | 52 of 55 passed; the 3 others below |
+| The debt warning overflowed a phone (found by m18f-credit), fixed | m18f-credit, m17-sea-war | "8 passed (40.4s)" |
+| Needed a browser build missing here | m15-people-ships | "2 passed (23.8s)" |
+| A whole game | default-world | "2 passed (3.0m)" |
+| Every check | GitHub's checks on the pull request | see the pull request |

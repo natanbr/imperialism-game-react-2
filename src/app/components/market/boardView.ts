@@ -23,6 +23,7 @@ import {
 } from "@/engine";
 import { bidSellersOf, lastTradeOrdersOf, unsoldOffersOf } from "@/engine/market/partners";
 import { livesMinors, marketPercentOf } from "@/engine/market/minorMarkets";
+import { withoutTradeOrder } from "@/engine/orders/tradeOrders";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
 import { bidHoldsOf, holdsSpentByDeals } from "@/engine/market/holds";
 import { MAX_BUY_BIDS } from "@/definisions/marketPrices";
@@ -237,6 +238,19 @@ export interface BoardRowView {
   bidMoreRefusal?: string;
   purchaseWarning?: string;
   offerMoreRefusal?: string;
+  /**
+   * FR-1670, FR-1674: why pressing Buy, or Sell, on this row would order nothing; judged as if the row had no order, since
+   * a press on the other side takes the row's order back first. Absent when the press would order.
+   */
+  buyRefusal?: string;
+  sellRefusal?: string;
+  /**
+   * FR-1672: the most units the row's slider reaches. A purchase: what the holds and the buying power leave (never on past
+   * the credit limit, which "+" may pass after its warning, FR-1583). A sale: the stock, the holds and what the open minors
+   * want (FR-400); also the amount Sell starts with, as the original's Offer does (rules 06 section 2).
+   */
+  bidMax: number;
+  offerMax: number;
   /** The line beside the Bid and the Offer stepper (FR-257); absent when there is nothing to say. */
   bidNote?: StepNote;
   offerNote?: StepNote;
@@ -254,12 +268,15 @@ export interface BoardRowView {
 /** FR-574: the side of a row's one order, as the Order column chooses it (rules 06 section 2: never both). */
 export type TradeSide = "buy" | "sell";
 
-/**
- * FR-574: the side a row's Order choice starts on: the side of its order this turn, else Sell when one more unit could be
- * sold ("+" not refused), else Buy.
- */
-export const startSide = (row: Pick<BoardRowView, "bid" | "offer" | "offerMoreRefusal">): TradeSide =>
-  row.bid > 0 ? "buy" : row.offer > 0 ? "sell" : row.offerMoreRefusal === undefined ? "sell" : "buy";
+/** FR-1670: the side of the row's order this turn; none while nothing is ordered. */
+export const orderedSide = (row: Pick<BoardRowView, "bid" | "offer">): TradeSide | undefined => (row.bid > 0 ? "buy" : row.offer > 0 ? "sell" : undefined);
+
+/** FR-1670: the line over the table: how to order, or, once a limit on buying is reached, why Buy went faint everywhere else. */
+export function orderHint(view: Pick<BoardView, "bidHoldsFree" | "bids">): string {
+  if (view.bids.used >= view.bids.max) return `We buy ${view.bids.max} goods already, the most in one turn. Cancel one to buy another.`;
+  if (view.bidHoldsFree <= 0 && view.bids.used > 0) return "Every hold is taken by our purchases. Lower one to buy something else.";
+  return "Press Buy or Sell to order a good, and press it again to cancel.";
+}
 
 export interface BoardView {
   rows: BoardRowView[];
@@ -271,18 +288,19 @@ export interface BoardView {
   committed: number;
   /** FR-573: the cash before this turn's purchases: the treasury with `committed` added back. */
   cash: number;
+  /** FR-1673: what this turn's sales bring at the board price if every unit finds a buyer. */
+  sales: number;
   capacity: TradeCapacity;
   /** FR-1230: the holds left for more bids (`bidHoldsOf`); under FR-063 (two islands) what offers and bids leave. */
   bidHoldsFree: number;
   /**
-   * FR-573 (replaces FR-251's two hold lines): "Holds: 1 of 4 used (1 Indiaman)"; FR-1230 (rules "j4"): "Holds: 1 of 4 for
-   * buying; selling up to 4 a row (1 Indiaman)".
+   * FR-1673 (was FR-573's "Holds: 1 of 4 used (1 Indiaman)", FR-1230's "Holds: 1 of 4 for buying; ..."): the figure "1 of 4"
+   * under its name, "Holds for buying" (rules "j4") or "Holds used".
    */
+  holdsLabel: string;
   holdsText: string;
-  /** FR-1230: the holds figure's tooltip, the rule it counts by. */
+  /** FR-1230: the holds figure's tooltip: the ships, then the rule it counts by. */
   holdsTitle: string;
-  /** FR-573: "Buying 1 of 4 commodities" */
-  bidsText: string;
   /** Commodities bid on this turn, of the most the engine accepts (FR-062). */
   bids: { used: number; max: number };
   /** "Arvelia favours Valdoria; Sundmark, Lorran and Pellis favour Testland." (FR-251), empty without a trading minor. */
@@ -377,12 +395,13 @@ export function boardView(state: GameState, nation: Nation): BoardView {
     return count ? [`${count} ${count === 1 ? SHIPS[type].name : SHIPS[type].plural}`] : [];
   });
   const board = boardOfTrade(state, nation.id);
+  const power = buyingPower(nation);
   const sources = goodsSourceNotes(state, nation, "market");
   const warningFor = purchaseWarnings(state, nation);
   /** The refusal of one more unit on that side, as validateOrder judges it now. */
-  const moreRefusal = (kind: "buyCommodity" | "sellCommodity", row: (typeof board)[number], current: number): string | undefined => {
-    const result = validateOrder(state, { kind, nationId: nation.id, commodity: row.commodity, amount: current + 1 });
-    return result.ok ? undefined : moreRefusalText(state, nation.id, row.commodity, result, kind === "buyCommodity" ? "bid" : "offer");
+  const moreRefusal = (kind: "buyCommodity" | "sellCommodity", row: (typeof board)[number], current: number, at = state): string | undefined => {
+    const result = validateOrder(at, { kind, nationId: nation.id, commodity: row.commodity, amount: current + 1 });
+    return result.ok ? undefined : moreRefusalText(at, nation.id, row.commodity, result, kind === "buyCommodity" ? "bid" : "offer");
   };
   /** "Arvelia favours Valdoria": the open counterparties that serve another Great Power first (FR-252). */
   const rivalFavourites = (partners: readonly (BoardSeller | BoardBuyer)[]): string | undefined => {
@@ -405,6 +424,14 @@ export function boardView(state: GameState, nation: Nation): BoardView {
         ? `${namesText(openBuyers.map((b) => nameOf(b.minorId)))} ${openBuyers.length > 1 ? "want" : "wants"} ${wanted}`
         : undefined;
     const offerMore = moreRefusal("sellCommodity", row, row.offer) ?? atDemand;
+    // FR-1670: what a press on the row's other side meets, once the order that stands is taken back
+    const cleared = withoutTradeOrder(state, nation.id, row.commodity);
+    const buyRefusal = row.bid > 0 ? undefined : row.offer > 0 ? moreRefusal("buyCommodity", row, 0, cleared) : bidMore;
+    const sellRefusal = row.offer > 0 ? undefined : row.bid > 0 ? (moreRefusal("sellCommodity", row, 0, cleared) ?? atDemand) : offerMore;
+    const affordable = row.price > 0 ? Math.max(0, Math.floor(power / row.price)) : bidHolds.free;
+    const bidMax = bidMore && row.bid > 0 ? row.bid : row.bid + Math.min(bidHolds.free, Math.max(1, affordable));
+    const offerRoom = Math.min(row.available, holdsSpentByDeals(state) ? capacity.holds - row.offer : capacity.free + row.bid);
+    const offerMax = row.offer > 0 && offerMore ? row.offer : Math.min(row.offer + offerRoom, openBuyers.length > 0 ? wanted : Infinity);
     const onlyPowers = openBuyers.length > 0
       ? []
       : buyersOf(state, nation.id, row.commodity).filter((id) => !row.buyers.some((b) => b.minorId === id) && tradeBarrier(state, nation.id, id) === undefined);
@@ -429,6 +456,10 @@ export function boardView(state: GameState, nation: Nation): BoardView {
       ...(bidMore ? { bidMoreRefusal: bidMore } : {}),
       ...(!bidMore && { purchaseWarning: warningFor(row.commodity, row.price) }),
       ...(offerMore ? { offerMoreRefusal: offerMore } : {}),
+      ...(buyRefusal ? { buyRefusal } : {}),
+      ...(sellRefusal ? { sellRefusal } : {}),
+      bidMax,
+      offerMax,
       ...(bidNote ? { bidNote } : {}),
       ...(offerNote ? { offerNote } : {}),
       sellers: row.sellers.map(partner),
@@ -449,14 +480,14 @@ export function boardView(state: GameState, nation: Nation): BoardView {
   return {
     rows: shownRows,
     treasury: nation.treasury,
-    buyingPower: buyingPower(nation),
+    buyingPower: power,
     ...(hasOpenCredit(nation) && { creditLimit: nation.creditAccount.limit }),
     committed,
     cash: nation.treasury + committed,
+    sales: rows.reduce((sum, r) => sum + r.offer * r.price, 0),
     capacity,
     bidHoldsFree: bidHolds.free,
     ...holdsLine(state, capacity, bidHolds.bid, fleet.join(", ") || "no ships", shownRows.some((r) => r.commodity === MaterialType.Fuel)),
-    bidsText: `Buying ${bids.used} of ${bids.max} commodities`,
     bids,
     favouritesText: favourites.length > 0 ? `${favouritesSentence(favourites, nameOf)}.` : "",
     ...(firstSaleText ? { firstSaleText } : {}),
@@ -493,10 +524,11 @@ export const HOLDS_SPENT_TITLE =
 /** FR-1259: with a Fuel row shown it sits after Steel, but its deals settle after Horses, so the order of the holds differs there. */
 export const HOLDS_SPENT_FUEL_NOTE = " (Fuel settles after Horses, not where its row stands.)";
 
-/** FR-573, FR-1230: the holds figure and its tooltip, by the rule the nation trades under. */
-function holdsLine(state: GameState, capacity: TradeCapacity, bid: number, fleet: string, fuelRow: boolean): { holdsText: string; holdsTitle: string } {
-  if (!holdsSpentByDeals(state)) return { holdsText: `Holds: ${capacity.used} of ${capacity.holds} used (${fleet})`, holdsTitle: HOLDS_SHARED_TITLE };
-  return { holdsText: `Holds: ${bid} of ${capacity.holds} for buying; selling up to ${capacity.holds} a row (${fleet})`, holdsTitle: fuelRow ? HOLDS_SPENT_TITLE + HOLDS_SPENT_FUEL_NOTE : HOLDS_SPENT_TITLE };
+/** FR-1673, FR-1230: the holds figure, its name and its tooltip, by the rule the nation trades under. */
+function holdsLine(state: GameState, capacity: TradeCapacity, bid: number, fleet: string, fuelRow: boolean): Pick<BoardView, "holdsLabel" | "holdsText" | "holdsTitle"> {
+  const ships = `Our merchant ships: ${fleet}. `;
+  if (!holdsSpentByDeals(state)) return { holdsLabel: "Holds used", holdsText: `${capacity.used} of ${capacity.holds}`, holdsTitle: `${ships}${HOLDS_SHARED_TITLE}` };
+  return { holdsLabel: "Holds for buying", holdsText: `${bid} of ${capacity.holds}`, holdsTitle: `${ships}${HOLDS_SPENT_TITLE}${fuelRow ? HOLDS_SPENT_FUEL_NOTE : ""}` };
 }
 
 /** FR-1010: the minors' market sizes against 1815, in id order; undefined without living minors, without minors or outside the "partners" market. */
