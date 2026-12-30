@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// FR-1657 (owner 2026-12-29): a civilian of ours on a job is drawn dull and moving and named "working"; a stack looks busy
+// FR-1657 (owner 2026-12-29): a civilian of ours on a job is drawn moving, in his own colours, and named "working"; a stack looks busy
 // only when all its men are; another country's civilians never tell.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
@@ -46,6 +46,11 @@ describe('FR-1657 a man at work looks busy', () => {
     expect(screen.getByTestId('worker-marker')).toBeTruthy();
     expect(busyFigures()).toBe(0);
     expect(document.body.innerHTML).not.toContain('working');
+  });
+
+  it('he keeps his colours at work, as in the original (owner 2026-12-29: "why they are greyed out?")', () => {
+    const css = readFileSync(join(__dirname, '..', '..', 'src/app/components/Tile/Tile.module.css'), 'utf8');
+    expect(css).not.toMatch(/grayscale|sepia/);
   });
 
   it('the movement stops under reduced motion', () => {

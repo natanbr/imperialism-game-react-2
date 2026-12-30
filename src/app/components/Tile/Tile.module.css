@@ -474,13 +474,9 @@
     drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
 }
 
-/* FR-1657 (owner 2026-12-29: "in the original game there was some type of indication (the image color + animation)"): a man on
-   a job loses his colour and rocks at his work, his feet in place; the selected one keeps his outline. Only `rotate` moves,
-   on the compositor, so it repaints nothing. Three quick strokes, then a rest. */
-.workers .workerButton:not(.workerButtonSelected, :hover) .workerBusy {
-  filter: grayscale(0.85) sepia(0.25) brightness(0.92) drop-shadow(0 0 1px var(--color-surface-raised));
-}
-
+/* FR-1657 (owner 2026-12-29: "in the original game there was some type of indication"; then "if the workers are working why
+   they are greyed out?"): a man on a job rocks at his work, his feet in place, in his own colours as in the original. Only
+   `rotate` moves, on the compositor, so it repaints nothing. Three quick strokes, then a rest. */
 .workers .workerBusy {
   transform-origin: 50% 100%;
   animation: at-work 2.4s ease-in-out infinite;
@@ -619,7 +615,8 @@
   top: 16px;
 }
 
-/* FR-1620: a camp on the open map, no box (FR-1625: 13 to 23 px wide), in a 24 px target the arrows aim at */
+/* FR-1620, FR-1658: the commander on the open map, no box, in a 24 px target the arrows aim at; his banner's top may stand
+   2 px over it */
 .armyMarker {
   width: 24px;
   height: 24px;
@@ -638,14 +635,23 @@ button.armyMarker:focus-visible {
   outline-offset: 1px;
 }
 
-/* A light halo keeps the flag and tents clear of woods and hills */
+/* A light halo keeps the banner and the man clear of woods and hills */
 .armyCamp {
   width: 24px;
   height: 24px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
   pointer-events: none;
   filter: drop-shadow(0 0 1px var(--color-surface-raised));
+}
+
+/* Over a name label the drawing alone stands 5 px higher, its size bars clear of the label (FR-1658); what stands out of the
+   target still takes the click */
+.armiesLow .armyCamp {
+  position: relative;
+  top: -5px;
+  pointer-events: auto;
 }
 
 button.armyMarker:hover .armyCamp {

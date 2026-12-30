@@ -194,30 +194,27 @@ test('FR-322 FR-323 FR-327 the map\'s pictures load, the minerals carry their ma
   expect(errors).toEqual([]);
 });
 
-// FR-1620, FR-1625 (replace FR-350's and FR-677's militia mark on the army chip): the camp as drawn: no box behind it, one
-// flag wide enough to read, all of it in the 24 px target
-test("FR-1620 FR-1625 an army is one flagged camp on the open map, with no box", async ({ page }) => {
+// FR-1620, FR-1658: the army as drawn: a commander with no box behind him, one flag wide enough to read, all of it in the
+// 24 px target but for 2 px of the banner's top (on the capital 5 px more, to keep the size bars off the name label)
+test("FR-1620 FR-1658 an army is one commander under a flag on the open map, with no box", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await picturesLoaded(page);
-  for (const [id, camp] of [['2-9', 2], ['11-4', 1]] as const) {
+  for (const [id, camp, lift] of [['2-9', 2, 7.1], ['11-4', 1, 2.1]] as const) {
     const marker = page.locator(`[data-tile-id="${id}"]`).getByTestId('army-marker').first();
     expect(await marker.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopWidth])).toEqual(['rgba(0, 0, 0, 0)', '0px']);
-    await expect(marker.getByTestId('army-camp')).toHaveAttribute('data-camp', String(camp));
+    await expect(marker.getByTestId('army-figure')).toHaveAttribute('data-size', String(camp));
     await expect(marker.getByTestId('army-flag')).toHaveCount(1);
     const target = (await marker.boundingBox())!;
-    for (const part of ['army-camp', 'army-flag']) {
+    for (const part of ['army-figure', 'army-flag']) {
       const box = (await marker.getByTestId(part).boundingBox())!;
       expect(box.width, id).toBeGreaterThanOrEqual(8);
       expect(box.x, id).toBeGreaterThanOrEqual(target.x);
       expect(box.x + box.width, id).toBeLessThanOrEqual(target.x + target.width);
-      expect(box.y, id).toBeGreaterThanOrEqual(target.y);
+      expect(box.y, id).toBeGreaterThanOrEqual(target.y - (lift * target.height) / 24);
       expect(box.y + box.height, id).toBeLessThanOrEqual(target.y + target.height);
     }
-    // FR-1625: a small army takes well under half of its 24 px square
-    const drawn = (await marker.getByTestId('army-camp').boundingBox())!;
-    expect((drawn.width * drawn.height) / (target.width * target.height), id).toBeLessThan(0.5);
   }
   expect(errors).toEqual([]);
 });

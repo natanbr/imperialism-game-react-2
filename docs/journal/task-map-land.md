@@ -36,3 +36,8 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 - A civilian on a job is grey and rocks (CSS `rotate` only, off under reduced motion).
 - "What is that coal and fish in the middle of the map?" (same day): on river land the fishing mark had a width and no height, so
   the shared 2:1 sheet showed its coal too, wherever the capital or a port fishes a river tile. It has a square box now.
+- Busy men lost their grey the next message ("why they are greyed out?"): the original's stills (`original/13`,
+  `normal-2026-12-26/03`) show a working engineer and prospector in full colour. They keep the rocking.
+- The army: three camps, then three soldiers after Europa Universalis 5, Glory of Generals 3 and Total War; the owner picked the
+  mounted commander (FR-1658). One picture for all countries: `scripts/build-commander-sheet.mjs` splits the uniform's cloth
+  into shade and shape, and the map fills the shape with the country's colour.

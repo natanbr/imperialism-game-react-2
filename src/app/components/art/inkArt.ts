@@ -241,6 +241,9 @@ export const RIVER_SPRING_ART = mapObject("terrain", "terrain/river-source.png")
 /** The coal and fish marks share a lossless 128 px sheet (scripts/build-map-tiles-atlas.mjs, FR-339). */
 export const COAL_FISH_ATLAS = "/assets/map-atlases/coal-fish.webp";
 
+/** FR-1658: the army's commander, without the colour of his uniform (scripts/build-commander-sheet.mjs). */
+export const COMMANDER_SHEET = "/assets/map-atlases/commander.webp";
+
 /** FR-733: a town's size (`townSize`): a hamlet, a village once connected, a town once its industry has started. */
 export type TownSize = "hamlet" | "village" | "town";
 /** FR-733: the picture of each town size (terrain/town.png stays the full town). */

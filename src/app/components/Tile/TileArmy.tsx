@@ -1,6 +1,6 @@
 import React from 'react';
 import type { MarkerView } from '../army/armyView';
-import { CampDrawing } from './CampDrawing';
+import { CommanderDrawing } from './CommanderDrawing';
 import { selectIsChoosingCapital } from '@/store/capitalSiteView';
 import { useGameStore } from '@/store/rootStore';
 import styles from './Tile.module.css';
@@ -17,12 +17,12 @@ export interface TileArmyProps {
 }
 
 /**
- * FR-1620, FR-1625: the army as the original draws it: a small camp under its country's flag, larger for a larger army.
+ * FR-1658: a mounted commander under his country's banner, with one to four bars for the army's size.
  * The numbers are in the marker's name and title, and in the right pane.
  */
 const MarkerBody: React.FC<{ marker: MarkerView }> = ({ marker }) => (
   <span className={styles.armyCamp} aria-hidden="true">
-    <CampDrawing size={marker.camp} flag={marker.flag} colour={marker.color} />
+    <CommanderDrawing size={marker.camp} flag={marker.flag} colour={marker.color} />
   </span>
 );
 
@@ -35,8 +35,8 @@ const DisbandMark: React.FC<{ count: number }> = ({ count }) =>
   ) : null;
 
 /**
- * The army markers on a province's seat tile (FR-210; Imp1 encampment tents): one camp per country with regiments
- * there, under its flag (FR-1620). The player's own is a button that opens the Army
+ * The army markers on a province's seat tile (FR-210; Imp1 encampment tents): one commander per country with
+ * regiments there, under its banner (FR-1658). The player's own is a button that opens the Army
  * screen, marked "−1" while regiments there are to be disbanded (FR-263) and ringed while regiments there are selected
  * (FR-230); another country's is an image, and a click on it is a click on the tile.
  */

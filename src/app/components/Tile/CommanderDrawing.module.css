@@ -1,0 +1,53 @@
+/* FR-1658: the army's commander, 24 x 26 px with his banner and size bars */
+.army {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 26px;
+}
+
+.banner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12.5px;
+  height: 18px;
+}
+
+/* The man over the shape of his uniform's cloth, both 15 x 20 px in one place */
+.cloth,
+.man {
+  position: absolute;
+  left: 8.5px;
+  top: 2.6px;
+  width: 15px;
+  height: 20px;
+}
+
+.man {
+  background-size: 100% 100%;
+}
+
+.cloth {
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.bars {
+  position: absolute;
+  left: 7px;
+  bottom: 0;
+  width: 18px;
+  display: flex;
+  justify-content: center;
+  gap: 0.6px;
+}
+
+.bar {
+  box-sizing: border-box;
+  width: 4px;
+  height: 3px;
+  border: 0.6px solid var(--color-art-ink);
+  border-radius: 0.8px;
+  background: var(--color-art-brass);
+}

@@ -16,7 +16,7 @@ const Figure: React.FC<{ type: WorkerType; busy?: boolean }> = ({ type, busy = f
   <InkPicture src={civilianArt(type)} alt="" size={20} className={busy ? `${styles.workerFigure} ${styles.workerBusy}` : styles.workerFigure} />
 );
 
-/** FR-1657: on a job of several turns, so no order can be given: drawn dull and at work, and named so. */
+/** FR-1657: on a job of several turns, so no order can be given: drawn at work, and named so. */
 const isBusy = (w: Worker) => w.status === WorkerStatus.Working;
 
 /** The space kept between the tray and the edge of the visible map (FR-653). */
