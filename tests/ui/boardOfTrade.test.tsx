@@ -269,7 +269,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     const market = marketOf(s);
     openBoard(setWarehouse({ ...s, market: { ...market, prices: { ...market.prices, coal: 123 } } }, N1, { coal: 7 }));
     const headers = within(boardTable()).getAllByRole('columnheader').map((h) => text(h));
-    expect(headers).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Amount', 'Who trades it']);
+    expect(headers).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
     expect(cell('coal', 'price')).toBe('$123');
     expect(cell('coal', 'available')).toBe('7');
     expect(cell('clothing', 'price')).toBe('$900');

@@ -157,9 +157,9 @@ export const BoardOfTrade: React.FC = () => {
                 <thead>
                   <tr>
                     <th>Commodity</th>
+                    <th>Order</th>
                     <th className={styles.number}>Price</th>
                     <th className={styles.number} title={AVAILABLE_COLUMN_TITLE}>Available</th>
-                    <th>Order</th>
                     <th>Amount</th>
                     <th>Who trades it</th>
                   </tr>
@@ -171,24 +171,27 @@ export const BoardOfTrade: React.FC = () => {
                       <tr key={row.commodity} data-testid={`trade-row-${row.commodity}`} data-order={orderedSide(row)}
                         className={startsKind(view.rows, i) ? styles.kindStart : undefined}>
                         <td className={styles.fixed} data-testid="name">
-                          <InkPicture src={goodsArt(row.commodity)} alt="" inline />{row.name}
+                          <span className={styles.goodsCard}>
+                            <InkPicture src={goodsArt(row.commodity)} alt="" inline />{row.name}
+                          </span>
                         </td>
-                        <td className={`${styles.number} ${styles.fixed}`} data-testid="price">
-                          {money(row.price)}
-                          {/* FR-735: a rise or fall since last turn; a price that held keeps the mark's room, so the column holds still */}
-                          {move ? (
-                            <span role="img" aria-label={move.text} title={move.text} className={styles.priceMark} data-testid="price-move"
-                              data-direction={move.direction}>
-                              <InkPicture src={MARKET_ART[move.direction]} alt="" inline />
-                            </span>
-                          ) : (
-                            <span className={styles.priceMark} aria-hidden="true" />
-                          )}
-                        </td>
-                        <td className={`${styles.number} ${styles.fixed}`} data-testid="available">
-                          {row.available}
-                        </td>
-                        <RowOrder row={row} onBuy={send("buyCommodity", row.commodity)} onSell={send("sellCommodity", row.commodity)} />
+                        <RowOrder row={row} onBuy={send("buyCommodity", row.commodity)} onSell={send("sellCommodity", row.commodity)}>
+                          <td className={`${styles.number} ${styles.fixed}`} data-testid="price">
+                            {money(row.price)}
+                            {/* FR-735: a rise or fall since last turn; a price that held keeps the mark's room, so the column holds still */}
+                            {move ? (
+                              <span role="img" aria-label={move.text} title={move.text} className={styles.priceMark} data-testid="price-move"
+                                data-direction={move.direction}>
+                                <InkPicture src={MARKET_ART[move.direction]} alt="" inline />
+                              </span>
+                            ) : (
+                              <span className={styles.priceMark} aria-hidden="true" />
+                            )}
+                          </td>
+                          <td className={`${styles.number} ${styles.fixed}`} data-testid="available">
+                            {row.available}
+                          </td>
+                        </RowOrder>
                         <Partners row={row} />
                       </tr>
                     );

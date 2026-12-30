@@ -59,7 +59,7 @@ describe('FR-563 the Market says Buy and Sell', () => {
     };
     open(state);
     const dialog = screen.getByRole('dialog', { name: 'Board of Trade — Testland' });
-    expect(within(dialog.querySelector('table')!).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Amount', 'Who trades it']);
+    expect(within(dialog.querySelector('table')!).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
     const coal = within(dialog).getByTestId('trade-row-coal');
     // M18c review round: Buy and Sell are radios (were toggle buttons); a refused "+" keeps its plain name, the reason its
     // description (was "Buy one more Coal: We need a consulate with a seller")
@@ -93,11 +93,11 @@ describe('FR-563 the Market says Buy and Sell', () => {
 
   // Re-recorded by M18c FR-574: the narrow cells were labelled "Buy" and "Sell" (one stepper each); now one cell holds the
   // Buy/Sell choice ("Order") and one the stepper ("Amount", FR-1672; was "Quantity"), and the words Buy and Sell are the choice's own text
-  it('FR-563 FR-574 the narrow Board labels its cells Order and Amount, never Bid or Offer (Market.module.css, below 600 px)', () => {
+  it('FR-563 FR-1676 the narrow Board labels its price and stock, never Bid or Offer (Market.module.css, below 600 px)', () => {
     const css = readFileSync(join(process.cwd(), 'src/app/components/market/Market.module.css'), 'utf8');
     const contents = [...css.matchAll(/content:\s*"([^"]*)"/g)].map((m) => m[1]);
-    expect(contents).toContain('Order');
-    expect(contents).toContain('Amount');
+    expect(contents).toContain('Price ');
+    expect(contents).toContain('Available ');
     expect(leftovers(contents)).toEqual([]);
   });
 });

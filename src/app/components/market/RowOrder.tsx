@@ -30,11 +30,11 @@ const SideButton: React.FC<SideButtonProps> = ({ side, name, pressed, refusal, w
   const [reasonShown, setReasonShown] = useState(false);
   const reason = refusal ?? warning;
   return (
-    <span className={styles.amountAnchor}>
+    <span className={styles.orderSlot} data-side={side}>
       <button
         ref={ref}
         type="button"
-        className={`${styles.sideButton} ${styles.orderButton}`}
+        className={styles.orderTab}
         data-side={side}
         aria-pressed={pressed}
         aria-label={`${SIDE_NAME[side]} ${name}`}
@@ -122,6 +122,8 @@ interface RowOrderProps {
   row: BoardRowView;
   onBuy: (amount: number) => ValidationResult;
   onSell: (amount: number) => ValidationResult;
+  /** The cells between the Order and the Amount: the price and what is available. */
+  children: React.ReactNode;
 }
 
 /**
@@ -130,7 +132,7 @@ interface RowOrderProps {
  * Buy starts with one unit, Sell with the most that can be sold, as the original's Offer; the pressed button cancels its
  * order, the other one takes it back and orders its own side (a row is bought or sold, never both, FR-062).
  */
-export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell }) => {
+export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell, children }) => {
   const side = orderedSide(row);
   const buttons = { buy: useRef<HTMLButtonElement>(null), sell: useRef<HTMLButtonElement>(null) };
   const send = { buy: onBuy, sell: onSell };
@@ -145,13 +147,14 @@ export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell }) => {
   };
   return (
     <>
-      <td className={styles.fixed} data-testid="order">
+      <td className={styles.orderGroove} data-testid="order">
         <span role="group" aria-label={`Order for ${row.name}`} className={styles.orderButtons}>
           <SideButton ref={buttons.buy} side="buy" name={row.name} pressed={side === "buy"} refusal={row.buyRefusal}
             warning={side === "buy" ? undefined : row.purchaseWarning} onPress={press("buy")} />
           <SideButton ref={buttons.sell} side="sell" name={row.name} pressed={side === "sell"} refusal={row.sellRefusal} onPress={press("sell")} />
         </span>
       </td>
+      {children}
       <td className={styles.orderCell} data-testid="amount">
         {side ? <Amount key={side} side={side} row={row} onChange={change} /> : <span className={styles.srOnly}>No order</span>}
       </td>

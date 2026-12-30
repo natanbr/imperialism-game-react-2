@@ -187,7 +187,7 @@ describe('FR-573 the status bar', () => {
 describe('FR-574 the Board tab: columns, one order per row, flags', () => {
   it('FR-574 FR-1670 the columns; no row has an order when the Board opens: Buy and Sell unpressed, no amount, and nothing says 0', () => {
     openBoard({ ...setWarehouse(withConsulate(start(), ARVELIA), N1, { clothing: 2 }), turn: technologyTurn(start(), 'oilDrilling') });
-    expect(within(panel().querySelector('table')!).getAllByRole('columnheader').map(text)).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Amount', 'Who trades it']);
+    expect(within(panel().querySelector('table')!).getAllByRole('columnheader').map(text)).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
     for (const c of BOARD_ORDER) {
       const r = row(c);
       expect(pressed(c), c).toEqual([]);

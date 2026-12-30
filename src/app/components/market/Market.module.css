@@ -222,7 +222,7 @@
 }
 
 .figureSign {
-  align-self: flex-end;
+  margin-top: 16px;
   font-size: 16px;
   line-height: 1.25;
 }
@@ -374,32 +374,162 @@
   cursor: default;
 }
 
-/* FR-1670: Buy and Sell stand apart, neither filled until it is the row's order; Buy fills with the accent, Sell with wood */
+/* FR-1676: the original's board. A wooden frame holds the goods as paper cards, a dark groove whose brass tabs slide out,
+   Buy from the left and Sell from the right, and a green chalkboard with the figures in chalk. */
+.boardTable {
+  --chalk: var(--color-art-glint);
+  --chalk-soft: color-mix(in srgb, var(--color-art-glint) 82%, var(--color-chalkboard));
+  --chalk-line: color-mix(in srgb, var(--color-art-glint) 34%, var(--color-chalkboard));
+  --chalk-mark: var(--color-art-brass-light);
+  border: solid var(--color-art-wood);
+  border-width: 2px 4px;
+  background: var(--color-chalkboard);
+  color: var(--chalk);
+}
+
+.boardTable td {
+  border-bottom: 1px solid var(--chalk-line);
+}
+
+.boardTable td:nth-child(n + 4) {
+  border-left: 1px solid var(--chalk-line);
+}
+
+.boardTable td:first-child {
+  background: var(--color-art-wood);
+  border-bottom-color: var(--color-art-wood-shade);
+}
+
+.goodsCard {
+  display: block;
+  padding-right: 10px;
+  color: var(--color-art-ink);
+  background: var(--color-surface-raised);
+  border-radius: 2px;
+  box-shadow: 0 1px 2px var(--color-art-ink);
+}
+
+.boardTable .orderGroove {
+  width: 1%;
+  padding-inline: 0;
+  background: var(--color-art-ink);
+  border-bottom-color: var(--color-art-wood-shade);
+  box-shadow: inset 4px 0 5px -3px var(--color-bg-backdrop), inset -4px 0 5px -3px var(--color-bg-backdrop);
+}
+
 .orderButtons {
+  display: flex;
+  justify-content: space-between;
+  width: 216px;
+}
+
+.orderSlot {
+  position: relative;
+  display: flex;
+}
+
+/* Tucked in, a tab is short and dull; the row's order slides out, long and bright */
+.orderTab {
+  --brass: color-mix(in srgb, var(--color-art-brass-shade) 72%, var(--color-art-ink));
   display: inline-flex;
-  gap: 8px;
+  align-items: center;
+  width: 78px;
+  height: 22px;
+  padding: 0 8px;
+  overflow: hidden;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-art-glint);
+  background: linear-gradient(color-mix(in srgb, var(--brass) 84%, var(--color-art-glint)), var(--brass) 45%, color-mix(in srgb, var(--brass) 84%, var(--color-art-ink)));
+  border: 1px solid var(--color-art-ink);
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+  cursor: pointer;
+  transition: width 160ms ease-out;
 }
 
-.orderButton {
-  border-radius: var(--radius-sm);
+.orderTab[data-side="sell"] {
+  flex-direction: row-reverse;
+  border-left: 1px solid var(--color-art-ink);
+  border-right: 0;
+  border-radius: 3px 0 0 3px;
 }
 
-.orderButton[data-side="sell"][aria-pressed="true"],
-.orderButton[data-side="sell"][aria-pressed="true"]:hover {
-  background: var(--color-art-wood-shade);
-  border-color: var(--color-art-wood-shade);
+.orderTab[data-side="sell"] img {
+  margin: 0 0 0 6px;
 }
 
-.orderButton[aria-disabled="true"],
-.orderButton[aria-disabled="true"]:hover {
-  color: var(--color-text-muted);
+.orderTab:hover:not([aria-disabled="true"]) {
+  width: 90px;
+}
+
+.orderTab[aria-pressed="true"],
+.orderTab[aria-pressed="true"]:hover {
+  --brass: var(--color-art-brass);
+  width: 124px;
+  font-weight: 700;
+  color: var(--color-art-ink);
+}
+
+.orderTab[aria-disabled="true"] {
+  width: 64px;
+  color: color-mix(in srgb, var(--color-art-glint) 55%, var(--color-art-ink));
   background: transparent;
-  border-color: var(--color-border);
+  border-color: transparent;
+  font-weight: 400;
   cursor: not-allowed;
 }
 
-.orderButton[aria-disabled="true"] img {
-  opacity: 0.35;
+.orderTab[aria-disabled="true"] img {
+  opacity: 0.3;
+}
+
+.orderTab:focus-visible {
+  outline: 2px solid var(--color-art-glint);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orderTab {
+    transition: none;
+  }
+}
+
+/* The chalkboard's own controls: chalk outlines, no paper */
+.boardTable .stepButton {
+  color: var(--chalk);
+  background: transparent;
+  border-color: var(--chalk-soft);
+}
+
+.boardTable .stepButton:hover:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--color-art-glint) 18%, transparent);
+}
+
+.boardTable .stepButton:focus-visible {
+  outline: 2px solid var(--chalk);
+  outline-offset: 1px;
+}
+
+.boardTable .amountValue,
+.boardTable .orderMoney strong {
+  color: var(--chalk-mark);
+}
+
+.boardTable .orderMost,
+.boardTable .partnersLabel,
+.boardTable .barredCount,
+.boardTable .noMinor,
+.boardTable .sourceNote {
+  color: var(--chalk-soft);
+}
+
+/* A flag is drawn for paper, so on the chalkboard it stands on a slip of it */
+.boardTable .flag {
+  padding: 0 1px;
+  border: 0;
+  background: var(--color-surface-raised);
 }
 
 .orderCell .stepButton[aria-disabled="true"] {
@@ -407,27 +537,37 @@
 }
 
 /* FR-1675: a row with an order is easy to find; a stronger line begins the next kind of goods */
-.boardTable tr[data-order="buy"] {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+.boardTable tr[data-order] td:nth-child(n + 3) {
+  background: color-mix(in srgb, var(--color-art-glint) 13%, var(--color-chalkboard));
 }
 
-.boardTable tr[data-order="sell"] {
-  background: color-mix(in srgb, var(--color-art-brass) 22%, transparent);
+.boardTable .number,
+.boardTable th.number {
+  text-align: center;
 }
 
-.boardTable tr.kindStart td {
-  border-top: 2px solid var(--color-border-strong);
+/* The mark's room on both sides, so the price stands under its name */
+.boardTable td[data-testid="price"] {
+  padding-left: calc(1.35em + 6px);
+}
+
+.boardTable tr.kindStart td:nth-child(n + 3) {
+  border-top: 3px double var(--chalk-soft);
+}
+
+.holdsShip {
+  object-fit: contain;
 }
 
 /* FR-1672: "− 4 +", the slider, "of 10" and the money on one line; the column keeps its width with and without an order */
 .orderCell {
-  width: 420px;
+  width: 380px;
   white-space: nowrap;
 }
 
 .orderAmount {
   display: grid;
-  grid-template-columns: auto minmax(56px, 1fr) 3.2em 9em;
+  grid-template-columns: auto minmax(56px, 1fr) 2.7em 9em;
   align-items: center;
   gap: 0 10px;
 }
@@ -477,13 +617,13 @@
 .orderSlider::-webkit-slider-runnable-track {
   height: var(--track);
   border-radius: 3px;
-  background: linear-gradient(to right, var(--color-accent-strong) var(--fill), var(--color-border-strong) var(--fill));
+  background: linear-gradient(to right, var(--chalk-mark) var(--fill), var(--chalk-line) var(--fill));
 }
 
 .orderSlider::-moz-range-track {
   height: var(--track);
   border-radius: 3px;
-  background: linear-gradient(to right, var(--color-accent-strong) var(--fill), var(--color-border-strong) var(--fill));
+  background: linear-gradient(to right, var(--chalk-mark) var(--fill), var(--chalk-line) var(--fill));
 }
 
 .orderSlider::-webkit-slider-thumb {
@@ -491,7 +631,7 @@
   width: var(--thumb);
   height: var(--thumb);
   margin-top: calc((var(--track) - var(--thumb)) / 2);
-  border: 2px solid var(--color-accent-strong);
+  border: 2px solid var(--color-art-ink);
   border-radius: 50%;
   background: var(--color-surface-raised);
 }
@@ -500,7 +640,7 @@
   box-sizing: border-box;
   width: var(--thumb);
   height: var(--thumb);
-  border: 2px solid var(--color-accent-strong);
+  border: 2px solid var(--color-art-ink);
   border-radius: 50%;
   background: var(--color-surface-raised);
 }
@@ -523,6 +663,7 @@
 }
 
 .barredCount {
+  white-space: nowrap;
   color: var(--color-text-muted);
   cursor: help;
 }
@@ -642,8 +783,19 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--color-bg-secondary);
+  color: var(--chalk);
+  background: var(--color-chalkboard);
+  border-bottom: 2px solid var(--chalk-soft);
   white-space: nowrap;
+}
+
+.boardTable th:nth-child(-n + 2) {
+  background: var(--color-art-wood);
+  border-bottom-color: var(--color-art-wood-shade);
+}
+
+.boardTable th:nth-child(2) {
+  text-align: center;
 }
 
 /* Compact rows: at 1280x720 all 17 rows of a new game fit without scrolling the board (e2e/m7-trade.spec.ts) */
@@ -677,10 +829,13 @@
     vertical-align: middle;
   }
 
-  .boardTable .sideButton {
+  .boardTable .orderButtons {
+    width: 216px;
+  }
+
+  .boardTable .orderTab {
     height: 28px;
-    padding: 0 12px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .boardTable .stepButton {
@@ -689,11 +844,16 @@
     font-size: 17px;
   }
 
+  .boardTable .partnersCell {
+    font-size: 14px;
+  }
+
   .boardTable .orderCell {
-    width: 500px;
+    width: 430px;
   }
 
   .boardTable .flag {
+    padding: 0 3px;
     line-height: 24px;
   }
 
@@ -1016,7 +1176,35 @@
   }
 
   .boardTable .orderCell {
-    width: 330px;
+    width: 200px;
+  }
+
+  /* No room for the sliding tabs' full length, nor for the slider: "−" and "+" stay */
+  .orderButtons {
+    width: 158px;
+  }
+
+  .orderTab,
+  .orderTab:hover:not([aria-disabled="true"]) {
+    width: 56px;
+    justify-content: center;
+  }
+
+  .orderTab[aria-pressed="true"],
+  .orderTab[aria-pressed="true"]:hover {
+    width: 92px;
+  }
+
+  .orderTab img[data-art-inline] {
+    display: none;
+  }
+
+  .orderAmount {
+    grid-template-columns: auto auto 1fr;
+  }
+
+  .orderSlider {
+    display: none;
   }
 
   .boardTable .partners {
@@ -1082,31 +1270,45 @@
     grid-column: 1 / -1;
   }
 
-  .boardTable td:nth-child(2)::before,
   .boardTable td:nth-child(3)::before,
-  .boardTable td:nth-child(4)::before,
-  .boardTable td:nth-child(5)::before {
-    color: var(--color-text-muted);
+  .boardTable td:nth-child(4)::before {
+    color: var(--chalk-soft);
     font-size: var(--font-size-sm);
   }
 
-  .boardTable td:nth-child(2)::before {
+  .boardTable td:nth-child(3)::before {
     content: "Price ";
   }
 
-  .boardTable td:nth-child(3)::before {
+  .boardTable td:nth-child(4)::before {
     content: "Available ";
   }
 
-  /* FR-574: the Buy/Sell choice and its one stepper side by side, each under its column's name */
-  .boardTable td:nth-child(4)::before {
-    display: block;
-    content: "Order";
+  /* FR-1676: the groove runs across the whole block */
+  .boardTable .orderGroove {
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 2px 0;
   }
 
-  .boardTable td:nth-child(5)::before {
-    display: block;
-    content: "Amount";
+  .boardTable .orderButtons {
+    width: 100%;
+  }
+
+  .boardTable td:nth-child(n) {
+    border: none;
+  }
+
+  .boardTable tr[data-order] td:nth-child(n + 3) {
+    background: none;
+  }
+
+  .boardTable tr[data-order] {
+    background: color-mix(in srgb, var(--color-art-glint) 13%, var(--color-chalkboard));
+  }
+
+  .holdsShip {
+    display: none;
   }
 
   /* FR-1672: the amount's slider takes the whole row; nothing stands there without an order */
@@ -1117,6 +1319,10 @@
 
   .boardTable tr:not([data-order]) .orderCell {
     display: none;
+  }
+
+  .orderSlider {
+    display: block;
   }
 
   .orderAmount {

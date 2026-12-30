@@ -219,7 +219,7 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   await expect(row(page, 'steel').getByRole('button', { name: 'Sell Steel', exact: true })).toHaveAttribute('title', 'No one buys this');
   await expect(row(page, 'steel').getByTestId('no-minor-mark')).toHaveText('No minor trades this');
   // FR-251: our own stock, now "Available" (FR-574; in capitals on the screen, by CSS)
-  await expect(board(page).locator('thead th').nth(2)).toHaveText(/^Available$/i);
+  await expect(board(page).locator('thead th').nth(3)).toHaveText(/^Available$/i);
   await expect(detailRow(page, 'steel').getByTestId('bid-note')).toHaveText('Money back if Valdoria does not sell.');
   await expect(detailRow(page, 'steel').getByTestId('no-minor')).toHaveText('No minor trades this');
   expect(await fit(page)).toEqual(fits);

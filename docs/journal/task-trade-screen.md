@@ -10,6 +10,10 @@ Size: M (owner 2026-12-30: "I don't like the trade screen currently orders are e
 - **Fixed on the way**: the City popups' slider ignored the same drag done again after the amount had changed in between
   (`useSliderDraft.ts`, now shared).
 
+- **Round 2** (owner, of the first version: "slightly better board of trade", FR-1676). Read as: not enough. The orders worked as
+  in the original but the screen still looked like a spreadsheet, so it is now drawn as the original's board. The short tabs keep
+  their names, which the original's do not: a newcomer sees what they do.
+
 ## Evidence
 
 | Claim | Command | Result (quoted) |
@@ -21,4 +25,5 @@ Size: M (owner 2026-12-30: "I don't like the trade screen currently orders are e
 | The debt warning overflowed a phone (found by m18f-credit), fixed | m18f-credit, m17-sea-war | "8 passed (40.4s)" |
 | Needed a browser build missing here | m15-people-ships | "2 passed (23.8s)" |
 | A whole game | default-world | "2 passed (3.0m)" |
+| Round 2 in the browser | m7-trade, market-and-game-over, m13-trade, m12-dialogs, m12-money, ergonomics, m18f-credit, m18-colours, m18-readability | "40 passed", 1 failed: 1 px too tall at 1280x720, fixed, m7-trade run again |
 | Every check | GitHub's checks on the pull request | see the pull request |
