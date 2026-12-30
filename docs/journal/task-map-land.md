@@ -45,4 +45,4 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
   both. The fish is on water alone now, and cattle and sheep are always drawn one by one round the barn's place (FR-1659), so
   the whole pictures of open range and wool pasture left the sheet.
 - 2026-12-30, "let's stop this annoying animation you added. can we create sprite animations?": the rocking is gone; frames drawn
-  as sprites come next.
+  as sprites come next. The yellow square round a tile whose job had just finished is gone too; the news names the job.

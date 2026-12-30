@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { render, screen } from '@testing-library/react';
+import { TileComponent } from '@/components/Tile';
 import { TileWorkers } from '@/components/Tile/TileWorkers';
+import { useGameStore } from '@/store/rootStore';
+import { TerrainType, type Tile } from '@/types/Tile';
 import { WorkerStatus, WorkerType, type Worker } from '@/types/Workers';
 
 const N1 = 'nation-1';
@@ -55,5 +58,22 @@ describe('FR-1657 a man at work looks busy', () => {
   it('he does not rock (owner 2026-12-30: "stop this annoying animation")', () => {
     const css = readFileSync(join(__dirname, '..', '..', 'src/app/components/Tile/Tile.module.css'), 'utf8');
     expect(css).not.toMatch(/at-work|workerBusy/);
+  });
+});
+
+describe('FR-032 a finished job leaves no square on the map (owner 2026-12-30: "what is the yellow square around the tiles?")', () => {
+  it('the tile looks the same the turn after its job finished as before', () => {
+    const tile: Tile = { id: '1-1', x: 1, y: 1, workers: [], explored: true, visible: true, terrain: TerrainType.Orchard };
+    const draw = () => {
+      const { container, unmount } = render(
+        <TileComponent tile={tile} selectedTileId={undefined} selectedWorkerId={undefined} transportNetwork={useGameStore.getState().game.transportNetwork} />
+      );
+      const html = container.innerHTML;
+      unmount();
+      return html;
+    };
+    const before = draw();
+    useGameStore.setState({ eventLog: [{ turn: 1, year: 1815, events: [{ type: 'development-completed', tileId: '1-1', nationId: N1, level: 1 }] }] });
+    expect(draw()).toBe(before);
   });
 });

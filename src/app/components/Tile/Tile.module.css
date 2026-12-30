@@ -58,10 +58,6 @@
   outline-offset: -3px;
 }
 
-.tileJobCompleted {
-  box-shadow: var(--shadow-lg);
-}
-
 /* The selected tile's mark: the art pack's corner brackets over the tile's outer 42 x 42 box, grid line included
    (FR-326); its own element above the territory borders and rail lines, so no shore border or rail covers it (FR-110).
    First in the tile, so badges stay on top. */
