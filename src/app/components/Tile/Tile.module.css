@@ -202,6 +202,9 @@
   position: absolute;
   right: 1px;
   bottom: 1px;
+  /* A square box: with a width alone the 2:1 sheet's shape rules, and its coal showed beside the fish on river land */
+  width: 16px;
+  height: 16px;
   z-index: 2;
   pointer-events: none;
 }

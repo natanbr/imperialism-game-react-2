@@ -34,3 +34,5 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 - The "weird railroad icon" was FR-570's timber trestle, drawn along 60% of every river tile's track wherever the water ran.
   Now `railDrawing` takes the rivers' middle lines and lays a plank deck only where the track is within 3 px of one.
 - A civilian on a job is grey and rocks (CSS `rotate` only, off under reduced motion).
+- "What is that coal and fish in the middle of the map?" (same day): on river land the fishing mark had a width and no height, so
+  the shared 2:1 sheet showed its coal too, wherever the capital or a port fishes a river tile. It has a square box now.
