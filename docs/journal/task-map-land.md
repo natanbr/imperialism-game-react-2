@@ -44,3 +44,5 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 - 2026-12-30, "what is this structure, cow and fish in one place, too busy": the barn stood in front of a cow and the fish mark on
   both. The fish is on water alone now, and cattle and sheep are always drawn one by one round the barn's place (FR-1659), so
   the whole pictures of open range and wool pasture left the sheet.
+- 2026-12-30, "let's stop this annoying animation you added. can we create sprite animations?": the rocking is gone; frames drawn
+  as sprites come next.

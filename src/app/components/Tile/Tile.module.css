@@ -467,26 +467,6 @@
     drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
 }
 
-/* FR-1657 (owner 2026-12-29: "in the original game there was some type of indication"; then "if the workers are working why
-   they are greyed out?"): a man on a job rocks at his work, his feet in place, in his own colours as in the original. Only
-   `rotate` moves, on the compositor, so it repaints nothing. Three quick strokes, then a rest. */
-.workers .workerBusy {
-  transform-origin: 50% 100%;
-  animation: at-work 2.4s ease-in-out infinite;
-}
-
-@keyframes at-work {
-  0%, 60%, 100% { rotate: 0deg; }
-  8%, 28%, 48% { rotate: -9deg; }
-  18%, 38%, 56% { rotate: 7deg; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .workers .workerBusy {
-    animation: none;
-  }
-}
-
 .workerButtonSelected:hover {
   color: var(--color-on-accent);
 }

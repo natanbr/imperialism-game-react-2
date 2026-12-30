@@ -12,11 +12,11 @@ import styles from './Tile.module.css';
  * the civilian. Several civilians on one tile show the first of them with their count (FR-1327): the original stands one man
  * on his city, and the pack's group of three (FR-665) drew each at half a civilian's size and hid the capital.
  */
-const Figure: React.FC<{ type: WorkerType; busy?: boolean }> = ({ type, busy = false }) => (
-  <InkPicture src={civilianArt(type)} alt="" size={20} className={busy ? `${styles.workerFigure} ${styles.workerBusy}` : styles.workerFigure} />
+const Figure: React.FC<{ type: WorkerType }> = ({ type }) => (
+  <InkPicture src={civilianArt(type)} alt="" size={20} className={styles.workerFigure} />
 );
 
-/** FR-1657: on a job of several turns, so no order can be given: drawn at work, and named so. */
+/** FR-1657: on a job of several turns, so no order can be given: he is named so. */
 const isBusy = (w: Worker) => w.status === WorkerStatus.Working;
 
 /** The space kept between the tray and the edge of the visible map (FR-653). */
@@ -98,7 +98,7 @@ const WorkerButton: React.FC<{
     aria-label={`${selectedElsewhere ? selectThis(worker.type) : worker.type}${isBusy(worker) ? ', working' : ''}`}
     aria-pressed={selected}
   >
-    <Figure type={worker.type} busy={isBusy(worker)} />
+    <Figure type={worker.type} />
   </button>
 );
 
@@ -250,7 +250,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
             // From the keyboard: the tray's figures start loading before Enter opens it (FR-342; the pointer: Tile.tsx)
             onFocus={() => prefetchPictures(own.map((w) => civilianArt(w.type)))}
           >
-            <Figure type={shown.type} busy={isBusy(shown)} />
+            <Figure type={shown.type} />
             <span className={styles.count} aria-hidden="true">{own.length}</span>
           </button>
         )}
