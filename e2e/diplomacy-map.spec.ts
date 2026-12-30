@@ -38,7 +38,7 @@ test('FR-751 FR-752 the Diplomacy world map selects a country with a click', asy
   expect(list.height).toBeGreaterThanOrEqual(200);
   expect(list.x).toBeGreaterThanOrEqual(mapBox!.x + mapBox!.width - 1);
   const band = (await dialog.getByTestId('subject-nation-2').boundingBox())!;
-  expect(band.height).toBeGreaterThanOrEqual(200);
+  expect(band.height).toBeGreaterThanOrEqual(160); // FR-1682: pictures need less height than the words did
   expect(band.y).toBeGreaterThanOrEqual(mapBox!.y + mapBox!.height - 1);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/diplomacy-map.png` });
   expect(errors).toEqual([]);

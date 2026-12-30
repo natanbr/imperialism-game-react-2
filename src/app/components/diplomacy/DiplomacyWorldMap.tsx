@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { POLICY_MAP_EDGE_CLEARANCE, type TradePolicyMap as MapGeometry } from "../market/tradePolicyMapView";
+import { DiplomacyIcon } from "./DiplomacyIcons";
 import type { WorldMapCountry } from "./worldMapView";
 import styles from "./DiplomacyScreen.module.css";
 import { placeNames } from "../map/mapNames";
@@ -78,8 +79,8 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
         </filter>
       </defs>
       <g aria-hidden="true" filter={`url(#${look}-coast)`} className={styles.coast}>
-        {shapes.map(({ id, land }) => (
-          <path key={id} d={land.d} fillRule="evenodd" />
+        {shapes.map(({ id, land, selectable }) => (
+          <path key={id} d={land.d} fillRule="evenodd" className={selectable && refusedOf(id) !== undefined ? styles.coastRefused : undefined} />
         ))}
       </g>
       <g filter={`url(#${grain})`}>
@@ -118,8 +119,11 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
           <path d={selected.land.d} fillRule="evenodd" className={styles.selectedOver} filter={`url(#${look}-ring-over)`} data-testid="selected-outline" />
         </g>
       )}
-      <g aria-hidden="true">
+      {/* The names, then every badge over them, so no country's name covers a neighbour's badge */}
+      {(["name", "badges"] as const).map((layer) => (
+      <g key={layer} aria-hidden="true">
         {shapes.map(({ id, name, land, badges, selectable }) => {
+          if (layer === "badges" && badges.length === 0) return null;
           const { x, y, size } = places.get(id)!;
           const row = badges.length * BADGE;
           return (
@@ -137,20 +141,20 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
                   : undefined
               }
             >
-              <text className={styles.name} x={x} y={y} textAnchor="middle" dy=".35em"
+              {layer === "name" && <text className={styles.name} x={x} y={y} textAnchor="middle" dy=".35em"
                 style={size < NAME_SIZE ? { fontSize: size, strokeWidth: (6 * size) / NAME_SIZE } : undefined}>
                 {name}
-              </text>
-              {badges.map((badge, i) => (
+              </text>}
+              {layer === "badges" && badges.map((badge, i) => (
                 <g
-                  key={badge.kind}
+                  key={`${badge.kind}-${i}`}
                   data-badge={badge.kind}
+                  data-ordered={badge.ordered}
                   transform={`translate(${land.marker.x - row / 2 + BADGE / 2 + i * BADGE} ${land.marker.y})`}
                 >
                   <title>{badge.title}</title>
-                  <circle r="22" className={styles.badgeGround} />
-                  <image href={badge.art} x="-18" y="-18" width="36" height="36" />
-                  {badge.kind === "colonyBoycott" && <circle r="21" className={styles.badgeRing} />}
+                  <circle r="22" className={`${styles.badgeGround} ${badge.ordered ? styles.badgeOrdered : ""}`} />
+                  <DiplomacyIcon name={badge.icon} x={-17} y={-17} size={34} />
                   {badge.text && (
                     <text className={styles.badgeText} y="40" textAnchor="middle">
                       {badge.text}
@@ -162,6 +166,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
           );
         })}
       </g>
+      ))}
     </svg>
   );
 }

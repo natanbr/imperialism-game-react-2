@@ -519,7 +519,8 @@ export const uiFrameOf = (src: string): { index: number; count: number } | undef
   return at?.sheet === UI_ATLAS ? { index: at.index, count: at.count } : undefined;
 };
 
-/** The Diplomacy screen's controls (FR-666): each overture, the grant, the subsidy and the boycott. */
+/** The pack's pictures for each overture, the grant, the subsidy and the boycott (FR-666). The Diplomacy screens draw their
+    own set since FR-1681 (diplomacy/DiplomacyIcons.tsx); the pack's stay listed with its files. */
 export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", string> = {
   consulate: icon("diplomacy", "diplomacy/consulate.png"),
   embassy: icon("diplomacy", "diplomacy/embassy.png"),

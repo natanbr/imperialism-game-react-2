@@ -4,8 +4,8 @@ import type { CountryId } from "@/engine";
 import { relationColor } from "@/styles/theme";
 import { NationFlag } from "../NationFlag";
 import { nationMark } from "../nationMark";
-import { InkPicture } from "../art/ArtPicture";
 import { useGameStore } from "@/store/rootStore";
+import { DiplomacyIcon } from "./DiplomacyIcons";
 import type { CountryRowView } from "./diplomacyView";
 import type { DiplomacyScreen, MapBadge, WorldMapCountry } from "./worldMapView";
 import styles from "./Diplomacy.module.css";
@@ -20,12 +20,19 @@ const DIPLOMATIC_ORDER: readonly MapBadge["kind"][] = ["war", "empire", "allianc
  */
 export function listMarks(country: WorldMapCountry | undefined, screen: DiplomacyScreen, level: number | undefined): { badges: MapBadge[]; swatch?: number } {
   if (!country || screen === "info" || screen === "military") return { badges: [] };
+  // FR-1685: what is only ordered shows on the map and as the order mark, not as a tie in force
+  const standing = country.badges.filter((b) => !b.ordered);
   if (screen === "overtures") {
-    const top = DIPLOMATIC_ORDER.map((kind) => country.badges.find((b) => b.kind === kind)).find(Boolean);
+    const top = DIPLOMATIC_ORDER.map((kind) => standing.find((b) => b.kind === kind)).find(Boolean);
     return top ? { badges: [top], swatch: top.kind === "war" ? undefined : level } : { badges: [], swatch: level };
   }
-  if (screen === "grants") return { badges: country.badges.filter((b) => b.kind === "grant"), swatch: level };
-  return { badges: country.badges };
+  if (screen === "grants") return { badges: standing.filter((b) => b.kind === "grant"), swatch: level };
+  // FR-1684: a total boycott is one mark here, so the country's name keeps its room
+  const boycott = standing.find((b) => b.kind === "boycott");
+  const colonies = standing.find((b) => b.kind === "colonyBoycott");
+  if (!boycott || !colonies) return { badges: standing };
+  const total: MapBadge = { ...boycott, icon: "totalBoycott", title: `${boycott.title}. ${colonies.title}` };
+  return { badges: standing.filter((b) => b !== colonies).map((b) => (b === boycott ? total : b)) };
 }
 
 const Marks: React.FC<{ marks: ReturnType<typeof listMarks> }> = ({ marks }) => (
@@ -35,7 +42,8 @@ const Marks: React.FC<{ marks: ReturnType<typeof listMarks> }> = ({ marks }) => 
     )}
     {marks.badges.map((b) => (
       <span key={b.kind} className={styles.listMark} title={b.title} data-mark={b.kind}>
-        <InkPicture src={b.art} alt={b.title} size={20} />
+        <DiplomacyIcon name={b.icon} size={22} />
+        <span className={styles.srOnly}>{b.title}</span>
         {b.text && <span className={styles.listMarkText}>{b.text}</span>}
       </span>
     ))}
@@ -98,12 +106,14 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, 
         <Marks marks={marks} />
         {ordered > 0 && (
           <span id={markId} className={styles.orderedMark} data-testid="ordered-mark" title="Orders toward this country this turn">
-            {`${ordered} ordered`}
+            {`${ordered} `}
+            <span className={styles.srOnly}>ordered</span>
           </span>
         )}
         {offered && (
           <span id={offerId} className={styles.offerMark} data-testid="offer-mark" title="An offer to us, not answered yet: End Turn refuses it">
-            Offer
+            <DiplomacyIcon name="offer" size={22} />
+            <span className={styles.srOnly}>Offer</span>
           </span>
         )}
       </span>
@@ -180,6 +190,8 @@ export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, 
   const marksOf = (id: string) => (id === selectedId ? { badges: [] } : listMarks(countries.find((c) => c.id === id), screen, levels[id]));
   const powers = rows.filter((r) => r.kind === "Great Power");
   const minors = rows.filter((r) => r.kind !== "Great Power");
+  // FR-1686: past a dozen countries the list stands in two columns, so every flag shows without scrolling
+  const columns = rows.length > 11 ? 2 : 1;
   const armedAt = (id: CountryId) => {
     if (!armed) return undefined;
     const there = armed.reach[id];
@@ -190,15 +202,24 @@ export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, 
       onSelect={() => (armed ? armed.apply(row.id) : onSelect(row.id))} tabRef={ref(row.id)} />
   );
   return (
-    <div role="tablist" aria-label="Countries" aria-orientation="vertical" className={styles.countryList} onKeyDown={onKeyDown}>
+    <div role="tablist" aria-label="Countries" aria-orientation="vertical" data-columns={columns} className={styles.countryList} onKeyDown={onKeyDown}>
       <UsTab us={us} marks={marksOf(us.id)} selected={selectedId === us.id} panelId={panelId} onSelect={() => onSelect(us.id)} tabRef={ref(us.id)} />
-      {powers.length > 0 && <span role="presentation" className={styles.listHeading}>Great Powers</span>}
-      {powers.map(tab)}
-      {minors.length > 0 && <span role="presentation" className={styles.listHeading}>Minor nations</span>}
-      {minors.map(tab)}
+      <Part name="Great Powers" count={powers.length} columns={columns}>{powers.map(tab)}</Part>
+      <Part name="Minor nations" count={minors.length} columns={columns}>{minors.map(tab)}</Part>
     </div>
   );
 };
+
+/** FR-1102, FR-1686: the Great Powers' or the minors' part of the list, its name read but not drawn; filled down each column. */
+const Part: React.FC<{ name: string; count: number; columns: number; children: React.ReactNode }> = ({ name, count, columns, children }) =>
+  count === 0 ? null : (
+    <>
+      <span role="presentation" className={styles.srOnly}>{name}</span>
+      <div role="presentation" data-part={name} className={styles.listPart} style={{ gridTemplateRows: `repeat(${Math.ceil(count / columns)}, auto)` }}>
+        {children}
+      </div>
+    </>
+  );
 
 /** FR-1102: our own country's tab, first and set apart: "us" beside the name, our orders shown while it is selected. */
 const UsTab: React.FC<{

@@ -8,6 +8,7 @@ import { DiplomacyModal } from '@/components/DiplomacyModal';
 import { useGameStore } from '@/store/rootStore';
 import { newGame, type Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
+import { setPair } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
 
@@ -49,10 +50,10 @@ describe('FR-1107 pick an action, then click the map', () => {
     fireEvent.click(tile('Consulate'));
     expect(tile('Consulate').getAttribute('aria-pressed')).toBe('true');
     expect(within(dialog()).getByTestId('armed-cursor')).toBeTruthy();
-    expect(hint()).toBe('Consulate: click a country on the map to apply it. Escape, or the tile again, puts it down.');
+    expect(hint()).toBe('Consulate: click a country.');
     fireEvent.click(land('Arvelia'));
     expect(submitted).toEqual([{ kind: 'proposeOverture', nationId: N1, overture: 'consulate', targetId: 'minor-1' }]);
-    expect(hint()).toBe('Consulate: ordered for Arvelia. It takes effect at End Turn.');
+    expect(hint()).toBe('Consulate: ordered for Arvelia.');
     expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false');
     expect(within(dialog()).queryByTestId('armed-cursor')).toBeNull();
     // Still on our side: the order stands in our band with Withdraw
@@ -60,7 +61,7 @@ describe('FR-1107 pick an action, then click the map', () => {
   });
 
   it('FR-1108 FR-1143 the map marks where it can go and says why not elsewhere; a refused country is "not allowed": its click does nothing and keeps the action picked', () => {
-    open();
+    open(setPair(newGame({ seed: 1, world: 'continent' }), N1, 'minor-2', { consulates: [N1] })); // Sundmark can take an embassy (FR-1683)
     showScreen('Diplomatic');
     fireEvent.click(tile('Embassy'));
     expect(land('Arvelia').getAttribute('data-armed')).toBe('refused');
@@ -68,7 +69,7 @@ describe('FR-1107 pick an action, then click the map', () => {
     expect(land('Arvelia').getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(land('Arvelia'));
     expect(submitted).toEqual([]);
-    expect(hint()).toBe('Embassy: click a country on the map to apply it. Escape, or the tile again, puts it down.');
+    expect(hint()).toBe('Embassy: click a country.');
     expect(tile('Embassy').getAttribute('aria-pressed')).toBe('true');
     // A country it can go to says what it does there (FR-416)
     fireEvent.click(tile('Consulate'));
@@ -77,7 +78,7 @@ describe('FR-1107 pick an action, then click the map', () => {
   });
 
   it('FR-1410 with an action picked, a click in the countries list applies it there as on the map; a refused country takes nothing; the arrow keys still only move', () => {
-    open();
+    open(setPair(newGame({ seed: 1, world: 'continent' }), N1, 'minor-2', { consulates: [N1], embassies: [] }));
     showScreen('Diplomatic');
     fireEvent.click(tile('Embassy'));
     expect(tab('Arvelia').getAttribute('data-armed')).toBe('refused');
@@ -92,7 +93,7 @@ describe('FR-1107 pick an action, then click the map', () => {
     expect(submitted).toEqual([{ kind: 'proposeOverture', nationId: N1, overture: 'consulate', targetId: 'minor-1' }]);
     // Our side still shows, with the order in its band
     expect(tab('Testland').getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(tile('Pact'));
+    fireEvent.click(tile('Alliance'));
     fireEvent.keyDown(tab('Testland'), { key: 'ArrowDown' });
     expect(tab('Valdoria').getAttribute('aria-selected')).toBe('true');
     expect(submitted).toHaveLength(1);
@@ -112,17 +113,17 @@ describe('FR-1107 pick an action, then click the map', () => {
   it('the tile again, or Escape, puts it down; a flag click shows another side and puts it down too', () => {
     open();
     showScreen('Diplomatic');
-    fireEvent.click(tile('Pact'));
-    fireEvent.click(tile('Pact'));
-    expect(tile('Pact').getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(tile('Pact'));
+    fireEvent.click(tile('Consulate'));
+    fireEvent.click(tile('Consulate'));
+    expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(tile('Consulate'));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-    expect(tile('Pact').getAttribute('aria-pressed')).toBe('false');
+    expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false');
     expect(screen.queryByRole('dialog', { name: 'Diplomacy — Testland' })).not.toBeNull();
-    fireEvent.click(tile('Pact'));
+    fireEvent.click(tile('Consulate'));
     fireEvent.click(tab('Valdoria'));
     fireEvent.click(tab('Testland'));
-    expect(tile('Pact').getAttribute('aria-pressed')).toBe('false');
+    expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('FR-1109 war asks first, in our band; Keep the peace orders nothing and the focus goes back to the tile', async () => {
@@ -142,7 +143,7 @@ describe('FR-1107 pick an action, then click the map', () => {
     showScreen('Relationships');
     fireEvent.focus(tile('Give $1,000 each turn'));
     expect(text(within(dialog()).getByTestId('action-help'))).toMatch(/^\$1,000 each turn: \+\d+ relation points each turn; needs our embassy\.$/);
-    expect(within(dialog()).getByText('A grant improves relations; the money leaves our treasury and no country receives it.')).toBeTruthy();
+    expect(within(dialog()).getByTestId('promised-grants').title).toBe('Promised grants. A grant improves relations; the money leaves our treasury and no country receives it.');
     expect(within(dialog()).getByRole('button', { name: 'Propose alliance' })).toBeTruthy();
   });
 });

@@ -5,10 +5,10 @@ import { countryName, favouritePartner, firstOpenPartner, marketModeOf, minorOff
 import type { TradeCommodity } from "@/types/Market";
 import { FLAG_MAP_COLORS, MAP_MINOR_LAND, relationColor } from "@/styles/theme";
 import type { GameState } from "@/types/GameState";
-import { DIPLOMACY_ART } from "../art/inkArt";
 import { money } from "../gameText";
 import { HOME_FILL, militaryWordOf, POLITICAL_FILLS, UNKNOWN_FILL, type MilitaryWord } from "../market/diplomaticMapView";
 import type { CountryRowView } from "./diplomacyView";
+import { subsidyIcon, type DiplomacyIconName } from "./iconNames";
 
 /** The four screens of the Diplomacy screen (FR-1067), in the original's order. */
 export type DiplomacyScreen = "info" | "overtures" | "grants" | "policies" | "military";
@@ -30,10 +30,12 @@ export const screenLabel = (screen: DiplomacyScreen): string => DIPLOMACY_SCREEN
 
 /** A small picture at a country on the map (FR-1069): its words are its tooltip; `text` is drawn beside it ("25%"). */
 export interface MapBadge {
-  kind: "consulate" | "embassy" | "war" | "alliance" | "pact" | "empire" | "grant" | "subsidy" | "boycott" | "colonyBoycott" | "theyBoycott";
-  art: string;
+  kind: "consulate" | "embassy" | "war" | "alliance" | "pact" | "peace" | "empire" | "grant" | "subsidy" | "boycott" | "colonyBoycott" | "theyBoycott";
+  icon: DiplomacyIconName;
   title: string;
   text?: string;
+  /** FR-1685: ordered this turn, not in force yet: drawn in a broken ring. */
+  ordered?: true;
 }
 
 export interface WorldMapCountry {
@@ -68,10 +70,24 @@ export function flagFill(game: GameState, id: string): string {
   return rulerColour ? colonyFill(rulerColour) : MAP_MINOR_LAND;
 }
 
-const badge = (kind: MapBadge["kind"], title: string, text?: string): MapBadge => {
-  const art = kind === "colonyBoycott" || kind === "theyBoycott" ? DIPLOMACY_ART.boycott : DIPLOMACY_ART[kind];
-  return text === undefined ? { kind, art, title } : { kind, art, title, text };
+const BADGE_ICON: Record<Exclude<MapBadge["kind"], "subsidy">, DiplomacyIconName> = {
+  consulate: "consulate", embassy: "embassy", war: "war", alliance: "alliance", pact: "pact", peace: "peace", empire: "empire",
+  grant: "grantLocked", boycott: "boycott", colonyBoycott: "colonyBoycott", theyBoycott: "boycott",
 };
+const badge = (kind: Exclude<MapBadge["kind"], "subsidy">, title: string): MapBadge => ({ kind, icon: BADGE_ICON[kind], title });
+
+/**
+ * FR-1685 (the original draws an overture on its country as soon as it is ordered): the overtures (Diplomatic) or the grant
+ * (Relationships) ordered toward the country this turn.
+ */
+function orderedBadges(row: CountryRowView | undefined, screen: DiplomacyScreen): MapBadge[] {
+  return (row?.ordered ?? []).flatMap(({ icon, text }): MapBadge[] => {
+    const title = `${text}, ordered this turn`;
+    if (icon === "grant" || icon === "grantLocked" || icon === "grantStop") return screen === "grants" ? [{ kind: "grant", icon, title, ordered: true }] : [];
+    const kind = (["consulate", "embassy", "war", "alliance", "pact", "peace", "empire"] as const).find((k) => k === icon);
+    return kind && screen === "overtures" ? [{ kind, icon, title, ordered: true }] : [];
+  });
+}
 
 function colonyWords(game: GameState, viewer: string, id: string, ours = true): string | undefined {
   const ruler = game.minorNations.find((m) => m.id === id)?.colonyOf;
@@ -128,7 +144,7 @@ function policiesOf({ policy, theyBoycott, ours = true }: { policy: CountryRowVi
   const badges: MapBadge[] = [];
   if (subsidyPercent > 0) {
     words.push(`subsidy ${subsidyPercent}%`);
-    badges.push(badge("subsidy", `${ours ? "Our subsidy" : "Subsidy"} ${subsidyPercent}%`, `${subsidyPercent}%`));
+    badges.push({ kind: "subsidy", icon: subsidyIcon(subsidyPercent), title: `${ours ? "Our subsidy" : "Subsidy"} ${subsidyPercent}%`, text: `${subsidyPercent}%` });
   }
   if (boycott && colonyBoycott) words.push("total boycott");
   else if (boycott) words.push("boycott");
@@ -222,6 +238,8 @@ export function worldMapCountries(
       else if (ours && row) ({ words, badges } = policiesOf({ policy: row.policy, theyBoycott: relationOf(game, viewer, id)?.boycotts.includes(id) ?? false }));
       else ({ words, badges } = standingPolicyOf(game, subject, id));
     } else words = [colony ?? (power ? "Great Power" : "Minor nation")];
+    // FR-1685: our own side's map shows what we ordered there this turn
+    if (ours) badges = [...badges, ...orderedBadges(row, screen)];
     const selectable = ours ? row !== undefined : true;
     return { id, name, home, selectable, label: [name, ...words].join(", "), badges, fill };
   });
@@ -276,11 +294,4 @@ export function countryInfo(game: GameState, viewer: string, row: CountryRowView
     }
   }
   return { ...(colony ? {} : { military: militaryWordOf(game, id, viewer) }), exports, effects };
-}
-
-/** FR-1070: the Information map's key: each Great Power in its flag colour, then a minor nation's parchment and a colony. */
-export function mapKey(game: GameState): { name: string; fill: string }[] {
-  const powers = game.nations.map((n) => ({ name: n.name, fill: flagFill(game, n.id) }));
-  const first = game.nations[0] ? flagMapColour(game, game.nations[0].id)! : FLAG_MAP_COLORS[0];
-  return [...powers, { name: "Minor nation", fill: MAP_MINOR_LAND }, { name: "Colony", fill: colonyFill(first) }];
 }

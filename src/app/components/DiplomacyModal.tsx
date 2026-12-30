@@ -3,13 +3,12 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CountryId } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
-import { money } from "./gameText";
 import { diplomacyRows } from "./diplomacy/diplomacyView";
 import { CountryList } from "./diplomacy/CountryList";
 import { InfoBand } from "./diplomacy/CountryDetails";
 import { OurOrders, type Notice, type PendingConfirm } from "./diplomacy/OurOrders";
-import { armedTarget, paletteOf, type ArmedAction } from "./diplomacy/armedAction";
-import { InkPicture } from "./art/ArtPicture";
+import { armedTarget, blockedActions, paletteOf, type ArmedAction } from "./diplomacy/armedAction";
+import { ActionPicture } from "./diplomacy/DiplomacyIcons";
 import screenStyles from "./diplomacy/DiplomacyScreen.module.css";
 import { Modal } from "./Modal";
 import { tradePolicyMapView } from "./market/tradePolicyMapView";
@@ -88,6 +87,8 @@ export const DiplomacyModal: React.FC = () => {
     [isOpen, game, nation, screen]
   );
   const palette = useMemo(() => (isOpen && nation ? paletteOf(game, nation.id, rows, screen) : []), [isOpen, game, nation, rows, screen]);
+  // FR-1683: the actions no country can take now
+  const blocked = useMemo(() => (nation && palette.length > 0 ? blockedActions(game, nation.id, rows, palette) : {}), [game, nation, rows, palette]);
   // FR-1108: while an action is picked, why it cannot go to each country (absent where it can), or what it does there
   const reach = useMemo(() => {
     const out: Record<string, { refusal?: string; help?: string }> = {};
@@ -138,7 +139,7 @@ export const DiplomacyModal: React.FC = () => {
       return;
     }
     const result = submitOrder(target.control.order);
-    setNotice(result.ok ? { text: `${armed.name}: ordered for ${row.name}. It takes effect at End Turn.` } : { text: `${armed.name} for ${row.name}: refused`, refused: true });
+    setNotice(result.ok ? { text: `${armed.name}: ordered for ${row.name}.` } : { text: `${armed.name} for ${row.name}: refused`, refused: true });
     setArmed(undefined);
   };
   const answer = (yes: boolean) => {
@@ -149,7 +150,7 @@ export const DiplomacyModal: React.FC = () => {
     const name = armed?.name ?? (confirm.kind === "war" ? "Declare war" : "Grant");
     if (yes) {
       const result = submitOrder(confirm.order);
-      setNotice(result.ok ? { text: `${name}: ordered for ${confirm.row.name}. It takes effect at End Turn.` } : { text: `${name} for ${confirm.row.name}: refused`, refused: true });
+      setNotice(result.ok ? { text: `${name}: ordered for ${confirm.row.name}.` } : { text: `${name} for ${confirm.row.name}: refused`, refused: true });
       setArmed(undefined);
     } else {
       setNotice({ text: `${name} for ${confirm.row.name}: not ordered.` });
@@ -194,12 +195,7 @@ export const DiplomacyModal: React.FC = () => {
         closeLabel="Close diplomacy"
         extra={
           nation && (
-            <>
             <ScreenSwitch current="diplomacy" />
-            <span className={screenStyles.cash} data-testid="diplomacy-cash">
-              Cash: <strong>{money(nation.treasury)}</strong>
-            </span>
-            </>
           )
         }
       />
@@ -230,7 +226,7 @@ export const DiplomacyModal: React.FC = () => {
                 />
                 {ours && armed && (
                   <div ref={cursor} className={screenStyles.armedCursor} aria-hidden="true" data-testid="armed-cursor">
-                    <InkPicture src={armed.art} alt="" size={36} />
+                    <ActionPicture name={armed.icon} size={40} />
                   </div>
                 )}
               </div>
@@ -286,6 +282,7 @@ export const DiplomacyModal: React.FC = () => {
               screen={screen}
               panelId={panelId}
               palette={palette}
+              blocked={blocked}
               armed={armed}
               arm={arm}
               notice={notice}

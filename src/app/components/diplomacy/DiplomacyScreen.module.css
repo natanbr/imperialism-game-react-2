@@ -1,6 +1,6 @@
 /* G12 (FR-1067 to FR-1074): the Diplomacy screen laid out like the original's (originals 08 to 10): the City popups'
-   banner, the desk in the theme's material, four file-card tabs standing on a parchment case, in the case the framed world
-   map beside the slim countries list, and under them the selected country's band. Tokens in styles/tokens.css. */
+   banner, the desk in the theme's material, on it a parchment case with the framed world map beside the slim countries list
+   and under them the panel of the selected country, the screens' picture cards at the panel's left edge (FR-1682). Tokens in styles/tokens.css. */
 
 /* 32 px of backdrop stay round it to click away (FR-250); the dialog itself never scrolls (FR-237) */
 .dialog {
@@ -19,60 +19,46 @@
   outline: none;
 }
 
-.cash {
-  flex: none;
-  color: var(--chrome-ribbon-muted);
-  font-size: var(--font-size-lg);
-  font-variant-numeric: tabular-nums;
-}
-
-.cash strong {
-  color: var(--chrome-ribbon-ink);
-}
-
 /* The desk the case lies on, in the interface theme's material (brick, walnut, slate, limestone) */
 .body {
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 14px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 10px 12px 10px 8px;
   background: var(--chrome-frame) var(--chrome-material);
   background-size: var(--chrome-texture-size);
 }
 
-/* FR-1067: the file cards. They overlap the case's top edge by its border, so the chosen card joins the case */
+/* FR-1067, FR-1682: the screens' cards, pictures only, standing out of the case's left edge at the panel's height, as the
+   original's. They overlap the case's edge by its border, so the chosen card joins the case */
 .screenTabs {
-  flex: none;
+  align-self: end;
   display: flex;
+  flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
-  padding-left: 16px;
-  margin-bottom: -2px;
+  gap: 3px;
+  width: 54px;
+  margin: 0 -2px 8px 0;
   position: relative;
   z-index: 1;
 }
 
 .screenTab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  font-family: var(--font-heading);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-ink-muted);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 38px;
   background: var(--color-surface-sunken);
   border: 2px solid var(--chrome-frame-edge);
-  border-bottom-color: transparent;
-  border-radius: 12px 12px 0 0;
-  box-shadow: inset 0 -8px 10px -8px color-mix(in srgb, var(--color-flag-map-ink) 35%, transparent);
+  border-right-color: transparent;
+  border-radius: 10px 0 0 10px;
+  box-shadow: inset -8px 0 10px -8px color-mix(in srgb, var(--color-flag-map-ink) 35%, transparent);
   cursor: pointer;
 }
 
 .screenTab:hover {
-  color: var(--color-ink);
+  background: var(--color-surface-raised);
 }
 
 .screenTab:focus-visible {
@@ -80,19 +66,12 @@
   outline-offset: -5px;
 }
 
-.screenTabChosen {
-  height: 46px;
-  color: var(--color-ink);
+.screenTabChosen,
+.screenTabChosen:hover {
+  width: 54px;
   background: var(--color-surface);
-  border-bottom-color: var(--color-surface);
+  border-right-color: var(--color-surface);
   box-shadow: none;
-}
-
-.screenTabArt {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  object-fit: contain;
 }
 
 /* The case: the map and the band on parchment, framed */
@@ -105,7 +84,7 @@
   padding: 10px;
   background: var(--color-surface);
   border: 2px solid var(--chrome-frame-edge);
-  border-radius: 4px 10px 10px 10px;
+  border-radius: 10px;
   box-shadow: var(--chrome-shadow);
 }
 
@@ -127,7 +106,12 @@
 }
 
 .mapRow > [role="tablist"] {
-  flex: 0 0 190px;
+  flex: 0 0 200px;
+}
+
+/* FR-1686: two columns of countries */
+.mapRow > [role="tablist"][data-columns="2"] {
+  flex-basis: 372px;
 }
 
 .map {
@@ -195,10 +179,11 @@
   stroke-width: 1.5px;
 }
 
-.badgeRing {
-  fill: none;
-  stroke: var(--color-bad);
-  stroke-width: 2.5px;
+/* FR-1685: ordered this turn, not in force yet */
+.badgeOrdered {
+  stroke: var(--color-accent);
+  stroke-width: 4px;
+  stroke-dasharray: 8 5;
 }
 
 .badgeText {
@@ -209,46 +194,121 @@
   paint-order: stroke fill;
 }
 
-/* The band under the map (the original's lower panel): the screen's part, then this turn at the right */
-/* One height on every screen, so the map keeps its size from tab to tab; the band scrolls inside past it */
+/* The panel under the map (the original's): the screen's part, then this turn's orders at the right. One height on every
+   screen, so the map keeps its size from tab to tab; it scrolls inside past that */
 .band {
   flex: none;
-  height: min(262px, 44%);
-  min-height: 150px;
+  height: 172px;
   display: flex;
   gap: 14px;
-  padding: 8px 12px;
+  padding: 6px 12px;
   background: var(--color-surface-raised);
   border: 1px solid var(--chrome-frame-edge);
   border-radius: var(--radius-sm);
 }
 
 .bandMain {
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .bandHeader {
+  flex: none;
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 40px;
 }
 
-/* FR-1103: another country's side: its lines, and the way back to our orders */
+/* What the picked action does, or what the last click did: beside the title, so nothing below it moves */
+.status {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.status p {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.status .help {
+  flex: 1 1 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-text-muted);
+}
+
+/* A picture button of the panel's title: Propose alliance, and on another country's side the way back to our orders */
+.iconButton,
 .ourOrders {
-  margin-left: auto;
-  padding: 4px 10px;
-  font: inherit;
-  font-weight: 600;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 8px;
   color: var(--color-text-primary);
   background: var(--color-bg-button);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   cursor: pointer;
+}
+
+.ourOrders {
+  margin-left: auto;
+}
+
+.iconButton:hover,
+.ourOrders:hover {
+  background: var(--color-bg-button-hover);
+}
+
+/* FR-1684: a side in pictures: its parts one after another, wrapping */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 26px;
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picture {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A number beside its picture: the whole sentence is read instead */
+.figure::before,
+.count::before {
+  content: attr(data-figure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .subjectLines {
@@ -256,8 +316,8 @@
   padding: 0;
   list-style: none;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }
 
 .subjectLine {
@@ -273,44 +333,25 @@
   border: 1px solid var(--color-border-strong);
 }
 
-/* FR-1095: Propose alliance at the right of the band's title */
-.allianceShortcut {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.allianceButton {
-  font-weight: 600;
-}
-
 .bandTitle {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
+  margin: 0 auto 0 0;
   font-family: var(--font-heading);
   font-size: 20px;
 }
 
-.kind,
-.small,
-.note {
+.small {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
 .small,
-.note,
 .help,
 .relation,
 .strong {
   margin: 0;
-}
-
-.note {
-  font-size: 12px;
 }
 
 .help {
@@ -319,10 +360,6 @@
 }
 
 .strong {
-  font-weight: 700;
-}
-
-.label {
   font-weight: 700;
 }
 
@@ -341,45 +378,58 @@
   white-space: nowrap;
 }
 
-/* FR-1070: the Information band's four columns: facts, status, trade, the map key */
+/* FR-1070, FR-1684: the Information panel: facts, status, trade, the Council's vote */
 .infoGrid {
-  display: grid;
-  grid-template-columns: minmax(170px, 0.9fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(140px, 0.7fr);
-  gap: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 40px;
 }
 
 .column {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-}
-
-.columnTitle {
-  font-weight: 700;
-  font-size: var(--font-size-sm);
-  color: var(--color-ink-muted);
+  gap: 8px;
 }
 
 .facts {
   display: grid;
-  gap: 3px;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px 22px;
   margin: 0;
 }
 
 .fact {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
 .fact dt {
-  color: var(--color-text-muted);
+  display: inline-flex;
 }
 
 .fact dd {
   margin: 0;
   font-weight: 700;
+}
+
+.vote {
+  flex-direction: row;
+  align-items: center;
+}
+
+.votePoints {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 4px 14px;
+}
+
+.votePoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .exports {
@@ -393,267 +443,165 @@
   display: inline-flex;
 }
 
-.effects {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.effect {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.key {
-  gap: 3px;
-}
-
-.keyItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-size-sm);
-}
-
-.keySwatch {
-  flex: none;
-  width: 26px;
-  height: 15px;
-  border: 1px solid var(--color-map-land-edge);
-}
-
-/* FR-1071 to FR-1073: icon tiles */
+/* FR-1071 to FR-1073, FR-1681: the actions, pictures first */
 .controls {
+  flex: 1;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+}
+
+/* A question (war, a grant) takes the actions' place until it is answered */
+.controlsAsked {
+  display: none;
 }
 
 .tiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 4px;
 }
 
+/* No frame until it is pointed at, picked or focused: the picture is the button, as in the original */
 .tile {
   display: grid;
   justify-items: center;
-  align-content: start;
   gap: 2px;
-  width: 104px;
-  padding: 6px 4px 5px;
+  min-width: 68px;
+  padding: 5px 4px 4px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--color-text-primary);
-  background: var(--color-bg-button);
-  border: 1px solid var(--color-border-strong);
+  background: none;
+  border: 2px solid transparent;
   border-radius: var(--radius-md);
   cursor: pointer;
 }
 
-.tile:hover:not(:disabled) {
-  background: var(--color-bg-button-hover);
+.tile:hover {
+  background: var(--color-surface-sunken);
 }
 
 .tile:focus-visible,
-.step:focus-visible {
+.iconButton:focus-visible,
+.ourOrders:focus-visible,
+.withdraw:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 
-.tile:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .tilePressed,
-.tilePressed:hover:not(:disabled) {
+.tilePressed:hover {
   background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface-raised));
-  border: 2px solid var(--color-accent);
+  border-color: var(--color-accent);
 }
 
-.tileWar {
-  border-color: var(--color-bad);
-  color: var(--color-text-danger);
+/* FR-1683: no country can take it now */
+.tileBlocked {
+  cursor: not-allowed;
 }
 
-.tileArt {
-  position: relative;
-  width: 48px;
-  height: 48px;
+.tileBlocked > * {
+  opacity: 0.38;
 }
 
-.tileArt > img {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-}
-
-.tileBadge {
-  position: absolute;
-  right: -8px;
-  bottom: -4px;
-}
-
-.tileArt > img.tileBadge {
-  width: 24px;
-  height: 24px;
-}
-
-.tileRing {
-  position: absolute;
-  inset: -2px;
-  width: 52px;
-  height: 52px;
+.tileBlocked:hover {
+  background: none;
 }
 
 .tileName {
+  max-width: 84px;
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
   text-align: center;
 }
 
 .tileSub {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-weight: 400;
 }
 
-/* FR-1072: the grants: promised grants and the relationship key above, the Give buttons at the bottom */
-.grantTop {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px 24px;
-}
-
-.grantFacts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 22px;
-}
-
-.relationKey {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.relationScale {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.relationSwatches {
-  display: flex;
-  gap: 2px;
-}
-
-.relationSwatch {
-  width: 20px;
-  height: 14px;
-  border: 1px solid var(--color-map-land-edge);
-}
-
-.relationEnds {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.grantRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 26px;
-}
-
+/* FR-1072: an amount once under its two papers */
 .grantPair {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  margin-right: 14px;
 }
 
 .grantButtons {
   display: flex;
-  gap: 4px;
 }
 
-.tile.grantTile {
-  width: 74px;
-}
-
-.grantAmount {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 16px;
-}
-
-/* FR-1073: the trade policies */
-.policyRow {
-  display: flex;
-  flex-wrap: wrap;
+.promised {
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  gap: 8px 14px;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
 }
 
-.subsidy {
+.relationKey {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.relationSwatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.relationSwatch {
+  width: 18px;
+  height: 14px;
+  border: 1px solid var(--color-map-land-edge);
+}
+
+/* The pair's own swatch on the bar */
+.relationSwatchNow {
+  width: 24px;
+  height: 26px;
+  border: 3px solid var(--color-ink);
+  border-radius: 3px;
+}
+
+.offerHead {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.subsidyArt {
-  width: 48px;
-  height: 48px;
-}
-
-.steps {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 3px;
-}
-
-.step {
-  min-width: 46px;
-  height: 34px;
-  padding: 0 6px;
-  font: inherit;
+.orderedName {
   font-weight: 600;
-  color: var(--color-text-primary);
-  background: var(--color-bg-button);
-  border: 1px solid var(--color-border-strong);
+}
+
+.withdraw {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-text-danger);
+  background: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
-.step:hover:not(:disabled) {
-  background: var(--color-bg-button-hover);
-}
-
-.step:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.stepPressed,
-.stepPressed:hover:not(:disabled) {
-  color: var(--color-on-accent);
-  background: var(--color-bg-accent);
-  border-color: var(--color-bg-accent);
+.withdraw:hover:not(:disabled) {
+  background: var(--color-bg-danger);
+  border-color: var(--color-bad);
 }
 
 /* FR-1074: offers and this turn's orders at the band's right */
 .thisTurn {
-  flex: 0 0 300px;
+  flex: 0 0 280px;
   min-height: 0;
   overflow-y: auto;
   display: flex;
@@ -684,31 +632,41 @@
     font-size: 22px;
   }
 
-  /* The title grows instead of the banner's spacer, which would halve its room */
-  .dialog [data-popup-banner] > h2 + span:empty {
-    display: none;
-  }
-
-  .cash {
-    order: 1;
-    flex-basis: 100%;
-  }
-
   .body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     padding: 6px 6px 8px;
   }
 
   .screenTabs {
-    padding-left: 4px;
-    gap: 2px;
+    align-self: auto;
+    flex-direction: row;
+    align-items: flex-end;
+    width: auto;
+    margin: 0 0 -2px;
   }
 
-  .screenTab {
-    padding: 0 10px;
+  .screenTab,
+  .screenTabChosen,
+  .screenTabChosen:hover {
+    width: 52px;
+    border-radius: 10px 10px 0 0;
+    border-right-color: var(--chrome-frame-edge);
+    border-bottom-color: transparent;
   }
 
-  .screenTab span {
-    display: none;
+  .screenTabChosen,
+  .screenTabChosen:hover {
+    border-bottom-color: var(--color-surface);
+  }
+
+  .bandHeader {
+    flex-wrap: wrap;
+  }
+
+  .status {
+    flex-basis: 100%;
+    order: 1;
   }
 
   .case {
@@ -722,7 +680,7 @@
     gap: 6px;
   }
 
-  .mapRow > [role="tablist"] {
+  .mapRow > [role="tablist"][role="tablist"] {
     flex: 0 1 auto;
     order: -1;
     max-height: 104px;
@@ -747,11 +705,6 @@
     overflow: visible;
   }
 
-  .infoGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-
   .thisTurn {
     flex: none;
     padding-left: 0;
@@ -759,41 +712,30 @@
   }
 }
 
-/* FR-1407: on a wide window the band stands beside the map at the case's full height, so the map takes the window's height
-   (under the map it left the map a third of the screen) */
-@media (min-width: 1440px) {
-  .case {
-    flex-direction: row;
+/* FR-1407, FR-1682: with room the panel is a little taller; the map still takes the rest at the window's full width */
+@media (max-width: 1439.98px) {
+  .tiles {
+    gap: 4px 0;
   }
 
+  .tileName {
+    max-width: 64px;
+  }
+}
+
+@media (min-width: 1440px) and (min-height: 860px) {
   .band {
-    flex: 0 0 400px;
-    height: auto;
-    flex-direction: column;
-    overflow-y: auto;
+    height: 190px;
   }
+}
 
-  .bandHeader {
-    flex-wrap: wrap;
-  }
-
-  .bandMain {
-    flex: 0 0 auto;
-    overflow: visible;
-    gap: 10px;
-  }
-
-  .infoGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+@media (min-width: 1680px) {
+  .tiles {
+    gap: 4px 12px;
   }
 
   .thisTurn {
-    flex: 0 0 auto;
-    overflow: visible;
-    padding: 10px 0 0;
-    border-left: none;
-    border-top: 1px solid var(--color-line);
+    flex-basis: 360px;
   }
 }
 
@@ -875,15 +817,20 @@
   stroke: var(--color-military-ours);
 }
 
+/* FR-1687: land our scouts do not see lies pale under its colour; what we know stands out */
+.militaryMap .provinceFog {
+  fill-opacity: 0.4;
+}
+
 .militaryTotals {
-  margin: 4px 0;
+  margin: 0;
 }
 
 .militaryKey {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  margin: 0 0 6px;
+  margin: 0 0 0 auto;
   padding: 0;
   list-style: none;
   font-size: var(--font-size-sm);
@@ -901,36 +848,69 @@
   height: 16px;
 }
 
-.keyUnknown {
-  font-weight: 700;
+.keyFog {
+  background: color-mix(in srgb, var(--color-map-minor-land) 40%, var(--color-sea));
+  border: 1px solid var(--color-flag-map-ink);
 }
 
-.militaryTable {
-  width: auto;
-  align-self: flex-start;
-  border-collapse: collapse;
-  font-size: var(--font-size-sm);
-}
-
-.militaryTable th,
-.militaryTable td {
-  padding: 1px 24px 1px 0;
-  text-align: left;
+.militaryList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .militaryRowButton {
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 6px;
   font: inherit;
   font-weight: 600;
+  text-align: left;
   color: var(--color-text-primary);
   background: none;
-  border: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  text-decoration: underline dotted;
+}
+
+.militaryRowButton:hover {
+  background: var(--color-surface-sunken);
 }
 
 .militaryRowButton[aria-pressed="true"] {
-  text-decoration: underline solid;
+  background: var(--color-bg-you);
+  border-color: var(--color-accent);
+}
+
+.militaryPlace {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.count {
+  flex: none;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 3px;
+  text-align: center;
+}
+
+.countOurs {
+  color: var(--color-flag-map-ink);
+  background: var(--color-military-ours);
+}
+
+.countOthers {
+  color: var(--color-flag-map-lettering);
+  background: var(--color-military-others);
 }
 
 .keySwatch.columnOurs {
@@ -980,6 +960,11 @@
   z-index: 2;
   opacity: 0;
   filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--color-ink) 60%, transparent));
+}
+
+/* FR-1108: the ink under a refused land goes too, so it turns pale, not dark */
+.coastRefused {
+  opacity: 0.2;
 }
 
 .countryRefused {

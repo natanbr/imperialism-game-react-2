@@ -38,6 +38,9 @@ export const apply = (label: string, name: string) => {
 };
 /** With `label` picked, why the map refuses it on `name` ("" when a click there applies it). Leaves it picked. */
 export const refusal = (label: string, name: string) => {
+  const t = tile(label);
+  // FR-1683: an action no country can take cannot be picked; its tile says why
+  if (t.getAttribute('aria-disabled') === 'true') return (t.getAttribute('title') ?? '').replace(`${label}: `, '');
   pick(label);
   const land = mapCountry(name);
   const said = (land.getAttribute('aria-description') ?? '').replace(`${label}: `, '');
@@ -45,6 +48,9 @@ export const refusal = (label: string, name: string) => {
 };
 /** With `label` picked, what the map says it does on `name` (FR-416): the help, or the refusal. */
 export const says = (label: string, name: string) => {
+  const t = tile(label);
+  // FR-1683: an action no country can take cannot be picked; its tile says why
+  if (t.getAttribute('aria-disabled') === 'true') return (t.getAttribute('title') ?? '').replace(`${label}: `, '');
   pick(label);
   return (mapCountry(name).getAttribute('aria-description') ?? '').replace(`${label}: `, '');
 };

@@ -1,15 +1,15 @@
 "use client";
 import React, { useId, useState } from "react";
-import { RELATION_SWATCHES, type Order, type ValidationResult } from "@/engine";
-import { relationColor } from "@/styles/theme";
+import type { Order, ValidationResult } from "@/engine";
 import type { GameState } from "@/types/GameState";
-import { InkPicture } from "../art/ArtPicture";
-import { DIPLOMACY_ART } from "../art/inkArt";
 import { money } from "../gameText";
 import { useEscapeFirst } from "../Modal";
 import { NationFlag } from "../NationFlag";
-import { BoycottMark, ConfirmGrant, ConfirmWar, OfferBlock, Padlock } from "./CountryDetails";
-import { promisedGrants, relationText, type CountryRowView, type GrantAsk } from "./diplomacyView";
+import { ConfirmGrant, ConfirmWar, Fact, OfferBlock, RelationScale } from "./CountryDetails";
+import { ActionPicture, DiplomacyIcon } from "./DiplomacyIcons";
+import { SubjectParts } from "./SubjectBand";
+import { subjectBand } from "./subjectView";
+import { ourFacts, promisedGrants, type CountryRowView, type GrantAsk } from "./diplomacyView";
 import type { ArmedAction } from "./armedAction";
 import { screenLabel, type DiplomacyScreen } from "./worldMapView";
 import styles from "./Diplomacy.module.css";
@@ -36,6 +36,8 @@ interface Props {
   screen: DiplomacyScreen;
   panelId: string;
   palette: readonly ArmedAction[];
+  /** FR-1683: the palette's actions no country can take now, each with its reason. */
+  blocked: Readonly<Record<string, string>>;
   armed?: ArmedAction;
   /** Picks (or, picked again, puts down) an action. */
   arm: (action: ArmedAction | undefined) => void;
@@ -55,102 +57,146 @@ const PutDownOnEscape: React.FC<{ onEscape: () => void }> = ({ onEscape }) => {
 
 const GROUP: Partial<Record<DiplomacyScreen, string>> = { overtures: "Overtures", grants: "Grant", policies: "Trade policy" };
 
-/** The tile's words: an overture's name and cost, a grant's amount and "once" or "each turn", a policy's step. */
-function caption(action: ArmedAction): { name: string; sub?: string } {
-  const grant = /^Give (\$[\d,]+) (once|each turn)$/.exec(action.label);
-  if (grant) return { name: grant[2], sub: grant[1] };
-  return { name: action.name };
+/** The words under a tile's picture, as short as the original's ("War", "5%"); its name and tooltip say the whole. */
+const SHORT: Record<string, string> = { "Join the Empire": "Empire", "Propose peace": "Peace", "Declare war": "War", "No subsidy": "0%", "Stop grant": "Stop" };
+const caption = (label: string): string => SHORT[label] ?? /^Subsidy (\d+%)$/.exec(label)?.[1] ?? label;
+const GRANT = /^Give (\$[\d,]+) (once|each turn)$/;
+
+interface TileProps {
+  action: ArmedAction;
+  picked: boolean;
+  refusal?: string;
+  cost?: string;
+  onPick: () => void;
+  onHint: (on: boolean) => void;
 }
+
+/** One action: its picture over its short name. An action no country can take is faint and says why (FR-1683). */
+const Tile: React.FC<TileProps> = ({ action, picked, refusal, cost, onPick, onHint }) => {
+  const grant = GRANT.exec(action.label);
+  const blocked = refusal !== undefined && !picked;
+  return (
+    <button
+      type="button"
+      className={`${band.tile} ${picked ? band.tilePressed : ""} ${blocked ? band.tileBlocked : ""}`}
+      aria-label={action.label}
+      title={blocked ? `${action.label}: ${refusal}` : (action.help ?? action.label)}
+      aria-pressed={picked}
+      aria-disabled={blocked || undefined}
+      onMouseEnter={() => onHint(true)}
+      onMouseLeave={() => onHint(false)}
+      onFocus={() => onHint(true)}
+      onBlur={() => onHint(false)}
+      data-testid={`action-${action.label}`}
+      onClick={blocked ? undefined : onPick}
+    >
+      <ActionPicture name={action.icon} size={64} />
+      {grant ? (
+        <span className={band.srOnly}>{`${grant[2]} ${grant[1]}`}</span>
+      ) : (
+        <span className={band.tileName}>
+          {caption(action.label)}
+          {cost && <span className={band.tileSub}> {cost}</span>}
+        </span>
+      )}
+    </button>
+  );
+};
 
 /**
  * FR-1107 (owner's answer C to card Q-24, 2026-12-11): our own side's band, where every order starts. The screen's actions
- * stand as picture tiles; a click picks one (pressed, the map's cursor carries its picture) and the next click on a country
+ * stand as picture tiles (FR-1681); a click picks one (pressed, the map's cursor carries its picture) and the next click on a country
  * on the map applies it there; picked again, or Escape, puts it down. War and a large grant still ask first (FR-178,
  * FR-422), here. Beside them: the offers to us (FR-410) and this turn's orders toward every country, each with Withdraw
  * (FR-177).
  */
-export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, screen, panelId, palette, armed, arm, notice, confirm, answer, submitOrder, abroad }) => {
+export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, screen, panelId, palette, blocked, armed, arm, notice, confirm, answer, submitOrder, abroad }) => {
   const nameId = useId();
   // FR-416: the tile under the pointer or the focus says what it costs and does
   const [hint, setHint] = useState<ArmedAction | undefined>(undefined);
-  const help = (hint ?? armed)?.help;
+  const shown = hint ?? armed;
+  const refusal = shown && shown !== armed ? blocked[shown.label] : undefined;
+  const help = refusal === undefined ? shown?.help : `${shown!.name}: ${refusal}`;
   const groupId = useId();
   const offers = rows.flatMap((r) => r.offers);
   const orders = rows.flatMap((r) => r.ordered.map((o) => ({ row: r, o })));
+  const tileOf = (action: ArmedAction) => {
+    const picked = armed?.label === action.label && armed.screen === action.screen;
+    const cost = /\((\$[\d,]+)\)$/.exec(rows.flatMap((r) => r.overtures).find((c) => c.name === action.label)?.label ?? "")?.[1];
+    return (
+      <Tile key={action.label} action={action} picked={picked} refusal={blocked[action.label]} cost={cost}
+        onPick={() => arm(picked ? undefined : action)} onHint={(on) => setHint(on ? action : undefined)} />
+    );
+  };
+  // FR-1072, as the original: each amount once under its two papers, one time and with the padlock
+  const amounts = [...new Set(palette.flatMap((a) => GRANT.exec(a.label)?.[1] ?? []))];
   return (
     <section id={panelId} role="tabpanel" aria-labelledby={nameId} className={band.band} data-testid="our-orders-band">
       {armed && <PutDownOnEscape onEscape={() => arm(undefined)} />}
       <div className={band.bandMain}>
         <header className={band.bandHeader}>
           <h3 className={band.bandTitle} data-testid="band-title">
-            <NationFlag nationId={nationId} size="large" />
-            {`${screenLabel(screen)}: `}
-            <span id={nameId}>{`Our orders (${ourName})`}</span>
+            {screenLabel(screen)}
+            <span className={band.srOnly}>
+              {": "}
+              <span id={nameId}>{`Our orders (${ourName})`}</span>
+            </span>
           </h3>
+          {/* A question says what the click would do itself; this line waits for its answer */}
+          <div className={confirm ? band.srOnly : band.status}>
+            <p className={notice?.refused ? band.noticeRefused : band.strong} role="status" data-testid="armed-hint">
+              {notice?.text ?? (armed ? `${armed.name}: click a country.` : "")}
+            </p>
+            {help && (
+              <p className={band.help} data-testid="action-help">
+                {help}
+              </p>
+            )}
+          </div>
+          {screen === "grants" && (
+            <p className={band.promised} data-testid="promised-grants" title="Promised grants. A grant improves relations; the money leaves our treasury and no country receives it.">
+              <DiplomacyIcon name="grantLocked" size={28} />
+              <span className={band.srOnly}>Promised grants: </span>
+              {money(promisedGrants(state, nationId))}
+            </p>
+          )}
+          {(screen === "grants" || screen === "overtures") && (
+            <div role="group" aria-label="Relationship key" className={band.relationKey}>
+              <span className={band.srOnly}>Relationship:</span>
+              <span>Bad</span>
+              <RelationScale />
+              <span>Good</span>
+            </div>
+          )}
           {screen !== "overtures" && (
             <button
               type="button"
-              className={`${styles.button} ${band.allianceButton}`}
+              className={`${band.iconButton} ${armed?.label === "Alliance" ? band.tilePressed : ""}`}
+              aria-label="Propose alliance"
+              title="Propose alliance"
               aria-pressed={armed?.label === "Alliance"}
-              onClick={() => arm(armed?.label === "Alliance" ? undefined : { screen: "overtures", label: "Alliance", name: "Alliance", art: DIPLOMACY_ART.alliance })}
+              onClick={() => arm(armed?.label === "Alliance" ? undefined : { screen: "overtures", label: "Alliance", name: "Alliance", icon: "alliance" })}
             >
-              <InkPicture src={DIPLOMACY_ART.alliance} alt="" inline />
-              Propose alliance
+              <DiplomacyIcon name="alliance" size={28} />
             </button>
           )}
         </header>
         {GROUP[screen] && (
-          <div role="group" aria-labelledby={groupId} className={band.controls}>
+          <div role="group" aria-labelledby={groupId} className={`${band.controls} ${confirm ? band.controlsAsked : ""}`}>
             <span id={groupId} className={band.srOnly}>
               {GROUP[screen]}
             </span>
             <div className={band.tiles}>
-              {palette.map((action) => {
-                const picked = armed?.label === action.label && armed.screen === action.screen;
-                const { name, sub } = caption(action);
-                const cost = /\((\$[\d,]+)\)$/.exec(rows.flatMap((r) => r.overtures).find((c) => c.name === action.label)?.label ?? "")?.[1];
-                return (
-                  <button
-                    key={action.label}
-                    type="button"
-                    className={`${band.tile} ${picked ? band.tilePressed : ""} ${action.label === "Declare war" ? band.tileWar : ""}`}
-                    aria-label={action.label}
-                    title={action.help}
-                    aria-pressed={picked}
-                    onMouseEnter={() => setHint(action)}
-                    onMouseLeave={() => setHint(undefined)}
-                    onFocus={() => setHint(action)}
-                    onBlur={() => setHint(undefined)}
-                    data-testid={`action-${action.label}`}
-                    onClick={() => arm(picked ? undefined : action)}
-                  >
-                    <span className={band.tileArt}>
-                      <InkPicture src={action.art} alt="" size={48} />
-                      {/each turn$/.test(action.label) && <Padlock />}
-                      {action.label === "Colony boycott" && <BoycottMark kind="colony" />}
-                      {action.label === "Total boycott" && <BoycottMark kind="total" />}
-                    </span>
-                    <span className={band.tileName}>{name}</span>
-                    {(sub ?? cost) && <span className={band.tileSub}>{sub ?? cost}</span>}
-                  </button>
-                );
-              })}
+              {amounts.map((amount) => (
+                <div key={amount} className={band.grantPair}>
+                  <div className={band.grantButtons}>{palette.filter((a) => GRANT.exec(a.label)?.[1] === amount).map(tileOf)}</div>
+                  <span className={band.tileName} aria-hidden="true">{amount}</span>
+                </div>
+              ))}
+              {palette.filter((a) => !GRANT.test(a.label)).map(tileOf)}
             </div>
           </div>
         )}
-        {help && (
-          <p className={band.help} data-testid="action-help">
-            {help}
-          </p>
-        )}
-        <p className={`${band.help} ${notice?.refused ? band.noticeRefused : ""}`} role="status" data-testid="armed-hint">
-          {notice?.text ??
-            (armed
-              ? `${armed.name}: click a country on the map to apply it. Escape, or the tile again, puts it down.`
-              : GROUP[screen] || screen === "info"
-                ? "Pick an action, then click a country on the map. A click on a country or a flag shows that country's side."
-                : "")}
-        </p>
         {confirm?.kind === "war" && (
           <ConfirmWar
             name={confirm.row.name}
@@ -161,27 +207,17 @@ export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, scr
           />
         )}
         {confirm?.kind === "grant" && <ConfirmGrant name={confirm.row.name} ask={confirm.ask} onGive={() => answer(true)} onKeep={() => answer(false)} />}
-        {screen === "grants" && (
-          <div className={band.grantTop}>
-            <p className={band.strong} data-testid="promised-grants">{`Promised grants: ${money(promisedGrants(state, nationId))}`}</p>
-            <p className={band.note}>A grant improves relations; the money leaves our treasury and no country receives it.</p>
-            <div role="group" aria-label="Relationship key" className={band.relationKey}>
-              <span className={band.label}>Relationship:</span>
-              <span className={band.relationScale}>
-                <span className={band.relationSwatches}>
-                  {RELATION_SWATCHES.map((name, level) => (
-                    <span key={name} className={band.relationSwatch} data-testid="relation-key-swatch" title={relationText(level)} style={{ background: relationColor(level) }} />
-                  ))}
-                </span>
-                <span className={band.relationEnds}>
-                  <span>Bad</span>
-                  <span>Good</span>
-                </span>
-              </span>
-            </div>
+        {screen === "info" && (
+          <div className={band.parts}>
+            <dl className={band.facts}>
+              {ourFacts(state, nationId).map((f) => (
+                <Fact key={f.term} {...f} />
+              ))}
+            </dl>
+            {abroad}
+            <SubjectParts parts={subjectBand(state, nationId, nationId, "overtures").parts} />
           </div>
         )}
-        {screen === "info" && abroad}
       </div>
       {(offers.length > 0 || orders.length > 0) && (
         <section aria-label="This turn" className={band.thisTurn}>
@@ -190,21 +226,28 @@ export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, scr
           ))}
           {orders.length > 0 && (
             <div className={styles.block}>
-              <span className={styles.blockTitle}>This turn</span>
+              
               <ul className={styles.ordered} aria-label="Ordered this turn">
                 {orders.map(({ row, o }) => (
-                  <li key={o.id} className={styles.orderedItem} data-testid="ordered" data-country={row.id}>
+                  <li key={o.id} className={styles.orderedItem} data-testid="ordered" data-country={row.id} title={`${o.text}, ${o.costText}`}>
                     <NationFlag nationId={row.id} />
-                    <span>{`${row.name}: ${o.text}`}</span>
-                    <span className={styles.cost}>{o.costText}</span>
+                    <span className={band.orderedName}>{`${row.name}: `}</span>
+                    <DiplomacyIcon name={o.icon} size={28} />
+                    <span className={band.srOnly}>{o.text}</span>
+                    {/subsidy (\d+%)/.test(o.text) && <span className={band.figure} aria-hidden="true" data-figure={/subsidy (\d+%)/.exec(o.text)![1]} />}
+                    <span className={o.costText.startsWith("$") ? styles.cost : band.srOnly}>{o.costText}</span>
                     {o.withdraw && (
                       <button
-                        className={styles.button}
+                        className={band.withdraw}
                         aria-label={`${o.withdraw.label} (${row.name})`}
+                        title={o.withdraw.label}
                         disabled={o.withdraw.refusal !== undefined}
                         onClick={() => submitOrder(o.withdraw!.order)}
                       >
-                        Withdraw
+                        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+                          <path d="M2.5 2.5 L11.5 11.5 M11.5 2.5 L2.5 11.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                        </svg>
+                        <span className={band.srOnly}>Withdraw</span>
                       </button>
                     )}
                   </li>

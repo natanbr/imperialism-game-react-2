@@ -2,27 +2,44 @@
 import React, { useId } from "react";
 import type { CountryId } from "@/engine";
 import type { GameState } from "@/types/GameState";
-import type { WarehouseCommodities } from "@/types/Resource";
 import { relationColor } from "@/styles/theme";
 import { NationFlag } from "../NationFlag";
-import { InkPicture } from "../art/ArtPicture";
-import { goodsArt } from "../art/inkArt";
-import { commodityName } from "../gameText";
-import { subjectBand } from "./subjectView";
+import { Fact, Goods } from "./CountryDetails";
+import { DiplomacyIcon } from "./DiplomacyIcons";
+import { subjectBand, type SubjectPart } from "./subjectView";
 import { screenLabel, type DiplomacyScreen } from "./worldMapView";
 import band from "./DiplomacyScreen.module.css";
 
-const Goods: React.FC<{ title: string; goods: readonly string[] }> = ({ title, goods }) =>
-  goods.length === 0 ? null : (
-    <div role="group" aria-label={title} className={band.exports}>
-      <span className={band.label}>{title}:</span>
-      {goods.map((good) => (
-        <span key={good} role="img" aria-label={commodityName(good)} title={commodityName(good)} data-good={good} className={band.exportGood}>
-          <InkPicture src={goodsArt(good as WarehouseCommodities)} alt="" size={40} />
-        </span>
-      ))}
-    </div>
-  );
+/**
+ * FR-1684: the parts of a country's side as pictures: the part's picture (its title read, and the tooltip), then each
+ * country's flag and name, with a figure where the picture does not say it all ("$1,000", "25%").
+ */
+export const SubjectParts: React.FC<{ parts: readonly SubjectPart[] }> = ({ parts }) => (
+  <>
+    {parts.map((part) => (
+      <div key={part.title} role="group" aria-label={part.title} className={band.part} data-testid="subject-part">
+        {part.icon && (
+          <span className={band.picture} title={part.title}>
+            <DiplomacyIcon name={part.icon} size={36} />
+          </span>
+        )}
+        <span className={band.srOnly}>{part.title}</span>
+        <ul className={band.subjectLines}>
+          {part.lines.map((line) => (
+            <li key={line.id} className={band.subjectLine} title={`${line.name}: ${line.text}`}>
+              {line.level !== undefined && <span className={band.subjectSwatch} aria-hidden="true" style={{ background: relationColor(line.level) }} />}
+              {line.icon && <DiplomacyIcon name={line.icon} size={30} />}
+              <NationFlag nationId={line.id} />
+              <span>{line.name}</span>
+              {line.figure && <span className={band.figure} aria-hidden="true" data-figure={line.figure} />}
+              <span className={band.srOnly}>{line.text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </>
+);
 
 interface Props {
   state: GameState;
@@ -56,45 +73,28 @@ export const SubjectBand: React.FC<Props> = ({ state, viewer, subject, screen, p
             {`${screenLabel(screen)}: `}
             <span id={nameId}>{view.name}</span>
           </h3>
-          <span className={band.kind}>{`${view.kind}, seen from its side`}</span>
-          <button type="button" className={`${band.ourOrders}`} onClick={onOurs} data-testid="our-orders">
-            {`Our orders (${ourName})`}
+          <span className={band.srOnly}>{`${view.kind}, seen from its side`}</span>
+          <button type="button" className={`${band.ourOrders}`} onClick={onOurs} title={`Our orders (${ourName})`} data-testid="our-orders">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M10 5 L4 11 L10 17 M4.5 11 H15 A5 5 0 0 1 15 21 H11" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <NationFlag nationId={viewer} size="large" />
+            <span className={band.srOnly}>{`Our orders (${ourName})`}</span>
           </button>
         </header>
         {info ?? (
-        <div className={band.infoGrid}>
+        <div className={band.parts}>
           {view.facts.length > 0 && (
-            <dl className={`${band.column} ${band.facts}`}>
+            <dl className={band.facts}>
               {view.facts.map((f) => (
-                <div key={f.term} className={band.fact} data-testid="fact">
-                  <dt>{f.term}</dt>
-                  <dd>{f.value}</dd>
-                </div>
+                <Fact key={f.term} {...f} />
               ))}
             </dl>
           )}
-          {view.parts.map((part) => (
-            <div key={part.title} role="group" aria-label={part.title} className={band.column} data-testid="subject-part">
-              <span className={band.columnTitle}>{part.title}</span>
-              <ul className={band.subjectLines}>
-                {part.lines.map((line) => (
-                  <li key={line.id} className={band.subjectLine}>
-                    {line.level !== undefined && <span className={band.subjectSwatch} aria-hidden="true" style={{ background: relationColor(line.level) }} />}
-                    <NationFlag nationId={line.id} />
-                    <span>{line.name}</span>
-                    <span className={band.small}>{line.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          {(view.exports.length > 0 || view.imports.length > 0) && (
-            <div className={band.column}>
-              <Goods title="Exports" goods={view.exports} />
-              <Goods title="Imports" goods={view.imports} />
-            </div>
-          )}
-          {empty && <p className={band.small}>Nothing to show on this screen.</p>}
+          <Goods title="Exports" icon="exports" goods={view.exports} />
+          <Goods title="Imports" icon="imports" goods={view.imports} />
+          <SubjectParts parts={view.parts} />
+          {empty && <p className={band.small}>Nothing here.</p>}
         </div>
         )}
       </div>

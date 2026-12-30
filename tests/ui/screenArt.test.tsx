@@ -87,7 +87,8 @@ describe('FR-666 the screens', () => {
     expect(screen.getAllByTestId('toast-text').map((t) => t.textContent)).toEqual(expect.arrayContaining(['Refused', 'Noted']));
   });
 
-  it('FR-666 Diplomacy: each overture button its picture, the grant purse and the subsidy coins; the names stay the text', () => {
+  // Re-recorded by FR-1681 (2026-12-30): the scrolls, papers and ship tokens are drawn in code, one set for every size
+  it('FR-666 FR-1681 Diplomacy: every action has its picture, none from the pack; the names stay the text', () => {
     show(newGame({ seed: 1, world: 'continent' }), { isDiplomacyOpen: true });
     render(<DiplomacyModal />);
     const dialog = screen.getByRole('dialog', { name: /^Diplomacy/ });
@@ -96,13 +97,14 @@ describe('FR-666 the screens', () => {
       fireEvent.click(within(within(dialog).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name }));
     showScreen('Diplomatic');
     const consulate = within(dialog).getAllByRole('button', { name: /^Consulate/ })[0];
-    expect(arts(consulate)).toEqual(['diplomacy/consulate.png']);
+    expect(consulate.querySelector('svg')).toBeTruthy();
+    expect(arts(consulate)).toEqual([]);
     showScreen('Relationships');
-    expect(arts(within(dialog).getByRole('group', { name: 'Grant' }))).toContain('diplomacy/grant.png');
+    const grants = within(within(dialog).getByRole('group', { name: 'Grant' })).getAllByRole('button');
+    for (const b of grants) expect(b.querySelector('svg')).toBeTruthy();
     showScreen('Trade');
-    const policy = arts(within(dialog).getByRole('group', { name: 'Trade policy' }));
-    expect(policy).toContain('diplomacy/subsidy.png');
-    expect(policy).toContain('diplomacy/boycott.png');
+    const policies = within(within(dialog).getByRole('group', { name: 'Trade policy' })).getAllByRole('button');
+    for (const b of policies) expect(b.querySelector('svg')).toBeTruthy();
   });
 
   it('FR-666 the market and council tables name their pack files', () => {
