@@ -4,10 +4,11 @@
 // smaller; look 1 picked 2026-12-28): the land is one drawing over the whole map, and a tile adds only what was built on it.
 import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync } from 'fs';
 import { join } from 'path';
 import sharp from 'sharp';
 import { MapView } from '@/components/MapView';
+import { TileComponent } from '@/components/Tile';
 import { improvementArt, artFileOf } from '@/components/art/inkArt';
 import { buildingFoot, buildingSteps, landDrawing, landSignature, type LandPiece } from '@/components/map/landDrawing';
 import { LAND_SPRITE_NAMES, LAND_UNIT, MAP_LAND_ATLAS, buildingSprite, landSprite, spriteBox } from '@/components/map/landSprites';
@@ -186,12 +187,40 @@ describe('FR-1650 FR-1654 the land under a tile never changes', () => {
   });
 });
 
-describe('FR-339 the fishing mark shows its own half of the shared coal and fish sheet', () => {
-  it('has a square box on river land too, so the coal beside it on the sheet stays hidden (owner 2026-12-29)', () => {
-    const css = readFileSync(join(__dirname, '..', '..', 'src/app/components/Tile/Tile.module.css'), 'utf8');
-    const rule = /\n\.fishing \{([^}]*)\}/.exec(css)![1].replace(/\/\*[\s\S]*?\*\//g, '');
-    const px = (name: string) => new RegExp(`(?:^|[\\s;])${name}: (\\d+)px;`).exec(rule)?.[1];
-    expect(px('width')).toBeDefined();
-    expect(px('height')).toBe(px('width'));
+describe('FR-1659 one thing at a time on a tile (owner 2026-12-30: "cow and fish in one place too busy")', () => {
+  const RIVER = ['1-2', '2-2', '3-2', '4-2', '5-2'];
+  const HERDS = [[TerrainType.OpenRange, ResourceType.Livestock, 'ranch', 2], [TerrainType.FertileHills, ResourceType.Wool, 'wool', 3]] as const;
+
+  it.each(HERDS)('no animal stands behind its barn or another animal, at any level, beside a river or not (%s)', (terrain, type, barn, herd) => {
+    const patch = { terrain, resource: { type, level: 1 } };
+    const map = grid(8, 6, { ...all(RIVER, { ...patch, hasRiver: true }), '3-5': patch, '6-2': { terrain: TerrainType.Water } });
+    const rivers = riverDrawing(map);
+    const steps = buildingSteps(map, rivers);
+    const { pieces } = landDrawing(map, rivers, NONE);
+    for (const id of [...RIVER, '3-5']) {
+      const animals = pieces.filter((p) => p.tileId === id).map((p) => ({ left: p.left, right: right(p), top: p.top, bottom: p.top + (landSprite(p.sprite).height * T) / LAND_UNIT }));
+      expect(animals.length, id).toBeGreaterThan(0);
+      if (id === '3-5') expect(animals).toHaveLength(herd);
+      const c = centre(map.tiles.flat().find((t) => t.id === id)!);
+      const foot = steps.get(id) ?? buildingFoot(terrain);
+      const barns = [1, 2, 3].map((level) => {
+        const s = landSprite(`on:${barn}-${level}`);
+        const [w, h] = [(s.width * T) / LAND_UNIT, (s.height * T) / LAND_UNIT];
+        return { left: c.x + foot.x - w / 2, right: c.x + foot.x + w / 2, top: c.y + foot.y - h, bottom: c.y + foot.y };
+      });
+      animals.forEach((a, i) => [...barns, ...animals.slice(i + 1)].forEach((b) => {
+        const [x, y] = [Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)];
+        expect(Math.min(x, y), id).toBeLessThan(0.05);
+      }));
+    }
+  });
+
+  it('a fish is drawn on water alone; river land keeps its fishing in its name', () => {
+    const tile = (terrain: TerrainType): Tile => ({ id: '1-1', x: 1, y: 1, workers: [], explored: true, visible: true, terrain, hasRiver: terrain !== TerrainType.Water });
+    const { rerender } = render(<TileComponent tile={tile(TerrainType.OpenRange)} fishing selectedTileId={undefined} selectedWorkerId={undefined} transportNetwork={useGameStore.getState().game.transportNetwork} />);
+    expect(screen.queryByTestId('fishing-ground')).toBeNull();
+    expect(screen.getByTestId('tile').getAttribute('aria-label')).toMatch(/fishing ground$/);
+    rerender(<TileComponent tile={tile(TerrainType.Water)} fishing selectedTileId={undefined} selectedWorkerId={undefined} transportNetwork={useGameStore.getState().game.transportNetwork} />);
+    expect(screen.getByTestId('fishing-ground')).toBeTruthy();
   });
 });

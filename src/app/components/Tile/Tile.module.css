@@ -198,23 +198,16 @@
   vertical-align: -2px;
 }
 
+/* The fish on a fished water tile (FR-1659: on water alone). A square box: with a width alone the 2:1 sheet's shape rules,
+   and its coal showed beside the fish */
 .fishing {
   position: absolute;
-  right: 1px;
-  bottom: 1px;
-  /* A square box: with a width alone the 2:1 sheet's shape rules, and its coal showed beside the fish on river land */
-  width: 16px;
-  height: 16px;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.tile[data-terrain="water"] .fishing,
-.tile[data-terrain="coast"] .fishing {
   inset: 0;
   width: 70%;
   height: 70%;
   margin: auto;
+  z-index: 2;
+  pointer-events: none;
 }
 
 /* A known mineral's or oil's goods picture (FR-323): which one a mine or an oil well holds */

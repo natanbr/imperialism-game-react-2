@@ -41,3 +41,6 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 - The army: three camps, then three soldiers after Europa Universalis 5, Glory of Generals 3 and Total War; the owner picked the
   mounted commander (FR-1658). One picture for all countries: `scripts/build-commander-sheet.mjs` splits the uniform's cloth
   into shade and shape, and the map fills the shape with the country's colour.
+- 2026-12-30, "what is this structure, cow and fish in one place, too busy": the barn stood in front of a cow and the fish mark on
+  both. The fish is on water alone now, and cattle and sheep are always drawn one by one round the barn's place (FR-1659), so
+  the whole pictures of open range and wool pasture left the sheet.
