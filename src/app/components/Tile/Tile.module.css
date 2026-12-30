@@ -428,6 +428,59 @@
   pointer-events: none;
 }
 
+/* FR-1664: a man at work, six frames side by side (inkArt.ts, workingArt). Frame i stands at i * 20%; each holds until the next. */
+.workFrames {
+  display: block;
+  background-size: 600% 100%;
+  background-repeat: no-repeat;
+}
+
+.workStroke {
+  animation: workStroke 3s step-end infinite;
+}
+
+.workRound {
+  animation: workRound 2.4s step-end infinite;
+}
+
+.workLook {
+  animation: workLook 4.2s step-end infinite;
+}
+
+/* The tool held up, one stroke, a rest in the cut, and up again */
+@keyframes workStroke {
+  0% { background-position: 0% 0; }
+  46% { background-position: 20% 0; }
+  54% { background-position: 40% 0; }
+  58% { background-position: 60% 0; }
+  70% { background-position: 80% 0; }
+  88% { background-position: 100% 0; }
+}
+
+@keyframes workRound {
+  0% { background-position: 0% 0; }
+  17% { background-position: 20% 0; }
+  33% { background-position: 40% 0; }
+  50% { background-position: 60% 0; }
+  67% { background-position: 80% 0; }
+  83% { background-position: 100% 0; }
+}
+
+@keyframes workLook {
+  0% { background-position: 0% 0; }
+  32% { background-position: 20% 0; }
+  38% { background-position: 40% 0; }
+  44% { background-position: 60% 0; }
+  70% { background-position: 80% 0; }
+  88% { background-position: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workFrames {
+    animation: none;
+  }
+}
+
 /* FR-1325: a click on the man picks him, not only on his boots: the button also answers over his body, inside his own tile
    (at most 38 px up), so the tile above and the ground at both sides keep their clicks. */
 .workers .workerButton::before {

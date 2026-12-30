@@ -2,7 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { useGameStore } from '@/store/rootStore';
 import { Worker, WorkerStatus, WorkerType } from '@/types/Workers';
 import { InkPicture } from '../art/ArtPicture';
-import { civilianArt } from '../art/inkArt';
+import { civilianArt, workingArt } from '../art/inkArt';
 import { prefetchPictures } from '../art/prefetch';
 import { START_CIVILIANS } from '@/engine/world/startWorld';
 import styles from './Tile.module.css';
@@ -15,6 +15,44 @@ import styles from './Tile.module.css';
 const Figure: React.FC<{ type: WorkerType }> = ({ type }) => (
   <InkPicture src={civilianArt(type)} alt="" size={20} className={styles.workerFigure} />
 );
+
+/** How each trade moves: a stroke and a rest, an even round, or a slow look and back (the keyframes in Tile.module.css). */
+const MOTION: Partial<Record<WorkerType, string>> = {
+  [WorkerType.Miner]: styles.workStroke,
+  [WorkerType.Forester]: styles.workStroke,
+  [WorkerType.Farmer]: styles.workRound,
+  [WorkerType.Rancher]: styles.workRound,
+  [WorkerType.Driller]: styles.workRound,
+  [WorkerType.Prospector]: styles.workLook,
+  [WorkerType.Engineer]: styles.workLook,
+};
+
+/** Where in his round a man starts, by his id, so two men side by side do not move as one. */
+const startOf = (id: string): string => `${-([...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 40, 7) / 10)}s`;
+
+/** FR-1664: a man at work, drawn frame by frame; his standing picture until the frames have loaded. */
+const WorkingFigure: React.FC<{ worker: Worker }> = ({ worker }) => {
+  const strip = workingArt(worker.type);
+  const [loaded, setLoaded] = useState<string | undefined>();
+  useEffect(() => {
+    if (!strip) return;
+    let gone = false;
+    const image = new Image();
+    image.onload = () => {
+      if (!gone) setLoaded(strip);
+    };
+    image.src = strip;
+    return () => {
+      gone = true;
+    };
+  }, [strip]);
+  if (!strip || loaded !== strip) return <Figure type={worker.type} />;
+  return (
+    <span aria-hidden="true" data-testid="working-figure" data-work={worker.type}
+      className={`${styles.workerFigure} ${styles.workFrames} ${MOTION[worker.type] ?? ''}`}
+      style={{ backgroundImage: `url(${strip})`, animationDelay: startOf(worker.id) }} />
+  );
+};
 
 /** FR-1657: on a job of several turns, so no order can be given: he is named so. */
 const isBusy = (w: Worker) => w.status === WorkerStatus.Working;
@@ -98,7 +136,7 @@ const WorkerButton: React.FC<{
     aria-label={`${selectedElsewhere ? selectThis(worker.type) : worker.type}${isBusy(worker) ? ', working' : ''}`}
     aria-pressed={selected}
   >
-    <Figure type={worker.type} />
+    {isBusy(worker) ? <WorkingFigure worker={worker} /> : <Figure type={worker.type} />}
   </button>
 );
 
@@ -250,7 +288,7 @@ const TileWorkersInner: React.FC<TileWorkersProps> = ({
             // From the keyboard: the tray's figures start loading before Enter opens it (FR-342; the pointer: Tile.tsx)
             onFocus={() => prefetchPictures(own.map((w) => civilianArt(w.type)))}
           >
-            <Figure type={shown.type} />
+            {isBusy(shown) ? <WorkingFigure worker={shown} /> : <Figure type={shown.type} />}
             <span className={styles.count} aria-hidden="true">{own.length}</span>
           </button>
         )}

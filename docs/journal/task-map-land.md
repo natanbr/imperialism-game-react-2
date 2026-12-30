@@ -52,3 +52,7 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 - Same day: "disband should happen at the same turn" (FR-1662). The order has a flag, `atOnce`, sent by every Disband button, so an
   older game's log, which has none, replays its disbands at End Turn as it was played. "Canned food is doubled": the single
   can of FR-1569 had a second recipe row; the rule stays, the row is gone (FR-1663).
+- The sprites (FR-1664): cut-out frames made from the pack's standing men by `scripts/worker-sprites/men.py`. The first set was
+  refused ("their hands look as they are broken"): the elbows were solved on the wrong side and the fists were circles. Now the
+  elbow always hangs below shoulder and hand, and the fist is the farmer's own. The prospector's glass was "way too large": 0.58
+  of it, in his standing picture too.
