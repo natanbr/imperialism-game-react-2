@@ -84,28 +84,31 @@ describe('FR-210 army markers on the seat tiles', () => {
 
   // FR-1620 (owner 2026-12-27: "the square icon on the map takes too much space ... more similar to original game (number
   // of flags)"), then FR-1625 (owner the same day: "dedicated artwork for each camp not reuse the same one 3 times")
-  it('FR-1625 the first camp for 1 to 4 units, the second for 5 to 8, the third for 9 to 12, the fourth for more', () => {
+  it('FR-1658 size 1 for 1 to 4 units, 2 for 5 to 8, 3 for 9 to 12, 4 for more', () => {
     expect([1, 4, 5, 8, 9, 12, 13, 40].map(campFor)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
   });
 
-  it('FR-1625 the marker draws one camp of its size under one flag, and no number; the name keeps the numbers', () => {
+  it('FR-1658 the marker draws one commander under one flag with a bar per size, and no number; the name keeps the numbers', () => {
     show(continent());
     const { container } = render(<MapView />);
     // The capital's 3 regiments and 4 militia; Arvelia's 3 militia
     for (const [tileId, camp] of [['2-9', 2], ['11-4', 1]] as const) {
       const [marker] = markersIn(container, tileId);
-      expect(within(marker).getAllByTestId('army-camp').map((c) => c.getAttribute('data-camp'))).toEqual([String(camp)]);
+      expect(within(marker).getAllByTestId('army-figure').map((c) => c.getAttribute('data-size'))).toEqual([String(camp)]);
+      expect(within(marker).getAllByTestId('army-size-bar')).toHaveLength(camp);
       expect(within(marker).getAllByTestId('army-flag')).toHaveLength(1);
       expect(text(marker)).toBe('');
     }
     expect(markersIn(container, '2-9')[0].title).toBe('Testland army: force size 4, 3 regiments, 4 militia');
   });
 
-  it("FR-1620 the flags fly the owner's colour: the Great Power's slot colour, a minor's own colour (FR-564)", () => {
+  it("FR-1620 FR-1658 the flags and the uniforms wear the owner's colour: the Great Power's slot colour, a minor's own colour (FR-564)", () => {
     show(continent());
     const { container } = render(<MapView />);
     const flagOf = (tileId: string) => within(markersIn(container, tileId)[0]).getAllByTestId('army-flag')[0].style.color;
     expect([flagOf('2-9'), flagOf('14-9'), flagOf('11-4')]).toEqual([NATION_COLORS[0], NATION_COLORS[1], MINOR_COLORS[0]]);
+    const coatOf = (tileId: string) => within(markersIn(container, tileId)[0]).getByTestId('army-uniform').style.backgroundColor;
+    expect([coatOf('2-9'), coatOf('14-9'), coatOf('11-4')]).toEqual([NATION_COLORS[0], NATION_COLORS[1], MINOR_COLORS[0]]);
   });
 
   // FR-1305 (replaces FR-211's "opens the Army screen"): the click shows the army in the right pane; the Army screen

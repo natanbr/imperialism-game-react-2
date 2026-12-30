@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { ArmyOrders } from '@/components/HUD/orders/ArmyOrders';
-import { CampDrawing } from '@/components/Tile/CampDrawing';
+import { CommanderDrawing } from '@/components/Tile/CommanderDrawing';
 import { artFileOf, campArt, townTileArt, TOWN_STATUS_ART } from '@/components/art/inkArt';
 import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
@@ -22,28 +22,23 @@ const tileEl = (container: HTMLElement, id: string) => container.querySelector(`
 const NW_SEAT = '4-4';
 const CAPITAL = '2-9';
 
-describe('FR-677 FR-1620 the army draws the pack camp', () => {
+describe('FR-677 FR-1658 the army in the pane and on the map', () => {
   it("the pane's camp grows with the regiments: 1, 2, 3, then 4 or more", () => {
     expect([1, 2, 3, 4, 9].map((n) => artFileOf(campArt(n)))).toEqual(
       ['army/camp-1.png', 'army/camp-2.png', 'army/camp-3.png', 'army/camp-4.png', 'army/camp-4.png']);
   });
 
-  it("FR-1625 on the map: no Game Icon in any marker; each size is a camp drawing of its own", () => {
+  it("FR-1658 on the map: no Game Icon in any marker; one commander, with one to four bars for the army's size", () => {
     show(addRegiments(continent(), N1, NW1, ['regulars', 'regulars']));
     const { container, unmount } = render(<MapView />);
     expect(container.querySelector('[data-testid="army-marker"] [data-icon]')).toBeNull();
-    expect(within(within(tileEl(container, NW_SEAT)).getByTestId('army-marker')).getByTestId('army-camp').getAttribute('data-camp')).toBe('2');
+    expect(within(within(tileEl(container, NW_SEAT)).getByTestId('army-marker')).getByTestId('army-figure').getAttribute('data-size')).toBe('2');
     unmount();
-    const drawings = [1, 2, 3, 4].map((size) => {
-      const camp = render(<CampDrawing size={size} flag={{ colour: 'red', pattern: 'solid' }} colour="red" />);
-      const svg = camp.getByTestId('army-camp');
-      const [tents, width] = [svg.innerHTML.slice(svg.innerHTML.indexOf('</svg>')), Number(svg.getAttribute('width'))];
-      camp.unmount();
-      return { tents, width };
-    });
-    expect(new Set(drawings.map((d) => d.tents)).size).toBe(4);
-    // Larger army, wider camp, and all within the 24 px target
-    expect(drawings.map((d) => d.width)).toEqual([13, 17, 21, 23]);
+    for (const [size, bars] of [[0, 1], [1, 1], [2, 2], [3, 3], [4, 4], [9, 4]]) {
+      const army = render(<CommanderDrawing size={size} flag={{ colour: 'red', pattern: 'solid' }} colour="red" />);
+      expect(army.getAllByTestId('army-size-bar')).toHaveLength(bars);
+      army.unmount();
+    }
   });
 });
 
