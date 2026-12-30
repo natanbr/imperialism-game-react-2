@@ -42,14 +42,12 @@ const WHOLE: Partial<Record<TerrainType, { sprite: string; foot: number }>> = {
   [TerrainType.HardwoodForest]: { sprite: "hardwood-forest", foot: 0.4 },
   [TerrainType.ScrubForest]: { sprite: "scrub-forest", foot: 0.34 },
   [TerrainType.Plantation]: { sprite: "plantation", foot: 0.36 },
-  [TerrainType.OpenRange]: { sprite: "open-range", foot: 0.34 },
   [TerrainType.HorseRanch]: { sprite: "horse-ranch", foot: 0.4 },
   [TerrainType.Swamp]: { sprite: "swamp", foot: 0.34 },
   [TerrainType.Desert]: { sprite: "desert", foot: 0.26 },
   [TerrainType.Tundra]: { sprite: "tundra", foot: 0.32 },
   [TerrainType.DryPlains]: { sprite: "dry-plains", foot: 0.3 },
 };
-const PASTURE = { sprite: "wool-pasture", foot: 0.36 };
 
 /** FR-1651: the lands that join into one range or wood, and the size of the picture on the seam between two tiles. */
 const JOINED: Partial<Record<TerrainType, number>> = {
@@ -73,10 +71,15 @@ const APART: Partial<Record<TerrainType, Apart>> = {
   [TerrainType.Plantation]: { sprites: some("cotton", 3), at: [[-26, -4], [24, -10], [4, 30]], clear: 28, tall: 0 },
   [TerrainType.HardwoodForest]: { sprites: some("tree", 5), at: [[-32, 0], [4, -16], [34, 2], [-6, 32]], clear: 34, tall: 42 },
   [TerrainType.ScrubForest]: { sprites: some("bush", 3), at: [[-28, 6], [22, -12], [8, 24]], clear: 26, tall: 0 },
-  [TerrainType.OpenRange]: { sprites: some("cow", 2), at: [[-24, -6], [26, 20]], clear: 30, tall: 0 },
   [TerrainType.HorseRanch]: { sprites: some("horse", 2), at: [[-24, -2], [26, 24]], clear: 32, tall: 0 },
-  [TerrainType.FertileHills]: { sprites: some("sheep", 3), at: [[-28, 4], [24, -10], [16, 32]], clear: 27, tall: 0 },
 };
+/** FR-1659: the herds that get a barn. They graze round its place, kept free from the first turn: where each one's feet are. */
+const CATTLE: Apart = { sprites: some("cow", 2), at: [[-40, 32], [18, 10]], clear: 24, tall: 0 };
+const FLOCK: Apart = { sprites: some("sheep", 3), at: [[-42, 36], [-16, 2], [36, 10]], clear: 24, tall: 0 };
+/** The largest barn's box over the middle of its foot. */
+const BARN = { width: 74, height: 42 };
+/** The lands on which nothing is ever built. */
+const UNBUILT: ReadonlySet<TerrainType> = new Set([TerrainType.Water, TerrainType.River, TerrainType.Coast, TerrainType.DryPlains, TerrainType.HorseRanch]);
 /** A river this near a tile's centre is "beside" it. */
 const BESIDE = 60;
 
@@ -125,6 +128,11 @@ function offTheWater(water: (x: number, y: number) => number, x: number, y: numb
   }
   return [x, y];
 }
+
+interface Box { left: number; right: number; top: number; bottom: number }
+/** The box of a picture standing with the middle of its foot on (x, y). */
+const standing = (x: number, y: number, width: number, height: number): Box => ({ left: x - width / 2, right: x + width / 2, top: y - height, bottom: y });
+const apartFrom = (a: Box, b: Box) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
 
 const centre = (t: { x: number; y: number }) => ({ x: (t.x + (t.y % 2) / 2 + 0.5) * U, y: (t.y + 0.5) * U });
 
@@ -225,9 +233,33 @@ export function landDrawing(map: GameMap, rivers: readonly RiverDrawing[], seats
       }));
       continue;
     }
-    const whole = isPasture(t) ? PASTURE : WHOLE[t.terrain];
+    const herd = isPasture(t) ? FLOCK : t.terrain === TerrainType.OpenRange ? CATTLE : undefined;
+    if (herd) {
+      // Its own barn's place, and those of the tiles around: beside a river a farm's barn may step over to this tile
+      const around = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => map.tiles[t.y + dy]?.[t.x + dx]));
+      const taken = around.filter((n) => n && !isBuiltOver(n, seats) && !UNBUILT.has(n.terrain)).map((n) => {
+        const { x, y } = buildingPlace(n, water);
+        return standing(x, y, BARN.width, BARN.height);
+      });
+      herd.at.forEach(([dx, dy], i) => {
+        const s = landSprite(herd.sprites[i]);
+        // The nearest dry place on the tile clear of the barn and the others; an animal with no room left is not drawn
+        for (let step = 0; step < 16 * 16; step++) {
+          const [far, turn] = [Math.ceil(step / 16) * 6, ((step % 16) / 16) * 2 * Math.PI];
+          const [x, y] = [c.x + dx + Math.cos(turn) * far, c.y + dy + Math.sin(turn) * far];
+          const box = standing(x, y, s.width, s.height);
+          if (Math.abs(x - c.x) > 44 || Math.abs(y - c.y - 14) > 46 || water(x, y - 8) <= herd.clear) continue;
+          if (!taken.every((other) => apartFrom(box, other))) continue;
+          taken.push(box);
+          put(herd.sprites[i], x, y);
+          break;
+        }
+      });
+      continue;
+    }
+    const whole = WHOLE[t.terrain];
     if (!whole) continue;
-    const apart = t.terrain === TerrainType.FertileHills && !isPasture(t) ? undefined : APART[t.terrain];
+    const apart = APART[t.terrain];
     const foot = c.y + whole.foot * U;
     if (beside && apart) {
       apart.at.forEach(([dx, dy], i) => {
@@ -272,6 +304,14 @@ export const buildingFoot = (terrain: TerrainType, tile: number = TILE_PX): { x:
   return { x: x * tile, y: y * tile };
 };
 
+/** Where a tile's building stands on the whole map, off the water, in 128ths of a tile. */
+function buildingPlace(t: Tile, water: (x: number, y: number) => number): { x: number; y: number } {
+  const c = centre(t);
+  const at = buildingFoot(t.terrain, U);
+  const [x, y] = offTheWater(water, c.x + at.x, c.y + at.y, 38, 34);
+  return { x, y };
+}
+
 /**
  * FR-1653, FR-1654: the tiles whose buildings step off a river beside them, with the place of their foot from the tile's
  * centre in px, at their full size. Every other tile's stand at `buildingFoot`.
@@ -285,7 +325,7 @@ export function buildingSteps(map: GameMap, rivers: readonly RiverDrawing[], til
     const c = centre(t);
     if (water(c.x, c.y) > U) continue;
     const at = buildingFoot(t.terrain, U);
-    const [x, y] = offTheWater(water, c.x + at.x, c.y + at.y, 38, 34);
+    const { x, y } = buildingPlace(t, water);
     if (x === c.x + at.x && y === c.y + at.y) continue;
     steps.set(t.id, { x: Math.round(((x - c.x) / U) * tile * 100) / 100, y: Math.round(((y - c.y) / U) * tile * 100) / 100 });
   }

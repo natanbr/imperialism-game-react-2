@@ -124,7 +124,7 @@ const put = (name, picture, width) => sprites.push({ name, picture, width });
 // ---- the terrains, whole, at their width on the map in 128ths of a tile
 for (const [stem, width] of Object.entries({
   mountains: 156, "barren-hills": 124, "fertile-hills": 124, "hardwood-forest": 116, "scrub-forest": 100, plantation: 98,
-  "open-range": 102, "horse-ranch": 102, "wool-pasture": 100, swamp: 108, desert: 84, tundra: 100, "dry-plains": 84,
+  "horse-ranch": 102, swamp: 108, desert: 84, tundra: 100, "dry-plains": 84,
 })) {
   const p = await load(`terrain/${stem}.png`);
   for (let i = 3; i < p.data.length; i += 4) if (p.data[i] < 14) p.data[i] = 0;
