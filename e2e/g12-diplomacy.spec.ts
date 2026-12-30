@@ -92,7 +92,7 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     await panel.getByTestId('action-Subsidy 50%').click();
     await expect(panel.getByTestId('action-Subsidy 50%')).toHaveAttribute('aria-pressed', 'true');
     await dialog.locator('[data-annotation-for="minor-1"] text').first().click();
-    await expect(panel.getByRole('region', { name: 'This turn' }).getByTestId('ordered')).toContainText('Arvelia: Trade policy: subsidy 50%');
+    await expect(dialog.getByTestId('ordered').locator('title')).toContainText('Arvelia: Trade policy: subsidy 50%');
     await expect(dialog.locator('[data-annotation-for="minor-1"] [data-badge="subsidy"]')).toContainText('50%');
   });
 });

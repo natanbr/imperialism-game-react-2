@@ -838,7 +838,7 @@ screen's badges (`worldMapView.ts`), beside it a slim vertical tab list, one tab
 Power first, then the minors in id order) with the relation swatch in `--color-relation-<level>` (two columns past eleven countries, FR-1686), the relation and
 treaties as its description and an "n ordered" marker, and under them the selected country's band for the screen
 (facts and Goods from abroad; overture tiles; grant buttons; trade policy toggles, each sending its order at once) with
-this turn's offers and intents and Withdraw at its right. The screen and the selection are the dialog's own state,
+the offers to us at its right; this turn's orders stand on the map, taken back by a click there (FR-1685). The screen and the selection are the dialog's own state,
 so they outlive a close. Each
 control holds its order and, when `validateOrder` would refuse it, the refusal text: the button is
 disabled, and `reasonLines` gives each refusal once in a line under its group that is the button's

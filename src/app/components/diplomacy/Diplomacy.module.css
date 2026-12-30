@@ -262,35 +262,6 @@
   letter-spacing: 0.06em;
 }
 
-.ordered {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.orderedItem {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 2px 2px 2px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-you);
-  font-size: 14px;
-}
-
-.orderedItem > button {
-  margin-left: auto;
-}
-
-.cost {
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .overtures {
   display: flex;
   flex-wrap: wrap;

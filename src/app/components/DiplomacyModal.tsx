@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { CountryId } from "@/engine";
+import type { CountryId, Order } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
 import { diplomacyRows } from "./diplomacy/diplomacyView";
@@ -164,6 +164,10 @@ export const DiplomacyModal: React.FC = () => {
     setNotice(undefined);
     setConfirm(undefined);
   };
+  // FR-1685: a click on an order's badge on the map takes the order back
+  const withdraw = ({ what, order }: { what: string; order: Order }) => {
+    if (submitOrder(order).ok) setNotice({ text: `${what}: taken back.` });
+  };
   const mapSelect = (id: string) => (ours && armed ? applyTo(id) : chooseSubject(id as CountryId));
   // FR-1107: the picked action's picture follows the pointer over the map in place of the cursor
   const follow = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -222,6 +226,7 @@ export const DiplomacyModal: React.FC = () => {
                   screenName={screenLabel(screen)}
                   selectedId={confirm?.row.id}
                   select={mapSelect}
+                  withdraw={ours ? withdraw : undefined}
                   armed={ours && armed ? { name: armed.name, reach } : undefined}
                 />
                 {ours && armed && (

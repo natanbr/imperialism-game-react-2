@@ -1,7 +1,7 @@
 // FR-1067 to FR-1069 (G12): what the Diplomacy screen's world map draws on each of its four screens, derived from the game.
 // No React, no store: the map renders these countries. Only settled facts and this turn's own orders (the policy and
 // grant the player ordered) enter it, as on the Board of Trade's maps (FR-651).
-import { countryName, favouritePartner, firstOpenPartner, marketModeOf, minorOffers, relationOf } from "@/engine";
+import { type Order, type Overture, countryName, favouritePartner, firstOpenPartner, marketModeOf, minorOffers, relationOf } from "@/engine";
 import type { TradeCommodity } from "@/types/Market";
 import { FLAG_MAP_COLORS, MAP_MINOR_LAND, relationColor } from "@/styles/theme";
 import type { GameState } from "@/types/GameState";
@@ -36,6 +36,8 @@ export interface MapBadge {
   text?: string;
   /** FR-1685: ordered this turn, not in force yet: drawn in a broken ring. */
   ordered?: true;
+  /** The order that takes it back, sent by a click on the badge; absent where it cannot be. */
+  withdraw?: { label: string; what: string; order: Order };
 }
 
 export interface WorldMapCountry {
@@ -76,16 +78,23 @@ const BADGE_ICON: Record<Exclude<MapBadge["kind"], "subsidy">, DiplomacyIconName
 };
 const badge = (kind: Exclude<MapBadge["kind"], "subsidy">, title: string): MapBadge => ({ kind, icon: BADGE_ICON[kind], title });
 
+/** The screen an order of this turn belongs to. */
+const screenOf = (icon: DiplomacyIconName): DiplomacyScreen =>
+  icon.startsWith("grant") ? "grants" : icon.startsWith("subsidy") || /boycott/i.test(icon) ? "policies" : "overtures";
+
 /**
- * FR-1685 (the original draws an overture on its country as soon as it is ordered): the overtures (Diplomatic) or the grant
- * (Relationships) ordered toward the country this turn.
+ * FR-1685 (the original draws an overture on its country as soon as it is ordered; owner 2026-12-30: "I would prefer to see
+ * it directly on the map"): what was ordered toward the country this turn: every order on Information, each other screen its own.
  */
 function orderedBadges(row: CountryRowView | undefined, screen: DiplomacyScreen): MapBadge[] {
-  return (row?.ordered ?? []).flatMap(({ icon, text }): MapBadge[] => {
-    const title = `${text}, ordered this turn`;
-    if (icon === "grant" || icon === "grantLocked" || icon === "grantStop") return screen === "grants" ? [{ kind: "grant", icon, title, ordered: true }] : [];
-    const kind = (["consulate", "embassy", "war", "alliance", "pact", "peace", "empire"] as const).find((k) => k === icon);
-    return kind && screen === "overtures" ? [{ kind, icon, title, ordered: true }] : [];
+  return (row?.ordered ?? []).flatMap((order): MapBadge[] => {
+    const { icon, text, costText, withdraw } = order;
+    const at = screenOf(icon);
+    if (screen !== "info" && screen !== at) return [];
+    const kind = at === "grants" ? "grant" : at === "policies" ? (icon.startsWith("subsidy") ? "subsidy" : icon === "colonyBoycott" ? icon : "boycott") : (icon as Overture);
+    const figure = at === "grants" ? /\$[\d,]*\d/.exec(text)?.[0] : at === "policies" ? /subsidy (\d+%)/.exec(text)?.[1] : undefined;
+    const back = withdraw && withdraw.refusal === undefined ? { label: `${withdraw.label} (${row!.name})`, order: withdraw.order, what: `${text} (${row!.name})` } : undefined;
+    return [{ kind, icon, title: [`${row!.name}: ${text}`, costText, ...(back ? ["Click to take it back"] : [])].join(" · "), text: figure, ordered: true, withdraw: back }];
   });
 }
 
@@ -239,7 +248,12 @@ export function worldMapCountries(
       else ({ words, badges } = standingPolicyOf(game, subject, id));
     } else words = [colony ?? (power ? "Great Power" : "Minor nation")];
     // FR-1685: our own side's map shows what we ordered there this turn
-    if (ours) badges = [...badges, ...orderedBadges(row, screen)];
+    if (ours) {
+      const ordered = orderedBadges(row, screen);
+      // An ordered trade policy replaces the standing one: its one badge stands for both
+      if (screen === "policies" && ordered.length > 0) badges = badges.filter((b) => b.kind === "theyBoycott");
+      badges = [...badges, ...ordered];
+    }
     const selectable = ours ? row !== undefined : true;
     return { id, name, home, selectable, label: [name, ...words].join(", "), badges, fill };
   });

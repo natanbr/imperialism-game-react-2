@@ -483,14 +483,19 @@ describe('FR-1074 one frame for every screen', () => {
     expect(described).toMatch(/Consulate/);
   });
 
-  it("an offer and this turn's orders show beside every screen's band, on our side", () => {
-    const s = tryApplyOrder(setPair(start(), N1, ARVELIA, { consulates: [N1] }), { kind: 'proposeOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }).state;
+  // Re-recorded by FR-1685 (owner 2026-12-30, of the "This turn" list: "I would prefer to see it directly on the map")
+  it("this turn's orders stand on the map: all of them on Information, each other screen its own; there is no list of them", () => {
+    let s = setPair(start(), N1, ARVELIA, { consulates: [N1] });
+    s = tryApplyOrder(s, { kind: 'proposeOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }).state;
+    s = tryApplyOrder(s, { kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 25, boycott: false }).state;
     open(s);
+    const seen: Record<string, (string | null)[]> = {};
     for (const name of ['Information', 'Diplomatic', 'Relationships', 'Trade']) {
       choose(name);
-      const aside = within(ours()).getByRole('region', { name: 'This turn' });
-      expect(within(aside).getAllByTestId('ordered').map(text)).toEqual(['Arvelia: Embassy $5,000 Withdraw']);
+      expect(within(ours()).queryByRole('region')).toBe(name === 'Information' ? within(ours()).queryByRole('region', { name: 'Goods from abroad' }) : null);
+      seen[name] = within(dialog()).queryAllByTestId('ordered').map((b) => b.getAttribute('data-badge'));
     }
+    expect(seen).toEqual({ Information: ['embassy', 'subsidy'], Diplomatic: ['embassy'], Relationships: [], Trade: ['subsidy'] });
     withdraw('Withdraw embassy', 'Arvelia');
     expect(submitted).toEqual([{ kind: 'withdrawOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }]);
   });

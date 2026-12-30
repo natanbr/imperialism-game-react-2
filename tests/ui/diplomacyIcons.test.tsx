@@ -11,7 +11,7 @@ import { blockedActions, paletteOf } from '@/components/diplomacy/armedAction';
 import { diplomacyRows } from '@/components/diplomacy/diplomacyView';
 import { subsidyIcon, type DiplomacyIconName } from '@/components/diplomacy/iconNames';
 import { useGameStore } from '@/store/rootStore';
-import { newGame } from '@/engine';
+import { newGame, tryApplyOrder } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import { setPair, setTreasury } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
@@ -106,8 +106,34 @@ describe("FR-1685 this turn's orders on the map", () => {
     expect(badges().map((b) => b.getAttribute('data-badge'))).toEqual(['consulate']);
     // The list counts it as an order, not as a tie in force
     expect(countryTab('Arvelia').querySelector('[data-mark]')).toBeNull();
-    fireEvent.click(within(ours()).getByRole('button', { name: 'Withdraw consulate (Arvelia)' }));
+    fireEvent.click(within(worldMap()).getByRole('button', { name: 'Withdraw consulate (Arvelia)' }));
     expect(badges()).toHaveLength(0);
+  });
+
+  it('with an action picked, a click on an order\'s badge applies the action to its country and takes nothing back', () => {
+    open(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] }));
+    showScreen('Diplomatic');
+    apply('Pact', 'Arvelia');
+    fireEvent.click(tile('Declare war'));
+    expect(within(worldMap()).queryByRole('button', { name: 'Withdraw pact (Arvelia)' })).toBeNull();
+    fireEvent.click(within(worldMap()).getByTestId('ordered'));
+    expect(within(ours()).getByRole('group', { name: 'Confirm war on Arvelia' })).toBeTruthy();
+    expect(useGameStore.getState().game.intents.map((i) => i.kind)).toEqual(['pact']);
+  });
+
+  it('an ordered grant carries its amount', () => {
+    const s = setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] });
+    open(tryApplyOrder(s, { kind: 'giveGrant', nationId: N1, targetId: ARVELIA, amount: 1000, locked: true }).state);
+    showScreen('Relationships');
+    expect(within(worldMap()).getByTestId('ordered').querySelector('text')?.textContent).toBe('$1,000');
+  });
+
+  it('an ordered trade policy is one badge in place of the standing one', () => {
+    open(setPair(start(), N1, ARVELIA, { consulates: [N1], subsidies: { [N1]: 10 } }));
+    showScreen('Trade');
+    apply('Boycott', 'Arvelia');
+    const badges = [...worldMap().querySelectorAll(`[data-annotation-for="${ARVELIA}"] [data-badge]`)];
+    expect(badges.map((b) => [b.getAttribute('data-badge'), b.querySelector('text')?.textContent])).toEqual([['boycott', '10%']]);
   });
 });
 

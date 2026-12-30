@@ -4,7 +4,6 @@ import type { Order, ValidationResult } from "@/engine";
 import type { GameState } from "@/types/GameState";
 import { money } from "../gameText";
 import { useEscapeFirst } from "../Modal";
-import { NationFlag } from "../NationFlag";
 import { ConfirmGrant, ConfirmWar, Fact, OfferBlock, RelationScale } from "./CountryDetails";
 import { ActionPicture, DiplomacyIcon } from "./DiplomacyIcons";
 import { SubjectParts } from "./SubjectBand";
@@ -12,7 +11,6 @@ import { subjectBand } from "./subjectView";
 import { ourFacts, promisedGrants, type CountryRowView, type GrantAsk } from "./diplomacyView";
 import type { ArmedAction } from "./armedAction";
 import { screenLabel, type DiplomacyScreen } from "./worldMapView";
-import styles from "./Diplomacy.module.css";
 import band from "./DiplomacyScreen.module.css";
 
 type Submit = (order: Order) => ValidationResult;
@@ -107,8 +105,7 @@ const Tile: React.FC<TileProps> = ({ action, picked, refusal, cost, onPick, onHi
  * FR-1107 (owner's answer C to card Q-24, 2026-12-11): our own side's band, where every order starts. The screen's actions
  * stand as picture tiles (FR-1681); a click picks one (pressed, the map's cursor carries its picture) and the next click on a country
  * on the map applies it there; picked again, or Escape, puts it down. War and a large grant still ask first (FR-178,
- * FR-422), here. Beside them: the offers to us (FR-410) and this turn's orders toward every country, each with Withdraw
- * (FR-177).
+ * FR-422), here. Beside them: the offers to us (FR-410). This turn's orders stand on the map (FR-1685).
  */
 export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, screen, panelId, palette, blocked, armed, arm, notice, confirm, answer, submitOrder, abroad }) => {
   const nameId = useId();
@@ -119,7 +116,6 @@ export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, scr
   const help = refusal === undefined ? shown?.help : `${shown!.name}: ${refusal}`;
   const groupId = useId();
   const offers = rows.flatMap((r) => r.offers);
-  const orders = rows.flatMap((r) => r.ordered.map((o) => ({ row: r, o })));
   const tileOf = (action: ArmedAction) => {
     const picked = armed?.label === action.label && armed.screen === action.screen;
     const cost = /\((\$[\d,]+)\)$/.exec(rows.flatMap((r) => r.overtures).find((c) => c.name === action.label)?.label ?? "")?.[1];
@@ -219,42 +215,11 @@ export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, scr
           </div>
         )}
       </div>
-      {(offers.length > 0 || orders.length > 0) && (
-        <section aria-label="This turn" className={band.thisTurn}>
+      {offers.length > 0 && (
+        <section aria-label="Offers" className={band.thisTurn}>
           {offers.map((offer) => (
             <OfferBlock key={offer.id} offer={offer} submitOrder={submitOrder} />
           ))}
-          {orders.length > 0 && (
-            <div className={styles.block}>
-              
-              <ul className={styles.ordered} aria-label="Ordered this turn">
-                {orders.map(({ row, o }) => (
-                  <li key={o.id} className={styles.orderedItem} data-testid="ordered" data-country={row.id} title={`${o.text}, ${o.costText}`}>
-                    <NationFlag nationId={row.id} />
-                    <span className={band.orderedName}>{`${row.name}: `}</span>
-                    <DiplomacyIcon name={o.icon} size={28} />
-                    <span className={band.srOnly}>{o.text}</span>
-                    {/subsidy (\d+%)/.test(o.text) && <span className={band.figure} aria-hidden="true" data-figure={/subsidy (\d+%)/.exec(o.text)![1]} />}
-                    <span className={o.costText.startsWith("$") ? styles.cost : band.srOnly}>{o.costText}</span>
-                    {o.withdraw && (
-                      <button
-                        className={band.withdraw}
-                        aria-label={`${o.withdraw.label} (${row.name})`}
-                        title={o.withdraw.label}
-                        disabled={o.withdraw.refusal !== undefined}
-                        onClick={() => submitOrder(o.withdraw!.order)}
-                      >
-                        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-                          <path d="M2.5 2.5 L11.5 11.5 M11.5 2.5 L2.5 11.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                        </svg>
-                        <span className={band.srOnly}>Withdraw</span>
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </section>
       )}
     </section>

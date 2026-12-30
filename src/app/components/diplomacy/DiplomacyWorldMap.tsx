@@ -2,7 +2,7 @@
 import React from "react";
 import { POLICY_MAP_EDGE_CLEARANCE, type TradePolicyMap as MapGeometry } from "../market/tradePolicyMapView";
 import { DiplomacyIcon } from "./DiplomacyIcons";
-import type { WorldMapCountry } from "./worldMapView";
+import type { MapBadge, WorldMapCountry } from "./worldMapView";
 import styles from "./DiplomacyScreen.module.css";
 import { placeNames } from "../map/mapNames";
 import { PoliticalLookFilters } from "../map/politicalLook";
@@ -15,6 +15,8 @@ interface Props {
   selectedId?: string;
   select: (id: string) => void;
   /** FR-1108: an action picked on our side: each country it cannot go to is dimmed and says why. */
+  /** FR-1685: a click on an order of this turn takes it back; while an action is picked the badge is part of its country. */
+  withdraw?: (order: NonNullable<MapBadge["withdraw"]>) => void;
   armed?: { name: string; reach: Readonly<Record<string, { refusal?: string; help?: string }>> };
 }
 
@@ -35,7 +37,7 @@ const BADGE = 48;
  * halo, the screen's small pictures under the name, and the selected country outlined. A click or Enter on a country (or
  * its name) selects it (FR-752); our own land is Home and selects nothing.
  */
-export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId, select, armed }: Props) {
+export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId, select, armed, withdraw }: Props) {
   const rawId = React.useId();
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
   const grain = `${uid}-grain`;
@@ -121,7 +123,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
       )}
       {/* The names, then every badge over them, so no country's name covers a neighbour's badge */}
       {(["name", "badges"] as const).map((layer) => (
-      <g key={layer} aria-hidden="true">
+      <g key={layer} aria-hidden={layer === "name" ? true : undefined}>
         {shapes.map(({ id, name, land, badges, selectable }) => {
           if (layer === "badges" && badges.length === 0) return null;
           const { x, y, size } = places.get(id)!;
@@ -145,23 +147,50 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
                 style={size < NAME_SIZE ? { fontSize: size, strokeWidth: (6 * size) / NAME_SIZE } : undefined}>
                 {name}
               </text>}
-              {layer === "badges" && badges.map((badge, i) => (
-                <g
-                  key={`${badge.kind}-${i}`}
-                  data-badge={badge.kind}
-                  data-ordered={badge.ordered}
-                  transform={`translate(${land.marker.x - row / 2 + BADGE / 2 + i * BADGE} ${land.marker.y})`}
-                >
-                  <title>{badge.title}</title>
-                  <circle r="22" className={`${styles.badgeGround} ${badge.ordered ? styles.badgeOrdered : ""}`} />
-                  <DiplomacyIcon name={badge.icon} x={-17} y={-17} size={34} />
-                  {badge.text && (
-                    <text className={styles.badgeText} y="40" textAnchor="middle">
-                      {badge.text}
-                    </text>
-                  )}
-                </g>
-              ))}
+              {layer === "badges" && badges.map((badge, i) => {
+                const back = armed ? undefined : badge.withdraw;
+                // The badge leaves with its order, so the focus goes to its country
+                const takeBack = back && withdraw
+                  ? (event: React.SyntheticEvent) => {
+                      event.stopPropagation();
+                      event.preventDefault();
+                      document.getElementById(`${uid}-${id}`)?.focus({ preventScroll: true });
+                      withdraw(back);
+                    }
+                  : undefined;
+                return (
+                  <g
+                    key={`${badge.kind}-${badge.ordered ? "ordered" : "standing"}-${i}`}
+                    data-badge={badge.kind}
+                    data-ordered={badge.ordered}
+                    data-testid={badge.ordered ? "ordered" : undefined}
+                    data-country={badge.ordered ? id : undefined}
+                    className={takeBack ? styles.badgeButton : undefined}
+                    role={takeBack ? "button" : badge.ordered ? "img" : undefined}
+                    aria-label={takeBack ? back!.label : badge.ordered ? badge.title : undefined}
+                    aria-hidden={badge.ordered ? undefined : true}
+                    tabIndex={takeBack ? 0 : undefined}
+                    onClick={takeBack}
+                    onKeyDown={takeBack ? (event) => (event.key === "Enter" || event.key === " ") && takeBack(event) : undefined}
+                    transform={`translate(${land.marker.x - row / 2 + BADGE / 2 + i * BADGE} ${land.marker.y})`}
+                  >
+                    <title>{badge.title}</title>
+                    <circle r="22" className={`${styles.badgeGround} ${badge.ordered ? styles.badgeOrdered : ""}`} />
+                    <DiplomacyIcon name={badge.icon} x={-17} y={-17} size={34} />
+                    {badge.text && (
+                      <text className={styles.badgeText} y="40" textAnchor="middle">
+                        {badge.text}
+                      </text>
+                    )}
+                    {takeBack && (
+                      <g className={styles.badgeBack} transform="translate(17 -17)">
+                        <circle r="10" />
+                        <path d="M-4 -4 L4 4 M4 -4 L-4 4" />
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
             </g>
           );
         })}

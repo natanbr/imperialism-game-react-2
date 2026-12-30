@@ -81,9 +81,9 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await expect(embassy).toHaveAttribute('title', 'Embassy: we need a consulate there first');
 
   await order(page, 'Consulate', 'Arvelia');
-  // toHaveText reads textContent, which has no space between the item's parts
-  await expect(ours(page).getByTestId('ordered')).toHaveText([/^Arvelia: Consulate\s*\$500\s*Withdraw$/]);
-  await expect(ours(page).getByRole('button', { name: 'Withdraw consulate (Arvelia)' })).toBeEnabled();
+  // FR-1685: the order stands on the map, taken back by a click there
+  await expect(dialog(page).getByTestId('ordered').locator('title')).toHaveText(['Arvelia: Consulate · $500 · Click to take it back']);
+  await expect(dialog(page).getByRole('button', { name: 'Withdraw consulate (Arvelia)' })).toBeVisible();
   expect(await cash(page)).toBe(start - 500); // FR-1684: the top bar's cash, no second one here
 
   await endTurn(page, 2);
@@ -93,7 +93,7 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await expect(page.getByTestId('news-panel')).toContainText('Consulate opened in Arvelia.');
   await openDiplomacy(page);
   await expect(treaties(page, 'Arvelia')).toHaveText(['Consulate']);
-  await expect(ours(page).getByTestId('ordered')).toHaveCount(0);
+  await expect(dialog(page).getByTestId('ordered')).toHaveCount(0);
 
   // Turn 2: the embassy, now allowed
   await embassy.click();
@@ -116,7 +116,7 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   const ask = ours(page).getByRole('group', { name: 'Confirm war on Arvelia' });
   await expect(ask.getByTestId('war-question')).toHaveText('Declare war on Arvelia? The war starts next turn.');
   await ask.getByRole('button', { name: 'Declare war' }).click();
-  await expect(ours(page).getByTestId('ordered')).toHaveText([/^Arvelia: Declaration of war\s*free\s*Withdraw$/]);
+  await expect(dialog(page).getByTestId('ordered').locator('title')).toHaveText(['Arvelia: Declaration of war · free · Click to take it back']);
   await endTurn(page, 4);
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('War declared on Arvelia! The war starts next turn.');

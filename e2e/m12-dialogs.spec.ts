@@ -158,7 +158,7 @@ test.describe('at 1280x720', () => {
     await expect(ask.getByTestId('grant-question')).toHaveText(/^Give \$1,000 to Valdoria\? The treasury will hold \$[\d,]+ after it\.$/);
     await ask.getByRole('button', { name: 'Keep the money' }).click();
     await expect(ask).toHaveCount(0);
-    await expect(ours(page).getByTestId('ordered')).toHaveCount(0);
+    await expect(diplomacy(page).getByTestId('ordered')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

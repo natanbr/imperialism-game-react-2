@@ -15,6 +15,8 @@ papers and round ship tokens with one or two words, facts are a picture and a fi
 - `ScreenTabs`, `DiplomacyScreen.module.css`: the picture cards, the map over the panel at every size from 600 px.
 - `armedAction.ts` `blockedActions`: which actions no country can take now, and why.
 - `worldMapView.ts` `orderedBadges`: this turn's orders on the map; the map key is gone.
+- Owner's follow-up the same evening ("the 'this turn' actions is confusing, I would prefer to see it directly on the map"):
+  the list is gone; an order's badge on the map shows it, and a click there takes it back.
 - `CountryDetails`, `SubjectBand`, `OurOrders`, `MilitaryBand`, `CountryList`: pictures and figures, words as tooltips and for
   screen readers.
 

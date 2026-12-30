@@ -56,8 +56,23 @@ export const says = (label: string, name: string) => {
 };
 /** Puts the picked action down (Escape). */
 export const putDown = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-/** This turn's orders on our side, each "<Country>: <order>". */
-export const orderedLines = () => within(ours()).queryAllByTestId('ordered').map(text);
+/**
+ * FR-1685: this turn's orders as the Information map shows them, each "<Country>: <order> <cost>", with " Withdraw" where a
+ * click takes it back. The screen shown before is shown again after.
+ */
+const onInformation = <T,>(read: () => T): T => {
+  ours();
+  const before = within(screens()).getAllByRole('tab', { selected: true })[0];
+  showScreen('Information');
+  const out = read();
+  if (before.getAttribute('aria-selected') !== 'true') fireEvent.click(before);
+  return out;
+};
+const orderBadges = () => within(worldMap()).queryAllByTestId('ordered');
+export const orderedLines = () =>
+  onInformation(() => orderBadges().map((b) => (b.querySelector('title')!.textContent ?? '').replace(' · Click to take it back', ' Withdraw').replaceAll(' · ', ' ')));
 /** This turn's orders toward `name` (the name left off). */
 export const ordered = (name: string) => orderedLines().filter((l) => l.startsWith(`${name}: `)).map((l) => l.slice(name.length + 2));
-export const withdraw = (label: string, name: string) => fireEvent.click(within(ours()).getByRole('button', { name: `${label} (${name})` }));
+export const canWithdraw = (label: string, name: string) => onInformation(() => within(worldMap()).queryByRole('button', { name: `${label} (${name})` }) !== null);
+/** Takes an order back by a click on its badge on the Information map. */
+export const withdraw = (label: string, name: string) => onInformation(() => fireEvent.click(within(worldMap()).getByRole('button', { name: `${label} (${name})` })));

@@ -47,6 +47,7 @@ import type { GameState } from '@/types/GameState';
 import { setPair, setTreasury, treasury } from '../engine/fixtures';
 import { addRegiments, SW2 } from '../engine/armyFixtures';
 import { failOnActWarnings } from './actWarnings';
+import { canWithdraw, ordered, orderedLines, withdraw } from './diplomacyPick';
 import { text } from './domText';
 import { PaneRows } from './pane';
 
@@ -144,15 +145,6 @@ const refusal = (label: string, name: string) => {
 };
 const treaties = (countryName: string) => within(tab(countryName)).getAllByTestId('treaty').map(text);
 const IDS: Record<string, string> = { Valdoria: N2, Arvelia: ARVELIA, Sundmark: SUNDMARK, Lorran: LORRAN, Pellis: 'minor-4' };
-/** This turn's orders toward `name`, from our side's list (each line reads "<Country>: <order>"; the name is left off here). */
-const ordered = (name: string) =>
-  within(ours())
-    .queryAllByTestId('ordered')
-    .filter((li) => li.dataset.country === IDS[name])
-    .map((li) => text(li).replace(`${name}: `, ''));
-/** The Withdraw button of an order toward `name`, named "<what> (<Country>)". */
-const withdrawButton = (label: string, name: string) => within(ours()).getByRole('button', { name: `${label} (${name})` });
-const withdraw = (label: string, name: string) => fireEvent.click(withdrawButton(label, name));
 /** The name of each tab, in the list's order. */
 const tabNames = () =>
   within(countries())
@@ -274,7 +266,7 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
 
     expect(apply('Consulate', 'Arvelia')).toBe('Consulate: ordered for Arvelia.');
     expect(treasury(now(), N1)).toBe(before - 500);
-    expect(within(ours()).getAllByTestId('ordered').map(text)).toEqual(['Arvelia: Consulate $500 Withdraw']);
+    expect(orderedLines()).toEqual(['Arvelia: Consulate $500 Withdraw']);
 
     withdraw('Withdraw consulate', 'Arvelia');
     expect(submitted.at(-1)).toEqual({ kind: 'withdrawOverture', nationId: N1, overture: 'consulate', targetId: ARVELIA });
@@ -295,9 +287,9 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
 
     expect(ordered('Arvelia')).toEqual(['Grant $3,000, each turn $3,000 Withdraw', `Trade policy: subsidy 10%, boycott ${subsidyCost('Arvelia', 10)} Withdraw`]);
     expect(ordered('Valdoria')).toEqual(['Declaration of war free Withdraw']);
-    expect(withdrawButton('Withdraw grant $3,000, each turn', 'Arvelia')).toBeTruthy();
-    expect(withdrawButton('Withdraw trade policy: subsidy 10%, boycott', 'Arvelia')).toBeTruthy();
-    expect(withdrawButton('Withdraw declaration of war', 'Valdoria')).toBeTruthy();
+    expect(canWithdraw('Withdraw grant $3,000, each turn', 'Arvelia')).toBe(true);
+    expect(canWithdraw('Withdraw trade policy: subsidy 10%, boycott', 'Arvelia')).toBe(true);
+    expect(canWithdraw('Withdraw declaration of war', 'Valdoria')).toBe(true);
   });
 
   it('FR-177 the rows come from components/diplomacy/diplomacyView.ts, which imports no React, store or DOM', () => {
@@ -795,18 +787,6 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
   /** FR-1107: the war tile on our side (the question's own "Declare war" is a plain button inside the question). */
   const warTile = () => tile('Declare war');
   const question = () => within(ours()).queryByRole('group', { name: 'Confirm war on Arvelia' });
-  /** What Chrome does when an order removes the focused control: the focus falls to the page. */
-  const dropFocus = () => {
-    if (document.activeElement !== document.body) {
-      act(() => {
-        const scratch = document.createElement('button');
-        document.body.appendChild(scratch);
-        scratch.focus();
-        scratch.remove();
-      });
-    }
-    expect(document.activeElement).toBe(document.body);
-  };
   /** Focuses an element found first: a lookup inside act would select the country tab without rendering its pane yet. */
   const focusOn = (el: HTMLElement) => act(() => el.focus());
 
@@ -852,18 +832,16 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
     expect(useGameStore.getState().isDiplomacyOpen).toBe(false);
   });
 
-  // Re-recorded by FR-1107: an order no longer disables a control on our side (the tiles stay; the map marks refusals), so
-  // the case left is a Withdraw button removed with its line
-  it('FR-236 FR-1107 a Withdraw that removes the focused button: Shift+Tab goes on from its place, not from the top of the dialog (F4)', () => {
+  // Re-recorded by FR-1685: the order's badge on the map takes it back; the focus goes to the country it stood on
+  it('FR-236 FR-1685 Enter on an order\'s badge takes it back and leaves the focus on its country (F4)', () => {
     openDiplomacy(start());
     apply('Consulate', 'Arvelia');
-    const removed = withdrawButton('Withdraw consulate', 'Arvelia');
-    focusOn(removed);
-    fireEvent.click(removed);
-    expect(removed.isConnected).toBe(false);
-    dropFocus();
-    key('Tab', true);
-    expect(document.activeElement).toBe(warTile());
+    const badge = within(dialog()).getByRole('button', { name: 'Withdraw consulate (Arvelia)' });
+    act(() => badge.focus());
+    fireEvent.keyDown(badge, { key: 'Enter' });
+    expect(badge.isConnected).toBe(false);
+    expect(document.activeElement).toBe(mapCountry('Arvelia'));
+    expect(hint()).toBe('Consulate (Arvelia): taken back.');
     expect(submitted.map((o) => o.kind)).toEqual(['proposeOverture', 'withdrawOverture']);
   });
 });

@@ -105,7 +105,7 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, 
         </span>
         <Marks marks={marks} />
         {ordered > 0 && (
-          <span id={markId} className={styles.orderedMark} data-testid="ordered-mark" title="Orders toward this country this turn">
+          <span id={markId} className={styles.orderedMark} data-testid="ordered-mark" title={`This turn: ${row.ordered.map((o) => o.text).join("; ")}`}>
             {`${ordered} `}
             <span className={styles.srOnly}>ordered</span>
           </span>

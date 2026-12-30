@@ -186,6 +186,31 @@
   stroke-dasharray: 8 5;
 }
 
+/* FR-1685: an order on the map is taken back by a click */
+.badgeButton {
+  cursor: pointer;
+  outline: none;
+}
+
+.badgeButton:hover .badgeGround,
+.badgeButton:focus-visible .badgeGround {
+  stroke: var(--color-bad);
+  stroke-dasharray: none;
+}
+
+.badgeBack circle {
+  fill: var(--color-bad);
+  stroke: var(--color-surface-raised);
+  stroke-width: 2px;
+}
+
+.badgeBack path {
+  fill: none;
+  stroke: var(--color-surface-raised);
+  stroke-width: 3px;
+  stroke-linecap: round;
+}
+
 .badgeText {
   font: bold 22px Georgia, serif;
   fill: var(--color-ink);
@@ -194,7 +219,7 @@
   paint-order: stroke fill;
 }
 
-/* The panel under the map (the original's): the screen's part, then this turn's orders at the right. One height on every
+/* The panel under the map (the original's): the screen's part, then the offers to us at the right. One height on every
    screen, so the map keeps its size from tab to tab; it scrolls inside past that */
 .band {
   flex: none;
@@ -484,8 +509,7 @@
 
 .tile:focus-visible,
 .iconButton:focus-visible,
-.ourOrders:focus-visible,
-.withdraw:focus-visible {
+.ourOrders:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
@@ -577,29 +601,7 @@
   gap: 8px;
 }
 
-.orderedName {
-  font-weight: 600;
-}
-
-.withdraw {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  color: var(--color-text-danger);
-  background: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.withdraw:hover:not(:disabled) {
-  background: var(--color-bg-danger);
-  border-color: var(--color-bad);
-}
-
-/* FR-1074: offers and this turn's orders at the band's right */
+/* FR-1074: the offers to us at the band's right */
 .thisTurn {
   flex: 0 0 280px;
   min-height: 0;

@@ -56,8 +56,8 @@ describe('FR-1107 pick an action, then click the map', () => {
     expect(hint()).toBe('Consulate: ordered for Arvelia.');
     expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false');
     expect(within(dialog()).queryByTestId('armed-cursor')).toBeNull();
-    // Still on our side: the order stands in our band with Withdraw
-    expect(within(dialog()).getAllByTestId('ordered').map(text)[0]).toMatch(/^Arvelia: Consulate/);
+    // Still on our side: the order stands on the map (FR-1685)
+    expect(within(dialog()).getAllByTestId('ordered').map((b) => b.querySelector('title')!.textContent)).toEqual(['Arvelia: Consulate · $500 · Click to take it back']);
   });
 
   it('FR-1108 FR-1143 the map marks where it can go and says why not elsewhere; a refused country is "not allowed": its click does nothing and keeps the action picked', () => {

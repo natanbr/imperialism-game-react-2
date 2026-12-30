@@ -126,8 +126,7 @@ test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, T
   const consulate = ours.getByTestId('action-Consulate');
   const warTile = ours.getByTestId('action-Declare war');
   const arvelia = dialog.getByRole('group', { name: /map$/ }).getByRole('button', { name: /^Arvelia,/ });
-  const withdraw = ours.getByRole('button', { name: 'Withdraw consulate (Arvelia)' });
-  const tileFocused = () => ours.locator('[data-testid^="action-"]:focus');
+  const withdraw = dialog.getByRole('button', { name: 'Withdraw consulate (Arvelia)' });
 
   // Tab reaches the first tile; Enter picks it
   await page.keyboard.press('Tab');
@@ -137,14 +136,13 @@ test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, T
   // Enter on Arvelia on the map applies it there and puts it down
   await arvelia.focus();
   await page.keyboard.press('Enter');
-  await expect(ours.getByTestId('ordered')).toHaveText([/^Arvelia: Consulate/]);
+  await expect(dialog.getByTestId('ordered').locator('title')).toHaveText([/^Arvelia: Consulate/]);
   await expect(consulate).toHaveAttribute('aria-pressed', 'false');
-  // F4: Enter on Withdraw removes the order and its row; Shift+Tab goes on from there, back to a tile, not the page's top
+  // F4, FR-1685: Enter on the order's badge takes it back; the focus stays on its country, not the page's top
   await withdraw.focus();
   await page.keyboard.press('Enter');
   await expect(withdraw).toHaveCount(0);
-  await page.keyboard.press('Shift+Tab');
-  await expect(tileFocused()).toHaveCount(1);
+  await expect(arvelia).toBeFocused();
 
   // F1: from the war question (a focused group), Tab goes to its "Declare war", then "Keep the peace"
   await warTile.click();
@@ -163,6 +161,6 @@ test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, T
   await expect(ask).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await expect(warTile).toBeFocused();
-  await expect(ours.getByTestId('ordered')).toHaveCount(0);
+  await expect(dialog.getByTestId('ordered')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
