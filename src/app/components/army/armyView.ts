@@ -46,6 +46,8 @@ export interface MarkerView {
   flag: NationMark;
   /** FR-1625: which of the four camps stands for the army, 1 the smallest. */
   camp: number;
+  /** FR-1660: a commander leads it: it has a regiment that can march. Militia, and our regiments on guard, only defend. */
+  led: boolean;
   forceSize: number;
   /** Its non-militia regiments. */
   regiments: number;
@@ -144,6 +146,7 @@ export function markersBySeat(
       color: ownerColor(state, m.ownerId),
       flag: nationMark(state, m.ownerId),
       camp: campFor(m.regiments + m.militia),
+      led: own ? (armyAt(state, m.ownerId, m.provinceId)?.regiments ?? []).some((r) => !isMilitia(r.type) && r.stance !== "defend") : m.regiments > 0,
       forceSize: m.forceSize,
       regiments: m.regiments,
       militia: m.militia,

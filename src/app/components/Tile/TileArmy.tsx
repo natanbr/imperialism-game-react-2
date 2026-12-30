@@ -17,12 +17,13 @@ export interface TileArmyProps {
 }
 
 /**
- * FR-1658: a mounted commander under his country's banner, with one to four bars for the army's size.
+ * FR-1658: a mounted commander under his country's banner, with one to four bars for the army's size; the banner and the
+ * bars alone for a province's defenders (FR-1660).
  * The numbers are in the marker's name and title, and in the right pane.
  */
 const MarkerBody: React.FC<{ marker: MarkerView }> = ({ marker }) => (
   <span className={styles.armyCamp} aria-hidden="true">
-    <CommanderDrawing size={marker.camp} flag={marker.flag} colour={marker.color} />
+    <CommanderDrawing led={marker.led} size={marker.camp} flag={marker.flag} colour={marker.color} />
   </span>
 );
 

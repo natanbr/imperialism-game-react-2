@@ -88,7 +88,7 @@ describe('FR-210 army markers on the seat tiles', () => {
     expect([1, 4, 5, 8, 9, 12, 13, 40].map(campFor)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
   });
 
-  it('FR-1658 the marker draws one commander under one flag with a bar per size, and no number; the name keeps the numbers', () => {
+  it('FR-1658 the marker draws one flag with a bar per size, and no number; the name keeps the numbers', () => {
     show(continent());
     const { container } = render(<MapView />);
     // The capital's 3 regiments and 4 militia; Arvelia's 3 militia
@@ -108,7 +108,22 @@ describe('FR-210 army markers on the seat tiles', () => {
     const flagOf = (tileId: string) => within(markersIn(container, tileId)[0]).getAllByTestId('army-flag')[0].style.color;
     expect([flagOf('2-9'), flagOf('14-9'), flagOf('11-4')]).toEqual([NATION_COLORS[0], NATION_COLORS[1], MINOR_COLORS[0]]);
     const coatOf = (tileId: string) => within(markersIn(container, tileId)[0]).getByTestId('army-uniform').style.backgroundColor;
-    expect([coatOf('2-9'), coatOf('14-9'), coatOf('11-4')]).toEqual([NATION_COLORS[0], NATION_COLORS[1], MINOR_COLORS[0]]);
+    expect([coatOf('2-9'), coatOf('14-9')]).toEqual([NATION_COLORS[0], NATION_COLORS[1]]);
+  });
+
+  it('FR-1660 a commander leads only an army that can march: none over militia, nor over our regiments on guard (owner 2026-12-30)', () => {
+    const led = (container: HTMLElement, tileId: string) => markersIn(container, tileId).map((m) => within(m).queryByTestId('army-uniform') !== null);
+    const game = continent();
+    show(game);
+    const first = render(<MapView />);
+    // Our militia, a minor's, our capital's army and Valdoria's
+    expect(['4-4', '11-4', '2-9', '14-9'].map((id) => led(first.container, id))).toEqual([[false], [false], [true], [true]]);
+    first.unmount();
+    const guards = { ...game, armies: game.armies.map((a) => (a.ownerId === N1 ? { ...a, regiments: a.regiments.map((r) => ({ ...r, stance: 'defend' as const })) } : a)) };
+    show(guards);
+    const second = render(<MapView />);
+    expect(led(second.container, '2-9')).toEqual([false]);
+    expect(within(markersIn(second.container, '2-9')[0]).getAllByTestId('army-size-bar')).toHaveLength(2);
   });
 
   // FR-1305 (replaces FR-211's "opens the Army screen"): the click shows the army in the right pane; the Army screen
