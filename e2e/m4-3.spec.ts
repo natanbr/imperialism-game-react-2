@@ -1,9 +1,7 @@
 import { test, expect, Page, startSeededGame, openHelp } from './seededGame';
 
-// M4.3 in the running app. FR-133 FR-135: on the default 1280x720 screen the Transportation of Commodities
-// popup shows the commodities with their pictures (M11 FR-331), grouped by kind in columns, without scrolling; on a
-// narrow screen the groups stack in one column. FR-142 (M4.4): groups that are all 0 / 0 are hidden, so the
-// continent starts with three groups, including the ranch's horses. FR-139: the engineer builds rail from the capital 2-9 to 3-9, walks back, and
+// M4.3 in the running app. FR-1720 to FR-1723: on the default 1280x720 screen the Transportation of Commodities screen
+// is the original's book, both pages without scrolling; on a narrow screen one page stands under the other. FR-139: the engineer builds rail from the capital 2-9 to 3-9, walks back, and
 // builds from the capital to 3-8; the three tiles are neighbours, yet the map draws two lines, not a
 // triangle. Set SCREENSHOT_DIR to also save m4-3-transport.png (or TRANSPORT_SHOT) and m4-3-rail.png there.
 
@@ -52,11 +50,7 @@ async function endTurn(page: Page, nextTurn: number) {
   await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${nextTurn} of`);
 }
 
-/** The left edges of the popup's group sections, rounded: one value per column in use. */
-const columnsOf = (page: Page) =>
-  page.locator('.transport-group').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
-
-test('FR-133 FR-135 FR-142 the transport popup shows what can be shipped with its icon, by kind in columns, the empty groups hidden, without scrolling at 1280x720', async ({ page }) => {
+test('FR-1720 FR-1721 FR-1723 the transport screen is a book of two pages without scrolling at 1280x720; bars, arrows and the total work', async ({ page }) => {
   const errors = collectErrors(page);
   await start(page);
   expect(page.viewportSize()).toEqual({ width: 1280, height: 720 });
@@ -64,39 +58,42 @@ test('FR-133 FR-135 FR-142 the transport popup shows what can be shipped with it
   await page.getByRole('button', { name: /Transportation of Commodities/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Transportation of Commodities' });
   await expect(dialog).toBeVisible();
-  // FR-517: the ranch adds Other resources to the starting two groups, and three visible rows.
-  await expect(dialog.getByRole('region')).toHaveCount(3);
-  await expect(dialog.getByRole('region').nth(0)).toHaveAttribute('aria-label', 'Food');
-  await expect(dialog.getByRole('region').nth(1)).toHaveAttribute('aria-label', 'Raw materials');
-  await expect(dialog.getByRole('region').nth(2)).toHaveAttribute('aria-label', 'Other resources');
-  // FR-616: 10 -> 11 sliders. J19 (FR-1251): 11 -> 9, Livestock and Fish share one slider at Livestock's place, Cotton
-  // and Wool one at Cotton's.
-  expect(await dialog.getByRole('slider').evaluateAll(sliders => sliders.map(s => s.id))).toEqual([
-    'transport-grain', 'transport-livestock+fish', 'transport-fruit', 'transport-cotton+wool', 'transport-timber',
-    'transport-coal', 'transport-ironOre', 'transport-horses', 'transport-gold', 'transport-gems',
-  ]);
-  await expect(dialog.getByTestId('transport-row-cannedFood')).toHaveCount(0);
-  await expect(dialog.getByTestId('transport-row-ironOre').getByTestId('name')).toHaveText(/Iron Ore/);
-  // M11 FR-331: the art pack's goods picture (FR-133's Game Icon replaced), loaded
-  const ironOre = dialog.getByTestId('transport-row-ironOre').getByTestId('name').locator('img');
-  await expect(ironOre).toHaveAttribute('data-art', 'goods/iron-ore.png');
-  await expect.poll(() => ironOre.evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true);
-  await expect(dialog.getByRole('slider', { name: 'Grain' })).toHaveAttribute('max', '4');
+  const pages = dialog.getByRole('list');
+  await expect(pages).toHaveCount(2);
+  await expect(pages.nth(0).getByRole('listitem')).toHaveCount(10);
+  await expect(pages.nth(1).getByRole('listitem')).toHaveCount(7);
 
-  // The whole list is in view: the dialog does not scroll, and every row lies inside the screen
-  const box = await dialog.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
-  expect(box.scroll).toBeLessThanOrEqual(box.client);
+  // The whole book is in view: nothing scrolls, and every row and the total lie inside the screen
   for (const row of await dialog.locator('[data-testid^="transport-row-"]').all()) await expect(row).toBeInViewport({ ratio: 1 });
-  expect(await columnsOf(page)).toHaveLength(3);
+  const total = dialog.getByRole('region', { name: 'Freight cars' });
+  await expect(total).toBeInViewport({ ratio: 1 });
+  expect(await dialog.locator('*').evaluateAll((els) => els.filter((el) => el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY === 'auto').length)).toBe(0);
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${process.env.TRANSPORT_SHOT ?? 'm4-3-transport.png'}` });
 
-  // A slider still sends the plan: one grain
-  await dialog.getByRole('slider', { name: 'Grain' }).fill('1');
-  await expect(dialog.getByTestId('transport-row-grain')).toContainText('1 / 4');
+  const grain = dialog.getByTestId('transport-row-grain');
+  const amount = grain.getByTestId('transport-amount');
+  const figures = dialog.getByTestId('transport-figures');
+  await expect(amount).toHaveText('4 / 4');
+  await expect(figures).toHaveText('11 / 15');
+  await grain.getByRole('button', { name: 'Carry one less Grain' }).click();
+  await expect(amount).toHaveText('3 / 4');
+  await expect(figures).toHaveText('10 / 15');
 
-  // On a narrow screen the groups stack in one column
+  // Dragging the bar's handle to its start carries none
+  const box = (await grain.getByRole('slider').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 2, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(amount).toHaveText('0 / 4');
+  await expect(figures).toHaveText('7 / 15');
+  await total.getByRole('button', { name: 'Fill the cars' }).click();
+  await expect(amount).toHaveText('4 / 4');
+
+  // On a narrow screen the pages stand one under the other
   await page.setViewportSize({ width: 480, height: 800 });
-  expect(await columnsOf(page)).toHaveLength(1);
+  const lefts = await pages.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  expect(new Set(lefts).size).toBe(1);
   expect(errors).toEqual([]);
 });
 

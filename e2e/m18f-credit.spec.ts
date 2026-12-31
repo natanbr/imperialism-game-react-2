@@ -24,16 +24,16 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
   test.describe(size, () => {
     test.use({ viewport });
 
-    test('FR-607 FR-608 clear saved freight and buy world Fuel without horizontal scrolling', async ({ page }) => {
+    test('FR-607 FR-608 the Transport screen fits, and buy world Fuel without horizontal scrolling', async ({ page }) => {
       const save = saveOf(createGameStore({ seed: 1, world: 'two-islands' }).getState());
       save.game.transportAllocationsByNation = { [save.activeNationId]: { oil: 0 } };
       await continueSavedGame(page, save);
       await page.getByRole('button', { name: /Transportation of Commodities/ }).click();
       const freight = page.getByRole('dialog', { name: 'Transportation of Commodities' });
-      await expect(freight.getByRole('slider', { name: 'Oil' })).toHaveValue('0');
-      await expectFits(freight);
-      await freight.getByRole('button', { name: 'Auto Oil' }).press('Enter');
+      // FR-1720: nothing to carry, so Oil is its faint picture; the saved 0 has no control of its own
       await expect(freight.getByRole('slider', { name: 'Oil' })).toHaveCount(0);
+      await expect(freight.getByTestId('transport-row-oil')).toHaveText('Oil');
+      await expectFits(freight);
       await page.keyboard.press('Escape');
 
       await page.getByRole('button', { name: /Open Market/ }).click();

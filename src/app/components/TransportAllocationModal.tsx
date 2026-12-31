@@ -1,18 +1,19 @@
 "use client";
 import { ScreenSwitch } from "./card/ScreenSwitch";
 import screenStyles from "./card/ScreenSwitch.module.css";
-import React, { useId, useLayoutEffect, useRef } from "react";
+import React, { useId, useRef } from "react";
 import { useTransportAllocations } from "../hooks/useTransportAllocations";
 import { townChains } from "@/engine/world/towns";
-import { transportKinds, transportRowKeys } from "./commodityKinds";
-import { commoditiesOf, pairMembers, pairOf } from "@/engine/systems/transportPairs";
-import { GOODS_WITH_SOURCE_NOTES } from "./goodsSources";
-import { commodityName } from "./gameText";
+import { TRANSPORT_PAGES } from "./commodityKinds";
+import { commoditiesOf } from "@/engine/systems/transportPairs";
+import { GEMS_CASH_PER_UNIT, GOLD_CASH_PER_UNIT } from "@/definisions/cashValues";
+import { commodityName, money } from "./gameText";
 import { Modal } from "./Modal";
 import { InkPicture } from "./art/ArtPicture";
 import { buildingArt, goodsArt } from "./art/inkArt";
 import { BuildingBanner } from "./city/BuildingBanner";
 import cityStyles from "./city/City.module.css";
+import styles from "./Transport.module.css";
 import type { WarehouseCommodities } from "@/types/Resource";
 
 interface TransportAllocationModalProps {
@@ -20,174 +21,170 @@ interface TransportAllocationModalProps {
   onClose: () => void;
 }
 
-/** FR-1086 (owner 2026-12-10): large goods pictures, as in every City popup (FR-1038 style rules). */
-const ROW_ICON = 48;
+type Plan = ReturnType<typeof useTransportAllocations>;
+
 const townCommodities = new Set<string>(townChains.flatMap(([, material, good]) => [material, good]));
 /** FR-1251: a row's name, "Cotton and Wool" for a pair. */
 const rowName = (key: string) => commoditiesOf(key).map(commodityName).join(" and ");
+/** Rules 04 §4: gold and gems become cash at once and never reach the warehouse. */
+const CASH: Partial<Record<string, number>> = { gold: GOLD_CASH_PER_UNIT, gems: GEMS_CASH_PER_UNIT };
+const percent = (part: number, whole: number) => (whole <= 0 ? 0 : Math.min(100, Math.round((part / whole) * 100)));
+
+const Arrow: React.FC<{ back?: boolean }> = ({ back }) => (
+  <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true" focusable="false">
+    <path d={back ? "M10.5 1.5 L2 8 L10.5 14.5 Z" : "M1.5 1.5 L10 8 L1.5 14.5 Z"} />
+  </svg>
+);
+
+/** FR-1720, FR-1721: one commodity in its fixed place: "carried / available", or a faint picture with nothing to carry. */
+const TransportRow: React.FC<{ rowKey: string; plan: Plan }> = ({ rowKey, plan }) => {
+  const inputId = `transport-${rowKey}`;
+  const noteId = useId();
+  const name = rowName(rowKey);
+  const available = plan.available(rowKey);
+  const carried = plan.carried(rowKey);
+  const { stock, use, urgency } = plan.figuresOf(rowKey);
+  const idle = available <= 0;
+  const cap = plan.capOf(rowKey);
+  // FR-913: only a meal floor carries a food above what the player set
+  const fedFirst = plan.feedFirst && cap !== undefined && carried > Math.min(cap, available);
+  const refusal =
+    carried >= available ? "All of it is on the way" : carried >= plan.mostOf(rowKey) ? "Every freight car is in use: carry less of something else first" : undefined;
+  return (
+    <li className={styles.row} data-testid={`transport-row-${rowKey}`} data-idle={idle || undefined} data-urgency={idle ? undefined : urgency}
+      title={idle ? `${name}: none to carry` : undefined}>
+      <span className={styles.art}>
+        {commoditiesOf(rowKey).map((c, i) => (
+          <React.Fragment key={c}>
+            {i > 0 && <span className={styles.plus} aria-hidden="true">+</span>}
+            <InkPicture src={goodsArt(c as WarehouseCommodities)} alt="" size={48} />
+          </React.Fragment>
+        ))}
+      </span>
+      <span className={styles.words}>
+        <label htmlFor={idle ? undefined : inputId} data-testid="name">{name}</label>
+        {!idle && (
+          <small id={noteId} className={styles.note} data-testid="transport-flow">
+            {CASH[rowKey] ? `Sells for ${money(CASH[rowKey])} each` : `In stock ${stock}${use > 0 ? `, uses ${use} a turn` : ""}`}
+            {townCommodities.has(rowKey) && ", made in our towns"}
+            {fedFirst && ", kept for the workers' meal"}
+          </small>
+        )}
+      </span>
+      {!idle && (
+        <>
+          <button type="button" className={styles.arrow} aria-label={`Carry one less ${name}`} disabled={carried <= 0}
+            onClick={() => plan.carry(rowKey, carried - 1)}>
+            <Arrow back />
+          </button>
+          <span className={styles.bar}>
+            <input
+              id={inputId}
+              type="range"
+              min={0}
+              max={available}
+              step={1}
+              value={carried}
+              style={{ "--carried": `${percent(carried, available)}%` } as React.CSSProperties}
+              aria-valuetext={`${carried} of ${available} carried`}
+              aria-describedby={noteId}
+              onChange={(e) => plan.carry(rowKey, Number(e.target.value) || 0)}
+            />
+            {/* FR-1112, FR-1139: the need line, use against the slider's scale */}
+            <span className={styles.need} aria-hidden="true">
+              <span data-testid="need-line" data-urgency={urgency ?? "covered"} style={{ width: `${percent(use, available)}%` }} />
+            </span>
+          </span>
+          <button type="button" className={styles.arrow} aria-label={`Carry one more ${name}`} aria-disabled={refusal ? true : undefined}
+            title={refusal} onClick={() => refusal || plan.carry(rowKey, carried + 1)}>
+            <Arrow />
+          </button>
+          <span className={styles.amount} data-testid="transport-amount" aria-hidden="true">
+            <strong>{carried}</strong> / {available}
+          </span>
+        </>
+      )}
+    </li>
+  );
+};
 
 /**
- * The transport plan (FR-133, FR-135): one slider per commodity, the commodities grouped by kind
- * (FR-134) and the groups laid out in up to three columns, each row the commodity's picture and name (FR-331).
- * Only what the network can carry is listed (FR-141), and a group all 0 / 0 is hidden (FR-142). The title shows the
- * railyard, as the HUD button that opens it (FR-334). M12 (FR-389, FR-390): a commodity is set (its slider is a hard
- * cap, "1 / 4" and an Auto button) or automatic ("Auto: 4", what it ships this turn from the capacity the set ones leave).
- * The header's Allocated counts every row that ships, and Remaining the capacity left over (FR-646).
- * C7 (FR-910 to FR-913): the 'Feed workers first' tick box sends the meal floor with the plan; a set raw food that ships
- * above its set amount under it says so.
- * J14 (FR-1110 to FR-1112, FR-1139): each row shows "stock / use / haul" from the engine's `transportNeeds`, carries a
- * red (`short`) or yellow (`drawing`) mark, and a thin line under its slider marks the use against the slider's scale.
- * J19 (FR-1251, FR-1252, OC-15): cotton and wool share one row, livestock and fish another, as in the original: one
- * slider over both, both pictures, the figures summed.
+ * The Transport screen as the original's book (owner 2026-12-30: "stay closer to original game"): two pages, every
+ * commodity in its own place (FR-1720), a bar between two arrows with "carried / available" (FR-1721), no automatic and
+ * set rows (FR-1722), and at the foot of the right page the freight cars in use out of all (FR-1723).
+ * J19 (FR-1251): cotton and wool share one row, livestock and fish another. C7 (FR-910 to FR-913): the 'Feed workers
+ * first' tick box sends the meal floor with the plan.
  */
 const TransportAllocationModal: React.FC<TransportAllocationModalProps> = ({ capacity, onClose }) => {
-  const {
-    allocations, handleAllocChange, setAuto, isSet, capOf, scheduledAmount, shippedTotal, spare, sliderMax, figuresOf,
-    feedFirst, mealFloor, mealNeed, setFeedFirst,
-  } = useTransportAllocations(capacity);
+  const plan = useTransportAllocations(capacity);
+  const { shippedTotal, spare, waiting, feedFirst, mealFloor, mealNeed, setFeedFirst, fillCars } = plan;
   const titleId = useId();
   const feedId = useId();
-  const kinds = transportKinds((key) => {
-    const row = pairOf(key) ?? key;
-    return sliderMax(row) > 0 || capOf(row) > 0 || (GOODS_WITH_SOURCE_NOTES.includes(key) && isSet(row));
-  });
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const clearedSlider = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    if (!clearedSlider.current) return;
-    (document.getElementById(clearedSlider.current) ?? closeButton.current)?.focus();
-    clearedSlider.current = null;
-  }, [allocations]);
+  const total = useRef<HTMLElement>(null);
 
   return (
     <Modal titleId={titleId} onClose={onClose} overlayClassName={screenStyles.overlay} className={`${cityStyles.buildingDialog} ${screenStyles.screen}`}>
-      {/* FR-1086: the City popups' one banner (FR-1038); the capacity numbers at its right, as the Diplomacy screen's cash */}
       <BuildingBanner
         titleId={titleId}
         name="Transportation of Commodities"
         art={buildingArt("railyard")}
         onClose={onClose}
         closeLabel="Close transport"
-        closeRef={closeButton}
-        extra={
-          <>
-          <ScreenSwitch current="transport" />
-          <span className={cityStyles.bannerFigures} data-testid="transport-figures">
-            <span>Capacity: <strong>{capacity}</strong></span>
-            <span>Allocated: <strong>{shippedTotal}</strong></span>
-            <span>Remaining: <strong>{spare}</strong></span>
-          </span>
-          </>
-        }
+        extra={<ScreenSwitch current="transport" />}
       />
-      <div className={`${cityStyles.buildingBody} ${cityStyles.transportBody}`}>
-        {/* C7 (FR-910, FR-911): the meal floor of the human's freight Order; default off */}
-        <div className="transport-feed-first" data-testid="feed-workers-first">
-          <input id={feedId} type="checkbox" checked={feedFirst} aria-describedby={`${feedId}-note`}
-            onChange={(e) => setFeedFirst(e.target.checked)} />
-          <label htmlFor={feedId}>Feed workers first</label>
-          <small id={`${feedId}-note`} className="tile-note">
-            {feedFirst
-              ? `Raw food takes the cars first, up to ${mealFloor}, before a mill or a town.`
-                + (mealFloor !== mealNeed ? ` The meal now needs ${mealNeed}: untick and tick again to update.` : "")
-              : `The workers' meal needs ${mealNeed} raw food from this turn's freight.`}
-          </small>
-        </div>
-
-        {kinds.length === 0 && <p className="transport-empty">Nothing to ship this turn.</p>}
-        {/* No more columns than groups shown, so two groups share the width instead of leaving a third empty */}
-        <div className="transport-groups" style={{ columnCount: Math.min(3, Math.max(1, kinds.length)) }}>
-          {kinds.map((kind) => (
-            <section key={kind.title} className="transport-group" aria-label={kind.title}>
-              <h4 className="transport-group-title">{kind.title}</h4>
-              {transportRowKeys(kind.keys).map((key) => {
-                const inputId = `transport-${key}`;
-                const set = isSet(key);
-                const max = sliderMax(key);
-                const scheduled = scheduledAmount(key);
-                const cap = capOf(key);
-                const name = rowName(key);
-                const savedAboveSupply = set && cap > max;
-                const townFreight = townCommodities.has(key) && (max > 0 || set);
-                const freightId = `${inputId}-freight`;
-                // FR-913: only a meal floor ships a set commodity above its set amount (FR-389's exception)
-                const fedFirst = set && scheduled > cap;
-                const { stock, use, haul, urgency } = figuresOf(key);
-                const needWidth = use <= 0 ? 0 : max <= 0 ? 100 : Math.min(100, Math.round((use / max) * 100));
-                return (
-                  <div key={key} className="transport-row" data-testid={`transport-row-${key}`} data-urgency={urgency}>
-                    <label htmlFor={inputId} className="transport-name" data-testid="name">
-                      {pairMembers(key) ? (
-                        // FR-1251: a pair's two pictures overlap by half, and its name may take two lines
-                        <>
-                          <span className="transport-pair-art">
-                            {commoditiesOf(key).map((c) => <InkPicture key={c} src={goodsArt(c as WarehouseCommodities)} alt="" size={ROW_ICON} />)}
-                          </span>
-                          <span className="transport-pair-name">{name}</span>
-                        </>
-                      ) : (
-                        <><InkPicture src={goodsArt(key as WarehouseCommodities)} alt="" size={ROW_ICON} />{name}</>
-                      )}
-                    </label>
-                    <span className="transport-slider">
-                    <input
-                      id={inputId}
-                      type="range"
-                      min={0}
-                      max={max}
-                      step={1}
-                      value={set ? Math.min(cap, max) : scheduled}
-                      aria-valuetext={savedAboveSupply ? `Saved allocation ${cap}, ${max} available` : undefined}
-                      aria-describedby={townFreight ? freightId : undefined}
-                      onChange={(e) => handleAllocChange(key, Number(e.target.value) || 0)}
-                    />
-                    {/* FR-1112, FR-1139: the need line, use against the slider's scale */}
-                    <span className="transport-need" aria-hidden="true">
-                      <span className="transport-need-line" data-testid="need-line" data-urgency={urgency ?? "covered"}
-                        style={{ width: `${needWidth}%` }} />
-                    </span>
-                    </span>
-                    <span className="transport-amount">
-                      {set ? (savedAboveSupply ? `Set: ${cap}` : `${cap} / ${max}`) : `Auto: ${scheduled}`}
-                    </span>
-                    <span className="transport-flow" data-testid="transport-flow"
-                      aria-label={`Stock ${stock}, uses ${use} a turn, hauls ${haul} a turn`}
-                      title={`Stock ${stock}, uses ${use} a turn, hauls ${haul} a turn`}>
-                      {`${stock} / ${use} / ${haul}`}
-                    </span>
-                    {set && (
-                      <button type="button" className="btn btn-sm" aria-label={`Auto ${name}`} onClick={() => {
-                        clearedSlider.current = inputId;
-                        if (!setAuto(key)) clearedSlider.current = null;
-                      }}>
-                        Auto
-                      </button>
-                    )}
-                    {fedFirst && (
-                      <small className="town-freight-amount">Ships {scheduled}: workers fed first</small>
-                    )}
-                    {townFreight && (
-                      <small id={freightId} className="town-freight-amount">
-                        Town freight · {max} available · {scheduled} scheduled
-                      </small>
-                    )}
-                  </div>
-                );
-              })}
-            </section>
-          ))}
-        </div>
-
-        {/* FR-1407: the rows come first, what explains them stands at the screen's foot */}
-        <div className="transport-foot">
-          {/* J14 (FR-1139): the key of the figures and the marks */}
-          <p className="tile-note transport-key" data-testid="transport-key">
-            Each row: stock / use a turn / haul a turn. <span className="transport-key-short">Red</span>: the stock will not
-            cover use above haul next turn. <span className="transport-key-drawing">Yellow</span>: use above haul comes out of
-            stock. The line under a slider marks the use.
-          </p>
-          <p className="tile-note">Goods shipped this turn reach the warehouse after this turn&apos;s production.</p>
-        </div>
+      <div className={styles.book}>
+        {TRANSPORT_PAGES.map((keys, i) => (
+          <div key={i} className={styles.page}>
+            <p className={styles.heading} aria-hidden="true">
+              <span>Commodity</span>
+              <span>Carried / available</span>
+            </p>
+            <ul className={styles.rows} aria-label={i === 0 ? "Left page" : "Right page"}>
+              {keys.map((key) => <TransportRow key={key} rowKey={key} plan={plan} />)}
+            </ul>
+            {i === 1 && (
+              <div className={styles.foot}>
+                <p className={styles.legend} data-testid="transport-key">
+                  The line under a bar is what we use each turn:
+                  <span data-urgency="covered">enough</span>
+                  <span data-urgency="drawing">taken from stock</span>
+                  <span data-urgency="short">running short</span>
+                </p>
+                <div className={styles.feed} data-testid="feed-workers-first">
+                  <input id={feedId} type="checkbox" checked={feedFirst} aria-describedby={`${feedId}-note`}
+                    onChange={(e) => setFeedFirst(e.target.checked)} />
+                  <label htmlFor={feedId}>Feed workers first</label>
+                  <small id={`${feedId}-note`}>
+                    {feedFirst
+                      ? `Food takes the first ${mealFloor} cars.`
+                        + (mealFloor !== mealNeed ? ` The meal now needs ${mealNeed}: untick and tick again to update.` : "")
+                      : mealNeed > 0 ? `Their meal needs ${mealNeed} food from this turn's cars.` : "What is in stock feeds them this turn."}
+                  </small>
+                </div>
+                <section ref={total} tabIndex={-1} className={styles.total} aria-label="Freight cars" data-full={spare <= 0 || undefined}>
+                  <InkPicture src={buildingArt("railyard")} alt="" size={56} />
+                  <span className={styles.words}>
+                    <span>Freight cars in use</span>
+                    <small className={styles.note} data-testid="transport-spare">
+                      {spare > 0 ? `${spare} free` : waiting > 0 ? "All in use: carry less of something to make room" : "All in use"}
+                    </small>
+                  </span>
+                  <span className={styles.totalBar} aria-hidden="true"><span style={{ width: `${percent(shippedTotal, capacity)}%` }} /></span>
+                  <span className={styles.amount} data-testid="transport-figures"><strong>{shippedTotal}</strong> / {capacity}</span>
+                  {spare > 0 && waiting > 0 && (
+                    <button type="button" className="btn btn-sm" title="Carry as much as the cars hold" onClick={() => {
+                      // The button goes with the last free car, so the focus stays on the total
+                      if (fillCars()) total.current?.focus();
+                    }}>
+                      Fill the cars
+                    </button>
+                  )}
+                </section>
+                <p className={styles.arrival}>Goods arrive after this turn&apos;s production.</p>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </Modal>
   );
