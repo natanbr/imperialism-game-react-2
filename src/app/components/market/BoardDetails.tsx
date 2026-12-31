@@ -5,6 +5,7 @@ import styles from "./Market.module.css";
 import { InkPicture } from "../art/ArtPicture";
 import { goodsArt } from "../art/inkArt";
 import { NationFlag } from "../NationFlag";
+import { BoardSum } from "./BoardFigures";
 
 /** "Sellers: Arvelia: 4 units (no consulate) …": the minors on one row, the barrier marked in words (FR-251). */
 const PartnerList: React.FC<{ label: "Sellers" | "Buyers"; partners: PartnerView[]; testId: string }> = ({ label, partners, testId }) => (
@@ -58,6 +59,8 @@ export const BoardDetails: React.FC<{ view: BoardView }> = ({ view }) => {
         "."
       )}
     </p>
+
+    <BoardSum view={view} />
 
     {view.firstSaleText && (
       <p className={styles.boardNote} data-testid="first-sale">

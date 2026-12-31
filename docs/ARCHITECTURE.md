@@ -817,9 +817,9 @@ buttons that send `sellCommodity` / `buyCommodity` with this turn's new total, p
 holds and buy bids; refusals show as in the capital. That is the "world" mode; in "partners" (M7,
 FR-194) `MarketModal` renders `market/BoardOfTrade.tsx` instead, on `market/boardView.ts` (the
 engine's `boardOfTrade` with names and words): the rows in `BOARD_ORDER` with Price, Available, the
-row's order (`RowOrder.tsx`, FR-1670 to FR-1672: none until Buy or Sell is pressed, then "− n +" and a slider on
-`components/useSliderDraft.ts`, shared with the City popups) and a button to who trades it (`Partners.tsx`, FR-1679: opens
-Diplomacy on the good, `store/controls/overlaySlice.ts` `diplomacyTarget`); over them the figures (`BoardFigures.tsx`, FR-1673), under them the Details. An order nobody
+row's order (`RowOrder.tsx`, FR-1670 to FR-1672: none until Buy or Sell is pressed, then the amount and a slider
+between two arrows, FR-1696, on `components/useSliderDraft.ts`, shared with the City popups); the good's card opens who trades it (`GoodsCard.tsx`, FR-1697:
+Diplomacy on the good, `store/controls/overlaySlice.ts` `diplomacyTarget`); beside them the holds, goods and money left (`BoardSide` in `BoardFigures.tsx`, FR-1695), under them the Details with the money's sum (`BoardSum`). An order nobody
 could fill now is valid (FR-1678): `partnerRefusal` (`engine/market/partners.ts`, FR-252, FR-253) only gives the row's note
 and keeps the scripted player to what it can trade. A fixed frame
 (at most the window's height less 16 px): the board scrolls under a sticky head, and on a new game all

@@ -111,7 +111,7 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     const board = page.getByRole('dialog', { name: /^Board of Trade/ });
     await expect(board).toBeVisible();
     await expect(dialog).toBeHidden();
-    // FR-1679: and the Board's own button leads here, with its good picked
+    // FR-1679: and the good's card on the Board (FR-1697) leads here, with its good picked
     await board.getByRole('button', { name: 'Who trades Coal' }).click();
     await expect(board).toBeHidden();
     await expect(panel.getByTestId('good-coal')).toHaveAttribute('aria-pressed', 'true');

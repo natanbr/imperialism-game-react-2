@@ -2,7 +2,6 @@ import React, { useId, useRef, useState } from "react";
 import type { ValidationResult } from "@/engine";
 import { InkPicture } from "../art/ArtPicture";
 import { MARKET_ART } from "../art/inkArt";
-import { money } from "../gameText";
 import { useSliderDraft } from "../useSliderDraft";
 import { orderedSide, type BoardRowView, type TradeSide } from "./boardView";
 import { Stepper } from "./Stepper";
@@ -49,7 +48,7 @@ const SideButton: React.FC<SideButtonProps> = ({ side, name, pressed, refusal, w
         }}
       >
         <InkPicture src={MARKET_ART[side]} alt="" inline />
-        {SIDE_NAME[side]}
+        <span className={styles.orderTabName}>{SIDE_NAME[side]}</span>
       </button>
       {reason && (
         <span id={reasonId} className={styles.stepReason} hidden={!refusal || !reasonShown} data-testid={`${side}-reason`}>
@@ -66,7 +65,10 @@ interface AmountProps {
   onChange: (amount: number) => unknown;
 }
 
-/** FR-1672: the order's amount: "−", "+" and a slider to the most that can be ordered, then what it costs or may earn. */
+/**
+ * FR-1696 (FR-1672's amount, as the original's): the number, then a slider to the most that can be ordered between two arrows.
+ * After it, only when there is something to say, why the order may come back (FR-1678), what it lacks (FR-1694) or the debt (FR-605).
+ */
 const Amount: React.FC<AmountProps> = ({ side, row, onChange }) => {
   const buying = side === "buy";
   const value = buying ? row.bid : row.offer;
@@ -75,6 +77,7 @@ const Amount: React.FC<AmountProps> = ({ side, row, onChange }) => {
   const top = Math.max(max, shown);
   const warningId = useId();
   const warning = buying ? row.purchaseWarning : undefined;
+  const note = [row.waiting?.text, row.orderNote].filter(Boolean).join(". ");
   return (
     <div className={styles.orderAmount}>
       <Stepper
@@ -86,34 +89,36 @@ const Amount: React.FC<AmountProps> = ({ side, row, onChange }) => {
         focusableRefusal
         onChange={onChange}
         describedById={warning && warningId}
-      />
-      <input
-        ref={input}
-        type="range"
-        className={styles.orderSlider}
-        style={{ "--fill": `${top > 1 ? ((shown - 1) / (top - 1)) * 100 : 100}%` } as React.CSSProperties}
-        min={1}
-        max={top}
-        value={shown}
-        disabled={top <= 1}
-        aria-label={`${row.name} to ${side}`}
-        aria-valuetext={`${shown} of ${top}`}
-        onChange={(event) => {
-          // The release's change event is the hook's native listener's; here only the steps of a drag
-          if (event.nativeEvent.type === "change") return;
-          setDraft(Number(event.target.value));
-        }}
-        onPointerUp={commit}
-        onTouchEnd={commit}
-        onKeyUp={commit}
-        onBlur={commit}
-      />
-      <span className={styles.orderMost} data-testid="most">{`of ${top}`}</span>
-      <span className={styles.orderMoney} data-testid="order-money">
-        {buying ? "Pay about " : "Earn up to "}
-        <strong>{money(shown * row.price)}</strong>
-      </span>
-      {warning && <p id={warningId} className={styles.orderWarning} data-testid="bid-note">{warning}</p>}
+      >
+        <input
+          ref={input}
+          type="range"
+          className={styles.orderSlider}
+          style={{ "--fill": `${top > 1 ? ((shown - 1) / (top - 1)) * 100 : 100}%` } as React.CSSProperties}
+          min={1}
+          max={top}
+          value={shown}
+          disabled={top <= 1}
+          title={`${shown} of ${top}`}
+          aria-label={`${row.name} to ${side}`}
+          aria-valuetext={`${shown} of ${top}`}
+          onChange={(event) => {
+            // The release's change event is the hook's native listener's; here only the steps of a drag
+            if (event.nativeEvent.type === "change") return;
+            setDraft(Number(event.target.value));
+          }}
+          onPointerUp={commit}
+          onTouchEnd={commit}
+          onKeyUp={commit}
+          onBlur={commit}
+        />
+      </Stepper>
+      {(note || warning) && (
+        <span className={styles.orderNotes}>
+          {note && <span data-testid="order-note">{note}</span>}
+          {warning && <span id={warningId} data-testid="bid-note">{warning}</span>}
+        </span>
+      )}
     </div>
   );
 };

@@ -106,12 +106,12 @@ describe('FR-573 the status bar', () => {
     expect(preview).toMatch(/\$7 over/);
     expect(preview).toMatch(/forced sale/i);
   });
-  it('FR-605 puts credit in the existing bar and describes the next purchase before the player pays', () => {
+  it('FR-605 FR-1695 puts credit in the sum of the money and describes the next purchase before the player pays', () => {
     openBoard(setTreasury(withConsulate(start(), ARVELIA), N1, 25));
     const buy = () => plus('coal', 'Buy one more Coal');
     expect(description(buy())).toBe('Not enough money');
     order({ kind: 'openCredit', nationId: N1 });
-    const bar = within(dialog()).getByTestId('board-status');
+    const bar = within(dialog()).getByTestId('board-sum');
     expect(text(bar)).toMatch(/credit\s*\$200/i);
     expect(figure('market-power')).toBe('Left to spend $225');
     expect(description(buy())).toMatch(/\$75.*debt|debt.*\$75/i);
@@ -130,11 +130,11 @@ describe('FR-573 the status bar', () => {
     expect(submitted).toHaveLength(count);
   });
   // M18c review round: "Cash: $10,000" -> "Cash before purchases: $10,000", so it is not taken for the top bar's cash
-  it('FR-573 a new game: Cash before purchases, Committed, Buying power, holds as one figure and the purchases, in one bar under the title', () => {
+  it('FR-573 FR-1695 a new game: the holds, the goods bought and the money left beside the rows; the sum behind the money in the Details', () => {
     openBoard(start());
-    const bar = within(dialog()).getByTestId('board-status');
-    // FR-1300: the bar is the first thing of the card's body, right under the one banner
-    expect(dialog().querySelector('header')!.nextElementSibling!.firstElementChild).toBe(bar);
+    const side = within(dialog()).getByTestId('board-status');
+    const sum = within(within(dialog()).getByTestId('board-details')).getByTestId('board-sum');
+    expect(panel().contains(side)).toBe(false); // it stays while the rows scroll
     expect(['market-cash', 'market-committed', 'market-power', 'market-holds', 'market-bids'].map(figure)).toEqual([
       'Cash before orders $10,000',
       'Purchases $0',
@@ -142,9 +142,14 @@ describe('FR-573 the status bar', () => {
       'Holds for buying 0 of 4', // J4 FR-1230: was "Holds: 0 of 4 used (1 Indiaman)"
       'Goods we buy 0 of 4',
     ]);
-    for (const id of ['market-cash', 'market-committed', 'market-power', 'market-holds', 'market-bids']) {
-      expect(bar.contains(within(dialog()).getByTestId(id)), id).toBe(true);
-    }
+    for (const id of ['market-power', 'market-holds', 'market-bids']) expect(side.contains(within(dialog()).getByTestId(id)), id).toBe(true);
+    for (const id of ['market-cash', 'market-committed', 'market-left', 'market-sales']) expect(sum.contains(within(dialog()).getByTestId(id)), id).toBe(true);
+    // The Trade Book buys too, so it keeps them; the map and the round's book have the whole width
+    const shownOn = ['Trade Book', 'Trade policies', 'Market'].filter((name) => {
+      fireEvent.click(within(dialog()).getByRole('tab', { name }));
+      return within(dialog()).queryByTestId('board-status') !== null;
+    });
+    expect(shownOn).toEqual(['Trade Book']);
   });
 
   it('FR-573 no explanation paragraph in the Board\'s rows or bar (it is in the Details under them, FR-906), and the dialog is not described by one', () => {
@@ -178,7 +183,7 @@ describe('FR-573 the status bar', () => {
 describe('FR-574 the Board tab: columns, one order per row, flags', () => {
   it('FR-574 FR-1670 the columns; no row has an order when the Board opens: Buy and Sell unpressed, no amount, and nothing says 0', () => {
     openBoard({ ...setWarehouse(withConsulate(start(), ARVELIA), N1, { clothing: 2 }), turn: technologyTurn(start(), 'oilDrilling') });
-    expect(within(panel().querySelector('table')!).getAllByRole('columnheader').map(text)).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
+    expect(within(panel().querySelector('table')!).getAllByRole('columnheader').map(text)).toEqual(['Commodity', 'Orders', 'Price', 'Available', 'Amount']);
     for (const c of BOARD_ORDER) {
       const r = row(c);
       expect(pressed(c), c).toEqual([]);
@@ -235,16 +240,18 @@ describe('FR-574 the Board tab: columns, one order per row, flags', () => {
     expect(pressed('clothing')).toEqual(['Sell']);
   });
 
-  it('FR-1672 the slider goes from 1 to the most the holds and the money allow and sends one order on release; the money follows the drag', () => {
+  it('FR-1672 FR-1696 the slider stands between the arrows, goes from 1 to the most the holds and the money allow and sends one order on release; the number follows the drag', () => {
     openBoard(setTreasury(withConsulate(start(), ARVELIA), N1, 350));
     fireEvent.click(choice('coal', 'Buy'));
     submitted = [];
     const slider = () => within(row('coal')).getByRole('slider', { name: 'Coal to buy' }) as HTMLInputElement;
     // 4 holds, but $350 buys 3 at $100
     expect([slider().min, slider().max, slider().value]).toEqual(['1', '3', '1']);
-    expect(text(within(row('coal')).getByTestId('order-money'))).toBe('Pay about $100');
+    // The number, "−", the slider, "+"; no money, which the Price column has (owner 2026-12-31)
+    expect([slider().previousElementSibling, slider().nextElementSibling]).toEqual([less('coal', 'Buy one less Coal'), plus('coal', 'Buy one more Coal')]);
+    expect(text(within(row('coal')).getByTestId('amount'))).not.toContain('$');
     fireEvent.input(slider(), { target: { value: '3' } });
-    expect(text(within(row('coal')).getByTestId('order-money'))).toBe('Pay about $300');
+    expect(text(within(row('coal')).getByTestId('bid'))).toBe('3');
     expect(submitted).toEqual([]);
     fireEvent.pointerUp(slider());
     expect(submitted).toEqual([{ kind: 'buyCommodity', nationId: N1, commodity: 'coal', amount: 3 }]);
@@ -279,9 +286,9 @@ describe('FR-574 the Board tab: columns, one order per row, flags', () => {
     expect(orderHint({ bidHoldsFree: 3, bids: { used: 4, max: 4 } })).toBe('We buy 4 goods already, the most in one turn. Cancel one to buy another.');
   });
 
-  it('FR-1679 who trades it: one button per row, its tooltip says it in a line, a press opens Diplomacy on that good (replaces FR-1674\'s flags)', () => {
+  it('FR-1679 FR-1697 who trades it: the card of the good, its tooltip says it in a line, a press opens Diplomacy on that good (replaces FR-1674\'s flags)', () => {
     openBoard(setPair(withConsulate(start(), ARVELIA), N1, SUNDMARK, { boycotts: [N1] }));
-    const coal = within(within(row('coal')).getByTestId('market')).getByRole('button', { name: 'Who trades Coal' });
+    const coal = within(within(row('coal')).getByTestId('name')).getByRole('button', { name: 'Who trades Coal' });
     expect(coal.title).toBe('Who trades Coal, in Diplomacy. Sellers: Arvelia; 2 we cannot trade with yet. Buyers: none now.');
     expect(within(panel().querySelector('table')!).queryAllByTestId('nation-flag')).toEqual([]);
     fireEvent.click(coal);

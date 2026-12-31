@@ -19,11 +19,21 @@ const Sign: React.FC<{ children: string }> = ({ children }) => (
 );
 
 /**
- * FR-1673 (replaces FR-573's line of figures): the money as the sum it is, cash and credit less purchases, ending in what is
- * left to spend; then what the sales may bring and the two limits on buying.
+ * FR-1695 (as the original's ship at the board's edge): what limits the orders, beside the rows: the holds, the goods we buy
+ * and the money left.
  */
-export const BoardFigures: React.FC<{ view: BoardView }> = ({ view }) => (
-  <>
+export const BoardSide: React.FC<{ view: BoardView }> = ({ view }) => (
+  <aside className={styles.boardSide} aria-label="What we can still order" data-testid="board-status">
+    <InkPicture src={shipArt("indiaman")} alt="" width={140} height={98} className={styles.holdsShip} />
+    <Figure testId="market-holds" label={view.holdsLabel} title={view.holdsTitle} full={view.bidHoldsFree <= 0}>{view.holdsText}</Figure>
+    <Figure testId="market-bids" label="Goods we buy" title="At most this many different goods can be bought in one turn" full={view.bids.used >= view.bids.max}>{`${view.bids.used} of ${view.bids.max}`}</Figure>
+    <Figure testId="market-power" label="Left to spend" title="Cash plus available credit after this turn's purchases" strong>{money(view.buyingPower)}</Figure>
+  </aside>
+);
+
+/** FR-1695 (FR-1673's sum, now in the Details): how the money left comes about, and what the sales may bring. */
+export const BoardSum: React.FC<{ view: BoardView }> = ({ view }) => (
+  <div className={styles.statusBar} data-testid="board-sum">
     <Figure testId="market-cash" label="Cash before orders" title="The treasury before this turn's purchases">{money(view.cash)}</Figure>
     {view.creditLimit !== undefined && (
       <>
@@ -36,11 +46,8 @@ export const BoardFigures: React.FC<{ view: BoardView }> = ({ view }) => (
       {money(view.committed)}
     </Figure>
     <Sign>=</Sign>
-    <Figure testId="market-power" label="Left to spend" title="Cash plus available credit after this turn's purchases" strong>{money(view.buyingPower)}</Figure>
+    <Figure testId="market-left" label="Left to spend" title="Cash plus available credit after this turn's purchases" strong>{money(view.buyingPower)}</Figure>
     <span className={styles.figureGap} aria-hidden="true" />
     <Figure testId="market-sales" label="Sales, if all sell" title="What our sales bring at the board price if every unit finds a buyer; paid at End Turn">{money(view.sales)}</Figure>
-    <InkPicture src={shipArt("indiaman")} alt="" width={46} height={32} className={styles.holdsShip} />
-    <Figure testId="market-holds" label={view.holdsLabel} title={view.holdsTitle} full={view.bidHoldsFree <= 0}>{view.holdsText}</Figure>
-    <Figure testId="market-bids" label="Goods we buy" title="At most this many different goods can be bought in one turn" full={view.bids.used >= view.bids.max}>{`${view.bids.used} of ${view.bids.max}`}</Figure>
-  </>
+  </div>
 );

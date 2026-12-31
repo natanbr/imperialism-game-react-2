@@ -169,7 +169,7 @@
   padding: 12px var(--spacing-lg);
 }
 
-/* FR-573: the Board's figures in one bar under the title, in place of the explanation (now on the Details tab) */
+/* FR-1673, FR-1695: the money as a sum, in the Details */
 .statusBar {
   flex: none;
   display: flex;
@@ -294,11 +294,51 @@
   line-height: 1.3;
 }
 
-/* The open tab's panel: the only part of the dialog that scrolls (FR-257) */
-.boardPane {
+.boardArea {
   flex: 1;
   min-height: 0;
+  display: flex;
+  gap: var(--spacing-lg);
+}
+
+/* The open tab's panel: the only part of the dialog that scrolls (FR-257). Its height sets the Board's rows (FR-1695) */
+.boardPane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   overflow-y: auto;
+  container-type: size;
+}
+
+/* FR-1695: the ship at the board's edge, with what limits the orders under it */
+.boardSide {
+  flex: none;
+  width: 150px;
+  padding-top: var(--spacing-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.boardSide .figureLabel {
+  font-size: var(--font-size-md);
+}
+
+.boardSide .figure strong {
+  font-size: 22px;
+}
+
+.boardSide .figure:not(.figureStrong, [data-full="true"]) strong {
+  color: var(--color-text-primary);
+}
+
+/* The rows share the pane's height, less the head and the folded Details, between a compact row and a roomy one */
+.boardMain {
+  --row: clamp(25px, calc((100cqh - 84px) / var(--rows)), 52px);
 }
 
 /* FR-906: the Details under the Board's table, set off by a rule and a heading */
@@ -391,11 +431,26 @@
 
 .goodsCard {
   display: block;
-  padding-right: 10px;
+  width: 100%;
+  height: calc(var(--row) - 5px);
+  padding: 0 10px 0 6px;
+  font: inherit;
+  text-align: left;
+  border: 0;
+  cursor: pointer;
   color: var(--color-art-ink);
   background: var(--color-surface-raised);
   border-radius: 2px;
   box-shadow: 0 1px 2px var(--color-art-ink);
+}
+
+.goodsCard:hover {
+  background: color-mix(in srgb, var(--color-art-brass-light) 42%, var(--color-surface-raised));
+}
+
+.goodsCard:focus-visible {
+  outline: 2px solid var(--color-art-glint);
+  outline-offset: -2px;
 }
 
 .boardTable .orderGroove {
@@ -417,17 +472,18 @@
   display: flex;
 }
 
-/* Tucked in, a tab is short and dull; the row's order slides out, long and bright */
+/* FR-1695: tucked in, a tab is a dull stub with its picture; under the pointer it shows its name; the row's order slides out,
+   long and bright, as the original's Bid and Offer */
 .orderTab {
   --brass: color-mix(in srgb, var(--color-art-brass-shade) 72%, var(--color-art-ink));
+  --stub: 34px;
   display: inline-flex;
   align-items: center;
-  width: 78px;
-  height: 22px;
-  padding: 0 8px;
+  width: var(--stub);
+  height: min(32px, calc(var(--row) - 4px));
+  padding: 0 7px;
   overflow: hidden;
   font: inherit;
-  font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--color-art-glint);
   background: linear-gradient(color-mix(in srgb, var(--brass) 84%, var(--color-art-glint)), var(--brass) 45%, color-mix(in srgb, var(--brass) 84%, var(--color-art-ink)));
@@ -445,28 +501,40 @@
   border-radius: 3px 0 0 3px;
 }
 
-.orderTab[data-side="sell"] img {
-  margin: 0 0 0 6px;
+.orderTab img[data-art-inline] {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin: 0;
+}
+
+.orderTabName {
+  flex: 1;
+  display: none;
+  text-align: center;
 }
 
 .orderTab:hover:not([aria-disabled="true"]) {
-  width: 90px;
+  width: 84px;
 }
 
 .orderTab[aria-pressed="true"],
 .orderTab[aria-pressed="true"]:hover {
   --brass: var(--color-art-brass);
-  width: 124px;
+  width: 118px;
   font-weight: 700;
   color: var(--color-art-ink);
 }
 
+.orderTab:hover:not([aria-disabled="true"]) .orderTabName,
+.orderTab[aria-pressed="true"] .orderTabName {
+  display: block;
+}
+
 .orderTab[aria-disabled="true"] {
-  width: 64px;
   color: color-mix(in srgb, var(--chrome-ribbon-ink) 62%, var(--groove));
   background: transparent;
   border-color: transparent;
-  font-weight: 400;
   cursor: not-allowed;
 }
 
@@ -477,6 +545,27 @@
 .orderTab:focus-visible {
   outline: 2px solid var(--color-art-glint);
   outline-offset: -3px;
+}
+
+/* Which end buys and which sells */
+.orderHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.orderHead::before {
+  content: "Buy";
+}
+
+.orderHead::after {
+  content: "Sell";
+}
+
+.orderHead::before,
+.orderHead::after {
+  font-size: 16px;
+  color: var(--chrome-ribbon-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -512,40 +601,87 @@
   object-fit: contain;
 }
 
-/* FR-1672: "− 4 +", the slider, "of 10" and the money on one line; the column keeps its width with and without an order */
+/* FR-1696: "4", the slider between its arrows, then a note if there is one; nothing moves when a row gets its order */
 .orderCell {
-  width: 380px;
-  white-space: nowrap;
+  min-width: 380px;
 }
 
 .orderAmount {
   display: grid;
-  grid-template-columns: auto minmax(56px, 1fr) 2.7em 9em;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: center;
-  gap: 0 10px;
+  gap: 0 16px;
+}
+
+.orderAmount .amount {
+  gap: 10px;
 }
 
 .orderAmount .amountValue {
-  min-width: 26px;
+  min-width: 34px;
+  font-size: 1.2em;
 }
 
-/* FR-605: the debt one more unit would make, under the whole amount */
-.orderWarning {
-  grid-column: 1 / -1;
-  margin: 0;
-  white-space: normal;
+/* Over the slider, clear of the notes */
+.orderAmount .stepReason {
+  left: auto;
+  right: 34px;
+}
+
+.arrowButton {
+  flex: none;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.arrowButton::before {
+  content: "";
+  position: absolute;
+  inset: 3px 5px;
+  background: var(--color-art-brass-shade);
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.arrowButton[data-way="more"]::before {
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.arrowButton:hover:not([aria-disabled="true"])::before {
+  background: var(--color-art-ink);
+}
+
+.arrowButton[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.arrowButton[aria-disabled="true"]::before {
+  opacity: 0.35;
+}
+
+.arrowButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+/* FR-1678, FR-1694, FR-605: why an order may come back, what it lacks, the debt it makes */
+.orderNotes {
+  display: flex;
+  flex-direction: column;
   font-size: var(--font-size-sm);
-  line-height: 1.25;
-}
-
-.orderMost {
-  color: var(--color-text-muted);
+  line-height: 1.2;
 }
 
 .orderSlider {
   --track: 6px;
   --thumb: 18px;
-  width: 100%;
+  flex: 1;
+  min-width: 56px;
   height: 20px;
   margin: 0;
   appearance: none;
@@ -558,7 +694,8 @@
 }
 
 .orderSlider:disabled {
-  visibility: hidden;
+  opacity: 0.45;
+  cursor: default;
 }
 
 .orderSlider:focus-visible {
@@ -596,45 +733,6 @@
   border: 2px solid var(--color-art-ink);
   border-radius: 50%;
   background: var(--color-surface-raised);
-}
-
-/* FR-1679: the way to Diplomacy's trade screen, and beside it why an order may come back (FR-1678) */
-.partnersLine {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.whoButton {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 22px;
-  padding: 0;
-  background: var(--color-bg-button);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.whoButton:hover {
-  background: var(--color-bg-button-hover);
-  border-color: var(--chrome-brass);
-}
-
-.whoButton:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
-.whoButton img[data-art-inline] {
-  margin: 0;
-}
-
-.orderNote {
-  line-height: 1.2;
 }
 
 /* FR-1694: a trade that stands but was not placed this turn */
@@ -744,34 +842,35 @@
   background: var(--wood);
   border-bottom: 2px solid var(--chrome-brass);
   white-space: nowrap;
+  padding-block: 2px;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
 }
 
 .boardTable th:nth-child(2) {
-  text-align: center;
+  padding-inline: 0;
 }
 
-/* Compact rows: at 1280x720 all 17 rows of a new game fit without scrolling the board (e2e/m7-trade.spec.ts) */
+/* At 1280x720 all 17 rows of the oil era fit without scrolling the board (e2e/m7-trade.spec.ts) */
 .boardTable td {
-  padding: 2px 6px;
+  height: var(--row);
+  padding: 1px 6px;
   line-height: 20px;
-}
-
-.boardTable .stepButton {
-  width: 22px;
-  height: 22px;
-  font-size: 14px;
 }
 
 /* FR-1407: a tall window's room goes to the rows: larger pictures, buttons and flags, all 15 still in sight */
 @media (min-width: 1440px) and (min-height: 860px) {
   .boardTable td {
-    height: 34px;
     padding: 1px 14px 1px 6px;
-    font-size: 16px;
+    font-size: 17px;
   }
 
-  .boardTable th {
-    padding-right: 14px;
+  .boardTable td:first-child {
+    padding-inline: 4px;
   }
 
   .boardTable td img[data-art^="goods/"] {
@@ -780,36 +879,6 @@
     margin-right: 10px;
     vertical-align: middle;
   }
-
-  .boardTable .orderButtons {
-    width: 216px;
-  }
-
-  .boardTable .orderTab {
-    height: 28px;
-    font-size: 15px;
-  }
-
-  .boardTable .stepButton {
-    width: 28px;
-    height: 28px;
-    font-size: 17px;
-  }
-
-  .boardTable .partnersCell {
-    font-size: 14px;
-    line-height: 1.2;
-  }
-
-  .boardTable .whoButton {
-    width: 36px;
-    height: 28px;
-  }
-
-  .boardTable .orderCell {
-    width: 430px;
-  }
-
 
 }
 
@@ -1125,36 +1194,34 @@
     white-space: normal;
   }
 
+  /* FR-1695: the figures in one line over the rows, without the ship */
+  .boardArea {
+    flex-direction: column-reverse;
+    gap: var(--spacing-sm);
+  }
+
+  .boardSide {
+    width: auto;
+    padding: 0;
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .boardSide .figure strong {
+    font-size: 16px;
+  }
+
+  .holdsShip {
+    display: none;
+  }
+
   .boardTable .orderCell {
-    width: 200px;
+    min-width: 220px;
   }
 
-  /* No room for the sliding tabs' full length, nor for the slider: "−" and "+" stay */
   .orderButtons {
-    width: 158px;
-  }
-
-  .orderTab,
-  .orderTab:hover:not([aria-disabled="true"]) {
-    width: 56px;
-    justify-content: center;
-  }
-
-  .orderTab[aria-pressed="true"],
-  .orderTab[aria-pressed="true"]:hover {
-    width: 92px;
-  }
-
-  .orderTab img[data-art-inline] {
-    display: none;
-  }
-
-  .orderAmount {
-    grid-template-columns: auto auto 1fr;
-  }
-
-  .orderSlider {
-    display: none;
+    width: 170px;
   }
 
 }
@@ -1211,8 +1278,7 @@
   }
 
   .worldTable td:first-child,
-  .boardTable td:nth-child(1),
-  .boardTable td:nth-child(6) {
+  .boardTable td:nth-child(1) {
     grid-column: 1 / -1;
   }
 
@@ -1242,6 +1308,7 @@
   }
 
   .boardTable td:nth-child(n) {
+    height: auto;
     border: none;
   }
 
@@ -1253,8 +1320,18 @@
     background: color-mix(in srgb, var(--color-art-brass-light) 42%, var(--paper));
   }
 
-  .holdsShip {
-    display: none;
+  .boardMain {
+    --row: 36px;
+  }
+
+  /* No head over the groove here, so the tabs keep their names */
+  .orderTab,
+  .orderTab:hover:not([aria-disabled="true"]) {
+    width: 84px;
+  }
+
+  .orderTab .orderTabName {
+    display: block;
   }
 
   /* FR-1672: the amount's slider takes the whole row; nothing stands there without an order */
@@ -1267,13 +1344,8 @@
     display: none;
   }
 
-  .orderSlider {
-    display: block;
-  }
-
   .orderAmount {
-    grid-template-columns: auto minmax(40px, 1fr) auto auto;
-    gap: 0 8px;
+    grid-template-columns: 1fr;
   }
 
   .worldTable td::before {
