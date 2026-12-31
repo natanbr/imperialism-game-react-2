@@ -17,6 +17,7 @@ import { MapView } from '@/components/MapView';
 import { HUD } from '@/components/HUD';
 import { MOVE_KIND_ART, NAVAL_MARK_ART } from '@/components/art/inkArt';
 import { SHIPS_AT_SEA_TEXT, coastAt, coastsByTile, fleetSelectedText } from '@/components/navy/fleetOnMap';
+import { harboursOf } from '@/components/navy/harbours';
 import { cursorArtOf } from '@/hooks/tileCursor';
 import { deselectOneStep } from '@/hooks/useMapKeyboard';
 import { selectClickCursors } from '@/store/selectors';
@@ -42,6 +43,7 @@ function withOurSquadron(): GameState {
   return { ...game, fleets: [newHomeSquadron(game.nations[0], [ship(1), ship(2)])] };
 }
 
+const harbourOf = (game: GameState, id: string) => harboursOf(game, N1).find(h => h.nationId === id)!;
 const tile = (id: string) => document.querySelector(`[data-tile-id="${id}"]`) as HTMLElement;
 const ours = () => within(screen.getByTestId('squadrons')).getByRole('button', { name: /^Testland squadron, 2 Frigates: .*\. Select it to sail$/ });
 /** A sea tile whose click goes to the coast of `provinceId`. */
@@ -69,7 +71,7 @@ describe('FR-890 our squadron is selected on the map, not opened in the City or 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(ours().getAttribute('aria-pressed')).toBe('true');
     expect(ours().hasAttribute('data-selected')).toBe(true);
-    expect(text(screen.getByTestId('map-status'))).toBe('Testland squadron selected. Click anywhere on the sea to send it there; Escape to drop it.');
+    expect(text(screen.getByTestId('map-status'))).toBe('Testland squadron selected. Click anywhere on the sea to send it there, or an enemy port to blockade it; Escape to drop it.');
     act(() => fireEvent.click(ours()));
     expect(useGameStore.getState().fleetSelection).toBeNull();
     expect(ours().getAttribute('aria-pressed')).toBe('false');
@@ -151,7 +153,7 @@ describe('FR-1093 ships move first, then act by a click on arrival', () => {
     const { away, target, name } = arrive();
     render(<MapView />);
     act(() => useGameStore.getState().selectFleet(away.id));
-    expect(fleetSelectedText(useGameStore.getState().game, away)).toMatch(/Click the sea here to patrol, or elsewhere to sail there; in war click this coast's land to land troops or its port to blockade/);
+    expect(fleetSelectedText(useGameStore.getState().game, away)).toMatch(/Click the sea here to patrol, or elsewhere to sail there; in war click this coast's land to land troops, or an enemy port to blockade it/);
     act(() => fireEvent.click(tile(waterOf(useGameStore.getState().game, target.provinceId).id)));
     expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ mission: 'patrol', provinceId: target.provinceId });
     // Re-recorded by FR-1211: the mission named ("patrols off X" before)
@@ -284,10 +286,14 @@ describe('FR-892 the sea way\'s cursor while a squadron is selected', () => {
     const cursors = selectClickCursors(useGameStore.getState());
     const coast = capitalTileOf(game, N2);
     const name = game.provinces.find(p => p.id === coast.provinceId)!.name;
-    expect(cursors.get(coast.id)).toEqual({ type: 'blocked', reason: `First sail to the sea beside ${name}; from there the squadron can land troops or blockade.` });
+    // FR-1668: their capital is blockaded from anywhere; their other land waits until we lie off it
+    expect(cursors.get(coast.id)).toEqual({ type: 'fleet', mission: 'blockade', hint: `Blockade ${name}'s port` });
+    const field = game.map.tiles.flat().find(t => t.provinceId === coast.provinceId && !t.cityId && !t.port && !isOcean(t))!;
+    expect(cursors.get(field.id)).toEqual({ type: 'blocked', reason: `First sail to the sea beside ${name}; from there the squadron can land troops or blockade.` });
+    const docks = new Set([coast.id, harbourOf(game, N2).tileId, ...game.map.tiles.flat().filter(t => t.port && t.ownerNationId === N2).map(t => t.id)]);
     expect(cursors.get(inland)).toEqual({ type: 'blocked', reason: SHIPS_AT_SEA_TEXT });
-    expect(cursorArtOf(cursors.get(waterOf(game, coast.provinceId).id)!)).toBe(MOVE_KIND_ART.sea);
-    for (const t of game.map.tiles.flat()) expect(cursors.get(t.id)?.type, t.id).toBe(isOcean(t) ? 'army' : 'blocked');
+    expect(cursorArtOf(cursors.get(openSea(game)[0].id)!)).toBe(MOVE_KIND_ART.sea);
+    for (const t of game.map.tiles.flat()) expect(cursors.get(t.id)?.type, t.id).toBe(docks.has(t.id) ? 'fleet' : isOcean(t) ? 'army' : 'blocked');
     expect(cursors.size).toBe(game.map.tiles.flat().length);
     act(() => useGameStore.getState().selectFleet(null));
     expect(selectClickCursors(useGameStore.getState()).get(coast.id)).toBeUndefined();

@@ -203,14 +203,14 @@ describe('FR-829 a relief sortie', () => {
 
   // Review fix round (2026-12-04): the refusals FR-829 lists, a sortie never crosses to another sea, and a port with one
   // outlet still open (green lighthouse, FR-820) offers none.
-  it('refused while another squadron of ours is off a coast or under way, from off a coast, or with no warship', () => {
+  it('FR-1665 taken while another squadron of ours is off a coast or under way; refused from off a coast or with no warship', () => {
     const s = homeSquadron(blockadedPort());
     const off: Fleet = { ...frigate(N1, homeApproach(s, N1)!), id: 'fleet-off' };
     const deployed = withFleets(s, [...s.fleets, off]);
-    expect(validateOrder(deployed, sortie(deployed))).toEqual({ ok: false, reason: 'invalid-target' });
+    expect(validateOrder(deployed, sortie(deployed))).toEqual({ ok: true });
     expect(validateOrder(deployed, sortie(deployed, 'fleet-off'))).toEqual({ ok: false, reason: 'invalid-target' });
     const underway = withFleets(s, [...s.fleets, { ...off, approach: undefined, voyage: { to: homeApproach(s, N1)!, route: ['a', 'b', 'c'], reached: 0 } }]);
-    expect(validateOrder(underway, sortie(underway))).toEqual({ ok: false, reason: 'invalid-target' });
+    expect(validateOrder(underway, sortie(underway))).toEqual({ ok: true });
     const unarmed = withFleets(s, s.fleets.map(f => f.id === 'fleet-home' ? { ...f, ships: f.ships.map(ship => ({ ...ship, type: 'trader' as never })) } : f));
     expect(validateOrder(unarmed, sortie(unarmed))).toEqual({ ok: false, reason: 'invalid-target' });
   });
@@ -259,8 +259,8 @@ describe('FR-830 rules revision "ports"', () => {
   // FR-1202 (J9): a province map now settles as "j9", which keeps every "ports" rule
   it('a province map settles as "j9" (after "ports"); under "conquest" no reroute, loot, capture or wear', () => {
     const state = setWarehouse(railToPort(capitalBlockaded()), N1, { clothing: 2 });
-    expect(settlementRevision(state)).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
-    expect(run(state, 1).state.rulesRevision).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+    expect(settlementRevision(state)).toBe('sqn'); // FR-1665: sqn since several squadrons at sea; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+    expect(run(state, 1).state.rulesRevision).toBe('sqn'); // FR-1665: sqn since several squadrons at sea; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
     const oldRuns = SEEDS.slice(0, 40).map(seed => run(state, seed, [sellClothing], 'conquest'));
     const oldCaught = oldRuns.flatMap(r => caught(r.events));
     expect(oldCaught.length).toBeGreaterThan(0); // the capital's blockade still catches them

@@ -402,6 +402,8 @@ export interface SetFleetMissionOrder extends OrderBase {
    */
   mission: "sail" | "station" | "return" | "cancel" | "patrol" | "blockade" | "move" | "sortie";
   provinceId?: ProvinceId;
+  /** FR-1666: only these ships of the squadron take the order, as a squadron of their own; absent: all of them. */
+  shipIds?: string[];
 }
 
 /**

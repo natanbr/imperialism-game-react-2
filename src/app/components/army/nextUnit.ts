@@ -2,7 +2,7 @@
 // the units "Next unit" cycles through, armies (FR-719's groups) then squadrons, and the one a click selects next.
 // No React, no store: NextArmyButton.tsx reads it and selects; the engine is unchanged.
 import { findRegiment } from "@/engine";
-import { pendingFleetMission } from "@/engine/navy/fleets";
+import { fleetMissionOf } from "@/engine/navy/fleets";
 import type { GameState } from "@/types/GameState";
 import { regimentArt } from "../art/inkArt";
 import { squadronMarks } from "../navy/squadronView";
@@ -24,10 +24,9 @@ export interface UnitCursor {
  * (FR-891), in the state's order, each with its map mark's picture and tile (FR-697).
  */
 export function idleSquadrons(state: GameState, nationId: string): Extract<NextUnit, { kind: "squadron" }>[] {
-  const pending = pendingFleetMission(state, nationId);
   const marks = squadronMarks(state, nationId);
   return state.fleets.flatMap((fleet) => {
-    if (fleet.ownerNationId !== nationId || fleet.ships.length === 0 || fleet.voyage || pending?.fleetId === fleet.id) return [];
+    if (fleet.ownerNationId !== nationId || fleet.ships.length === 0 || fleet.voyage || fleetMissionOf(state, fleet.id)) return [];
     const mark = marks.find((m) => m.fleetId === fleet.id);
     if (!mark) return [];
     return [{ kind: "squadron" as const, fleetId: fleet.id, name: fleetName(state, fleet), art: mark.art, tileId: mark.tileId }];

@@ -1,6 +1,6 @@
 // Where a squadron is going and when it arrives, from this turn's order or its voyage. Words and places for the map and
 // the Fleet panels; the engine's interceptionsSystem moves the squadron.
-import { approachesOf, fleetApproach, homeApproach, pendingFleetMission } from "@/engine/navy/fleets";
+import { approachesOf, fleetApproach, fleetMissionOf, homeApproach } from "@/engine/navy/fleets";
 import { sortieOutlet } from "@/engine/navy/ports";
 import { squadronSpeed, turnsToArrival, voyageRoute, voyageTurns } from "@/engine/navy/voyages";
 import type { GameState } from "@/types/GameState";
@@ -47,8 +47,7 @@ export interface FleetBound {
  */
 export function fleetBound(game: GameState, fleet: Fleet): FleetBound | undefined {
   const home = homeApproach(game, fleet.ownerNationId);
-  const pending = pendingFleetMission(game, fleet.ownerNationId);
-  const order = pending?.fleetId === fleet.id ? pending : undefined;
+  const order = fleetMissionOf(game, fleet.id);
   if (order?.mission === "return") return home && { to: home, home: true, turns: returnEstimate(game, fleet) ?? 1 };
   if (order?.mission === "sortie" && order.provinceId) {
     // FR-829: a relief sortie is there the same turn

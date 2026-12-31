@@ -243,6 +243,7 @@ export const createGameSlice =
         attackPlan: null,
         // FR-890: and the squadron's
         fleetSelection: null,
+        shipsStaying: [],
         // FR-1302: "No orders this turn" lasts until End Turn; FR-1305: the HUD's army goes with the selection
         skippedUnitIds: [],
         sleepingUnitIds: get().sleepingUnitIds.filter((key) => stillThere(state, activeNationId, key)),
@@ -407,6 +408,7 @@ const NO_SELECTION_NO_DIALOG: Partial<GameStore> = {
   armySelection: null,
   attackPlan: null,
   fleetSelection: null,
+  shipsStaying: [],
   // FR-1302, FR-1303, FR-1305: a new or restored game has no unit put aside and no army in the HUD
   skippedUnitIds: [],
   sleepingUnitIds: [],

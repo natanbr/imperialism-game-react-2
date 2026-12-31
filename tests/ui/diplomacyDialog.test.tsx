@@ -1147,16 +1147,9 @@ describe('FR-427 Diplomacy on a narrow window', () => {
 describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each choice does', () => {
   const regiments = (n: number) => `${n} regiment${n === 1 ? '' : 's'}`;
 
-  it('FR-407 FR-556 FR-1107 explains the missing commissioned warship for a war across the sea', () => {
+  it('FR-1669 (replaces FR-407) a war across the sea may be declared like any other', () => {
     openDiplomacy(start());
-    const line = 'No army can reach Sundmark over land. Commission a warship at the Shipyard.';
-    expect(refusal('Declare war', 'Sundmark')).toBe(line);
-    expect(apply('Declare war', 'Sundmark')).toBe('Declare war: click a country on the map to apply it. Escape, or the tile again, puts it down.');
-    expect(within(ours()).queryByRole('group', { name: 'Confirm war on Sundmark' })).toBeNull();
-    expect(submitted).toEqual([]);
-
-    for (const name of ['Lorran', 'Pellis']) expect(refusal('Declare war', name)).toBe(`No army can reach ${name} over land. Commission a warship at the Shipyard.`);
-    for (const name of ['Arvelia', 'Valdoria']) expect(refusal('Declare war', name)).toBe('');
+    for (const name of ['Arvelia', 'Valdoria', 'Sundmark', 'Lorran', 'Pellis']) expect(refusal('Declare war', name)).toBe('');
   });
 
   it('FR-395 a subsidy ordered this turn says what it costs, not "free"; removing it says "no fee"', () => {

@@ -8,6 +8,7 @@ import { attackPlanAt } from '@/components/army/attackView';
 import { moveChoice, movedText } from '@/components/army/moveChoice';
 import { selectedRegimentIds } from '@/components/army/armyView';
 import { fleetClickOrder, fleetOrderedText } from '@/components/navy/fleetOnMap';
+import { sendShips } from '@/components/navy/sendShips';
 import { selectClickCursors } from '@/store/selectors';
 import { isBlocked } from './tileCursor';
 import { goOnAfterCivilianOrder } from './mapActions';
@@ -66,7 +67,7 @@ export function useTileClickHandler(
     if (fleetSelection) {
       const fleet = game.fleets.find((f) => f.id === fleetSelection);
       const order = fleet ? fleetClickOrder(game, fleet, tile) : undefined;
-      if (fleet && order && submitOrder(order).ok) {
+      if (fleet && order && sendShips(order)) {
         // FR-1211: a mission (patrol, blockade, landing site) keeps the squadron selected, so Fleet operations name it and
         // another click on the coast changes it; a move drops it (FR-1093)
         if (order.mission === 'move') useGameStore.getState().selectFleet(null);
