@@ -177,3 +177,30 @@ button.squadron[data-selected] .ship {
   box-shadow: 0 0 0 1px var(--color-ink);
   pointer-events: none;
 }
+
+/* FR-1668: another Great Power's capital port, while a squadron is selected; the click is its tile's */
+.harbour {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  pointer-events: none;
+}
+
+.harbourDisc {
+  stroke: var(--color-art-paper);
+  stroke-width: 2;
+}
+
+.harbour[data-war] .harbourDisc {
+  stroke: var(--color-art-wax);
+  stroke-width: 2.6;
+}
+
+.harbourAnchor {
+  fill: none;
+  stroke: var(--color-art-paper);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

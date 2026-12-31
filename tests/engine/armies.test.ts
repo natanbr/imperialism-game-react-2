@@ -467,6 +467,19 @@ describe('FR-206 marching', () => {
 });
 
 describe('FR-207 disband', () => {
+  it('FR-1662 at once: the regiments leave as the order is given, with their march; no cash, armaments or worker back; nothing at End Turn', () => {
+    const s = deepFreeze(continent());
+    const order = { ...disband(s, ['2nd Regulars', '1st Artillery'], SW1), atOnce: true } as Order;
+    const after = ordered(s, march(s, ['1st Regulars', '2nd Regulars'], SW1, NW1), order);
+    const ids = after.armies.filter(a => a.ownerId === N1).flatMap(a => a.regiments.map(r => r.id));
+    expect(ids).toContain(idOf(s, N1, '1st Regulars'));
+    expect(ids).not.toContain(idOf(s, N1, '2nd Regulars'));
+    expect(ids).not.toContain(idOf(s, N1, '1st Artillery'));
+    expect(after.intents.map(i => [i.kind, (i as ArmyMoveIntent).regimentIds])).toEqual([['army-move', [idOf(s, N1, '1st Regulars')]]]);
+    expect(after.nations).toEqual(s.nations);
+    expect(ofType(endTurn(after).events, 'regiments-disbanded')).toEqual([]);
+  });
+
   it('FR-207 the regiments go at End Turn before the upkeep step, with no cash, armaments or worker back', () => {
     const s = continent();
     const before = { treasury: nationOf(s, N1).treasury, workers: industryOf(s, N1).workers, armaments: stockOf(s, N1, 'armaments') };

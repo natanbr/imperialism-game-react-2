@@ -298,7 +298,7 @@ it('FR-1127 FR-1123 a save settled under "ports" whose log holds an over-sell lo
   expect(reload.getState().game).toEqual(old.game);
   reload.getState().advanceTurn();
   expect(reload.getState().game.turn).toBe(3);
-  expect(reload.getState().game.rulesRevision).toBe('j25'); // the turns played from here settle under this build's rules; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+  expect(reload.getState().game.rulesRevision).toBe('sqn'); // FR-1665: sqn since several squadrons at sea; the turns played from here settle under this build's rules; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
   const next = saveOf(reload.getState(), new Date(0));
   expect(replaySession(read(write(next)))).toEqual(next.game);
 });

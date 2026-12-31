@@ -59,19 +59,16 @@ test('FR-513 train an Engineer and return a Prospector to industry after continu
   const prospector = page.getByTestId('civilian-orders');
   await prospector.getByRole('button', { name: 'Disband', exact: true }).click();
   const question = page.getByRole('dialog', { name: 'Disband prospector?' });
-  await expect(question).toHaveAccessibleDescription('The prospector becomes an expert worker next turn. The money and paper spent on it are not returned.');
+  await expect(question).toHaveAccessibleDescription('The prospector becomes an expert worker at once. The money and paper spent on it are not returned.');
   await screenshot(page, 'disband');
   await question.getByRole('button', { name: 'Disband prospector' }).click();
-  await expect(prospector.getByRole('button', { name: 'Undo disband' })).toBeVisible();
+  // FR-1662: gone from the map and in industry the same turn
+  await expect(prospector).toHaveCount(0);
 
   await page.reload();
   const save = page.getByRole('dialog', { name: 'Saved game' });
   await expect(save.getByTestId('saved-game-text')).toContainText('turn 2 of 41');
   await save.getByRole('button', { name: 'Continue' }).click();
-  await openCapital(page);
-  await expect(capital.getByTestId('grade-expert')).toContainText(/Expert\s*0/);
-  await capital.getByRole('button', { name: 'Close capital' }).click();
-  await advance(page, 3);
   await openCapital(page);
   await expect(capital.getByTestId('grade-expert')).toContainText(/Expert\s*1/);
   expect(errors).toEqual([]);

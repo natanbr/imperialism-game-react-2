@@ -126,7 +126,7 @@ describe('FR-773 rail deployment is a way of going, not a panel', () => {
     expect(screen.queryByText(/^Rail deployment/)).toBeNull();
     expect(screen.queryByText(/^Sea deployment/)).toBeNull();
     // FR-1121: the rail limit says where it comes from (transport capacity / 5)
-    expect(text(screen.getByTestId('transport-line'))).toBe('Rail: up to 3 (transport capacity 15 / 5), 0 used this turn. Sea: select a squadron on the map and click a coast.');
+    expect(text(screen.getByTestId('transport-line'))).toBe('Rail: up to 3 (transport capacity 15 / 5), 0 used this turn. Sea: select a squadron on the map and click the sea beside a coast.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Deploy by rail' }));
     expect(pendingMarches()).toEqual([expect.objectContaining({ toProvinceId: SE1, via: 'rail' })]);

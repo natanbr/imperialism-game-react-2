@@ -8,7 +8,7 @@ import { test, expect, Page, Locator, openHelp, chooseMenu } from './seededGame'
 // At 1280x720 the Armoury and the Army screen fit the window: neither the page nor the dialog scrolls.
 // M8 QA fix round: the Arms legend (FR-265), the province's and the nation's upkeep (FR-266), the march arrow (FR-263).
 // Review of the QA fix round: each arrow's ends measured against the markers as drawn (FR-271); on turn 4 marches both ways
-// between South-West and North-West and a disband: two arrows side by side, both counts and "−1" on screen (FR-270).
+// between South-West and North-West and a disband: two arrows side by side, both counts on screen (FR-270).
 // Set SCREENSHOT_DIR to also save m8-armoury.png, m8-army.png, m8-map.png and m8-qa-map.png there; m8-qa-map.png is
 // always attached to the test's report.
 
@@ -243,7 +243,7 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m8-map.png` });
 
   // Turn 4, FR-270: 3rd Regulars marches back to South-West while 1st and 2nd Regulars march to North-West, and
-  // 1st Artillery is to be disbanded
+  // 1st Artillery is disbanded, at once (FR-1662)
   await page.getByRole('button', { name: 'Testland army: force size 1, 1 regiment, 4 militia' }).click();
   await page.getByTestId('army-details').click(); // FR-1305: the marker shows the army in the pane; Details opens its card
   const northWest = page.getByRole('dialog', { name: 'Army in Testland North-West' });
@@ -266,14 +266,13 @@ test('FR-214 FR-210 FR-211 FR-212 FR-270 FR-271 armaments, the Armoury, the Army
   await army.getByRole('checkbox', { name: '1st Artillery' }).check();
   await army.getByRole('button', { name: 'Disband', exact: true }).click();
   await army.getByRole('button', { name: 'Yes, disband' }).click();
-  await expect(army.getByTestId('regiment-1st Artillery').getByTestId('status')).toHaveText('Disband ordered');
+  await expect(army.getByTestId('regiment-1st Artillery')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(army).toHaveCount(0);
 
   // Two arrows side by side, each with its count on screen; each still starts and ends at its markers, to its right
-  await expect(markerOn(page, '2-9')).toHaveAccessibleName('Testland army: force size 4, 3 regiments, 4 militia, 2 marching out, 1 marching in, 1 to disband');
+  await expect(markerOn(page, '2-9')).toHaveAccessibleName('Testland army: force size 2, 2 regiments, 4 militia, 2 marching out, 1 marching in');
   await expect(markerOn(page, '4-4')).toHaveAccessibleName('Testland army: force size 1, 1 regiment, 4 militia, 1 marching out, 2 marching in');
-  await expect(page.locator('[data-tile-id="2-9"]').getByTestId('army-disband')).toHaveText('−1');
   const north = page.getByRole('img', { name: 'Testland North-West: 2 regiments marching in from Testland South-West' });
   const south = page.getByRole('img', { name: 'Testland South-West: 1 regiment marching in from Testland North-West' });
   await expect(north.getByTestId('march-count')).toHaveText('2');

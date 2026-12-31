@@ -46,6 +46,8 @@ export interface MarkerView {
   flag: NationMark;
   /** FR-1625: which of the four camps stands for the army, 1 the smallest. */
   camp: number;
+  /** FR-1660: a commander leads it: it has a regiment that can march. Militia, and our regiments on guard, only defend. */
+  led: boolean;
   forceSize: number;
   /** Its non-militia regiments. */
   regiments: number;
@@ -144,6 +146,7 @@ export function markersBySeat(
       color: ownerColor(state, m.ownerId),
       flag: nationMark(state, m.ownerId),
       camp: campFor(m.regiments + m.militia),
+      led: own ? (armyAt(state, m.ownerId, m.provinceId)?.regiments ?? []).some((r) => !isMilitia(r.type) && r.stance !== "defend") : m.regiments > 0,
       forceSize: m.forceSize,
       regiments: m.regiments,
       militia: m.militia,
@@ -640,7 +643,7 @@ export function attackScreenControl(state: GameState, nationId: string, fromProv
 
 /** "Disband": the ticked regiments (`disbandRegiments`). Game over first, then no regiment that can be ticked, then nothing ticked. */
 export function disbandControl(state: GameState, nationId: string, provinceId: string, regimentIds: readonly string[]): ArmyControl {
-  const order: Order = { kind: "disbandRegiments", nationId, provinceId, regimentIds: [...regimentIds] };
+  const order: Order = { kind: "disbandRegiments", nationId, provinceId, regimentIds: [...regimentIds], atOnce: true };
   const result = validateOrder(state, order);
   if (result.ok) return { order };
   if (result.reason !== "game-over") {
@@ -698,9 +701,9 @@ export const groupSelectedText = (group: ArmyGroup): string =>
 /** FR-719: no free active regiment of ours anywhere. */
 export const NO_ARMY_TEXT = "Every active regiment of ours has its orders this turn.";
 
-/** "Disband 2nd Regulars and 1st Artillery? They leave at End Turn; no money, armaments or workers come back." (FR-207) */
+/** "Disband 2nd Regulars and 1st Artillery? They leave at once; no money, armaments or workers come back." (FR-207, FR-1662) */
 export const disbandQuestion = (names: readonly string[]): string =>
-  `Disband ${namesText(names)}? They leave at End Turn; no money, armaments or workers come back.`;
+  `Disband ${namesText(names)}? They leave at once; no money, armaments or workers come back.`;
 
 /** FR-1218 (J12, OC-34): one category's line on the Active tab: how many of its tickable regiments are ticked. */
 export interface CategoryCount {

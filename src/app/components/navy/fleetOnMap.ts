@@ -3,10 +3,13 @@
 // `setFleetMission` Order decides what a squadron may do.
 import { getAdjacentTiles, isOcean } from "@/engine/map/mapHelpers";
 import { seaRegionsOf } from "@/engine/map/seaRegions";
+import { countryName } from "@/engine/world/countries";
 import { provinceById } from "@/engine/world/provinces";
 import { warActive } from "@/engine/diplomacy/queries";
 import { approachesOf, fleetArms } from "@/engine/navy/fleets";
 import { approachRegion } from "@/engine/navy/voyages";
+import { voyageEstimate } from "./fleetBound";
+import { harbourAt } from "./harbours";
 import type { Order, ValidationResult } from "@/engine/orders/Order";
 import type { GameState } from "@/types/GameState";
 import type { Fleet } from "@/types/Navy";
@@ -25,8 +28,7 @@ export function coastalProvinceIds(state: GameState): Set<string> {
 const coastsByMap = new WeakMap<GameState["map"], { provinces: GameState["provinces"]; coasts: ReadonlyMap<string, string> }>();
 
 /**
- * FR-891, FR-1610: the coast (province id) a click on each tile sends a selected squadron to; a tile not in it reaches
- * none (land away from the sea). A coastal province's own tile: that province. Water beside a coast: the first coastal
+ * FR-891, FR-1610: the coast (province id) each tile belongs to for a selected squadron; land away from the sea is not in it. A coastal province's own tile: that province. Water beside a coast: the first coastal
  * province among its land neighbours, in the map's neighbour order. Open water (owner 2026-12-27: "by clicking on any
  * cell in the sea not only the one closest to the shore"): the coast nearest over the water of its sea region, of those
  * where a squadron then lies in that region (`approachRegion`); in a region with none, the nearest coast of the sea.
@@ -71,9 +73,6 @@ export function coastsByTile(state: GameState): ReadonlyMap<string, string> {
 /** FR-891, FR-1610: the coast a click on `tileId` sends a selected squadron to, or undefined when it reaches none. */
 export const coastAt = (state: GameState, tileId: string): string | undefined => coastsByTile(state).get(tileId);
 
-/** FR-892: every tile whose click sends the selected squadron somewhere (they show the sea way's cursor). */
-export const fleetTargetTiles = (state: GameState): Set<string> => new Set(coastsByTile(state).keys());
-
 /** "Testland squadron": a squadron's name, as its map mark gives it. */
 export function fleetName(state: GameState, fleet: Fleet): string {
   return fleet.name || `${state.nations.find((n) => n.id === fleet.ownerNationId)?.name ?? fleet.ownerNationId} squadron`;
@@ -82,30 +81,53 @@ export function fleetName(state: GameState, fleet: Fleet): string {
 /** FR-890, FR-1093: the map's status line while a squadron is selected: what a click does where it is. */
 export const fleetSelectedText = (state: GameState, fleet: Fleet): string =>
   fleet.approach && !fleet.voyage
-    ? `${fleetName(state, fleet)} selected. Click another coast to sail there; at this coast click the province to land or patrol, or its port to blockade; Escape to drop it.`
-    : `${fleetName(state, fleet)} selected. Click a coast or anywhere on the sea to send it there; Escape to drop it.`;
+    ? `${fleetName(state, fleet)} selected. Click the sea here to patrol, or elsewhere to sail there; in war click this coast's land to land troops, or an enemy port to blockade it; Escape to drop it.`
+    : `${fleetName(state, fleet)} selected. Click anywhere on the sea to send it there, or an enemy port to blockade it; Escape to drop it.`;
 
 type FleetOrder = Extract<Order, { kind: "setFleetMission" }>;
 
+/** FR-1661: whether the squadron holds off `coast`, not under way. */
+const isOff = (fleet: Fleet, coast: string): boolean => fleet.approach?.provinceId === coast && !fleet.voyage;
+
+/** FR-1661: the country other than ours that owns `provinceId`, and whether we are at war with it now. */
+function foreignOwner(state: GameState, fleet: Fleet, provinceId: string): { id: string; war: boolean } | undefined {
+  const id = provinceById(state, provinceId)?.ownerId;
+  return id && id !== fleet.ownerNationId ? { id, war: warActive(state, fleet.ownerNationId, id) } : undefined;
+}
+
 /**
- * FR-1093 (owner 2026-12-10, roadmap H4: "first it must get to the destination (only move possible); then after it's
- * there the player clicks on the province to select the type of action"): the one Order a click on `tile` gives the
- * selected squadron, or undefined when the click reaches no coast. Away from that coast (or still sailing) it sails
- * there and holds ("move"). Arrived off that coast: at war with the province's owner, a click on its port tile
- * blockades (a built port or the city) and a click on its other land lands (a landing site, "station"); otherwise a click on its land or port patrols.
- * A click on the water there leaves it holding ("move"). The engine judges the Order.
+ * FR-1093, FR-1661 (owner 2026-12-30: over the land "it should be one of the allowed available actions (similar to the
+ * original game)"): the one Order a click on `tile` gives the selected squadron, or undefined when it gives none. Ships
+ * sail by a click on the sea: "move" to its coast, and off the coast they hold "patrol". The land answers only off that
+ * coast and at war with its owner: "station" (a landing site). FR-1668: an enemy's dock (a built port, the capital or its
+ * harbour's mark) is "blockade" from anywhere: the squadron sails there first. The engine judges the Order.
  */
 export function fleetClickOrder(state: GameState, fleet: Fleet, tile: Tile): FleetOrder | undefined {
+  const order = (mission: FleetOrder["mission"], provinceId: string): FleetOrder => ({ kind: "setFleetMission", nationId: fleet.ownerNationId, fleetId: fleet.id, mission, provinceId });
+  const dock = enemyDock(state, fleet, tile);
+  if (dock) return order("blockade", dock);
   const coast = coastAt(state, tile.id);
   if (!coast) return undefined;
-  const order = (mission: FleetOrder["mission"]): FleetOrder => ({ kind: "setFleetMission", nationId: fleet.ownerNationId, fleetId: fleet.id, mission, provinceId: coast });
-  const arrived = fleet.approach?.provinceId === coast && !fleet.voyage;
-  if (!arrived || isOcean(tile)) return order("move");
-  const owner = provinceById(state, coast)?.ownerId;
-  const war = !!owner && owner !== fleet.ownerNationId && warActive(state, fleet.ownerNationId, owner);
-  // The dock: a built port, or the city (the capital is a port, as the home berth is)
-  if (war) return order(tile.port || tile.cityId ? "blockade" : "station");
-  return order("patrol");
+  if (isOcean(tile)) return order(isOff(fleet, coast) ? "patrol" : "move", coast);
+  if (!isOff(fleet, coast) || !foreignOwner(state, fleet, coast)?.war) return undefined;
+  return order("station", coast);
+}
+
+/** FR-1668: a dock of a country at war with us that a click blockades from anywhere: a capital's harbour, or a built port. */
+function enemyDock(state: GameState, fleet: Fleet, tile: Tile): string | undefined {
+  const harbour = harbourAt(state, fleet.ownerNationId, tile.id);
+  if (harbour) return harbour.war ? harbour.provinceId : undefined;
+  if (isOcean(tile) || !(tile.port || tile.cityId) || !tile.provinceId) return undefined;
+  return coastAt(state, tile.id) && foreignOwner(state, fleet, tile.provinceId)?.war ? tile.provinceId : undefined;
+}
+
+/** FR-1661: why a click on this land gives the selected squadron no order (`fleetClickOrder` undefined), as its tooltip. */
+export function fleetLandText(state: GameState, fleet: Fleet, tile: Tile): string {
+  const coast = coastAt(state, tile.id);
+  const owner = coast ? foreignOwner(state, fleet, coast) : undefined;
+  if (!coast || !owner) return SHIPS_AT_SEA_TEXT;
+  if (!owner.war) return `Ships can land troops or blockade here only in war: we are at peace with ${countryName(state, owner.id) ?? owner.id}.`;
+  return `First sail to the sea beside ${provinceById(state, coast)?.name ?? coast}; from there the squadron can land troops or blockade.`;
 }
 
 /** FR-1093: why the engine refused a click's Order, in the map line's words. */
@@ -120,12 +142,12 @@ export function fleetRefusalText(state: GameState, fleet: Fleet, order: FleetOrd
     case "not-at-war":
       return `We are not at war with ${coast}'s owner.`;
     default:
-      return `${name} cannot do that now: another squadron of ours is at sea.`;
+      return `${name} cannot do that now.`;
   }
 }
 
-/** FR-891: a click that reaches no coast (FR-1610: land away from the sea). */
-export const NO_COAST_TEXT = "Ships sail to a coast: click a coastal province or anywhere on the sea.";
+/** FR-1661: our own land, and land away from the sea. */
+export const SHIPS_AT_SEA_TEXT = "Ships stay at sea: click the water to sail there.";
 
 /** FR-1611: the tooltip of water whose click sails the squadron: open water may be far from the coast it goes to. */
 export const sailHint = (state: GameState, provinceId: string): string => `Sail to ${provinceById(state, provinceId)?.name ?? provinceId}`;
@@ -155,7 +177,7 @@ export const landingNextTurnText = (coast: string, fleet: Fleet): string =>
 export function fleetOrderedText(state: GameState, fleet: Fleet, mission: string, provinceId?: string): string {
   const coast = provinceId ? provinceById(state, provinceId)?.name ?? provinceId : undefined;
   const name = coast ? missionName(mission, coast) : undefined;
-  if (name && coast) return `${fleetName(state, fleet)}: ${name} at End Turn.${mission === "station" ? ` ${landingNextTurnText(coast, fleet)}` : ""}`;
+  if (name && coast) return `${fleetName(state, fleet)}: ${name}${sailing(state, fleet, provinceId)} at End Turn.${mission === "station" ? ` ${landingNextTurnText(coast, fleet)}` : ""}`;
   const there = !!provinceId && fleet.approach?.provinceId === provinceId && !fleet.voyage;
   const what: Record<string, string> = {
     move: there ? `holds off ${coast}` : `sails to ${coast} and holds there`,
@@ -163,6 +185,12 @@ export function fleetOrderedText(state: GameState, fleet: Fleet, mission: string
     return: "returns to the home berth",
   };
   return `${fleetName(state, fleet)} ${what[mission] ?? `sails to ${coast}`} at End Turn.`;
+}
+
+/** FR-1668: ", 2 turns away" for a coast a longer voyage reaches; nothing otherwise. */
+function sailing(state: GameState, fleet: Fleet, provinceId: string | undefined): string {
+  const turns = voyageEstimate(state, fleet, provinceId);
+  return turns && turns > 1 ? `, ${turns} turns away,` : "";
 }
 
 /** FR-1212: a mission tile's tooltip: its name, and for a landing site when the troops can attack. */
