@@ -51,7 +51,7 @@ interface BannerParts {
   level?: number | null;
   levelTitle?: string;
   upgrade?: BannerUpgrade;
-  /** FR-1720: what the Upgrade icon asks about: the size now (this turn's orders included), the next and the order. */
+  /** FR-1740: what the Upgrade icon asks about: the size now (this turn's orders included), the next and the order. */
   question?: { from: number; expansion: ExpansionView; order: Order };
 }
 

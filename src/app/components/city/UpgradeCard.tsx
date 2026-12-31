@@ -28,10 +28,10 @@ export interface UpgradeCardProps {
 }
 
 /**
- * FR-1720 (owner 2026-12-30: "when clicking upgrade I expect (similar to original game) another popup showing the needed
+ * FR-1740 (owner 2026-12-30: "when clicking upgrade I expect (similar to original game) another popup showing the needed
  * materials for upgrade + accept or deny options"): the question the Upgrade icon opens over the building's popup: the
  * capacity now and after, each material with what is needed and what the warehouse holds, then Accept and Decline. Only
- * Accept sends the order. FR-1721: Accept cannot be pressed while the engine would refuse the order.
+ * Accept sends the order. FR-1741: Accept cannot be pressed while the engine would refuse the order.
  */
 export const UpgradeCard: React.FC<UpgradeCardProps> = ({ title, art, from, expansion, order, game, nation, onAccept, onDecline }) => {
   const describedBy = useId();

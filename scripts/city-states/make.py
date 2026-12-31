@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FR-1722 to FR-1724: the City's working and idle pictures, made from the development set's own patches.
+"""FR-1742 to FR-1744: the City's working and idle pictures, made from the development set's own patches.
 
 For each mill and workshop at each size it writes, in the patch's own box and transparent elsewhere:
   public/assets/city-states/<site>-l<level>-idle.webp  what an idle site hides: finished goods gone from the yard, fires out

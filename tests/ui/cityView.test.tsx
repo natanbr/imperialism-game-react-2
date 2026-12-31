@@ -206,7 +206,7 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
     fireEvent.click(plotButton('lumberMill'));
     render(<CityBuildingModal />);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade Lumber mill' }));
-    // FR-1720: the icon asks first
+    // FR-1740: the icon asks first
     expect(orders).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
     expect(orders).toHaveLength(1);

@@ -3,7 +3,7 @@ import React from "react";
 import { CardBanner } from "../card/Card";
 import styles from "./City.module.css";
 
-/** FR-1040, FR-1720: the Upgrade icon opens the Upgrade question (UpgradeCard.tsx); the cost is its tooltip too. */
+/** FR-1040, FR-1740: the Upgrade icon opens the Upgrade question (UpgradeCard.tsx); the cost is its tooltip too. */
 export interface BannerUpgrade {
   /** "Upgrade Lumber mill" ("Build Power Plant" before the plant stands). */
   label: string;

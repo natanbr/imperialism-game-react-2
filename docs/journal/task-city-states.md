@@ -1,6 +1,6 @@
 # Task: Upgrade asks first; mills and workshops at work and idle (2026-12-30, branch `claude/project-thread-lwaq59`)
 
-Size: M (FR-1720 to FR-1724; FR-1725 to FR-1739 free). Owner: "when clicking upgrade I expect (similar to original game) another
+Size: M (FR-1740 to FR-1744; FR-1745 to FR-1759 free). Owner: "when clicking upgrade I expect (similar to original game) another
 popup showing the needed materials for upgrade + accept or deny options" and "the original artwork included different states for
 working and non working mills and workshops in the city revisit it". View only: no order, rule or save changed.
 

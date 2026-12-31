@@ -1,4 +1,4 @@
-// FR-1722 to FR-1724 (owner 2026-12-30: "the original artwork included different states for working and non working mills
+// FR-1742 to FR-1744 (owner 2026-12-30: "the original artwork included different states for working and non working mills
 // and workshops in the city revisit it"): what each industrial site of the City shows while it works and while it stands
 // idle. The rule is the animated city's of 2026-12-07 (docs/art/handoff-2026-12-07/city-v3-CLAUDE-HANDOFF.md): working =
 // goods in the yard, windows lit, metal glowing, smoke; idle = no goods, dark, no smoke. The pictures are made from the

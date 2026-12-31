@@ -345,7 +345,7 @@ Wire `ui/upgrade.png` in `BuildingBanner.tsx` (an `InkPicture` in place of `Upgr
 
 ## 11. City animation (2026-12-09, roadmap G10, B-U15, FR-1054): partly done
 
-Since 2026-12-30 (FR-1722 to FR-1724) the lit windows and the smoke below exist: `public/assets/city-states/`, made from the
+Since 2026-12-30 (FR-1742 to FR-1744) the lit windows and the smoke below exist: `public/assets/city-states/`, made from the
 set's own patches by `scripts/city-states/make.py`, with an idle picture per mill and workshop. The train's steam, the
 soldiers, cows and the rest are still wanted.
 

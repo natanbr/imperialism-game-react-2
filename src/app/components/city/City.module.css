@@ -141,7 +141,7 @@
   cursor: pointer;
 }
 
-/* FR-1724: a working chimney's smoke, above every patch. Sizes are in percent of the canvas and of the puff, so the plume
+/* FR-1744: a working chimney's smoke, above every patch. Sizes are in percent of the canvas and of the puff, so the plume
    scales with the scene. Its puffs stand still, larger and fainter as they rise; with motion allowed they drift. */
 .smoke {
   position: absolute;

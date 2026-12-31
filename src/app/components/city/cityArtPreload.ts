@@ -75,7 +75,7 @@ export function preloadCityArt(srcs: readonly string[]): Promise<void> {
 /** True when every picture is decoded (or has failed). */
 export const cityArtDecoded = (srcs: readonly string[]): boolean => srcs.every((src) => done.has(src));
 
-/** The pictures the City draws now for the active nation: its base, its patches (FR-960) and their states (FR-1722). */
+/** The pictures the City draws now for the active nation: its base, its patches (FR-960) and their states (FR-1742). */
 function currentCityArt(): string[] {
   const state = useGameStore.getState();
   const nation = selectActiveNation(state);

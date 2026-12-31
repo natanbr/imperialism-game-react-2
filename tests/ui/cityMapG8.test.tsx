@@ -2,7 +2,7 @@
 // FR-1046 to FR-1054 (roadmap G8, G9, G10; bugs B-U13 to B-U15; owner feedback 2026-12-09, "City view"): one brick frame,
 // no office labels, the Capitol in two halves (Trade School, Foreign Office), the University and the Armoury clickable, the
 // orders buttons in the City HUD, no hover tint, the City's art preloaded after first paint and shown only when decoded,
-// and the only motion the chimneys' smoke (FR-1724, cityStates.test.tsx).
+// and the only motion the chimneys' smoke (FR-1744, cityStates.test.tsx).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
@@ -62,7 +62,7 @@ function openCity(state: GameState = newGame({ seed: 1, world: 'continent' })) {
 const drawn = (state: GameState) => {
   const nation = nationOf(state, N1);
   const patches = cityPatches(nation, cityPlots(state, nation));
-  return [CITY_BASE_ART, ...patches.map((p) => p.src), ...drawnStateArt(patches, siteStates(state, nation))]; // FR-1722
+  return [CITY_BASE_ART, ...patches.map((p) => p.src), ...drawnStateArt(patches, siteStates(state, nation))]; // FR-1742
 };
 
 beforeEach(() => __resetCityArt());
@@ -329,7 +329,7 @@ describe('FR-1053 the City shows only when its pictures are decoded', () => {
 });
 
 describe('FR-1054 the shipped set is static', () => {
-  it('FR-1054 the manifest says the set is static and the folder holds no strip or frame; the City\'s only motion is the smoke (FR-1724)', () => {
+  it('FR-1054 the manifest says the set is static and the folder holds no strip or frame; the City\'s only motion is the smoke (FR-1744)', () => {
     const SET = join(ROOT, 'public', 'assets', 'city-development');
     const manifest = JSON.parse(readFileSync(join(SET, 'manifest.json'), 'utf8')) as { animation: string; layers: Record<string, unknown>[] };
     // A delivery with animation data fails here: wire it (CSS steps under prefers-reduced-motion: no-preference)

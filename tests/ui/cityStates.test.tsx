@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// FR-1722 to FR-1724 (owner 2026-12-30: "the original artwork included different states for working and non working mills and
+// FR-1742 to FR-1744 (owner 2026-12-30: "the original artwork included different states for working and non working mills and
 // workshops in the city revisit it"): a site that makes something this turn is drawn working (goods, light, smoke), any
 // other idle (no goods, fires out), at every size.
 import { describe, expect, it } from 'vitest';
@@ -27,15 +27,15 @@ const openCity = (state: GameState) => {
 const over = (id: string) => screen.getByTestId('city-scene').querySelector(`img[data-over="${id}"]`);
 const patch = (id: string) => screen.getByTestId('city-scene').querySelector(`img[data-layer="${id}"]`)!;
 
-describe('FR-1722 which sites work', () => {
-  it('FR-1722 a mill works when its order will be made this turn; without an order or without its goods it is idle', () => {
+describe('FR-1742 which sites work', () => {
+  it('FR-1742 a mill works when its order will be made this turn; without an order or without its goods it is idle', () => {
     expect(stateIn(steelRuns(), 'steel-mill')).toBe('working');
     expect(stateIn(setBuilding(steelRuns(), N1, 'steelMill', { capacity: 8, orders: {} }), 'steel-mill')).toBe('idle');
     // Ordered, but no iron to make it from
     expect(stateIn(setWarehouse(steelRuns(), N1, { [ResourceType.Coal]: 10, [ResourceType.IronOre]: 0 }), 'steel-mill')).toBe('idle');
   });
 
-  it('FR-1722 the Power Plant works while it burns fuel; the offices, station, warehouse and shipyard have no state', () => {
+  it('FR-1742 the Power Plant works while it burns fuel; the offices, station, warehouse and shipyard have no state', () => {
     const plant = (fuel: number) =>
       setWarehouse(setIndustry(setTechnologies(game(), N1, 'oilDrilling'), N1, { powerPlant: { capacity: 4, pendingCapacity: 0, fuel } }), N1, { [MaterialType.Fuel]: 5 });
     expect(stateIn(plant(2), 'power-plant')).toBe('working');
@@ -44,8 +44,8 @@ describe('FR-1722 which sites work', () => {
   });
 });
 
-describe('FR-1723 the pictures of the two states', () => {
-  it('FR-1723 every mill, workshop and plant differs between working and idle at every size', () => {
+describe('FR-1743 the pictures of the two states', () => {
+  it('FR-1743 every mill, workshop and plant differs between working and idle at every size', () => {
     for (const { id, plots, maxLevel } of CITY_LAYERS.filter((l) => STATE_ART[l.id])) {
       expect(plots).toHaveLength(1);
       for (let level = id === 'farm' ? 4 : 1; level <= maxLevel; level++) expect(stateArt(id, level, 'working'), `${id} ${level}`).not.toBe(stateArt(id, level, 'idle'));
@@ -53,7 +53,7 @@ describe('FR-1723 the pictures of the two states', () => {
     expect(stateArt('warehouse', 4, null)).toBeNull();
   });
 
-  it('FR-1723 the listed pictures are exactly the files on disk, each the size of its patch', () => {
+  it('FR-1743 the listed pictures are exactly the files on disk, each the size of its patch', () => {
     const DIR = join(ROOT, 'public', 'assets', 'city-states');
     const listed = allCityStateArt();
     expect(new Set(listed).size).toBe(listed.length);
@@ -68,7 +68,7 @@ describe('FR-1723 the pictures of the two states', () => {
     }
   });
 
-  it('FR-1723 the City lays the state over its patch, in the same box, and says it in the tooltip', () => {
+  it('FR-1743 the City lays the state over its patch, in the same box, and says it in the tooltip', () => {
     const view = openCity(steelRuns());
     expect(patch('steel-mill').getAttribute('data-state')).toBe('working');
     expect(over('steel-mill')!.getAttribute('src')).toBe(`${CITY_STATES_BASE}steel-mill-l3-lit.webp`);
@@ -85,8 +85,8 @@ describe('FR-1723 the pictures of the two states', () => {
   });
 });
 
-describe('FR-1724 chimney smoke', () => {
-  it('FR-1724 smoke rises from a working mill\'s chimney only, its foot inside the mill\'s own picture', () => {
+describe('FR-1744 chimney smoke', () => {
+  it('FR-1744 smoke rises from a working mill\'s chimney only, its foot inside the mill\'s own picture', () => {
     const p = { layer: layer('steel-mill'), level: 3, src: '' };
     expect(smokeOf(p, 'idle')).toEqual([]);
     expect(smokeOf(p, 'working')).toEqual([{ x: 604 + 212, y: 351 + 15 }]);
@@ -100,7 +100,7 @@ describe('FR-1724 chimney smoke', () => {
     expect(screen.getByTestId('city-scene').querySelectorAll('[data-smoke]')).toHaveLength(0);
   });
 
-  it('FR-1724 the smoke moves only with motion allowed and lets the mouse through', () => {
+  it('FR-1744 the smoke moves only with motion allowed and lets the mouse through', () => {
     const css = readFileSync(join(ROOT, 'src/app/components/city/City.module.css'), 'utf8');
     expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.smoke img \{\s*animation: city-smoke/);
     expect(css.match(/animation:/g)).toHaveLength(1);

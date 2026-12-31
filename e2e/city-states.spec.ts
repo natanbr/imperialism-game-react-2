@@ -1,4 +1,4 @@
-// FR-1720 to FR-1724 in the running app at 1440x900: the City drawn idle and working at three sizes, smoke only over
+// FR-1740 to FR-1744 in the running app at 1440x900: the City drawn idle and working at three sizes, smoke only over
 // working chimneys and still under reduced motion, and the Upgrade question with its Accept and Decline.
 // Screenshots go to the test's output folder, or SCREENSHOT_DIR when set.
 import type { TestInfo } from '@playwright/test';
@@ -42,7 +42,7 @@ async function openCity(page: Page) {
 test.use({ viewport: { width: 1440, height: 900 } });
 
 for (const step of [1, 2, 3, 4] as const) {
-  test(`FR-1722 FR-1723 size ${step}, nothing ordered: every site idle, no smoke`, async ({ page }, testInfo) => {
+  test(`FR-1742 FR-1743 size ${step}, nothing ordered: every site idle, no smoke`, async ({ page }, testInfo) => {
     await startSeededGame(page, city(step, false));
     const scene = await openCity(page);
     await expect(scene.locator('img[data-state="idle"]')).toHaveCount(9);
@@ -50,7 +50,7 @@ for (const step of [1, 2, 3, 4] as const) {
     await scene.screenshot({ path: shotPath(testInfo, `city-size-${step}-idle.png`) });
   });
 
-  test(`FR-1722 FR-1723 FR-1724 size ${step}, all ordered: every site working, smoke from every chimney`, async ({ page }, testInfo) => {
+  test(`FR-1742 FR-1743 FR-1744 size ${step}, all ordered: every site working, smoke from every chimney`, async ({ page }, testInfo) => {
     await startSeededGame(page, city(step, true));
     const scene = await openCity(page);
     await expect(scene.locator('img[data-state="working"]')).toHaveCount(9);
@@ -61,7 +61,7 @@ for (const step of [1, 2, 3, 4] as const) {
   });
 }
 
-test('FR-1724 the smoke stands still under reduced motion', async ({ page }, testInfo) => {
+test('FR-1744 the smoke stands still under reduced motion', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startSeededGame(page, city(3, true));
   const scene = await openCity(page);
@@ -69,7 +69,7 @@ test('FR-1724 the smoke stands still under reduced motion', async ({ page }, tes
   await scene.screenshot({ path: shotPath(testInfo, 'city-still-smoke.png') });
 });
 
-test('FR-1720 FR-1721 Upgrade asks first: Decline sends nothing, Accept orders the expansion', async ({ page }, testInfo) => {
+test('FR-1740 FR-1741 Upgrade asks first: Decline sends nothing, Accept orders the expansion', async ({ page }, testInfo) => {
   const ordered = () => page.evaluate((key) => ((JSON.parse(localStorage.getItem(key) ?? '{}').ordersThisTurn ?? []) as { kind: string }[]).filter((o) => o.kind === 'expandBuilding').length, SAVE_KEY);
   await startSeededGame(page, city(2, false));
   await openCity(page);

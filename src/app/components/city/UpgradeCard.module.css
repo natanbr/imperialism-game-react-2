@@ -1,4 +1,4 @@
-/* FR-1720: the Upgrade question over a City building's popup */
+/* FR-1740: the Upgrade question over a City building's popup */
 .card {
   width: 400px;
   max-width: calc(var(--win-w) - 32px);

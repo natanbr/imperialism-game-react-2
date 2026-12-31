@@ -31,7 +31,7 @@ function openPopup(id: CityBuildingId, state: GameState = game()) {
   return { orders, view, dialog: () => screen.getAllByRole('dialog')[0] };
 }
 
-/** FR-1720: the Upgrade question's Accept. */
+/** FR-1740: the Upgrade question's Accept. */
 const accept = () => fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
 
 const EVERY_POPUP: [CityBuildingId, string][] = [
@@ -102,7 +102,7 @@ describe('FR-1039 the banner shows the building\'s level', () => {
   });
 });
 
-describe('FR-1720 FR-1721 the Upgrade icon asks before it orders', () => {
+describe('FR-1740 FR-1741 the Upgrade icon asks before it orders', () => {
   const mill = (stock: Record<string, number>, pendingCapacity = 0) =>
     setBuilding(setWarehouse(game(), N1, stock), N1, 'lumberMill', { capacity: 4, pendingCapacity });
   const openQuestion = () => {
@@ -110,7 +110,7 @@ describe('FR-1720 FR-1721 the Upgrade icon asks before it orders', () => {
     return screen.getByRole('dialog', { name: 'Upgrade Lumber mill' });
   };
 
-  it('FR-1720 it opens a second popup with the capacity, each material needed and held, Accept and Decline; only Accept orders', () => {
+  it('FR-1740 it opens a second popup with the capacity, each material needed and held, Accept and Decline; only Accept orders', () => {
     const { orders } = openPopup('lumberMill', mill({ lumber: 20, steel: 5 }));
     let question = openQuestion();
     expect(orders).toEqual([]);
@@ -133,7 +133,7 @@ describe('FR-1720 FR-1721 the Upgrade icon asks before it orders', () => {
     expect(screen.getByTestId('popup-pending').textContent).toBe('+4 next turn');
   });
 
-  it('FR-1721 with too little in the warehouse Accept cannot be pressed and the popup says what is missing', () => {
+  it('FR-1741 with too little in the warehouse Accept cannot be pressed and the popup says what is missing', () => {
     const { orders } = openPopup('lumberMill', mill({ lumber: 20, steel: 1 }));
     const question = openQuestion();
     const button = within(question).getByRole('button', { name: 'Accept' }) as HTMLButtonElement;
@@ -144,7 +144,7 @@ describe('FR-1720 FR-1721 the Upgrade icon asks before it orders', () => {
     expect(orders).toEqual([]);
   });
 
-  it('FR-1720 a second upgrade in the same turn starts from the size already ordered', () => {
+  it('FR-1740 a second upgrade in the same turn starts from the size already ordered', () => {
     openPopup('lumberMill', mill({ lumber: 20, steel: 20 }, 4));
     expect(within(openQuestion()).getByTestId('upgrade-capacity').textContent).toMatch(/8.*16/);
   });

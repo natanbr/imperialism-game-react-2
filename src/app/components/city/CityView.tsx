@@ -26,7 +26,7 @@ import { HudIcon } from "../HUD/orders/HudIcons";
 import { PaneButton } from "../HUD/PaneButton";
 import styles from "./City.module.css";
 
-/** A plot's tooltip; an industrial site says its state in words too (FR-1722). */
+/** A plot's tooltip; an industrial site says its state in words too (FR-1742). */
 const openTitle = (plot: CityPlot, state: SiteState | null) => `Open ${plot.name}${state === null ? "" : state === "working" ? " (working this turn)" : " (idle this turn)"}`;
 
 /** FR-961: a plot's label, the accessible control, standing near the bottom of its layer (`labelAnchor`), FR-1047. */
@@ -89,7 +89,7 @@ const AreaPlot: React.FC<{ plot: CityPlot; area: CityArea; onOpen: (plot: CityPl
 
 /**
  * FR-960: one patch at its registered box and z-index on the canvas, scaled with the scene; over it, in the same box, what
- * its state adds or takes away (FR-1722, FR-1723).
+ * its state adds or takes away (FR-1742, FR-1743).
  */
 const Patch: React.FC<{ patch: CityPatch; state: SiteState | null }> = ({ patch: { layer, level, src }, state }) => {
   const place = { ...percentBox(layer), zIndex: layer.zIndex };
@@ -114,10 +114,10 @@ const Patch: React.FC<{ patch: CityPatch; state: SiteState | null }> = ({ patch:
   );
 };
 
-/** FR-1724: how many puffs a plume has; City.module.css spaces them out. */
+/** FR-1744: how many puffs a plume has; City.module.css spaces them out. */
 const PUFFS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
-/** FR-1724: the smoke of one chimney, its foot at the chimney's mouth; its puffs drift up slowly, or stand still for reduced motion. */
+/** FR-1744: the smoke of one chimney, its foot at the chimney's mouth; its puffs drift up slowly, or stand still for reduced motion. */
 const Smoke: React.FC<{ at: { x: number; y: number }; steam: boolean }> = ({ at, steam }) => (
   <span
     className={`${styles.smoke} ${steam ? styles.steam : ""}`}
@@ -179,7 +179,7 @@ const CityScene: React.FC = () => {
   const back = useRef<HTMLButtonElement>(null);
   const plots = useMemo(() => (nation ? cityPlots(game, nation) : []), [game, nation]);
   const patches = useMemo(() => (nation ? cityPatches(nation, plots) : []), [nation, plots]);
-  // FR-1722: which sites work this turn, as the orders stand now
+  // FR-1742: which sites work this turn, as the orders stand now
   const stateOf = useMemo(() => (nation ? siteStates(game, nation) : () => null), [game, nation]);
   // FR-1053: the scene shows when its base and patches are decoded, never a half-painted City
   const art = useMemo(() => [CITY_BASE_ART, ...patches.map((p) => p.src), ...drawnStateArt(patches, stateOf)], [patches, stateOf]);
