@@ -2,8 +2,8 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-31",
- "basis": "main 41dccacb, played 2026-12-30 on New game's default world and on Demo; Transport read in main e01d49b3; the original from its captures",
- "headline": "Compared view by view with the original, our game differs in 180 places (tab \"Differences\"): you clearly approved 31, 9 wait for phase 2 with your yes, 17 are being changed now, and 123 are not approved by you. So phase 1 is not finished. The earlier \"all 20 checks match\" was true for those 20 checks only; they did not look at every view and popup. Of the 46 gaps in the rules, 35 are closed.",
+ "basis": "main 41dccacb, played 2026-12-30 on New game's default world and on Demo; Transport and Trade read in main e68e5b03; the original from its captures",
+ "headline": "Compared view by view with the original, our game differs in 177 places (tab \"Differences\"): you clearly approved 31, 9 wait for phase 2 with your yes, 13 are being changed now, and 124 are not approved by you. So phase 1 is not finished. The earlier \"all 20 checks match\" was true for those 20 checks only; they did not look at every view and popup. Of the 46 gaps in the rules, 35 are closed.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -3137,15 +3137,15 @@
    ],
    "title": "Board of Trade as in the original: no order by default",
    "screen": "trade",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "\"Buy\" is pressed on every row with a 0.",
+   "currently": "No order until you press Buy or Sell; a chalkboard in a wooden frame, brass tabs, a ship beside the holds.",
    "expected": "No order until you press Buy or Sell; chalkboard, brass tabs, a ship with the holds.",
    "changes": [
     "Pull request 205"
    ],
-   "notes": "In \"Make trade screen player friendly\".",
+   "notes": "Merged 2026-12-31. Read in its requirements, not played by this thread. What still differs: TRADE-4 to TRADE-10 in the tab \"Differences\".",
    "hours": 6
   },
   {
@@ -3217,12 +3217,12 @@
    "status": "blocked",
    "priority": "P1",
    "phase": 1,
-   "currently": "123 differences that you did not approve, listed in the tab \"Differences\".",
+   "currently": "124 differences that you did not approve, listed in the tab \"Differences\".",
    "expected": "Each one is either changed to the original's way or approved by you.",
    "changes": [
     "One pull request per view, the most used views first: map, side panel, city, offer sheet, Deal Book, newspaper"
    ],
-   "notes": "Starts when you answer Q-30. The hours are a rough guess for the 93 to change.",
+   "notes": "Starts when you answer Q-30. The hours are a rough guess for the 94 to change.",
    "hours": 40,
    "decision": "Q-30"
   }
@@ -4080,16 +4080,16 @@
   },
   {
    "id": "Q-30",
-   "title": "Change the 93 differences that were my choice to the original's way?",
+   "title": "Change the 94 differences that were my choice to the original's way?",
    "screen": "Every view: tab \"Differences\"",
    "task": "U7",
    "card": "",
-   "now": "123 differences are not approved: 93 I chose and would change, 12 I chose and suggest to keep, 12 came from an earlier wish or question of yours, 6 cannot be settled yet (they need a check of the original, or the work of phase 2).",
+   "now": "124 differences are not approved: 94 I chose and would change, 12 I chose and suggest to keep, 12 came from an earlier wish or question of yours, 6 cannot be settled yet (they need a check of the original, or the work of phase 2).",
    "expected": "Our game follows the original except where you clearly approved a difference.",
    "options": [
     {
-     "label": "Change the 93",
-     "text": "Change these 93 to the original's way. Keep the 12 marked \"I suggest to keep\" and the 12 from your earlier wishes until you say otherwise.",
+     "label": "Change the 94",
+     "text": "Change these 94 to the original's way. Keep the 12 marked \"I suggest to keep\" and the 12 from your earlier wishes until you say otherwise.",
      "pros": "One answer settles most of the list, and nothing you asked for is lost",
      "cons": "The 12 still need a yes or no from you later"
     },
@@ -4106,7 +4106,7 @@
      "cons": "A long list to read"
     }
    ],
-   "suggestion": "Change the 93. You can still name single rows to keep.",
+   "suggestion": "Change the 94. You can still name single rows to keep.",
    "objection": "Changing your earlier wishes too undoes work you asked for this month. Picking row by row costs you the most time."
   }
  ],

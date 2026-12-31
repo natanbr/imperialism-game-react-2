@@ -1667,8 +1667,8 @@
      "diff": "different",
      "what": "No order at the start",
      "original": "Neither bid nor offer",
-     "ours": "\"Buy\" is already pressed with a 0",
-     "state": "progress",
+     "ours": "No order until you press Buy or Sell",
+     "state": "closed",
      "pr": 205,
      "note": "Your words, 2026-12-30: \"should be non by default\"."
     },
@@ -1678,8 +1678,8 @@
      "diff": "different",
      "what": "Look of the board",
      "original": "Chalkboard in a wooden frame, brass loops",
-     "ours": "A parchment table",
-     "state": "progress",
+     "ours": "Chalkboard in a wooden frame, brass tabs",
+     "state": "closed",
      "pr": 205
     },
     {
@@ -1688,8 +1688,8 @@
      "diff": "different",
      "what": "Holds",
      "original": "A ship picture with the number",
-     "ours": "A line of text",
-     "state": "progress",
+     "ours": "A ship picture beside the holds",
+     "state": "closed",
      "pr": 205
     },
     {
@@ -1698,10 +1698,11 @@
      "diff": "extra",
      "what": "Row of flags per good",
      "original": "Not on the board",
-     "ours": "Buyers or sellers as flags on every row",
-     "state": "progress",
+     "ours": "Flags of the minor countries you may trade with, and a count of the others",
+     "state": "not",
      "pr": 205,
-     "note": "Fewer flags: only countries you may trade with. The original has none here."
+     "note": "Fewer flags since pull request 205; the original has none here.",
+     "do": "follow"
     },
     {
      "id": "TRADE-5",
@@ -1709,7 +1710,7 @@
      "diff": "extra",
      "what": "Names of the goods",
      "original": "Pictures only, the name at the top right",
-     "ours": "A name beside each picture",
+     "ours": "A name beside each picture; the Buy and Sell tabs keep their names",
      "state": "not",
      "do": "follow"
     },
