@@ -18,11 +18,8 @@ export interface StepperProps {
    * ("Arvelia favours Valdoria"). It is visible, and the "+" button's accessible description.
    */
   note?: { text: string; tone: "refusal" | "info" };
-  /**
-   * The Board of Trade (FR-257): at 0 there is no "−" button, only its place, so no button is disabled without a
-   * visible reason. Without it "−" is disabled at 0 (the World market, FR-074).
-   */
-  hideLessAtZero?: boolean;
+  /** The Board of Trade (FR-605): the id of a line drawn elsewhere that also describes "+". */
+  describedById?: string;
   /**
    * The Board of Trade (FR-574): a refused "+" stays in the Tab order (aria-disabled, its press sends nothing). Its
    * reason is its accessible description, and shows beside it while it has focus or after a press.
@@ -31,22 +28,18 @@ export interface StepperProps {
 }
 
 /** "− n +": each press sends this turn's total one lower or higher; the engine judges it (FR-074, FR-194). */
-export const Stepper: React.FC<StepperProps> = ({ label, name, value, testId, onChange, moreRefusal, note, hideLessAtZero, focusableRefusal }) => {
+export const Stepper: React.FC<StepperProps> = ({ label, name, value, testId, onChange, moreRefusal, note, describedById, focusableRefusal }) => {
   const noteId = useId();
   const reasonId = useId();
   const [reasonShown, setReasonShown] = useState(false);
   const refused = moreRefusal !== undefined;
   const focusable = focusableRefusal === true && refused;
-  const describedBy = [focusable ? reasonId : undefined, note ? noteId : undefined].filter(Boolean).join(" ") || undefined;
+  const describedBy = [focusable ? reasonId : undefined, note ? noteId : undefined, describedById].filter(Boolean).join(" ") || undefined;
   return (
     <span className={`${styles.amount} ${focusableRefusal ? styles.amountAnchor : ""}`}>
-      {hideLessAtZero && value <= 0 ? (
-        <span className={styles.stepPlace} aria-hidden="true" data-testid={`${testId}-less-place`} />
-      ) : (
-        <button className={styles.stepButton} aria-label={`${label} one less ${name}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
-          −
-        </button>
-      )}
+      <button className={styles.stepButton} aria-label={`${label} one less ${name}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
+        −
+      </button>
       <span className={`${styles.amountValue} ${value > 0 ? styles.active : ""}`} data-testid={testId}>
         {value}
       </span>

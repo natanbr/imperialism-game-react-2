@@ -183,10 +183,10 @@ test('FR-331 FR-334 the Board of Trade, the Warehouse and the Transport popup: e
   await page.getByRole('button', { name: /Open Market/ }).click();
   const board = page.getByRole('dialog', { name: 'Board of Trade' });
   await expect(board).toBeVisible();
-  await expect(board.locator('[data-testid^="trade-row-"] [data-testid="name"] > img:first-child')).toHaveCount(15);
+  await expect(board.locator('[data-testid^="trade-row-"] [data-testid="name"] > span > img:first-child')).toHaveCount(15);
   await expectLoaded(board, 15);
   // FR-354 (QA): the 15 names start at one x (FR-1259: the oil era adds Fuel and Oil, 17): "Armaments" began 0.9 px left of the others, the space before it kerned
-  const starts = await board.locator('[data-testid^="trade-row-"] [data-testid="name"]').evaluateAll((cells) =>
+  const starts = await board.locator('[data-testid^="trade-row-"] [data-testid="name"] > span').evaluateAll((cells) =>
     cells.map((cell) => {
       const label = [...cell.childNodes].find((n) => n.nodeType === 3 && (n.textContent ?? '').trim())!;
       const first = (label.textContent ?? '').search(/\S/);

@@ -99,9 +99,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(board.getByTestId('trade-row-wool')).toContainText(/open a consulate/i);
       await expect(board.getByTestId('trade-row-fish')).toHaveCount(0);
       await expect(board.getByTestId('market-power')).toContainText('$250');
-      const buy = board.getByRole('button', { name: 'Buy one more Coal', exact: true });
-      await buy.press('Enter');
-      await buy.press('Enter');
+      await board.getByRole('button', { name: 'Buy Coal', exact: true }).press('Enter');
+      await board.getByRole('button', { name: 'Buy one more Coal', exact: true }).press('Enter');
       await expect(board.getByTestId('market-cash')).toContainText('$50');
       await expect(board.getByTestId('market-committed')).toContainText('$200');
       await expect(board.getByTestId('market-power')).toContainText('$50');

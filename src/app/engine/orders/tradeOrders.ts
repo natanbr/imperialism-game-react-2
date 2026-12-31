@@ -187,3 +187,11 @@ export function applyBuyCommodity(state: GameState, order: BuyCommodityOrder): G
   const paid = updateNation(state, order.nationId, (nation) => ({ ...nation, treasury: nation.treasury - cost }));
   return withTradeOrder(paid, order.nationId, "buy", order.commodity, order.amount);
 }
+
+/** FR-1670: the state as if the nation had no order for the commodity, for asking what its other side would meet; changes nothing. */
+export function withoutTradeOrder(state: GameState, nationId: string, commodity: TradeCommodity): GameState {
+  const { sell, buy } = tradeOrdersOf(state, nationId);
+  if ((sell[commodity] ?? 0) > 0) return applySellCommodity(state, { kind: "sellCommodity", nationId, commodity, amount: 0 });
+  if ((buy[commodity] ?? 0) > 0) return applyBuyCommodity(state, { kind: "buyCommodity", nationId, commodity, amount: 0 });
+  return state;
+}

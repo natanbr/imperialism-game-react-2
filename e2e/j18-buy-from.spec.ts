@@ -1,4 +1,4 @@
-import { test, expect, startSeededGame, type Page, fillOffersFromBids } from './seededGame';
+import { buyOnBoard, test, expect, startSeededGame, type Page, fillOffersFromBids } from './seededGame';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 
 // J18 (FR-1115, FR-1247): the store's first game (seed 1) with Testland's consulates in Arvelia, Sundmark and Pellis. A
@@ -31,10 +31,7 @@ test('FR-1247 2 cotton picked from Pellis on the Trade Book: the Deal Book shows
 
   await page.getByRole('button', { name: /Open Market/ }).click();
   const row = board(page).getByTestId('trade-row-cotton');
-  await row.getByRole('radio', { name: 'Buy Cotton' }).click();
-  const plus = row.getByRole('button', { name: 'Buy one more Cotton', exact: true });
-  await plus.click();
-  await plus.click();
+  await buyOnBoard(page, 'Cotton', 2);
   await expect(row.getByTestId('bid')).toHaveText('2');
 
   await board(page).getByRole('tab', { name: 'Trade Book', exact: true }).click();

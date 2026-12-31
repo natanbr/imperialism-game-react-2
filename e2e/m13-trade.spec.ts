@@ -60,10 +60,10 @@ test('FR-494 FR-491 FR-492 a saved game where Valdoria bid for 2 steel last turn
 
   // A new game: no line from last turn; the steel bid goes toward Valdoria and says so (FR-494)
   await openBoard(page);
-  const bidPlus = steelRow(page).getByRole('button', { name: 'Buy one more Steel' });
+  const bidPlus = steelRow(page).getByRole('button', { name: 'Buy Steel', exact: true });
   await expect(bidPlus).toBeEnabled();
   // Old: the line was beside the "+" and its accessible description; M18c FR-575: on the Details tab, the "+" plain
-  await expect(bidPlus).toHaveAccessibleName('Buy one more Steel');
+  await expect(bidPlus).toHaveAccessibleName('Buy Steel');
   await expect(steelDetails(page).getByTestId('rival-last-turn')).toHaveCount(0);
   // FR-494's line without its first clause (in full it broke FR-257's fit at 1280x720 by 109 px; boardView.ts)
   const rivalBid = 'Money back if Valdoria does not sell.';
@@ -89,14 +89,17 @@ test('FR-494 FR-491 FR-492 a saved game where Valdoria bid for 2 steel last turn
 
   await openBoard(page);
   await expect(steelRow(page).getByTestId('available')).toHaveText('3');
-  // FR-574: the row opens on Sell, the sale being open (M18c review round: a radio, aria-checked; was aria-pressed)
-  await expect(steelRow(page).getByRole('radio', { name: 'Sell Steel', exact: true })).toHaveAttribute('aria-checked', 'true');
-  const offerPlus = steelRow(page).getByRole('button', { name: 'Sell one more Steel' });
-  await expect(offerPlus).toBeEnabled();
+  // FR-1670: no order until Sell is pressed
+  const sell = steelRow(page).getByRole('button', { name: 'Sell Steel', exact: true });
+  await expect(sell).toHaveAttribute('aria-pressed', 'false');
+  await expect(sell).toBeEnabled();
   await expect(steelDetails(page).getByTestId('rival-last-turn')).toHaveText('Valdoria sought 2 last turn.');
   await expect(steelDetails(page).getByTestId('offer-note')).toHaveText('Only Valdoria may buy this');
   await openTab(page, 'Board');
-  await offerPlus.click();
+  // FR-1671: Sell starts with all 3; the slider takes it to 1
+  await sell.click();
+  await expect(steelRow(page).getByTestId('offer')).toHaveText('3');
+  await steelRow(page).getByRole('slider', { name: 'Steel to sell' }).press('Home');
   await expect(steelRow(page).getByTestId('offer')).toHaveText('1');
   await expect(steelRow(page).getByTestId('available')).toHaveText('2');
   await expect(page.getByTestId('toast')).toHaveCount(0);
