@@ -2,7 +2,7 @@ import type { Approach, Fleet } from "@/types/Navy";
 import type { GameState } from "@/types/GameState";
 import { warActive } from "../diplomacy/queries";
 import { engages, repairAtBerth, seaBattle } from "../navy/battle";
-import { fleetApproach, fleetFirepower, homeApproach, pendingFleetMission, withFleets } from "../navy/fleets";
+import { fleetApproach, fleetFirepower, fleetMissionOf, homeApproach, joined, joinsAtSea, withFleets } from "../navy/fleets";
 import { squadronSpeed, voyageRoute } from "../navy/voyages";
 import { validateFleetMission } from "../orders/fleetOrders";
 import { sortieOutlet, wornOnBlockade } from "../navy/ports";
@@ -51,10 +51,10 @@ function setOut(state: GameState, fleet: Fleet, to: Approach | undefined, missio
  * place, with the order and the reason. Pure: the FR-646 freight forecast reads it for the viewer's own squadron.
  */
 export function sailedPosition(state: GameState, fleet: Fleet): { fleet: Fleet; rejected?: { order: SetFleetMissionOrder; reason: RejectReason } } {
-  const intent = pendingFleetMission(state, fleet.ownerNationId);
+  const intent = fleetMissionOf(state, fleet.id);
   // FR-781: a squadron under way sails on unless a new order turns it
   const onward = fleet.voyage ? sailOn(fleet) : fleet;
-  if (!intent || intent.fleetId !== fleet.id) return { fleet: onward };
+  if (!intent) return { fleet: onward };
   const order: SetFleetMissionOrder = {kind:"setFleetMission",nationId:intent.nationId,fleetId:intent.fleetId,mission:intent.mission,
     ...(intent.provinceId && {provinceId:intent.provinceId})};
   const result = validateFleetMission(state, order);
@@ -93,8 +93,19 @@ function consolidateBerths(fleets: Fleet[]): Fleet[] {
     if (berth) {
       const i = result.indexOf(berth);
       // FR-1194: the Admiral stays with his ships when the squadrons at the berth join
-      result[i] = { ...berth, ships: [...berth.ships, ...fleet.ships], ...(!berth.admiral && fleet.admiral && { admiral: fleet.admiral }) };
+      result[i] = joined(berth, fleet);
     } else result.push(fleet);
+  }
+  return result;
+}
+
+/** FR-1665: squadrons of one nation that meet off one coast on one mission go on as one, before any contact. */
+function consolidateAtSea(fleets: Fleet[]): Fleet[] {
+  const result: Fleet[] = [];
+  for (const fleet of fleets) {
+    const i = result.findIndex(f => joinsAtSea(f, fleet));
+    if (i >= 0) result[i] = joined(result[i], fleet);
+    else result.push(fleet);
   }
   return result;
 }
@@ -117,10 +128,11 @@ function contactOutcome(a: Fleet, b: Fleet): "fight" | "stand-off" | Fleet {
 /** All squadrons sail first. The strongest resolve contact first; ties use public nation and fleet ids. */
 export const interceptionsSystem: TurnSystem = (state, ctx) => {
   if (!state.fleets.length) return state;
-  const positioned = state.fleets.map(f => {
+  const sailed = state.fleets.map(f => {
     const moved = missionPosition(state, f, ctx);
     return !f.approach && !f.voyage && !moved.approach && !moved.voyage ? repairAtBerth(moved) : moved;
   });
+  const positioned = settlesUnder(ctx.rulesRevision, "sqn") ? consolidateAtSea(sailed) : sailed;
   const current = new Map(positioned.map(f => [f.id, f]));
   const contacts = positioned.filter(f => f.approach).map(f => ({fleet:f, power:fleetFirepower(f)}));
   contacts.sort((a,b) => b.power - a.power || a.fleet.ownerNationId.localeCompare(b.fleet.ownerNationId) || a.fleet.id.localeCompare(b.fleet.id));
@@ -175,7 +187,7 @@ export const interceptionsSystem: TurnSystem = (state, ctx) => {
   }
   // FR-828 (rules "ports"): a squadron holding a Blockade wears down
   const wear = settlesUnder(ctx.rulesRevision, "ports");
-  const fleets = Array.from(current.values(), f => {
+  const fleets = consolidateBerths(Array.from(current.values(), f => {
     const opponents = ties.get(f.id);
     if (opponents) return { ...f, contested: true, contestedWith: opponents };
     if (!f.contested && !f.contestedWith) return wear ? wornOnBlockade(state, f) : f;
@@ -183,7 +195,7 @@ export const interceptionsSystem: TurnSystem = (state, ctx) => {
     delete clear.contested;
     delete clear.contestedWith;
     return wear ? wornOnBlockade(state, clear) : clear;
-  });
+  }));
   if (fleets.length === state.fleets.length && fleets.every((f,i) => f === state.fleets[i])) return state;
-  return withFleets(state, consolidateBerths(fleets));
+  return withFleets(state, fleets);
 };

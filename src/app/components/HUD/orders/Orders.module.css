@@ -172,3 +172,72 @@
   font-weight: 700;
   color: var(--color-ink-muted);
 }
+
+/* FR-1667, FR-1668: a row per squadron and per foreign port */
+.places {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.placeRow {
+  display: flex;
+  gap: 3px;
+}
+
+.place {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 1px 8px 1px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.place[aria-pressed="true"] {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: -2px;
+  background: var(--color-surface-sunken);
+}
+
+.placeName {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.placeCount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.blockade {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  cursor: pointer;
+}
+
+.blockade[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.place:focus-visible,
+.blockade:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}

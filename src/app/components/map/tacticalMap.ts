@@ -5,7 +5,7 @@
 // `moveChoice` for regiments (FR-773), `setFleetMission` "move" for a squadron (FR-1093). No React, no store; the engine's
 // validateOrder judges every Order.
 import { provinceById, validateOrder, type Order } from "@/engine";
-import { pendingFleetMission } from "@/engine/navy/fleets";
+import { fleetMissionOf } from "@/engine/navy/fleets";
 import type { GameState } from "@/types/GameState";
 import type { ArmySelection } from "@/store/controls/overlaySlice";
 import type { CursorAction } from "@/hooks/tileCursor";
@@ -153,11 +153,10 @@ export function tacticalLines(state: GameState, nationId: string, view: Military
     const at = between(a.fromProvinceId, a.toProvinceId);
     if (at) lines.push({ key: `attack:${a.fromProvinceId}>${a.toProvinceId}`, kind: "attack", ...at, label: a.label });
   }
-  const pending = pendingFleetMission(state, nationId);
   for (const fleet of state.fleets) {
     if (fleet.ownerNationId !== nationId || fleet.ships.length === 0) continue;
     const mark = view.ships.find((s) => s.fleetId === fleet.id);
-    const own = pending?.fleetId === fleet.id ? pending : undefined;
+    const own = fleetMissionOf(state, fleet.id);
     const toId = own?.provinceId ?? fleet.voyage?.to?.provinceId;
     const to = toId ? seat.get(toId) : undefined;
     if (!mark || !toId || !to || (own && own.mission === "return")) continue;

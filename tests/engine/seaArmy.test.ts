@@ -6,6 +6,7 @@ import { councilVote } from '@/engine/council/council';
 import { isAdjacentToOcean } from '@/engine/map/mapHelpers';
 import type { MoveArmyOrder, Order } from '@/engine/orders/Order';
 import { tryApplyOrder } from '@/engine/orders/apply';
+import { canReachWar } from '@/engine/navy/seaArmy';
 import { validateOrder } from '@/engine/orders/validate';
 import { logisticsSystem } from '@/engine/systems/logisticsSystem';
 import { initializeRailroadNetworks } from '@/engine/systems/railroadSystem';
@@ -56,35 +57,38 @@ function secondPort(s: GameState) {
   return { ...port(s, province.id), provinceId: province.id };
 }
 
-describe('FR-550 declare a reachable war', () => {
+describe('FR-550 a war the computer can reach (FR-1669: a player\'s order needs no reach)', () => {
   it.each([N1,N2])('%s needs a commissioned warship and a mobile regiment at a matching own port for an island war', nation => {
     const s = continent();
     const equipped = fleets(s, squadron(nation));
     for (const target of ['minor-2','minor-3','minor-4']) {
-      expect(validateOrder(s, war(nation, target)).ok).toBe(false);
-      expect(validateOrder(equipped, war(nation, target))).toEqual({ ok: true });
-      expect(validateOrder({ ...equipped, armies: [] }, war(nation, target)).ok).toBe(false);
+      expect(canReachWar(s, nation, target)).toBe(false);
+      expect(canReachWar(equipped, nation, target)).toBe(true);
+      // FR-1669: the order itself is taken without them
+      expect(validateOrder(s, war(nation, target))).toEqual({ ok: true });
+      expect(canReachWar({ ...equipped, armies: [] }, nation, target)).toBe(false);
     }
-    for (const target of [ARVELIA, nation === N1 ? N2 : N1]) expect(validateOrder(s, war(nation, target)).ok).toBe(true);
+    for (const target of [ARVELIA, nation === N1 ? N2 : N1]) expect(canReachWar(s, nation, target)).toBe(true);
   });
-  it('rechecks port troops and starts a legal declaration next turn', () => {
+  it('starts a legal declaration next turn', () => {
     const s = fleets(continent(), squadron(N1, island));
     const ordered = accepted(s, war(N1, SUNDMARK));
     expect(validateOrder(ordered, sea(s)).ok).toBe(false);
     expect(resolveTurn(ordered, {}).events).toContainEqual({ type: 'war-declared', nationId: N1, targetId: SUNDMARK, startsTurn: s.turn + 1 });
-    expect(resolveTurn({ ...ordered, armies: [] }, {}).events).toContainEqual(expect.objectContaining({ type: 'overture-failed', reason: 'no-land-route' }));
+    // Settled before FR-1669 it needed the port troops again
+    expect(resolveTurn({ ...ordered, armies: [] }, {}, s.seed, { rulesRevision: 'j25' }).events).toContainEqual(expect.objectContaining({ type: 'overture-failed', reason: 'no-land-route' }));
   });
   it('requires an open port and a commissioned squadron in the target ocean', () => {
     const s = continent();
     const pending = { ...s, nations: s.nations.map(n => ({ ...n, pendingWarships: { frigate: 4 } })) };
-    expect(validateOrder(pending, war(N1, SUNDMARK)).ok).toBe(false);
+    expect(canReachWar(pending, N1, SUNDMARK)).toBe(false);
     const away = squadron(N1, island);
     const otherOcean = { ...away, approach: { provinceId: island, seaId: 'disconnected-ocean' } };
-    expect(validateOrder(fleets(s, otherOcean), war(N1, SUNDMARK)).ok).toBe(false);
+    expect(canReachWar(fleets(s, otherOcean), N1, SUNDMARK)).toBe(false);
     const blockaded = fleets(atWar(s, N1, N2), squadron(N1), squadron(N2, capital(s)));
-    expect(validateOrder(blockaded, war(N1, SUNDMARK)).ok).toBe(false);
+    expect(canReachWar(blockaded, N1, SUNDMARK)).toBe(false);
     const committed = accepted(fleets(s, away), { kind: 'disbandRegiments', nationId: N1, provinceId: capital(s), regimentIds: mobile(s) });
-    expect(validateOrder(committed, war(N1, SUNDMARK)).ok).toBe(false);
+    expect(canReachWar(committed, N1, SUNDMARK)).toBe(false);
   });
 });
 

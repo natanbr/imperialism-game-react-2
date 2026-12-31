@@ -1,6 +1,7 @@
 import { refinesOil } from "../industry/productionPlan";
 // Army orders (FR-200, FR-205, FR-207, FR-216): recruiting is paid when ordered (like `setProduction`); a march, an
-// attack or a disband stores an army intent (FR-152) that the turn resolves (FR-206, FR-216, FR-207). A regiment has at
+// attack or an older game's disband stores an army intent (FR-152) that the turn resolves (FR-206, FR-216, FR-207); a
+// disband given `atOnce` takes effect as it is applied (FR-1662). A regiment has at
 // most one army intent: a later march, attack or disband for it replaces the earlier one. Validation reads the state;
 // apply returns a new one.
 import type { GameState } from "@/types/GameState";
@@ -10,7 +11,7 @@ import type { NationId, ProvinceId, RegimentId } from "@/types/Common";
 import type { ArmyIntent } from "@/types/Intent";
 import { GoodsType, MaterialType, ResourceType } from "@/types/Resource";
 import { isMilitia, isRegimentType, recruitableFor, REGIMENTS, upgradeOf } from "@/definisions/regiments";
-import { capitalProvinceOf, findRegiment, freeWorkersOf, isArmyIntent, recruitingOf, reinforceable, withRecruiting, withUpgrade } from "../army/armies";
+import { capitalProvinceOf, findRegiment, freeWorkersOf, isArmyIntent, recruitingOf, reinforceable, removeRegiments, withRecruiting, withUpgrade } from "../army/armies";
 import { warActive } from "../diplomacy/queries";
 import { validateRailDeployment } from "../army/railDeployment";
 import { validateSeaDeployment } from "../navy/seaArmy";
@@ -253,6 +254,13 @@ function withoutRegiments(state: GameState, nationId: NationId, ids: readonly Re
   return { ...state, intents };
 }
 
+/** FR-1662: the regiments leave now, what an upgrade ordered for them took given back (FR-710, as for one lost in the turn). */
+function disbandedNow(state: GameState, nationId: NationId, ids: readonly RegimentId[]): GameState {
+  const nations = state.nations.map((n) =>
+    n.id !== nationId || !ids.some((id) => n.upgrading?.[id]) ? n : ids.reduce((acc, id) => (acc.upgrading?.[id] ? withUpgrade(acc, id, undefined) : acc), n));
+  return removeRegiments({ ...state, nations }, new Set(ids));
+}
+
 export function applyArmyOrder(state: GameState, order: ArmyOrder): GameState {
   switch (order.kind) {
     case "setRecruitment":
@@ -281,7 +289,9 @@ export function applyArmyOrder(state: GameState, order: ArmyOrder): GameState {
       return withoutRegiments(state, order.nationId, order.regimentIds, CANCELS.cancelArmyMove);
     case "disbandRegiments": {
       const { nationId, provinceId, regimentIds } = order;
-      return addIntent(withoutRegiments(state, nationId, regimentIds), { kind: "disband", nationId, provinceId, regimentIds: [...regimentIds] });
+      const cleared = withoutRegiments(state, nationId, regimentIds);
+      if (order.atOnce) return disbandedNow(cleared, nationId, regimentIds);
+      return addIntent(cleared, { kind: "disband", nationId, provinceId, regimentIds: [...regimentIds] });
     }
     case "cancelDisband":
       return withoutRegiments(state, order.nationId, order.regimentIds, CANCELS.cancelDisband);

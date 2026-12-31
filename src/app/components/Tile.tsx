@@ -2,7 +2,7 @@ import React, { useCallback, useMemo } from 'react';
 import { countryName, countryOfTile } from '@/engine';
 import { useGameStore } from '@/store/rootStore';
 import { showArmy } from './HUD/orders/ArmyOrders';
-import { selectClickCursors, selectSelectedWorkerAndTile, selectTilesCompletedLastTurn } from '@/store/selectors';
+import { selectClickCursors, selectSelectedWorkerAndTile } from '@/store/selectors';
 import { Tile, TerrainType } from '@/types/Tile';
 import { TransportNetwork } from '@/types/Transport';
 import { WorkerType } from '@/types/Workers';
@@ -84,7 +84,6 @@ const TileComponentInner: React.FC<TileProps> = ({
 
   // Get selected worker
   const { worker: selectedWorker } = useGameStore(selectSelectedWorkerAndTile);
-  const jobJustCompleted = useGameStore((s) => selectTilesCompletedLastTurn(s).has(tile.id));
   // The country the tile belongs to, a Great Power or a minor nation (FR-155)
   const ownerName = useGameStore((s) => {
     const country = countryOfTile(s.game, tile);
@@ -190,7 +189,6 @@ const TileComponentInner: React.FC<TileProps> = ({
       border={tileVisuals.border}
       isSelected={isSelected}
       cursor={tileVisuals.cursor}
-      hasJobCompleted={jobJustCompleted}
       onClick={handleTileClick}
       onPointerEnter={prefetchStack}
       tabbable={tabbable}

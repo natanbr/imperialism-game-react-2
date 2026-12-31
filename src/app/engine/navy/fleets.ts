@@ -25,6 +25,10 @@ export const deployedFleet = (state: GameState, nationId: string) =>
 export const fleetArms = (fleet?: Fleet): number =>
   fleet?.ships.reduce((sum, s) => sum + (isWarship(s.type) ? WARSHIPS[s.type].armaments : 0), 0) ?? 0;
 
+/** FR-1665: every squadron of the nation holding a coast (there may be several). */
+export const deployedFleets = (state: GameState, nationId: string): Fleet[] =>
+  state.fleets.filter(f => f.ownerNationId === nationId && f.approach && f.ships.length > 0);
+
 export const fleetFirepower = (fleet?: Fleet): number =>
   fleet?.ships.reduce((sum, s) => sum + s.firepower, 0) ?? 0;
 
@@ -45,6 +49,10 @@ export const closesPorts = (fleet: Fleet): boolean => fleet.mission !== "patrol"
 
 export const pendingFleetMission = (state: GameState, nationId: string) =>
   state.intents.find((i): i is FleetMissionIntent => i.kind === "fleet-mission" && i.nationId === nationId && i.turn === state.turn);
+
+/** FR-1665: this turn's order of one squadron (each has its own). */
+export const fleetMissionOf = (state: GameState, fleetId: string) =>
+  state.intents.find((i): i is FleetMissionIntent => i.kind === "fleet-mission" && (i as FleetMissionIntent).fleetId === fleetId && i.turn === state.turn);
 
 const sameApproach = (a: Approach | undefined, b: Approach) => a?.provinceId === b.provinceId && a.seaId === b.seaId;
 
@@ -91,6 +99,43 @@ export function threatenedPorts(state: GameState, nationId: string): Approach[] 
     threats.sort((a,b) => Number(b.provinceId === capital) - Number(a.provinceId === capital) || a.provinceId.localeCompare(b.provinceId));
   }
   return threats;
+}
+
+const samePlace = (a: Fleet, b: Fleet) => a.ownerNationId === b.ownerNationId && !a.voyage && !b.voyage &&
+  (a.approach ? !!b.approach && sameApproach(a.approach, b.approach) : !b.approach);
+
+/** `into` with the other's ships; the Admiral stays with his ships (FR-1194). */
+export const joined = (into: Fleet, other: Fleet): Fleet =>
+  ({ ...into, ships: [...into.ships, ...other.ships], ...(!into.admiral && other.admiral && { admiral: other.admiral }) });
+
+/** FR-1665: two squadrons of one nation off one coast on one mission are one: neither contested, and landing sites equally old. */
+export const joinsAtSea = (a: Fleet, b: Fleet): boolean => !!a.approach && samePlace(a, b) && !a.contested && !b.contested &&
+  standingMission(a) === standingMission(b) && a.siteSinceTurn === b.siteSinceTurn;
+
+/**
+ * FR-1666: the ships `shipIds` leave their squadron as one of their own, in the same place with the same standing orders;
+ * the Admiral goes with the flagship. The new squadron is last, so the one at the berth stays the home squadron.
+ */
+export function detachShips(state: GameState, fleetId: string, shipIds: readonly string[]): { state: GameState; fleetId: string } {
+  const fleet = state.fleets.find(f => f.id === fleetId)!;
+  const going = fleet.ships.filter(s => shipIds.includes(s.id));
+  if (going.length === fleet.ships.length) return { state, fleetId };
+  let id = "fleet-" + going[0].id;
+  while (state.fleets.some(f => f.id === id)) id += "-b";
+  const stay: Fleet = { ...fleet, ships: fleet.ships.filter(s => !shipIds.includes(s.id)) };
+  const detached: Fleet = { ...fleet, id, ships: going };
+  if (fleet.admiral) delete (going.some(s => s.flagship) ? stay : detached).admiral;
+  return { state: withFleets(state, [...state.fleets.map(f => (f.id === fleetId ? stay : f)), detached]), fleetId: id };
+}
+
+/** FR-1666: a squadron whose order was taken back joins one of ours without an order where it lies, if there is one. */
+export function rejoin(state: GameState, fleetId: string): GameState {
+  const fleet = state.fleets.find(f => f.id === fleetId);
+  if (!fleet) return state;
+  const other = state.fleets.find(f => f.id !== fleetId && f.ships.length > 0 && samePlace(f, fleet) && !fleetMissionOf(state, f.id) &&
+    (!f.approach || joinsAtSea(f, fleet)));
+  if (!other) return state;
+  return withFleets(state, state.fleets.flatMap(f => (f.id === fleetId ? [] : f.id === other.id ? [joined(f, fleet)] : [f])));
 }
 
 /** Keep the nation's fleet index synchronized after deployment, consolidation or defeat. */

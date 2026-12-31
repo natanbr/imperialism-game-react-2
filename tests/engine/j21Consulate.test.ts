@@ -198,8 +198,8 @@ describe('FR-1265 a subsidy lowers our sale price to that minor', () => {
 describe('FR-1266 rules revision "j21"', () => {
   // T2 (FR-1273): "j25" comes after "j21" and a province map settles under it
   it('FR-1266 FR-1273 "j21" is followed only by "j25" and a province map settles under that; two islands stays "m18d"', () => {
-    expect(RULES_REVISIONS.slice(-2)).toEqual(['j21', 'j25']);
-    expect(settlementRevision(continent())).toBe('j25');
+    expect(RULES_REVISIONS.slice(-3)).toEqual(['j21', 'j25', 'sqn']);
+    expect(settlementRevision(continent())).toBe('sqn'); // FR-1665
     expect(settlementRevision(game())).toBe('m18d');
   });
 
