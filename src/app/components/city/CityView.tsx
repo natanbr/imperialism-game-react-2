@@ -18,6 +18,7 @@ import {
   type CityArea,
   type CityPatch,
 } from "./cityDevelopment";
+import { CITY_PUFF_ART, drawnStateArt, siteStates, smokeOf, stateArt, type SiteState } from "./cityStates";
 import { useCityArtPreload, useCityArtReady } from "./cityArtPreload";
 import { CityHud } from "./CityHud";
 import { ScreenSwitch } from "../card/ScreenSwitch";
@@ -25,8 +26,11 @@ import { HudIcon } from "../HUD/orders/HudIcons";
 import { PaneButton } from "../HUD/PaneButton";
 import styles from "./City.module.css";
 
+/** A plot's tooltip; an industrial site says its state in words too (FR-1742). */
+const openTitle = (plot: CityPlot, state: SiteState | null) => `Open ${plot.name}${state === null ? "" : state === "working" ? " (working this turn)" : " (idle this turn)"}`;
+
 /** FR-961: a plot's label, the accessible control, standing near the bottom of its layer (`labelAnchor`), FR-1047. */
-const Plot = React.forwardRef<HTMLButtonElement, { plot: CityPlot; onOpen: (plot: CityPlot) => void }>(({ plot, onOpen }, ref) => {
+const Plot = React.forwardRef<HTMLButtonElement, { plot: CityPlot; state: SiteState | null; onOpen: (plot: CityPlot) => void }>(({ plot, state, onOpen }, ref) => {
   const empty = plot.emptyReason !== null;
   const at = labelAnchor(plot.id);
   const place = { "--x": `${(at.x / CITY_CANVAS.width) * 100}%`, "--y": `${(at.y / CITY_CANVAS.height) * 100}%` } as React.CSSProperties;
@@ -39,7 +43,7 @@ const Plot = React.forwardRef<HTMLButtonElement, { plot: CityPlot; onOpen: (plot
         data-testid={`city-${plot.id}`}
         data-empty={empty || undefined}
         disabled={empty}
-        title={empty ? `${plot.name}: ${plot.emptyReason}` : `Open ${plot.name}`}
+        title={empty ? `${plot.name}: ${plot.emptyReason}` : openTitle(plot, state)}
         onClick={() => onOpen(plot)}
       >
         <span className={styles.plate}>
@@ -83,19 +87,48 @@ const AreaPlot: React.FC<{ plot: CityPlot; area: CityArea; onOpen: (plot: CityPl
   );
 };
 
-/** FR-960: one patch at its registered box and z-index on the canvas, scaled with the scene. */
-const Patch: React.FC<{ patch: CityPatch }> = ({ patch: { layer, level, src } }) => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img
-    className={styles.patch}
-    src={src}
-    alt=""
-    decoding="async"
-    draggable={false}
-    style={{ ...percentBox(layer), zIndex: layer.zIndex }}
-    data-layer={layer.id}
-    data-level={level}
-  />
+/**
+ * FR-960: one patch at its registered box and z-index on the canvas, scaled with the scene; over it, in the same box, what
+ * its state adds or takes away (FR-1742, FR-1743).
+ */
+const Patch: React.FC<{ patch: CityPatch; state: SiteState | null }> = ({ patch: { layer, level, src }, state }) => {
+  const place = { ...percentBox(layer), zIndex: layer.zIndex };
+  const over = stateArt(layer.id, level, state);
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        className={styles.patch}
+        src={src}
+        alt=""
+        decoding="async"
+        draggable={false}
+        style={place}
+        data-layer={layer.id}
+        data-level={level}
+        data-state={state ?? undefined}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {over && <img className={styles.patch} src={over} alt="" decoding="async" draggable={false} style={place} data-over={layer.id} />}
+    </>
+  );
+};
+
+/** FR-1744: how many puffs a plume has; City.module.css spaces them out. */
+const PUFFS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+
+/** FR-1744: the smoke of one chimney, its foot at the chimney's mouth; its puffs drift up slowly, or stand still for reduced motion. */
+const Smoke: React.FC<{ at: { x: number; y: number }; steam: boolean }> = ({ at, steam }) => (
+  <span
+    className={`${styles.smoke} ${steam ? styles.steam : ""}`}
+    style={{ left: `${(at.x / CITY_CANVAS.width) * 100}%`, top: `${(at.y / CITY_CANVAS.height) * 100}%` }}
+    data-smoke=""
+  >
+    {PUFFS.map((i) => (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img key={i} src={CITY_PUFF_ART} alt="" decoding="async" draggable={false} style={{ "--puff": i } as React.CSSProperties} />
+    ))}
+  </span>
 );
 
 /**
@@ -146,8 +179,10 @@ const CityScene: React.FC = () => {
   const back = useRef<HTMLButtonElement>(null);
   const plots = useMemo(() => (nation ? cityPlots(game, nation) : []), [game, nation]);
   const patches = useMemo(() => (nation ? cityPatches(nation, plots) : []), [nation, plots]);
+  // FR-1742: which sites work this turn, as the orders stand now
+  const stateOf = useMemo(() => (nation ? siteStates(game, nation) : () => null), [game, nation]);
   // FR-1053: the scene shows when its base and patches are decoded, never a half-painted City
-  const art = useMemo(() => [CITY_BASE_ART, ...patches.map((p) => p.src)], [patches]);
+  const art = useMemo(() => [CITY_BASE_ART, ...patches.map((p) => p.src), ...drawnStateArt(patches, stateOf)], [patches, stateOf]);
   const artReady = useCityArtReady(art);
   const areas = useMemo(() => new Map(cityAreas().map((a) => [a.plot, a])), []);
   const labels = useRef<Partial<Record<CityPlot["id"], HTMLButtonElement | null>>>({});
@@ -204,15 +239,18 @@ const CityScene: React.FC = () => {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className={styles.base} src={CITY_BASE_ART} alt="" decoding="async" draggable={false} data-testid="city-base" />
               {patches.map((patch) => (
-                <Patch key={patch.layer.id} patch={patch} />
+                <Patch key={patch.layer.id} patch={patch} state={stateOf(patch.layer)} />
               ))}
+              {patches.flatMap((patch) =>
+                smokeOf(patch, stateOf(patch.layer)).map((at, i) => <Smoke key={`${patch.layer.id}-${i}`} at={at} steam={patch.layer.id === "refinery"} />)
+              )}
               {clickable.map((plot) => (
                 <div
                   key={plot.id}
                   className={styles.hit}
                   style={{ ...percentBox(LAYER_OF[plot.id]), zIndex: LAYER_OF[plot.id].zIndex, clipPath: hitClipPath(LAYER_OF[plot.id]) }}
                   tabIndex={-1}
-                  title={`Open ${plot.name}`}
+                  title={openTitle(plot, stateOf(LAYER_OF[plot.id]))}
                   data-hit={plot.id}
                   onClick={() => openFromPicture(plot)}
                 />
@@ -230,6 +268,7 @@ const CityScene: React.FC = () => {
                       labels.current[plot.id] = button;
                     }}
                     plot={plot}
+                    state={plot.emptyReason === null ? stateOf(LAYER_OF[plot.id]) : null}
                     onOpen={open}
                   />
                 );
