@@ -23,6 +23,7 @@ import { MINOR_COLORS, NATION_COLORS, THEME } from '@/styles/theme';
 import type { GameState } from '@/types/GameState';
 import type { WorldId } from '@/types/World';
 import { GoodsType } from '@/types/Resource';
+import { setPair } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 
 failOnActWarnings();
@@ -260,7 +261,9 @@ describe('FR-564 every screen shows the same flag for the same nation', () => {
   });
 
   it('FR-564 the Board of Trade: our flag in the title, each seller and buyer with its flag', () => {
-    const g = game();
+    // FR-1674: a partner we may trade with has its flag; the barred ones are counted in words
+    const fresh = game();
+    const g = MINORS.reduce((s, m) => setPair(s, N1, m, { consulates: [N1] }), fresh);
     show(g, { isMarketOpen: true });
     const { container } = render(<MarketModal />);
     expect(flagsOf('market title', container.querySelector('h2')!, g).map((f) => f.id)).toEqual([N1]);

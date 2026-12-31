@@ -1,4 +1,4 @@
-import { expect, test, type Page, startSeededGame, fillOffersFromBids, chooseMenu } from './seededGame';
+import { buyOnBoard, expect, test, type Page, startSeededGame, fillOffersFromBids, chooseMenu } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -125,23 +125,20 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   const board = page.getByRole('dialog', { name: /Board of Trade/ });
   // Re-recorded by M18c FR-573: old "Holds: 8 (2 Indiamen)" and "Holds: 8 of 8 free", one figure now
   // Re-recorded by J4 FR-1230: old "Holds: 0 of 8 used (2 Indiamen)"
-  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 0 of 8 for buying; selling up to 8 a row (2 Indiamen)');
+  await expect(board.getByTestId('market-holds')).toHaveText('Holds for buying 0 of 8');
   // Re-targeted by M18c FR-575 and FR-906: the sellers with their units are in the Details under the Board's table
   await expect(board.getByTestId('detail-row-horses')).toContainText('Arvelia: 1 unit');
   await board.getByRole('tab', { name: 'Board', exact: true }).click();
   await screenshot(page, 'board');
   // Spread the bids over the minors' real supplies and check actual purchases in the Deal Book next turn.
-  // M18c FR-574: pick Buy first; Valdoria bought timber last turn, so our timber sale is open and that row opens on Sell
   // FR-585 re-recorded: Pellis's second forest is a wool pasture on land edition 2, so one Timber became one Wool
   // (old: Timber 4, Coal 2, Iron Ore 2)
   for (const [commodity, amount] of [['Timber', 3], ['Coal', 2], ['Iron Ore', 2], ['Wool', 1]] as const) {
-    // M18c review round: Buy and Sell are radios (were toggle buttons)
-    await board.getByRole('radio', { name: `Buy ${commodity}`, exact: true }).click();
-    for (let n = 0; n < amount; n++) await board.getByRole('button', { name: `Buy one more ${commodity}` }).click();
+    await buyOnBoard(page, commodity, amount);
   }
   // Re-recorded by M18c FR-573: old "Holds: 0 of 8 free"
   // Re-recorded by J4 FR-1230: old "Holds: 8 of 8 used (2 Indiamen)"
-  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 8 of 8 for buying; selling up to 8 a row (2 Indiamen)');
+  await expect(board.getByTestId('market-holds')).toHaveText('Holds for buying 8 of 8');
   await page.keyboard.press('Escape');
   await openCapital(page);
   await openSection(page, 'Shipyard');
@@ -164,6 +161,6 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await capital.getByRole('button', { name: 'Trade', exact: true }).click();
   // Re-recorded by M18c FR-573: old "Holds: 10 (1 Trader, 2 Indiamen)"
   // Re-recorded by J4 FR-1230: old "Holds: 0 of 10 used (1 Trader, 2 Indiamen)"
-  await expect(board.getByTestId('market-holds')).toHaveText('Holds: 0 of 10 for buying; selling up to 10 a row (1 Trader, 2 Indiamen)');
+  await expect(board.getByTestId('market-holds')).toHaveText('Holds for buying 0 of 10');
   expect(errors).toEqual([]);
 });

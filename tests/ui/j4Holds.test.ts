@@ -32,11 +32,11 @@ const nationOf = (s: GameState) => s.nations.find(n => n.id === N1)!;
 const row = (s: GameState, commodity: TradeCommodity) => boardView(s, nationOf(s)).rows.find(r => r.commodity === commodity)!;
 
 describe('FR-1230 the Board of Trade counts the bids against the holds and says how the deals spend them', () => {
-  it('FR-1230 "Holds: 1 of 4 for buying; selling up to 4 a row (1 Indiaman)" with 8 units offered; the tooltip gives the rule', () => {
+  it('FR-1230 "Holds for buying 1 of 4" (FR-1673) with 8 units offered; the tooltip gives the rule', () => {
     const s = ordered(trader(), sell(GoodsType.Clothing, 4), sell(GoodsType.Furniture, 4), buy(ResourceType.Coal, 1));
     const view = boardView(s, nationOf(s));
-    expect(view.holdsText).toBe('Holds: 1 of 4 for buying; selling up to 4 a row (1 Indiaman)');
-    expect(view.holdsTitle).toBe(HOLDS_SPENT_TITLE);
+    expect([view.holdsLabel, view.holdsText]).toEqual(['Holds for buying', '1 of 4']);
+    expect(view.holdsTitle).toBe(`Our merchant ships: 1 Indiaman. ${HOLDS_SPENT_TITLE}`);
     expect(HOLDS_SPENT_TITLE).toMatch(/Board's order, top row first; a deal that finds no hold left fails/);
     expect(view.bidHoldsFree).toBe(3);
   });
@@ -44,12 +44,12 @@ describe('FR-1230 the Board of Trade counts the bids against the holds and says 
   it('FR-1259 in the oil era the Fuel row stands after Steel but settles after Horses: the tooltip says so; before it, no note', () => {
     const before = trader();
     expect(boardView(before, nationOf(before)).rows.some(r => r.commodity === MaterialType.Fuel)).toBe(false);
-    expect(boardView(before, nationOf(before)).holdsTitle).toBe(HOLDS_SPENT_TITLE);
+    expect(boardView(before, nationOf(before)).holdsTitle).toMatch(/deals that happen spend the holds(?!.*Fuel)/);
     const era: GameState = { ...before, turn: technologyTurn(before, 'oilDrilling') };
     const view = boardView(era, nationOf(era));
     const commodities = view.rows.map(r => r.commodity);
     expect(commodities.indexOf(MaterialType.Fuel)).toBe(commodities.indexOf(MaterialType.Steel) + 1);
-    expect(view.holdsTitle).toBe(HOLDS_SPENT_TITLE + HOLDS_SPENT_FUEL_NOTE);
+    expect(view.holdsTitle.endsWith(HOLDS_SPENT_TITLE + HOLDS_SPENT_FUEL_NOTE)).toBe(true);
     expect(view.holdsTitle).toMatch(/Fuel settles after Horses/);
   });
 
@@ -68,8 +68,8 @@ describe('FR-1230 the Board of Trade counts the bids against the holds and says 
   it('FR-1230 two islands keeps FR-573\'s "Holds: N of M used" and its tooltip', () => {
     const s = game();
     const view = boardView(s, nationOf(s));
-    expect(view.holdsText).toMatch(/^Holds: 0 of \d+ used \(/);
-    expect(view.holdsTitle).toBe(HOLDS_SHARED_TITLE);
+    expect([view.holdsLabel, view.holdsText]).toEqual(['Holds used', expect.stringMatching(/^0 of \d+$/)]);
+    expect(view.holdsTitle.endsWith(HOLDS_SHARED_TITLE)).toBe(true);
   });
 });
 

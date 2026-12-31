@@ -816,11 +816,10 @@ The market dialog (`MarketModal.tsx`, opened from the HUD or the capital's Trade
 buttons that send `sellCommodity` / `buyCommodity` with this turn's new total, plus cash, cargo
 holds and buy bids; refusals show as in the capital. That is the "world" mode; in "partners" (M7,
 FR-194) `MarketModal` renders `market/BoardOfTrade.tsx` instead, on `market/boardView.ts` (the
-engine's `boardOfTrade` with names and words): the rows in `BOARD_ORDER` with Price, In warehouse and
-a Bid or an Offer stepper (a row with one has no control for the other; no "−" at 0), the reason a
-"+" is disabled or who may be served first beside each stepper (FR-257), the minors that sell or buy
-each commodity as chips ("Arvelia: 3 units", a `tradeBarrier` in words: "(no consulate)"), the
-favourites once in the note, "Holds: 3 of 4 free" and the bids used. In "partners" `validateTradeOrder`
+engine's `boardOfTrade` with names and words): the rows in `BOARD_ORDER` with Price, Available, the
+row's order (`RowOrder.tsx`, FR-1670 to FR-1672: none until Buy or Sell is pressed, then "− n +" and a slider on
+`components/useSliderDraft.ts`, shared with the City popups) and who trades it (`Partners.tsx`, FR-1674: open minors as
+flags, the others counted by reason); over them the figures (`BoardFigures.tsx`, FR-1673), under them the Details. In "partners" `validateTradeOrder`
 asks `partnerRefusal` (`engine/market/partners.ts`, FR-252, FR-253) before the limits: a bid needs a
 minor that sells the commodity and is open to the nation, an offer a buyer open to it. A fixed frame
 (at most the window's height less 16 px): the board scrolls under a sticky head, and on a new game all
