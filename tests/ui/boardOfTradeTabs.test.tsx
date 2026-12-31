@@ -276,7 +276,7 @@ describe('FR-574 the Board tab: columns, one order per row, flags', () => {
       if (!r.buyRefusal) expect(max('buyCommodity', r.bidMax), `buy ${r.bidMax} ${r.commodity}`).toBe(true);
       if (!r.sellRefusal) expect(max('sellCommodity', r.offerMax), `sell ${r.offerMax} ${r.commodity}`).toBe(true);
     }
-    expect(view.rows.find((r) => r.commodity === 'hardware')).toMatchObject({ offer: 1, offerMax: 2 });
+    expect(view.rows.find((r) => r.commodity === 'hardware')).toMatchObject({ offer: 1, offerMax: 3, offerStart: 2 }); // FR-1678: more than the 2 wanted may be offered
   });
 
   it('FR-1670 the line over the table says how to order, and why Buy went faint once every hold is taken', () => {
@@ -288,20 +288,31 @@ describe('FR-574 the Board tab: columns, one order per row, flags', () => {
     expect(orderHint({ bidHoldsFree: 3, bids: { used: 4, max: 4 } })).toBe('We buy 4 goods already, the most in one turn. Cancel one to buy another.');
   });
 
-  it('FR-1674 who trades it: a flag for each partner we may trade with, the others counted by reason with their names in the tooltip', () => {
+  it('FR-1679 who trades it: one button per row, its tooltip says it in a line, a press opens Diplomacy on that good (replaces FR-1674\'s flags)', () => {
     openBoard(setPair(withConsulate(start(), ARVELIA), N1, SUNDMARK, { boycotts: [N1] }));
-    const market = within(row('coal')).getByTestId('market');
-    const items = within(market).getAllByRole('listitem');
-    expect(within(market).getAllByRole('img').map((f) => [f.getAttribute('aria-label'), f.getAttribute('title')])).toEqual([['Arvelia', 'Arvelia']]);
-    expect(within(market).getAllByTestId('nation-flag')).toHaveLength(1);
-    expect(items.map((li) => [li.dataset.barred, li.title])).toEqual([
-      [undefined, ''],
-      ['boycott', 'Sundmark (boycott)'],
-      ['no consulate', 'Pellis (no consulate)'],
-    ]);
-    expect(text(market)).toBe('Sellers 1 under boycott : Sundmark 1 needs a consulate : Pellis');
-    expect(text(within(row('clothing')).getByTestId('market'))).toMatch(/^Buyers .*2 need a consulate : Lorran, Pellis$/);
-    expect(text(within(row('steel')).getByTestId('market'))).toBe('No minor trades this');
+    const coal = within(within(row('coal')).getByTestId('market')).getByRole('button', { name: 'Who trades Coal' });
+    expect(coal.title).toBe('Who trades Coal, in Diplomacy. Sellers: Arvelia; 2 we cannot trade with yet. Buyers: none now.');
+    expect(within(panel().querySelector('table')!).queryAllByTestId('nation-flag')).toEqual([]);
+    fireEvent.click(coal);
+    const store = useGameStore.getState();
+    expect([store.isDiplomacyOpen, store.isMarketOpen, store.diplomacyTarget]).toEqual([true, false, { screen: 'policies', good: 'coal' }]);
+    expect(submitted).toEqual([]);
+    act(() => useGameStore.getState().closeDiplomacy());
+    expect(useGameStore.getState().diplomacyTarget).toBeNull();
+    // Opened from anywhere else it has no good to show
+    act(() => useGameStore.getState().openDiplomacy());
+    expect(useGameStore.getState().diplomacyTarget).toBeNull();
+  });
+
+  it('FR-1678 in a new game every good can be bought and every good we have can be sold, whoever trades it now; the row then says what may come back', () => {
+    openBoard(setWarehouse(start(), N1, { paper: 0, steel: 3 }));
+    const view = boardView(now(), now().nations.find((n) => n.id === N1)!);
+    expect(view.rows.filter((r) => r.buyRefusal).map((r) => r.name)).toEqual([]);
+    expect(new Set(view.rows.map((r) => r.sellRefusal))).toEqual(new Set([undefined, 'None left in the warehouse']));
+    expect(within(row('steel')).queryByTestId('order-note')).toBeNull();
+    fireEvent.click(choice('steel', 'Sell'));
+    expect(tradeOrdersOf(now(), N1).sell.steel).toBe(3);
+    expect(text(within(row('steel')).getByTestId('order-note'))).toBe('No one buys this; unsold units come back');
   });
 
   // M18c review round: was disabled, the reason at the end of its name ("Sell one more Clothing: None left in the
@@ -328,15 +339,15 @@ describe('FR-574 the Board tab: columns, one order per row, flags', () => {
 
   it('FR-574 a refused "+" is in the Tab order: focus or a press shows its reason beside it and sends nothing; leaving it hides the reason', () => {
     openBoard(start());
-    const coal = plus('coal', 'Buy one more Coal');
-    const reason = () => within(row('coal')).getByTestId('buy-reason');
-    expect([coal.tabIndex, coal.disabled, reason().hidden, text(reason())]).toEqual([0, false, true, 'We need a consulate with a seller']);
-    act(() => coal.focus());
-    expect(document.activeElement).toBe(coal);
+    const sell = plus('clothing', 'Sell one more Clothing'); // FR-1678: was Buy Coal without a consulate, now open
+    const reason = () => within(row('clothing')).getByTestId('sell-reason');
+    expect([sell.tabIndex, sell.disabled, reason().hidden, text(reason())]).toEqual([0, false, true, 'None left in the warehouse']);
+    act(() => sell.focus());
+    expect(document.activeElement).toBe(sell);
     expect(reason().hidden).toBe(false);
-    act(() => coal.blur());
+    act(() => sell.blur());
     expect(reason().hidden).toBe(true);
-    fireEvent.click(coal);
+    fireEvent.click(sell);
     expect(reason().hidden).toBe(false);
     expect(submitted).toEqual([]);
     expect(useGameStore.getState().lastRejection).toBeNull();

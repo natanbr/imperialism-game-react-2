@@ -71,6 +71,15 @@ const setHolds = (state: GameState, nationId: string, holds: number): GameState 
   ...state,
   nations: state.nations.map(n => (n.id === nationId ? { ...n, merchantMarine: { ...n.merchantMarine, ships: undefined, holds } } : n)),
 });
+/**
+ * FR-1678 (owner 2026-12-30): an order nobody could fill now is allowed (was refused with this reason, FR-252, FR-253). The
+ * order must pass; the answer is the market's reason, which the Board of Trade says and the computer plans by.
+ */
+const unfilled = (state: GameState, o: Order): string | undefined => {
+  if (o.kind !== 'buyCommodity' && o.kind !== 'sellCommodity') throw new Error(o.kind);
+  expect({ o, result: validateOrder(state, o) }).toEqual({ o, result: { ok: true } });
+  return partnerRefusal(state, o.nationId, o.kind === 'buyCommodity' ? 'buy' : 'sell', o.commodity);
+};
 const points = (s: GameState, a: string, b: string) => s.diplomacy[pairKey(a, b)].points;
 
 /** The trade phase alone, with the events it emits. */
@@ -961,7 +970,7 @@ describe('FR-491 last turn\'s trade orders are public', () => {
     expect(read.kind).toBe('usable');
     const loaded = (read as Extract<typeof read, { kind: 'usable' }>).save.game;
     expect(lastTradeOrdersOf(loaded, N2)).toEqual({ sell: {}, buy: {} });
-    expect(validateOrder(loaded, sell(N1, MaterialType.Steel, 1))).toEqual({ ok: false, reason: 'no-buyer' });
+    expect(unfilled(loaded, sell(N1, MaterialType.Steel, 1))).toBe('no-buyer');
     const next = resolveTurn(ordered(loaded, buy(N1, MaterialType.Steel, 1)), {}, loaded.seed);
     expect(ofType(next.events, 'order-rejected')).toEqual([]);
     expect(lastTradeOrdersOf(next.state, N1)).toEqual({ sell: {}, buy: { steel: 1 } });
@@ -1003,11 +1012,11 @@ describe('FR-492 trade with the other Great Power is allowed (replaces FR-252\'s
     expect(partnerRefusal(continent(), N1, 'buy', MaterialType.Steel)).toBeUndefined();
     expect(validateOrder(continent(), buy(N1, MaterialType.Steel, 1))).toEqual({ ok: true });
     for (const patch of [{ war: { aggressors: [N2], since: 1 } }, { boycotts: [N1] }]) {
-      expect(validateOrder(setPair(continent(), N1, N2, patch), buy(N1, MaterialType.Steel, 1))).toEqual({ ok: false, reason: 'sellers-barred' });
+      expect(unfilled(setPair(continent(), N1, N2, patch), buy(N1, MaterialType.Steel, 1))).toBe('sellers-barred');
     }
     // A war declared this turn already bars Valdoria (FR-246)
     const war = ordered(continent(), { kind: 'proposeOverture', nationId: N1, overture: 'war', targetId: N2 });
-    expect(validateOrder(war, buy(N1, MaterialType.Steel, 1))).toEqual({ ok: false, reason: 'sellers-barred' });
+    expect(unfilled(war, buy(N1, MaterialType.Steel, 1))).toBe('sellers-barred');
   });
 
   it("FR-497 FR-246 the forecast reads only the asking nation's own intents of this turn: Testland's war on Valdoria bars Testland, not Valdoria's view", () => {
@@ -1024,21 +1033,21 @@ describe('FR-492 trade with the other Great Power is allowed (replaces FR-252\'s
   });
 
   it('FR-492 FR-252 kept where minors sell: a coal bid with every minor seller barred stays "sellers-barred" (the consulate is what helps)', () => {
-    expect(validateOrder(continent(), buy(N1, ResourceType.Coal, 1))).toEqual({ ok: false, reason: 'sellers-barred' });
+    expect(unfilled(continent(), buy(N1, ResourceType.Coal, 1))).toBe('sellers-barred');
   });
 
   it('FR-492 a steel offer: "no-buyer" until Valdoria bid for steel last turn (market.lastOrders); then accepted; at war "buyers-barred"', () => {
     const s = setWarehouse(continent(), N1, { steel: 5 });
-    expect(validateOrder(s, sell(N1, MaterialType.Steel, 1))).toEqual({ ok: false, reason: 'no-buyer' });
+    expect(unfilled(s, sell(N1, MaterialType.Steel, 1))).toBe('no-buyer');
     const bidLastTurn = lastTurn(s, { [N2]: { sell: {}, buy: { steel: 2 } } });
     expect(buyersOf(bidLastTurn, N1, MaterialType.Steel)).toEqual([N2]);
     expect(validateOrder(bidLastTurn, sell(N1, MaterialType.Steel, 1))).toEqual({ ok: true });
-    expect(validateOrder(setPair(bidLastTurn, N1, N2, { war: { aggressors: [N1], since: 1 } }), sell(N1, MaterialType.Steel, 1))).toEqual({ ok: false, reason: 'buyers-barred' });
+    expect(unfilled(setPair(bidLastTurn, N1, N2, { war: { aggressors: [N1], since: 1 } }), sell(N1, MaterialType.Steel, 1))).toBe('buyers-barred');
     // Valdoria offering steel last turn, or bidding for lumber, does not make a steel buyer
     const notSteel = lastTurn(s, { [N2]: { sell: { steel: 2 }, buy: { lumber: 2 } } });
-    expect(validateOrder(notSteel, sell(N1, MaterialType.Steel, 1))).toEqual({ ok: false, reason: 'no-buyer' });
+    expect(unfilled(notSteel, sell(N1, MaterialType.Steel, 1))).toBe('no-buyer');
     // Our own bid of last turn is not a buyer of our offer
-    expect(validateOrder(lastTurn(s, { [N1]: { sell: {}, buy: { steel: 2 } } }), sell(N1, MaterialType.Steel, 1))).toEqual({ ok: false, reason: 'no-buyer' });
+    expect(unfilled(lastTurn(s, { [N1]: { sell: {}, buy: { steel: 2 } } }), sell(N1, MaterialType.Steel, 1))).toBe('no-buyer');
   });
 
   it('FR-492 the settlement is unchanged: an allowed steel bid nobody sells is refunded (bid-unfilled), an allowed steel offer nobody bids for comes back', () => {

@@ -99,6 +99,8 @@ export const BoardDetails: React.FC<{ view: BoardView }> = ({ view }) => {
                 )}
               </td>
               <td className={styles.detailNotes}>
+                {/* FR-608, FR-644: a good we have no source of */}
+                {row.sourceNote && <div className={styles.sourceNote}>{row.sourceNote}</div>}
                 {/* FR-394: the price a deal with a minor we subsidise gives */}
                 {row.dealPrices?.map((line) => (
                   <div key={line} data-testid="deal-price">

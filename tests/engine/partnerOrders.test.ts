@@ -51,6 +51,15 @@ const lastOrders = (s: GameState, orders: Record<string, { sell: Record<string, 
   ({ ...s, market: { ...s.market!, lastOrders: orders } }) as GameState;
 const refused = (reason: string) => ({ ok: false, reason });
 const OK = { ok: true };
+/**
+ * FR-1678 (owner 2026-12-30): an order nobody could fill now is allowed (was refused with this reason, FR-252, FR-253). The
+ * order must pass; the answer is the market's reason, which the Board of Trade says and the computer plans by.
+ */
+const unfilled = (state: GameState, o: Order): string | undefined => {
+  if (o.kind !== 'buyCommodity' && o.kind !== 'sellCommodity') throw new Error(o.kind);
+  expect({ o, result: validateOrder(state, o) }).toEqual({ o, result: { ok: true } });
+  return partnerRefusal(state, o.nationId, o.kind === 'buyCommodity' ? 'buy' : 'sell', o.commodity);
+};
 
 function trade(s: GameState): GameEvent[] {
   const events: GameEvent[] = [];
@@ -67,7 +76,7 @@ describe('FR-252 a bid needs a minor that sells the commodity and that the natio
     // FR-517: horses have 0 -> 1 minor seller. Oil still exercises the Great-Power-only case.
     for (const commodity of [MaterialType.Lumber, MaterialType.Steel, GoodsType.Clothing, ResourceType.Wool, ResourceType.Oil]) {
       expect(validateOrder(consulates(continent(), N1, ARVELIA), buy(N1, commodity, 1))).toEqual(OK);
-      expect(validateOrder(setPair(consulates(continent(), N1, ARVELIA), N1, N2, { war: { aggressors: [N2], since: 1 } }), buy(N1, commodity, 1))).toEqual(refused('sellers-barred'));
+      expect(unfilled(setPair(consulates(continent(), N1, ARVELIA), N1, N2, { war: { aggressors: [N2], since: 1 } }), buy(N1, commodity, 1))).toBe('sellers-barred');
     }
     expect(sellersOf(continent(), ResourceType.Coal)).toEqual([ARVELIA, SUNDMARK, PELLIS]);
     expect(sellersOf(continent(), MaterialType.Lumber)).toEqual([]);
@@ -75,17 +84,17 @@ describe('FR-252 a bid needs a minor that sells the commodity and that the natio
   });
 
   it('FR-252 every seller barred: "sellers-barred" without a consulate, at war, under a boycott; a consulate ordered this turn opens it', () => {
-    expect(validateOrder(continent(), buy(N1, ResourceType.Coal, 1))).toEqual(refused('sellers-barred'));
+    expect(unfilled(continent(), buy(N1, ResourceType.Coal, 1))).toBe('sellers-barred');
     // Arvelia at war, Sundmark under a boycott, Pellis without a consulate: still no seller open to Testland
     let s = setPair(consulates(continent(), N1, ARVELIA, SUNDMARK), N1, ARVELIA, { war: { aggressors: [N1], since: 1 } });
     s = setPair(s, N1, SUNDMARK, { boycotts: [SUNDMARK] });
-    expect(validateOrder(s, buy(N1, ResourceType.Coal, 1))).toEqual(refused('sellers-barred'));
+    expect(unfilled(s, buy(N1, ResourceType.Coal, 1))).toBe('sellers-barred');
     // Lorran sells no coal: a consulate there does not help; one with Pellis, ordered this turn, does
-    expect(validateOrder(ordered(s, consulate(N1, LORRAN)), buy(N1, ResourceType.Coal, 1))).toEqual(refused('sellers-barred'));
+    expect(unfilled(ordered(s, consulate(N1, LORRAN)), buy(N1, ResourceType.Coal, 1))).toBe('sellers-barred');
     expect(validateOrder(ordered(s, consulate(N1, PELLIS)), buy(N1, ResourceType.Coal, 1))).toEqual(OK);
     // A war declared this turn already bars the seller (FR-246)
     const war = ordered(consulates(continent(), N1, ARVELIA), { kind: 'proposeOverture', nationId: N1, overture: 'war', targetId: ARVELIA });
-    expect(validateOrder(war, buy(N1, ResourceType.Coal, 1))).toEqual(refused('sellers-barred'));
+    expect(unfilled(war, buy(N1, ResourceType.Coal, 1))).toBe('sellers-barred');
   });
 
   it('FR-252 a bid a rival may win is allowed: Arvelia favours Valdoria, Testland may still bid', () => {
@@ -94,21 +103,22 @@ describe('FR-252 a bid needs a minor that sells the commodity and that the natio
     expect(validateOrder(s, buy(N1, ResourceType.Coal, 3))).toEqual(OK);
   });
 
-  it('FR-252 lowering a bid is always allowed: a bid whose consulate was withdrawn can come down, not go up', () => {
+  it('FR-252 FR-1678 a bid whose consulate was withdrawn can come down, and go up (was: not up)', () => {
     let s = ordered(continent(), consulate(N1, ARVELIA), buy(N1, ResourceType.Coal, 2));
     s = ordered(s, { kind: 'withdrawOverture', nationId: N1, overture: 'consulate', targetId: ARVELIA });
-    expect(validateOrder(s, buy(N1, ResourceType.Coal, 3))).toEqual(refused('sellers-barred'));
+    expect(unfilled(s, buy(N1, ResourceType.Coal, 3))).toBe('sellers-barred');
     expect(validateOrder(s, buy(N1, ResourceType.Coal, 1))).toEqual(OK);
     expect(validateOrder(s, buy(N1, ResourceType.Coal, 0))).toEqual(OK);
   });
 
   // Re-recorded by M13 FR-492: the lumber bid was refused('no-seller'); Valdoria may sell lumber now, so the market has a
   // seller and the nation's own limit speaks ("limit-reached"). At war with Valdoria the market's reason still comes first.
-  it('FR-252 FR-492 the market\'s reason comes before the nation\'s own limits: with every hold taken a lumber bid is "limit-reached" (was "no-seller"), at war with Valdoria "sellers-barred"', () => {
+  it('FR-252 FR-492 FR-1678 only the nation\'s own limits refuse a bid: with every hold taken a lumber bid is "limit-reached", at war with Valdoria too', () => {
     const s = ordered(consulates(continent(), N1, ARVELIA), buy(N1, ResourceType.Coal, 2), buy(N1, ResourceType.Timber, 2));
     expect(validateOrder(s, buy(N1, ResourceType.IronOre, 1))).toEqual(refused('limit-reached'));
     expect(validateOrder(s, buy(N1, MaterialType.Lumber, 1))).toEqual(refused('limit-reached'));
-    expect(validateOrder(setPair(s, N1, N2, { war: { aggressors: [N2], since: 1 } }), buy(N1, MaterialType.Lumber, 1))).toEqual(refused('sellers-barred'));
+    // FR-1678: at war the market has nobody to say no; the holds do (was "sellers-barred")
+    expect(validateOrder(setPair(s, N1, N2, { war: { aggressors: [N2], since: 1 } }), buy(N1, MaterialType.Lumber, 1))).toEqual(refused('limit-reached'));
   });
 
   it('FR-252 FR-253 in "world" nothing changes: the world sells and buys everything', () => {
@@ -122,14 +132,14 @@ describe('FR-252 a bid needs a minor that sells the commodity and that the natio
 describe('FR-253 an offer needs a buyer the nation may trade with: a minor that wants it, or a Great Power that may bid for it', () => {
   it('FR-253 a commodity no minor wants and no Great Power may bid for: "no-buyer"', () => {
     for (const commodity of [MaterialType.Lumber, MaterialType.Steel, ResourceType.Timber, ResourceType.Coal]) {
-      expect(validateOrder(consulates(continent(), N1, ARVELIA), sell(N1, commodity, 1))).toEqual(refused('no-buyer'));
+      expect(unfilled(consulates(continent(), N1, ARVELIA), sell(N1, commodity, 1))).toBe('no-buyer');
     }
     expect(buyersOf(continent(), N1, MaterialType.Lumber)).toEqual([]);
   });
 
   it('FR-253 goods with every minor buyer barred: "buyers-barred"; a consulate with one of them opens the offer', () => {
     const s = setWarehouse(continent(), N1, { clothing: 2 });
-    expect(validateOrder(s, sell(N1, GoodsType.Clothing, 1))).toEqual(refused('buyers-barred'));
+    expect(unfilled(s, sell(N1, GoodsType.Clothing, 1))).toBe('buyers-barred');
     expect(validateOrder(ordered(s, consulate(N1, PELLIS)), sell(N1, GoodsType.Clothing, 2))).toEqual(OK);
   });
 
@@ -140,15 +150,15 @@ describe('FR-253 an offer needs a buyer the nation may trade with: a minor that 
   it('FR-253 FR-540 raw a rival may buy from minors is "no-buyer" (was allowed) until it bid for it last turn: Valdoria with a consulate in Arvelia (which sells timber)', () => {
     const s = consulates(continent(), N2, ARVELIA);
     expect(buyersOf(s, N1, ResourceType.Timber)).toEqual([]);
-    expect(validateOrder(s, sell(N1, ResourceType.Timber, 2))).toEqual(refused('no-buyer'));
-    expect(validateOrder(s, sell(N1, ResourceType.IronOre, 1))).toEqual(refused('no-buyer'));
+    expect(unfilled(s, sell(N1, ResourceType.Timber, 2))).toBe('no-buyer');
+    expect(unfilled(s, sell(N1, ResourceType.IronOre, 1))).toBe('no-buyer');
     // Valdoria bid for timber last turn: it is a buyer of timber (not of iron ore)
     const bidLastTurn = lastOrders(s, { [N2]: { sell: {}, buy: { timber: 2 } } });
     expect(buyersOf(bidLastTurn, N1, ResourceType.Timber)).toEqual([N2]);
     expect(validateOrder(bidLastTurn, sell(N1, ResourceType.Timber, 2))).toEqual(OK);
-    expect(validateOrder(bidLastTurn, sell(N1, ResourceType.IronOre, 1))).toEqual(refused('no-buyer'));
+    expect(unfilled(bidLastTurn, sell(N1, ResourceType.IronOre, 1))).toBe('no-buyer');
     // At war with Valdoria, the one buyer is barred
-    expect(validateOrder(setPair(bidLastTurn, N1, N2, { war: { aggressors: [N2], since: 1 } }), sell(N1, ResourceType.Timber, 1))).toEqual(refused('buyers-barred'));
+    expect(unfilled(setPair(bidLastTurn, N1, N2, { war: { aggressors: [N2], since: 1 } }), sell(N1, ResourceType.Timber, 1))).toBe('buyers-barred');
   });
 
   // Re-recorded by the M13 review fix round, FR-540 and FR-497 (EFD-2): a Great Power's bid of THIS turn made it a buyer
@@ -157,7 +167,7 @@ describe('FR-253 an offer needs a buyer the nation may trade with: a minor that 
   it('FR-253 FR-540 FR-497 a Great Power\'s bid of this turn does not make it a buyer (was: it did); its bid of last turn does', () => {
     const s = placed(continent(), buy(N2, MaterialType.Steel, 1));
     expect(buyersOf(s, N1, MaterialType.Steel)).toEqual([]);
-    expect(validateOrder(s, sell(N1, MaterialType.Steel, 1))).toEqual(refused('no-buyer'));
+    expect(unfilled(s, sell(N1, MaterialType.Steel, 1))).toBe('no-buyer');
     // the computer's side: Testland's bid of this turn is no buyer for Valdoria's hardware either
     const hardware = setWarehouse(placed(continent(), buy(N1, GoodsType.Hardware, 2)), N2, { hardware: 2 });
     expect(buyersOf(hardware, N2, GoodsType.Hardware)).toEqual(['minor-1', 'minor-2', 'minor-3', 'minor-4']);
@@ -174,9 +184,39 @@ describe('FR-253 an offer needs a buyer the nation may trade with: a minor that 
     for (const commodity of [ResourceType.Cotton, ResourceType.Coal, ResourceType.IronOre] as TradeCommodity[]) {
       expect(sellersOf(s, commodity).length).toBeGreaterThan(0);
       expect(buyersOf(s, N1, commodity)).toEqual([]);
-      expect(validateOrder(s, sell(N1, commodity, 1))).toEqual(refused('no-buyer'));
+      expect(unfilled(s, sell(N1, commodity, 1))).toBe('no-buyer');
       expect(validateOrder(lastOrders(s, { [N2]: { sell: {}, buy: { [commodity]: 1 } } }), sell(N1, commodity, 1))).toEqual(OK);
     }
+  });
+
+  it('FR-1678 an order nobody can fill now stands through End Turn: the bid\'s money and the units come back, and the bid is public next turn', () => {
+    const s = setWarehouse(continent(), N1, { steel: 2 });
+    const { state, events } = resolveTurn(ordered(s, buy(N1, ResourceType.Coal, 1), sell(N1, MaterialType.Steel, 2)), {}, s.seed);
+    expect(ofType(events, 'order-rejected')).toEqual([]);
+    expect(ofType(events, 'bid-unfilled').filter(e => e.nationId === N1).map(e => [e.commodity, e.amount])).toEqual([[ResourceType.Coal, 1]]);
+    expect(ofType(events, 'offer-unsold').filter(e => e.nationId === N1).map(e => [e.commodity, e.amount])).toEqual([[MaterialType.Steel, 2]]);
+    expect(state.nations.find(n => n.id === N1)!.warehouse.steel).toBe(2);
+    expect(state.market!.lastOrders![N1]).toEqual({ sell: { steel: 2 }, buy: { coal: 1 } });
+  });
+
+  it('FR-1678 the computer still orders only what it can trade: no bid or offer of 6 scripted turns had nobody to trade with', () => {
+    let s = continent();
+    let trades = 0;
+    for (let turn = 0; turn < 6; turn++) {
+      const orders = { [N1]: scriptedPlayer(s, N1), [N2]: scriptedPlayer(s, N2) };
+      for (const id of [N1, N2] as const) {
+        let view = s;
+        for (const o of orders[id]) {
+          if ((o.kind === 'buyCommodity' || o.kind === 'sellCommodity') && o.amount > 0) {
+            trades++;
+            expect(unfilled(view, o), JSON.stringify(o)).toBeUndefined();
+          }
+          view = tryApplyOrder(view, o).state;
+        }
+      }
+      s = resolveTurn(s, orders, s.seed).state;
+    }
+    expect(trades).toBeGreaterThan(0);
   });
 
   it('FR-252 FR-253 the scripted player\'s orders pass the check: 6 turns of both nations scripted, no order refused', () => {
