@@ -42,7 +42,10 @@ describe('FR-331 goods pictures', () => {
     expect(TRADE_COMMODITIES).toHaveLength(17);
     for (const commodity of TRADE_COMMODITIES) {
       const cell = within(screen.getByTestId(`trade-row-${commodity}`)).getByTestId('name');
-      const first = cell.firstElementChild;
+      // FR-1676: on the Board of Trade the picture and the name stand on one card
+      const card = cell.firstElementChild?.tagName === 'SPAN' ? cell.firstElementChild : cell;
+      const first = card.firstElementChild;
+      expect(card.firstChild, commodity).toBe(first);
       expect(first?.tagName.toLowerCase(), commodity).toBe('img');
       expect(first?.getAttribute('data-art'), commodity).toBe(fileOf(commodity));
       expect(first?.getAttribute('alt'), commodity).toBe('');

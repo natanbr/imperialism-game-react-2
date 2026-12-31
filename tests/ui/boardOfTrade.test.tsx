@@ -84,7 +84,12 @@ const detailRow = (commodity: string) => {
   openTab('Board');
   return within(dialog()).getByTestId(`detail-row-${commodity}`);
 };
-const cell = (commodity: string, part: string) => text(within(row(commodity)).getByTestId(part));
+/** FR-1670: a row without an order has no amount at all, so its "bid" and "offer" read "none" (were "0"). */
+const cell = (commodity: string, part: string) => {
+  const el = within(row(commodity)).queryByTestId(part);
+  if (!el && (part === 'bid' || part === 'offer')) return 'none';
+  return text(el ?? within(row(commodity)).getByTestId(part));
+};
 /** The text of a Details row's part, null when the row has none. */
 const detail = (commodity: string, part: string) => {
   const el = within(detailRow(commodity)).queryByTestId(part);
@@ -98,12 +103,19 @@ const partners = (commodity: string, side: 'sellers' | 'buyers') =>
 /** FR-574: the names of a Board row's flags in its Sellers or Buyers line ("Arvelia (no consulate)"). */
 const flags = (commodity: string, side: 'sellers' | 'buyers') =>
   within(within(row(commodity)).getByRole('list', { name: side === 'sellers' ? 'Sellers' : 'Buyers' }))
-    .getAllByRole('img')
-    .map((img) => img.getAttribute('aria-label'));
+    .getAllByRole('listitem')
+    // FR-1674: an open partner's flag; the barred ones are one count by reason, their names in its tooltip
+    .flatMap((li) => {
+      const [, names, barrier] = /^(.*) \((.*)\)$/.exec(li.title) ?? [];
+      return names ? names.split(', ').map((name) => `${name} (${barrier})`) : [within(li).getByRole('img').getAttribute('aria-label')];
+    });
 /** A button by its exact name (a refused "+" keeps its plain name, "Buy one more Coal", FR-574). */
-const button = (commodity: string, name: string) => within(row(commodity)).getByRole('button', { name });
-/** FR-574: picks Buy or Sell in the row's Order column (a radio group). */
-const choose = (commodity: string, side: 'Buy' | 'Sell') => fireEvent.click(within(row(commodity)).getByRole('radio', { name: `${side} ${cell(commodity, 'name')}` }));
+const button = (commodity: string, name: string) => {
+  // FR-1670: the first unit is ordered with the row's Buy or Sell button; "+" is there once the row has that order
+  const [, side, good] = /^(Buy|Sell) one more (.+)$/.exec(name) ?? [];
+  const standing = row(commodity).dataset.order;
+  return within(row(commodity)).getByRole('button', { name: side && standing !== side.toLowerCase() ? `${side} ${good}` : name });
+};
 /** The accessible description: the text of the elements aria-describedby names, "" without one. */
 const description = (el: Element) =>
   (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => text(document.getElementById(id)!)).join(' ');
@@ -134,13 +146,11 @@ it('FR-608 shows public sources through bids, full holds, the final reserved sto
   expect(text(row('horses'))).not.toContain('No known local source');
   expect(screen.queryByTestId('trade-row-fish')).toBeNull();
   expect(detail('wool', 'rival-last-turn')).toBe('Valdoria sought 1 last turn.');
-  choose('wool', 'Sell');
   fireEvent.click(button('wool', 'Sell one more Wool'));
   expect(cell('wool', 'available')).toBe('0');
   expect(text(row('wool'))).toContain(source);
   fireEvent.click(button('wool', 'Sell one less Wool'));
   expect(cell('wool', 'available')).toBe('1');
-  choose('wool', 'Buy');
   for (let i = 0; i < 4; i++) fireEvent.click(button('wool', 'Buy one more Wool'));
   expect(plus('wool', 'Buy one more Wool')).toEqual(refused('No free hold this turn'));
   expect(text(row('wool'))).toContain(source);
@@ -170,9 +180,10 @@ it('FR-515 FR-573 names the merchant fleet in the holds figure and keeps the liv
   const nations = state.nations.map(n => n.id === N1 ? { ...n, merchantMarine: { ...n.merchantMarine, holds: 8, ships: { indiaman: 2 } } } : n);
   openBoard(withConsulate({ ...state, nations }, N1, ARVELIA));
   // Re-recorded by J4 FR-1230 (rules "j4"): old "Holds: 0 of 8 used (2 Indiamen)", "Holds: 1 of 8 used (2 Indiamen)"
-  expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 0 of 8 for buying; selling up to 8 a row (2 Indiamen)');
+  expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds for buying 0 of 8');
+  expect(within(dialog()).getByTestId('market-holds').title).toMatch(/^Our merchant ships: 2 Indiamen\. /);
   fireEvent.click(button('coal', 'Buy one more Coal'));
-  expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 1 of 8 for buying; selling up to 8 a row (2 Indiamen)');
+  expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds for buying 1 of 8');
 });
 /** Test setup: the nation holds a consulate in the minor (FR-163). */
 const withConsulate = (s: GameState, nationId: string, minorId: string): GameState =>
@@ -258,14 +269,14 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     const market = marketOf(s);
     openBoard(setWarehouse({ ...s, market: { ...market, prices: { ...market.prices, coal: 123 } } }, N1, { coal: 7 }));
     const headers = within(boardTable()).getAllByRole('columnheader').map((h) => text(h));
-    expect(headers).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
+    expect(headers).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
     expect(cell('coal', 'price')).toBe('$123');
     expect(cell('coal', 'available')).toBe('7');
     expect(cell('clothing', 'price')).toBe('$900');
     expect(cell('clothing', 'available')).toBe('0');
-    expect(cell('coal', 'bid')).toBe('0');
-    choose('coal', 'Sell');
-    expect(cell('coal', 'offer')).toBe('0');
+    expect(cell('coal', 'bid')).toBe('none');
+    expect(cell('coal', 'offer')).toBe('none');
+    expect(text(within(row('coal')).getByTestId('amount'))).toBe('No order');
   });
 
   it('FR-1124 the Available head says it leaves this turn\'s industry inputs, and the lumber row shows 4 of 10', () => {
@@ -317,7 +328,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
       expect(within(detailRow(nobody)).queryByRole('list')).toBeNull();
       expect(detail(nobody, 'no-minor')).toBe('No minor trades this');
       expect(within(row(nobody)).queryByRole('list')).toBeNull();
-      expect(within(row(nobody)).getByRole('img', { name: 'No minor trades this' })).toBeTruthy();
+      expect(text(within(row(nobody)).getByTestId('no-minor-mark'))).toBe('No minor trades this');
     }
     expect(detail('coal', 'no-minor')).toBeNull();
   });
@@ -354,12 +365,12 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     expect(within(detailRow('timber')).getAllByTestId('barrier').map((el) => text(el))).toEqual(['(boycott)', '(at war)', '(no consulate)']);
     // FR-574: on the Board tab each barred flag is faded and named with its mark; an open one by its name alone
     expect(flags('timber', 'sellers')).toEqual(['Arvelia', 'Sundmark (boycott)', 'Lorran (at war)', 'Pellis (no consulate)']);
-    expect(within(row('timber')).getAllByRole('listitem').map((li) => li.dataset.barred ?? 'open')).toEqual(['open', 'true', 'true', 'true']);
+    expect(within(row('timber')).getAllByRole('listitem').map((li) => li.dataset.barred ?? 'open')).toEqual(['open', 'boycott', 'at war', 'no consulate']);
 
     // A consulate ordered this turn counts: the diplomacy phase runs before trade (FR-163, FR-185)
     order({ kind: 'proposeOverture', nationId: N1, overture: 'consulate', targetId: PELLIS });
     expect(partners('timber', 'sellers')[3]).toBe('Pellis: 1 unit');
-    expect(flags('timber', 'sellers')[3]).toBe('Pellis');
+    expect(flags('timber', 'sellers')).toEqual(['Arvelia', 'Pellis', 'Sundmark (boycott)', 'Lorran (at war)']); // FR-1674: the open ones first
   });
 
   it('FR-246 a war declared this turn marks the minor "at war" at once; a boycott lifted this turn lifts the mark', () => {
@@ -412,12 +423,12 @@ describe('FR-194 the Board of Trade: what it shows', () => {
   // (M18c review round: "Cash" -> "Cash before purchases", apart from the top bar's cash)
   it('FR-194 FR-573 the cash before purchases, what is committed, the buying power, "Holds: 0 of 4 used (1 Indiaman)" and "Buying 0 of 4 commodities"', () => {
     openBoard(start());
-    expect(text(within(dialog()).getByTestId('market-cash'))).toBe('Cash before purchases: $10,000');
-    expect(text(within(dialog()).getByTestId('market-committed'))).toBe('Committed: $0');
-    expect(text(within(dialog()).getByTestId('market-power'))).toBe('Buying power: $10,000');
+    expect(text(within(dialog()).getByTestId('market-cash'))).toBe('Cash before orders $10,000');
+    expect(text(within(dialog()).getByTestId('market-committed'))).toBe('Purchases $0');
+    expect(text(within(dialog()).getByTestId('market-power'))).toBe('Left to spend $10,000');
     // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
-    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Buying 0 of 4 commodities');
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds for buying 0 of 4');
+    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Goods we buy 0 of 4');
   });
 });
 
@@ -455,12 +466,9 @@ describe('FR-252 FR-253 FR-257 the reasons beside the controls', () => {
 
   it('FR-253 FR-257 an offer nobody buys shows "No one buys this"; goods without a consulate with a buyer "We need a consulate with a buyer"', () => {
     openBoard(setWarehouse(start(), N1, { clothing: 2 }));
-    choose('lumber', 'Sell');
     expect(plus('lumber', 'Sell one more Lumber')).toEqual(refused('No one buys this'));
-    choose('timber', 'Sell');
     expect(plus('timber', 'Sell one more Timber').title).toBe('No one buys this');
     const consulate = 'We need a consulate with a buyer';
-    choose('clothing', 'Sell');
     expect(plus('clothing', 'Sell one more Clothing')).toEqual(refused(consulate));
 
     order({ kind: 'proposeOverture', nationId: N1, overture: 'consulate', targetId: PELLIS });
@@ -474,7 +482,6 @@ describe('FR-252 FR-253 FR-257 the reasons beside the controls', () => {
     s = setPair(withConsulate(s, N1, LORRAN), N1, LORRAN, { boycotts: [N1] });
     openBoard(setWarehouse(s, N1, { furniture: 1 }));
     expect(plus('coal', 'Buy one more Coal')).toEqual(refused('We are at war with every seller'));
-    choose('furniture', 'Sell');
     expect(plus('furniture', 'Sell one more Furniture')).toEqual(refused('War or a boycott bars every buyer'));
     expect(barredText(s, N1, [LORRAN, LORRAN], 'buyer')).toBe('A boycott bars every buyer');
     const warAndNoConsulate = setPair(start(), N1, ARVELIA, { war: { aggressors: [N1], since: 1 } });
@@ -516,12 +523,10 @@ describe('FR-252 FR-253 FR-257 the reasons beside the controls', () => {
   it('FR-253 FR-540 an offer only a rival Great Power may buy: "No one buys this" while it did not bid for it last turn (was "Only Valdoria may buy this"); after its bid "Only Valdoria may buy this"', () => {
     const s = withConsulate(start(), N2, ARVELIA);
     openBoard(s);
-    choose('timber', 'Sell');
     expect(plus('timber', 'Sell one more Timber')).toEqual(refused('No one buys this'));
     act(() => useGameStore.setState({ game: { ...s, market: { ...marketOf(s), lastOrders: { [N2]: { sell: {}, buy: { timber: 2 } } } } as GameState['market'] } }));
     expect(plus('timber', 'Sell one more Timber')).toEqual(OPEN);
     expect(detail('timber', 'offer-note')).toBe('Only Valdoria may buy this');
-    choose('lumber', 'Sell');
     expect(plus('lumber', 'Sell one more Lumber').title).toBe('No one buys this');
   });
 
@@ -531,7 +536,6 @@ describe('FR-252 FR-253 FR-257 the reasons beside the controls', () => {
     openBoard(s);
     const none = 'No one buys this';
     for (const [c, name] of [['cotton', 'Cotton'], ['coal', 'Coal'], ['ironOre', 'Iron Ore']]) {
-      choose(c, 'Sell');
       expect(plus(c, `Sell one more ${name}`)).toEqual(refused(none));
     }
   });
@@ -551,31 +555,20 @@ describe('FR-252 FR-253 FR-257 the reasons beside the controls', () => {
   // consulate), 5 Buy "+" are refused (coal, timber, iron ore, cotton, horses: a consulate with a seller); on Sell all 17
   // are (5 + 17 = the old 22). Each says its reason in its title and its accessible description. M18c review round: a
   // refused "+" is aria-disabled and stays focusable (was disabled, the reason at the end of its name).
-  it('FR-257 FR-574 no refused control without its reason: every refused "+" is focusable with it as its tooltip and description, and there is no "−" at 0', () => {
+  it('FR-257 FR-1670 no refused control without its reason: every refused Buy or Sell is focusable with it as its tooltip and description, and there is no "−" at 0', () => {
     openBoard(oilEra(start())); // re-recorded by FR-1259: the oil era, for its Fuel and Oil rows
-    const steppers = () => within(dialog()).getAllByRole('button').filter((b) => /one (more|less)/.test(b.getAttribute('aria-label') ?? ''));
-    const refusedPlus = () => steppers().filter((b) => b.getAttribute('aria-disabled') === 'true');
-    const check = () => {
-      expect(steppers().filter((b) => /one less/.test(b.getAttribute('aria-label')!))).toEqual([]);
-      // No "+" is natively disabled, so every one is in the Tab order
-      expect(steppers().filter((b) => (b as HTMLButtonElement).disabled)).toEqual([]);
-      for (const b of refusedPlus()) {
-        expect(b.title).not.toBe('');
-        expect(description(b)).toBe(b.title);
-        expect(b.getAttribute('aria-label')).toMatch(/^(Buy|Sell) one more [A-Za-z ]+$/);
-      }
-    };
-    expect(steppers()).toHaveLength(BOARD_ORDER.length);
-    expect(refusedPlus()).toHaveLength(5);
-    check();
-    // The place of "−" keeps the stepper's width
-    expect(within(row('coal')).getByTestId('bid-less-place').getAttribute('aria-hidden')).toBe('true');
-
-    for (const c of BOARD_ORDER) choose(c, 'Sell');
+    // FR-1670: with no order a row has its Buy and Sell buttons and no "−" or "+": 17 rows, and what refused a "+" refuses them
+    const sides = () => within(boardTable()).getAllByRole('button') as HTMLButtonElement[];
+    const refusedSides = (side: string) => sides().filter((b) => b.dataset.side === side && b.getAttribute('aria-disabled') === 'true');
+    expect(sides()).toHaveLength(2 * BOARD_ORDER.length);
+    expect(sides().every((b) => /^(Buy|Sell) [A-Za-z ]+$/.test(b.getAttribute('aria-label')!) && !b.disabled)).toBe(true);
+    expect([refusedSides('buy').length, refusedSides('sell').length]).toEqual([5, 17]);
+    for (const b of [...refusedSides('buy'), ...refusedSides('sell')]) {
+      expect(b.title).not.toBe('');
+      expect(description(b)).toBe(b.title);
+      fireEvent.click(b);
+    }
     expect(submitted).toEqual([]);
-    expect(steppers()).toHaveLength(BOARD_ORDER.length);
-    expect(refusedPlus()).toHaveLength(17);
-    check();
   });
 });
 
@@ -598,12 +591,12 @@ describe('FR-194 the Board of Trade: orders', () => {
     // Re-recorded by M18c FR-573: old "Cash: $9,800" (the treasury once the bid is paid) is now "Buying power"; Cash is the
     // treasury before this turn's purchases (named so since the M18c review round) and Committed what they took. Old
     // "Holds: 2 of 4 free", "Buying: 1 of 4".
-    expect(text(within(dialog()).getByTestId('market-cash'))).toBe('Cash before purchases: $10,000');
-    expect(text(within(dialog()).getByTestId('market-committed'))).toBe('Committed: $200');
-    expect(text(within(dialog()).getByTestId('market-power'))).toBe('Buying power: $9,800');
+    expect(text(within(dialog()).getByTestId('market-cash'))).toBe('Cash before orders $10,000');
+    expect(text(within(dialog()).getByTestId('market-committed'))).toBe('Purchases $200');
+    expect(text(within(dialog()).getByTestId('market-power'))).toBe('Left to spend $9,800');
     // Re-recorded by J4 FR-1230: old "Holds: 2 of 4 used (1 Indiaman)"
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 2 of 4 for buying; selling up to 4 a row (1 Indiaman)');
-    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Buying 1 of 4 commodities');
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds for buying 2 of 4');
+    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Goods we buy 1 of 4');
   });
 
   it('FR-194 FR-062 FR-257 Bid − sends buyCommodity one lower and refunds; at 0 there is no "−", only its place', () => {
@@ -614,19 +607,21 @@ describe('FR-194 the Board of Trade: orders', () => {
     fireEvent.click(button('coal', 'Buy one less Coal'));
     expect(submitted.at(-1)).toEqual({ kind: 'buyCommodity', nationId: N1, commodity: 'coal', amount: 0 });
     expect(treasury(now(), N1)).toBe(10000);
-    expect(cell('coal', 'bid')).toBe('0');
+    expect(cell('coal', 'bid')).toBe('none');
     expect(within(row('coal')).queryByRole('button', { name: 'Buy one less Coal' })).toBeNull();
   });
 
   it('FR-194 FR-061 Offer + sends sellCommodity one higher: the unit leaves the warehouse; − gives it back', () => {
     openBoard(setWarehouse(open(), N1, { clothing: 2 }));
     fireEvent.click(button('clothing', 'Sell one more Clothing'));
-    expect(submitted).toEqual([{ kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 1 }]);
+    // FR-1671: Sell starts with the most that can be sold, as the original's Offer
+    expect(submitted).toEqual([{ kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 2 }]);
+    fireEvent.click(button('clothing', 'Sell one less Clothing'));
     expect(cell('clothing', 'offer')).toBe('1');
     expect(cell('clothing', 'available')).toBe('1');
     // Re-recorded by M18c FR-573: old "Holds: 3 of 4 free"; by J4 FR-1230: old "Holds: 1 of 4 used (1 Indiaman)", a sale
     // takes no hold when placed (the deal spends one at End Turn)
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds for buying 0 of 4');
 
     fireEvent.click(button('clothing', 'Sell one less Clothing'));
     expect(submitted.at(-1)).toEqual({ kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 0 });
@@ -645,27 +640,36 @@ describe('FR-194 the Board of Trade: orders', () => {
     expect(within(row('clothing')).queryByRole('button', { name: /Buy one/ })).toBeNull();
     expect(within(row('clothing')).queryByTestId('bid')).toBeNull();
 
-    // Sell on the coal row: the bid goes to 0 (its money back) and the Sell stepper shows instead
-    choose('coal', 'Sell');
-    expect(submitted.at(-1)).toEqual({ kind: 'buyCommodity', nationId: N1, commodity: 'coal', amount: 0 });
-    expect(treasury(now(), N1)).toBe(10000);
-    expect(button('coal', 'Sell one more Coal')).toBeTruthy();
-    expect(within(row('coal')).queryByTestId('bid')).toBeNull();
-    // Buy on the clothing row: the offer goes to 0 (the unit back in the warehouse)
-    choose('clothing', 'Buy');
-    expect(submitted.at(-1)).toEqual({ kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 0 });
+    // FR-1670: nobody buys coal, so Sell on its row is refused and the purchase stands (old: it was taken back for nothing)
+    const sent = submitted.length;
+    fireEvent.click(button('coal', 'Sell Coal'));
+    expect(submitted).toHaveLength(sent);
+    expect(plus('coal', 'Sell one more Coal')).toEqual(refused('No one buys this'));
+    expect(cell('coal', 'bid')).toBe('1');
+    // Buy on the clothing row: the offer goes to 0 (the units back in the warehouse), then one unit is ordered
+    fireEvent.click(button('clothing', 'Buy Clothing'));
+    expect(submitted.slice(-2)).toEqual([
+      { kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 0 },
+      { kind: 'buyCommodity', nationId: N1, commodity: 'clothing', amount: 1 },
+    ]);
     expect(stockOf(now(), N1, 'clothing')).toBe(2);
-    expect(button('clothing', 'Buy one more Clothing')).toBeTruthy();
     expect(within(row('clothing')).queryByTestId('offer')).toBeNull();
+    // Back to Sell: the purchase's money returns and the most is offered
+    fireEvent.click(button('clothing', 'Sell Clothing'));
+    expect(submitted.slice(-2)).toEqual([
+      { kind: 'buyCommodity', nationId: N1, commodity: 'clothing', amount: 0 },
+      { kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 2 },
+    ]);
+    expect(treasury(now(), N1)).toBe(10000 - 100);
   });
 
   it('FR-194 FR-248 FR-257 every hold taken by purchases: each Buy "+" open to trade refused saying so in its tooltip and description, and a press sends nothing; a sale still may (FR-1230)', () => {
     openBoard(setWarehouse(open(), N1, { clothing: 2 }));
     for (const c of ['coal', 'timber', 'ironOre', 'cotton']) fireEvent.click(button(c, `Buy one more ${cell(c, 'name')}`));
     // Re-recorded by M18c FR-573: old "Buying: 4 of 4", "Holds: 0 of 4 free"
-    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Buying 4 of 4 commodities');
+    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Goods we buy 4 of 4');
     // Re-recorded by J4 FR-1230: old "Holds: 4 of 4 used (1 Indiaman)"
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 4 of 4 for buying; selling up to 4 a row (1 Indiaman)');
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds for buying 4 of 4');
     const sent = submitted.length;
 
     const holds = 'No free hold this turn';
@@ -697,7 +701,7 @@ describe('FR-194 the Board of Trade: orders', () => {
     openBoard(s);
     for (const c of ['coal', 'timber', 'ironOre', 'cotton']) fireEvent.click(button(c, `Buy one more ${cell(c, 'name')}`));
     // Re-recorded by M18c FR-573: old "Holds: 2 of 6 free"; by J4 FR-1230: old "Holds: 4 of 6 used (1 Trader, 1 Indiaman)"
-    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds: 4 of 6 for buying; selling up to 6 a row (1 Trader, 1 Indiaman)');
+    expect(text(within(dialog()).getByTestId('market-holds'))).toBe('Holds for buying 4 of 6');
 
     const bids = 'Already buying 4 commodities this turn, the most';
     expect(plus('wool', 'Buy one more Wool')).toEqual(refused(bids));
@@ -708,14 +712,13 @@ describe('FR-194 the Board of Trade: orders', () => {
   it('FR-248 Offer "+" with nothing in the warehouse says "None left in the warehouse"; Bid "+" without the money "Not enough money"', () => {
     openBoard(setWarehouse(setTreasuryOf(open(), 50), N1, { furniture: 1 }));
     // M18c FR-574: no visible "None left in the warehouse" any more, only the tooltip and the description
-    choose('clothing', 'Sell');
     expect(plus('clothing', 'Sell one more Clothing')).toEqual(refused('None left in the warehouse'));
     expect(plus('coal', 'Buy one more Coal')).toEqual(refused('Not enough money'));
     // M18c review round: was no such text at all; now each is a refused "+"'s description, drawn only while that "+" has
     // focus or was pressed, so none shows
     const reasons = within(dialog()).queryAllByText(/None left in the warehouse|Not enough money/);
     expect(reasons.length).toBeGreaterThan(0);
-    expect(reasons.filter((el) => !/^(bid|offer)-reason$/.test(el.dataset.testid ?? '') || !el.hidden)).toEqual([]);
+    expect(reasons.filter((el) => !/^(buy|sell)-reason$/.test(el.dataset.testid ?? '') || !el.hidden)).toEqual([]);
     // A row the player can trade has an enabled "+" with no title (M12 FR-401: seed 1's Arvelia favours Valdoria at equal
     // points, so the note says so, FR-252; until M12 turn 1 favoured Testland and there was no note). The note is on the
     // Details tab since M18c FR-575.
@@ -783,7 +786,8 @@ describe('M12 FR-394 FR-400 FR-434 the deal price, the offer cap and the first s
   it('FR-400 the Offer "+" stops at what the minors we may trade with want, with the line "Arvelia and Sundmark want 4"; the engine still takes more', () => {
     const s = withHolds(withConsulate(withConsulate(start(), N1, ARVELIA), N1, SUNDMARK), 8);
     openBoard(setWarehouse(s, N1, { clothing: 6 }));
-    for (let i = 0; i < 3; i++) fireEvent.click(button('clothing', 'Sell one more Clothing'));
+    fireEvent.click(button('clothing', 'Sell one more Clothing'));
+    fireEvent.click(button('clothing', 'Sell one less Clothing')); // FR-1671: Sell went to the 4 wanted at once
     expect(plus('clothing', 'Sell one more Clothing').disabled).toBe(false);
     fireEvent.click(button('clothing', 'Sell one more Clothing'));
     expect(cell('clothing', 'offer')).toBe('4');
@@ -797,7 +801,7 @@ describe('M12 FR-394 FR-400 FR-434 the deal price, the offer cap and the first s
   it('FR-400 one buyer reads "Arvelia wants 2"; a minor without a consulate is not counted', () => {
     openBoard(setWarehouse(withConsulate(start(), N1, ARVELIA), N1, { furniture: 3 }));
     fireEvent.click(button('furniture', 'Sell one more Furniture'));
-    fireEvent.click(button('furniture', 'Sell one more Furniture'));
+    expect(cell('furniture', 'offer')).toBe('2');
     expect(plus('furniture', 'Sell one more Furniture')).toEqual(refused('Arvelia wants 2'));
   });
 
@@ -833,6 +837,7 @@ describe('M12 FR-397 FR-398 FR-399 repeat last turn\'s trades; how long orders l
     fireEvent.click(button('coal', 'Buy one more Coal'));
     fireEvent.click(button('coal', 'Buy one more Coal'));
     fireEvent.click(button('clothing', 'Sell one more Clothing'));
+    fireEvent.click(button('clothing', 'Sell one less Clothing')); // FR-1671: Sell starts with the most, 2
     endTurn();
     submitted = [];
   };
@@ -858,7 +863,7 @@ describe('M12 FR-397 FR-398 FR-399 repeat last turn\'s trades; how long orders l
 
   it('FR-397 after a turn with a bid of 2 coal and an offer of 1 clothing, Repeat orders them again unit by unit through submitOrder', () => {
     tradedTurn();
-    expect(cell('coal', 'bid')).toBe('0');
+    expect(cell('coal', 'bid')).toBe('none');
     fireEvent.click(repeatButton()!);
     expect(submitted).toEqual([
       { kind: 'buyCommodity', nationId: N1, commodity: 'coal', amount: 1 },
@@ -868,7 +873,7 @@ describe('M12 FR-397 FR-398 FR-399 repeat last turn\'s trades; how long orders l
     expect(cell('coal', 'bid')).toBe('2');
     expect(cell('clothing', 'offer')).toBe('1');
     // Re-recorded by M18c FR-573: old "Buying: 1 of 4"
-    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Buying 1 of 4 commodities');
+    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Goods we buy 1 of 4');
     expect(text(repeatLine()!)).toBe('Repeated 3 of 3 units.');
     // A second press finds them in place and sends nothing
     submitted = [];
@@ -1024,7 +1029,6 @@ describe('M13 FR-494 the Board shows the other Great Power\'s last turn', () => 
     const steel = () => setWarehouse(start(), N1, { steel: 3 });
     openBoard(steel());
     const none = 'No one buys this';
-    choose('steel', 'Sell');
     expect(plus('steel', 'Sell one more Steel')).toEqual(refused(none));
 
     show(withLastOrders(steel(), { [N2]: { buy: { steel: 2 } } }));
@@ -1032,8 +1036,8 @@ describe('M13 FR-494 the Board shows the other Great Power\'s last turn', () => 
     expect(plus('steel', 'Sell one more Steel')).toEqual(OPEN);
     expect(detail('steel', 'offer-note')).toBe(only);
     fireEvent.click(button('steel', 'Sell one more Steel'));
-    expect(submitted.at(-1)).toEqual({ kind: 'sellCommodity', nationId: N1, commodity: 'steel', amount: 1 });
-    expect(cell('steel', 'offer')).toBe('1');
+    expect(submitted.at(-1)).toEqual({ kind: 'sellCommodity', nationId: N1, commodity: 'steel', amount: 3 }); // FR-1671: Sell starts with the most
+    expect(cell('steel', 'offer')).toBe('3');
 
     // Valdoria's offer of steel last turn is not a bid; its bid for lumber is not one for steel
     show(withLastOrders(steel(), { [N2]: { sell: { steel: 2 }, buy: { lumber: 2 } } }));
@@ -1080,8 +1084,7 @@ describe('FR-194 boardView, the screen\'s rows without React', () => {
     const view = boardView(s, s.nations[0]);
     // Re-recorded by M18c FR-573: old holdsText "Holds: 4 of 4 free"; the bar's figures are new
     // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
-    expect(view.holdsText).toBe('Holds: 0 of 4 for buying; selling up to 4 a row (1 Indiaman)');
-    expect(view.bidsText).toBe('Buying 0 of 4 commodities');
+    expect([view.holdsLabel, view.holdsText]).toEqual(['Holds for buying', '0 of 4']);
     expect([view.cash, view.committed, view.treasury]).toEqual([10000, 0, 10000]);
     expect(view.bids).toEqual({ used: 0, max: 4 });
     expect(view.favouritesText).toBe(FAVOURITES_SEED_1);

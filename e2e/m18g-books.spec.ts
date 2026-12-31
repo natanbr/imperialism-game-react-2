@@ -44,7 +44,7 @@ for (const viewport of viewports) {
       const market = page.getByRole('button', { name: 'Open Market' });
       await market.click();
       const board = page.getByRole('dialog', { name: /^Board of Trade/ });
-      await board.getByRole('button', { name: 'Buy one more Coal', exact: true }).click();
+      await board.getByRole('button', { name: 'Buy Coal', exact: true }).click();
       await expect.poll(async () => (await snapshot(page)).ordersThisTurn.length).toBe(1);
       const before = await rawSlot(page);
       const initial = readSave({ getItem: () => before });
