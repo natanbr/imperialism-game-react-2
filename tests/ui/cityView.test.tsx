@@ -16,7 +16,7 @@ import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
 import { MaterialType, ResourceType } from '@/types/Resource';
 import type { GameState } from '@/types/GameState';
-import { game, N1, nationOf, setBuilding, setIndustry, setTechnologies } from '../engine/fixtures';
+import { game, N1, nationOf, setBuilding, setIndustry, setTechnologies, setWarehouse } from '../engine/fixtures';
 import { labourView, powerPlantView, productionCards } from '@/components/capital/capitalView';
 import { useMapKeyboard } from '@/hooks/useMapKeyboard';
 import { text } from './domText';
@@ -200,12 +200,15 @@ describe('FR-727 FR-729 a building opens its own popup', () => {
 
   // Re-recorded by FR-1040: the Expand button is the banner's Upgrade icon
   it('FR-729 FR-1040 the popup sends its orders as the Capital\'s card does', () => {
-    openCity();
+    openCity(setWarehouse(game(), N1, { lumber: 20, steel: 20 }));
     const orders: unknown[] = [];
     act(() => useGameStore.setState({ submitOrder: ((o: unknown) => { orders.push(o); return { ok: true }; }) as never }));
     fireEvent.click(plotButton('lumberMill'));
     render(<CityBuildingModal />);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade Lumber mill' }));
+    // FR-1720: the icon asks first
+    expect(orders).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
     expect(orders).toHaveLength(1);
     expect(orders[0]).toMatchObject({ nationId: N1 });
   });

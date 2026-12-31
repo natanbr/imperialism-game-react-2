@@ -28,8 +28,11 @@ function openPopup(id: CityBuildingId, state: GameState = game()) {
   const real = store().submitOrder;
   act(() => useGameStore.setState({ submitOrder: ((o: Record<string, unknown>) => { orders.push(o); return real(o as never); }) as never }));
   const view = render(<CityBuildingModal />);
-  return { orders, view, dialog: () => screen.getByRole('dialog') };
+  return { orders, view, dialog: () => screen.getAllByRole('dialog')[0] };
 }
+
+/** FR-1720: the Upgrade question's Accept. */
+const accept = () => fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
 
 const EVERY_POPUP: [CityBuildingId, string][] = [
   ['steelMill', 'Steel mill'], ['lumberMill', 'Lumber mill'], ['textileMill', 'Textile mill'], ['foodProcessing', 'Food processing'],
@@ -99,8 +102,56 @@ describe('FR-1039 the banner shows the building\'s level', () => {
   });
 });
 
+describe('FR-1720 FR-1721 the Upgrade icon asks before it orders', () => {
+  const mill = (stock: Record<string, number>, pendingCapacity = 0) =>
+    setBuilding(setWarehouse(game(), N1, stock), N1, 'lumberMill', { capacity: 4, pendingCapacity });
+  const openQuestion = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade Lumber mill' }));
+    return screen.getByRole('dialog', { name: 'Upgrade Lumber mill' });
+  };
+
+  it('FR-1720 it opens a second popup with the capacity, each material needed and held, Accept and Decline; only Accept orders', () => {
+    const { orders } = openPopup('lumberMill', mill({ lumber: 20, steel: 5 }));
+    let question = openQuestion();
+    expect(orders).toEqual([]);
+    expect(within(question).getByTestId('upgrade-capacity').textContent).toMatch(/4.*8/);
+    expect(within(question).getByTestId('upgrade-lumber').textContent).toBe('4 Lumber20 in the warehouse');
+    expect(within(question).getByTestId('upgrade-steel').textContent).toBe('4 Steel5 in the warehouse');
+    // Enter does not spend by accident: the focus starts on Decline
+    expect(document.activeElement).toBe(within(question).getByRole('button', { name: 'Decline' }));
+    fireEvent.click(within(question).getByRole('button', { name: 'Decline' }));
+    expect(screen.queryByRole('dialog', { name: 'Upgrade Lumber mill' })).toBeNull();
+    question = openQuestion();
+    fireEvent.keyDown(question, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Upgrade Lumber mill' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Lumber mill' })).toBeTruthy();
+    expect(orders).toEqual([]);
+    openQuestion();
+    accept();
+    expect(orders).toEqual([{ kind: 'expandBuilding', nationId: N1, building: 'lumberMill' }]);
+    expect(screen.queryByRole('dialog', { name: 'Upgrade Lumber mill' })).toBeNull();
+    expect(screen.getByTestId('popup-pending').textContent).toBe('+4 next turn');
+  });
+
+  it('FR-1721 with too little in the warehouse Accept cannot be pressed and the popup says what is missing', () => {
+    const { orders } = openPopup('lumberMill', mill({ lumber: 20, steel: 1 }));
+    const question = openQuestion();
+    const button = within(question).getByRole('button', { name: 'Accept' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(within(question).getByTestId('upgrade-note').textContent).toBe('Needs 3 more Steel.');
+    expect(within(question).getByTestId('upgrade-steel').getAttribute('data-missing')).toBe('true');
+    fireEvent.click(button);
+    expect(orders).toEqual([]);
+  });
+
+  it('FR-1720 a second upgrade in the same turn starts from the size already ordered', () => {
+    openPopup('lumberMill', mill({ lumber: 20, steel: 20 }, 4));
+    expect(within(openQuestion()).getByTestId('upgrade-capacity').textContent).toMatch(/8.*16/);
+  });
+});
+
 describe('FR-1040 the Upgrade icon in the banner', () => {
-  it('FR-1040 a capped building\'s banner has "Upgrade <name>" with its cost as the tooltip; it sends the Expand order; a Cancel icon, shown while one is ordered, takes it back', () => {
+  it('FR-1040 a capped building\'s banner has "Upgrade <name>" with its cost as the tooltip; the question it opens sends, on Accept, the Expand order; a Cancel icon, shown while one is ordered, takes it back', () => {
     const state = setBuilding(setWarehouse(game(), N1, { lumber: 20, steel: 20 }), N1, 'lumberMill', { capacity: 4, pendingCapacity: 0 });
     const { orders, dialog } = openPopup('lumberMill', state);
     const banner = within(dialog()).getByTestId('popup-banner');
@@ -110,6 +161,7 @@ describe('FR-1040 the Upgrade icon in the banner', () => {
     // The cancel icon stands only while an expansion is ordered
     expect(within(banner).queryByRole('button', { name: 'Cancel expansion of Lumber mill' })).toBeNull();
     fireEvent.click(upgrade);
+    accept();
     expect(orders).toEqual([{ kind: 'expandBuilding', nationId: N1, building: 'lumberMill' }]);
     const cancel = within(within(dialog()).getByTestId('popup-banner')).getByRole('button', { name: 'Cancel expansion of Lumber mill' }) as HTMLButtonElement;
     expect(cancel.disabled).toBe(false);
@@ -118,8 +170,9 @@ describe('FR-1040 the Upgrade icon in the banner', () => {
   });
 
   it('FR-1040 the Power Plant\'s icon builds it before it stands and upgrades it after; no Upgrade where nothing can be upgraded', () => {
-    let { view, orders, dialog } = openPopup('powerPlant', withOil(game()));
+    let { view, orders, dialog } = openPopup('powerPlant', withOil(setWarehouse(game(), N1, { lumber: 20, steel: 20 })));
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Build Power Plant' }));
+    accept();
     expect(orders).toEqual([{ kind: 'expandPowerPlant', nationId: N1 }]);
     view.unmount();
     const built = withOil(game());

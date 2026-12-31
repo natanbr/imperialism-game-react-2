@@ -141,6 +141,56 @@
   cursor: pointer;
 }
 
+/* FR-1724: a working chimney's smoke, above every patch. Sizes are in percent of the canvas and of the puff, so the plume
+   scales with the scene. Its puffs stand still, larger and fainter as they rise; with motion allowed they drift. */
+.smoke {
+  position: absolute;
+  z-index: 155;
+  width: 1.6%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(-50%, -64%);
+}
+
+.smoke img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: calc(0.8 - var(--puff) * 0.1);
+  transform: translate(calc(var(--puff) * 14%), calc(var(--puff) * -40%)) scale(calc(0.6 + var(--puff) * 0.17));
+}
+
+/* The refinery lets off steam, not coal smoke */
+.steam {
+  filter: brightness(1.75) opacity(0.8);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .smoke img {
+    animation: city-smoke 10s linear infinite;
+    animation-delay: calc(var(--puff) * -1.25s);
+  }
+}
+
+@keyframes city-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 12%) scale(0.5);
+  }
+  8% {
+    opacity: 0.85;
+  }
+  60% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(105%, -310%) scale(1.9);
+  }
+}
+
 /* FR-1053: until the base and the drawn patches are decoded, the scene shows nothing of them (no patchy City) */
 .scene[data-art-ready="false"] .layers,
 .scene[data-art-ready="false"] .grid {

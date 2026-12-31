@@ -10,6 +10,7 @@ import { selectActiveNation } from "@/store/selectors";
 import { UI_ATLAS, cityPopupArt } from "../art/inkArt";
 import { CITY_BASE_ART, allCityArt, cityPatches } from "./cityDevelopment";
 import { cityPlots } from "./cityLayout";
+import { allCityStateArt, drawnStateArt, siteStates } from "./cityStates";
 
 /** Fetches and decodes one picture; resolves when it can be painted at once. */
 export type CityArtLoader = (src: string) => Promise<void>;
@@ -74,12 +75,13 @@ export function preloadCityArt(srcs: readonly string[]): Promise<void> {
 /** True when every picture is decoded (or has failed). */
 export const cityArtDecoded = (srcs: readonly string[]): boolean => srcs.every((src) => done.has(src));
 
-/** The pictures the City draws now for the active nation: its base and patches (FR-960). */
+/** The pictures the City draws now for the active nation: its base, its patches (FR-960) and their states (FR-1722). */
 function currentCityArt(): string[] {
   const state = useGameStore.getState();
   const nation = selectActiveNation(state);
   if (!nation) return [CITY_BASE_ART];
-  return [CITY_BASE_ART, ...cityPatches(nation, cityPlots(state.game, nation)).map((p) => p.src)];
+  const patches = cityPatches(nation, cityPlots(state.game, nation));
+  return [CITY_BASE_ART, ...patches.map((p) => p.src), ...drawnStateArt(patches, siteStates(state.game, nation))];
 }
 
 let preloadStarted = false;
@@ -88,7 +90,7 @@ let preloadStarted = false;
 export function preloadAllCityArt(): void {
   if (preloadStarted) return;
   preloadStarted = true;
-  void preloadCityArt([...new Set([...currentCityArt(), UI_ATLAS, ...allCityArt(), ...cityPopupArt()])]);
+  void preloadCityArt([...new Set([...currentCityArt(), UI_ATLAS, ...allCityArt(), ...allCityStateArt(), ...cityPopupArt()])]);
 }
 
 const INPUTS = ["pointermove", "pointerdown", "keydown", "touchstart"] as const;

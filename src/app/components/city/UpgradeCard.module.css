@@ -1,0 +1,69 @@
+/* FR-1720: the Upgrade question over a City building's popup */
+.card {
+  width: 400px;
+  max-width: calc(var(--win-w) - 32px);
+}
+
+.body {
+  padding: 16px 20px;
+}
+
+.content {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+.content p {
+  margin: 0;
+}
+
+.capacity {
+  font-size: var(--font-size-lg);
+}
+
+.capacity strong {
+  font-size: 24px;
+}
+
+.materials {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.material {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.need {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.have {
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+}
+
+.material[data-missing] .have {
+  color: var(--color-warn);
+}
+
+.when {
+  text-align: center;
+}
+
+.answer {
+  min-width: 110px;
+  text-align: center;
+}
+
+.answer:disabled {
+  cursor: not-allowed;
+}

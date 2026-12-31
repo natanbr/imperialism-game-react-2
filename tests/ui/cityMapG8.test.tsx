@@ -2,13 +2,14 @@
 // FR-1046 to FR-1054 (roadmap G8, G9, G10; bugs B-U13 to B-U15; owner feedback 2026-12-09, "City view"): one brick frame,
 // no office labels, the Capitol in two halves (Trade School, Foreign Office), the University and the Armoury clickable, the
 // orders buttons in the City HUD, no hover tint, the City's art preloaded after first paint and shown only when decoded,
-// and no animation until animated art is delivered.
+// and the only motion the chimneys' smoke (FR-1724, cityStates.test.tsx).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CityButton, CityView } from '@/components/city/CityView';
 import { cityPlots } from '@/components/city/cityLayout';
+import { allCityStateArt, drawnStateArt, siteStates } from '@/components/city/cityStates';
 import {
   CITY_BASE_ART,
   CITY_LAYERS,
@@ -60,7 +61,8 @@ function openCity(state: GameState = newGame({ seed: 1, world: 'continent' })) {
 
 const drawn = (state: GameState) => {
   const nation = nationOf(state, N1);
-  return [CITY_BASE_ART, ...cityPatches(nation, cityPlots(state, nation)).map((p) => p.src)];
+  const patches = cityPatches(nation, cityPlots(state, nation));
+  return [CITY_BASE_ART, ...patches.map((p) => p.src), ...drawnStateArt(patches, siteStates(state, nation))]; // FR-1722
 };
 
 beforeEach(() => __resetCityArt());
@@ -236,14 +238,14 @@ describe('FR-1052 the City\'s art is preloaded after first paint and kept', () =
     const first = drawn(state);
     expect(calls.slice(0, first.length)).toEqual(first);
     // FR-1311: then every building popup's pictures, after the City's own
-    expect([...calls].sort()).toEqual([...new Set([...allCityArt(), UI_ATLAS, ...cityPopupArt()])].sort()); // FR-1640: the windows' title pictures too
+    expect([...calls].sort()).toEqual([...new Set([...allCityArt(), ...allCityStateArt(), UI_ATLAS, ...cityPopupArt()])].sort()); // FR-1640: the windows' title pictures too
     expect(calls.slice(-cityPopupArt().length)).toEqual(cityPopupArt());
     fireEvent.keyDown(window, { key: 'x' });
     fireEvent.pointerDown(window);
     await act(async () => {
       vi.advanceTimersByTime(2_000);
     });
-    expect(calls).toHaveLength(50 + cityPopupArt().length);
+    expect(calls).toHaveLength(50 + allCityStateArt().length + cityPopupArt().length);
   });
 
   it('FR-1311 the popups\' pictures are in the preload: every good, every building and labour, each once', () => {
@@ -305,7 +307,7 @@ describe('FR-1053 the City shows only when its pictures are decoded', () => {
 
   it('FR-1053 already decoded, the City shows on its first paint', async () => {
     setCityArtLoader(() => Promise.resolve());
-    await preloadCityArt(allCityArt());
+    await preloadCityArt([...allCityArt(), ...allCityStateArt()]);
     openCity();
     expect(screen.getByTestId('city-scene').getAttribute('data-art-ready')).toBe('true');
   });
@@ -326,15 +328,16 @@ describe('FR-1053 the City shows only when its pictures are decoded', () => {
   });
 });
 
-describe('FR-1054 no animation until animated art is delivered', () => {
-  it('FR-1054 the manifest says the set is static and the folder holds no strip or frame; the City plays no animation', () => {
+describe('FR-1054 the shipped set is static', () => {
+  it('FR-1054 the manifest says the set is static and the folder holds no strip or frame; the City\'s only motion is the smoke (FR-1724)', () => {
     const SET = join(ROOT, 'public', 'assets', 'city-development');
     const manifest = JSON.parse(readFileSync(join(SET, 'manifest.json'), 'utf8')) as { animation: string; layers: Record<string, unknown>[] };
     // A delivery with animation data fails here: wire it (CSS steps under prefers-reduced-motion: no-preference)
     expect(manifest.animation).toBe('Static tier review only; animation assets and runtime integration are not included.');
     for (const l of manifest.layers) expect(Object.keys(l).filter((k) => /anim|frame|sprite/i.test(k)), String(l.id)).toEqual([]);
     expect(readdirSync(join(SET, 'overlays')).filter((f) => /strip|frame|anim|sprite/i.test(f))).toEqual([]);
-    expect(CSS()).not.toMatch(/@keyframes|animation:/);
+    expect(CSS().match(/@keyframes [\w-]+/g)).toEqual(['@keyframes city-smoke']);
+    expect(CSS().match(/animation: [^;]+/g)).toEqual(['animation: city-smoke 10s linear infinite']);
     // The art wanted is asked for
     expect(readFileSync(join(ROOT, 'docs/art/missing-art.md'), 'utf8')).toMatch(/## 11\. City animation/);
   });
