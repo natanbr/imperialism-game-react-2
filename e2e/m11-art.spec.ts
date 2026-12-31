@@ -141,7 +141,7 @@ test('FR-338 a new game: every pack picture loaded on the map, in the Capital di
   await page.getByRole('button', { name: /Transportation of Commodities/ }).click();
   const transport = page.getByRole('dialog', { name: 'Transportation of Commodities' });
   await expect(transport).toBeVisible();
-  await expectLoaded(transport, 11);
+  await expectLoaded(transport, 21); // FR-1720: every commodity has its place
   await expectFit(transport);
   await shot(page, 'm11-art-transport.png');
   await transport.getByRole('button', { name: 'Close transport' }).click();

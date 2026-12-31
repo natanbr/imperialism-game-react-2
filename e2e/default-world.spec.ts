@@ -100,10 +100,10 @@ test('a first visit plays the main turn on the default world: civilians, track a
   await test.step('4. Transport: a slider moves the freight, its figures follow', async () => {
     await pane(page, 'Transportation of Commodities').click();
     const row = page.getByRole('dialog', { name: 'Transportation of Commodities' }).getByTestId('transport-row-grain');
-    const before = await row.getByTestId('transport-flow').getAttribute('aria-label');
+    const before = await row.getByTestId('transport-amount').innerText();
     await row.getByRole('slider').focus();
     await page.keyboard.press('ArrowLeft');
-    await expect(row.getByTestId('transport-flow')).not.toHaveAttribute('aria-label', before!);
+    await expect(row.getByTestId('transport-amount')).not.toHaveText(before);
     await shot(page, '4-transport');
   });
 
