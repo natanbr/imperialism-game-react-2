@@ -112,8 +112,8 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   // G12 (FR-1067): the overtures stand on their own file card
   await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
   await declare.click();
-  await expect(sundmarkOnMap).toHaveAttribute('data-armed', 'refused');
-  await expect(sundmarkOnMap).toHaveAttribute('aria-description', /commission.*warship/i);
+  // FR-1669: war on an island needs no warship first
+  await expect(sundmarkOnMap).toHaveAttribute('data-armed', 'ok');
   await page.keyboard.press('Escape'); // puts the action down
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
