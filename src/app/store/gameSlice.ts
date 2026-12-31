@@ -29,6 +29,7 @@ import { isPlayersWorker } from "./controls/playersWorker";
 import { isRewardFor } from "./controls/rewardQueue";
 import { rejectedOrder, type OrderRejection } from "@/engine/orders/Order";
 import { turnStartWarnings } from "./controls/turnStartWarnings";
+import { afterOrder, readStandingTrades, standingOrders, type StandingTrade } from "./controls/standingTrades";
 import { awake, stillThere, unitKeysOf } from "./controls/unitOrdersSlice";
 import { marketRound, marketRoundOf, type MarketRoundPage } from "@/engine/market/marketRound";
 export type { OrderRejection } from "@/engine/orders/Order";
@@ -80,6 +81,8 @@ export interface GameSession {
    * them), for the Board's rise and fall marks. Absent on a new game's first turn and in a save from before it.
    */
   lastTurnPrices?: Partial<Record<TradeCommodity, number>>;
+  /** FR-1693: what the player last set to buy or sell, ordered again as each turn opens. Absent in a save from before it. */
+  standingTrades?: readonly StandingTrade[];
 }
 
 /**
@@ -130,7 +133,7 @@ export interface GameSlice extends GameSession {
   /**
    * The HUD's Advance Turn and the key "n" (FR-423): `advanceTurn`, then nothing until END_TURN_LOCK_MS have passed, so a
    * double click ends one turn. `advanceTurn` itself stays unguarded for tests and headless runs, and asks nothing: our bids
-   * answer every offer. FR-1524: `endTurn` stops at each offer that reaches one of our bids (`pendingTurn`).
+   * answer every offer, and no trade stands (FR-1693). FR-1524: `endTurn` stops at each offer that reaches one of our bids (`pendingTurn`).
    */
   endTurn: () => void;
   /** FR-1524: the turn waiting for an answer to an Offer Sheet; null outside one. */
@@ -195,8 +198,11 @@ export const createGameSlice =
       militiaRegrowth: true, originalCouncil: true, // FR-1291 (T5): the original Council, 41 turns
       originalRules: NEW_GAME_ORIGINAL_RULES }); // FR-1560
 
-    /** The settled turn: its report and logs, then what the player's next turn opens with. */
-    const settle = (current: GameState, computer: OrdersByNation, orders: Order[], { state, events }: TurnResult, sheetsAnswered = false) => {
+    /**
+     * The settled turn: its report and logs, then what the player's next turn opens with. FR-1693: `standing`, the trades
+     * ordered again on the new turn, in the same step, so the save End Turn writes holds them.
+     */
+    const settle = (current: GameState, computer: OrdersByNation, orders: Order[], { state, events }: TurnResult, sheetsAnswered = false, standing: readonly StandingTrade[] = []) => {
       const { eventLog, rankHistory, orderLog, ordersThisTurn, activeNationId, selectedWorkerId, turnStartTreasuries } = get();
       // The computer nations' orders apply inside resolveTurn, so `current` is their turn start (FR-256)
       const start = { ...treasuriesOf(current), ...(ordersThisTurn.length > 0 ? turnStartTreasuries : {}) };
@@ -209,6 +215,7 @@ export const createGameSlice =
         nationId: n.id,
         orders: n.id === activeNationId ? orders : [...(computer[n.id] ?? [])],
       }));
+      const reordered = isGameOver(state) ? [] : standingOrders(state, activeNationId, standing);
       let ranking: RankRecord | undefined;
       try {
         ranking = projectRankings(state, events, report.turn);
@@ -216,15 +223,15 @@ export const createGameSlice =
         // FR-611: keep the settled turn even when its display sample is unavailable.
       }
       set({
-        game: state,
+        game: withOrders(state, reordered),
         selectedWorkerId: selectedWorkerId && isPlayersWorker({ game: state, activeNationId }, selectedWorkerId) ? selectedWorkerId : undefined,
         // FR-1185: the Market book reads the latest round alone, so an older report drops its `trade-round` (save size)
         eventLog: [...eventLog.map(withoutTradeRound), report].slice(-EVENT_LOG_TURNS),
         rankHistory: ranking ? [...(rankHistory ?? []), ranking] : rankHistory,
         orderLog: [...orderLog, ...logged],
-        ordersThisTurn: [],
+        ordersThisTurn: reordered,
         pendingTurn: null,
-        turnStartTreasuries: null,
+        turnStartTreasuries: reordered.length > 0 ? end : null,
         // FR-735: this turn's board prices, which the trade phase has just moved
         lastTurnPrices: current.market ? { ...current.market.prices } : undefined,
         lastRejection: null,
@@ -256,7 +263,7 @@ export const createGameSlice =
       const result = resolveTurnOrAsk(withOrders(current, answers), computer, activeNationId, current.seed);
       if (result.kind === "offer") set({ pendingTurn: { computer, answers, sheet: result.sheet, pages: result.pages, openedAt: performance.now() } });
       else {
-        settle(current, computer, [...ordersThisTurn, ...answers], result, answers.length > 0);
+        settle(current, computer, [...ordersThisTurn, ...answers], result, answers.length > 0, get().standingTrades);
         warnOfShortfalls();
       }
     };
@@ -277,9 +284,10 @@ export const createGameSlice =
       orderLog: [],
       ordersThisTurn: [],
       turnStartTreasuries: null,
+      standingTrades: [],
 
       submitOrder: (order) => {
-        const { game: current, activeNationId, ordersThisTurn, turnStartTreasuries } = get();
+        const { game: current, activeNationId, ordersThisTurn, turnStartTreasuries, standingTrades = [] } = get();
         const { state, result } =
           order.nationId === activeNationId
             ? tryApplyOrder(current, order)
@@ -293,6 +301,7 @@ export const createGameSlice =
             // FR-1303: an order to a unit wakes it
             ...awake(get(), unitKeysOf(order)),
             ordersThisTurn: [...ordersThisTurn, order],
+            standingTrades: afterOrder(standingTrades, order),
             turnStartTreasuries: ordersThisTurn.length === 0 ? treasuriesOf(current) : turnStartTreasuries,
           });
         else set({ lastRejection: rejectedOrder(order, result) });
@@ -329,10 +338,10 @@ export const createGameSlice =
       },
 
       answerRestByBids: () => {
-        const { pendingTurn, game: current, ordersThisTurn } = get();
+        const { pendingTurn, game: current, ordersThisTurn, standingTrades } = get();
         if (!pendingTurn || isSheetLocked(pendingTurn)) return;
         const { computer, answers } = pendingTurn;
-        settle(current, computer, [...ordersThisTurn, ...answers], resolveTurn(withOrders(current, answers), computer, current.seed), true);
+        settle(current, computer, [...ordersThisTurn, ...answers], resolveTurn(withOrders(current, answers), computer, current.seed), true, standingTrades);
         warnOfShortfalls();
       },
 
@@ -354,6 +363,7 @@ export const createGameSlice =
           ordersThisTurn: [],
           turnStartTreasuries: null,
           lastTurnPrices: undefined,
+          standingTrades: [],
         });
       },
 
@@ -361,9 +371,9 @@ export const createGameSlice =
       setSaveFailed: (failed) => set({ saveFailed: failed }),
 
       // FR-359: the saved session, and of the UI only what a new game starts with; a finished game shows its final scores
-      restoreGame: ({ game: saved, replayBoundary, activeNationId, eventLog, rankHistory, orderLog, ordersThisTurn, turnStartTreasuries, lastTurnPrices }) =>
+      restoreGame: ({ game: saved, replayBoundary, activeNationId, eventLog, rankHistory, orderLog, ordersThisTurn, turnStartTreasuries, lastTurnPrices, standingTrades }) =>
         set({ ...NO_SELECTION_NO_DIALOG, game: saved, replayBoundary, activeNationId, eventLog, rankHistory, orderLog, ordersThisTurn, turnStartTreasuries,
-          lastTurnPrices }),
+          lastTurnPrices, standingTrades: readStandingTrades(standingTrades, saved, activeNationId) }),
     };
   };
 

@@ -22,6 +22,7 @@ import {
   type ValidationResult,
 } from "@/engine";
 import { bidSellersOf, partnerRefusal, lastTradeOrdersOf, unsoldOffersOf } from "@/engine/market/partners";
+import type { StandingTrade } from "@/store/controls/standingTrades";
 import { livesMinors, marketPercentOf } from "@/engine/market/minorMarkets";
 import { withoutTradeOrder } from "@/engine/orders/tradeOrders";
 import { buyingPower, hasOpenCredit } from "@/engine/credit/account";
@@ -120,84 +121,6 @@ export function moreRefusalText(
   }
 }
 
-/** One of last turn's bids or offers (FR-397): the total the player left on that side of the commodity. */
-export interface RepeatTrade {
-  side: "bid" | "offer";
-  commodity: TradeCommodity;
-  amount: number;
-}
-
-/** A nation's orders of one turn, as the store's order log keeps them (FR-100). */
-export interface LoggedOrders {
-  turn: number;
-  nationId: string;
-  orders: readonly Order[];
-}
-
-/**
- * FR-397: the bids and offers the nation left at the end of the turn before `turn` (the one just resolved), read from the
- * order log: each order sets the turn's total, so the last one of a commodity's side counts; in the order first given;
- * none at 0.
- */
-export function lastTurnTrades(log: readonly LoggedOrders[], nationId: string, turn: number): RepeatTrade[] {
-  const entry = log.findLast((e) => e.turn === turn - 1 && e.nationId === nationId);
-  const totals = new Map<string, RepeatTrade>();
-  for (const order of entry?.orders ?? []) {
-    if (order.kind !== "buyCommodity" && order.kind !== "sellCommodity") continue;
-    const side = order.kind === "buyCommodity" ? "bid" : "offer";
-    totals.set(`${side}|${order.commodity}`, { side, commodity: order.commodity, amount: order.amount });
-  }
-  return [...totals.values()].filter((t) => t.amount > 0);
-}
-
-/** What "Repeat last turn's trades" did (FR-397, FR-398): the units in place of last turn's and the one line that says so. */
-export interface RepeatOutcome {
-  repeated: number;
-  total: number;
-  /** "Repeated 3 of 4 units. Coal purchase: not enough money." */
-  text: string;
-}
-
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-/** FR-563: a repeated trade's side in the player's words, never the engine's "bid" or "offer". */
-const SIDE_TEXT = { bid: "purchase", offer: "sale" } as const;
-
-/**
- * FR-397, FR-398: orders `trades` again unit by unit through `submit` (the store's `submitOrder`; NR-018 kept: nothing
- * stands in the engine), each unit one above this turn's total, so what is already ordered is kept. A unit the engine
- * would refuse is not sent (so no alert); it stops its trade and the line names it with the Board's reason.
- */
-export function repeatTrades(
-  trades: readonly RepeatTrade[],
-  nationId: string,
-  getState: () => GameState,
-  submit: (order: Order) => ValidationResult
-): RepeatOutcome {
-  let repeated = 0;
-  const refused: string[] = [];
-  for (const trade of trades) {
-    const kind = trade.side === "bid" ? "buyCommodity" : "sellCommodity";
-    const now = tradeOrdersOf(getState(), nationId);
-    let amount = Math.min(trade.amount, (trade.side === "bid" ? now.buy : now.sell)[trade.commodity] ?? 0);
-    repeated += amount;
-    while (amount < trade.amount) {
-      const order: Order = { kind, nationId, commodity: trade.commodity, amount: amount + 1 };
-      const state = getState();
-      const check = validateOrder(state, order);
-      const result = check.ok ? submit(order) : check;
-      if (!result.ok) {
-        const why = lowerFirst(moreRefusalText(state, nationId, trade.commodity, result, trade.side));
-        refused.push(`${commodityName(trade.commodity)} ${SIDE_TEXT[trade.side]}: ${why}.`);
-        break;
-      }
-      amount += 1;
-      repeated += 1;
-    }
-  }
-  const total = trades.reduce((sum, t) => sum + t.amount, 0);
-  return { repeated, total, text: [`Repeated ${repeated} of ${total} ${total === 1 ? "unit" : "units"}.`, ...refused].join(" ") };
-}
-
 /** One minor on a row: a seller of the commodity or, for goods, a buyer. */
 export interface PartnerView {
   minorId: string;
@@ -216,6 +139,13 @@ export interface PartnerView {
 export interface StepNote {
   text: string;
   tone: "refusal" | "info";
+}
+
+/** FR-1694: what the player set to buy or sell and this turn could not place, or not all of it. */
+export interface WaitingTrade {
+  side: TradeSide;
+  /** "Waiting to sell 4: none left in the warehouse", or beside a smaller order "2 of the 4 we sell: none left in the warehouse". */
+  text: string;
 }
 
 export interface BoardRowView {
@@ -255,6 +185,8 @@ export interface BoardRowView {
   offerStart: number;
   /** FR-1678: for a row with an order, why it may come back unfilled; absent when a minor may fill it. */
   orderNote?: string;
+  /** FR-1694: a trade that stands but is not placed in full this turn, and why. */
+  waiting?: WaitingTrade;
   /** FR-1679: who trades it in one line, the tooltip of the button that opens Diplomacy. */
   partnersText: string;
   /** The line beside the Bid and the Offer stepper (FR-257); absent when there is nothing to say. */
@@ -291,7 +223,7 @@ export const orderedSide = (row: Pick<BoardRowView, "bid" | "offer">): TradeSide
 export function orderHint(view: Pick<BoardView, "bidHoldsFree" | "bids">): string {
   if (view.bids.used >= view.bids.max) return `We buy ${view.bids.max} goods already, the most in one turn. Cancel one to buy another.`;
   if (view.bidHoldsFree <= 0 && view.bids.used > 0) return "Every hold is taken by our purchases. Lower one to buy something else.";
-  return "Press Buy or Sell to order a good, and press it again to cancel.";
+  return "Press Buy or Sell to order a good. The order stands until you press it again.";
 }
 
 export interface BoardView {
@@ -342,6 +274,17 @@ function dealPriceLines(row: BoardRow, nameOf: (countryId: string) => string): s
     ...row.sellers.filter(open).map((s) => `${nameOf(s.minorId)} charges ${money(dealPrice(row.price, s.subsidy))} with our ${s.subsidy}%`),
     ...row.buyers.filter(open).map((b) => `${nameOf(b.minorId)} pays ${money(dealPrice(row.price, -b.subsidy))} with our ${b.subsidy}% subsidy`),
   ];
+}
+
+/** FR-1694: absent when the turn's order is all that stands. The reason is what stops one more unit, else the cash, for a standing purchase never borrows. */
+function waitingTrade(trade: StandingTrade | undefined, row: BoardRow, more: Record<TradeSide, string | undefined>): WaitingTrade | undefined {
+  if (!trade) return undefined;
+  const { side, amount } = trade;
+  const placed = side === "buy" ? row.bid : row.offer;
+  if (placed >= amount) return undefined;
+  const why = more[side] ?? (side === "buy" ? "Too little cash" : undefined);
+  const reason = why ? `: ${why.charAt(0).toLowerCase()}${why.slice(1)}` : "";
+  return { side, text: (placed > 0 ? `${placed} of the ${amount} we ${side}` : `Waiting to ${side} ${amount}`) + reason };
 }
 
 /** FR-434: the line for a player with nothing to offer, from the goods the minors want and the recipes that make them. */
@@ -395,7 +338,7 @@ export function favouritesSentence(pairs: readonly { minorId: string; favouriteI
   return [...groups].map(([favouriteId, minors]) => `${namesText(minors)} ${minors.length > 1 ? "favour" : "favours"} ${nameOf(favouriteId)}`).join("; ");
 }
 
-export function boardView(state: GameState, nation: Nation): BoardView {
+export function boardView(state: GameState, nation: Nation, standing: readonly StandingTrade[] = []): BoardView {
   const nameOf = (id: string) => countryName(state, id) ?? id;
   const partner = (p: BoardSeller | BoardBuyer): PartnerView => ({
     minorId: p.minorId,
@@ -469,6 +412,7 @@ export function boardView(state: GameState, nation: Nation): BoardView {
       ? nobodySells ? `${nobodySells}; money back if no one sells` : rivalSellers.length > 0 ? "No minor nation sells this; money back if no one does" : undefined
       : row.offer > 0 ? (nobodyBuys ? `${nobodyBuys}; unsold units come back` : overDemand) : undefined;
     const dealPrices = dealPriceLines(row, nameOf);
+    const waiting = waitingTrade(standing.find((t) => t.commodity === row.commodity), row, { buy: bidMore, sell: offerMore });
     return {
       commodity: row.commodity,
       name: commodityName(row.commodity),
@@ -487,6 +431,7 @@ export function boardView(state: GameState, nation: Nation): BoardView {
       offerMax,
       offerStart,
       ...(orderNote ? { orderNote } : {}),
+      ...(waiting ? { waiting } : {}),
       partnersText: partnersText(row.sellers.map(partner), row.buyers.map(partner)),
       ...(bidNote ? { bidNote } : {}),
       ...(offerNote ? { offerNote } : {}),

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MarketModal } from '@/components/MarketModal';
-import { MORE_REFUSAL_TEXT, repeatTrades, rivalSellerText } from '@/components/market/boardView';
+import { MORE_REFUSAL_TEXT, rivalSellerText } from '@/components/market/boardView';
 import { dealBookView } from '@/components/market/dealBookView';
 import { eventText, MISSED_TEXT, refusalText, REFUSAL_TEXT } from '@/components/gameText';
 import { useGameStore } from '@/store/rootStore';
@@ -69,7 +69,7 @@ describe('FR-563 the Market says Buy and Sell', () => {
     expect(within(dialog).getByTestId('market-bids').textContent).toMatch(/^Goods we buy [01] of 4$/);
     expect(leftovers(readable(dialog))).toEqual([]);
 
-    expect(within(dialog).getByTestId('board-duration').textContent).toBe('Buy and sell orders last one turn; production orders in the Capital stay.');
+    expect(within(dialog).getByTestId('board-duration').textContent).toBe('Buy and sell orders stand until we change them; each turn orders what our stock, holds and cash allow.');
     // FR-905: the rival's last turn in the ledger's plain voice, in the Details under the Board
     expect(within(within(dialog).getByTestId('detail-row-steel')).getByTestId('rival-last-turn').textContent).toBe('Valdoria sought 2 last turn.');
     expect(within(within(dialog).getByTestId('detail-row-coal')).getByTestId('rival-last-turn').textContent).toBe('Valdoria had 1 for sale last turn.');
@@ -139,22 +139,5 @@ describe('FR-563 trade texts: news, Deal Book, refusals and notes', () => {
     expect(MORE_REFUSAL_TEXT.bids).toBe('Already buying 4 commodities this turn, the most');
     expect(rivalSellerText(['Valdoria'], false)).toBe('Money back if Valdoria does not sell.');
     expect(leftovers([...refusals, ...notes])).toEqual([]);
-  });
-
-  it('FR-563 Repeat last turn\'s trades names a refused unit as a purchase or a sale, never by the engine\'s side name (review 2026-11-23)', () => {
-    // No money and no clothing: the coal purchase and the clothing sale are both refused, each named in the line
-    const state = setWarehouse(setTreasury(newGame({ seed: 1, world: 'continent' }), N1, 0), N1, { clothing: 0 });
-    const outcome = repeatTrades(
-      [
-        { side: 'bid', commodity: ResourceType.Coal, amount: 2 },
-        { side: 'offer', commodity: GoodsType.Clothing, amount: 1 },
-      ],
-      N1,
-      () => state,
-      () => ({ ok: true })
-    );
-    expect(outcome.text).toMatch(/Coal purchase: [a-z]/);
-    expect(outcome.text).toMatch(/Clothing sale: [a-z]/);
-    expect(leftovers([outcome.text])).toEqual([]);
   });
 });

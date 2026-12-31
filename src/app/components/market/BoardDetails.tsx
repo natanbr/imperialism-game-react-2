@@ -45,8 +45,8 @@ export const BoardDetails: React.FC<{ view: BoardView }> = ({ view }) => {
   <details data-testid="board-details" className={styles.boardDetails}>
     <summary className={styles.detailsHeading}>Details</summary>
     <p className={styles.boardNote} data-testid="board-explanation">
-      {/* FR-399 (NR-018, card Q15): trade orders are one turn's; the Capital's production orders stand */}
-      <span data-testid="board-duration">Buy and sell orders last one turn; production orders in the Capital stay.</span>{" "}
+      {/* FR-1693 (was FR-399: one turn's): trade orders stand, as the Capital's production orders */}
+      <span data-testid="board-duration">Buy and sell orders stand until we change them; each turn orders what our stock, holds and cash allow.</span>{" "}
       Deals settle at End Turn at this turn&apos;s price, which can differ from the board price (a purchase reserves the board price; End Turn refunds or charges the difference); bought goods arrive next turn. Minor nations sell what their land yields
       and buy only clothing, furniture and hardware. A minor trades only where we hold a consulate (one ordered this turn
       counts) and serves the Great Power it favours first

@@ -152,9 +152,9 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   // T2 (FR-1125, rules "j25"): the coal is bought at this turn's clearing price, $99 a unit (was the board's $100): $200 ->
   // $198 and $9,200 -> $9,202 here and in the Deal Book below
   await expect(page.getByTestId('news-panel')).toContainText('Bought 2 Coal from Arvelia for $198.');
-  // and the start army's $100 upkeep (FR-202)
-  expect(await cash(page)).toBe(start - 500 - 198 - 100);
-  await expect(page.locator('.nation-stats')).toHaveText('Cash: $9,202');
+  // and the start army's $100 upkeep (FR-202): $9,202, less the 2 coal ordered again at $99 (FR-1693, the purchase stands)
+  expect(await cash(page)).toBe(start - 500 - 198 - 100 - 198);
+  await expect(page.locator('.nation-stats')).toHaveText('Cash: $9,004');
 
   const dealBookButton = menuButton(page, 'Deal Book');
   await chooseMenu(page, 'Deal Book');

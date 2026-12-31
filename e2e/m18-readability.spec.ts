@@ -67,7 +67,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
           return [el.textContent ?? '', ...names].join(' ');
         });
       expect(await words()).not.toMatch(/\b(bid|bids|bidder|offer|offers|offered)\b/i);
-      await expect(board.getByTestId('board-duration')).toHaveText('Buy and sell orders last one turn; production orders in the Capital stay.');
+      await expect(board.getByTestId('board-duration')).toHaveText('Buy and sell orders stand until we change them; each turn orders what our stock, holds and cash allow.');
       expect(await words()).not.toMatch(/\b(bid|bids|bidder|offer|offers|offered)\b/i);
       await board.getByRole('tab', { name: 'Trade policies', exact: true }).click();
       expect(await words()).not.toMatch(/\b(bid|bids|bidder|offer|offers|offered)\b/i);

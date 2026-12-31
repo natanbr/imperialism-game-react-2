@@ -1,6 +1,7 @@
 import type { TestInfo } from '@playwright/test';
 import { pairKey } from '../src/app/engine';
 import { createGameStore } from '../src/app/store/rootStore';
+import { standingOrders } from '../src/app/store/controls/standingTrades';
 import { readSave, SAVE_KEY, saveOf, serializeSave, type SavedGame } from '../src/app/store/persistence';
 import { expect, startSeededGame, test, type Locator, type Page, fillOffersFromBids, menuButton, chooseMenu } from './seededGame';
 
@@ -52,6 +53,9 @@ for (const viewport of viewports) {
       const control = createGameStore({ seed: 1 });
       control.getState().restoreGame(initial.save);
       control.getState().advanceTurn();
+      // FR-1693: End Turn opens the next turn with the standing trades ordered again
+      const { game, activeNationId, standingTrades = [], submitOrder } = control.getState();
+      for (const order of standingOrders(game, activeNationId, standingTrades)) submitOrder(order);
 
       await board.getByRole('tab', { name: 'Trade Book' }).click();
       const book = board.getByRole('tabpanel', { name: 'Trade Book' });
@@ -85,10 +89,7 @@ for (const viewport of viewports) {
       const after = await rawSlot(page);
       expect(after).toBe(serializeSave(saveOf(control.getState(), new Date(JSON.parse(after).savedAt))));
       await market.click();
-      const repeat = board.getByRole('button', { name: "Repeat last turn's trades" });
-      await expect(repeat).toBeVisible();
       await board.getByRole('tab', { name: 'Trade Book' }).click();
-      await expect(repeat).toHaveCount(0);
       const previous = book.getByRole('region', { name: /Settled turn 1\b/i });
       await expect(previous.getByRole('combobox', { name: 'Commodity' }).locator('option:checked')).toHaveText('Coal');
       await expect(previous).toContainText(/Bought.*Coal.*Arvelia/i);
@@ -96,13 +97,10 @@ for (const viewport of viewports) {
       await capture(page, info, 'trade-book-settled');
       await board.getByRole('tab', { name: 'Trade policies' }).click();
       const mode = board.getByRole('combobox', { name: 'Map mode' });
-      await expect(repeat).toBeVisible();
       for (const label of ['Relationships', 'Political status']) {
         await mode.selectOption({ label });
-        await expect(repeat).toHaveCount(0);
       }
       await mode.selectOption({ label: 'Trade policies' });
-      await expect(repeat).toBeVisible();
     });
 
     test('FR-614 FR-615 NR-040 read both diplomatic maps and lists, then issue an existing policy order', async ({ page }, info) => {
