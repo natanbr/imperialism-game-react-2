@@ -27,6 +27,12 @@ Size: M (owner 2026-12-30: "I don't like the trade screen currently orders are e
   - A standing purchase never borrows; only the player's own press does.
   - In a test the rival bought steel that nobody had wanted the turn before: the offer that stood found its buyer.
 
+- **Round 5** (owner 2026-12-31: "from the trade board suggest 4 alternative layouts", "Pay about $838" not needed, who trades it
+  "overkill"; he picked "2. The original's board" from four pictures, FR-1695 to FR-1697). View only.
+  - Not in his picture, added: "Buy" and "Sell" over the two ends, since the stubs show only pictures; the note why an order may come
+    back (FR-1678); the screen's tabs, which he was told would stay.
+  - His quick way to Diplomacy (round 3) stays without a column: the good's card is the button.
+
 ## Evidence
 
 | Claim | Command | Result (quoted) |
@@ -42,3 +48,5 @@ Size: M (owner 2026-12-30: "I don't like the trade screen currently orders are e
 | Every check | GitHub's checks on the pull request | see the pull request |
 | Round 3 in the browser | 17 specs of the board and its neighbours | "42 passed", 28 more passed, 5 told the old rules; re-recorded: "2 passed (13.2s)", "6 passed (1.1m)" |
 | Round 4 | the three shards of `npx vitest run`; 11 specs that end a turn after a trade | "1701 passed", "1882 passed", 2889 of 2892 (3 told the old rule or timed out under load; run again: "36 passed"); browser: "25 passed", "8 passed" twice |
+| Round 5, unit | `npx vitest run` boardOfTrade, boardOfTradeTabs, buySellWording, commodityIcons, palette, dialogs | "107 passed", "39 passed", "91 passed"; the whole suite on GitHub |
+| Round 5 in the browser | 13 specs of the board and its neighbours | "19 passed", 1 failed (30 names hidden in the stubs were wider than them at 800x600, fixed), then "43 passed (2.7m)"; trade.png re-recorded |

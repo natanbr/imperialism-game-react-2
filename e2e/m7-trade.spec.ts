@@ -117,7 +117,7 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   // dialog opens on the Board tab again (FR-577)
   await openBoard(page);
   await expect(board(page).getByRole('tab', { name: 'Board', exact: true })).toHaveAttribute('aria-selected', 'true');
-  // FR-1679: who trades it is a button to Diplomacy, its tooltip the answer in a line
+  // FR-1679: who trades it is the good's card, a button to Diplomacy (FR-1697), its tooltip the answer in a line
   await expect(row(page, 'coal').getByRole('button', { name: 'Who trades Coal' })).toHaveAttribute('title', /Sellers: Arvelia; \d we cannot trade with yet\./);
   await expect(coalPlus).toBeEnabled();
   await expect(coalPlus).toHaveAccessibleName('Buy Coal');

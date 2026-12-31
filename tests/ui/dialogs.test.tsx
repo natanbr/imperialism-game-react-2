@@ -522,21 +522,22 @@ describe('FR-425 FR-428 the Board of Trade on smaller windows', () => {
     expect(rules).toMatch(/\.boardTable th \{[^}]*white-space: normal;/);
   });
 
-  it('FR-428 below 600 px each row is a block: the name, then price and stock, then Bid and Offer side by side, then the minors', () => {
+  it('FR-428 below 600 px each row is a block: the name, then price and stock, then Bid and Offer side by side', () => {
     const rules = block('(max-width: 599.98px)');
     expect(rules).toMatch(/\.board \{[^}]*width: calc\(var\(--win-w\) - 16px\);/);
     // FR-608: Board-only selectors → Board and World market share the accessible header and two-column layout.
     expect(rules).toMatch(/\.boardTable thead,\s*\.worldTable thead \{[^}]*position: absolute;/);
     expect(rules).toMatch(/\.boardTable tr,\s*\.worldTable tr \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/);
-    expect(rules).toMatch(/\.boardTable td:nth-child\(1\),\s*\.boardTable td:nth-child\(6\) \{[^}]*grid-column: 1 \/ -1;/);
+    // FR-1697: no sixth column, the minors stand in Diplomacy
+    expect(rules).toMatch(/\.boardTable td:nth-child\(1\) \{[^}]*grid-column: 1 \/ -1;/);
   });
 
-  // Re-recorded by M18c FR-574: old Commodity, Price, In warehouse, Buy, Sell, Minor nations; still six columns in the
-  // places the narrow rules count on (1 the name, 6 the minors), now name, price, stock, the Buy/Sell choice, its stepper
-  it('FR-428 FR-574 the Board keeps the columns its narrow rules count on: name, order, price, stock, amount, market', () => {
+  // Re-recorded by M18c FR-574: old Commodity, Price, In warehouse, Buy, Sell, Minor nations; the
+  // places the narrow rules count on (1 the name), now name, price, stock, the Buy/Sell choice, its stepper
+  it('FR-428 FR-574 the Board keeps the columns its narrow rules count on: name, order, price, stock, amount', () => {
     show(start(), { isMarketOpen: true });
     render(<MarketModal />);
     const head = within(screen.getByRole('dialog', { name: 'Board of Trade — Testland' }).querySelector('table')!).getAllByRole('columnheader').map((th) => text(th));
-    expect(head).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
+    expect(head).toEqual(['Commodity', 'Orders', 'Price', 'Available', 'Amount']);
   });
 });

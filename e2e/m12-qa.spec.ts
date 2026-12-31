@@ -137,14 +137,14 @@ test.describe('at 390x844', () => {
     expect(errors).toEqual([]);
   });
 
-  test('FR-451 Board of Trade: the close button stays at the title\'s right; Cash, Holds and Bids come under them', async ({ page }) => {
+  test('FR-451 Board of Trade: the close button stays at the title\'s right; the money, Holds and Bids come under them', async ({ page }) => {
     const errors = collectErrors(page);
     await open(page);
     await page.getByRole('button', { name: /Open Market/ }).click();
     const dialog = await closeInTitleRow(page, 'Board of Trade', 'Close Board of Trade');
     const title = (await dialog.getByRole('heading', { level: 2 }).first().boundingBox())!;
-    const cash = (await dialog.getByTestId('market-cash').boundingBox())!;
-    expect(cash.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+    const money = (await dialog.getByTestId('market-power').boundingBox())!; // FR-1695: the cash is in the Details
+    expect(money.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
     expect(errors).toEqual([]);
   });
 });

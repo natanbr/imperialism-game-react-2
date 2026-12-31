@@ -100,7 +100,7 @@ const partners = (commodity: string, side: 'sellers' | 'buyers') =>
   within(within(detailRow(commodity)).getByRole('list', { name: side === 'sellers' ? 'Sellers' : 'Buyers' }))
     .getAllByRole('listitem')
     .map((li) => text(li));
-/** FR-1679: who trades it, the tooltip of the row's button that opens Diplomacy (was the row's flags, FR-574, FR-1674). */
+/** FR-1679: who trades it, the tooltip of the good's card, which opens Diplomacy (FR-1697; was the row's flags, FR-574, FR-1674). */
 const who = (commodity: string) => within(row(commodity)).getByRole('button', { name: /^Who trades / }).title;
 /** A button by its exact name (a refused "+" keeps its plain name, "Buy one more Coal", FR-574). */
 const button = (commodity: string, name: string) => {
@@ -270,7 +270,7 @@ describe('FR-194 the Board of Trade: what it shows', () => {
     const market = marketOf(s);
     openBoard(setWarehouse({ ...s, market: { ...market, prices: { ...market.prices, coal: 123 } } }, N1, { coal: 7 }));
     const headers = within(boardTable()).getAllByRole('columnheader').map((h) => text(h));
-    expect(headers).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
+    expect(headers).toEqual(['Commodity', 'Orders', 'Price', 'Available', 'Amount']);
     expect(cell('coal', 'price')).toBe('$123');
     expect(cell('coal', 'available')).toBe('7');
     expect(cell('clothing', 'price')).toBe('$900');

@@ -59,7 +59,7 @@ describe('FR-563 the Market says Buy and Sell', () => {
     };
     open(state);
     const dialog = screen.getByRole('dialog', { name: 'Board of Trade — Testland' });
-    expect(within(dialog.querySelector('table')!).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
+    expect(within(dialog.querySelector('table')!).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Commodity', 'Orders', 'Price', 'Available', 'Amount']);
     const coal = within(dialog).getByTestId('trade-row-coal');
     // M18c review round: Buy and Sell are radios (were toggle buttons); a refused "+" keeps its plain name, the reason its
     // description (was "Buy one more Coal: We need a consulate with a seller")

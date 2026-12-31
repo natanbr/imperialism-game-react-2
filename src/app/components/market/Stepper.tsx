@@ -25,26 +25,34 @@ export interface StepperProps {
    * reason is its accessible description, and shows beside it while it has focus or after a press.
    */
   focusableRefusal?: boolean;
+  /** The Board of Trade (FR-1696): its slider, between the buttons, which are then arrows with the amount before them. */
+  children?: React.ReactNode;
 }
 
 /** "− n +": each press sends this turn's total one lower or higher; the engine judges it (FR-074, FR-194). */
-export const Stepper: React.FC<StepperProps> = ({ label, name, value, testId, onChange, moreRefusal, note, describedById, focusableRefusal }) => {
+export const Stepper: React.FC<StepperProps> = ({ label, name, value, testId, onChange, moreRefusal, note, describedById, focusableRefusal, children }) => {
   const noteId = useId();
   const reasonId = useId();
   const [reasonShown, setReasonShown] = useState(false);
   const refused = moreRefusal !== undefined;
   const focusable = focusableRefusal === true && refused;
   const describedBy = [focusable ? reasonId : undefined, note ? noteId : undefined, describedById].filter(Boolean).join(" ") || undefined;
+  const amount = (
+    <span className={`${styles.amountValue} ${value > 0 ? styles.active : ""}`} data-testid={testId}>
+      {value}
+    </span>
+  );
+  const buttonClass = children ? styles.arrowButton : styles.stepButton;
   return (
     <span className={`${styles.amount} ${focusableRefusal ? styles.amountAnchor : ""}`}>
-      <button className={styles.stepButton} aria-label={`${label} one less ${name}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
+      {children && amount}
+      <button className={buttonClass} data-way="less" aria-label={`${label} one less ${name}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
         −
       </button>
-      <span className={`${styles.amountValue} ${value > 0 ? styles.active : ""}`} data-testid={testId}>
-        {value}
-      </span>
+      {children ?? amount}
       <button
-        className={styles.stepButton}
+        className={buttonClass}
+        data-way="more"
         aria-label={`${label} one more ${name}`}
         aria-describedby={describedBy}
         aria-disabled={focusable ? true : undefined}
