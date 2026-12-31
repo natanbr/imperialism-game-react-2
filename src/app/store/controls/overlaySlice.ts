@@ -1,3 +1,4 @@
+import type { TradeCommodity } from "@/types/Market";
 import { StateCreator } from 'zustand';
 import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
@@ -6,6 +7,12 @@ import type { RewardEvent } from './rewardQueue';
 import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityLayout';
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
+/** FR-1679: a place in Diplomacy to open at: its trade screen, on one good. */
+export interface DiplomacyTarget {
+  screen: "policies";
+  good: TradeCommodity;
+}
+
 export interface ArmySelection {
   provinceId: string;
   regimentIds: string[];
@@ -80,7 +87,9 @@ export interface OverlaySlice {
 
   // Diplomacy dialog controls (FR-177)
   isDiplomacyOpen: boolean;
-  openDiplomacy: () => void;
+  /** FR-1679: with a target it opens there, in place of the Board of Trade. */
+  openDiplomacy: (target?: DiplomacyTarget) => void;
+  diplomacyTarget: DiplomacyTarget | null;
   closeDiplomacy: () => void;
 
   // Accept Offer (FR-175): the proposals the player closed without an answer; they stay open in the game and
@@ -217,7 +226,7 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
     else if (target.kind === "armoury") set({ isArmouryOpen: true, lastRejection: null });
     // FR-1075: the Transport Office opens Transport Orders, as the City HUD's and the top bar's buttons do
     else if (target.kind === "transport") set({ isTransportAllocationOpen: true });
-    else set({ isDiplomacyOpen: true, lastRejection: null });
+    else set({ isDiplomacyOpen: true, diplomacyTarget: null, lastRejection: null });
   },
   cityBuilding: null,
   closeCityBuilding: () => set({ cityBuilding: null }),
@@ -245,8 +254,9 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
 
   // Diplomacy dialog: same stale-refusal rule as the capital (FR-178, FR-055)
   isDiplomacyOpen: false,
-  openDiplomacy: () => set({ isDiplomacyOpen: true, lastRejection: null }),
-  closeDiplomacy: () => set({ isDiplomacyOpen: false }),
+  diplomacyTarget: null,
+  openDiplomacy: (target) => set({ isDiplomacyOpen: true, diplomacyTarget: target ?? null, lastRejection: null, ...(target && { isMarketOpen: false }) }),
+  closeDiplomacy: () => set({ isDiplomacyOpen: false, diplomacyTarget: null }),
 
   defenderPromptTurn: null,
   answerDefenderPrompt: (turn) => set({ defenderPromptTurn: turn }),

@@ -96,7 +96,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.getByRole('button', { name: /Open Market/ }).click();
       const board = page.getByRole('dialog', { name: 'Board of Trade' });
       // FR-585 re-recorded: Pellis sells Wool on land edition 2; old /another power may sell/
-      await expect(board.getByTestId('trade-row-wool')).toContainText(/open a consulate/i);
+      // FR-1679: in the Details (was in the row)
+      await expect(board.getByTestId('detail-row-wool')).toContainText(/open a consulate/i);
       await expect(board.getByTestId('trade-row-fish')).toHaveCount(0);
       await expect(board.getByTestId('market-power')).toContainText('$250');
       await board.getByRole('button', { name: 'Buy Coal', exact: true }).press('Enter');
