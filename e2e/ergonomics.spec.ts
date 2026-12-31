@@ -248,7 +248,7 @@ test('E13 the clicks of the common orders', async ({ page }) => {
 
   counted['Bid for a commodity'] = await clicksOf(page, async () => {
     await pane('Open Market').click();
-    await page.getByRole('dialog', { name: 'Board of Trade' }).getByRole('button', { name: 'Buy one more Steel' }).click();
+    await page.getByRole('dialog', { name: 'Board of Trade' }).getByRole('button', { name: 'Buy Steel', exact: true }).click();
   });
   await expect.poll(async () => (await savedGame(page)).market!.orders[US]?.buy.steel).toBe(1);
   await close();

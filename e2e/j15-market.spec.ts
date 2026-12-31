@@ -1,4 +1,4 @@
-import { test, expect, startSeededGame, type Page, fillOffersFromBids } from './seededGame';
+import { buyOnBoard, test, expect, startSeededGame, type Page, fillOffersFromBids } from './seededGame';
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 
 // J15 (FR-1113, FR-1183 to FR-1185; card Q-28 "Between turns and a Trade tab"; rules 11 section 1.2): the store's first
@@ -31,9 +31,7 @@ test('FR-1113 FR-1183 FR-1184 FR-1185 a coal bid, End Turn: the Trade Book shows
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
 
   await page.getByRole('button', { name: /Open Market/ }).click();
-  const coalPlus = board(page).getByTestId('trade-row-coal').getByRole('button', { name: 'Buy one more Coal', exact: true });
-  await coalPlus.click();
-  await coalPlus.click();
+  await buyOnBoard(page, 'Coal', 2);
   await expect(board(page).getByTestId('trade-row-coal').getByTestId('bid')).toHaveText('2');
   await board(page).getByRole('button', { name: 'Close Board of Trade' }).click();
 

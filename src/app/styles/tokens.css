@@ -143,6 +143,8 @@
   --color-art-glass: #9fb7c4;
   --color-art-glint: #fff8e0;
   --color-map-halo: #c8b18a;
+  /* FR-1676: the Board of Trade's green chalkboard */
+  --color-chalkboard: #38604c;
   /* FR-1330, FR-1331: a river's water, a shade between the deep sea and its shallows, the shadow its upper-left bank throws
      on it, and the banks' earth with its darker edge */
   --color-river: #4a7d98;

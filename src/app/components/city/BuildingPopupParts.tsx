@@ -1,9 +1,10 @@
 "use client";
-import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, { useId } from "react";
 import type { WarehouseCommodities } from "@/types/Resource";
 import { InkPicture } from "../art/ArtPicture";
 import { LABOUR_ART, goodsArt } from "../art/inkArt";
 import { commodityName } from "../gameText";
+import { useSliderDraft } from "../useSliderDraft";
 import type { EquationInput } from "./buildingPopup";
 import styles from "./City.module.css";
 
@@ -127,38 +128,7 @@ interface AmountRowProps {
  */
 export const AmountRow: React.FC<AmountRowProps> = ({ testId, picture, name, value, max, step = 1, onChange, order, clearLabel, aside, note }) => {
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
-  /** The amount shown while dragging; null when the row shows the engine's. */
-  const [draft, setDraft] = useState<number | null>(null);
-  // The latest props for the native listener and the release handlers, which may run before the next render
-  const latest = useRef({ value, onChange });
-  useLayoutEffect(() => {
-    latest.current = { value, onChange };
-  });
-  /** The last amount sent, from the value it was sent against: a release seen twice (change, then pointer up) sends once. */
-  const sent = useRef<{ from: number; to: number } | null>(null);
-
-  const commit = useCallback(() => {
-    const el = input.current;
-    if (!el) return;
-    const next = Number(el.value);
-    const { value: now, onChange: send } = latest.current;
-    setDraft(null);
-    if (next === now) return;
-    if (sent.current && sent.current.from === now && sent.current.to === next) return;
-    sent.current = { from: now, to: next };
-    send(next);
-  }, []);
-
-  // The input's native change event fires on release (and per key); React's onChange fires on every step of a drag
-  useEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    el.addEventListener("change", commit);
-    return () => el.removeEventListener("change", commit);
-  }, [commit]);
-
-  const shown = draft ?? value;
+  const { input, shown, setDraft, commit } = useSliderDraft(value, onChange);
   const top = Math.max(max, value, shown);
   const fill = top > 0 ? `${(shown / top) * 100}%` : "0%";
   const clearable = order !== undefined && order > value;
