@@ -5,7 +5,7 @@ import { selectActiveNation } from "../../store/selectors";
 import type { Order, ValidationResult } from "@/engine";
 import type { TradeCommodity } from "@/types/Market";
 import { money } from "../gameText";
-import { AVAILABLE_COLUMN_TITLE, boardView, lastTurnTrades, orderedSide, orderHint, priceMoveOf, repeatTrades } from "./boardView";
+import { AVAILABLE_COLUMN_TITLE, boardView, orderedSide, orderHint, priceMoveOf } from "./boardView";
 import { RowOrder } from "./RowOrder";
 import { Partners } from "./Partners";
 import { BoardFigures } from "./BoardFigures";
@@ -52,11 +52,10 @@ export const BoardOfTrade: React.FC = () => {
   const titleId = useId();
   const tabsId = useId();
 
-  const orderLog = useGameStore((s) => s.orderLog);
+  const standingTrades = useGameStore((s) => s.standingTrades);
   const rankHistory = useGameStore((s) => s.rankHistory);
   const lastTurnPrices = useGameStore((s) => s.lastTurnPrices);
   const latestReport = useGameStore((s) => s.eventLog[s.eventLog.length - 1]);
-  const [repeated, setRepeated] = useState<{ turn: number; text: string } | null>(null);
   // Mounted only while the market is open (MarketModal), so each opening starts on the Board (FR-907)
   const [tab, setTab] = useState<TabId>("board");
   const [mapMode, setMapMode] = useState<MapMode>("Trade policies");
@@ -66,9 +65,7 @@ export const BoardOfTrade: React.FC = () => {
   };
   const tabButtons = useRef(new Map<TabId, HTMLButtonElement>());
 
-  const view = useMemo(() => (nation ? boardView(game, nation) : null), [game, nation]);
-  // FR-397: last turn's bids and offers, from the order log (NR-018 kept: the engine holds no standing trade order)
-  const lastTrades = useMemo(() => (nation ? lastTurnTrades(orderLog, nation.id, game.turn) : []), [orderLog, nation, game.turn]);
+  const view = useMemo(() => (nation ? boardView(game, nation, standingTrades) : null), [game, nation, standingTrades]);
 
   const send =
     (kind: "sellCommodity" | "buyCommodity", commodity: TradeCommodity) =>
@@ -77,13 +74,6 @@ export const BoardOfTrade: React.FC = () => {
       const order: Order = { kind, nationId: nation.id, commodity, amount };
       return submitOrder(order);
     };
-
-  /** FR-397, FR-398: each unit through submitOrder; the line says how many and, for a refused one, why. Shown this turn only. */
-  const repeat = () => {
-    if (!nation) return;
-    const outcome = repeatTrades(lastTrades, nation.id, () => useGameStore.getState().game, submitOrder);
-    setRepeated({ turn: game.turn, text: outcome.text });
-  };
 
   /** FR-907: Left and Right (wrapping), Home and End move the focus and open that tab; only the open tab is in the Tab order. */
   const onTabKey = (e: React.KeyboardEvent) => {
@@ -108,18 +98,6 @@ export const BoardOfTrade: React.FC = () => {
       {view && (
         <div className={styles.statusBar} data-testid="board-status">
           <BoardFigures view={view} />
-          {nation && lastTrades.length > 0 && tab !== "book" && mapMode === "Trade policies" && (
-            <span className={styles.repeat}>
-              <button type="button" className={styles.plainButton} onClick={repeat}>
-                Repeat last turn&apos;s trades
-              </button>
-              {repeated?.turn === game.turn && (
-                <span data-testid="repeat-result" role="status">
-                  {repeated.text}
-                </span>
-              )}
-            </span>
-          )}
         </div>
       )}
 

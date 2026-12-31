@@ -1,13 +1,11 @@
 import { buyOnBoard, test, expect, Page, fillOffersFromBids } from './seededGame';
 
 // M12 lane L1 in the running app, on a new continent game (seed of the default game).
-// FR-397 (card Q89; NR-018 kept): turn 1, a consulate with Arvelia and a bid of 2 coal; End Turn; on turn 2 the Board of
-// Trade shows "Repeat last turn's trades", which orders the 2 coal again: the coal bid reads 2, "Bids: 1 of 4" (the
-// counter counts commodities, so one commodity bid on; the FR's "Bids: 2 of 4" counted units) and the line "Repeated 2 of
-// 2 units.".
+// FR-1693 (was FR-397's "Repeat last turn's trades"): turn 1, a consulate with Arvelia and a purchase of 2 coal; End Turn; on
+// turn 2 the purchase of 2 coal stands.
 // FR-394: on turn 2, with the consulate held, a 10% subsidy toward Arvelia set in Diplomacy shows under the coal's board
 // price "Arvelia charges $N with our 10%", N = floor(P x 1.1) of the price on the row.
-// FR-399: the note under the title starts with "Buy and sell orders last one turn; production orders in the Capital stay."
+// FR-1693: the Details starts with "Buy and sell orders stand until we change them; each turn orders what our stock, holds and cash allow."
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -52,17 +50,16 @@ async function inArvelia(page: Page, label: string, screen = 'Diplomatic') {
   await expect(diplomacy).toHaveCount(0);
 }
 
-test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10% subsidy shows the deal price under the board price', async ({ page }) => {
+test('FR-1693 FR-394 bid 2 coal, End Turn: the purchase stands; a 10% subsidy shows the deal price under the board price', async ({ page }) => {
   test.setTimeout(90000);
   const errors = collectErrors(page);
   await open(page);
 
-  // Turn 1: a consulate with Arvelia and 2 coal bid; no Repeat button on a new game
+  // Turn 1: a consulate with Arvelia and 2 coal bid; 
   await inArvelia(page, 'Consulate');
   await openBoard(page);
   // Re-targeted by M18c FR-575 and FR-906: the duration line opens the Details under the Board's table (it stood under the title)
-  await expect(board(page).getByTestId('board-duration')).toHaveText('Buy and sell orders last one turn; production orders in the Capital stay.');
-  await expect(board(page).getByRole('button', { name: "Repeat last turn's trades" })).toHaveCount(0);
+  await expect(board(page).getByTestId('board-duration')).toHaveText('Buy and sell orders stand until we change them; each turn orders what our stock, holds and cash allow.');
   await buyOnBoard(page, 'Coal', 2);
   await expect(row(page, 'coal').getByTestId('bid')).toHaveText('2');
   await closeBoard(page);
@@ -72,14 +69,11 @@ test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10%
   await (await fillOffersFromBids(page)).getByRole('button', { name: 'Close Deal Book' }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
 
-  // Turn 2: the bid is gone (one turn's order) and Repeat brings it back, unit by unit
+  // Turn 2: the purchase stands (FR-1693; was gone, and "Repeat last turn's trades" brought it back)
   await openBoard(page);
-  await expect(row(page, 'coal').getByTestId('amount')).toHaveText('No order');
-  await board(page).getByRole('button', { name: "Repeat last turn's trades" }).click();
   await expect(row(page, 'coal').getByTestId('bid')).toHaveText('2');
   // Re-recorded by M18c FR-573: old "Buying: 1 of 4"
   await expect(board(page).getByTestId('market-bids')).toHaveText('Goods we buy 1 of 4');
-  await expect(board(page).getByTestId('repeat-result')).toHaveText('Repeated 2 of 2 units.');
   await expect(page.getByTestId('toast')).toHaveCount(0);
   await closeBoard(page);
 
@@ -90,7 +84,7 @@ test('FR-397 FR-394 FR-399 bid 2 coal, End Turn, Repeat orders them again; a 10%
   const price = Number((await row(page, 'coal').getByTestId('price').evaluate((el) => el.firstChild?.textContent ?? '')).replace(/[^\d]/g, ''));
   // Re-targeted by M18c FR-575 and FR-906: the deal price stood under the board price; it is in the row's Notes in the Details
   await expect(board(page).getByTestId('detail-row-coal').getByTestId('deal-price')).toHaveText(`Arvelia charges $${Math.floor((price * 110) / 100).toLocaleString('en-US')} with our 10%`);
-  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m12-board-repeat-subsidy.png` });
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/m12-board-subsidy.png` });
   await closeBoard(page);
   expect(errors).toEqual([]);
 });

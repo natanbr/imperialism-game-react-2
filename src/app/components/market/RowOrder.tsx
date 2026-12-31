@@ -145,6 +145,9 @@ export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell, children
     // The controls go with the order, so the focus returns to the button that gave it
     if (send[side](amount).ok && amount <= 0) buttons[side].current?.focus();
   };
+  const cancelWaiting = (waiting: TradeSide) => () => {
+    if (send[waiting](0).ok) buttons[waiting].current?.focus();
+  };
   return (
     <>
       <td className={styles.orderGroove} data-testid="order">
@@ -156,7 +159,15 @@ export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell, children
       </td>
       {children}
       <td className={styles.orderCell} data-testid="amount">
-        {side ? <Amount key={side} side={side} row={row} onChange={change} /> : <span className={styles.srOnly}>No order</span>}
+        {side ? <Amount key={side} side={side} row={row} onChange={change} /> : row.waiting ? (
+          // FR-1694: a trade that stands but found nothing to place this turn
+          <span className={styles.waiting} data-testid="waiting">
+            {row.waiting.text}
+            <button type="button" className={styles.plainButton} aria-label={`Cancel the order to ${row.waiting.side} ${row.name}`} onClick={cancelWaiting(row.waiting.side)}>
+              Cancel
+            </button>
+          </span>
+        ) : <span className={styles.srOnly}>No order</span>}
       </td>
     </>
   );

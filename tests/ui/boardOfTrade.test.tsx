@@ -21,7 +21,7 @@ import { describe, it, expect } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MarketModal } from '@/components/MarketModal';
 import { CapitalModal } from '@/components/CapitalModal';
-import { boardView, lastTurnTrades, partnerText, BARRIER_TEXT } from '@/components/market/boardView';
+import { boardView, partnerText, BARRIER_TEXT } from '@/components/market/boardView';
 import { barredText } from '@/components/goodsSources';
 import { useGameStore } from '@/store/rootStore';
 import { BOARD_ORDER, marketOf, newGame, pairKey, tradeOrdersOf, type Order } from '@/engine';
@@ -199,8 +199,8 @@ const order = (o: Order) => {
   expect(result).toEqual({ ok: true });
 };
 
-// M12 FR-399: the note under the title starts with how long orders last
-const DURATION = 'Buy and sell orders last one turn; production orders in the Capital stay.';
+// FR-1693 (was M12 FR-399, one turn): the note starts with how long orders last
+const DURATION = 'Buy and sell orders stand until we change them; each turn orders what our stock, holds and cash allow.';
 const NOTE_START =
   DURATION +
   " Deals settle at End Turn at this turn's price, which can differ from the board price (a purchase reserves the board price; End Turn refunds or charges the difference); bought goods arrive next turn. Minor nations sell what their land yields and buy only clothing, furniture and hardware. A minor trades only where we hold a consulate (one ordered this turn counts) and serves the Great Power it favours first";
@@ -824,25 +824,9 @@ describe('M12 FR-394 FR-400 FR-434 the deal price, the offer cap and the first s
   });
 });
 
-describe('M12 FR-397 FR-398 FR-399 repeat last turn\'s trades; how long orders last', () => {
-  const REPEAT = "Repeat last turn's trades";
-  const repeatButton = () => within(dialog()).queryByRole('button', { name: REPEAT });
-  const repeatLine = () => within(dialog()).queryByTestId('repeat-result');
-  const endTurn = () => act(() => useGameStore.getState().advanceTurn());
-  /** Turn 1 with a consulate in Arvelia and 2 clothing in stock: bid 2 coal and offer 1 clothing on the Board, then End Turn. */
-  const tradedTurn = () => {
-    openBoard(setWarehouse(withConsulate(start(), N1, ARVELIA), N1, { clothing: 2 }));
-    fireEvent.click(button('coal', 'Buy one more Coal'));
-    fireEvent.click(button('coal', 'Buy one more Coal'));
-    fireEvent.click(button('clothing', 'Sell one more Clothing'));
-    fireEvent.click(button('clothing', 'Sell one less Clothing')); // FR-1671: Sell starts with the most, 2
-    endTurn();
-    submitted = [];
-  };
-
-  // Re-targeted by M18c FR-573 FR-575: the line was the first words under the header and began the dialog's description;
-  // the bar of figures stands under the header now, and the line begins the explanation that opens the Details tab
-  it('FR-399 FR-575 the Details tab opens with "Buy and sell orders last one turn; production orders in the Capital stay."', () => {
+// FR-1693, FR-1694 (replaces M12 FR-397 and FR-398, "Repeat last turn's trades"): trades stand (tests/store/standingTrades.test.ts)
+describe('FR-1693 FR-1694 trades that stand on the Board', () => {
+  it('FR-1693 FR-575 the Details open with how long orders last; there is no Repeat button', () => {
     openBoard(start());
     const line = within(dialog()).getByTestId('board-duration');
     expect(text(line)).toBe(DURATION);
@@ -850,74 +834,26 @@ describe('M12 FR-397 FR-398 FR-399 repeat last turn\'s trades; how long orders l
     expect(explanation.firstElementChild).toBe(line);
     // FR-906: the Details section's heading, then the explanation
     expect(within(dialog()).getByTestId('board-details').children[1]).toBe(explanation);
+    expect(within(dialog()).queryByRole('button', { name: /^Repeat/ })).toBeNull();
   });
 
-  it('FR-397 no trades last turn (a new game, or a turn without bids or offers): no Repeat button', () => {
-    openBoard(start());
-    expect(repeatButton()).toBeNull();
-    endTurn();
-    expect(repeatButton()).toBeNull();
+  it('FR-1694 a trade nothing could be placed of says so in its row and why, with Cancel; Cancel ends it', () => {
+    openBoard(setWarehouse(start(), N1, { clothing: 0 }));
+    act(() => useGameStore.setState({ standingTrades: [{ side: 'sell', commodity: GoodsType.Clothing, amount: 4 }] }));
+    expect(text(within(row('clothing')).getByTestId('waiting'))).toBe('Waiting to sell 4: none left in the warehouse Cancel');
+    fireEvent.click(within(row('clothing')).getByRole('button', { name: 'Cancel the order to sell Clothing' }));
+    expect(submitted).toEqual([{ kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 0 }]);
+    expect(useGameStore.getState().standingTrades).toEqual([]);
+    expect(text(within(row('clothing')).getByTestId('amount'))).toBe('No order');
+    expect(document.activeElement).toBe(button('clothing', 'Sell Clothing'));
   });
 
-  it('FR-397 after a turn with a bid of 2 coal and an offer of 1 clothing, Repeat orders them again unit by unit through submitOrder', () => {
-    tradedTurn();
-    expect(cell('coal', 'bid')).toBe('none');
-    fireEvent.click(repeatButton()!);
-    expect(submitted).toEqual([
-      { kind: 'buyCommodity', nationId: N1, commodity: 'coal', amount: 1 },
-      { kind: 'buyCommodity', nationId: N1, commodity: 'coal', amount: 2 },
-      { kind: 'sellCommodity', nationId: N1, commodity: 'clothing', amount: 1 },
-    ]);
-    expect(cell('coal', 'bid')).toBe('2');
-    expect(cell('clothing', 'offer')).toBe('1');
-    // Re-recorded by M18c FR-573: old "Buying: 1 of 4"
-    expect(text(within(dialog()).getByTestId('market-bids'))).toBe('Goods we buy 1 of 4');
-    expect(text(repeatLine()!)).toBe('Repeated 3 of 3 units.');
-    // A second press finds them in place and sends nothing
-    submitted = [];
-    fireEvent.click(repeatButton()!);
-    expect(submitted).toEqual([]);
-    expect(text(repeatLine()!)).toBe('Repeated 3 of 3 units.');
-    // The next End Turn: the line goes; the button stays, for this turn's trades
-    endTurn();
-    expect(repeatLine()).toBeNull();
-    expect(repeatButton()).not.toBeNull();
-  });
-
-  it('FR-398 a refused unit is said in one line: "Repeated 2 of 3 units. Coal purchase: not enough money."; no refusal recorded', () => {
-    tradedTurn();
-    // Money for one coal and a half: the second unit is refused
-    const price = marketOf(now()).prices.coal!;
-    act(() => useGameStore.setState({ game: setTreasuryOf(now(), Math.floor(price * 1.5)) }));
-    fireEvent.click(repeatButton()!);
-    expect(cell('coal', 'bid')).toBe('1');
-    expect(cell('clothing', 'offer')).toBe('1');
-    expect(text(repeatLine()!)).toBe('Repeated 2 of 3 units. Coal purchase: not enough money.');
-    // The refused unit was never sent (FR-398), so the store holds no refusal and no toast follows (FR-569)
-    expect(useGameStore.getState().lastRejection).toBeNull();
-  });
-
-  it('FR-398 goods gone: "Clothing sale: none left in the warehouse."', () => {
-    tradedTurn();
-    act(() => useGameStore.setState({ game: setWarehouse(now(), N1, { clothing: 0 }) }));
-    fireEvent.click(repeatButton()!);
-    expect(text(repeatLine()!)).toBe('Repeated 2 of 3 units. Clothing sale: none left in the warehouse.');
-  });
-
-  it('FR-397 lastTurnTrades reads the final total of each bid and offer of the turn just resolved, in the order first given', () => {
-    const buy = (commodity: string, amount: number) => ({ kind: 'buyCommodity', nationId: N1, commodity, amount }) as Order;
-    const sell = (commodity: string, amount: number) => ({ kind: 'sellCommodity', nationId: N1, commodity, amount }) as Order;
-    const log = [
-      { turn: 1, nationId: N1, orders: [buy('coal', 1)] },
-      { turn: 2, nationId: N2, orders: [buy('timber', 3)] },
-      { turn: 2, nationId: N1, orders: [buy('coal', 1), sell('clothing', 2), buy('coal', 3), buy('timber', 1), buy('timber', 0), sell('clothing', 1)] },
-    ];
-    expect(lastTurnTrades(log, N1, 3)).toEqual([
-      { side: 'bid', commodity: 'coal', amount: 3 },
-      { side: 'offer', commodity: 'clothing', amount: 1 },
-    ]);
-    expect(lastTurnTrades(log, N1, 2)).toEqual([{ side: 'bid', commodity: 'coal', amount: 1 }]);
-    expect(lastTurnTrades(log, N1, 4)).toEqual([]);
+  it('FR-1694 a trade placed in part says how much; a purchase left out for want of cash says that it does not borrow', () => {
+    openBoard(setTreasuryOf(setWarehouse(withConsulate(start(), N1, ARVELIA), N1, { clothing: 1 }), 0));
+    order({ kind: 'sellCommodity', nationId: N1, commodity: GoodsType.Clothing, amount: 1 });
+    act(() => useGameStore.setState({ standingTrades: [{ side: 'sell', commodity: GoodsType.Clothing, amount: 4 }, { side: 'buy', commodity: ResourceType.Coal, amount: 2 }] }));
+    expect(text(within(row('clothing')).getByTestId('order-note'))).toBe('1 of the 4 we sell: none left in the warehouse');
+    expect(text(within(row('coal')).getByTestId('waiting'))).toMatch(/^Waiting to buy 2: (too little cash|not enough money) Cancel$/);
   });
 });
 

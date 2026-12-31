@@ -1052,9 +1052,9 @@ Orders only, every dialog renders `Modal.tsx`, only `components/art/inkArt.ts` n
 
 - **Board of Trade** (FR-394, FR-397 to FR-400, FR-434): a buyer or seller we subsidise reads "pays $X with our N%
   subsidy" or "charges $X with our N%" (`BoardBuyer.subsidy`, `BoardSeller.subsidy`, read after this turn's diplomacy);
-  the Offer "+" stops at what the minors we may trade with want; a new game shows the first-sale line; the duration line
-  says bids and offers last one turn; "Repeat" re-orders last turn's trades unit by unit through `submitOrder` from
-  `lastTurnTrades` and says refused units in one line (`moreRefusalText`).
+  Sell starts with what the minors we may trade with want; a new game shows the first-sale line; trades stand
+  until changed (FR-1693): the store keeps `standingTrades` and `settle` in `gameSlice.ts` orders them again on the new
+  turn (`controls/standingTrades.ts`), logged like any order; the engine still settles one turn's orders.
 - **Diplomacy** (`diplomacyView.ts`, `CountryDetails.tsx`; FR-395, FR-407, FR-410, FR-411, FR-416 to FR-418, FR-422): a help line after
   each overture, policy and grant (`overtureHelp`, `subsidyHelp`, `boycottHelp`, `grantHelp`), its numbers read from
   `definisions/diplomacyRules.ts` and `council.ts`; a grant asks first and names the treasury after it (`grantAsk` uses

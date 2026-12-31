@@ -51,10 +51,11 @@ export function browserStorage(): Storage | undefined {
 
 /** The save of a store's session (FR-357). */
 export function saveOf(session: GameSession, now: Date = new Date()): SavedGame {
-  const { game, activeNationId, eventLog, orderLog, ordersThisTurn, turnStartTreasuries, replayBoundary, rankHistory, lastTurnPrices } = session;
+  const { game, activeNationId, eventLog, orderLog, ordersThisTurn, turnStartTreasuries, replayBoundary, rankHistory, lastTurnPrices, standingTrades } = session;
   return { version: SAVE_VERSION, savedAt: now.toISOString(), game, activeNationId, eventLog, orderLog, ordersThisTurn, turnStartTreasuries,
     ...(usedM17CombatRules(session) && { combatRevision: "q145" }), ...(replayBoundary && { replayBoundary }),
-    ...(rankHistory?.length && { rankHistory }), ...(lastTurnPrices && { lastTurnPrices }) };
+    ...(rankHistory?.length && { rankHistory }), ...(lastTurnPrices && { lastTurnPrices }),
+    ...(standingTrades?.length && { standingTrades }) };
 }
 
 /** This version's save with a game that has a turn, nations and a map, and the session's logs (FR-362's shape check). */

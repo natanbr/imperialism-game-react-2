@@ -185,18 +185,6 @@
   color: var(--color-text-primary);
 }
 
-.repeat {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-}
-
-.repeat .plainButton {
-  padding: 2px 10px;
-}
-
 /* FR-1673: a figure under its name; the money figures stand as a sum */
 .figure {
   display: inline-flex;
@@ -647,6 +635,20 @@
 
 .orderNote {
   line-height: 1.2;
+}
+
+/* FR-1694: a trade that stands but was not placed this turn */
+.waiting {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  color: var(--color-text-secondary);
+  line-height: 1.2;
+}
+
+.waiting .plainButton {
+  padding: 1px 10px;
 }
 
 /* FR-575: the Details table, the minors in words and the notes of each commodity */

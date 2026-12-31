@@ -12,6 +12,9 @@ import styles from "./Market.module.css";
  */
 export const Partners: React.FC<{ row: BoardRowView }> = ({ row }) => {
   const openDiplomacy = useGameStore((s) => s.openDiplomacy);
+  // FR-1694: beside an order placed in part, what is missing; a trade that waits in full says so in the Amount cell
+  const placed = row.bid > 0 || row.offer > 0;
+  const note = [placed && row.waiting?.text, row.orderNote].filter(Boolean).join(". ");
   return (
     <td className={styles.partnersCell} data-testid="market">
       <div className={styles.partnersLine}>
@@ -24,7 +27,7 @@ export const Partners: React.FC<{ row: BoardRowView }> = ({ row }) => {
         >
           <InkPicture src={UI_ART.diplomacy} alt="" inline />
         </button>
-        {row.orderNote && <span className={styles.orderNote} data-testid="order-note">{row.orderNote}</span>}
+        {note && <span className={styles.orderNote} data-testid="order-note">{note}</span>}
       </div>
     </td>
   );

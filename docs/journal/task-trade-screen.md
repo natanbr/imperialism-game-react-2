@@ -20,8 +20,12 @@ Size: M (owner 2026-12-30: "I don't like the trade screen currently orders are e
   - The computer players keep the old check for themselves (`raisesUntraded` in `ai/scriptedPlayer.ts`), so their games are the
     same: their tuning waits for phase 2.
   - Sell still starts with what the open minors want, when they want some; the slider goes on to all we have.
-  - Not done: orders still last one turn, where the original's stand until changed. It would serve the owner's "if in my next turn
-    someone will start selling it"; asked of him.
+
+- **Round 4** (the project's lead took the recommendation; FR-1693, FR-1694): trades stand until changed, as in the original.
+  - Done in the store, not the engine: the player's trades are ordered again as the turn opens. Nothing of the computer players'
+    planning or tuning is touched, and old games replay.
+  - A standing purchase never borrows; only the player's own press does.
+  - In a test the rival bought steel that nobody had wanted the turn before: the offer that stood found its buyer.
 
 ## Evidence
 
@@ -37,3 +41,4 @@ Size: M (owner 2026-12-30: "I don't like the trade screen currently orders are e
 | Round 2 in the browser | m7-trade, market-and-game-over, m13-trade, m12-dialogs, m12-money, ergonomics, m18f-credit, m18-colours, m18-readability | "40 passed", 1 failed: 1 px too tall at 1280x720, fixed, m7-trade run again |
 | Every check | GitHub's checks on the pull request | see the pull request |
 | Round 3 in the browser | 17 specs of the board and its neighbours | "42 passed", 28 more passed, 5 told the old rules; re-recorded: "2 passed (13.2s)", "6 passed (1.1m)" |
+| Round 4 | the three shards of `npx vitest run`; 11 specs that end a turn after a trade | "1701 passed", "1882 passed", 2889 of 2892 (3 told the old rule or timed out under load; run again: "36 passed"); browser: "25 passed", "8 passed" twice |

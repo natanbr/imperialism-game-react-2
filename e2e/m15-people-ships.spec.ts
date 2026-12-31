@@ -158,6 +158,7 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   await capital.getByRole('button', { name: 'Trade', exact: true }).click();
   // Re-recorded by M18c FR-573: old "Holds: 10 (1 Trader, 2 Indiamen)"
   // Re-recorded by J4 FR-1230: old "Holds: 0 of 10 used (1 Trader, 2 Indiamen)"
-  await expect(board.getByTestId('market-holds')).toHaveText('Holds for buying 0 of 10');
+  // FR-1693: the eight purchases stand (was "0 of 10")
+  await expect(board.getByTestId('market-holds')).toHaveText('Holds for buying 8 of 10');
   expect(errors).toEqual([]);
 });
