@@ -1201,8 +1201,8 @@
      "original": "Smoke and movement when a mill works",
      "ours": "The same picture either way",
      "state": "progress",
-     "pr": 208,
-     "note": "Being built in \"Show working and idle city buildings\"."
+     "note": "Lit windows and smoke while the mill works, dark and cold when idle.",
+     "pr": 208
     },
     {
      "id": "CITY-6",
@@ -1302,8 +1302,8 @@
      "original": "A second popup with the materials, accept or decline",
      "ours": "The button upgrades at once",
      "state": "progress",
-     "pr": 208,
-     "note": "Your words, 2026-12-30: \"another popup showing the needed materials for upgrade + accept or deny options\". Being built in \"Show working and idle city buildings\"."
+     "note": "Your words, 2026-12-30: \"another popup showing the needed materials for upgrade + accept or deny options\".",
+     "pr": 208
     },
     {
      "id": "MILL-4",
@@ -1679,8 +1679,9 @@
      "what": "Look of the board",
      "original": "Chalkboard in a wooden frame, brass loops",
      "ours": "Chalkboard in a wooden frame, brass tabs",
-     "state": "closed",
-     "pr": 205
+     "state": "progress",
+     "pr": 210,
+     "note": "Your words, 2026-12-30: \"the green color is not exactly our theme work on the theme\". The board gets our wood, parchment and brass; its shape stays the original's."
     },
     {
      "id": "TRADE-3",
@@ -1699,10 +1700,9 @@
      "what": "Row of flags per good",
      "original": "Not on the board",
      "ours": "Flags of the minor countries you may trade with, and a count of the others",
-     "state": "not",
-     "pr": 205,
-     "note": "Fewer flags since pull request 205; the original has none here.",
-     "do": "follow"
+     "state": "progress",
+     "note": "Your words, 2026-12-30: \"the who trades this should probably be part of \"diplomacy > trade\" screen\". The flags leave the board; a button per good opens Diplomacy (pull request 206).",
+     "pr": 210
     },
     {
      "id": "TRADE-5",
@@ -1742,9 +1742,8 @@
      "what": "How long orders last",
      "original": "Until you change them",
      "ours": "One turn, with a button \"Repeat last turn's trades\"",
-     "state": "not",
-     "do": "follow",
-     "note": "Asked again on 2026-12-30 in the trade thread; no answer seen yet."
+     "state": "progress",
+     "note": "Being changed to the original's way. That was Claude's decision, not yours; say so if you want one turn only."
     },
     {
      "id": "TRADE-9",
@@ -1801,6 +1800,17 @@
      "where": "decision card Q-29",
      "scope": "wait",
      "task": "D7"
+    },
+    {
+     "id": "TRADE-13",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Order for a good nobody trades now",
+     "original": "Not checked",
+     "ours": "Buy and Sell are refused",
+     "state": "progress",
+     "pr": 210,
+     "note": "Your words, 2026-12-30: \"I don't like the idea that orders to buy or sell are disabled\"."
     }
    ]
   },
@@ -2177,6 +2187,17 @@
      "state": "not",
      "do": "later",
      "note": "Measure in the original first."
+    },
+    {
+     "id": "ACT-8",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Whom you can declare war on",
+     "original": "Any country, without conditions",
+     "ours": "Only a country your army can reach",
+     "state": "progress",
+     "pr": 204,
+     "note": "You asked on 2026-12-30 to allow war overseas."
     }
    ]
   },
