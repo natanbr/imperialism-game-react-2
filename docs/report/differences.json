@@ -320,9 +320,11 @@
      "what": "Defending army",
      "original": "Tents too",
      "ours": "The banner without the commander",
-     "state": "progress",
+     "state": "approved",
      "pr": 204,
-     "note": "Your words, 2026-12-30: \"the general will be only for non defending army\"."
+     "said": "the general will be only for non defending army",
+     "when": "2026-12-30",
+     "where": "Explore three map artwork alternatives"
     },
     {
      "id": "MAP-6",
@@ -330,10 +332,9 @@
      "diff": "different",
      "what": "Civilian at work",
      "original": "Coloured, with a small animation of the job",
-     "ours": "Colours are back since 2026-12-30; the picture stands still or rocks",
-     "state": "progress",
-     "pr": 204,
-     "note": "Frame by frame animation of each trade."
+     "ours": "Coloured, a slow animation of his trade",
+     "state": "closed",
+     "pr": 204
     },
     {
      "id": "MAP-7",
@@ -354,10 +355,9 @@
      "diff": "extra",
      "what": "Yellow square round a tile",
      "original": "Not there",
-     "ours": "Marks a job that finished last turn",
-     "state": "progress",
-     "pr": 204,
-     "note": "It is removed."
+     "ours": "Gone",
+     "state": "closed",
+     "pr": 204
     },
     {
      "id": "MAP-9",
@@ -872,8 +872,8 @@
      "diff": "different",
      "what": "Disband",
      "original": "At once",
-     "ours": "At the end of the turn",
-     "state": "progress",
+     "ours": "At once, after a question",
+     "state": "closed",
      "pr": 204,
      "note": "Your words, 2026-12-30: \"disband should happen at the same turn\"."
     }
@@ -1041,8 +1041,8 @@
      "diff": "different",
      "what": "List of squadrons",
      "original": "Each squadron by its place",
-     "ours": "They appear as one fleet",
-     "state": "progress",
+     "ours": "One row per squadron, by its place",
+     "state": "closed",
      "pr": 204,
      "note": "Your bug report, 2026-12-30 23:33."
     },
@@ -1052,8 +1052,8 @@
      "diff": "missing",
      "what": "Enemy capital ports",
      "original": "You can sail to the port and stop its shipments",
-     "ours": "The ports cannot be found",
-     "state": "progress",
+     "ours": "An anchor at every foreign capital port; in war a click blockades it",
+     "state": "closed",
      "pr": 204,
      "note": "Your bug report, 2026-12-30 23:33."
     },
@@ -1063,8 +1063,8 @@
      "diff": "different",
      "what": "Ship pointer over land",
      "original": "Shown only where an order is possible",
-     "ours": "Shown over all land",
-     "state": "progress",
+     "ours": "Over water only; on land only where an order is possible",
+     "state": "closed",
      "pr": 204
     },
     {
@@ -1073,8 +1073,8 @@
      "diff": "different",
      "what": "New squadron",
      "original": "Moves in the turn it appears",
-     "ours": "It cannot be moved",
-     "state": "progress",
+     "ours": "Takes its order in the turn it appears",
+     "state": "closed",
      "pr": 204,
      "note": "Your bug report, 2026-12-30 23:34."
     },
@@ -1199,9 +1199,8 @@
      "diff": "different",
      "what": "Working and idle buildings",
      "original": "Smoke and movement when a mill works",
-     "ours": "The same picture either way",
-     "state": "progress",
-     "note": "Lit windows and smoke while the mill works, dark and cold when idle.",
+     "ours": "Lit windows and smoke while the mill works, dark when idle",
+     "state": "closed",
      "pr": 208
     },
     {
@@ -1300,8 +1299,8 @@
      "diff": "different",
      "what": "Upgrade",
      "original": "A second popup with the materials, accept or decline",
-     "ours": "The button upgrades at once",
-     "state": "progress",
+     "ours": "A second window with the materials, Accept and Decline",
+     "state": "closed",
      "note": "Your words, 2026-12-30: \"another popup showing the needed materials for upgrade + accept or deny options\".",
      "pr": 208
     },
@@ -1311,8 +1310,8 @@
      "diff": "different",
      "what": "Canned food",
      "original": "One recipe",
-     "ours": "Two recipe rows",
-     "state": "progress",
+     "ours": "One recipe",
+     "state": "closed",
      "pr": 204,
      "note": "Your words, 2026-12-30: \"canned food is doubled for some reason\"."
     },
@@ -1676,12 +1675,14 @@
      "id": "TRADE-2",
      "kind": "layout",
      "diff": "different",
-     "what": "Look of the board",
-     "original": "Chalkboard in a wooden frame, brass loops",
-     "ours": "Chalkboard in a wooden frame, brass tabs",
-     "state": "progress",
+     "what": "Colours of the board",
+     "original": "Green chalkboard in a wooden frame",
+     "ours": "The same shape in our own wood, parchment and brass",
+     "state": "approved",
      "pr": 210,
-     "note": "Your words, 2026-12-30: \"the green color is not exactly our theme work on the theme\". The board gets our wood, parchment and brass; its shape stays the original's."
+     "said": "the green color is not exactly our theme work on the theme",
+     "when": "2026-12-30",
+     "where": "Make trade screen player friendly"
     },
     {
      "id": "TRADE-3",
@@ -1697,12 +1698,14 @@
      "id": "TRADE-4",
      "kind": "shows",
      "diff": "extra",
-     "what": "Row of flags per good",
+     "what": "\"Who trades it\" button",
      "original": "Not on the board",
-     "ours": "Flags of the minor countries you may trade with, and a count of the others",
-     "state": "progress",
-     "note": "Your words, 2026-12-30: \"the who trades this should probably be part of \"diplomacy > trade\" screen\". The flags leave the board; a button per good opens Diplomacy (pull request 206).",
-     "pr": 210
+     "ours": "A small button per good opens Diplomacy on that good",
+     "state": "approved",
+     "pr": 210,
+     "said": "the who trades this should probably be part of \"diplomacy > trade\" screen",
+     "when": "2026-12-30",
+     "where": "Make trade screen player friendly"
     },
     {
      "id": "TRADE-5",
@@ -1741,9 +1744,9 @@
      "diff": "different",
      "what": "How long orders last",
      "original": "Until you change them",
-     "ours": "One turn, with a button \"Repeat last turn's trades\"",
-     "state": "progress",
-     "note": "Being changed to the original's way. That was Claude's decision, not yours; say so if you want one turn only."
+     "ours": "Until you change them",
+     "state": "closed",
+     "note": "Claude's decision, not yours; say so if you want one turn only."
     },
     {
      "id": "TRADE-9",
@@ -1807,10 +1810,12 @@
      "diff": "different",
      "what": "Order for a good nobody trades now",
      "original": "Not checked",
-     "ours": "Buy and Sell are refused",
-     "state": "progress",
+     "ours": "Allowed; what is not filled comes back at the end of the turn",
+     "state": "approved",
      "pr": 210,
-     "note": "Your words, 2026-12-30: \"I don't like the idea that orders to buy or sell are disabled\"."
+     "said": "I don't like the idea that orders to buy or sell are disabled",
+     "when": "2026-12-30",
+     "where": "Make trade screen player friendly"
     }
    ]
   },
@@ -1982,8 +1987,8 @@
      "diff": "different",
      "what": "Layout",
      "original": "Map over the panel, round picture tabs",
-     "ours": "Map at the left, panel at the right, tabs with words",
-     "state": "progress",
+     "ours": "Map over the panel, picture tabs at its left edge",
+     "state": "closed",
      "pr": 206,
      "note": "Your words, 2026-12-30: \"reduce the amount of text and increase the amount of icons used\"."
     },
@@ -1993,8 +1998,8 @@
      "diff": "different",
      "what": "Words on the panel",
      "original": "Pictures, short words",
-     "ours": "Sentences and labels",
-     "state": "progress",
+     "ours": "Pictures and figures, the words as tooltips",
+     "state": "closed",
      "pr": 206
     },
     {
@@ -2081,6 +2086,19 @@
       "when": "2026-12-10",
       "where": "Redesign Diplomacy views by country"
      }
+    },
+    {
+     "id": "DIP-9",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Sellers and buyers of one good",
+     "original": "Not there",
+     "ours": "Pick a good on the Trade screen; the map marks who sells and buys it",
+     "state": "approved",
+     "said": "the who trades this should probably be part of \"diplomacy > trade\" screen",
+     "when": "2026-12-30",
+     "where": "Make trade screen player friendly",
+     "pr": 206
     }
    ]
   },
@@ -2194,8 +2212,8 @@
      "diff": "different",
      "what": "Whom you can declare war on",
      "original": "Any country, without conditions",
-     "ours": "Only a country your army can reach",
-     "state": "progress",
+     "ours": "Any country, overseas too",
+     "state": "closed",
      "pr": 204,
      "note": "You asked on 2026-12-30 to allow war overseas."
     }

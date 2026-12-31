@@ -2,8 +2,8 @@
  "project": "Imperialism Revival",
  "schema": 4,
  "updated": "2026-12-31",
- "basis": "main 41dccacb, played 2026-12-30 on New game's default world and on Demo; Transport and Trade read in main e68e5b03; the original from its captures",
- "headline": "Compared view by view with the original, our game differs in 180 places (tab \"Differences\"): you clearly approved 31, 9 wait for phase 2 with your yes, 18 are being changed now, and 122 are not approved by you. So phase 1 is not finished. The earlier \"all 20 checks match\" was true for those 20 checks only; they did not look at every view and popup. Of the 46 gaps in the rules, 35 are closed.",
+ "basis": "main 41dccacb, played 2026-12-30 on New game's default world and on Demo; what changed since read in main 164c408c; the original from its captures",
+ "headline": "Compared view by view with the original, our game differs in 167 places (tab \"Differences\"): you clearly approved 36, 9 wait for phase 2 with your yes, and 122 are not approved by you. 17 more were closed on 2026-12-30 and 2026-12-31. So phase 1 is not finished. The earlier \"all 20 checks match\" was true for those 20 checks only; they did not look at every view and popup. Of the 46 gaps in the rules, 35 are closed.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -466,7 +466,7 @@
    "id": "U",
    "name": "Phase 1: closer to the original, view by view",
    "when": "Now",
-   "note": "From your notes of 2026-12-30. Every difference is listed in the tab \"Differences\"; U7 waits for your answer to Q-30."
+   "note": "From your notes of 2026-12-30. U1 to U6 are in the game. Every difference is listed in the tab \"Differences\"; U7 waits for your answer to Q-30."
   },
   {
    "id": "T",
@@ -3118,15 +3118,15 @@
    ],
    "title": "Workers move at their trade, fleets as in the original",
    "screen": "map",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Your notes of 2026-12-30: rocking workers, one fleet in the list, enemy ports missing, a new squadron cannot move, disband waits for the end of the turn.",
+   "currently": "Workers move at their trade; one row per squadron, each with its own order; an anchor at every foreign capital port; disbanding is at once; war can be declared overseas.",
    "expected": "As in the original.",
    "changes": [
     "Pull request 204"
    ],
-   "notes": "In \"Explore three map artwork alternatives\".",
+   "notes": "Merged 2026-12-31. Read in its requirements, not played by this thread.",
    "hours": 8
   },
   {
@@ -3137,17 +3137,15 @@
    ],
    "title": "Board of Trade as in the original: no order by default",
    "screen": "trade",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "No order until you press Buy or Sell; a chalkboard in a wooden frame, brass tabs, a ship beside the holds.",
+   "currently": "No order until you press Buy or Sell; our own wood, parchment and brass; orders for any good, standing until you change them.",
    "expected": "No order until you press Buy or Sell; our own colours; orders for any good, standing until you change them.",
    "changes": [
-    "Pull request 205 (merged)",
-    "Pull request 210: colours, orders for any good, \"who trades it\" in Diplomacy",
-    "Orders stand until changed"
+    "Pull requests 205, 210 and 211"
    ],
-   "notes": "In \"Make trade screen player friendly\". The last change is Claude's decision, not yours.",
+   "notes": "Merged 2026-12-31. Read in its requirements, not played by this thread. Standing orders were Claude's decision, not yours. What still differs: TRADE-5 to TRADE-10 in the tab \"Differences\".",
    "hours": 6
   },
   {
@@ -3158,15 +3156,15 @@
    ],
    "title": "Diplomacy in pictures, map over the panel",
    "screen": "diplomacy",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Many words, map at the left and panel at the right.",
+   "currently": "Pictures in place of words, the map over one panel, picture tabs, and who sells and buys a good.",
    "expected": "Pictures in place of words, the map above one panel.",
    "changes": [
     "Pull request 206"
    ],
-   "notes": "In \"Simplify diplomacy screens with icons\".",
+   "notes": "Merged 2026-12-31. Read in its requirements, not played by this thread. What still differs: DIP-3 to DIP-8 in the tab \"Differences\".",
    "hours": 6
   },
   {
@@ -3197,15 +3195,15 @@
    ],
    "title": "Working and idle buildings, upgrade window",
    "screen": "city",
-   "status": "doing",
+   "status": "done",
    "priority": "P1",
    "phase": 1,
-   "currently": "Buildings look the same whether they work or not; Upgrade spends at once.",
+   "currently": "Mills and workshops light up and smoke while they work; Upgrade first shows the materials, with Accept and Decline.",
    "expected": "Smoke from working mills; Upgrade first shows the materials, with accept and decline.",
    "changes": [
     "Pull request 208"
    ],
-   "notes": "In \"Show working and idle city buildings\".",
+   "notes": "Merged 2026-12-31. Read in its requirements, not played by this thread.",
    "hours": 6
   },
   {
