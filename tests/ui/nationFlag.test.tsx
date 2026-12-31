@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
 import { DiplomacyModal } from '@/components/DiplomacyModal';
 import { MarketModal } from '@/components/MarketModal';
@@ -254,6 +254,7 @@ describe('FR-564 every screen shows the same flag for the same nation', () => {
       if (id === N2) expect(tab.style.borderColor).toBe(nationMark(g, id).colour);
       else expect(tab.style.borderLeftColor).toBe(nationMark(g, id).colour);
     }
+    fireEvent.click(container.querySelector(`[data-testid="country-tab-${N2}"]`)!);
     const headed = [...container.querySelectorAll('h3')].filter((h) => flagsIn(h).length > 0);
     expect(headed).toHaveLength(1);
     expect(flagsOf('diplomacy heading', headed[0], g)).toHaveLength(1);

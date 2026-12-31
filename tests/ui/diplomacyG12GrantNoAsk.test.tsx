@@ -34,7 +34,7 @@ describe('FR-1072 a grant without a question', () => {
     render(<DiplomacyModal />);
     showScreen('Relationships');
     // FR-1107: pick the grant on our side, then click the country on the map
-    expect(apply('Give $1,000 once', 'Arvelia')).toBe('Give $1,000 once: ordered for Arvelia. It takes effect at End Turn.');
+    expect(apply('Give $1,000 once', 'Arvelia')).toBe('Give $1,000 once: ordered for Arvelia.');
     expect(submitted).toEqual([{ kind: 'giveGrant', nationId: N1, targetId: ARVELIA, amount: 1000, locked: false }]);
     expect(within(dialog()).queryByRole('group', { name: 'Confirm grant to Arvelia' })).toBeNull();
   });

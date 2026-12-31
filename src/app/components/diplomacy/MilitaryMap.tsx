@@ -76,7 +76,7 @@ const COLUMN = 120;
 const BAR = 18;
 
 /** FR-1105: one province's two columns at its seat: ours on the left, the others' on the right (a range drawn open). */
-function Columns({ p, top }: { p: MilitaryProvinceView; top: number }) {
+function Columns({ p, top, unknown, scale }: { p: MilitaryProvinceView; top: number; unknown: boolean; scale: number }) {
   const h = (n: number) => (n <= 0 ? 0 : Math.max(6, (n / top) * COLUMN));
   const base = p.seat.y + 14;
   const ours = h(p.ours);
@@ -84,7 +84,8 @@ function Columns({ p, top }: { p: MilitaryProvinceView; top: number }) {
   const solid = o.kind === "exact" ? h(o.count) : o.kind === "estimate" ? h(o.low) : 0;
   const range = o.kind === "estimate" ? h(o.high) : 0;
   return (
-    <g data-columns-for={p.id} aria-hidden="true" className={styles.militaryOverlay}>
+    <g data-columns-for={p.id} aria-hidden="true" className={styles.militaryOverlay}
+      transform={scale === 1 ? undefined : `translate(${p.seat.x * (1 - scale)} ${base * (1 - scale)}) scale(${scale})`}>
       {ours > 0 && (
         <g data-column="ours">
           <rect className={styles.columnOurs} x={p.seat.x - BAR - 1} y={base - ours} width={BAR} height={ours} />
@@ -100,12 +101,12 @@ function Columns({ p, top }: { p: MilitaryProvinceView; top: number }) {
           {o.kind === "exact" ? o.count : o.kind === "estimate" ? (o.low === o.high ? o.low : `${o.low}-${o.high}`) : ""}
         </text>
       )}
-      {o.kind === "unknown" && (
+      {unknown && o.kind === "unknown" && (
         <text className={styles.columnUnknown} data-column="unknown" x={p.seat.x + BAR / 2 + 1} y={base - 4} textAnchor="middle">
           ?
         </text>
       )}
-      <line className={styles.columnFoot} x1={p.seat.x - BAR - 4} x2={p.seat.x + BAR + 4} y1={base} y2={base} />
+      {(ours > 0 || range > 0 || solid > 0) && <line className={styles.columnFoot} x1={p.seat.x - BAR - 4} x2={p.seat.x + BAR + 4} y1={base} y2={base} />}
     </g>
   );
 }
@@ -116,7 +117,7 @@ const NAME_EDGE = 12;
 
 /**
  * FR-1104 (roadmap I4, owner 2026-12-10, after the original's province map): every province in its owner's colour with its
- * edge drawn and the countries' borders stronger; our regiments and the others' as two columns at each province's city
+ * edge drawn (on the Diplomacy screen the land our scouts do not see pale, FR-1687) and the countries' borders stronger; our regiments and the others' as two columns at each province's city
  * (FR-1105); every squadron on the water with its ship count, ours ringed in gold (FR-1106). A click on a province shows
  * it in the band; the band's list is the keyboard's way in. FR-1205 to FR-1208: with `tactical` it is the tactical map: the
  * provinces and our squadrons are buttons, each province with its click's cursor, and this turn's moves drawn as lines.
@@ -128,6 +129,8 @@ export function MilitaryMap({ view, subject, selectedProvince, select, tactical 
     const [, , width, height] = view.viewBox.split(" ").map(Number);
     return placeNames(view.countries.map((c) => ({ id: c.id, name: c.name, ...c.centre })), NAME_SIZE, { width, height }, NAME_EDGE);
   }, [view]);
+  // FR-1687: on a world of small provinces the Diplomacy screen's columns shrink with them, down to letters still readable
+  const scale = tactical ? 1 : Math.min(1, Math.max(0.6, view.tile / 26));
   return (
     <svg className={`${styles.map} ${styles.militaryMap}`} viewBox={view.viewBox} role="group" aria-label="Military map" preserveAspectRatio="xMidYMid meet">
       <g>
@@ -139,8 +142,9 @@ export function MilitaryMap({ view, subject, selectedProvince, select, tactical 
             d={p.d}
             fill={p.fill}
             fillRule="evenodd"
-            className={`${styles.province} ${subject && p.ownerId !== subject ? styles.provinceDim : ""}`}
+            className={`${styles.province} ${subject && p.ownerId !== subject ? styles.provinceDim : ""} ${p.others.kind === "unknown" ? styles.provinceFog : ""}`}
             data-province={p.id}
+            data-fog={p.others.kind === "unknown" || undefined}
             role="img"
             aria-label={p.label}
             onClick={() => select(p.id)}
@@ -172,7 +176,7 @@ export function MilitaryMap({ view, subject, selectedProvince, select, tactical 
         ))}
       </g>
       {view.provinces.map((p) => (
-        <Columns key={p.id} p={p} top={view.top} />
+        <Columns key={p.id} p={p} top={view.top} unknown={!!tactical} scale={scale} />
       ))}
       {tactical && tactical.lines.length > 0 && (
         <g className={styles.militaryOverlay}>
