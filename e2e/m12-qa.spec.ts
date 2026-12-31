@@ -129,14 +129,11 @@ test.describe('at 390x844', () => {
     return dialog;
   }
 
-  test('FR-451 Diplomacy: the close button stays at the title\'s right; the cash line comes under them', async ({ page }) => {
+  test('FR-451 Diplomacy: the close button stays at the title\'s right', async ({ page }) => {
     const errors = collectErrors(page);
     await open(page);
     await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
-    const dialog = await closeInTitleRow(page, 'Diplomacy', 'Close diplomacy');
-    const title = (await dialog.getByRole('heading', { level: 2 }).first().boundingBox())!;
-    const cash = (await dialog.getByTestId('diplomacy-cash').boundingBox())!;
-    expect(cash.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+    await closeInTitleRow(page, 'Diplomacy', 'Close diplomacy');
     expect(errors).toEqual([]);
   });
 

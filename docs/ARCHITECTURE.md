@@ -205,7 +205,11 @@ src/app/
                            refusal text, the refusal lines, grant and policy buttons, the Accept Offer
                            sentence; no React), worldMapView.ts (G12: the four screens, each country's
                            fill, words and badges per screen, the Information band's facts; no React),
-                           ScreenTabs (the file cards), DiplomacyWorldMap (the SVG map), CountryList (the
+                           iconNames.ts (which picture stands for what; no React), DiplomacyIcons (the
+                           drawn picture set, FR-1681), armedAction.ts (the action picked, where it can
+                           go, which no country can take, FR-1683; no React),
+                           whoTradesView.ts + WhoTrades (who sells and buys a good, FR-1688 to FR-1690),
+                           ScreenTabs (the picture cards), DiplomacyWorldMap (the SVG map), CountryList (the
                            slim list beside the map), CountryDetails (the band under the map, one per
                            screen), DiplomacyScreen.module.css (frame, case, map, bands),
                            Diplomacy.module.css (shared parts, also used by AcceptOfferModal)
@@ -829,13 +833,13 @@ sheets the Deal Book opens instead, FR-1526) opens after the
 Battle, Council and reward screens and before Accept Offer, and its "Deal Book" button goes on to the Deal Book. Every dollar
 amount goes through `money` in `components/gameText.ts` (FR-258). The Diplomacy screen (`DiplomacyModal.tsx`,
 M6, store flag `isDiplomacyOpen`, opened from the HUD or the capital) renders
-`diplomacy/diplomacyView.ts` on the City popups' banner (G12, FR-1067 to FR-1074): four file-card tabs (Information,
-Diplomatic overtures, Foreign grants, Trade policies) over a case holding the world map in flag colours with that
+`diplomacy/diplomacyView.ts` on the City popups' banner (G12, FR-1067 to FR-1074): five picture cards (Information,
+Diplomatic, Relationships, Trade, Military) at the left edge of the panel under the map (FR-1682), in a case holding the world map in flag colours with that
 screen's badges (`worldMapView.ts`), beside it a slim vertical tab list, one tab per other country (the other Great
-Power first, then the minors in id order) with the relation swatch in `--color-relation-<level>`, the relation and
+Power first, then the minors in id order) with the relation swatch in `--color-relation-<level>` (two columns past eleven countries, FR-1686), the relation and
 treaties as its description and an "n ordered" marker, and under them the selected country's band for the screen
 (facts and Goods from abroad; overture tiles; grant buttons; trade policy toggles, each sending its order at once) with
-this turn's offers and intents and Withdraw at its right. The screen and the selection are the dialog's own state,
+the offers to us at its right; this turn's orders stand on the map, taken back by a click there (FR-1685). The screen and the selection are the dialog's own state,
 so they outlive a close. Each
 control holds its order and, when `validateOrder` would refuse it, the refusal text: the button is
 disabled, and `reasonLines` gives each refusal once in a line under its group that is the button's

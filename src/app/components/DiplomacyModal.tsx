@@ -1,21 +1,24 @@
 "use client";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { CountryId } from "@/engine";
+import type { CountryId, Order } from "@/engine";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
-import { money } from "./gameText";
 import { diplomacyRows } from "./diplomacy/diplomacyView";
 import { CountryList } from "./diplomacy/CountryList";
 import { InfoBand } from "./diplomacy/CountryDetails";
 import { OurOrders, type Notice, type PendingConfirm } from "./diplomacy/OurOrders";
-import { armedTarget, paletteOf, type ArmedAction } from "./diplomacy/armedAction";
-import { InkPicture } from "./art/ArtPicture";
+import { armedTarget, blockedActions, paletteOf, type ArmedAction } from "./diplomacy/armedAction";
+import { ActionPicture } from "./diplomacy/DiplomacyIcons";
 import screenStyles from "./diplomacy/DiplomacyScreen.module.css";
 import { Modal } from "./Modal";
 import { tradePolicyMapView } from "./market/tradePolicyMapView";
 import { GoodsAbroad } from "./diplomacy/GoodsAbroad";
 import { goodsAbroadNotes } from "./goodsSources";
-import { ScreenSwitch } from "./card/ScreenSwitch";
+import { ScreenSwitch, showScreen } from "./card/ScreenSwitch";
+import { GoodsPicker, WhoTrades } from "./diplomacy/WhoTrades";
+import { traderMap, tradedGoods, tradersOf } from "./diplomacy/whoTradesView";
+import type { TradeCommodity } from "@/types/Market";
+import { commodityName } from "./gameText";
 import switchStyles from "./card/ScreenSwitch.module.css";
 import { BuildingBanner } from "./city/BuildingBanner";
 import { UI_ART } from "./art/inkArt";
@@ -61,6 +64,20 @@ export const DiplomacyModal: React.FC = () => {
     }
   }, [isOpen]);
   const [screen, setScreen] = useState<DiplomacyScreen>("info");
+  // FR-1688: the good whose traders the Trade screen shows; FR-1690: the Board of Trade opens it on one
+  const [good, setGood] = useState<TradeCommodity | undefined>(undefined);
+  const target = useGameStore((s) => s.diplomacyTarget);
+  useEffect(() => {
+    if (!isOpen) setGood(undefined);
+    else if (target) {
+      setScreen(target.screen);
+      setGood(target.good);
+      setSubject(undefined);
+      setArmed(undefined);
+      setNotice(undefined);
+      setConfirm(undefined);
+    }
+  }, [isOpen, target]);
   // FR-1104: the province shown on the Military map
   const [province, setProvince] = useState<string | undefined>(undefined);
   const titleId = useId();
@@ -88,6 +105,8 @@ export const DiplomacyModal: React.FC = () => {
     [isOpen, game, nation, screen]
   );
   const palette = useMemo(() => (isOpen && nation ? paletteOf(game, nation.id, rows, screen) : []), [isOpen, game, nation, rows, screen]);
+  // FR-1683: the actions no country can take now
+  const blocked = useMemo(() => (nation && palette.length > 0 ? blockedActions(game, nation.id, rows, palette) : {}), [game, nation, rows, palette]);
   // FR-1108: while an action is picked, why it cannot go to each country (absent where it can), or what it does there
   const reach = useMemo(() => {
     const out: Record<string, { refusal?: string; help?: string }> = {};
@@ -99,18 +118,29 @@ export const DiplomacyModal: React.FC = () => {
       }
     return out;
   }, [armed, game, nation, rows]);
+  const goods = useMemo(() => (isOpen && nation && ours && screen === "policies" ? tradedGoods(game, nation) : []), [isOpen, game, nation, ours, screen]);
+  const traders = useMemo(() => (isOpen && nation && good ? tradersOf(game, nation.id, good) : []), [isOpen, game, nation, good]);
+  const shownCountries = useMemo(() => (good && ours && screen === "policies" ? traderMap(countries, traders) : countries), [good, ours, screen, countries, traders]);
   const abroad = useMemo(() => (isOpen && nation ? goodsAbroadNotes(game, nation) : []), [isOpen, game, nation]);
 
   if (!isOpen) return null;
   // FR-1101: a list tab or a map click chooses whose side is shown; our own tab brings our orders back
   const chooseSubject = (id: CountryId) => {
+    setGood(undefined);
     setSubject(id === nation?.id ? undefined : id);
     setProvince(undefined); // FR-1104: the band lists another country's provinces
     setArmed(undefined);
     setNotice(undefined);
     setConfirm(undefined);
   };
+  const pickGood = (next: TradeCommodity | undefined) => {
+    setArmed(undefined);
+    setNotice(undefined);
+    setConfirm(undefined);
+    setGood(next);
+  };
   const arm = (action: ArmedAction | undefined) => {
+    if (action) setGood(undefined);
     setArmed(action);
     setNotice(undefined);
     setConfirm(undefined);
@@ -138,7 +168,7 @@ export const DiplomacyModal: React.FC = () => {
       return;
     }
     const result = submitOrder(target.control.order);
-    setNotice(result.ok ? { text: `${armed.name}: ordered for ${row.name}. It takes effect at End Turn.` } : { text: `${armed.name} for ${row.name}: refused`, refused: true });
+    setNotice(result.ok ? { text: `${armed.name}: ordered for ${row.name}.` } : { text: `${armed.name} for ${row.name}: refused`, refused: true });
     setArmed(undefined);
   };
   const answer = (yes: boolean) => {
@@ -149,7 +179,7 @@ export const DiplomacyModal: React.FC = () => {
     const name = armed?.name ?? (confirm.kind === "war" ? "Declare war" : "Grant");
     if (yes) {
       const result = submitOrder(confirm.order);
-      setNotice(result.ok ? { text: `${name}: ordered for ${confirm.row.name}. It takes effect at End Turn.` } : { text: `${name} for ${confirm.row.name}: refused`, refused: true });
+      setNotice(result.ok ? { text: `${name}: ordered for ${confirm.row.name}.` } : { text: `${name} for ${confirm.row.name}: refused`, refused: true });
       setArmed(undefined);
     } else {
       setNotice({ text: `${name} for ${confirm.row.name}: not ordered.` });
@@ -158,10 +188,15 @@ export const DiplomacyModal: React.FC = () => {
   };
   // review: another tab puts the picked action and any open question down, so a map click never sends a hidden screen's order
   const chooseScreen = (next: typeof screen) => {
+    setGood(undefined);
     setScreen(next);
     setArmed(undefined);
     setNotice(undefined);
     setConfirm(undefined);
+  };
+  // FR-1685: a click on an order's badge on the map takes the order back
+  const withdraw = ({ what, order }: { what: string; order: Order }) => {
+    if (submitOrder(order).ok) setNotice({ text: `${what}: taken back.` });
   };
   const mapSelect = (id: string) => (ours && armed ? applyTo(id) : chooseSubject(id as CountryId));
   // FR-1107: the picked action's picture follows the pointer over the map in place of the cursor
@@ -194,12 +229,7 @@ export const DiplomacyModal: React.FC = () => {
         closeLabel="Close diplomacy"
         extra={
           nation && (
-            <>
             <ScreenSwitch current="diplomacy" />
-            <span className={screenStyles.cash} data-testid="diplomacy-cash">
-              Cash: <strong>{money(nation.treasury)}</strong>
-            </span>
-            </>
           )
         }
       />
@@ -222,15 +252,16 @@ export const DiplomacyModal: React.FC = () => {
               >
                 <DiplomacyWorldMap
                   geometry={geometry}
-                  countries={countries}
+                  countries={shownCountries}
                   screenName={screenLabel(screen)}
                   selectedId={confirm?.row.id}
                   select={mapSelect}
+                  withdraw={ours ? withdraw : undefined}
                   armed={ours && armed ? { name: armed.name, reach } : undefined}
                 />
                 {ours && armed && (
                   <div ref={cursor} className={screenStyles.armedCursor} aria-hidden="true" data-testid="armed-cursor">
-                    <InkPicture src={armed.art} alt="" size={36} />
+                    <ActionPicture name={armed.icon} size={40} />
                   </div>
                 )}
               </div>
@@ -242,7 +273,7 @@ export const DiplomacyModal: React.FC = () => {
                 selectedId={subject}
                 panelId={panelId}
                 onSelect={chooseSubject}
-                countries={countries}
+                countries={shownCountries}
                 screen={screen}
                 levels={levels}
                 armed={ours && armed ? { name: armed.name, reach, apply: applyTo } : undefined}
@@ -286,6 +317,7 @@ export const DiplomacyModal: React.FC = () => {
               screen={screen}
               panelId={panelId}
               palette={palette}
+              blocked={blocked}
               armed={armed}
               arm={arm}
               notice={notice}
@@ -293,6 +325,8 @@ export const DiplomacyModal: React.FC = () => {
               answer={answer}
               submitOrder={submitOrder}
               abroad={<GoodsAbroad notes={abroad} />}
+              goods={goods.length > 0 ? <GoodsPicker goods={goods} picked={good} pick={pickGood} /> : undefined}
+              traders={good && <WhoTrades name={commodityName(good)} good={good} traders={traders} toBoard={() => showScreen("trade")} />}
             />
           )}
         </div>

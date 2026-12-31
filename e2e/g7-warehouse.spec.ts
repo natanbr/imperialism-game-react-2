@@ -107,7 +107,7 @@ test.describe('FR-1064 to FR-1066 the Warehouse and the goods from abroad at 144
       dialog.getByRole('tablist', { name: 'Countries' }).boundingBox(),
       dialog.getByTestId('our-orders-band').boundingBox(), // FR-1109: the Information band on our side
     ]);
-    expect(notes!.x).toBeGreaterThanOrEqual(map!.x + map!.width); // FR-1407: the band stands beside the map from 1440 px
+    expect(notes!.y).toBeGreaterThanOrEqual(map!.y + map!.height); // FR-1682: the panel stands under the map
     expect(notes!.y).toBeGreaterThanOrEqual(band!.y);
     expect(notes!.y + notes!.height).toBeLessThanOrEqual(band!.y + band!.height + 1);
     expect(list!.height).toBeGreaterThanOrEqual(200);

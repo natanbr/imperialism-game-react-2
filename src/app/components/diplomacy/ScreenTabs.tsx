@@ -1,7 +1,7 @@
 "use client";
 import React, { useRef } from "react";
-import { InkPicture } from "../art/ArtPicture";
-import { DIPLOMACY_ART } from "../art/inkArt";
+import { ActionPicture } from "./DiplomacyIcons";
+import type { DiplomacyIconName } from "./iconNames";
 import { DIPLOMACY_SCREENS, type DiplomacyScreen } from "./worldMapView";
 import styles from "./DiplomacyScreen.module.css";
 
@@ -14,11 +14,12 @@ export const InfoMedallion: React.FC<{ size?: number }> = ({ size = 30 }) => (
   </svg>
 );
 
-const TAB_ART: Record<Exclude<DiplomacyScreen, "info">, string> = {
-  overtures: DIPLOMACY_ART.pact,
-  grants: DIPLOMACY_ART.grant,
-  policies: DIPLOMACY_ART.subsidy,
-  military: DIPLOMACY_ART.war,
+/** FR-1682: each screen's picture: the scroll of the overtures, the grant's paper, the trade token, the swords. */
+const TAB_ICON: Record<Exclude<DiplomacyScreen, "info">, DiplomacyIconName> = {
+  overtures: "embassy",
+  grants: "grant",
+  policies: "subsidy25",
+  military: "army",
 };
 
 interface Props {
@@ -30,8 +31,9 @@ interface Props {
 }
 
 /**
- * FR-1067: the screens (five since FR-1104) as file cards standing on the map's case, the chosen one joined to it. A tab list: Arrow Left and
- * Right (wrapping), Home and End move the focus and the choice; only the chosen card is in the Tab order.
+ * FR-1067, FR-1682: the screens (five since FR-1104) as cards at the left edge of the panel under the map, as in the
+ * original, each a picture with its name as its tooltip, the chosen one joined to the panel. A tab list: the arrows
+ * (wrapping), Home and End move the focus and the choice; only the chosen card is in the Tab order.
  */
 export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }) => {
   const refs = useRef(new Map<DiplomacyScreen, HTMLButtonElement>());
@@ -40,7 +42,7 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const at = DIPLOMACY_SCREENS.findIndex((s) => s.id === screen);
     const n = DIPLOMACY_SCREENS.length;
-    const targets: Record<string, number> = { ArrowRight: (at + 1) % n, ArrowLeft: (at - 1 + n) % n, Home: 0, End: n - 1 };
+    const targets: Record<string, number> = { ArrowRight: (at + 1) % n, ArrowDown: (at + 1) % n, ArrowLeft: (at - 1 + n) % n, ArrowUp: (at - 1 + n) % n, Home: 0, End: n - 1 };
     const target = targets[event.key];
     if (target === undefined) return;
     event.preventDefault();
@@ -49,7 +51,7 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
     refs.current.get(next)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Diplomacy screens" className={styles.screenTabs} onKeyDown={onKeyDown}>
+    <div role="tablist" aria-label="Diplomacy screens" aria-orientation="vertical" className={styles.screenTabs} onKeyDown={onKeyDown}>
       {DIPLOMACY_SCREENS.map(({ id, label }) => {
         const chosen = id === screen;
         return (
@@ -63,6 +65,7 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
             type="button"
             role="tab"
             aria-label={label}
+            title={label}
             aria-selected={chosen}
             aria-controls={chosen ? panelId : undefined}
             tabIndex={chosen ? 0 : -1}
@@ -70,8 +73,8 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
             data-testid={`screen-tab-${id}`}
             onClick={() => onChoose(id)}
           >
-            {id === "info" ? <InfoMedallion /> : <InkPicture src={TAB_ART[id]} alt="" size={30} className={styles.screenTabArt} />}
-            <span>{label}</span>
+            {id === "info" ? <InfoMedallion /> : <ActionPicture name={TAB_ICON[id]} size={id === "overtures" ? 28 : 30} />}
+            <span className={styles.srOnly}>{label}</span>
           </button>
         );
       })}
