@@ -30,17 +30,18 @@ it('FR-621 Transport offers the maturing bundle and schedules a reserved car bef
   expect(useGameStore.getState().ordersThisTurn).toEqual([]);
 });
 
-it('FR-621 automatic and capped town freight name both the available and scheduled amounts', () => {
+it('FR-621 FR-1721 a town good says where it is made, beside what it carries of what there is', () => {
   const { game } = coastalFreightTown();
   game.transportAllocationsByNation = { [N1]: { furniture: 1 } };
   useGameStore.setState({ ...useGameStore.getInitialState(), game, activeNationId: N1 });
   render(<TransportAllocationModal capacity={1} onClose={() => {}} />);
-  for (const [name, available, scheduled] of [['Lumber', 2, 0], ['Furniture', 1, 1]] as const) {
+  for (const [name, reading] of [['Lumber', '0 / 2'], ['Furniture', '1 / 1']] as const) {
     const row = screen.getByTestId(`transport-row-${name.toLowerCase()}`);
     const slider = within(row).getByRole('slider', { name });
     const description = document.getElementById(slider.getAttribute('aria-describedby') ?? '');
-    expect(description?.textContent).toMatch(new RegExp(`town.*${available} available.*${scheduled} scheduled`, 'i'));
+    expect(description?.textContent).toMatch(/made in our towns/);
     expect(row.contains(description)).toBe(true);
+    expect(within(row).getByTestId('transport-amount').textContent).toBe(reading);
   }
 });
 

@@ -217,10 +217,10 @@ test('FR-331 FR-334 the Board of Trade, the Warehouse and the Transport popup: e
   await page.getByRole('button', { name: /Transportation of Commodities/ }).click();
   const transport = page.getByRole('dialog', { name: 'Transportation of Commodities' });
   await expect(transport).toBeVisible();
-  await expectLoaded(transport, 11);
+  await expectLoaded(transport, 21); // FR-1720: every commodity has its place
   // Re-recorded by FR-1086: the goods pictures are 36 px beside the name, no longer on the text line (FR-331's inline
   // picture and its backing check replaced, as FR-1065 did for the Warehouse)
-  expect([...new Set(await transport.locator('.transport-name img[data-art]').evaluateAll((imgs) => imgs.map((img) => img.getBoundingClientRect().width)))]).toEqual([48]); // FR-1407: 36 -> 48
+  expect([...new Set(await transport.locator('[data-testid^="transport-row-"] img[data-art]').evaluateAll((imgs) => imgs.map((img) => img.getBoundingClientRect().width)))]).toEqual([48]);
   // FR-135: it still does not scroll
   expect(await transport.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
   await shot(page, 'm11-lists-transport.png');

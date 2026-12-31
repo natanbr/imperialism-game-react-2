@@ -11,15 +11,9 @@ import { useGameStore } from '@/store/rootStore';
 import type { GameState } from '@/types/GameState';
 import { emptyWarehouse, N1 } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
-import { text as domText } from './domText';
+import { text } from './domText';
 
 failOnActWarnings();
-/** J14: a reading without the row's stock / use / haul column (FR-1110, tested in transportRows.test.tsx). */
-const text = (element: Element) => {
-  const copy = element.cloneNode(true) as Element;
-  copy.querySelectorAll('[data-testid="transport-flow"]').forEach(flow => flow.remove());
-  return domText(copy);
-};
 afterEach(cleanup);
 
 function show(game: GameState = newGame({ seed: 1 })) {
@@ -31,6 +25,8 @@ const orders = () => useGameStore.getState().ordersThisTurn;
 const lastOrder = () => orders()[orders().length - 1];
 const floors = () => useGameStore.getState().game.transportMealFloorByNation;
 const row = (key: string) => screen.getByTestId(`transport-row-${key}`);
+const amount = (key: string) => text(within(row(key)).getByTestId('transport-amount'));
+const note = (key: string) => text(within(row(key)).getByTestId('transport-flow'));
 /** Testland with nothing in its warehouse (no food, no cans) and every food set to 0. */
 const hungry = (): GameState => ({
   ...emptyWarehouse(newGame({ seed: 1 }), N1),
@@ -58,7 +54,7 @@ describe('FR-910 FR-911 the tick sends the floor with the Order', () => {
 
     fireEvent.change(screen.getByRole('slider', { name: 'Cotton and Wool' }), { target: { value: '1' } });
     expect(lastOrder()).toMatchObject({ allocations: { grain: 0, fruit: 0, livestock: 0, fish: 0, 'cotton+wool': 1 }, mealFloor: 7 });
-    fireEvent.click(within(row('cotton+wool')).getByRole('button', { name: 'Auto Cotton and Wool' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'Cotton and Wool' }), { target: { value: '2' } });
     expect(lastOrder()).toMatchObject({ allocations: { grain: 0, fruit: 0, livestock: 0, fish: 0 }, mealFloor: 7 });
     expect(tick().checked).toBe(true);
 
@@ -74,27 +70,27 @@ describe('FR-910 FR-911 the tick sends the floor with the Order', () => {
     fireEvent.click(tick());
     expect(lastOrder()).toEqual({ kind: 'setTransportAllocations', nationId: N1, allocations: {}, mealFloor: 0 });
     expect(tick().checked).toBe(true);
-    expect(text(row('grain'))).toBe('Grain Auto: 4');
+    expect(amount('grain')).toBe('4 / 4');
   });
 });
 
 describe('FR-913 the rows read the forecast under the floor', () => {
   it('Grain and Fruit set to 0 ship nothing; ticked, they ship the meal first and say so', () => {
     show(hungry());
-    expect(text(row('grain'))).toBe('Grain 0 / 4 Auto');
-    expect(text(row('fruit'))).toBe('Fruit 0 / 4 Auto');
+    expect(amount('grain')).toBe('0 / 4');
+    expect(amount('fruit')).toBe('0 / 4');
     expect(text(screen.getByTestId('feed-workers-first'))).toBe(
-      "Feed workers first The workers' meal needs 7 raw food from this turn's freight.");
+      "Feed workers first Their meal needs 7 food from this turn's cars.");
 
     // The floor of 7 is met by Grain 4 and Fruit 3; a car still free at the end carries the last Fruit (FR-652's end
     // fill). J19 (FR-1251, FR-1253): Livestock and Fish share one row, set at 0 by the plan's member keys; no Livestock
     // is collected, and the end fill carries the 1 Fish.
     fireEvent.click(tick());
-    expect(text(row('grain'))).toBe('Grain 0 / 4 Auto Ships 4: workers fed first');
-    expect(text(row('fruit'))).toBe('Fruit 0 / 4 Auto Ships 4: workers fed first');
-    expect(text(row('livestock+fish'))).toBe('Livestock and Fish 0 / 1 Auto Ships 1: workers fed first');
+    expect([amount('grain'), note('grain')]).toEqual(['4 / 4', expect.stringContaining("kept for the workers' meal")]);
+    expect([amount('fruit'), note('fruit')]).toEqual(['4 / 4', expect.stringContaining("kept for the workers' meal")]);
+    expect([amount('livestock+fish'), note('livestock+fish')]).toEqual(['1 / 1', expect.stringContaining("kept for the workers' meal")]);
     expect(text(screen.getByTestId('feed-workers-first'))).toBe(
-      'Feed workers first Raw food takes the cars first, up to 7, before a mill or a town.');
+      'Feed workers first Food takes the first 7 cars.');
   });
 
   it('a floor set on an earlier turn that the meal has outgrown says how to update it', () => {
@@ -102,6 +98,6 @@ describe('FR-913 the rows read the forecast under the floor', () => {
     show({ ...game, transportMealFloorByNation: { [N1]: 3 } });
     expect(tick().checked).toBe(true);
     expect(text(screen.getByTestId('feed-workers-first'))).toBe(
-      'Feed workers first Raw food takes the cars first, up to 3, before a mill or a town. The meal now needs 7: untick and tick again to update.');
+      'Feed workers first Food takes the first 3 cars. The meal now needs 7: untick and tick again to update.');
   });
 });

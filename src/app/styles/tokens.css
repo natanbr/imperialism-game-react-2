@@ -58,6 +58,11 @@
   --color-bad: #b23b2e;
   --color-warn: #9a6412;
   --color-highlight: #e3b341;
+  /* FR-1720, FR-1721: the Transport screen's book: its bars (carried, left behind), the pages' fold and their red rules */
+  --color-freight-carried: #2f62a8;
+  --color-freight-left: #ddd2b8;
+  --color-book-fold: rgba(59, 42, 28, 0.13);
+  --color-book-rule: rgba(178, 59, 46, 0.35);
   /* The art pack's rail ink (its straight rail piece's rails), at 3:1 on the ground grass (FR-329) */
   --color-rail: #494539;
   /* FR-570: the rail's sleepers and wash (the pack's sepia), a bridge's timber, a section under construction (pencil);
