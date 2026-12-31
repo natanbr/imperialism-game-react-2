@@ -326,6 +326,12 @@ const CIVILIAN_ART: Record<WorkerType, string> = {
 /** The civilian's figure (FR-325, FR-332), by its `WorkerType` of `types/Workers.ts`. */
 export const civilianArt = (type: WorkerType): string => CIVILIAN_ART[type];
 
+/** The frames of a strip of a civilian at work. */
+export const WORK_FRAMES = 6;
+/** FR-1664: the civilian at work, a strip of WORK_FRAMES square frames (scripts/worker-sprites/men.py); the Developer has none. */
+export const workingArt = (type: WorkerType): string | undefined =>
+  type === "developer" ? undefined : `/assets/map-atlases/work-${type}.webp`;
+
 /** The industrial workers' grade icons (FR-318 (e)). */
 const GRADE_ART: Record<WorkerGrade, string> = {
   untrained: icon("worker-icons", "worker-icons/untrained.png"),

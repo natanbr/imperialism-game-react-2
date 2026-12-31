@@ -20,7 +20,7 @@ import { RiverLayer, RiverMouths, riverSignature } from "./map/RiverLayer";
 import { riverDrawing } from "./map/riverCourse";
 import { LandLayer, LandParcels } from "./map/LandLayer";
 import { buildingSteps, landDrawing, landSignature } from "./map/landDrawing";
-import { SeaNames, SquadronMarks } from "./map/SeaLayer";
+import { HarbourMarks, SeaNames, SquadronMarks } from "./map/SeaLayer";
 import { CapitalSiteLayer } from "./map/CapitalSiteLayer";
 import { selectShownMap, selectSuggestedSite, selectShowsProvinces } from "@/store/capitalSiteView";
 import { MapStatus } from "./MapStatus";
@@ -431,6 +431,7 @@ export const MapView: React.FC = () => {
           )}
           {/* FR-697: every squadron on the water, over the arrows, as the army markers are */}
           <SquadronMarks />
+          <HarbourMarks />
         </div>
       </div>
       {/* FR-1222, FR-1223: the tactical map, the whole world drawn in place of the terrain, to move fleets and armies */}

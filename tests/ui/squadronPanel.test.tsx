@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { newHomeSquadron, WARSHIPS } from '@/definisions/ships';
 import { capitalProvinceOf } from '@/engine/army/armies';
 import { newGame } from '@/engine/newGame';
-import { fleetArms, homeApproach, pendingFleetMission } from '@/engine/navy/fleets';
+import { fleetArms, fleetMissionOf, homeApproach, pendingFleetMission } from '@/engine/navy/fleets';
 import { setPair } from '../engine/fixtures';
 import { MapView } from '@/components/MapView';
 import { HUD } from '@/components/HUD';
@@ -110,25 +110,23 @@ describe('FR-1062 our squadron selected on the map shows its Fleet operations th
     expect(within(panel()).getByRole('button', { name: 'Return to berth' })).toBeTruthy();
   });
 
-  it('FR-1062 the home squadron names another squadron\'s pending order and refuses Sail while that one is at sea', () => {
+  it('FR-1665 the home squadron sails while another is at sea, and each keeps its own order', () => {
     const base = withOurSquadron();
     const approach = homeApproach(base, N2)!;
     const away = { ...base.fleets[0], name: 'First squadron', location: approach.seaId, approach } as GameState['fleets'][number];
     const home = { ...newHomeSquadron(base.nations[0], [ship(3)]), name: 'Second squadron' };
     useGameStore.setState({ game: { ...base, fleets: [away, home] } });
     act(() => useGameStore.getState().submitOrder({ kind: 'setFleetMission', nationId: N1, fleetId: away.id, mission: 'return' }));
-    expect(pendingFleetMission(useGameStore.getState().game, N1)).toMatchObject({ fleetId: away.id, mission: 'return' });
     render(<Page />);
     act(() => useGameStore.getState().selectFleet(home.id));
-    expect(text(within(panel()).getByTestId('other-pending'))).toBe('Orders pending for First squadron: select it to change them.');
     expect(within(panel()).queryByRole('button', { name: 'Cancel fleet order' })).toBeNull();
     const sail = within(panel()).getByRole('button', { name: 'Sail' }) as HTMLButtonElement;
-    expect(sail.disabled).toBe(true);
-    const reason = document.getElementById(sail.getAttribute('aria-describedby') ?? '');
-    expect(text(reason!)).toBe(`Only one squadron can be at sea: First squadron is off ${capitalProvinceOf(base, N2)!.name}. Return it to berth first.`);
-    // the squadron away has its own pending line, not the note
+    expect(sail.disabled).toBe(false);
+    act(() => fireEvent.click(sail));
+    const game = () => useGameStore.getState().game;
+    expect(fleetMissionOf(game(), home.id)).toMatchObject({ mission: 'sail' });
+    expect(fleetMissionOf(game(), away.id)).toMatchObject({ mission: 'return' });
     act(() => useGameStore.getState().selectFleet(away.id));
-    expect(within(panel()).queryByTestId('other-pending')).toBeNull();
     expect(text(panel())).toContain('Return to berth at End Turn.');
   });
 

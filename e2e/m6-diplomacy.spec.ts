@@ -105,13 +105,9 @@ test('FR-180 FR-177 FR-178 a consulate, an embassy and a war ordered in Diplomac
   await openDiplomacy(page);
   await expect(treaties(page, 'Arvelia')).toHaveText(['Consulate', 'Embassy']);
 
-  // Turn 3: no army can reach Lorran over land (FR-407), so the war is on Arvelia, asked in place first
+  // Turn 3: a war may be declared on any country (FR-1669), Lorran across the sea too; it is on Arvelia, asked in place first
   await ours(page).getByTestId('action-Declare war').click();
-  await expect(land(page, 'Lorran')).toHaveAttribute('data-armed', 'refused');
-  await expect(land(page, 'Lorran')).toHaveAttribute(
-    'aria-description',
-    'Declare war: No army can reach Lorran over land. Commission a warship at the Shipyard.'
-  );
+  await expect(land(page, 'Lorran')).toHaveAttribute('data-armed', 'ok');
   await dialog(page).getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
   const ask = ours(page).getByRole('group', { name: 'Confirm war on Arvelia' });
   await expect(ask.getByTestId('war-question')).toHaveText('Declare war on Arvelia? The war starts next turn.');

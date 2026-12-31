@@ -51,3 +51,14 @@
   border-radius: 0.8px;
   background: var(--color-art-brass);
 }
+
+/* FR-1660: a province's defenders: the banner planted by the town, its bars at the foot of the pole */
+.defenders .banner {
+  left: 9px;
+  top: 4px;
+}
+
+.defenders .bars {
+  left: 9.5px;
+  width: auto;
+}

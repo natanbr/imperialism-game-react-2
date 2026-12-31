@@ -8,10 +8,11 @@ export function regimentArms(state: GameState, ids: readonly RegimentId[]): numb
     sum + forceSize({ regiments: army.regiments.filter(r => selected.has(r.id)) }), 0);
 }
 
-/** Replacing any of the selected regiments releases its old booking before checking the new route. */
-export function bookedArms(state: GameState, nationId: NationId, via: "rail" | "sea", excludingIds: readonly RegimentId[] = []): number {
+/** FR-1665: with `toProvinceId` only the force bound for that coast. Replacing any of the selected regiments releases its old booking before checking the new route. */
+export function bookedArms(state: GameState, nationId: NationId, via: "rail" | "sea", excludingIds: readonly RegimentId[] = [], toProvinceId?: string): number {
   const excluded = new Set(excludingIds);
-  const ids = state.intents.flatMap(i => isArmyIntent(i) && i.kind !== "disband" && i.nationId === nationId && i.via === via
+  const ids = state.intents.flatMap(i => isArmyIntent(i) && i.kind !== "disband" && i.nationId === nationId && i.via === via &&
+    (!toProvinceId || i.toProvinceId === toProvinceId)
     ? i.regimentIds.filter(id => !excluded.has(id)) : []);
   return regimentArms(state, ids);
 }

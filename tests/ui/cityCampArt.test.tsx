@@ -35,7 +35,7 @@ describe('FR-677 FR-1658 the army in the pane and on the map', () => {
     expect(within(within(tileEl(container, NW_SEAT)).getByTestId('army-marker')).getByTestId('army-figure').getAttribute('data-size')).toBe('2');
     unmount();
     for (const [size, bars] of [[0, 1], [1, 1], [2, 2], [3, 3], [4, 4], [9, 4]]) {
-      const army = render(<CommanderDrawing size={size} flag={{ colour: 'red', pattern: 'solid' }} colour="red" />);
+      const army = render(<CommanderDrawing led size={size} flag={{ colour: 'red', pattern: 'solid' }} colour="red" />);
       expect(army.getAllByTestId('army-size-bar')).toHaveLength(bars);
       army.unmount();
     }

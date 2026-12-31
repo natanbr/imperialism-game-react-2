@@ -21,7 +21,8 @@ async function glassPixels(name: string): Promise<number> {
 
 describe('the civilians told apart (FR-1630)', () => {
   it('FR-1630 the prospector carries a magnifying glass that shows at map size', async () => {
-    expect(await glassPixels('prospector')).toBeGreaterThanOrEqual(30);
+    // Owner 2026-12-30: the first glass was "way too large" (30 pixels and more); 9 now, still more than anyone else shows
+    expect(await glassPixels('prospector')).toBeGreaterThanOrEqual(8);
   });
 
   it.each(['engineer', 'miner', 'farmer', 'rancher', 'forester', 'driller', 'developer'])('FR-1630 the %s carries none', async (name) => {

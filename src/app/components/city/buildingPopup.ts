@@ -4,7 +4,7 @@
 import type { Recipe } from "@/definisions/RecipeTypes";
 import { validateOrder } from "@/engine";
 import { BUILDINGS, nextCapacity } from "@/definisions/industryBuildings";
-import { FREIGHT_CAR_COST, RECIPES, SINGLE_CAN } from "@/definisions/ResourceConversions";
+import { FREIGHT_CAR_COST, RECIPES } from "@/definisions/ResourceConversions";
 import { LABOUR_PER_FUEL, nextPowerPlantCapacity } from "@/definisions/powerPlant";
 import type { GameState } from "@/types/GameState";
 import type { BuildingType, ProductionOutput } from "@/types/Industry";
@@ -46,7 +46,7 @@ const recipeKey = (output: ProductionOutput): string => {
 const inputsOf = (recipe: Recipe): EquationInput[] =>
   recipe.inputs.map((i) => ({ types: i.types as readonly WarehouseCommodities[], amount: i.amount }));
 
-/** FR-1042: a production building's equations, in its outputs' order, from the recipe table (RECIPES), then FR-1569's single can. */
+/** FR-1042: a production building's equations, in its outputs' order, from the recipe table (RECIPES): one a recipe (FR-1663). */
 export function recipeEquations(building: BuildingType): RecipeEquation[] {
   const byKey = new Map<string, RecipeEquation>();
   for (const output of BUILDINGS[building].outputs) {
@@ -62,10 +62,7 @@ export function recipeEquations(building: BuildingType): RecipeEquation[] {
       });
     }
   }
-  const single = building === SINGLE_CAN.building
-    ? [{ labour: SINGLE_CAN.labour, inputs: inputsOf(SINGLE_CAN), outputs: [{ output: MaterialType.CannedFood, amount: SINGLE_CAN.batch }] } satisfies RecipeEquation]
-    : [];
-  return [...byKey.values(), ...single];
+  return [...byKey.values()];
 }
 
 /** FR-1042: the equation as a sentence, its accessible name: "2 labour + 2 Steel makes Hardware or Armaments". */

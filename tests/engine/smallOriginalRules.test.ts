@@ -317,16 +317,14 @@ describe('FR-1569 (OC-25) one can for one labour', () => {
     expect(kitchen({ grain: 3, fruit: 2, fish: 1 }, 2).made().stock).toMatchObject({ grain: 1, fruit: 1, fish: 0 });
   });
 
-  it('FR-1569 the Food Processing popup shows the single can and what it lacks', () => {
+  it('FR-1663 the Food Processing popup shows one recipe, as the original; a single can may still be ordered (FR-1569)', () => {
     expect(recipeEquations('foodProcessing').map(equationText)).toEqual([
       '2 labour + 2 Grain + 1 Fruit + 1 Livestock or Fish makes 2 Canned Food',
-      '1 labour + 1 Grain + 1 Fruit or Livestock or Fish makes Canned Food',
     ]);
     const { s } = kitchen({ grain: 1, fish: 1 }, 0);
     const [food] = productionCards(s, nationOf(s, N1)).find(c => c.building === 'foodProcessing')!.outputs;
     expect(food.max).toBe(1);
     expect(food.inputs.map(i => i.missing)).toEqual([true, true, false]);
-    expect(food.singleInputs!.map(i => i.missing)).toEqual([false, false]);
   });
 
   it('FR-1569 the largest order counts the odd can; without grain there is none', () => {

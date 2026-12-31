@@ -81,27 +81,25 @@ it('FR-513 a foreign civilian keeps its public status and indicator when its own
   expect(within(row).queryByRole('button')).toBeNull();
 });
 
-it('FR-513 FR-1302 Disband asks about the lost fee and paper, and allows a confirmed order to be undone', () => {
+it('FR-513 FR-1302 FR-1662 Disband asks about the lost fee and paper; confirmed, the civilian is an expert worker at once', () => {
   const { id } = showOffers(newGame({ seed: 1 }), WorkerType.Farmer, CAPITAL);
   // FR-1302: Disband is the selected civilian's HUD button; its state line says what it does
   const row = civilianOrders();
   const disband = within(row).getByRole('button', { name: 'Disband' });
   fireEvent.click(disband);
   const question = screen.getByRole('dialog', { name: 'Disband farmer?' });
-  expect(text(question)).toContain('The farmer becomes an expert worker next turn. The money and paper spent on it are not returned.');
+  expect(text(question)).toContain('The farmer becomes an expert worker at once. The money and paper spent on it are not returned.');
   fireEvent.click(within(question).getByRole('button', { name: 'Keep farmer' }));
   expect(submitted).toEqual([]);
   fireEvent.click(disband);
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Disband farmer' }));
-  expect(text(screen.getByTestId('civilian-state'))).toBe('Disbanding next turn');
-  expect(within(civilianOrders()).queryByTestId('job-offer')).toBeNull();
+  expect(submitted).toEqual([{ kind: 'disbandCivilian', nationId: N1, workerId: id, atOnce: true }]);
+  expect(screen.queryByTestId('civilian-orders')).toBeNull();
+  const { game } = useGameStore.getState();
+  expect(game.map.tiles.flat().flatMap(t => t.workers).some(w => w.id === id)).toBe(false);
+  expect(game.nations[0].industry.workers.expert).toBe(newGame({ seed: 1 }).nations[0].industry.workers.expert + 1);
   fireEvent.click(screen.getByTestId('hud-tab-help'));
   expect(text(screen.getByTestId('idle-civilians'))).toBe('6 civilians without orders');
-  fireEvent.click(screen.getByTestId('hud-tab-orders'));
-  fireEvent.click(within(civilianOrders()).getByRole('button', { name: 'Undo disband' }));
-  fireEvent.click(screen.getByTestId('hud-tab-help'));
-  expect(text(screen.getByTestId('idle-civilians'))).toBe('7 civilians without orders');
-  expect(submitted).toEqual([{ kind: 'disbandCivilian', nationId: N1, workerId: id }, { kind: 'cancelDisbandCivilian', nationId: N1, workerId: id }]);
 });
 
 describe('FR-381 Tile Info offers only what can work, with its price', () => {

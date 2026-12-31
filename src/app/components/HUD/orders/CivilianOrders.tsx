@@ -34,7 +34,7 @@ export function civilianStateText(tile: Tile, worker: Worker, asleep: boolean, s
 /**
  * FR-1302 (owner 2026-12-11, the original's civilian buttons): the selected civilian in the HUD: its picture, where it is
  * and what it does; the other civilians of ours on its tile to pick from; Next unit, Sleep (or Wake), No orders this turn,
- * Disband (or Undo disband) and Cancel its order; the jobs it can start here (FR-381) and the tiles of our land it can
+ * Disband (at once, FR-1662; Undo disband only for one an older game left waiting for End Turn) and Cancel its order; the jobs it can start here (FR-381) and the tiles of our land it can
  * work, counted, each a click that shows the next on the map (FR-1114, FR-1214). Every button sends the same Orders as
  * Tile Info did; a refused one is "not allowed" (FR-1140).
  */
@@ -97,10 +97,11 @@ export const CivilianOrders: React.FC<{ workerId: string }> = ({ workerId }) => 
             onClick={() =>
               setQuestion({
                 title: `Disband ${worker.type}?`,
-                consequence: `The ${worker.type} becomes an expert worker next turn. The money and paper spent on it are not returned.`,
+                consequence: `The ${worker.type} becomes an expert worker at once. The money and paper spent on it are not returned.`,
                 confirm: `Disband ${worker.type}`,
                 keep: `Keep ${worker.type}`,
-                orders: [{ kind: "disbandCivilian", nationId, workerId: worker.id }],
+                orders: [{ kind: "disbandCivilian", nationId, workerId: worker.id, atOnce: true }],
+                after: () => selectWorker(undefined),
               })
             } />
         )}

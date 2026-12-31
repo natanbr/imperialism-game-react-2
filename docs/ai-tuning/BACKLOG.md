@@ -22,6 +22,14 @@ the commands, and every number that moved. Newest first.
 
 ## Open items
 
+### T-091 The computer declares only wars its army can reach, and could now use several squadrons (2026-12-30, FR-1665, FR-1669)
+
+- A person may declare war on any country (FR-1669). `planWarDeclaration` (`engine/ai/scriptedWar.ts`) asks `canReachWar` first, so
+  the computer's wars are as before. To tune: whether it should declare overseas and then build the ships for it.
+- FR-1665 lets a nation keep several squadrons at sea. The computer still plans as if it had one (`homeFleet`, `deployedFleet`), but
+  a second squadron it sends to the coast it already blockades (FR-1015's reserve) now joins the first at End Turn.
+- Measured: `npx vitest run tests/engine/sim`, 206 of 206 pass with no pin of a level moved.
+
 ### T-076 Credit from the start helps a person who borrows most on Easy; computer players do not borrow, search abroad or make a single can (2026-12-26, roadmap R1, R2, FR-1561, FR-1568, FR-1569)
 
 Games: 24 diplomat games and 8 idle games a level, the app's game, each rule on alone. Unsound events 0 in every cell.

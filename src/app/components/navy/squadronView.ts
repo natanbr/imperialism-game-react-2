@@ -84,6 +84,8 @@ export interface SquadronMarkView {
   /** The mark's centre in map pixels. */
   x: number;
   y: number;
+  /** FR-1667: "In port", "Blockade of Arvelia North", "To Arvelia North, 2 turns": where it is, for the pane's list. */
+  where: string;
   /** "Testland squadron, 2 Frigates: blockade of Arvelia North, Eastern Ocean": its accessible name and tooltip. */
   label: string;
 }
@@ -105,6 +107,16 @@ const PLACE_TEXT: Record<SquadronPlace, string> = {
   landing: "landing site off",
   move: "holding off",
   underway: "at sea, bound for",
+};
+
+/** FR-1667: the same places as the pane's list has them. */
+const WHERE_TEXT: Record<SquadronPlace, string> = {
+  berth: "In port at",
+  patrol: "Patrol off",
+  blockade: "Blockade of",
+  landing: "Landing at",
+  move: "Off",
+  underway: "To",
 };
 
 /** FR-784: "1 turn", "2 turns". */
@@ -142,7 +154,7 @@ export function squadronMarks(state: GameState, viewerId: string | undefined, ti
   const boundOf = new Map(state.fleets.filter((f) => f.ownerNationId === viewerId && f.ships.length > 0).map((f) => [f.id, fleetBound(state, f)]));
   // Those on their way take their water last, so an order never moves a squadron that is there
   const order = [...state.fleets.filter((f) => !boundOf.get(f.id)), ...state.fleets.filter((f) => boundOf.get(f.id))];
-  const places = order.flatMap((fleet): { fleet: Fleet; tile: Tile; place: SquadronPlace; onTheWay?: true; label: string }[] => {
+  const places = order.flatMap((fleet): { fleet: Fleet; tile: Tile; place: SquadronPlace; onTheWay?: true; where: string; label: string }[] => {
     if (fleet.ships.length === 0) return [];
     const owner = state.nations.find((n) => n.id === fleet.ownerNationId);
     const name = fleet.name || `${owner?.name ?? fleet.ownerNationId} squadron`;
@@ -155,7 +167,7 @@ export function squadronMarks(state: GameState, viewerId: string | undefined, ti
       const goal = bound.home ? "the home berth" : provinceById(state, bound.to.provinceId)?.name ?? bound.to.provinceId;
       const sea = seaRegionAt(state.map, tile.id)?.name;
       const now = squadronSea(state, fleet);
-      return [{ fleet, tile, place: "underway", onTheWay: true,
+      return [{ fleet, tile, place: "underway", onTheWay: true, where: `To ${goal}, ${turnsText(bound.turns)}`,
         label: `${name}, ${composition(fleet)}: on the way to ${goal}${sea ? `, ${sea}` : ""}, arrives in ${turnsText(bound.turns)}${now ? ` (now in the ${now})` : ""}` }];
     }
     if (fleet.voyage) {
@@ -167,7 +179,7 @@ export function squadronMarks(state: GameState, viewerId: string | undefined, ti
       const bound = fleet.voyage.to ? provinceById(state, fleet.voyage.to.provinceId)?.name ?? fleet.voyage.to.provinceId : "the home berth";
       const sea = seaRegionAt(state.map, tile.id)?.name;
       const place: SquadronPlace = "underway";
-      return [{ fleet, tile, place,
+      return [{ fleet, tile, place, where: `To ${bound}, ${turnsText(turnsToArrival(fleet))}`,
         label: `${name}, ${composition(fleet)}: ${PLACE_TEXT.underway} ${bound}${sea ? `, in the ${sea}` : ""}, arrives in ${turnsText(turnsToArrival(fleet))}` }];
     }
     const approach = fleet.approach ?? homeApproach(state, fleet.ownerNationId);
@@ -179,13 +191,13 @@ export function squadronMarks(state: GameState, viewerId: string | undefined, ti
     const place: SquadronPlace = standingMission(fleet) ?? "berth";
     const coast = provinceById(state, approach.provinceId)?.name ?? approach.provinceId;
     const sea = seaRegionAt(state.map, tile.id)?.name;
-    return [{ fleet, tile, place, label: `${name}, ${composition(fleet)}: ${PLACE_TEXT[place]} ${coast}${sea ? `, ${sea}` : ""}` }];
+    return [{ fleet, tile, place, where: place === "berth" ? "In port" : `${WHERE_TEXT[place]} ${coast}`, label: `${name}, ${composition(fleet)}: ${PLACE_TEXT[place]} ${coast}${sea ? `, ${sea}` : ""}` }];
   });
   const placed = state.fleets.flatMap((f) => places.filter((p) => p.fleet === f));
   const onTile = new Map<string, number>();
   const counts = new Map<string, number>();
   for (const p of placed) counts.set(p.tile.id, (counts.get(p.tile.id) ?? 0) + 1);
-  return placed.map(({ fleet, tile, place, onTheWay = false, label }): SquadronMarkView => {
+  return placed.map(({ fleet, tile, place, onTheWay = false, where, label }): SquadronMarkView => {
     const i = onTile.get(tile.id) ?? 0;
     onTile.set(tile.id, i + 1);
     const centre = tileCentrePx(tile, tilePx);
@@ -208,6 +220,7 @@ export function squadronMarks(state: GameState, viewerId: string | undefined, ti
       tileId: tile.id,
       x: centre.x + shift,
       y: centre.y,
+      where,
       label,
     };
   });

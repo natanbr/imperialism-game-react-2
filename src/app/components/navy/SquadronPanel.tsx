@@ -4,7 +4,7 @@
 import { useId, useState } from "react";
 import { capitalProvinceOf, provinceById, validateOrder, type Order } from "@/engine";
 import { sortieTargets } from "@/engine/navy/ports";
-import { approachesOf, deployedFleet, firstLandingTurn, fleetArms, fleetFirepower, fleetUnderway, homeFleet, isPortClosed, pendingFleetMission, standingMission, threatenedPorts } from "@/engine/navy/fleets";
+import { approachesOf, firstLandingTurn, fleetArms, fleetFirepower, fleetMissionOf, isPortClosed, standingMission, threatenedPorts } from "@/engine/navy/fleets";
 import { squadronSpeed, turnsToArrival } from "@/engine/navy/voyages";
 import { WARSHIPS, WARSHIP_TYPES } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
@@ -17,7 +17,7 @@ import { REFUSAL_TEXT } from "../gameText";
 const sentence = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
 import { returnEstimate, voyageEstimate } from "./fleetBound";
 import { squadronSea, turnsText } from "./squadronView";
-import { fleetName, landingNextTurnText, missionName } from "./fleetOnMap";
+import { landingNextTurnText, missionName } from "./fleetOnMap";
 import styles from "./Squadron.module.css";
 
 interface Props {
@@ -36,21 +36,19 @@ function composition(fleet: Fleet) {
 type FleetOrder = Extract<Order, { kind: "setFleetMission" }>;
 
 /**
- * Why the engine would refuse a squadron's order, in words; undefined when it would take it. FR-1062 (review fix):
- * `oneAtSea` is the refusal when another squadron of ours is the one at sea (the engine's "invalid-target").
+ * Why the engine would refuse a squadron's order, in words; undefined when it would take it.
  * FR-1306: every reason is a sentence of ours, never the engine's raw "not possible on that tile".
  */
-export function fleetOrderRefusal(game: GameState, order: FleetOrder, oneAtSea?: string): string | undefined {
+export function fleetOrderRefusal(game: GameState, order: FleetOrder): string | undefined {
   const result = validateOrder(game, order);
   if (result.ok) return undefined;
-  if (oneAtSea && result.reason === "invalid-target") return oneAtSea;
   if (order.mission === "sail" && result.reason === "invalid-target") return "Choose a different coast.";
   if (order.mission === "sail" && result.reason === "invalid-site") return "This coast is on disconnected waters.";
   if (order.mission === "station" && result.reason === "already-in-place") return "The squadron already has a landing site here.";
   if (order.mission === "sail" && result.reason === "already-in-place") return "The squadron is already bound for this coast.";
   if (result.reason === "already-in-place") return "The squadron already has these orders here.";
   if ((order.mission === "blockade" || order.mission === "station") && result.reason === "not-at-war") return "Only off a coast of a country we are at war with.";
-  if (result.reason === "invalid-target" && order.mission !== "cancel" && order.mission !== "return") return "Only one squadron can be at sea. Choose its own coast or recall it first.";
+  if (result.reason === "invalid-target" && order.mission !== "cancel" && order.mission !== "return") return "The squadron cannot do that now.";
   if (result.reason === "invalid-target") return order.mission === "return" ? "The squadron is already at its home berth." : "The squadron has no order to cancel.";
   return sentence(REFUSAL_TEXT[result.reason]);
 }
@@ -60,13 +58,11 @@ export function fleetOrderRefusal(game: GameState, order: FleetOrder, oneAtSea?:
  * order is never offered as an error line: the button is disabled with the "not allowed" cursor and says why on hover
  * (its tooltip and accessible description).
  */
-export function FleetButton({ game, order, submitOrder, label, oneAtSea }: {
+export function FleetButton({ game, order, submitOrder, label }: {
   game: GameState; order: FleetOrder; submitOrder: Props["submitOrder"]; label: string;
-  /** FR-1062 (review fix): the refusal when another squadron of ours is the one at sea (the engine's "invalid-target"). */
-  oneAtSea?: string;
 }) {
   const reasonId = useId();
-  const refusal = fleetOrderRefusal(game, order, oneAtSea);
+  const refusal = fleetOrderRefusal(game, order);
   return (
     <div className={styles.fleetAction}>
       <button type="button" className={styles.secondaryButton} disabled={!!refusal} title={refusal} data-blocked={refusal ? "true" : undefined}
@@ -163,8 +159,8 @@ export function TaskForceReport({ game, squadron, coastName }: ReportProps) {
       </dl>
       <p className={styles.note} data-testid="task-force-how">
         {coastName
-          ? "Click this coast's province to land troops (at war) or patrol (at peace), or its dock to blockade (at war); click another coast to sail there."
-          : "Click a coast or the sea on the map to sail there; once there, click its province or dock for the orders."}
+          ? "Click the sea here to patrol, or elsewhere to sail there; at war, click this coast's land to land troops, or an enemy port to blockade it."
+          : "Click the sea on the map to sail there; in war, click an enemy port to blockade it."}
       </p>
     </section>
   );
@@ -186,16 +182,17 @@ export function seaWatch(game: GameState, nationId: string): SeaWatchView {
   const closedPorts = threatenedPorts(game, nationId).filter(port => isPortClosed(game, nationId, port.provinceId, port.seaId)).map(port => nameOf(port.provinceId));
   const sightings = game.nations.flatMap(rival => {
     if (rival.id === nationId) return [];
-    const atSea = fleetUnderway(game, rival.id);
-    if (atSea) {
-      // FR-785: a rival squadron between coasts: where it is, not where it is going
-      const sea = squadronSea(game, atSea);
-      return [{ id: atSea.id, text: `${rival.name} at sea${sea ? ` in the ${sea}` : ""} · ${fleetFirepower(atSea)} firepower` }];
-    }
-    const fleet = deployedFleet(game, rival.id);
-    const approach = fleet?.approach;
-    if (!fleet || !approach) return [];
-    return [{ id: fleet.id, text: `${rival.name} off ${nameOf(approach.provinceId)} · ${fleetFirepower(fleet)} firepower${fleet.siteSinceTurn !== undefined ? " · Landing site" : ""}${fleet.contested ? " · Contested" : ""}` }];
+    // FR-1665: each of its squadrons out of port
+    return game.fleets.filter(f => f.ownerNationId === rival.id && f.ships.length > 0).flatMap(fleet => {
+      if (fleet.voyage) {
+        // FR-785: a rival squadron between coasts: where it is, not where it is going
+        const sea = squadronSea(game, fleet);
+        return [{ id: fleet.id, text: `${rival.name} at sea${sea ? ` in the ${sea}` : ""} · ${fleetFirepower(fleet)} firepower` }];
+      }
+      const approach = fleet.approach;
+      if (!approach) return [];
+      return [{ id: fleet.id, text: `${rival.name} off ${nameOf(approach.provinceId)} · ${fleetFirepower(fleet)} firepower${fleet.siteSinceTurn !== undefined ? " · Landing site" : ""}${fleet.contested ? " · Contested" : ""}` }];
+    });
   });
   return { closedPorts, sightings };
 }
@@ -246,30 +243,22 @@ export function pendingOrderLine(game: GameState, squadron: Fleet, ownPending: F
 /** FR-1062, FR-1307: where a squadron of ours stands and what it may be ordered, for Fleet operations and the HUD. */
 export function squadronSituation(game: GameState, nationId: string, squadron: Fleet) {
   const nameOf = (id: string) => provinceById(game, id)?.name ?? id;
-  const home = homeFleet(game, nationId);
-  const deployed = deployedFleet(game, nationId);
-  const underway = fleetUnderway(game, nationId);
-  const isDeployed = deployed?.id === squadron.id;
-  const isUnderway = underway?.id === squadron.id;
-  const isHome = home?.id === squadron.id;
-  const pending = pendingFleetMission(game, nationId);
-  const ownPending = pending && pending.fleetId === squadron.id ? pending : undefined;
+  // FR-1665: its own place and its own order, whatever our other squadrons do
+  const home = game.fleets.find(f => f.id !== squadron.id && f.ownerNationId === nationId && !f.approach && !f.voyage && f.ships.length > 0);
+  const isDeployed = !!squadron.approach;
+  const isUnderway = !!squadron.voyage;
+  const isHome = !isDeployed && !isUnderway;
+  const ownPending = fleetMissionOf(game, squadron.id);
   const coast = isDeployed ? squadron.approach?.provinceId : undefined;
   const homeProvince = capitalProvinceOf(game, nationId);
-  // FR-1062 (review fix): a pending order of another squadron of ours (one per nation), and the one at sea if not this one
-  const otherPending = pending && pending.fleetId !== squadron.id ? game.fleets.find(f => f.id === pending.fleetId) : undefined;
-  const otherAtSea = [deployed, underway].find(f => f && f.id !== squadron.id);
-  const oneAtSea = otherAtSea && !isDeployed && !isUnderway
-    ? `Only one squadron can be at sea: ${fleetName(game, otherAtSea)} is ${otherAtSea.voyage ? `at sea, bound for ${boundFor(game, otherAtSea)}` : `off ${nameOf(otherAtSea.approach?.provinceId ?? "")}`}. Return it to berth first.`
-    : undefined;
   // FR-829 (review fix): only coasts of our blockaded ports (FR-820) on the home berth's sea
-  const sortieCoasts = isHome && !deployed && !underway ? sortieTargets(game, nationId).map(target => target.provinceId) : [];
+  const sortieCoasts = isHome ? sortieTargets(game, nationId).map(target => target.provinceId) : [];
   const where = isUnderway
     ? `At sea, bound for ${boundFor(game, squadron)}, arrives in ${turnsText(turnsToArrival(squadron))}`
     : coast ? `Off ${nameOf(coast)}` : `Home berth${homeProvince ? ` in ${homeProvince.name}` : ""}`;
   const status = `${where} · ${composition(squadron)} · ${fleetArms(squadron)} ARMS · ${fleetFirepower(squadron)} firepower`;
   const order = (mission: FleetOrder["mission"], provinceId?: string): FleetOrder => ({ kind: "setFleetMission", nationId, fleetId: squadron.id, mission, provinceId });
-  return { nameOf, home, deployed, underway, isDeployed, isUnderway, isHome, ownPending, coast, homeProvince, otherPending, oneAtSea, sortieCoasts, status, order };
+  return { nameOf, home, isDeployed, isUnderway, ownPending, coast, homeProvince, sortieCoasts, status, order };
 }
 
 /**
@@ -284,11 +273,9 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder }: Pa
   const coastId = useId();
   const [chosenCoast, chooseCoast] = useState("");
   // FR-1307 (review): one reading of the squadron's situation, shared with the HUD's fleet orders
-  const { nameOf, home, deployed, underway, isDeployed, isUnderway, isHome, ownPending, coast, homeProvince, otherPending, oneAtSea, order } = squadronSituation(game, nation.id, squadron);
+  const { nameOf, home, isDeployed, isUnderway, ownPending, coast, homeProvince, sortieCoasts, order } = squadronSituation(game, nation.id, squadron);
   const coasts = game.provinces.filter(province => approachesOf(game, province.id).length > 0);
   const target = coasts.find(province => province.id === chosenCoast) ?? coasts.find(province => province.id === (coast ?? (isUnderway ? squadron.voyage?.to?.provinceId : undefined))) ?? coasts[0];
-  // FR-829 (review fix): only coasts of our blockaded ports (FR-820) on the home berth's sea
-  const sortieCoasts = sortieTargets(game, nation.id).map(target => target.provinceId);
   const estimate = voyageEstimate(game, squadron, target?.id);
   // FR-1211: the pending mission's name, "Landing site X" (a move, a sail, a return or a sortie has none)
   const pendingLine = pendingOrderLine(game, squadron, ownPending, coast);
@@ -310,9 +297,6 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder }: Pa
         </p>}
         {/* FR-1120, FR-1211: the mission picked, by its name, and for a landing site when the troops can attack */}
         {pendingLine && <p role="status" className={styles.note} data-testid={pendingLine.mission ? "fleet-mission" : undefined}>{pendingLine.text}</p>}
-        {otherPending && <p className={styles.note} data-testid="other-pending">
-          Orders pending for {fleetName(game, otherPending)}: select it to change them.
-        </p>}
         <div className={styles.fleetField}>
           <label htmlFor={coastId}>Destination coast</label>
           <select className={styles.fleetSelect} id={coastId} value={target?.id ?? ""} onChange={event => chooseCoast(event.target.value)}>
@@ -325,12 +309,12 @@ export function SquadronPanel({ game, nation, fleet: squadron, submitOrder }: Pa
         <TaskForceReport game={game} squadron={squadron} coastName={coast ? nameOf(coast) : undefined} />
         <AggressionChoice game={game} fleet={squadron} submitOrder={submitOrder} />
         <div className={styles.fleetActions}>
-          <FleetButton game={game} order={order("sail", target?.id)} submitOrder={submitOrder} label="Sail" oneAtSea={oneAtSea} />
+          <FleetButton game={game} order={order("sail", target?.id)} submitOrder={submitOrder} label="Sail" />
           {coast && <FleetButton game={game} order={order("station", coast)} submitOrder={submitOrder} label="Set landing site" />}
           {(isDeployed || (isUnderway && squadron.voyage?.to)) && <FleetButton game={game} order={order("return")} submitOrder={submitOrder} label="Return to berth" />}
           {ownPending && <FleetButton game={game} order={order("cancel")} submitOrder={submitOrder} label="Cancel fleet order" />}
           {/* FR-829: from the home berth, a relief sortie against each blockade of our ports; it sails out the same turn */}
-          {isHome && !deployed && !underway && sortieCoasts.map(provinceId => (
+          {sortieCoasts.map(provinceId => (
             <FleetButton key={provinceId} game={game} order={order("sortie", provinceId)} submitOrder={submitOrder} label={`Relief sortie to ${nameOf(provinceId)}`} />
           ))}
         </div>
