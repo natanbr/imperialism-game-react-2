@@ -205,7 +205,11 @@ src/app/
                            refusal text, the refusal lines, grant and policy buttons, the Accept Offer
                            sentence; no React), worldMapView.ts (G12: the four screens, each country's
                            fill, words and badges per screen, the Information band's facts; no React),
-                           ScreenTabs (the file cards), DiplomacyWorldMap (the SVG map), CountryList (the
+                           iconNames.ts (which picture stands for what; no React), DiplomacyIcons (the
+                           drawn picture set, FR-1681), armedAction.ts (the action picked, where it can
+                           go, which no country can take, FR-1683; no React),
+                           whoTradesView.ts + WhoTrades (who sells and buys a good, FR-1688 to FR-1690),
+                           ScreenTabs (the picture cards), DiplomacyWorldMap (the SVG map), CountryList (the
                            slim list beside the map), CountryDetails (the band under the map, one per
                            screen), DiplomacyScreen.module.css (frame, case, map, bands),
                            Diplomacy.module.css (shared parts, also used by AcceptOfferModal)
@@ -814,10 +818,10 @@ holds and buy bids; refusals show as in the capital. That is the "world" mode; i
 FR-194) `MarketModal` renders `market/BoardOfTrade.tsx` instead, on `market/boardView.ts` (the
 engine's `boardOfTrade` with names and words): the rows in `BOARD_ORDER` with Price, Available, the
 row's order (`RowOrder.tsx`, FR-1670 to FR-1672: none until Buy or Sell is pressed, then "− n +" and a slider on
-`components/useSliderDraft.ts`, shared with the City popups) and who trades it (`Partners.tsx`, FR-1674: open minors as
-flags, the others counted by reason); over them the figures (`BoardFigures.tsx`, FR-1673), under them the Details. In "partners" `validateTradeOrder`
-asks `partnerRefusal` (`engine/market/partners.ts`, FR-252, FR-253) before the limits: a bid needs a
-minor that sells the commodity and is open to the nation, an offer a buyer open to it. A fixed frame
+`components/useSliderDraft.ts`, shared with the City popups) and a button to who trades it (`Partners.tsx`, FR-1679: opens
+Diplomacy on the good, `store/controls/overlaySlice.ts` `diplomacyTarget`); over them the figures (`BoardFigures.tsx`, FR-1673), under them the Details. An order nobody
+could fill now is valid (FR-1678): `partnerRefusal` (`engine/market/partners.ts`, FR-252, FR-253) only gives the row's note
+and keeps the scripted player to what it can trade. A fixed frame
 (at most the window's height less 16 px): the board scrolls under a sticky head, and on a new game all
 17 rows fit at 1280x720. The Deal Book (`DealBookModal.tsx`, FR-195, store flag `isDealBookOpen`, HUD
 button) reads only the last `eventLog` report: `dealBook` + `dealBookView`, Sold and Bought side by
@@ -829,13 +833,13 @@ sheets the Deal Book opens instead, FR-1526) opens after the
 Battle, Council and reward screens and before Accept Offer, and its "Deal Book" button goes on to the Deal Book. Every dollar
 amount goes through `money` in `components/gameText.ts` (FR-258). The Diplomacy screen (`DiplomacyModal.tsx`,
 M6, store flag `isDiplomacyOpen`, opened from the HUD or the capital) renders
-`diplomacy/diplomacyView.ts` on the City popups' banner (G12, FR-1067 to FR-1074): four file-card tabs (Information,
-Diplomatic overtures, Foreign grants, Trade policies) over a case holding the world map in flag colours with that
+`diplomacy/diplomacyView.ts` on the City popups' banner (G12, FR-1067 to FR-1074): five picture cards (Information,
+Diplomatic, Relationships, Trade, Military) at the left edge of the panel under the map (FR-1682), in a case holding the world map in flag colours with that
 screen's badges (`worldMapView.ts`), beside it a slim vertical tab list, one tab per other country (the other Great
-Power first, then the minors in id order) with the relation swatch in `--color-relation-<level>`, the relation and
+Power first, then the minors in id order) with the relation swatch in `--color-relation-<level>` (two columns past eleven countries, FR-1686), the relation and
 treaties as its description and an "n ordered" marker, and under them the selected country's band for the screen
 (facts and Goods from abroad; overture tiles; grant buttons; trade policy toggles, each sending its order at once) with
-this turn's offers and intents and Withdraw at its right. The screen and the selection are the dialog's own state,
+the offers to us at its right; this turn's orders stand on the map, taken back by a click there (FR-1685). The screen and the selection are the dialog's own state,
 so they outlive a close. Each
 control holds its order and, when `validateOrder` would refuse it, the refusal text: the button is
 disabled, and `reasonLines` gives each refusal once in a line under its group that is the button's
@@ -1048,9 +1052,9 @@ Orders only, every dialog renders `Modal.tsx`, only `components/art/inkArt.ts` n
 
 - **Board of Trade** (FR-394, FR-397 to FR-400, FR-434): a buyer or seller we subsidise reads "pays $X with our N%
   subsidy" or "charges $X with our N%" (`BoardBuyer.subsidy`, `BoardSeller.subsidy`, read after this turn's diplomacy);
-  the Offer "+" stops at what the minors we may trade with want; a new game shows the first-sale line; the duration line
-  says bids and offers last one turn; "Repeat" re-orders last turn's trades unit by unit through `submitOrder` from
-  `lastTurnTrades` and says refused units in one line (`moreRefusalText`).
+  Sell starts with what the minors we may trade with want; a new game shows the first-sale line; trades stand
+  until changed (FR-1693): the store keeps `standingTrades` and `settle` in `gameSlice.ts` orders them again on the new
+  turn (`controls/standingTrades.ts`), logged like any order; the engine still settles one turn's orders.
 - **Diplomacy** (`diplomacyView.ts`, `CountryDetails.tsx`; FR-395, FR-407, FR-410, FR-411, FR-416 to FR-418, FR-422): a help line after
   each overture, policy and grant (`overtureHelp`, `subsidyHelp`, `boycottHelp`, `grantHelp`), its numbers read from
   `definisions/diplomacyRules.ts` and `council.ts`; a grant asks first and names the treasury after it (`grantAsk` uses
@@ -1106,8 +1110,8 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
   `nextCouncilTurn` and `councilNominees`, as a human reads the HUD's Council line; `tests/engine/purity.test.ts` lets
   this file, and no other in `engine/ai`, reach the council code.
 - **Trade between Great Powers** (FR-491 to FR-494): the "partners" trade phase records each Great Power's bids and
-  offers in `market.lastOrders` before it clears the orders; `lastTradeOrdersOf` reads it. `partnerRefusal` lets a bid
-  through while another Great Power we may trade with exists (`bidSellersOf`) and an offer once that power bid for it
+  offers in `market.lastOrders` before it clears the orders; `lastTradeOrdersOf` reads it. `partnerRefusal` finds nothing
+  against a bid while another Great Power we may trade with exists (`bidSellersOf`) and an offer once that power bid for it
   last turn. `ai/scriptedGreatPowerTrade.ts` caps the scripted player's lumber and steel bids and its goods offers toward
   the other power (`greatPowerTradeCaps`); a bid that power answered last turn goes before the mills' inputs
   (`offeredLastTurn`, M13 T-15), and so does a bid it placed last turn in answer to an offer of the turn before (FR-541:

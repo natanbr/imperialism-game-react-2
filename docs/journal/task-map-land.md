@@ -44,3 +44,15 @@ layers added on top"; a river must not make the tile next to it smaller. Four ro
 - 2026-12-30, "what is this structure, cow and fish in one place, too busy": the barn stood in front of a cow and the fish mark on
   both. The fish is on water alone now, and cattle and sheep are always drawn one by one round the barn's place (FR-1659), so
   the whole pictures of open range and wool pasture left the sheet.
+- 2026-12-30, "let's stop this annoying animation you added. can we create sprite animations?": the rocking is gone; frames drawn
+  as sprites come next. The yellow square round a tile whose job had just finished is gone too; the news names the job.
+- Same day: "the general will be only for non defending army": militia, and our regiments on guard, are the banner and the bars alone (FR-1660).
+- Same day, the ship cursor over land: until now a click on any tile of a coastal province sailed there, so the ship showed over
+  all land. Now only the sea sails and patrols; land takes a blockade or a landing in war, off that coast (FR-1661).
+- Same day: "disband should happen at the same turn" (FR-1662). The order has a flag, `atOnce`, sent by every Disband button, so an
+  older game's log, which has none, replays its disbands at End Turn as it was played. "Canned food is doubled": the single
+  can of FR-1569 had a second recipe row; the rule stays, the row is gone (FR-1663).
+- The sprites (FR-1664): cut-out frames made from the pack's standing men by `scripts/worker-sprites/men.py`. The first set was
+  refused ("their hands look as they are broken"): the elbows were solved on the wrong side and the fists were circles. Now the
+  elbow always hangs below shoulder and hand, and the fist is the farmer's own. The prospector's glass was "way too large": 0.58
+  of it, in his standing picture too.

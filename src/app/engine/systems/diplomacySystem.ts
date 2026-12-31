@@ -343,8 +343,8 @@ function resolveWars(w: Work, list: readonly Declaration[]): Declaration[] {
       if (i.intent) fail(w, i.intent, "already-in-place");
       continue;
     }
-    // FR-406: checked again like every intent (provinces do not move in this phase)
-    if (i.intent && !canReachWar({ ...view(w), intents: w.intents }, i.nationId, i.targetId)) {
+    // FR-406: checked again like every intent, in turns settled before FR-1669 let a war be declared on any country
+    if (i.intent && !settlesUnder(w.ctx.rulesRevision, "sqn") && !canReachWar({ ...view(w), intents: w.intents }, i.nationId, i.targetId)) {
       fail(w, i.intent, "no-land-route");
       continue;
     }

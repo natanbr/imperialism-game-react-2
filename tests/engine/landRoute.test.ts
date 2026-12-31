@@ -1,6 +1,6 @@
 // FR-406 (M12, card Q83): war needs a land route. `hasLandRoute` is true when a chain of land-adjacent provinces, of any
-// owners, joins one of the nation's provinces to one of the country's; a war on a country without one is refused with
-// `no-land-route`. On the continent only Arvelia is the land bridge: Testland and Valdoria reach Arvelia and each other
+// owners, joins one of the nation's provinces to one of the country's; a war on a country without one was refused
+// with `no-land-route` until FR-1669 (rules 07: a declaration of war on "any country"); the computer still asks for the route. On the continent only Arvelia is the land bridge: Testland and Valdoria reach Arvelia and each other
 // through it, never the island minors Sundmark, Lorran and Pellis (audit ARMY-WAR-05, FR-TRUTH-01).
 import { describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
@@ -54,9 +54,9 @@ describe('FR-406 hasLandRoute', () => {
   });
 });
 
-describe('FR-406 a war without a land route is refused', () => {
-  it.each([SUNDMARK, LORRAN, PELLIS])('war on %s: no-land-route', target => {
-    expect(validateOrder(continent(), war(N1, target))).toEqual({ ok: false, reason: 'no-land-route' });
+describe('FR-1669 a war may be declared on any country (replaces FR-406\'s refusal)', () => {
+  it.each([SUNDMARK, LORRAN, PELLIS])('war on %s across the sea is accepted, with no ship and no army there', target => {
+    expect(validateOrder(continent(), war(N1, target))).toEqual({ ok: true });
   });
 
   it.each([ARVELIA, N2])('war on %s is accepted (a land route)', target => {
@@ -67,11 +67,11 @@ describe('FR-406 a war without a land route is refused', () => {
     expect(REFUSAL_TEXT['no-land-route']).toBe('no reachable land or sea route');
   });
 
-  it('a war intent stored without a route (a hand-built state) fails in the diplomacy phase with no-land-route', () => {
-    // The phase checks every intent again (FR-163): the declaration is skipped, the pair stays at peace
+  it('a war intent stored without a route (a hand-built state) is declared; in a turn settled under older rules it fails with no-land-route', () => {
     const s = continent();
     const stored: GameState = { ...s, intents: [{ id: 'intent-1', turn: s.turn, kind: 'war', nationId: N1, targetId: LORRAN, cost: 0 } as never] };
-    const { state, events } = resolveTurn(stored, {}, s.seed);
+    expect(Object.values(resolveTurn(stored, {}, s.seed).state.diplomacy).some(p => p.war)).toBe(true);
+    const { state, events } = resolveTurn(stored, {}, s.seed, { rulesRevision: 'j25' });
     expect(events).toContainEqual(expect.objectContaining({ type: 'overture-failed', nationId: N1, overture: 'war', targetId: LORRAN, reason: 'no-land-route' }));
     expect(Object.values(state.diplomacy).some(p => p.war)).toBe(false);
   });

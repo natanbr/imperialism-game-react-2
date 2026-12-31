@@ -54,7 +54,7 @@ describe('FR-1092 Next unit: armies, then squadrons', () => {
     fireEvent.click(button);
     expect(store().fleetSelection).toBe(store().game.fleets[0].id);
     expect(store().armySelection).toBeNull();
-    expect(store().mapStatus?.text).toMatch(/^Testland squadron selected\. Click a coast or the sea to send it; Next unit for the next, Escape to drop it\.$/);
+    expect(store().mapStatus?.text).toMatch(/^Testland squadron selected\. Click the sea to send it; Next unit for the next, Escape to drop it\.$/);
   });
 
   it('FR-1092 a squadron with a fleet mission this turn, or under way, is left out; with nothing free the line says so', () => {

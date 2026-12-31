@@ -185,18 +185,6 @@
   color: var(--color-text-primary);
 }
 
-.repeat {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-}
-
-.repeat .plainButton {
-  padding: 2px 10px;
-}
-
 /* FR-1673: a figure under its name; the money figures stand as a sum */
 .figure {
   display: inline-flex;
@@ -374,30 +362,31 @@
   cursor: default;
 }
 
-/* FR-1676: the original's board. A wooden frame holds the goods as paper cards, a dark groove whose brass tabs slide out,
-   Buy from the left and Sell from the right, and a green chalkboard with the figures in chalk. */
+/* FR-1676, FR-1677: the original's board in the game's own materials. The frame's wood holds the goods as paper cards and a
+   dark groove whose brass tabs slide out, Buy from the left and Sell from the right; the figures stand on parchment. The wood
+   follows the chosen frame (--chrome-*). */
 .boardTable {
-  --chalk: var(--color-art-glint);
-  --chalk-soft: color-mix(in srgb, var(--color-art-glint) 82%, var(--color-chalkboard));
-  --chalk-line: color-mix(in srgb, var(--color-art-glint) 34%, var(--color-chalkboard));
-  --chalk-mark: var(--color-art-brass-light);
-  border: solid var(--color-art-wood);
+  --paper: var(--color-bg-panel);
+  --paper-line: var(--color-border-strong);
+  --wood: var(--chrome-ribbon);
+  --wood-line: var(--chrome-frame-edge);
+  --groove: color-mix(in srgb, var(--chrome-ribbon) 72%, var(--color-art-ink));
+  border: solid var(--wood);
   border-width: 2px 4px;
-  background: var(--color-chalkboard);
-  color: var(--chalk);
+  background: var(--paper);
 }
 
 .boardTable td {
-  border-bottom: 1px solid var(--chalk-line);
+  border-bottom: 1px solid var(--paper-line);
 }
 
 .boardTable td:nth-child(n + 4) {
-  border-left: 1px solid var(--chalk-line);
+  border-left: 1px solid var(--paper-line);
 }
 
 .boardTable td:first-child {
-  background: var(--color-art-wood);
-  border-bottom-color: var(--color-art-wood-shade);
+  background: var(--wood);
+  border-bottom-color: var(--wood-line);
 }
 
 .goodsCard {
@@ -412,8 +401,8 @@
 .boardTable .orderGroove {
   width: 1%;
   padding-inline: 0;
-  background: var(--color-art-ink);
-  border-bottom-color: var(--color-art-wood-shade);
+  background: var(--groove);
+  border-bottom-color: var(--wood-line);
   box-shadow: inset 4px 0 5px -3px var(--color-bg-backdrop), inset -4px 0 5px -3px var(--color-bg-backdrop);
 }
 
@@ -474,7 +463,7 @@
 
 .orderTab[aria-disabled="true"] {
   width: 64px;
-  color: color-mix(in srgb, var(--color-art-glint) 55%, var(--color-art-ink));
+  color: color-mix(in srgb, var(--chrome-ribbon-ink) 62%, var(--groove));
   background: transparent;
   border-color: transparent;
   font-weight: 400;
@@ -496,49 +485,13 @@
   }
 }
 
-/* The chalkboard's own controls: chalk outlines, no paper */
-.boardTable .stepButton {
-  color: var(--chalk);
-  background: transparent;
-  border-color: var(--chalk-soft);
-}
-
-.boardTable .stepButton:hover:not(:disabled, [aria-disabled="true"]) {
-  background: color-mix(in srgb, var(--color-art-glint) 18%, transparent);
-}
-
-.boardTable .stepButton:focus-visible {
-  outline: 2px solid var(--chalk);
-  outline-offset: 1px;
-}
-
-.boardTable .amountValue,
-.boardTable .orderMoney strong {
-  color: var(--chalk-mark);
-}
-
-.boardTable .orderMost,
-.boardTable .partnersLabel,
-.boardTable .barredCount,
-.boardTable .noMinor,
-.boardTable .sourceNote {
-  color: var(--chalk-soft);
-}
-
-/* A flag is drawn for paper, so on the chalkboard it stands on a slip of it */
-.boardTable .flag {
-  padding: 0 1px;
-  border: 0;
-  background: var(--color-surface-raised);
-}
-
 .orderCell .stepButton[aria-disabled="true"] {
   cursor: not-allowed;
 }
 
 /* FR-1675: a row with an order is easy to find; a stronger line begins the next kind of goods */
 .boardTable tr[data-order] td:nth-child(n + 3) {
-  background: color-mix(in srgb, var(--color-art-glint) 13%, var(--color-chalkboard));
+  background: color-mix(in srgb, var(--color-art-brass-light) 42%, var(--paper));
 }
 
 .boardTable .number,
@@ -552,7 +505,7 @@
 }
 
 .boardTable tr.kindStart td:nth-child(n + 3) {
-  border-top: 3px double var(--chalk-soft);
+  border-top: 2px solid var(--chrome-brass);
 }
 
 .holdsShip {
@@ -617,13 +570,13 @@
 .orderSlider::-webkit-slider-runnable-track {
   height: var(--track);
   border-radius: 3px;
-  background: linear-gradient(to right, var(--chalk-mark) var(--fill), var(--chalk-line) var(--fill));
+  background: linear-gradient(to right, var(--color-art-brass-shade) var(--fill), var(--paper-line) var(--fill));
 }
 
 .orderSlider::-moz-range-track {
   height: var(--track);
   border-radius: 3px;
-  background: linear-gradient(to right, var(--chalk-mark) var(--fill), var(--chalk-line) var(--fill));
+  background: linear-gradient(to right, var(--color-art-brass-shade) var(--fill), var(--paper-line) var(--fill));
 }
 
 .orderSlider::-webkit-slider-thumb {
@@ -645,53 +598,57 @@
   background: var(--color-surface-raised);
 }
 
-/* FR-1674: who trades the good, on one line: open partners' flags, the others counted by reason */
+/* FR-1679: the way to Diplomacy's trade screen, and beside it why an order may come back (FR-1678) */
 .partnersLine {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0 14px;
+  gap: 10px;
 }
 
-.partnersLine .partners {
-  align-items: center;
-  margin: 0;
-}
-
-.partnersLine .flagList {
-  align-items: center;
-}
-
-.barredCount {
-  white-space: nowrap;
-  color: var(--color-text-muted);
-  cursor: help;
-}
-
-/* FR-574: the Market column's flags, one short line per side */
-.flagList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 4px;
-}
-
-/* The flag at its usual 14x18 with no padding above or below, so a row stays one stepper high (measured at 1280x720:
-   17 rows of 27 px, as with the old 11x14 flags) */
-.flag {
+.whoButton {
+  flex: none;
   display: inline-flex;
-  padding: 0 2px;
-  line-height: 18px;
-  border: 1px solid transparent;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 22px;
+  padding: 0;
+  background: var(--color-bg-button);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
-.flag :global(.nation-flag) {
-  width: 14px;
-  height: 18px;
-  vertical-align: top;
+.whoButton:hover {
+  background: var(--color-bg-button-hover);
+  border-color: var(--chrome-brass);
+}
+
+.whoButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.whoButton img[data-art-inline] {
+  margin: 0;
+}
+
+.orderNote {
+  line-height: 1.2;
+}
+
+/* FR-1694: a trade that stands but was not placed this turn */
+.waiting {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  color: var(--color-text-secondary);
+  line-height: 1.2;
+}
+
+.waiting .plainButton {
+  padding: 1px 10px;
 }
 
 /* FR-575: the Details table, the minors in words and the notes of each commodity */
@@ -783,15 +740,10 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  color: var(--chalk);
-  background: var(--color-chalkboard);
-  border-bottom: 2px solid var(--chalk-soft);
+  color: var(--chrome-ribbon-ink);
+  background: var(--wood);
+  border-bottom: 2px solid var(--chrome-brass);
   white-space: nowrap;
-}
-
-.boardTable th:nth-child(-n + 2) {
-  background: var(--color-art-wood);
-  border-bottom-color: var(--color-art-wood-shade);
 }
 
 .boardTable th:nth-child(2) {
@@ -846,21 +798,19 @@
 
   .boardTable .partnersCell {
     font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .boardTable .whoButton {
+    width: 36px;
+    height: 28px;
   }
 
   .boardTable .orderCell {
     width: 430px;
   }
 
-  .boardTable .flag {
-    padding: 0 3px;
-    line-height: 24px;
-  }
 
-  .boardTable .flag :global(.nation-flag) {
-    width: 19px;
-    height: 24px;
-  }
 }
 
 .fixed {
@@ -1207,10 +1157,6 @@
     display: none;
   }
 
-  .boardTable .partners {
-    flex-direction: row;
-    gap: 6px;
-  }
 }
 
 /* FR-428 (MKT-15, card Q96): below 600 px each Board row is a block: the name, then price and stock, then the Order choice
@@ -1272,7 +1218,7 @@
 
   .boardTable td:nth-child(3)::before,
   .boardTable td:nth-child(4)::before {
-    color: var(--chalk-soft);
+    color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
 
@@ -1304,7 +1250,7 @@
   }
 
   .boardTable tr[data-order] {
-    background: color-mix(in srgb, var(--color-art-glint) 13%, var(--color-chalkboard));
+    background: color-mix(in srgb, var(--color-art-brass-light) 42%, var(--paper));
   }
 
   .holdsShip {

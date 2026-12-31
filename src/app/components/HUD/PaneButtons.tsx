@@ -92,7 +92,7 @@ export const ScreenButtons: React.FC = () => {
       <PaneButton name="Transportation of Commodities" title="Transport: what the railways carry to the capital (key 1)" icon={<HudIcon name="train" size={ICON} />} onClick={openTransport} />
       <CityButton />
       <PaneButton name="Open Market" title="Board of Trade: buy and sell goods (key 3)" icon={<HudIcon name="scales" size={ICON} />} data-tutorial="market" onClick={openMarket} />
-      <PaneButton name="Diplomacy" title="Diplomacy: embassies, treaties, grants and trade policy (key 4)" icon={<HudIcon name="treaty" size={ICON} />} data-tutorial="diplomacy" onClick={openDiplomacy} />
+      <PaneButton name="Diplomacy" title="Diplomacy: embassies, treaties, grants and trade policy (key 4)" icon={<HudIcon name="treaty" size={ICON} />} data-tutorial="diplomacy" onClick={() => openDiplomacy()} />
     </div>
   );
 };

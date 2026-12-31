@@ -1,5 +1,5 @@
 "use client";
-import React, { useId, useMemo } from "react";
+import React, { useId, useMemo, useState } from "react";
 import type { Order, ValidationResult } from "@/engine";
 import { labourOf, refinesOil } from "@/engine/industry/productionPlan";
 import { useGameStore } from "@/store/rootStore";
@@ -12,6 +12,7 @@ import { LABOUR_ART, buildingArt, goodsArt } from "../art/inkArt";
 import { BUILDING_TEXT } from "../gameText";
 import { powerPlantView, productionCards, type BuildingCardView, type ExpansionView } from "../capital/capitalView";
 import { BuildingBanner, type BannerUpgrade } from "./BuildingBanner";
+import { UpgradeCard } from "./UpgradeCard";
 import { AmountRow, Equation } from "./BuildingPopupParts";
 import { SeaWatch } from "../navy/SquadronPanel";
 import { UnitGrid } from "./UnitGrid";
@@ -50,9 +51,11 @@ interface BannerParts {
   level?: number | null;
   levelTitle?: string;
   upgrade?: BannerUpgrade;
+  /** FR-1740: what the Upgrade icon asks about: the size now (this turn's orders included), the next and the order. */
+  question?: { from: number; expansion: ExpansionView; order: Order };
 }
 
-function bannerParts(id: CityBuildingId, game: GameState, nation: Nation, submitOrder: Submit, name: string): BannerParts {
+function bannerParts(id: CityBuildingId, game: GameState, nation: Nation, submitOrder: Submit, name: string, ask: () => void): BannerParts {
   const nationId = nation.id;
   if (id === "powerPlant") {
     const view = powerPlantView(game, nation);
@@ -64,11 +67,12 @@ function bannerParts(id: CityBuildingId, game: GameState, nation: Nation, submit
       upgrade: {
         label: stands ? "Upgrade Power Plant" : "Build Power Plant",
         tooltip: upgradeTooltip(view.expansion),
-        onClick: () => submitOrder({ kind: "expandPowerPlant", nationId }),
+        onClick: ask,
         onCancel: () => submitOrder({ kind: "expandPowerPlant", nationId, delta: -1 }),
         pending: view.pendingCapacity,
         name,
       },
+      question: { from: view.capacity + view.pendingCapacity, expansion: view.expansion, order: { kind: "expandPowerPlant", nationId } },
     };
   }
   const card = productionCards(game, nation).find((c) => c.building === id);
@@ -81,12 +85,13 @@ function bannerParts(id: CityBuildingId, game: GameState, nation: Nation, submit
       ? {
           label: `Upgrade ${name}`,
           tooltip: upgradeTooltip(expansion),
-          onClick: () => submitOrder({ kind: "expandBuilding", nationId, building }),
+          onClick: ask,
           onCancel: () => submitOrder({ kind: "expandBuilding", nationId, building, delta: -1 }),
           pending: card.pendingCapacity,
           name,
         }
       : undefined,
+    question: expansion ? { from: card.capacity + card.pendingCapacity, expansion, order: { kind: "expandBuilding", nationId, building } } : undefined,
   };
 }
 
@@ -101,8 +106,6 @@ const ProductionBody: React.FC<{ card: BuildingCardView; nationId: string; labou
       {recipeEquations(building).map((eq) => {
         // The stock and shortfall of each input, from the first output it makes (they share the recipe)
         const first = card.outputs.find((o) => o.output === eq.outputs[0].output);
-        // FR-1569: the second equation of canned food is the single can's
-        const views = eq.outputs[0].amount === 1 && first?.singleInputs ? first.singleInputs : first?.inputs;
         const text = equationText(eq);
         return (
           <Equation
@@ -110,7 +113,7 @@ const ProductionBody: React.FC<{ card: BuildingCardView; nationId: string; labou
             text={text}
             labour={eq.labour}
             labourFree={labourFree}
-            inputs={eq.inputs.map((input, i) => ({ ...input, stock: views?.[i]?.stock, missing: views?.[i]?.missing }))}
+            inputs={eq.inputs.map((input, i) => ({ ...input, stock: first?.inputs[i]?.stock, missing: first?.inputs[i]?.missing }))}
             outputs={eq.outputs.map((o) => ({ pictures: [goodsArt(o.output)], amount: o.amount }))}
           />
         );
@@ -218,7 +221,11 @@ const BuildingDialog: React.FC<{ id: CityBuildingId }> = ({ id }) => {
   const nation = useGameStore(selectActiveNation);
   const titleId = useId();
   const name = cityBuildingName(id);
-  const banner = useMemo(() => (nation ? bannerParts(id, game, nation, submitOrder, name) : {}), [id, game, nation, submitOrder, name]);
+  const [asking, setAsking] = useState(false);
+  const { question, ...banner } = useMemo<BannerParts>(
+    () => (nation ? bannerParts(id, game, nation, submitOrder, name, () => setAsking(true)) : {}),
+    [id, game, nation, submitOrder, name]
+  );
 
   const body = (): React.ReactNode => {
     if (!nation) return null;
@@ -252,6 +259,20 @@ const BuildingDialog: React.FC<{ id: CityBuildingId }> = ({ id }) => {
       <div className={`${styles.buildingBody} ${isUnitGrid(id) ? styles.buildingBodyFlush : ""}`} data-testid="city-building-body">
         {body()}
       </div>
+      {asking && nation && question && banner.upgrade && (
+        <UpgradeCard
+          title={banner.upgrade.label}
+          art={buildingArt(id)}
+          {...question}
+          game={game}
+          nation={nation}
+          onAccept={() => {
+            setAsking(false);
+            submitOrder(question.order);
+          }}
+          onDecline={() => setAsking(false)}
+        />
+      )}
     </Modal>
   );
 };

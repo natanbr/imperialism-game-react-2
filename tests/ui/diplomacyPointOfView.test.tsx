@@ -103,7 +103,8 @@ describe('FR-1101 FR-1103 another country\'s side', () => {
     expect(tab('Sundmark').querySelector('[data-testid="relation-swatch"]')).toBeTruthy();
     choose('Trade');
     expect(marks('Sundmark')).toEqual(['subsidy']);
-    expect(marks('Testland')).toEqual(['boycott', 'colonyBoycott']);
+    expect(marks('Testland')).toEqual(['boycott']); // FR-1684: one mark for the two, named in full
+    expect(text(tab('Testland').querySelector('[data-mark="boycott"]')!)).toMatch(/boycott.*\. .*olon/i);
     expect(land(N1).getAttribute('aria-label')).toBe('Testland, total boycott');
   });
 
@@ -129,7 +130,7 @@ describe('FR-1101 our own side', () => {
     fireEvent.click(within(dialog()).getByTestId('action-Consulate'));
     fireEvent.click(land(SUNDMARK));
     expect(tab('Testland').getAttribute('aria-selected')).toBe('true');
-    expect(text(within(dialog()).getByTestId('armed-hint'))).toBe('Consulate: ordered for Sundmark. It takes effect at End Turn.');
+    expect(text(within(dialog()).getByTestId('armed-hint'))).toBe('Consulate: ordered for Sundmark.');
     // Without an action picked, the click shows Sundmark's side
     fireEvent.click(land(SUNDMARK));
     expect(tab('Sundmark').getAttribute('aria-selected')).toBe('true');
@@ -139,7 +140,7 @@ describe('FR-1101 our own side', () => {
     open(start());
     expect(tab('Valdoria').className).toMatch(/tabPower/);
     expect(tab('Arvelia').className).toMatch(/tabMinor/);
-    expect([...list().querySelectorAll('[role="presentation"]')].map(text)).toEqual(['Great Powers', 'Minor nations']);
+    expect([...list().querySelectorAll('span[role="presentation"]')].map(text)).toEqual(['Great Powers', 'Minor nations']);
   });
 
   it('the map from our side is as before but Diplomatic, where a war is dark grey', () => {

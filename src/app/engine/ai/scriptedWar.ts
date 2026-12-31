@@ -6,6 +6,7 @@
 // defence, declares war (one war at a time) and marches. M13: from turn 20, with no minor left to take, the other Great
 // Power (FR-488, card Q114 (b)), for one province and never its capital (FR-489, card Q115 (a)); its army gathers at the
 // front first, in sight, and declares at more than twice the defence (FR-538). On a world without provinces it orders nothing.
+import { canReachWar } from "../navy/seaArmy";
 import type { CountryId, NationId, ProvinceId, RegimentId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { Nation } from "@/types/Nation";
@@ -310,7 +311,8 @@ export function planWarDeclaration(view: () => GameState, nationId: NationId, pr
   // treasury. A war on a Great Power keeps its own reserve instead (`upkeepReserve`, FR-488).
   const cash = nationById(state, nationId)?.treasury ?? 0;
   if (!isGreatPower(state, target) && cash < computerSettings(state, nationId).war.minorWarUpkeepTurns * upkeepOf(state, nationId)) return;
-  propose({ kind: "proposeOverture", nationId, overture: "war", targetId: target });
+  // FR-1669: the computer still declares only a war its army can reach (FR-406, FR-550), a tuning choice (BACKLOG)
+  if (canReachWar(state, nationId, target)) propose({ kind: "proposeOverture", nationId, overture: "war", targetId: target });
 }
 
 /** The province one step from `from` toward `to` through the nation's own provinces (lowest id on ties); undefined when cut off. */

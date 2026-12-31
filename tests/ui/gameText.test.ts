@@ -2,7 +2,7 @@ import { ShipType } from '@/types/Navy';
 // FR-024: display text for the HUD's news and refusals, derived from engine data.
 import { beforeAll, describe, it, expect } from 'vitest';
 import {
-  COMMODITY_TEXT, commodityName, completedTileIds, dateText, eventText, foodWarningText, newsItems, newsLines, refusalText, REFUSAL_TEXT,
+  COMMODITY_TEXT, commodityName, dateText, eventText, foodWarningText, newsItems, newsLines, refusalText, REFUSAL_TEXT,
   tilePlaces, upkeepDueText, upkeepWarningText, workerJobLabel,
 } from '@/components/gameText';
 import { countryName, newGame, resolveTurn, tryApplyOrder, upkeepForecast, type GameEvent, type Order, type RejectReason } from '@/engine';
@@ -323,18 +323,6 @@ describe('FR-176 diplomacy news', () => {
 
   it('FR-176 without a name lookup the ids stand in (the old one-argument call still works)', () => {
     expect(eventText({ type: 'grant-paid', nationId: N, targetId: A, amount: 3000 })).toBe('Grant of $3,000 paid to minor-1.');
-  });
-});
-
-describe('FR-032 the map marks the tiles whose job finished last turn', () => {
-  it('FR-032 reads the completion events, not job flags', () => {
-    const ids = completedTileIds([
-      { type: 'development-completed', tileId: '2-1', nationId: N1, level: 1 },
-      { type: 'construction-completed', tileId: '3-1', nationId: N1, structure: 'depot' },
-      { type: 'resource-discovered', tileId: '0-1', nationId: N1 },
-      { type: 'turn-ended', turn: 2, year: 1815 },
-    ]);
-    expect([...ids].sort()).toEqual(['2-1', '3-1']);
   });
 });
 

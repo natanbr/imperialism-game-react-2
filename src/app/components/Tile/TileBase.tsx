@@ -19,7 +19,6 @@ export interface TileBaseProps {
   border: string;
   isSelected: boolean;
   cursor: string;
-  hasJobCompleted: boolean;
   onClick: () => void;
   /** The pointer comes onto the tile: loads what a click may show next (FR-342); absent on most tiles. */
   onPointerEnter?: () => void;
@@ -43,7 +42,6 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
   border,
   isSelected,
   cursor,
-  hasJobCompleted,
   onClick,
   onPointerEnter,
   tabbable = false,
@@ -60,7 +58,7 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
       data-blocked={blockedReason !== undefined ? 'true' : undefined}
       data-terrain={terrain}
       data-selected={isSelected ? 'true' : undefined}
-      className={`${styles.tile} ${hasJobCompleted ? styles.tileJobCompleted : ''}`}
+      className={styles.tile}
       style={{ border, cursor }}
       tabIndex={tabbable ? 0 : undefined}
       onClick={onClick}

@@ -183,12 +183,13 @@ export interface OverseasHolding {
  * holds one raises relations) and the picked sellers of J18 ("j18", FR-1243: units a buyer picks from a seller are kept for
  * it, and what that seller cannot fill is sought from the others with a note) and the deal price of T2 ("j25", FR-1125,
  * FR-1273: the price step runs before the deals, on this turn's offers and bids, and every deal settles at it, while
- * `DEALS_AT_CLEARING_PRICE` is on); every province map has Minor Nations, drilling land and the
+ * `DEALS_AT_CLEARING_PRICE` is on) and several squadrons at sea ("sqn", FR-1665, FR-1666: each its own order; those of one
+ * nation off one coast on one mission join); every province map has Minor Nations, drilling land and the
  * "partners" market. Two islands, which has no provinces, retains its fishing-era replay semantics: from land edition 5
  * it has oil swamps (FR-930, B-A07), but its refinery stays closed (`refinesOil`).
  */
-export function settlementRevision(state: GameState): "j25" | "m18d" {
-  return state.provinces?.length ? "j25" : "m18d";
+export function settlementRevision(state: GameState): "sqn" | "m18d" {
+  return state.provinces?.length ? "sqn" : "m18d";
 }
 
 /**
@@ -210,7 +211,7 @@ export const playsRule = (state: Pick<GameState, "originalRules">, rule: Origina
   state.originalRules?.includes(rule) ?? false;
 
 /** The settlement rules a v1 save records, oldest first. */
-export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "m18t", "medals", "conquest", "ports", "j8", "j2", "j9", "j11", "j10", "j4", "j18", "j21", "j25"] as const;
+export const RULES_REVISIONS = ["m16.1", "m18d", "m18h", "m18i", "m18j", "m18q", "m18r", "m18t", "medals", "conquest", "ports", "j8", "j2", "j9", "j11", "j10", "j4", "j18", "j21", "j25", "sqn"] as const;
 export type RulesRevision = (typeof RULES_REVISIONS)[number];
 
 /** Whether a turn settled under `revision` ran the rules `since` added; undefined is a live settlement, today's rules. */

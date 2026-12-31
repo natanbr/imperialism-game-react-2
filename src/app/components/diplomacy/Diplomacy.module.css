@@ -120,22 +120,26 @@
 .tabTop {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .tabName {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: var(--font-size-md, 15px);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .orderedMark {
   flex: none;
-  padding: 0 8px;
+  min-width: 18px;
+  padding: 0 5px;
+  text-align: center;
   border-radius: 999px;
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -146,11 +150,7 @@
 /* FR-410: the country has an offer to us still unanswered this turn */
 .offerMark {
   flex: none;
-  padding: 0 8px;
-  border: 1px solid var(--color-accent);
-  border-radius: 999px;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
+  display: inline-flex;
 }
 
 /* FR-1102 (roadmap I2): our own country first, set apart; Great Powers in a full border of their colour (inline style);
@@ -181,13 +181,14 @@
   font-weight: 600;
 }
 
-.listHeading {
-  margin: 6px 2px 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+/* FR-1686: a part of the list, a fine rule over it; its countries run down each column */
+.listPart {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--color-border-strong);
 }
 
 .listMarks {
@@ -252,7 +253,6 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 12px;
 }
 
 .blockTitle {
@@ -260,30 +260,6 @@
   color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-}
-
-.ordered {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.orderedItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 4px 3px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-you);
-  font-size: 13px;
-}
-
-.cost {
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .overtures {
@@ -407,34 +383,16 @@
   font-size: var(--font-size-sm);
 }
 
-/* FR-1066 (G7), FR-1070 (G12): "Goods from abroad", the Warehouse's old source notes, as compact wrapping lines in the
-   Information band; capped at about three lines, scrolling inside past that (it is focusable, so the keyboard scrolls it
-   too), so the band keeps its fixed height */
+/* FR-1066 (G7), FR-1684: "Goods from abroad", the Warehouse's old source notes, as pictures on the Information panel */
 .goodsAbroad {
-  flex: none;
-  max-height: 4.5em;
-  overflow-y: auto;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 16px;
-  margin: 0 0 8px;
-  padding: 3px 0;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
+  gap: 12px;
 }
 
 .goodsAbroad:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
-}
-
-.goodsAbroadTitle {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .goodsAbroadList {
@@ -443,31 +401,22 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 20px;
+  gap: 2px 14px;
 }
 
 .goodsAbroadItem {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--font-size-sm);
+  gap: 4px;
+  font-weight: 700;
 }
 
 .goodsAbroadPicture {
   flex: none;
 }
 
-.goodsAbroadName {
-  font-weight: 700;
-}
-
 .goodsAbroadHeld {
-  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.goodsAbroadNote {
-  line-height: 1.3;
 }
 
 /* FR-1074: the countries list's description (kind, relation words, treaties): read, not drawn */

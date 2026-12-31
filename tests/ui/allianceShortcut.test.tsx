@@ -57,7 +57,7 @@ describe('FR-1095 Propose alliance from the map', () => {
     expect(land(ARVELIA).getAttribute('data-armed')).toBe('refused');
     fireEvent.click(land(ARVELIA));
     expect(submitted).toEqual([]);
-    expect(within(dialog()).getByTestId('armed-hint').textContent).toBe('Alliance: click a country on the map to apply it. Escape, or the tile again, puts it down.');
+    expect(within(dialog()).getByTestId('armed-hint').textContent).toBe('Alliance: click a country.');
   });
 
   it('the Diplomatic overtures screen keeps only its Alliance tile', () => {

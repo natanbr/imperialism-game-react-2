@@ -129,7 +129,7 @@ interface RowOrderProps {
 /**
  * FR-1670 to FR-1672 (owner, 2026-12-30: "should be none by default ... I like the way it was setup in original game"; rules
  * 11 section 1): the row's Order and Amount cells. No order until Buy or Sell is pressed, and nothing in the Amount cell then.
- * Buy starts with one unit, Sell with the most that can be sold, as the original's Offer; the pressed button cancels its
+ * Buy starts with one unit, Sell with the most the open minors want, else with all that can be sold, as the original's Offer; the pressed button cancels its
  * order, the other one takes it back and orders its own side (a row is bought or sold, never both, FR-062).
  */
 export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell, children }) => {
@@ -138,12 +138,15 @@ export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell, children
   const send = { buy: onBuy, sell: onSell };
   const press = (next: TradeSide) => () => {
     if (side && !send[side](0).ok) return;
-    if (side !== next) send[next](next === "buy" ? 1 : row.offerMax);
+    if (side !== next) send[next](next === "buy" ? 1 : row.offerStart);
   };
   const change = (amount: number) => {
     if (!side) return;
     // The controls go with the order, so the focus returns to the button that gave it
     if (send[side](amount).ok && amount <= 0) buttons[side].current?.focus();
+  };
+  const cancelWaiting = (waiting: TradeSide) => () => {
+    if (send[waiting](0).ok) buttons[waiting].current?.focus();
   };
   return (
     <>
@@ -156,7 +159,15 @@ export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell, children
       </td>
       {children}
       <td className={styles.orderCell} data-testid="amount">
-        {side ? <Amount key={side} side={side} row={row} onChange={change} /> : <span className={styles.srOnly}>No order</span>}
+        {side ? <Amount key={side} side={side} row={row} onChange={change} /> : row.waiting ? (
+          // FR-1694: a trade that stands but found nothing to place this turn
+          <span className={styles.waiting} data-testid="waiting">
+            {row.waiting.text}
+            <button type="button" className={styles.plainButton} aria-label={`Cancel the order to ${row.waiting.side} ${row.name}`} onClick={cancelWaiting(row.waiting.side)}>
+              Cancel
+            </button>
+          </span>
+        ) : <span className={styles.srOnly}>No order</span>}
       </td>
     </>
   );

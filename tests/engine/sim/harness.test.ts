@@ -383,11 +383,12 @@ describe('FR-481 the idle game on seed 1, before M13 (2026-11-16, docs/specs/m13
   // fills 17 units, and its wartime bids 3 -> 0 refused: from turn 30 Valdoria offers it nothing it bids for.
   // T2 (FR-1125, FR-1274, FR-1275): still 17 units; the war on Arvelia 15 -> 14 (on the trader still 30); wartime bids
   // refused 0 -> 1 (turn 32, "sellers-barred", as the wartime bids of the rows above)
-  it('FR-481 FR-492 FR-493 FR-538 FR-539 FR-541 FR-518 FR-748 the trader human trades 17 units with Valdoria and one wartime bid of it is refused', () => {
+  // FR-1678: a wartime bid is accepted and comes back unfilled, so none is refused (was one, turn 32).
+  it('FR-481 FR-492 FR-493 FR-538 FR-539 FR-541 FR-518 FR-748 the trader human trades 17 units with Valdoria and no order of it is refused', () => {
     const game = runGame({ seed: 1, human: 'trader' });
     expect(unitsTradedBetweenGreatPowers(game)).toBe(17);
     // FR-688 / FR-689 (rules "conquest"): Valdoria's conquered land changes its offers; blocked wartime bids 1 -> 3.
-    expect(game.turns.flatMap(t => t.humanRefused.map(refused => [t.turn, refused]))).toEqual([[32, { kind: 'buyCommodity', reason: 'sellers-barred' }]]);
+    expect(game.turns.flatMap(t => t.humanRefused.map(refused => [t.turn, refused]))).toEqual([]);
     expect(game.turns.flatMap(t => t.warsDeclared).map(w => [w.onId, w.turn])).toEqual([['minor-1', 14], [HUMAN_ID, 30]]);
   });
 });

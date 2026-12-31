@@ -93,7 +93,7 @@ describe('FR-1104 the Military tab on the Diplomacy screen', () => {
     const nw = map.querySelector('[data-columns-for="province-nation-1-nw"]')!;
     expect(nw.querySelector('[data-column="ours"]')).not.toBeNull();
     expect(nw.querySelector('[data-column="others"]')).not.toBeNull();
-    expect(map.querySelector('[data-columns-for="province-nation-2-nw"] [data-column="unknown"]')).not.toBeNull();
+    expect(map.querySelector('[data-province="province-nation-2-nw"]')!.getAttribute('data-fog')).toBe('true'); // FR-1687: unscouted land is pale
     const band = within(dialog).getByRole('tabpanel', { name: 'Our forces' });
     expect(text(within(band).getByTestId('military-totals'))).toBe('Our regiments: 19. Our squadrons: 0 (0 ships).');
     expect(text(within(band).getByTestId('military-row-province-nation-1-nw'))).toContain('2 other regiments');
@@ -107,7 +107,7 @@ describe('FR-1104 the Military tab on the Diplomacy screen', () => {
     expect(within(dialog).getByTestId('province-selected')).toBeTruthy();
     fireEvent.click(within(within(dialog).getByRole('tablist', { name: 'Countries' })).getByRole('tab', { name: 'Valdoria' }));
     const band = within(dialog).getByRole('tabpanel', { name: 'Valdoria' });
-    expect(within(band).getAllByRole('row').slice(1).map((r) => text(r.querySelector('th')!))).toEqual([
+    expect(within(within(band).getByRole('list', { name: 'Provinces' })).getAllByRole('listitem').map((r) => text(r.querySelector('button')!).replace(/ ?(not scouted.*|\d.*)$/, ''))).toEqual([
       'Valdoria North-West', 'Valdoria North-East', 'Valdoria South-West', 'Valdoria South-East',
     ]);
     const map = within(dialog).getByRole('group', { name: 'Military map' });

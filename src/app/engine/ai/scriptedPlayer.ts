@@ -1,6 +1,8 @@
 import type { GameState } from "@/types/GameState";
 import { WorkerStatus, WorkerType } from "@/types/Workers";
-import type { Order } from "../orders/Order";
+import type { BuyCommodityOrder, Order, SellCommodityOrder } from "../orders/Order";
+import { tradeOrdersOf } from "../market/market";
+import { partnerRefusal } from "../market/partners";
 import { applyOrder } from "../orders/apply";
 import type { Tile } from "@/types/Tile";
 import type { Worker } from "@/types/Workers";
@@ -27,6 +29,12 @@ import { heldTilesOf } from "../overseas/holdings";
  */
 export type Player = (state: GameState, nationId: string) => Order[];
 
+/** Whether the order adds units nobody the nation may trade with could take or give this turn (FR-252, FR-253). */
+const raisesUntraded = (state: GameState, { kind, nationId, commodity, amount }: BuyCommodityOrder | SellCommodityOrder): boolean => {
+  const side = kind === "buyCommodity" ? "buy" : "sell";
+  return amount > (tradeOrdersOf(state, nationId)[side][commodity] ?? 0) && partnerRefusal(state, nationId, side, commodity) !== undefined;
+};
+
 /**
  * A small scripted player. Deterministic: tiles are scanned row by row and workers in map order,
  * the engineer first. It plans on a private copy of the state, applying each order it keeps, so
@@ -43,6 +51,8 @@ export const scriptedPlayer = (state: GameState, nationId: string, allowOrder?: 
   let view = state;
   const propose = (order: Order): boolean => {
     if (!validateOrder(view, order).ok) return false;
+    // FR-1678: a person may order what nobody trades now; the computer keeps to what it can trade (its tuning waits, phase 2)
+    if ((order.kind === "buyCommodity" || order.kind === "sellCommodity") && raisesUntraded(view, order)) return false;
     const next = applyOrder(view, order);
     // A policy sharing this planner (the FR-509 diplomat) must decline an order before later decisions see its effects.
     if (spendsTheUpkeep(view, next, nationId) || (allowOrder && !allowOrder(order, view, next))) return false;

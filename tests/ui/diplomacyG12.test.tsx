@@ -15,7 +15,7 @@ import type { GameState } from '@/types/GameState';
 import { setPair, setTreasury } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
 import { text } from './domText';
-import { apply, hint, mapCountry, ordered, ours, pick, says, tile, withdraw } from './diplomacyPick';
+import { apply, ordered, ours, pick, says, tile, withdraw } from './diplomacyPick';
 import { tradePolicyMapView } from '@/components/market/tradePolicyMapView';
 import { SMOOTH_PER_TILE } from '@/components/map/politicalLook';
 
@@ -249,13 +249,13 @@ describe('FR-1070 the Information band', () => {
   it("a Great Power's Industry fact adds its placing for the last settled turn (FR-651); a minor's facts have none", () => {
     const s = { ...start(), turn: 2 };
     open(s, { rankHistory: [{ turn: 1, places: { industry: [{ nationId: N1, place: 1 }, { nationId: N2, place: 2 }] } }] });
-    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?(Poor|Fair|Good|Excellent|Awesome), capacity \d+, 2nd of 2$/));
+    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?(Poor|Fair|Good|Excellent|Awesome) ?, capacity \d+, 2nd of 2$/));
     expect(within(band('Arvelia')).getAllByTestId('fact').map(text).some((f) => f.startsWith('Industry'))).toBe(false);
   });
 
   it('before the first ranking the Industry fact is the capacity alone', () => {
     open();
-    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?(Poor|Fair|Good|Excellent|Awesome), capacity \d+$/));
+    expect(within(band('Valdoria')).getAllByTestId('fact').map(text)).toContainEqual(expect.stringMatching(/^Industry ?(Poor|Fair|Good|Excellent|Awesome) ?, capacity \d+$/));
   });
 
   it("a minor shows its major exports as pictures (its land offer, largest first, at most four) and the favoured trading nation", () => {
@@ -278,10 +278,11 @@ describe('FR-1070 the Information band', () => {
     expect(within(band('Valdoria')).queryByRole('group', { name: 'Major exports' })).toBeNull();
   });
 
-  it('has the map key: each Great Power in its flag colour, a minor nation, a colony', () => {
+  // Re-recorded by FR-1684 (2026-12-30): the flags in the list are the key, so the band keeps its room for the facts
+  it('has no map key: the list beside the map carries each country\'s colour', () => {
     open();
-    const key = within(within(band('Valdoria')).getByRole('group', { name: 'Map key' }));
-    expect(key.getAllByTestId('key-item').map(text)).toEqual(['Testland', 'Valdoria', 'Minor nation', 'Colony']);
+    expect(within(band('Valdoria')).queryByRole('group', { name: 'Map key' })).toBeNull();
+    expect(countryTab('Valdoria').getAttribute('style')).toMatch(/--/);
   });
 
   it('"Goods from abroad" (FR-1066) stands in the Information band only', () => {
@@ -302,17 +303,20 @@ describe('FR-1071 diplomatic overtures with icons first', () => {
     const group = within(within(ours()).getByRole('group', { name: 'Overtures' }));
     const tiles = group.getAllByRole('button');
     expect(tiles.map((b) => b.getAttribute('aria-label'))).toEqual(['Consulate', 'Embassy', 'Pact', 'Alliance', 'Join the Empire', 'Propose peace', 'Declare war']);
-    for (const t of tiles) expect(t.querySelector('img')).toBeTruthy();
+    for (const t of tiles) expect(t.querySelector('img, svg')).toBeTruthy();
     // the tile's cost stands under its name
     expect(text(tile('Consulate'))).toContain('$500');
     fireEvent.mouseEnter(tile('Embassy'));
     expect(text(within(dialog()).getByTestId('action-help'))).toMatch(/\$5,000/);
     fireEvent.focus(tile('Pact'));
+    // FR-1683: no country can take a pact yet: the line says why
+    expect(text(within(dialog()).getByTestId('action-help'))).toBe('Pact: we need an embassy there first');
+    fireEvent.focus(tile('Declare war'));
     expect(text(within(dialog()).getByTestId('action-help'))).toMatch(/^Free/);
     // FR-1108: picked, the map says what it does where it can go, and why not where it cannot
     expect(says('Embassy', 'Arvelia')).toMatch(/^\$5,000: needs our consulate/);
     expect(says('Pact', 'Arvelia')).toBe('we need an embassy there first');
-    expect(apply('Embassy', 'Arvelia')).toBe('Embassy: ordered for Arvelia. It takes effect at End Turn.');
+    expect(apply('Embassy', 'Arvelia')).toBe('Embassy: ordered for Arvelia.');
     expect(submitted).toEqual([{ kind: 'proposeOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }]);
   });
 
@@ -351,17 +355,18 @@ describe('FR-1072 foreign grants with icons first', () => {
     expect(text(within(dialog()).getByTestId('promised-grants'))).toBe('Promised grants: $3,000');
   });
 
-  it('a refused grant: the map refuses it with its reason, its click does nothing (FR-1143); the help line follows the pointer', () => {
+  it('a refused grant: its tile is not allowed and says why (FR-1683); the help line follows the pointer', () => {
     let s = setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] });
     s = setTreasury(s, N1, 2000);
     open(s);
     choose('Relationships');
     expect(says('Give $3,000 once', 'Arvelia')).toMatch(/not enough money/);
-    expect(mapCountry('Arvelia').getAttribute('data-armed')).toBe('refused');
-    fireEvent.click(mapCountry('Arvelia'));
+    // FR-1683: no country can take it, so its tile is not allowed and cannot be picked
+    expect(tile('Give $3,000 once').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(tile('Give $3,000 once'));
+    expect(tile('Give $3,000 once').getAttribute('aria-pressed')).toBe('false');
     expect(submitted).toEqual([]);
-    expect(hint()).toBe('Give $3,000 once: click a country on the map to apply it. Escape, or the tile again, puts it down.');
-    expect(tile('Give $5,000 each turn').getAttribute('title')).toBe('$5,000 each turn: +6 relation points each turn; needs our embassy.');
+    expect(tile('Give $5,000 each turn').getAttribute('title')).toBe('Give $5,000 each turn: not enough money');
     fireEvent.mouseEnter(tile('Give $1,000 each turn'));
     expect(text(within(dialog()).getByTestId('action-help'))).toBe('$1,000 each turn: +2 relation points each turn; needs our embassy.');
   });
@@ -456,13 +461,13 @@ describe('FR-1073 trade policies with icons first', () => {
 });
 
 describe('FR-1074 one frame for every screen', () => {
-  it('opens with the City popups banner: picture, title, cash, close', () => {
+  it('opens with the City popups banner: picture, title, close; the cash stands in the top bar (FR-1684)', () => {
     open();
     const banner = within(dialog()).getByTestId('popup-banner');
     expect(dialog().firstElementChild).toBe(banner);
     expect(banner.querySelector('img')).toBeTruthy();
     expect(within(banner).getByRole('heading', { level: 2 }).textContent).toBe('Diplomacy — Testland');
-    expect(within(banner).getByTestId('diplomacy-cash').textContent).toMatch(/^Cash: \$/);
+    expect(within(banner).queryByText(/Cash/)).toBeNull();
     expect(within(banner).getByRole('button', { name: 'Close diplomacy' })).toBeTruthy();
   });
 
@@ -478,14 +483,19 @@ describe('FR-1074 one frame for every screen', () => {
     expect(described).toMatch(/Consulate/);
   });
 
-  it("an offer and this turn's orders show beside every screen's band, on our side", () => {
-    const s = tryApplyOrder(setPair(start(), N1, ARVELIA, { consulates: [N1] }), { kind: 'proposeOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }).state;
+  // Re-recorded by FR-1685 (owner 2026-12-30, of the "This turn" list: "I would prefer to see it directly on the map")
+  it("this turn's orders stand on the map: all of them on Information, each other screen its own; there is no list of them", () => {
+    let s = setPair(start(), N1, ARVELIA, { consulates: [N1] });
+    s = tryApplyOrder(s, { kind: 'proposeOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }).state;
+    s = tryApplyOrder(s, { kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 25, boycott: false }).state;
     open(s);
+    const seen: Record<string, (string | null)[]> = {};
     for (const name of ['Information', 'Diplomatic', 'Relationships', 'Trade']) {
       choose(name);
-      const aside = within(ours()).getByRole('region', { name: 'This turn' });
-      expect(within(aside).getAllByTestId('ordered').map(text)).toEqual(['Arvelia: Embassy $5,000 Withdraw']);
+      expect(within(ours()).queryByRole('region')).toBe(name === 'Information' ? within(ours()).queryByRole('region', { name: 'Goods from abroad' }) : null);
+      seen[name] = within(dialog()).queryAllByTestId('ordered').map((b) => b.getAttribute('data-badge'));
     }
+    expect(seen).toEqual({ Information: ['embassy', 'subsidy'], Diplomatic: ['embassy'], Relationships: [], Trade: ['subsidy'] });
     withdraw('Withdraw embassy', 'Arvelia');
     expect(submitted).toEqual([{ kind: 'withdrawOverture', nationId: N1, overture: 'embassy', targetId: ARVELIA }]);
   });

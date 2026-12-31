@@ -894,15 +894,6 @@ export function newsItems(events: readonly GameEvent[], playerId: string, nameOf
 export const newsLines = (events: readonly GameEvent[], playerId: string, nameOf: (countryId: string) => string, placeOf?: PlaceOf): string[] =>
   newsItems(events, playerId, nameOf, placeOf).map((item) => item.text);
 
-/** Tiles whose development or construction finished in these events (the map's "done" mark). */
-export function completedTileIds(events: readonly GameEvent[]): ReadonlySet<string> {
-  const ids = new Set<string>();
-  for (const e of events) {
-    if (e.type === "development-completed" || e.type === "construction-completed") ids.add(e.tileId);
-  }
-  return ids;
-}
-
 const DEVELOPMENT_JOB_PREFIX: Partial<Record<WorkerType, string>> = {
   [WorkerType.Farmer]: "Farming",
   [WorkerType.Rancher]: "Ranching",

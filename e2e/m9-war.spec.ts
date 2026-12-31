@@ -246,7 +246,7 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
   const ours = diplomacy.getByTestId('our-orders-band');
   await ours.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
-  await expect(ours.getByTestId('ordered')).toHaveText([/^Arvelia: Declaration of war/]);
+  await expect(diplomacy.getByTestId('ordered').locator('title')).toHaveText([/^Arvelia: Declaration of war/]);
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await expect(diplomacy).toHaveCount(0);
 

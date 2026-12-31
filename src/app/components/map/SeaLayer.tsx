@@ -3,8 +3,10 @@ import { useGameStore } from "@/store/rootStore";
 import type { GameMap } from "@/types/Map";
 import { InkPicture } from "../art/ArtPicture";
 import { FlagDrawing } from "../NationFlag";
-import { seaLabels, seaRegionBorderPath, squadronMarks } from "../navy/squadronView";
+import { seaLabels, seaRegionBorderPath, squadronMarks, tileCentrePx } from "../navy/squadronView";
 import { fleetSelectedText } from "../navy/fleetOnMap";
+import { harboursOf } from "../navy/harbours";
+import { nationMark } from "../nationMark";
 import styles from "./SeaLayer.module.css";
 
 /**
@@ -94,6 +96,33 @@ export const SquadronMarks: React.FC = () => {
           <span key={m.fleetId} role="img" aria-label={m.label} {...common}>
             {body}
           </span>
+        );
+      })}
+    </div>
+  );
+};
+
+/**
+ * FR-1668: while a squadron of ours is selected, an anchor on the water at every other Great Power's capital, in its
+ * colour, ringed red when we are at war with it: a click there sails to it or, in war, blockades it. The click is the tile's.
+ */
+export const HarbourMarks: React.FC = () => {
+  const game = useGameStore((s) => s.game);
+  const activeNationId = useGameStore((s) => s.activeNationId);
+  const selected = useGameStore((s) => s.fleetSelection !== null);
+  if (!selected) return null;
+  const tiles = new Map(game.map.tiles.flat().map((t) => [t.id, t]));
+  return (
+    <div className={styles.squadrons} data-testid="harbours">
+      {harboursOf(game, activeNationId).map((h) => {
+        const { x, y } = tileCentrePx(tiles.get(h.tileId)!);
+        return (
+          <svg key={h.nationId} viewBox="0 0 28 28" className={styles.harbour} style={{ left: x, top: y }} role="img" data-testid="harbour"
+            aria-label={`Port of ${h.province}, capital of ${h.country}${h.war ? ", at war with us" : ""}`} data-war={h.war || undefined} data-tile-id={h.tileId}>
+            <circle cx="14" cy="14" r="12.5" fill={nationMark(game, h.nationId).colour} className={styles.harbourDisc} />
+            <path d="M14 9.4V21M10.4 12.2H17.6M7.8 16.2C8.4 19.6 11 21.2 14 21.4 17 21.2 19.6 19.6 20.2 16.2" className={styles.harbourAnchor} />
+            <circle cx="14" cy="7.4" r="1.9" className={styles.harbourAnchor} />
+          </svg>
         );
       })}
     </div>

@@ -7,6 +7,7 @@ import { DealBookModal } from '@/components/DealBookModal';
 import { OfferSheetModal } from '@/components/OfferSheetModal';
 import { SHEET_LOCK_MS } from '@/store/gameSlice';
 import { createGameStore, useGameStore } from '@/store/rootStore';
+import { standingOrders } from '@/store/controls/standingTrades';
 import { isDialogOpen } from '@/store/controls/overlaySlice';
 import { readSave, writeSave, saveOf } from '@/store/persistence';
 import { replaySession } from '@/store/sessionReplay';
@@ -123,6 +124,9 @@ describe('FR-1524 answering', () => {
     const plain = createGameStore({ game: start(), activeNationId: N1 });
     plain.getState().submitOrder(bid(3));
     plain.getState().advanceTurn();
+    // FR-1693: the HUD's End Turn also opens the next turn with the trades that stand
+    const { game: next, standingTrades = [], submitOrder } = plain.getState();
+    for (const o of standingOrders(next, N1, standingTrades)) submitOrder(o);
     expect(store().game).toEqual(plain.getState().game);
     expect(store().selectedWorkerId).toBeDefined(); // FR-1414: the settled turn opens on the next waiting civilian
   });
