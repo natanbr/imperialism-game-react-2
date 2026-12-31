@@ -26,6 +26,8 @@ interface Props {
  */
 const NAME_SIZE = 34;
 const BADGE = 48;
+/** A trader's units stand at its mark's corner, clear of the next country's name (FR-1689). */
+const trades = (badge: MapBadge) => badge.kind === "sells" || badge.kind === "buys";
 
 /**
  * FR-1099 (owner 2026-12-10, "we should also be using same item in the political map"): drawn in the mini map's look
@@ -175,10 +177,18 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
                     transform={`translate(${land.marker.x - row / 2 + BADGE / 2 + i * BADGE} ${land.marker.y})`}
                   >
                     <title>{badge.title}</title>
-                    <circle r="22" className={`${styles.badgeGround} ${badge.ordered ? styles.badgeOrdered : ""}`} />
-                    <DiplomacyIcon name={badge.icon} x={-17} y={-17} size={34} />
+                    <g className={badge.barred ? styles.badgeBarred : undefined}>
+                      <circle r="22" className={`${styles.badgeGround} ${badge.ordered ? styles.badgeOrdered : ""}`} />
+                      <DiplomacyIcon name={badge.icon} x={-17} y={-17} size={34} />
+                    </g>
+                    {badge.barred && (
+                      <g transform="translate(17 -17)" data-barred={badge.barred}>
+                        <circle r="13" className={styles.badgeGround} />
+                        <DiplomacyIcon name={badge.barred} x={-11} y={-11} size={22} />
+                      </g>
+                    )}
                     {badge.text && (
-                      <text className={styles.badgeText} y="40" textAnchor="middle">
+                      <text className={styles.badgeText} {...(trades(badge) ? { x: 20, y: 24 } : { y: 40 })} textAnchor="middle">
                         {badge.text}
                       </text>
                     )}

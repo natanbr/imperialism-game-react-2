@@ -95,4 +95,20 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     await expect(dialog.getByTestId('ordered').locator('title')).toContainText('Arvelia: Trade policy: subsidy 50%');
     await expect(dialog.locator('[data-annotation-for="minor-1"] [data-badge="subsidy"]')).toContainText('50%');
   });
+
+  test('FR-1688, FR-1689 a good picked on the Trade screen shows its sellers and buyers on the map; FR-1690 the scales lead to the Board', async ({ page }) => {
+    const dialog = await openDiplomacy(page);
+    await dialog.getByRole('tab', { name: 'Trade', exact: true }).click();
+    const panel = dialog.getByTestId('our-orders-band');
+    const goods = panel.getByTestId('goods-picker').getByRole('button');
+    const marks = dialog.locator('[data-badge="sells"], [data-badge="buys"]');
+    await expect(marks).toHaveCount(0);
+    for (let i = 0; i < (await goods.count()) && (await marks.count()) === 0; i++) await goods.nth(i).click();
+    expect(await marks.count()).toBeGreaterThan(0);
+    await expect(panel.getByTestId('who-trades')).toBeVisible();
+    await expect(panel.getByTestId('action-Boycott')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Back to the Board of Trade' }).click();
+    await expect(page.getByRole('dialog', { name: /^Board of Trade/ })).toBeVisible();
+    await expect(dialog).toBeHidden();
+  });
 });

@@ -211,6 +211,11 @@
   stroke-linecap: round;
 }
 
+/* FR-1689: a trader we cannot trade with */
+.badgeBarred {
+  opacity: 0.7;
+}
+
 .badgeText {
   font: bold 22px Georgia, serif;
   fill: var(--color-ink);
@@ -973,4 +978,94 @@
   opacity: 0.4;
   /* FR-1143: the picked action cannot go there; the frame's own cursor is hidden for the action's picture */
   cursor: not-allowed;
+}
+
+/* FR-1688 to FR-1690: who trades a good, on the Trade screen */
+.goodsPicker {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* Beside the offers on a small window the row has no room for the action's help too: its tile's tooltip has it */
+@media (max-width: 1439.98px) {
+  .band:has(.thisTurn) .bandHeader:has(.goodsPicker) .help {
+    display: none;
+  }
+}
+
+.goodButton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.goodButton:hover {
+  background: var(--color-surface-sunken);
+}
+
+.goodButton:focus-visible,
+.toBoard:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.whoTrades {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.whoTradesGood {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 84px;
+}
+
+.whoTradesName {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.toBoard {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
+  cursor: pointer;
+}
+
+.whoTradesSides {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nobody {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 599.98px) {
+  .whoTrades {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .goodsPicker {
+    flex-basis: 100%;
+    order: 1;
+  }
 }

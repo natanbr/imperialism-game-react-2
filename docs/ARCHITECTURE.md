@@ -208,6 +208,7 @@ src/app/
                            iconNames.ts (which picture stands for what; no React), DiplomacyIcons (the
                            drawn picture set, FR-1681), armedAction.ts (the action picked, where it can
                            go, which no country can take, FR-1683; no React),
+                           whoTradesView.ts + WhoTrades (who sells and buys a good, FR-1688 to FR-1690),
                            ScreenTabs (the picture cards), DiplomacyWorldMap (the SVG map), CountryList (the
                            slim list beside the map), CountryDetails (the band under the map, one per
                            screen), DiplomacyScreen.module.css (frame, case, map, bands),

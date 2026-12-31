@@ -20,6 +20,14 @@ papers and round ship tokens with one or two words, facts are a picture and a fi
 - `CountryDetails`, `SubjectBand`, `OurOrders`, `MilitaryBand`, `CountryList`: pictures and figures, words as tooltips and for
   screen readers.
 
+## Who trades it (FR-1688 to FR-1690, second pull request)
+
+- Owner, 2026-12-30: "the who trades this should probably be part of "diplomacy > trade" screen with "quick access way to open that popup"".
+- `whoTradesView.ts` (no React): sellers, buyers and what bars them, from the engine's `boardOfTrade` and the last round's orders;
+  `WhoTrades.tsx`: the goods in the title row and the panel's part. The store's `diplomacyTarget` opens it from elsewhere.
+- The Board's own column goes, and gets its button, in the trade screen's pull request (205).
+- Barred traders are counted by reason in the panel: sixteen names did not fit at 1280x720, and the map shows which they are.
+
 ## Choices made without asking
 
 - The map key went: the flags in the list carry the colours. The cash line went: the top bar shows it above the dialog.

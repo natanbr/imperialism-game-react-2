@@ -45,6 +45,10 @@ interface Props {
   submitOrder: Submit;
   /** FR-1066's "Goods from abroad", on the Information screen. */
   abroad?: React.ReactNode;
+  /** FR-1688: the goods picker, in the title row of the Trade screen: the policies keep their row. */
+  goods?: React.ReactNode;
+  /** FR-1689: who trades the good picked, in the place of the policies. */
+  traders?: React.ReactNode;
 }
 
 /** While an action is picked, Escape anywhere in the dialog puts it down instead of closing the dialog. */
@@ -107,7 +111,7 @@ const Tile: React.FC<TileProps> = ({ action, picked, refusal, cost, onPick, onHi
  * on the map applies it there; picked again, or Escape, puts it down. War and a large grant still ask first (FR-178,
  * FR-422), here. Beside them: the offers to us (FR-410). This turn's orders stand on the map (FR-1685).
  */
-export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, screen, panelId, palette, blocked, armed, arm, notice, confirm, answer, submitOrder, abroad }) => {
+export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, screen, panelId, palette, blocked, armed, arm, notice, confirm, answer, submitOrder, abroad, goods, traders }) => {
   const nameId = useId();
   // FR-416: the tile under the pointer or the focus says what it costs and does
   const [hint, setHint] = useState<ArmedAction | undefined>(undefined);
@@ -164,6 +168,7 @@ export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, scr
               <span>Good</span>
             </div>
           )}
+          {!confirm && goods}
           {screen !== "overtures" && (
             <button
               type="button"
@@ -177,7 +182,8 @@ export const OurOrders: React.FC<Props> = ({ state, nationId, ourName, rows, scr
             </button>
           )}
         </header>
-        {GROUP[screen] && (
+        {traders}
+        {GROUP[screen] && !traders && (
           <div role="group" aria-labelledby={groupId} className={`${band.controls} ${confirm ? band.controlsAsked : ""}`}>
             <span id={groupId} className={band.srOnly}>
               {GROUP[screen]}

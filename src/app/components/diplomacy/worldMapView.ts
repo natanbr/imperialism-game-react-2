@@ -30,12 +30,14 @@ export const screenLabel = (screen: DiplomacyScreen): string => DIPLOMACY_SCREEN
 
 /** A small picture at a country on the map (FR-1069): its words are its tooltip; `text` is drawn beside it ("25%"). */
 export interface MapBadge {
-  kind: "consulate" | "embassy" | "war" | "alliance" | "pact" | "peace" | "empire" | "grant" | "subsidy" | "boycott" | "colonyBoycott" | "theyBoycott";
+  kind: "consulate" | "embassy" | "war" | "alliance" | "pact" | "peace" | "empire" | "grant" | "subsidy" | "boycott" | "colonyBoycott" | "theyBoycott" | "sells" | "buys";
   icon: DiplomacyIconName;
   title: string;
   text?: string;
   /** FR-1685: ordered this turn, not in force yet: drawn in a broken ring. */
   ordered?: true;
+  /** FR-1689: we cannot trade with this trader: faint, with the picture of what stands in the way. */
+  barred?: DiplomacyIconName;
   /** The order that takes it back, sent by a click on the badge; absent where it cannot be. */
   withdraw?: { label: string; what: string; order: Order };
 }
@@ -72,11 +74,11 @@ export function flagFill(game: GameState, id: string): string {
   return rulerColour ? colonyFill(rulerColour) : MAP_MINOR_LAND;
 }
 
-const BADGE_ICON: Record<Exclude<MapBadge["kind"], "subsidy">, DiplomacyIconName> = {
+const BADGE_ICON: Record<Exclude<MapBadge["kind"], "subsidy" | "sells" | "buys">, DiplomacyIconName> = {
   consulate: "consulate", embassy: "embassy", war: "war", alliance: "alliance", pact: "pact", peace: "peace", empire: "empire",
   grant: "grantLocked", boycott: "boycott", colonyBoycott: "colonyBoycott", theyBoycott: "boycott",
 };
-const badge = (kind: Exclude<MapBadge["kind"], "subsidy">, title: string): MapBadge => ({ kind, icon: BADGE_ICON[kind], title });
+const badge = (kind: keyof typeof BADGE_ICON, title: string): MapBadge => ({ kind, icon: BADGE_ICON[kind], title });
 
 /** The screen an order of this turn belongs to. */
 const screenOf = (icon: DiplomacyIconName): DiplomacyScreen =>
