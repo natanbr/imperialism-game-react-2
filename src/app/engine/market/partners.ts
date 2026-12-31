@@ -344,7 +344,10 @@ export function buyersOf(state: GameState, nationId: NationId, commodity: TradeC
   return [...minors, ...powers];
 }
 
-/** Why the nation can find nobody to trade one more unit with on that side this turn (FR-252, FR-253). */
+/**
+ * Why the nation can find nobody to trade one more unit with on that side this turn (FR-252, FR-253). Since FR-1678 it
+ * refuses no order: the Board says it, and the computer plans by it.
+ */
 export type PartnerRefusal = "no-seller" | "sellers-barred" | "no-buyer" | "buyers-barred";
 
 /**

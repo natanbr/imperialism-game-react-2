@@ -73,29 +73,33 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   const start = await cash(page);
   await expect(page.locator('.nation-stats')).toHaveText('Cash: $10,000');
 
-  // Turn 1, before the consulate: Arvelia offers 3 coal and is marked "no consulate"; the coal bid is refused, and says why
+  // Turn 1, before the consulate: Arvelia offers coal and is marked "no consulate" in the Details. FR-1678: Buy Coal is open
+  // all the same (was refused, "We need a consulate with a seller"); the row with the order says what becomes of it
   await openBoard(page);
   await expect(board(page).getByRole('heading', { level: 2 })).toHaveText(/Board of Trade — Testland/);
-  // FR-574: on the Board tab Arvelia is a dimmed flag named with its mark
-  // FR-1674: the sellers without our consulate are one count, named in its tooltip
-  await expect(row(page, 'coal').locator('[data-barred="no consulate"]')).toHaveAttribute('title', /^Arvelia, .*\(no consulate\)$/);
   const coalPlus = row(page, 'coal').getByRole('button', { name: 'Buy Coal', exact: true });
-  // toBeDisabled reads aria-disabled too: since the M18c review round the refused "+" is aria-disabled, not disabled
-  await expect(coalPlus).toBeDisabled();
-  await expect(coalPlus).not.toHaveAttribute('disabled');
-  // Old: the note beside the "+" and its accessible description; M18c FR-574: its tooltip and the end of its name; the
-  // M18c review round: its tooltip and its accessible description, the name plain
-  await expect(coalPlus).toHaveAttribute('title', 'We need a consulate with a seller');
-  await expect(coalPlus).toHaveAccessibleName('Buy Coal');
-  await expect(coalPlus).toHaveAccessibleDescription('We need a consulate with a seller');
-  // Old: not in textContent; the reason is in the row now, hidden until the "+" has focus, so not drawn (innerText)
-  await expect(row(page, 'coal')).not.toContainText('We need a consulate', { useInnerText: true });
-  // The keyboard reaches it, and its reason shows beside it; a press sends nothing (no toast, the bid stays 0)
-  await coalPlus.focus();
-  await expect(row(page, 'coal').getByTestId('buy-reason')).toBeVisible();
-  await expect(row(page, 'coal').getByTestId('buy-reason')).toHaveText('We need a consulate with a seller');
-  await page.keyboard.press('Enter');
+  await expect(coalPlus).toBeEnabled();
+  await coalPlus.click();
+  await expect(row(page, 'coal').getByTestId('bid')).toHaveText('1');
+  await expect(row(page, 'coal').getByTestId('order-note')).toHaveText('We need a consulate with a seller; money back if no one sells');
+  await coalPlus.click();
   await expect(row(page, 'coal').getByTestId('amount')).toHaveText('No order');
+  // A side that would order nothing is refused: no clothing to sell. toBeDisabled reads aria-disabled too: since the M18c
+  // review round the refused button is aria-disabled, not disabled, its reason in its tooltip and description, the name plain
+  const sellClothing = row(page, 'clothing').getByRole('button', { name: 'Sell Clothing', exact: true });
+  const none = 'None left in the warehouse';
+  await expect(sellClothing).toBeDisabled();
+  await expect(sellClothing).not.toHaveAttribute('disabled');
+  await expect(sellClothing).toHaveAttribute('title', none);
+  await expect(sellClothing).toHaveAccessibleName('Sell Clothing');
+  await expect(sellClothing).toHaveAccessibleDescription(none);
+  await expect(row(page, 'clothing')).not.toContainText(none, { useInnerText: true });
+  // The keyboard reaches it, and its reason shows beside it; a press sends nothing (no toast, no order)
+  await sellClothing.focus();
+  await expect(row(page, 'clothing').getByTestId('sell-reason')).toBeVisible();
+  await expect(row(page, 'clothing').getByTestId('sell-reason')).toHaveText(none);
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'clothing').getByTestId('amount')).toHaveText('No order');
   await expect(page.getByTestId('toast')).toHaveCount(0);
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
   // Re-recorded by J4 FR-1230: old "Holds: 0 of 4 used (1 Indiaman)"
@@ -113,7 +117,8 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   // dialog opens on the Board tab again (FR-577)
   await openBoard(page);
   await expect(board(page).getByRole('tab', { name: 'Board', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(row(page, 'coal').getByRole('img', { name: 'Arvelia', exact: true })).toBeVisible();
+  // FR-1679: who trades it is a button to Diplomacy, its tooltip the answer in a line
+  await expect(row(page, 'coal').getByRole('button', { name: 'Who trades Coal' })).toHaveAttribute('title', /Sellers: Arvelia; \d we cannot trade with yet\./);
   await expect(coalPlus).toBeEnabled();
   await expect(coalPlus).toHaveAccessibleName('Buy Coal');
   await board(page).locator('summary').click();
@@ -213,11 +218,10 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   await expect(row(page, 'horses')).toBeInViewport({ ratio: 1 });
   // Re-recorded by M13 FR-494: old 'No minor nation sells this' (a refusal), new 'A purchase is refunded if Valdoria does not
   // sell.' beside an enabled "+" (a bid where no minor sells goes to Valdoria, FR-492). Re-targeted by M18c: that line is
-  // in the Details under the table (FR-906); the refused Sell "+" says 'No one buys this' in its tooltip (FR-574), once Sell is chosen
+  // in the Details under the table (FR-906)
   // FR-1259 (J20): no Oil row before the oil era; Steel is a row no minor trades as well (was Oil)
   await expect(row(page, 'steel').getByRole('button', { name: 'Buy Steel', exact: true })).toBeEnabled();
-  await expect(row(page, 'steel').getByRole('button', { name: 'Sell Steel', exact: true })).toHaveAttribute('title', 'No one buys this');
-  await expect(row(page, 'steel').getByTestId('no-minor-mark')).toHaveText('No minor trades this');
+  await expect(row(page, 'steel').getByRole('button', { name: 'Who trades Steel' })).toHaveAttribute('title', /Sellers: none now\. Buyers: none now\.$/);
   // FR-251: our own stock, now "Available" (FR-574; in capitals on the screen, by CSS)
   await expect(board(page).locator('thead th').nth(3)).toHaveText(/^Available$/i);
   await expect(detailRow(page, 'steel').getByTestId('bid-note')).toHaveText('Money back if Valdoria does not sell.');
@@ -247,8 +251,8 @@ test('FR-194 FR-257 FR-574 at 1280x720 the Board of Trade fits the window on eve
   // its accessible description again, the name plain, and no note until it has focus
   await expect(coal).toHaveAccessibleName('Buy one more Coal');
   await expect(coal).toHaveAccessibleDescription('No free hold this turn');
-  // FR-585 re-recorded: Pellis sells Wool on land edition 2 and we have no consulate there; old 'No free hold this turn'
-  await expect(row(page, 'wool').getByRole('button', { name: 'Buy Wool', exact: true })).toHaveAttribute('title', 'We need a consulate with a seller');
+  // FR-1678 re-recorded: a missing consulate refuses nothing, the holds do; old 'We need a consulate with a seller'
+  await expect(row(page, 'wool').getByRole('button', { name: 'Buy Wool', exact: true })).toHaveAttribute('title', 'No free hold this turn');
   // Re-recorded by M18c FR-573: old "Holds: 0 of 4 free"
   // Re-recorded by J4 FR-1230: old "Holds: 4 of 4 used (1 Indiaman)"
   await expect(board(page).getByTestId('market-holds')).toHaveText('Holds for buying 4 of 4');

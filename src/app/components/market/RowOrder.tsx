@@ -129,7 +129,7 @@ interface RowOrderProps {
 /**
  * FR-1670 to FR-1672 (owner, 2026-12-30: "should be none by default ... I like the way it was setup in original game"; rules
  * 11 section 1): the row's Order and Amount cells. No order until Buy or Sell is pressed, and nothing in the Amount cell then.
- * Buy starts with one unit, Sell with the most that can be sold, as the original's Offer; the pressed button cancels its
+ * Buy starts with one unit, Sell with the most the open minors want, else with all that can be sold, as the original's Offer; the pressed button cancels its
  * order, the other one takes it back and orders its own side (a row is bought or sold, never both, FR-062).
  */
 export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell, children }) => {
@@ -138,7 +138,7 @@ export const RowOrder: React.FC<RowOrderProps> = ({ row, onBuy, onSell, children
   const send = { buy: onBuy, sell: onSell };
   const press = (next: TradeSide) => () => {
     if (side && !send[side](0).ok) return;
-    if (side !== next) send[next](next === "buy" ? 1 : row.offerMax);
+    if (side !== next) send[next](next === "buy" ? 1 : row.offerStart);
   };
   const change = (amount: number) => {
     if (!side) return;

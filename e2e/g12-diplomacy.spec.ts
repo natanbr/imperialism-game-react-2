@@ -108,7 +108,13 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     await expect(panel.getByTestId('who-trades')).toBeVisible();
     await expect(panel.getByTestId('action-Boycott')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Back to the Board of Trade' }).click();
-    await expect(page.getByRole('dialog', { name: /^Board of Trade/ })).toBeVisible();
+    const board = page.getByRole('dialog', { name: /^Board of Trade/ });
+    await expect(board).toBeVisible();
     await expect(dialog).toBeHidden();
+    // FR-1679: and the Board's own button leads here, with its good picked
+    await board.getByRole('button', { name: 'Who trades Coal' }).click();
+    await expect(board).toBeHidden();
+    await expect(panel.getByTestId('good-coal')).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.getByTestId('who-trades')).toContainText('Coal');
   });
 });

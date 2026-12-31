@@ -1,21 +1,21 @@
+import type { TradeCommodity } from "@/types/Market";
 import { StateCreator } from 'zustand';
 import { GameStore } from '../rootStore';
 import type { BattleReport } from '@/types/Battle';
 import type { CouncilMetEvent, GameEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
-import type { TradeCommodity } from '@/types/Market';
 import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityLayout';
+
+/** FR-1679: a place in Diplomacy to open at: its trade screen, on one good. */
+export interface DiplomacyTarget {
+  screen: "policies";
+  good: TradeCommodity;
+}
 
 /** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {
   provinceId: string;
   regimentIds: string[];
-}
-
-/** FR-1690: where Diplomacy opens: the Trade screen with a good picked, showing who trades it. */
-export interface DiplomacyTarget {
-  screen: 'policies';
-  good: TradeCommodity;
 }
 
 /** What the Attack screen shows and its Attack button orders (FR-230). */
@@ -87,7 +87,7 @@ export interface OverlaySlice {
 
   // Diplomacy dialog controls (FR-177)
   isDiplomacyOpen: boolean;
-  /** FR-1690: with a target the dialog opens there, in place of the Board of Trade. */
+  /** FR-1679: with a target it opens there, in place of the Board of Trade. */
   openDiplomacy: (target?: DiplomacyTarget) => void;
   diplomacyTarget: DiplomacyTarget | null;
   closeDiplomacy: () => void;
@@ -223,7 +223,7 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
     else if (target.kind === "armoury") set({ isArmouryOpen: true, lastRejection: null });
     // FR-1075: the Transport Office opens Transport Orders, as the City HUD's and the top bar's buttons do
     else if (target.kind === "transport") set({ isTransportAllocationOpen: true });
-    else set({ isDiplomacyOpen: true, lastRejection: null });
+    else set({ isDiplomacyOpen: true, diplomacyTarget: null, lastRejection: null });
   },
   cityBuilding: null,
   closeCityBuilding: () => set({ cityBuilding: null }),
@@ -251,9 +251,8 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
 
   // Diplomacy dialog: same stale-refusal rule as the capital (FR-178, FR-055)
   isDiplomacyOpen: false,
-  openDiplomacy: (target) =>
-    set({ isDiplomacyOpen: true, lastRejection: null, diplomacyTarget: target ?? null, ...(target ? { isMarketOpen: false } : {}) }),
   diplomacyTarget: null,
+  openDiplomacy: (target) => set({ isDiplomacyOpen: true, diplomacyTarget: target ?? null, lastRejection: null, ...(target && { isMarketOpen: false }) }),
   closeDiplomacy: () => set({ isDiplomacyOpen: false, diplomacyTarget: null }),
 
   defenderPromptTurn: null,
