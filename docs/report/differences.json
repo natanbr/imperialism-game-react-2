@@ -1,0 +1,2618 @@
+{
+ "updated": "2026-12-31",
+ "views": [
+  {
+   "id": "START",
+   "name": "Start screen",
+   "screen": "setup",
+   "how": "played",
+   "same": "A menu before the game, with a way to continue a saved game.",
+   "captures": [
+    "original-comparison-2026-12-11/original/01-new-game-setup.jpg"
+   ],
+   "rows": [
+    {
+     "id": "START-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Background",
+     "original": "A painted room with a globe",
+     "ours": "A plain parchment page with one card",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "START-2",
+     "kind": "buttons",
+     "diff": "extra",
+     "what": "Start the tutorial",
+     "original": "Not there",
+     "ours": "A button that starts a guided first turn",
+     "state": "not",
+     "do": "keep",
+     "why": "It teaches a new player, and it can be ignored."
+    }
+   ]
+  },
+  {
+   "id": "NEW",
+   "name": "New game",
+   "screen": "setup",
+   "how": "played",
+   "same": "Country with its flag, and a difficulty level.",
+   "captures": [
+    "original-comparison-2026-12-11/original/01-new-game-setup.jpg",
+    "original-comparison-2026-12-11/original/easy/e01-setup-default-introductory.jpg"
+   ],
+   "rows": [
+    {
+     "id": "NEW-1",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "World map preview",
+     "original": "The new world is drawn before you start",
+     "ours": "No preview",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "NEW-2",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Difficulty levels",
+     "original": "Five: Introductory, Easy, Normal, Hard, Nigh-on Impossible",
+     "ours": "Three and the Demo level: Easy, Normal, Hard, Demo",
+     "state": "not",
+     "do": "later",
+     "note": "New levels need the computer players tuned, which is phase 2."
+    },
+    {
+     "id": "NEW-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Demo level",
+     "original": "Not there",
+     "ours": "A test level with plenty of everything",
+     "state": "approved",
+     "said": "give me ALL resources 100 of each for the \"testing\" difficulty",
+     "when": "2026-12-02",
+     "where": "Rebuild playable preview for a spin"
+    },
+    {
+     "id": "NEW-4",
+     "kind": "buttons",
+     "diff": "missing",
+     "what": "Names: Fixed or Random",
+     "original": "You choose whether country names are the fixed set",
+     "ours": "No choice",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "NEW-5",
+     "kind": "buttons",
+     "diff": "extra",
+     "what": "Map and Seed",
+     "original": "A world is made for you, no seed shown",
+     "ours": "A list of four maps and a seed number",
+     "state": "not",
+     "do": "keep",
+     "why": "The seed lets us repeat a world to find a bug. The three small maps could move to the Demo level."
+    },
+    {
+     "id": "NEW-6",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Shape",
+     "original": "A full painted screen",
+     "ours": "A card with fields and a Start button",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "SITE",
+   "name": "First turn: city site and How to play",
+   "screen": "setup",
+   "how": "played",
+   "same": "You choose where your capital stands, or take the suggested place.",
+   "captures": [
+    "original-comparison-2026-12-11/original/02-select-city-site.jpg",
+    "original-comparison-2026-12-11/original/03-imperial-times-start.jpg"
+   ],
+   "rows": [
+    {
+     "id": "SITE-1",
+     "kind": "shows",
+     "diff": "different",
+     "what": "What opens first",
+     "original": "The newspaper, then the minister asks for the city site",
+     "ours": "A \"How to play\" card, then the question for the city site",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "SITE-2",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "How to play card",
+     "original": "Not there; Tips is in the Help menu",
+     "ours": "Goal, money, first turn and moving the map, at the first start",
+     "state": "not",
+     "do": "keep",
+     "why": "Useful once. It opens only the first time."
+    },
+    {
+     "id": "SITE-3",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Civilians at the start",
+     "original": "Easy: 2 (Prospector, Engineer). Introductory: 5",
+     "ours": "7 on every level, one of each, a Driller too",
+     "state": "approved",
+     "said": "yes, if the six switches blocked on comp player it make sense to wait for phase 2",
+     "when": "2026-12-26",
+     "where": "decision card Q-29",
+     "scope": "wait",
+     "task": "T1",
+     "note": "The original start kit is built and switched off.",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e03-easy-civilians.jpg",
+      "original-comparison-2026-12-11/original/11-civilian-units-book.jpg"
+     ]
+    },
+    {
+     "id": "SITE-4",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Militia per province at the start",
+     "original": "3",
+     "ours": "4",
+     "state": "approved",
+     "said": "yes, if the six switches blocked on comp player it make sense to wait for phase 2",
+     "when": "2026-12-26",
+     "where": "decision card Q-29",
+     "scope": "wait",
+     "task": "T1",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e13-army-units.jpg"
+     ]
+    },
+    {
+     "id": "SITE-5",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Cash and goods at the start",
+     "original": "Differ per level: $50,000 on Introductory, $10,000 on Easy",
+     "ours": "The same on Easy, Normal and Hard",
+     "state": "not",
+     "captures": [
+      "original-comparison-2026-12-11/original/04-map-start-50000.jpg",
+      "original-comparison-2026-12-11/original/easy/e02-easy-map-10000.jpg"
+     ],
+     "do": "confirm",
+     "note": "Question Q-27, still open. Your answer about the six switches did not cover the cash per level."
+    }
+   ]
+  },
+  {
+   "id": "BAR",
+   "name": "Top bar",
+   "screen": "panel",
+   "how": "played",
+   "same": "Date, cash, and at the right a hint for what the pointer is on.",
+   "captures": [
+    "original-comparison-2026-12-11/original/04-map-start-50000.jpg",
+    "original-comparison-2026-12-11/original/easy/e02-easy-map-10000.jpg"
+   ],
+   "rows": [
+    {
+     "id": "BAR-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Country name and flag",
+     "original": "Not there",
+     "ours": "At the left",
+     "state": "not",
+     "do": "keep",
+     "why": "Harmless, and it tells which country you play."
+    },
+    {
+     "id": "BAR-2",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Turn number",
+     "original": "Only the season and year",
+     "ours": "\"Turn: 1 of 41\" before the season",
+     "state": "not",
+     "do": "keep",
+     "why": "Our game ends at turn 41, so the count matters here."
+    },
+    {
+     "id": "BAR-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Cash change of last turn",
+     "original": "Only the cash",
+     "ours": "A second line, \"-$1,600 last turn\"",
+     "state": "not",
+     "do": "follow",
+     "note": "The Deal Book already gives it."
+    },
+    {
+     "id": "BAR-4",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "\"Force Size: N\"",
+     "original": "Replaces the hint while an army is selected",
+     "ours": "The size stands in the side panel only",
+     "state": "not",
+     "do": "follow",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e14-capital-army-panel.jpg"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "MAP",
+   "name": "Map",
+   "screen": "map",
+   "how": "played",
+   "same": "64-pixel tiles, one continuous land, hills apart from mountains, civilians standing on the tile, size of civilians against tiles, thin winding rivers.",
+   "captures": [
+    "original-comparison-2026-12-11/original/04-map-start-50000.jpg",
+    "original-comparison-2026-12-11/original/12-engineer-panel.jpg",
+    "original-comparison-2026-12-11/original/easy/e02-easy-map-10000.jpg"
+   ],
+   "rows": [
+    {
+     "id": "MAP-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Drawing style",
+     "original": "Small painted tiles, 640 x 480",
+     "ours": "Ink drawing, look 1 of the map alternatives",
+     "state": "approved",
+     "said": "so far I really like look 1",
+     "when": "2026-12-28",
+     "where": "Explore three map artwork alternatives",
+     "note": "Also \"looks good keep going with this optino\", 2026-12-28."
+    },
+    {
+     "id": "MAP-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Country borders",
+     "original": "A thin white line between provinces",
+     "ours": "A coloured line round each country, dotted lines between provinces",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "MAP-3",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Plate behind the town name",
+     "original": "The name alone, below the town",
+     "ours": "The name on a white plate",
+     "state": "not",
+     "note": "You asked for a small label (2026-12-02). The plate was my choice.",
+     "do": "follow"
+    },
+    {
+     "id": "MAP-4",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Army in a province",
+     "original": "Tents beside the town, more tents for a larger army",
+     "ours": "A mounted commander with a banner and size bars",
+     "state": "approved",
+     "said": "I like option C commander with banner",
+     "when": "2026-12-30",
+     "where": "Explore three map artwork alternatives"
+    },
+    {
+     "id": "MAP-5",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Defending army",
+     "original": "Tents too",
+     "ours": "The banner without the commander",
+     "state": "approved",
+     "pr": 204,
+     "said": "the general will be only for non defending army",
+     "when": "2026-12-30",
+     "where": "Explore three map artwork alternatives"
+    },
+    {
+     "id": "MAP-6",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Civilian at work",
+     "original": "Coloured, with a small animation of the job",
+     "ours": "Coloured, a slow animation of his trade",
+     "state": "closed",
+     "pr": 204
+    },
+    {
+     "id": "MAP-7",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Several civilians on one tile",
+     "original": "Each is drawn; the selected one on top",
+     "ours": "One figure with a number, and a small menu to pick one",
+     "state": "not",
+     "do": "follow",
+     "captures": [
+      "original-comparison-2026-12-11/original/11-civilian-units-book.jpg"
+     ]
+    },
+    {
+     "id": "MAP-8",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Yellow square round a tile",
+     "original": "Not there",
+     "ours": "Gone",
+     "state": "closed",
+     "pr": 204
+    },
+    {
+     "id": "MAP-9",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Marks on towns",
+     "original": "None",
+     "ours": "Marks for developing, producing and disconnected towns. The mark on idle towns is gone",
+     "state": "not",
+     "do": "follow",
+     "note": "You asked to remove the idle one on 2026-12-29."
+    },
+    {
+     "id": "MAP-10",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Fish mark at sea",
+     "original": "None: fish are caught by the port",
+     "ours": "A fish picture on some sea tiles",
+     "state": "not",
+     "do": "follow",
+     "note": "You asked twice what it is, 2026-12-27 and 2026-12-30."
+    },
+    {
+     "id": "MAP-11",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Selected unit",
+     "original": "A thin white outline",
+     "ours": "A ring and a larger figure",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "MAP-12",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Ship under way",
+     "original": "Stays at its place until End Turn",
+     "ours": "Shown faded where it is going",
+     "state": "approved",
+     "said": "I expect to see the ship appears there with some \"navigation\" icon (meaning on the move)",
+     "when": "2026-12-27",
+     "where": "project chat"
+    },
+    {
+     "id": "MAP-13",
+     "kind": "actions",
+     "diff": "different",
+     "what": "A move that is not allowed",
+     "original": "A minister explains it in a window",
+     "ours": "A \"not allowed\" pointer and no window",
+     "state": "approved",
+     "said": "avoid showing non allowed actions replace them with non allowed icon",
+     "when": "2026-12-11",
+     "where": "Explore mini map presentation options"
+    },
+    {
+     "id": "MAP-14",
+     "kind": "actions",
+     "diff": "extra",
+     "what": "Moving the map",
+     "original": "Edge of the screen and the mini map",
+     "ours": "Also with Space and drag",
+     "state": "approved",
+     "said": "navigate the map while holding space and dragging the mouse around",
+     "when": "2026-12-27",
+     "where": "project chat"
+    },
+    {
+     "id": "MAP-15",
+     "kind": "actions",
+     "diff": "missing",
+     "what": "Map without an edge",
+     "original": "East and west join: you can scroll round the world",
+     "ours": "The map stops at its edges",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "MAP-16",
+     "kind": "actions",
+     "diff": "extra",
+     "what": "Zoom",
+     "original": "One size, and the small whole-map view",
+     "ours": "Several steps, by wheel or buttons",
+     "state": "not",
+     "do": "keep",
+     "why": "Large monitors need it. The first view already has the original's size."
+    },
+    {
+     "id": "MAP-17",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Clicking an enemy town",
+     "original": "Opens the Scouting Report; another tile of the province orders the attack",
+     "ours": "Any tile of the province opens the attack window",
+     "state": "not",
+     "do": "follow",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e16-scouting-report.jpg"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "PANEL",
+   "name": "Side panel",
+   "screen": "panel",
+   "how": "played",
+   "same": "Same order from top to bottom: four view buttons, mini map, four screen buttons, orders, selected unit, end of turn. No captions on the buttons.",
+   "captures": [
+    "original-comparison-2026-12-11/original/04-map-start-50000.jpg",
+    "original-comparison-2026-12-11/original/05-farmer-panel.jpg"
+   ],
+   "rows": [
+    {
+     "id": "PANEL-1",
+     "kind": "buttons",
+     "diff": "different",
+     "what": "The four view buttons",
+     "original": "Whole-map view, advice, ledger book, Help",
+     "ours": "Tactical map, Technology, Game, Help",
+     "state": "not",
+     "do": "follow",
+     "note": "Technology is only reached here in our game."
+    },
+    {
+     "id": "PANEL-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Mini map frame",
+     "original": "A plain square",
+     "ours": "The map-table frame with a title",
+     "state": "approved",
+     "said": "look D, Cartouche",
+     "when": "2026-12-10",
+     "where": "decision card in \"Explore mini map presentation options\"",
+     "pick": true
+    },
+    {
+     "id": "PANEL-3",
+     "kind": "buttons",
+     "diff": "extra",
+     "what": "Zoom and Center on the mini map",
+     "original": "Not there",
+     "ours": "Three small buttons in its title",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "PANEL-4",
+     "kind": "buttons",
+     "diff": "different",
+     "what": "Which orders the panel has",
+     "original": "Four round picture buttons per kind of unit",
+     "ours": "Next unit, Sleep, No orders this turn, Disband",
+     "state": "approved",
+     "said": "worker: next unit, sleep, no orders this turn, discard, the worker image, and list and count of clickable tiles",
+     "when": "2026-12-12",
+     "where": "Rebuild playable preview for a spin"
+    },
+    {
+     "id": "PANEL-5",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Orders and Reports tabs",
+     "original": "One panel, no tabs",
+     "ours": "Two tabs; Reports holds alerts, news and money",
+     "state": "not",
+     "do": "follow",
+     "before": {
+      "said": "we only need actions. the other information should be in a help section",
+      "when": "2026-12-12",
+      "where": "Rebuild playable preview for a spin"
+     }
+    },
+    {
+     "id": "PANEL-6",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "\"Details for bug reports\"",
+     "original": "Not there",
+     "ours": "A fold under Reports",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "PANEL-7",
+     "kind": "buttons",
+     "diff": "different",
+     "what": "End of turn",
+     "original": "\"End Turn\"",
+     "ours": "\"Advance Turn\", a green bar",
+     "state": "not",
+     "do": "follow",
+     "note": "You use both names; I chose the one on the button."
+    },
+    {
+     "id": "PANEL-8",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Civilians waiting for orders",
+     "original": "Not listed; F5 opens a book",
+     "ours": "A row of small pictures when nothing is selected",
+     "state": "not",
+     "do": "keep",
+     "why": "It saves the search for a free civilian."
+    },
+    {
+     "id": "PANEL-9",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Look of the order buttons",
+     "original": "Round painted buttons",
+     "ours": "Square buttons",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "PANEL-10",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Keys F5, F6, F7",
+     "original": "Open the books of civilians, army units and ships",
+     "ours": "Select the next civilian, army or squadron",
+     "state": "not",
+     "do": "follow",
+     "captures": [
+      "original-comparison-2026-12-11/original/11-civilian-units-book.jpg"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CIV",
+   "name": "Civilian selected",
+   "screen": "panel",
+   "how": "played",
+   "same": "A picture and a name, the kinds of land it can work with a count; a click on one steps through the tiles; the next civilian is selected after an order.",
+   "captures": [
+    "original-comparison-2026-12-11/original/05-farmer-panel.jpg",
+    "original-comparison-2026-12-11/original/12-engineer-panel.jpg",
+    "original-comparison-2026-12-11/original/normal-2026-12-26/01-start-prospector-selected.jpg"
+   ],
+   "rows": [
+    {
+     "id": "CIV-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "\"Work here\" button with a price",
+     "original": "A click on the tile gives the order",
+     "ours": "A button, the price and the reason when it is refused",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "CIV-2",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Tile coordinates",
+     "original": "Not there",
+     "ours": "\"18-17 in Testland Crownmere\" under the name",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "CIV-3",
+     "kind": "shows",
+     "diff": "different",
+     "what": "List of land",
+     "original": "Two groups of pictures, Development and Resources",
+     "ours": "Buttons with a word and a count",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "CIV-4",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Engineer: what can be built",
+     "original": "\"Can Build\" with depot, port and fort and their prices, and \"Cannot Build In\" with land pictures",
+     "ours": "The same choices as buttons, and a text for each refusal",
+     "state": "not",
+     "do": "follow",
+     "captures": [
+      "original-comparison-2026-12-11/original/12-engineer-panel.jpg"
+     ]
+    },
+    {
+     "id": "CIV-5",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Price of prospecting",
+     "original": "The panel shows no price; not measured",
+     "ours": "$100, a number I chose",
+     "state": "not",
+     "do": "later",
+     "note": "I would measure it in the original first."
+    }
+   ]
+  },
+  {
+   "id": "REPORT",
+   "name": "Civilian Report",
+   "screen": "panel",
+   "how": "played",
+   "same": "Tells the job, the time left, and lets you cancel it.",
+   "captures": [
+    "original-comparison-2026-12-11/original/13-engineer-lays-track.jpg"
+   ],
+   "rows": [
+    {
+     "id": "REPORT-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Where it opens",
+     "original": "A window over the map",
+     "ours": "In the side panel, no window",
+     "state": "not",
+     "do": "keep",
+     "why": "The original's window covers the tile it is about."
+    },
+    {
+     "id": "REPORT-2",
+     "kind": "buttons",
+     "diff": "different",
+     "what": "Buttons",
+     "original": "Rescind Orders and Confirm Orders, as pictures",
+     "ours": "One button that cancels, with the money you get back",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "BUILD",
+   "name": "Engineer: Construction Options",
+   "screen": "map",
+   "how": "code",
+   "same": "Depot, port and fort with prices, and the higher fort levels.",
+   "captures": [
+    "original-comparison-2026-12-11/original/12-engineer-panel.jpg"
+   ],
+   "rows": [
+    {
+     "id": "BUILD-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Where the choice is made",
+     "original": "In the side panel. A window opens only for a fort",
+     "ours": "A window with all three",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "BUILD-2",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Question before a large expense",
+     "original": "No question",
+     "ours": "From $5,000, or when the price is more than your cash",
+     "state": "not",
+     "do": "keep",
+     "why": "Rare, and it stops one costly wrong click."
+    }
+   ]
+  },
+  {
+   "id": "TILE",
+   "name": "Tile Info",
+   "screen": "map",
+   "how": "played",
+   "same": "",
+   "captures": [
+    "original-comparison-2026-12-11/original/04-map-start-50000.jpg"
+   ],
+   "rows": [
+    {
+     "id": "TILE-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "A panel about the tile",
+     "original": "Only the hint line at the top right",
+     "ours": "Land, goods, level, next level, owner, province and workers, in the side panel",
+     "state": "not",
+     "do": "confirm",
+     "note": "You know the panel and did not object. You never said to keep it.",
+     "before": {
+      "said": "remove the icon from the map, you can keep it in the tile info",
+      "when": "2026-12-29",
+      "where": "Explore three map artwork alternatives"
+     }
+    }
+   ]
+  },
+  {
+   "id": "TACT",
+   "name": "Tactical map",
+   "screen": "map",
+   "how": "played",
+   "same": "A smaller map of the whole world with provinces and flags.",
+   "captures": [
+    "original-comparison-2026-12-11/original/easy/e02-easy-map-10000.jpg"
+   ],
+   "rows": [
+    {
+     "id": "TACT-1",
+     "kind": "actions",
+     "diff": "extra",
+     "what": "Orders on it",
+     "original": "Looking only (moving ships there crashes the original)",
+     "ours": "Armies and ships take orders there",
+     "state": "approved",
+     "said": "having a similar \"tactical\" map in our version to move ships and forces",
+     "when": "2026-12-11",
+     "where": "Compare our game with the original"
+    },
+    {
+     "id": "TACT-2",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Strength of each province",
+     "original": "A flag and an anchor",
+     "ours": "A bar and a number, \"?\" where nobody has scouted",
+     "state": "approved",
+     "said": "show all provinces and a column representing military power",
+     "when": "2026-12-10",
+     "where": "Redesign Diplomacy views by country",
+     "note": "You asked for this map here \"for easier army maneuvers\"."
+    },
+    {
+     "id": "TACT-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "A long line of help text",
+     "original": "Not there",
+     "ours": "Above the map",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "ARMY",
+   "name": "Army selected",
+   "screen": "army",
+   "how": "played",
+   "same": "Two columns of regiment pictures with counts and arrows to send more or fewer; a green arrow for a march, a red one for an attack.",
+   "captures": [
+    "original-comparison-2026-12-11/original/easy/e14-capital-army-panel.jpg",
+    "original-comparison-2026-12-11/original/easy/e13-army-units.jpg"
+   ],
+   "rows": [
+    {
+     "id": "ARMY-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Active and defend groups",
+     "original": "Each regiment is Defending or Available",
+     "ours": "Two tabs, and buttons to move many at once",
+     "state": "approved",
+     "said": "for now I suggest to have two tabs for Army (active, and defend)? and option to bulk move them between lists",
+     "when": "2026-12-02",
+     "where": "Rebuild playable preview for a spin"
+    },
+    {
+     "id": "ARMY-2",
+     "kind": "buttons",
+     "diff": "extra",
+     "what": "Details window",
+     "original": "The book of army units (F6)",
+     "ours": "A table with check boxes, march to a list, disband and defend",
+     "state": "approved",
+     "said": "this popup will show after clicking on the \"details\" action in the hud",
+     "when": "2026-12-12",
+     "where": "Rebuild playable preview for a spin"
+    },
+    {
+     "id": "ARMY-3",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Health of regiments",
+     "original": "Bars in the book, per province",
+     "ours": "Percent numbers in the table",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "ARMY-4",
+     "kind": "buttons",
+     "diff": "different",
+     "what": "The four army buttons",
+     "original": "Flag, march, crossed box, fort",
+     "ours": "Next unit, Sleep, No orders, Choose on map, Set to defend, Details",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "ARMY-5",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Text about the rail limit",
+     "original": "Not there",
+     "ours": "A sentence in the Details window",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "ARMY-6",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Disband",
+     "original": "At once",
+     "ours": "At once, after a question",
+     "state": "closed",
+     "pr": 204,
+     "note": "Your words, 2026-12-30: \"disband should happen at the same turn\"."
+    }
+   ]
+  },
+  {
+   "id": "SCOUT",
+   "name": "Scouting Report",
+   "screen": "army",
+   "how": "code",
+   "same": "An estimate of the enemy regiments, with \"units of unknown type\", and who made it.",
+   "captures": [
+    "original-comparison-2026-12-11/original/easy/e16-scouting-report.jpg"
+   ],
+   "rows": [
+    {
+     "id": "SCOUT-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Exact on the Demo level",
+     "original": "Always an estimate",
+     "ours": "Exact on Demo only",
+     "state": "approved",
+     "said": "Estimates, for real game, keep for debug mode",
+     "when": "2026-12-04",
+     "where": "decision card Q-04"
+    },
+    {
+     "id": "SCOUT-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "How it opens",
+     "original": "A click on the enemy town",
+     "ours": "A button in Tile Info",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "ATTACK",
+   "name": "Attack and defence windows",
+   "screen": "army",
+   "how": "code",
+   "same": "The question whether the minister should place your defenders.",
+   "captures": [
+    "original-comparison-2026-12-11/original/easy/e17-defender-prompt.jpg",
+    "original-comparison-2026-12-11/original/easy/e16-scouting-report.jpg"
+   ],
+   "rows": [
+    {
+     "id": "ATTACK-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Attack window",
+     "original": "No window: the click gives the order and an arrow shows it",
+     "ours": "Both armies, the fort, an estimate, Attack and Cancel",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "ATTACK-2",
+     "kind": "shows",
+     "diff": "different",
+     "what": "When the defence question comes",
+     "original": "At the start of the battle, with a small map",
+     "ours": "A turn earlier, when an enemy army is near",
+     "state": "not",
+     "do": "later",
+     "note": "It depends on the battle work of phase 2."
+    }
+   ]
+  },
+  {
+   "id": "BATTLE",
+   "name": "Battle and its result",
+   "screen": "army",
+   "how": "code",
+   "same": "Each side fires in turn; the result is \"Province Taken!\" or \"Enemy Beaten Back!\".",
+   "captures": [
+    "original-comparison-2026-12-11/original/together/t06-battle-start.jpg",
+    "original-comparison-2026-12-11/original/easy/e18-battle-field.jpg",
+    "original-comparison-2026-12-11/original/easy/e19-province-taken.jpg",
+    "original-comparison-2026-12-11/original/easy/e20-battle-report.jpg"
+   ],
+   "rows": [
+    {
+     "id": "BATTLE-1",
+     "kind": "actions",
+     "diff": "missing",
+     "what": "Fighting the battle yourself",
+     "original": "You move each regiment on a field: Next Target, End Unit's Turn, Retreat All, Auto-Play",
+     "ours": "The battle is decided by the computer and replayed in rounds",
+     "state": "approved",
+     "said": "I want to improve the original game play of a buttle to more fun one with more strategic thinking",
+     "when": "2026-12-02",
+     "where": "Rebuild playable preview for a spin",
+     "scope": "wait",
+     "task": "E1",
+     "note": "Phase 2. The old way stays until then."
+    },
+    {
+     "id": "BATTLE-2",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Result page",
+     "original": "An open book: our regiments left, theirs right, with health bars",
+     "ours": "A list under the replay",
+     "state": "not",
+     "do": "follow",
+     "task": "E1"
+    },
+    {
+     "id": "BATTLE-3",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Order of the reports",
+     "original": "Battles, Deal Book, newspaper",
+     "ours": "Battles, Deal Book; the newspaper does not open",
+     "state": "not",
+     "do": "follow",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e15-newspaper-war-declared.jpg"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "FLEET",
+   "name": "Fleet selected and Task Force Report",
+   "screen": "navy",
+   "how": "played",
+   "same": "Place, composition, admiral and orders of the force; blockade and landing site.",
+   "captures": [
+    "original-comparison-2026-12-11/original/together/t02-fleet-blockade-kem.jpg"
+   ],
+   "rows": [
+    {
+     "id": "FLEET-1",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Giving the mission",
+     "original": "A choice of Patrol, Blockade or Landing when you send the ships",
+     "ours": "The ships sail first; then a click on the province or the port gives the mission",
+     "state": "approved",
+     "said": "we don't need the type of travel type for ships",
+     "when": "2026-12-10",
+     "where": "project chat"
+    },
+    {
+     "id": "FLEET-2",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Where ships may be sent",
+     "original": "A sea zone",
+     "ours": "Any sea cell",
+     "state": "approved",
+     "said": "ship should be deplyed by clicking on any cell in the sea",
+     "when": "2026-12-27",
+     "where": "project chat"
+    },
+    {
+     "id": "FLEET-3",
+     "kind": "shows",
+     "diff": "different",
+     "what": "List of squadrons",
+     "original": "Each squadron by its place",
+     "ours": "One row per squadron, by its place",
+     "state": "closed",
+     "pr": 204,
+     "note": "Your bug report, 2026-12-30 23:33."
+    },
+    {
+     "id": "FLEET-4",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "Enemy capital ports",
+     "original": "You can sail to the port and stop its shipments",
+     "ours": "An anchor at every foreign capital port; in war a click blockades it",
+     "state": "closed",
+     "pr": 204,
+     "note": "Your bug report, 2026-12-30 23:33."
+    },
+    {
+     "id": "FLEET-5",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Ship pointer over land",
+     "original": "Shown only where an order is possible",
+     "ours": "Over water only; on land only where an order is possible",
+     "state": "closed",
+     "pr": 204
+    },
+    {
+     "id": "FLEET-6",
+     "kind": "actions",
+     "diff": "different",
+     "what": "New squadron",
+     "original": "Moves in the turn it appears",
+     "ours": "Takes its order in the turn it appears",
+     "state": "closed",
+     "pr": 204,
+     "note": "Your bug report, 2026-12-30 23:34."
+    },
+    {
+     "id": "FLEET-7",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "\"Destination coast\" list",
+     "original": "Not there",
+     "ours": "A list of every coast, with a Sail button",
+     "state": "not",
+     "do": "follow",
+     "note": "The map already does this."
+    },
+    {
+     "id": "FLEET-8",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Aggression with explanations",
+     "original": "Normal or aggressive, without text",
+     "ours": "Low, Normal and High, a sentence each",
+     "state": "not",
+     "do": "follow",
+     "note": "You asked on 2026-12-11 what the difference is; the sentences answer that."
+    }
+   ]
+  },
+  {
+   "id": "RAID",
+   "name": "Enemy Merchants Intercepted!",
+   "screen": "navy",
+   "how": "code",
+   "same": "Names the blockading fleet and the deal it stopped.",
+   "note": "Original: from the notes in docs/rules/11-screens.md, no picture of our own.",
+   "captures": [],
+   "rows": [
+    {
+     "id": "RAID-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Page",
+     "original": "A world map with skulls at the sea zone, arrows for the next one",
+     "ours": "A list in a card, without a map",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "RAID-2",
+     "kind": "actions",
+     "diff": "different",
+     "what": "How it opens",
+     "original": "Between the turns, by itself",
+     "ours": "From a line in the news",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "CITY",
+   "name": "City",
+   "screen": "city",
+   "how": "played",
+   "same": "A painted city where a click on a building opens its popup; workers, labour and food at the edge.",
+   "captures": [
+    "original-comparison-2026-12-11/original/06-city-steel-mill.jpg",
+    "original-comparison-2026-12-11/original/easy/e05-easy-mills-built.jpg"
+   ],
+   "rows": [
+    {
+     "id": "CITY-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Window",
+     "original": "Fills the screen, with a back arrow",
+     "ours": "A large popup over the map, with a cross",
+     "state": "approved",
+     "said": "city can be a popup and you can adjust the size of the city this way",
+     "when": "2026-12-08",
+     "where": "Implement new art and UI resources"
+    },
+    {
+     "id": "CITY-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Picture",
+     "original": "The original's painting",
+     "ours": "Our own painted capital",
+     "state": "approved",
+     "said": "option A, the painted capital",
+     "when": "2026-12-02",
+     "where": "decision card in \"Finish remaining roadmap items\"",
+     "pick": true
+    },
+    {
+     "id": "CITY-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Names on the buildings",
+     "original": "A name appears at the top right under the pointer",
+     "ours": "A label on every building",
+     "state": "approved",
+     "said": "missing labels for the clickable areas",
+     "when": "2026-12-10",
+     "where": "your comment on the playable preview"
+    },
+    {
+     "id": "CITY-4",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Workers and food without words",
+     "original": "Pictures and numbers, the food by kind",
+     "ours": "Pictures and numbers; livestock and fish count as one",
+     "state": "approved",
+     "said": "we don't need text in the HUD it's enough to show labor icons, food requierment",
+     "when": "2026-12-08",
+     "where": "Implement new art and UI resources"
+    },
+    {
+     "id": "CITY-5",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Working and idle buildings",
+     "original": "Smoke and movement when a mill works",
+     "ours": "Lit windows and smoke while the mill works, dark when idle",
+     "state": "closed",
+     "pr": 208
+    },
+    {
+     "id": "CITY-6",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Building not available yet",
+     "original": "No building until its time",
+     "ours": "An empty lot with \"Needs Oil Drilling\"",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "CITY-7",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Transport Office and Railyard",
+     "original": "One Railyard",
+     "ours": "Two places: the building opens Transport, the train opens the Railyard",
+     "state": "approved",
+     "said": "split railyard and transport office in the map",
+     "when": "2026-12-09",
+     "where": "your City feedback in \"Redesign Diplomacy views by country\"",
+     "note": "You listed it as an idea to explore."
+    },
+    {
+     "id": "CITY-8",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Several popups open",
+     "original": "They can stay open side by side",
+     "ours": "One at a time",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "CITY-9",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Place of workers and food",
+     "original": "Workers at the left edge, food at the right edge",
+     "ours": "One strip at the right, with the ship holds too",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "CITY-10",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Capitol building",
+     "original": "Opens the Capitol",
+     "ours": "The left half opens the Trade School, the right half Diplomacy",
+     "state": "approved",
+     "said": "center building of Capitol will be divided into two",
+     "when": "2026-12-09",
+     "where": "your City feedback in \"Redesign Diplomacy views by country\""
+    }
+   ]
+  },
+  {
+   "id": "MILL",
+   "name": "City: mills and factories",
+   "screen": "city",
+   "how": "played",
+   "same": "Recipe in pictures, a slider for the amount, capacity.",
+   "captures": [
+    "original-comparison-2026-12-11/original/06-city-steel-mill.jpg",
+    "original-comparison-2026-12-11/original/easy/e05-easy-mills-built.jpg"
+   ],
+   "rows": [
+    {
+     "id": "MILL-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Popup shape",
+     "original": "Small, a title, \"Capacity: 2\" and pictures",
+     "ours": "A banner with picture, title, level and upgrade, then large pictures",
+     "state": "approved",
+     "said": "title moves to the top, no redundant margin above title and x button, they all one banner",
+     "when": "2026-12-09",
+     "where": "your City feedback in \"Redesign Diplomacy views by country\""
+    },
+    {
+     "id": "MILL-2",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Size of the building",
+     "original": "\"Capacity: 2\"",
+     "ours": "\"Level 1\"",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "MILL-3",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Upgrade",
+     "original": "A second popup with the materials, accept or decline",
+     "ours": "A second window with the materials, Accept and Decline",
+     "state": "closed",
+     "note": "Your words, 2026-12-30: \"another popup showing the needed materials for upgrade + accept or deny options\".",
+     "pr": 208
+    },
+    {
+     "id": "MILL-4",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Canned food",
+     "original": "One recipe",
+     "ours": "One recipe",
+     "state": "closed",
+     "pr": 204,
+     "note": "Your words, 2026-12-30: \"canned food is doubled for some reason\"."
+    },
+    {
+     "id": "MILL-5",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Stock beside each picture",
+     "original": "Not in the popup",
+     "ours": "\"1 (4)\": needed and in stock",
+     "state": "not",
+     "do": "keep",
+     "why": "You asked for \"1 (2)\" in the Armory. The same in the mills was my choice, and it saves opening the Warehouse."
+    }
+   ]
+  },
+  {
+   "id": "ARMOURY",
+   "name": "City: Armory",
+   "screen": "city",
+   "how": "played",
+   "same": "One regiment selected with its card, a grid of all, arrows to add and remove.",
+   "captures": [
+    "feedback/2026-12-09/05-original-armory.png"
+   ],
+   "rows": [
+    {
+     "id": "ARMOURY-1",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Cost and stock",
+     "original": "Two rows, \"Cost\" and \"Available\"",
+     "ours": "Once, as \"1 (2)\", with \"Training: 2\" beside the price",
+     "state": "approved",
+     "said": "avoid duplication of available and coast and merge them together",
+     "when": "2026-12-09",
+     "where": "your City feedback in \"Redesign Diplomacy views by country\""
+    },
+    {
+     "id": "ARMOURY-2",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "Combat engineers",
+     "original": "Eight kinds in the grid",
+     "ours": "Seven, without the engineers (Sapper)",
+     "state": "not",
+     "do": "later",
+     "note": "They break forts, so they fit the battle work of phase 2."
+    },
+    {
+     "id": "ARMOURY-3",
+     "kind": "rules",
+     "diff": "extra",
+     "what": "Labour as a cost",
+     "original": "Worker, arms, horses and money",
+     "ours": "Also labour",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "ARMOURY-4",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Upkeep line and refusal text",
+     "original": "Not there",
+     "ours": "Under the card",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "SCHOOL",
+   "name": "City: Capitol and Trade School",
+   "screen": "city",
+   "how": "played",
+   "same": "Trained and expert workers, migrants. The limit of migrants is the same: 2 a turn with 8 provinces.",
+   "note": "You remember 3 migrants a turn. The capture of the original shows \"Capacity: 2\" with 8 provinces.",
+   "captures": [
+    "original-comparison-2026-12-11/original/07-capitol-8-provinces.jpg"
+   ],
+   "rows": [
+    {
+     "id": "SCHOOL-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Capitol",
+     "original": "Its own popup, for migrants",
+     "ours": "Part of the Trade School popup",
+     "state": "not",
+     "do": "follow",
+     "note": "You gave half of the Capitol building to the Trade School (2026-12-09). Moving the migrants into that popup was mine."
+    },
+    {
+     "id": "SCHOOL-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Trade School layout",
+     "original": "A slider per kind of worker",
+     "ours": "Cards like the Armory",
+     "state": "approved",
+     "said": "I suggest unlike to original game following same style as army and univerisy",
+     "when": "2026-12-09",
+     "where": "your City feedback in \"Redesign Diplomacy views by country\""
+    },
+    {
+     "id": "SCHOOL-3",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "\"8 Provinces\" beside the limit",
+     "original": "Says why the limit is 2",
+     "ours": "Only the limit",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "UNI",
+   "name": "City: University",
+   "screen": "city",
+   "how": "played",
+   "same": "One card per kind of civilian, with cost.",
+   "captures": [
+    "original-comparison-2026-12-11/original/11-civilian-units-book.jpg"
+   ],
+   "rows": [
+    {
+     "id": "UNI-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Layout",
+     "original": "A small popup",
+     "ours": "The Armory's layout: card, grid, minus and plus",
+     "state": "approved",
+     "said": "same idea larger icons, similar to the army popup style, info, counts prices etc.",
+     "when": "2026-12-09",
+     "where": "your City feedback in \"Redesign Diplomacy views by country\""
+    },
+    {
+     "id": "UNI-2",
+     "kind": "rules",
+     "diff": "extra",
+     "what": "Labour as a cost",
+     "original": "Paper, an expert worker, money",
+     "ours": "Also 4 labour",
+     "state": "not",
+     "do": "follow",
+     "note": "You asked to show it, so the rule itself was already there from me.",
+     "before": {
+      "said": "we need to clarify the cost of work power as well not only the worker (both for uni and army)",
+      "when": "2026-12-10",
+      "where": "Rebuild playable preview for a spin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "YARD",
+   "name": "City: Shipyard, Railyard, Power Plant",
+   "screen": "city",
+   "how": "played",
+   "same": "Ship card with its numbers, grid of ships; freight cars with the recipe and a slider.",
+   "captures": [
+    "feedback/2026-12-09/03-original-shipyard.png",
+    "feedback/2026-12-09/04-original-railyard.png"
+   ],
+   "rows": [
+    {
+     "id": "YARD-1",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Two groups of ships",
+     "original": "One grid, cargo ships apart from warships",
+     "ours": "Two titled groups",
+     "state": "approved",
+     "said": "there is a clear seperation between cargo ships and battle ships - would be nice to do the same for our version",
+     "when": "2026-12-11",
+     "where": "Compare our game with the original",
+     "note": "The same idea as the original; the titles are ours."
+    },
+    {
+     "id": "YARD-2",
+     "kind": "rules",
+     "diff": "different",
+     "what": "First colony",
+     "original": "Not measured",
+     "ours": "Gives Clippers for free",
+     "state": "not",
+     "do": "later",
+     "note": "Measure in the original first."
+    }
+   ]
+  },
+  {
+   "id": "STORE",
+   "name": "City: Warehouse",
+   "screen": "city",
+   "how": "played",
+   "same": "Every good with its picture and count.",
+   "captures": [
+    "feedback/2026-12-09/07-original-warehouse.png"
+   ],
+   "rows": [
+    {
+     "id": "STORE-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Names beside the pictures",
+     "original": "Pictures only",
+     "ours": "A small name next to each",
+     "state": "approved",
+     "said": "should have primary icon, small name next to it and count",
+     "when": "2026-12-09",
+     "where": "your City feedback in \"Redesign Diplomacy views by country\""
+    },
+    {
+     "id": "STORE-2",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Warehouse and Capital in the Help menu",
+     "original": "Reached in the City only",
+     "ours": "Two more lines in the menu",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "STORE-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Capital window",
+     "original": "Not there: every building has its own popup",
+     "ours": "An older window with everything in sections, still opened from the Help menu",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "TRANS",
+   "name": "Transport",
+   "screen": "city",
+   "how": "main",
+   "same": "Now the original's book: two pages, every good in its place, \"carried / available\" on each bar, freight cars at the foot, no \"Auto\". Built on 2026-12-31 after your message.",
+   "captures": [
+    "original-comparison-2026-12-11/original/16-transport-turn2.jpg"
+   ],
+   "rows": [
+    {
+     "id": "TRANS-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "The old Transport screen",
+     "original": "An open book",
+     "ours": "One list, only the goods you have, with \"Auto\"",
+     "state": "closed",
+     "pr": 207,
+     "note": "Your words, 2026-12-30: \"stay closer to original game they already figured it out\"."
+    },
+    {
+     "id": "TRANS-2",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Names beside the pictures",
+     "original": "Pictures only",
+     "ours": "A name on each row",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TRANS-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Stock and use per turn",
+     "original": "Not there",
+     "ours": "Under each name",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "how many I have in stock, how many I use per tern",
+      "when": "2026-12-11",
+      "where": "Compare our game with the original"
+     }
+    },
+    {
+     "id": "TRANS-4",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Yellow line",
+     "original": "Red and green only",
+     "ours": "Red, yellow and green",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "perhaps we can show more colors: yellow - user per tern > transported",
+      "when": "2026-12-11",
+      "where": "Compare our game with the original"
+     }
+    },
+    {
+     "id": "TRANS-5",
+     "kind": "buttons",
+     "diff": "extra",
+     "what": "\"Feed workers first\"",
+     "original": "Not there",
+     "ours": "A button",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "Feed workers first",
+      "when": "2026-12-04",
+      "where": "decision card Q-13"
+     }
+    },
+    {
+     "id": "TRANS-6",
+     "kind": "buttons",
+     "diff": "extra",
+     "what": "\"Fill the cars\"",
+     "original": "Not there",
+     "ours": "A button while cars are free and goods are left",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TRANS-7",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "Fuel row and page titles",
+     "original": "Has a Fuel row, \"Transport\" and \"Ledger\"",
+     "ours": "Neither",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "TRADE",
+   "name": "Board of Trade",
+   "screen": "trade",
+   "how": "played",
+   "same": "Same rows in the same order; price, available, quantity; at most four bids; selling capped by the holds.",
+   "captures": [
+    "original-comparison-2026-12-11/original/08-board-of-trade-start.jpg",
+    "original-comparison-2026-12-11/original/09-board-three-offers.jpg",
+    "original-comparison-2026-12-11/original/17-board-of-trade-turn2.jpg"
+   ],
+   "rows": [
+    {
+     "id": "TRADE-1",
+     "kind": "actions",
+     "diff": "different",
+     "what": "No order at the start",
+     "original": "Neither bid nor offer",
+     "ours": "No order until you press Buy or Sell",
+     "state": "closed",
+     "pr": 205,
+     "note": "Your words, 2026-12-30: \"should be non by default\"."
+    },
+    {
+     "id": "TRADE-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Colours of the board",
+     "original": "Green chalkboard in a wooden frame",
+     "ours": "The same shape in our own wood, parchment and brass",
+     "state": "approved",
+     "pr": 210,
+     "said": "the green color is not exactly our theme work on the theme",
+     "when": "2026-12-30",
+     "where": "Make trade screen player friendly"
+    },
+    {
+     "id": "TRADE-3",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Holds",
+     "original": "A ship picture with the number",
+     "ours": "A ship picture beside the holds",
+     "state": "closed",
+     "pr": 205
+    },
+    {
+     "id": "TRADE-4",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "\"Who trades it\" button",
+     "original": "Not on the board",
+     "ours": "A small button per good opens Diplomacy on that good",
+     "state": "approved",
+     "pr": 210,
+     "said": "the who trades this should probably be part of \"diplomacy > trade\" screen",
+     "when": "2026-12-30",
+     "where": "Make trade screen player friendly"
+    },
+    {
+     "id": "TRADE-5",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Names of the goods",
+     "original": "Pictures only, the name at the top right",
+     "ours": "A name beside each picture; the Buy and Sell tabs keep their names",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TRADE-6",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Money line",
+     "original": "Only the cash",
+     "ours": "Cash, committed, credit limit, buying power, holds, goods bought",
+     "state": "not",
+     "do": "follow",
+     "note": "Pull request 205 makes it shorter and keeps it."
+    },
+    {
+     "id": "TRADE-7",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Amount to buy",
+     "original": "A bid has no number; you decide when an offer comes",
+     "ours": "You set the number on the board",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TRADE-8",
+     "kind": "rules",
+     "diff": "different",
+     "what": "How long orders last",
+     "original": "Until you change them",
+     "ours": "Until you change them",
+     "state": "closed",
+     "note": "Claude's decision, not yours; say so if you want one turn only."
+    },
+    {
+     "id": "TRADE-9",
+     "kind": "layout",
+     "diff": "extra",
+     "what": "Tabs on the board",
+     "original": "No tabs",
+     "ours": "Board, Trade policies, Trade Book, Market",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "Where should the market view live? let's go with your suggstion",
+      "when": "2026-12-11",
+      "where": "Compare our game with the original"
+     }
+    },
+    {
+     "id": "TRADE-10",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Details fold and price arrows",
+     "original": "Not there",
+     "ours": "A fold with explanations; arrows for price up or down",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TRADE-11",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Trade without a consulate",
+     "original": "Minor countries trade with you from the first turn",
+     "ours": "A consulate is needed first",
+     "state": "approved",
+     "said": "yes, if the six switches blocked on comp player it make sense to wait for phase 2",
+     "when": "2026-12-26",
+     "where": "decision card Q-29",
+     "scope": "wait",
+     "task": "D8",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e34-deal-book-no-consulate.jpg"
+     ]
+    },
+    {
+     "id": "TRADE-12",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Markets of minor countries",
+     "original": "They change as those countries grow",
+     "ours": "Fixed",
+     "state": "approved",
+     "said": "yes, if the six switches blocked on comp player it make sense to wait for phase 2",
+     "when": "2026-12-26",
+     "where": "decision card Q-29",
+     "scope": "wait",
+     "task": "D7"
+    },
+    {
+     "id": "TRADE-13",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Order for a good nobody trades now",
+     "original": "Not checked",
+     "ours": "Allowed; what is not filled comes back at the end of the turn",
+     "state": "approved",
+     "pr": 210,
+     "said": "I don't like the idea that orders to buy or sell are disabled",
+     "when": "2026-12-30",
+     "where": "Make trade screen player friendly"
+    }
+   ]
+  },
+  {
+   "id": "OFFER",
+   "name": "Offer Sheet",
+   "screen": "trade",
+   "how": "played",
+   "same": "Opens between turns, one offer at a time: goods, amount, price, \"No more offers\", reject, accept, and the minister's advice beside it.",
+   "captures": [
+    "original-comparison-2026-12-11/original/together/t04-offer-sheet-between-turns.jpg",
+    "original-comparison-2026-12-11/original/normal-2026-12-26/08-offer-sheet.jpg"
+   ],
+   "rows": [
+    {
+     "id": "OFFER-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Look",
+     "original": "A desk with a parchment and a leather book, a red and a blue seal",
+     "ours": "Two plain cards and two buttons",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "OFFER-2",
+     "kind": "shows",
+     "diff": "different",
+     "what": "The other side of the sheet",
+     "original": "Minister's advice or his statistics",
+     "ours": "Sellers and bidders on top, advice under it",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "OFFER-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Names beside the goods at the edge",
+     "original": "Picture tabs",
+     "ours": "Picture and name",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "OFFER-4",
+     "kind": "buttons",
+     "diff": "extra",
+     "what": "\"Fill the rest from my bids\"",
+     "original": "Not there",
+     "ours": "A button that answers all remaining offers",
+     "state": "not",
+     "do": "keep",
+     "why": "It saves many clicks in a long game."
+    }
+   ]
+  },
+  {
+   "id": "BOOK",
+   "name": "Trade Book and market between turns",
+   "screen": "trade",
+   "how": "played",
+   "same": "Per good: who offers and who bids, with units and flags.",
+   "captures": [
+    "original-comparison-2026-12-11/original/together/t01-market-hardware-bidders.jpg"
+   ],
+   "rows": [
+    {
+     "id": "BOOK-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "\"Buy from\" with plus and minus",
+     "original": "Looking only",
+     "ours": "You choose the seller",
+     "state": "approved",
+     "said": "to choose what to buy and from whom",
+     "when": "2026-12-11",
+     "where": "Compare our game with the original"
+    },
+    {
+     "id": "BOOK-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Look",
+     "original": "An open book with picture tabs",
+     "ours": "A plain page with buttons for next and previous",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "BOOK-3",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Which goods you can open",
+     "original": "Only those you bid on",
+     "ours": "All of them",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "DEAL",
+   "name": "Deal Book",
+   "screen": "trade",
+   "how": "played",
+   "same": "Opens by itself after trade: sold, bought, bottom line, credit limit.",
+   "captures": [
+    "original-comparison-2026-12-11/original/15-deal-book-turn1.jpg",
+    "original-comparison-2026-12-11/original/normal-2026-12-26/06-turn1-ledger-credit-200.jpg"
+   ],
+   "rows": [
+    {
+     "id": "DEAL-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Look",
+     "original": "A book over the whole screen, a tab per good",
+     "ours": "A small window",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "DEAL-2",
+     "kind": "actions",
+     "diff": "different",
+     "what": "A turn without trade",
+     "original": "The book opens all the same",
+     "ours": "It does not open",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "DEAL-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "\"Current credit line\" and its text",
+     "original": "One line: Credit Limit",
+     "ours": "Debt, limit, buying power and a long text about the bank",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "DEAL-4",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "\"Not traded\"",
+     "original": "Shown as \"offered to sell us\"",
+     "ours": "A separate block",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "DIP",
+   "name": "Diplomacy: map and information",
+   "screen": "diplomacy",
+   "how": "played",
+   "same": "World map coloured by country or relation; provinces, military and industry in words; most favoured partner.",
+   "captures": [
+    "original-comparison-2026-12-11/original/10-diplomacy-information.jpg",
+    "original-comparison-2026-12-11/original/easy/e06-diplomacy-information.jpg"
+   ],
+   "rows": [
+    {
+     "id": "DIP-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Layout",
+     "original": "Map over the panel, round picture tabs",
+     "ours": "Map over the panel, picture tabs at its left edge",
+     "state": "closed",
+     "pr": 206,
+     "note": "Your words, 2026-12-30: \"reduce the amount of text and increase the amount of icons used\"."
+    },
+    {
+     "id": "DIP-2",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Words on the panel",
+     "original": "Pictures, short words",
+     "ours": "Pictures and figures, the words as tooltips",
+     "state": "closed",
+     "pr": 206
+    },
+    {
+     "id": "DIP-3",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Tabs",
+     "original": "Information, Council, Overtures, Grants, Trade Policies",
+     "ours": "Information, Diplomatic, Relationships, Trade, Military",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "grants tab should be replaced with \"relationships\"",
+      "when": "2026-12-10",
+      "where": "Redesign Diplomacy views by country"
+     }
+    },
+    {
+     "id": "DIP-4",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "Council tab",
+     "original": "Says when the governors meet and how they lean",
+     "ours": "Not on this screen",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "DIP-5",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Military tab",
+     "original": "Not there",
+     "ours": "Strength of each province and ships",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "add a new tab that doesn't exist in the orginal game: something like military power",
+      "when": "2026-12-10",
+      "where": "Redesign Diplomacy views by country"
+     }
+    },
+    {
+     "id": "DIP-6",
+     "kind": "actions",
+     "diff": "different",
+     "what": "Another country selected",
+     "original": "Its information, your actions stay",
+     "ours": "You see the world from its side, without actions",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "I suggest (unlike the real game)",
+      "when": "2026-12-10",
+      "where": "Redesign Diplomacy views by country"
+     }
+    },
+    {
+     "id": "DIP-7",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "List of countries with flags",
+     "original": "Not there: you click the map",
+     "ours": "All countries, yours first",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "flags should include yourself as first one",
+      "when": "2026-12-10",
+      "where": "Redesign Diplomacy views by country"
+     }
+    },
+    {
+     "id": "DIP-8",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Imports",
+     "original": "Exports only",
+     "ours": "\"Goods from abroad\"",
+     "state": "not",
+     "do": "confirm",
+     "before": {
+      "said": "imports (not in the real game but I think it can move here)",
+      "when": "2026-12-10",
+      "where": "Redesign Diplomacy views by country"
+     }
+    },
+    {
+     "id": "DIP-9",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Sellers and buyers of one good",
+     "original": "Not there",
+     "ours": "Pick a good on the Trade screen; the map marks who sells and buys it",
+     "state": "approved",
+     "said": "the who trades this should probably be part of \"diplomacy > trade\" screen",
+     "when": "2026-12-30",
+     "where": "Make trade screen player friendly",
+     "pr": 206
+    }
+   ]
+  },
+  {
+   "id": "ACT",
+   "name": "Diplomacy: overtures, grants, trade policies",
+   "screen": "diplomacy",
+   "how": "played",
+   "same": "Seven overtures, four grants once or every turn, six subsidies, boycotts; pick an action, then click the country.",
+   "captures": [
+    "original-comparison-2026-12-11/original/easy/e07-offer-treaties-consulate.jpg",
+    "original-comparison-2026-12-11/original/easy/e10-grants-map-start.jpg",
+    "original-comparison-2026-12-11/original/easy/e12-trade-policies.jpg"
+   ],
+   "rows": [
+    {
+     "id": "ACT-1",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Refusals",
+     "original": "A report from the Foreign Minister",
+     "ours": "The country is dimmed, with the reason",
+     "state": "approved",
+     "said": "avoid showing non allowed actions replace them with non allowed icon",
+     "when": "2026-12-11",
+     "where": "Explore mini map presentation options",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e08-embassy-needs-consulate.jpg"
+     ]
+    },
+    {
+     "id": "ACT-2",
+     "kind": "buttons",
+     "diff": "extra",
+     "what": "\"Propose alliance\" button",
+     "original": "Only the overture picture",
+     "ours": "One more button",
+     "state": "approved",
+     "said": "Both",
+     "when": "2026-12-10",
+     "where": "decision card Q-23"
+    },
+    {
+     "id": "ACT-3",
+     "kind": "layout",
+     "diff": "extra",
+     "what": "Trade policies in two places",
+     "original": "On the Diplomacy screen",
+     "ours": "Also a map on the Board of Trade, drawn differently",
+     "state": "not",
+     "do": "follow",
+     "note": "My records credit the second map to you (2026-11-24), but I have no message of yours with it."
+    },
+    {
+     "id": "ACT-4",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Relations at the start",
+     "original": "Every country yellow",
+     "ours": "Great Powers beige, minor countries yellow",
+     "state": "not",
+     "do": "follow",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e10-grants-map-start.jpg"
+     ]
+    },
+    {
+     "id": "ACT-5",
+     "kind": "rules",
+     "diff": "different",
+     "what": "How fast relations grow",
+     "original": "$8,000 in grants did not change the colour",
+     "ours": "A $5,000 grant is more than half a colour step",
+     "state": "approved",
+     "said": "yes, if the six switches blocked on comp player it make sense to wait for phase 2",
+     "when": "2026-12-26",
+     "where": "decision card Q-29",
+     "scope": "wait",
+     "task": "T4",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e33-relations-after-8000-grants.jpg"
+     ]
+    },
+    {
+     "id": "ACT-6",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Invitation to join the empire",
+     "original": "Can be sent at any time; the country may refuse",
+     "ours": "Only from dark green on",
+     "state": "not",
+     "do": "follow",
+     "captures": [
+      "original-comparison-2026-12-11/original/easy/e27-empire-invitation.jpg"
+     ]
+    },
+    {
+     "id": "ACT-7",
+     "kind": "rules",
+     "diff": "different",
+     "what": "A fallen capital",
+     "original": "Not measured",
+     "ours": "The whole country becomes yours",
+     "state": "not",
+     "do": "later",
+     "note": "Measure in the original first."
+    },
+    {
+     "id": "ACT-8",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Whom you can declare war on",
+     "original": "Any country, without conditions",
+     "ours": "Any country, overseas too",
+     "state": "closed",
+     "pr": 204,
+     "note": "You asked on 2026-12-30 to allow war overseas."
+    }
+   ]
+  },
+  {
+   "id": "ACCEPT",
+   "name": "Offers of alliance and peace",
+   "screen": "diplomacy",
+   "how": "played",
+   "same": "The sentence, Reject and Accept, Escape rejects.",
+   "captures": [
+    "original-comparison-2026-12-11/original/14-alliance-offer.jpg",
+    "original-comparison-2026-12-11/original/together/t03-peace-offer.jpg"
+   ],
+   "rows": [
+    {
+     "id": "ACCEPT-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Look",
+     "original": "The world map with a parchment and two seals with wreaths",
+     "ours": "A small card with two buttons",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "ACCEPT-2",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "Map with the other country",
+     "original": "Shows where it lies",
+     "ours": "No map",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "TIMES",
+   "name": "Newspaper and minister cards",
+   "screen": "panel",
+   "how": "played",
+   "same": "Headlines about treaties and wars; ministers' cards for a General, a warning, the bank.",
+   "captures": [
+    "original-comparison-2026-12-11/original/easy/e15-newspaper-war-declared.jpg",
+    "original-comparison-2026-12-11/original/easy/e24-newspaper-peace-pact.jpg",
+    "original-comparison-2026-12-11/original/normal-2026-12-26/12-over-limit-first-warning.jpg"
+   ],
+   "rows": [
+    {
+     "id": "TIMES-1",
+     "kind": "actions",
+     "diff": "different",
+     "what": "When it opens",
+     "original": "By itself each turn",
+     "ours": "Only from a line in Reports or the Help menu",
+     "state": "not",
+     "do": "follow",
+     "note": "In my game today three turns passed without any window."
+    },
+    {
+     "id": "TIMES-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Look",
+     "original": "A newspaper page with a date line",
+     "ours": "A small card with one line per headline",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TIMES-3",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Advice",
+     "original": "A card over the newspaper",
+     "ours": "A list under the headlines",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TIMES-4",
+     "kind": "rules",
+     "diff": "missing",
+     "what": "Random events",
+     "original": "Some news changes the game",
+     "ours": "None",
+     "state": "approved",
+     "said": "yes, if the six switches blocked on comp player it make sense to wait for phase 2",
+     "when": "2026-12-26",
+     "where": "decision card Q-29",
+     "scope": "wait",
+     "task": "T4"
+    }
+   ]
+  },
+  {
+   "id": "TECH",
+   "name": "Technology",
+   "screen": "tech",
+   "how": "played",
+   "same": "Inventions become available by date, with a price; one click buys.",
+   "note": "No capture of our own: the original's side is from a published play-through (docs/rules/11-screens.md section 9).",
+   "captures": [],
+   "rows": [
+    {
+     "id": "TECH-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Look",
+     "original": "A table on parchment, a woodcut per invention, \"Purchased in 1820\"",
+     "ours": "A list with small pictures",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TECH-2",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "Story of each invention",
+     "original": "A \"Details\" page with a short history",
+     "ours": "Not there",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TECH-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Coming inventions with dates",
+     "original": "Not shown",
+     "ours": "A list with all dates",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TECH-4",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "Card for a new invention",
+     "original": "A full-screen card the next turn",
+     "ours": "A line in Reports",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "TECH-5",
+     "kind": "rules",
+     "diff": "different",
+     "what": "What needs an invention",
+     "original": "Level 2 and 3 of farms and mines, and rails on hills",
+     "ours": "Levels are open from the start",
+     "state": "approved",
+     "said": "yes, if the six switches blocked on comp player it make sense to wait for phase 2",
+     "when": "2026-12-26",
+     "where": "decision card Q-29",
+     "scope": "wait",
+     "task": "D5"
+    },
+    {
+     "id": "TECH-6",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Dates",
+     "original": "Spread over a hundred years",
+     "ours": "Pressed into 41 turns",
+     "state": "not",
+     "do": "follow",
+     "note": "It follows from the 41 turns you chose. The dates themselves were my choice."
+    }
+   ]
+  },
+  {
+   "id": "HELP",
+   "name": "Help menu and Status",
+   "screen": "panel",
+   "how": "played",
+   "same": "Advice, Tips, Newspaper, Deal Book, Battle Report, Status.",
+   "captures": [
+    "original-comparison-2026-12-11/original/easy/e26-help-menu.jpg",
+    "original-comparison-2026-12-11/original/intro/i02-council-projection-1820.jpg"
+   ],
+   "rows": [
+    {
+     "id": "HELP-1",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Charts",
+     "original": "Ten charts with picture tabs, a coloured bar per country, no numbers",
+     "ours": "A menu of nine measures with places and lines over time",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "HELP-2",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Overview page",
+     "original": "Not there",
+     "ours": "Map facts, score parts and a table of all scores",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "HELP-3",
+     "kind": "layout",
+     "diff": "extra",
+     "what": "Garrison Book",
+     "original": "Opened from the map",
+     "ours": "A tab in Status",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "HELP-4",
+     "kind": "shows",
+     "diff": "missing",
+     "what": "Diplomatic Strength chart",
+     "original": "There",
+     "ours": "Not there",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "COUNCIL",
+   "name": "Council of Governors",
+   "screen": "council",
+   "how": "played",
+   "same": "Map with a flag for each vote, two candidates, four lines of votes and a total.",
+   "captures": [
+    "original-comparison-2026-12-11/original/intro/i03-council-1825-zimm-vs-deneb.jpg"
+   ],
+   "rows": [
+    {
+     "id": "COUNCIL-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Rules under the votes",
+     "original": "Numbers only",
+     "ours": "Several sentences about how governors vote",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "COUNCIL-2",
+     "kind": "rules",
+     "diff": "different",
+     "what": "When the game ends",
+     "original": "Meetings every ten years to 1915",
+     "ours": "One meeting, at turn 41, then the game ends",
+     "state": "not",
+     "do": "confirm",
+     "note": "You chose longer games with the original Council on (2026-12-12), so turn 41 was added. You did not say the game should end there. Question Q-12, the 400-turn calendar, is open."
+    },
+    {
+     "id": "COUNCIL-3",
+     "kind": "buttons",
+     "diff": "different",
+     "what": "Leaving the page",
+     "original": "A back arrow",
+     "ours": "\"See the final scores\"",
+     "state": "not",
+     "do": "follow"
+    }
+   ]
+  },
+  {
+   "id": "END",
+   "name": "End of the game",
+   "screen": "council",
+   "how": "played",
+   "same": "Points by category, subtotal, difficulty, total.",
+   "note": "No capture of our own: the original's side is from a published play-through (docs/rules/11-screens.md section 8.2).",
+   "captures": [],
+   "rows": [
+    {
+     "id": "END-1",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Table of all countries",
+     "original": "Not there",
+     "ours": "Ten columns per country under your points",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "END-2",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Look",
+     "original": "A parchment \"Victory for ...\"",
+     "ours": "A card \"Game over\"",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "END-3",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Weights of the score",
+     "original": "Hidden",
+     "ours": "Numbers I chose",
+     "state": "not",
+     "do": "keep",
+     "note": "Decision card Q-10.",
+     "why": "The original hides its numbers, so there is nothing to copy."
+    }
+   ]
+  },
+  {
+   "id": "ALL",
+   "name": "Every window",
+   "screen": "art",
+   "how": "played",
+   "same": "One window style everywhere.",
+   "captures": [
+    "original-comparison-2026-12-11/original/06-city-steel-mill.jpg",
+    "original-comparison-2026-12-11/original/08-board-of-trade-start.jpg"
+   ],
+   "rows": [
+    {
+     "id": "ALL-1",
+     "kind": "layout",
+     "diff": "different",
+     "what": "Style",
+     "original": "Dark carved wood, painted",
+     "ours": "Brick border, brown banner, parchment inside",
+     "state": "approved",
+     "said": "Brick and parchment",
+     "when": "2026-12-08",
+     "where": "decision card Q-17"
+    },
+    {
+     "id": "ALL-2",
+     "kind": "buttons",
+     "diff": "different",
+     "what": "Closing a window",
+     "original": "A back arrow at the top left, \"?\" at the top right",
+     "ours": "A cross at the top right, no \"?\"",
+     "state": "not",
+     "do": "follow"
+    },
+    {
+     "id": "ALL-3",
+     "kind": "shows",
+     "diff": "extra",
+     "what": "Words",
+     "original": "Pictures; the name appears at the top right",
+     "ours": "Many labels and explanations",
+     "state": "not",
+     "do": "follow",
+     "note": "You asked for fewer words on Diplomacy (2026-12-30). I suggest the same for every window."
+    },
+    {
+     "id": "ALL-4",
+     "kind": "shows",
+     "diff": "different",
+     "what": "Pictures on the menu buttons",
+     "original": "Painted picture buttons",
+     "ours": "Brass emblems on plates",
+     "state": "not",
+     "do": "follow",
+     "note": "You disliked the earlier set on 2026-12-27; I have seen no answer to the new one."
+    },
+    {
+     "id": "ALL-5",
+     "kind": "rules",
+     "diff": "different",
+     "what": "Phone and small screens",
+     "original": "None",
+     "ours": "Parked",
+     "state": "approved",
+     "said": "park phone layout",
+     "when": "2026-12-03",
+     "where": "Rebuild the roadmap report",
+     "scope": "wait",
+     "task": "F2"
+    }
+   ]
+  }
+ ],
+ "notCompared": [
+  {
+   "what": "Game menu",
+   "ours": "New game, About, and Final scores after the end",
+   "why": "I have no picture of the original's menu."
+  },
+  {
+   "what": "Saving and loading",
+   "ours": "Saves by itself; at the next start you continue or begin a new game",
+   "why": "I have no picture of the original's save and load windows."
+  },
+  {
+   "what": "Sea battle report",
+   "ours": "A card with the ships of both sides, sunk or damaged",
+   "why": "No sea battle was seen in the original."
+  }
+ ]
+}
