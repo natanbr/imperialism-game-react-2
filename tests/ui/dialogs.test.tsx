@@ -533,10 +533,10 @@ describe('FR-425 FR-428 the Board of Trade on smaller windows', () => {
 
   // Re-recorded by M18c FR-574: old Commodity, Price, In warehouse, Buy, Sell, Minor nations; still six columns in the
   // places the narrow rules count on (1 the name, 6 the minors), now name, price, stock, the Buy/Sell choice, its stepper
-  it('FR-428 FR-574 the Board keeps the columns its narrow rules count on: name, price, stock, order, quantity, market', () => {
+  it('FR-428 FR-574 the Board keeps the columns its narrow rules count on: name, order, price, stock, amount, market', () => {
     show(start(), { isMarketOpen: true });
     render(<MarketModal />);
     const head = within(screen.getByRole('dialog', { name: 'Board of Trade — Testland' }).querySelector('table')!).getAllByRole('columnheader').map((th) => text(th));
-    expect(head).toEqual(['Commodity', 'Price', 'Available', 'Order', 'Quantity', 'Market']);
+    expect(head).toEqual(['Commodity', 'Order', 'Price', 'Available', 'Amount', 'Who trades it']);
   });
 });

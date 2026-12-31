@@ -173,7 +173,7 @@ test.describe('at 800x600', () => {
     const board = page.getByRole('dialog', { name: 'Board of Trade' });
     await expect(board).toBeVisible();
     const sideways = await board.evaluate((el) =>
-      [el, ...Array.from(el.querySelectorAll('*'))].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').length
+      [el, ...Array.from(el.querySelectorAll('*'))].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible' && getComputedStyle(e).clipPath !== 'inset(50%)').length
     );
     expect(sideways).toBe(0);
     const box = (await board.boundingBox())!;

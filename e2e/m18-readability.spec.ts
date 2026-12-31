@@ -57,12 +57,10 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.getByRole('button', { name: 'Open Market' }).click();
       const board = page.getByRole('dialog', { name: /^Board of Trade/ });
       await expect(board).toBeVisible();
-      await expect(board.getByRole('button', { name: 'Buy one more Coal' })).toBeAttached();
-      // Re-targeted by M18c FR-574 FR-575: a row shows the stepper of the side chosen (Clothing opens on Buy here), and the
-      // duration line is in the Details under the table (FR-906); every tab is read for the old words
-      // M18c review round: Buy and Sell are radios (were toggle buttons)
-      await board.getByRole('radio', { name: 'Sell Clothing', exact: true }).click();
-      await expect(board.getByRole('button', { name: 'Sell one more Clothing' })).toBeAttached();
+      await expect(board.getByRole('button', { name: 'Buy Coal', exact: true })).toBeAttached();
+      // FR-1670: an order's own controls are read too; the duration line is in the Details under the table (FR-906)
+      await board.getByRole('button', { name: 'Buy Clothing', exact: true }).click();
+      await expect(board.getByRole('button', { name: 'Buy one more Clothing' })).toBeAttached();
       const words = () =>
         board.evaluate((el) => {
           const names = [...el.querySelectorAll('[aria-label], [title]')].map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.getAttribute('title') ?? ''}`);
