@@ -16,7 +16,7 @@ test('FR-1104 FR-1105 the Military tab: provinces, columns, our forces, another 
   await expect(map).toBeVisible();
   await expect(map.locator('[data-province]')).toHaveCount(12);
   await expect(map.locator('[data-column="ours"]')).toHaveCount(4);
-  await expect(map.locator('[data-columns-for="province-nation-2-nw"] [data-column="unknown"]')).toHaveCount(1);
+  await expect(map.locator('[data-province="province-nation-2-nw"]')).toHaveAttribute('data-fog', 'true');
   await expect(dialog.getByTestId('military-totals')).toHaveText('Our regiments: 19. Our squadrons: 0 (0 ships).');
   const path = (name: string) => (process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name));
   await page.screenshot({ path: path('i4-military.png') });
@@ -25,7 +25,7 @@ test('FR-1104 FR-1105 the Military tab: provinces, columns, our forces, another 
   await expect(dialog.getByTestId('province-selected')).toHaveCount(1);
   await dialog.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Valdoria', exact: true }).click();
   await expect(dialog.getByTestId('band-title')).toHaveText('Military: Valdoria, as our scouts see it');
-  await expect(dialog.getByTestId('military-nation-2').getByRole('row')).toHaveCount(5);
+  await expect(dialog.getByTestId('military-nation-2').getByRole('list', { name: 'Provinces' }).getByRole('listitem')).toHaveCount(4);
   await page.screenshot({ path: path('i4-military-valdoria.png') });
   const [d, m] = await Promise.all([dialog.boundingBox(), map.boundingBox()]);
   expect(d!.y >= 0 && d!.y + d!.height <= 900).toBe(true);

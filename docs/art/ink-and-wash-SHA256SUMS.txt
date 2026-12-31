@@ -126,7 +126,7 @@ ed6fb3ce4c9e97c008d3fdf9b91a08dc718d43540738750610fc88901c3e1dd8  public/assets/
 dc2ecc83fbe347d66ef68ac22c594c76d00e84488ae330d8fddb32bf713537aa  public/assets/ink-and-wash/infrastructure/rail-bridge.svg
 fb280182101e718fc512a1601332e7c2cf6e56d71734e55b3559addb167b58c0  public/assets/ink-and-wash/infrastructure/rail-curve.svg
 db2b7e93accf302c26c7c34564b8f4ef9e69ae34a34aa8b1e7204f20db53eabf  public/assets/ink-and-wash/infrastructure/rail-straight.svg
-a419da527bb0bcc40079aaf73131a4884a4fb557676a15050f972b7898c1eeef  public/assets/ink-and-wash/manifest.json
+345457fab4942a233e4c2fb3ff37b0e1dd080816f1710c2d2d9caac12015bfbf  public/assets/ink-and-wash/manifest.json
 5f4ce0fa9b84121251e7983fc6ccfdcd6879d6d8726e3043212d1f09446d9038  public/assets/ink-and-wash/map-ui/army-attack.svg
 fa328773f870ad40092471140c76669451ef6519de102a8ddf282f4c471857b6  public/assets/ink-and-wash/map-ui/army-movement-arrowhead.svg
 b9e825bb67962fde484a273c08e34decaded38365a7c34d4423afe52729094ed  public/assets/ink-and-wash/map-ui/army-movement-committed.svg
@@ -265,5 +265,5 @@ d421aa3a161a54cbb63f640a0f04a9680ef5c8716cbb66868557bdbd332b5227  public/assets/
 bfa202c10875e34ea645637245c3709f15d39184a2d87250fdf22e944a96ca24  public/assets/ink-and-wash/workers/forester.png
 97cae432db9b07f777c8a59d8e66b6acd75f82078bd6d75a56892369b0d8eba0  public/assets/ink-and-wash/workers/group.png
 b7e5c827401b1f41cdbbe0fbd938afb91099d2fa0ee3e905949fd5d7395d1d19  public/assets/ink-and-wash/workers/miner.png
-e30511debc37178e4e7931a89b2f317c4f9a148dc7289a6cfee4c553fc4cf580  public/assets/ink-and-wash/workers/prospector.png
+42e501a731f93b8e1931f7f249e38307dec5e48725b9b282a7c6186a161eef77  public/assets/ink-and-wash/workers/prospector.png
 134e8836eb129fe26ee44a8845960fc62ca177ee5002c3c0be32f7ae00824af4  public/assets/ink-and-wash/workers/rancher.png

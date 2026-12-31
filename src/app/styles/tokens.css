@@ -212,7 +212,6 @@
   --color-military-4: #56211d;
 
   /* Map (the tiles have no tint of their own since M11: they lie on the ground, FR-321; Q71) */
-  --color-job-completed: var(--color-highlight);
   --color-background-worker: var(--color-surface-raised);
   --color-worker-selected: var(--color-map-accent);
 
@@ -268,7 +267,6 @@
   /* Shadows */
   --shadow-sm: 0 0 2px var(--color-surface-raised);
   --shadow-md: inset 0 0 0 1px var(--color-ink-muted);
-  --shadow-lg: inset 0 0 0 2px var(--color-highlight);
   --shadow-panel: 0 0 10px rgba(40, 36, 28, 0.15);
   --shadow-dialog: 0 10px 30px rgba(40, 36, 28, 0.25);
 

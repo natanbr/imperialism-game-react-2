@@ -1,6 +1,6 @@
 // FR-780 to FR-783: voyages through the sea regions. A squadron crosses the named sea regions (FR-696) at the speed of
 // its slowest ship (rules 08 §6: "Speed: sea zones per turn"), so a far coast can take more than one turn; while at sea
-// it holds no coast (closes no port, fights nobody, is not repaired) and counts as the nation's one squadron at sea.
+// it holds no coast (closes no port, fights nobody, is not repaired) and leaves the nation's other squadrons free to sail (FR-1665).
 import { describe, expect, it } from 'vitest';
 import { WARSHIPS } from '@/definisions/ships';
 import { blockadeOrder, coastalDefenceOrder } from '@/engine/ai/navalDefence';
@@ -135,12 +135,12 @@ describe('FR-781 a squadron at sea between coasts', () => {
     expect(next.events.filter(e => e.type === 'naval-engagement')).toEqual([]);
   });
 
-  it('is the one squadron at sea: ships built meanwhile stay at the berth and cannot sail, and join it when it is home', () => {
+  it('FR-1665 ships built meanwhile wait at the berth as a squadron that may sail too', () => {
     const s = underway();
     const fresh = { ...squadron(N1, [ship(N1, 'frigate', 5)]), id: 'fleet-new' };
     const both = withFleets(s, [...s.fleets, fresh]);
     expect(homeFleet(both, N1)?.id).toBe('fleet-new');
-    expect(tryApplyOrder(both, order(N1, 'fleet-new', 'sail', enemyCapital(s))).result).toEqual({ ok: false, reason: 'invalid-target' });
+    expect(tryApplyOrder(both, order(N1, 'fleet-new', 'sail', enemyCapital(s))).result).toEqual({ ok: true });
     const after = turn(both);
     expect(after.fleets.filter(f => f.ownerNationId === N1)).toHaveLength(2);
   });

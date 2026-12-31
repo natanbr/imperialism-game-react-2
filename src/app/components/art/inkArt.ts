@@ -326,6 +326,12 @@ const CIVILIAN_ART: Record<WorkerType, string> = {
 /** The civilian's figure (FR-325, FR-332), by its `WorkerType` of `types/Workers.ts`. */
 export const civilianArt = (type: WorkerType): string => CIVILIAN_ART[type];
 
+/** The frames of a strip of a civilian at work. */
+export const WORK_FRAMES = 6;
+/** FR-1664: the civilian at work, a strip of WORK_FRAMES square frames (scripts/worker-sprites/men.py); the Developer has none. */
+export const workingArt = (type: WorkerType): string | undefined =>
+  type === "developer" ? undefined : `/assets/map-atlases/work-${type}.webp`;
+
 /** The industrial workers' grade icons (FR-318 (e)). */
 const GRADE_ART: Record<WorkerGrade, string> = {
   untrained: icon("worker-icons", "worker-icons/untrained.png"),
@@ -519,7 +525,8 @@ export const uiFrameOf = (src: string): { index: number; count: number } | undef
   return at?.sheet === UI_ATLAS ? { index: at.index, count: at.count } : undefined;
 };
 
-/** The Diplomacy screen's controls (FR-666): each overture, the grant, the subsidy and the boycott. */
+/** The pack's pictures for each overture, the grant, the subsidy and the boycott (FR-666). The Diplomacy screens draw their
+    own set since FR-1681 (diplomacy/DiplomacyIcons.tsx); the pack's stay listed with its files. */
 export const DIPLOMACY_ART: Record<Overture | "grant" | "subsidy" | "boycott", string> = {
   consulate: icon("diplomacy", "diplomacy/consulate.png"),
   embassy: icon("diplomacy", "diplomacy/embassy.png"),

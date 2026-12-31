@@ -1,4 +1,5 @@
 "use client";
+import { sendShips } from "../navy/sendShips";
 import React, { useId, useMemo, useState } from "react";
 import { useGameStore } from "@/store/rootStore";
 import { MilitaryMap } from "../diplomacy/MilitaryMap";
@@ -49,7 +50,7 @@ export function TacticalLayer() {
         setNote(undefined);
         return;
       case "order":
-        if (!s.submitOrder(result.order).ok) return;
+        if (!sendShips(result.order)) return;
         s.clearArmySelection();
         s.selectFleet(null);
         setNote(result.text);

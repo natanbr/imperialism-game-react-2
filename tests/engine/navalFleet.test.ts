@@ -92,7 +92,7 @@ it('FR-549 sails from either home to each island, edits, cancels and consolidate
   const away = sailUntilArrived(edited,{[N1]:[build('frigate',1)]}).state;
   const atHome = away.fleets.find(f => f.ownerNationId === N1 && !f.approach)!;
   expect(away.fleets.find(f => f.id === fleetId)?.approach?.provinceId).toBe(otherIsland);
-  expect(tryApplyOrder(away,sail(N1,atHome.id,island)).result.ok).toBe(false);
+  expect(tryApplyOrder(away,sail(N1,atHome.id,island)).result.ok).toBe(true); // FR-1665: each squadron sails
   const returned = sailUntilArrived(away,{[N1]:[{kind:'setFleetMission',nationId:N1,fleetId,mission:'return'}]}).state;
   const own = returned.fleets.filter(f => f.ownerNationId === N1);
   expect(own).toHaveLength(1);

@@ -6,13 +6,13 @@ import type { CouncilMetEvent, GameEvent } from '@/engine';
 import type { RewardEvent } from './rewardQueue';
 import type { CapitalSectionId, CityBuildingId, CityTarget } from '@/components/city/cityLayout';
 
-/** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 /** FR-1679: a place in Diplomacy to open at: its trade screen, on one good. */
 export interface DiplomacyTarget {
   screen: "policies";
   good: TradeCommodity;
 }
 
+/** The regiments the player ticked in one province's Army screen (FR-230): kept when the screen closes. */
 export interface ArmySelection {
   provinceId: string;
   regimentIds: string[];
@@ -118,6 +118,9 @@ export interface OverlaySlice {
   // coast a click sent it to, whose Task Force orders are asked on the map; End Turn and Escape drop them
   fleetSelection: string | null;
   selectFleet: (fleetId: string | null) => void;
+  /** FR-1666: the ships of the selected squadron the next order leaves behind; none when it is selected. */
+  shipsStaying: string[];
+  toggleShip: (shipId: string) => void;
 
   // The Attack screen (FR-230), opened from the Army screen (in its place, FR-279) or from the map
   attackPlan: AttackPlan | null;
@@ -276,7 +279,10 @@ export const createOverlaySlice: StateCreator<GameStore, [], [], OverlaySlice> =
   // FR-890: one selection on the map at a time: a squadron drops the regiments and the civilian
   fleetSelection: null,
   selectFleet: (fleetId) =>
-    set(fleetId ? { fleetSelection: fleetId, armySelection: null, selectedWorkerId: undefined, hudArmyProvinceId: null } : { fleetSelection: null }),
+    set(fleetId ? { fleetSelection: fleetId, shipsStaying: [], armySelection: null, selectedWorkerId: undefined, hudArmyProvinceId: null } : { fleetSelection: null, shipsStaying: [] }),
+  shipsStaying: [],
+  toggleShip: (shipId) =>
+    set((s) => ({ shipsStaying: s.shipsStaying.includes(shipId) ? s.shipsStaying.filter((id) => id !== shipId) : [...s.shipsStaying, shipId] })),
 
   // Same stale-refusal rule as the capital (FR-055). One dialog at a time (FR-279): the Attack screen closes the Army
   // screen, and one opened from it gives it back on close (Cancel, Escape, the backdrop, or after Attack) on the same

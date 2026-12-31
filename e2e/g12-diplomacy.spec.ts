@@ -48,11 +48,11 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
       // FR-1109: our side's band first, with the screen's action tiles
       await expect(dialog.getByTestId('band-title')).toHaveText(`${label}: Our orders (Testland)`);
       const bandFits = async (testId: string) => {
-        // The dialog in the window, the map at least 330 px high, the band beside it (FR-1407, from 1440 px) and not cut by the case
+        // The dialog in the window, the map at least 330 px high, the band under it (FR-1682) and not cut by the case
         const [d, m, b] = await Promise.all([dialog.boundingBox(), map.boundingBox(), dialog.getByTestId(testId).boundingBox()]);
         expect(d!.y >= 0 && d!.y + d!.height <= 900).toBe(true);
         expect(m!.height).toBeGreaterThanOrEqual(330);
-        expect(b!.x).toBeGreaterThanOrEqual(m!.x + m!.width);
+        expect(b!.y).toBeGreaterThanOrEqual(m!.y + m!.height);
         expect(b!.y + b!.height).toBeLessThanOrEqual(d!.y + d!.height);
       };
       await bandFits('our-orders-band');
@@ -92,7 +92,29 @@ test.describe('FR-1067 to FR-1074 the Diplomacy screen at 1440x900', () => {
     await panel.getByTestId('action-Subsidy 50%').click();
     await expect(panel.getByTestId('action-Subsidy 50%')).toHaveAttribute('aria-pressed', 'true');
     await dialog.locator('[data-annotation-for="minor-1"] text').first().click();
-    await expect(panel.getByRole('region', { name: 'This turn' }).getByTestId('ordered')).toContainText('Arvelia: Trade policy: subsidy 50%');
+    await expect(dialog.getByTestId('ordered').locator('title')).toContainText('Arvelia: Trade policy: subsidy 50%');
     await expect(dialog.locator('[data-annotation-for="minor-1"] [data-badge="subsidy"]')).toContainText('50%');
+  });
+
+  test('FR-1688, FR-1689 a good picked on the Trade screen shows its sellers and buyers on the map; FR-1690 the scales lead to the Board', async ({ page }) => {
+    const dialog = await openDiplomacy(page);
+    await dialog.getByRole('tab', { name: 'Trade', exact: true }).click();
+    const panel = dialog.getByTestId('our-orders-band');
+    const goods = panel.getByTestId('goods-picker').getByRole('button');
+    const marks = dialog.locator('[data-badge="sells"], [data-badge="buys"]');
+    await expect(marks).toHaveCount(0);
+    for (let i = 0; i < (await goods.count()) && (await marks.count()) === 0; i++) await goods.nth(i).click();
+    expect(await marks.count()).toBeGreaterThan(0);
+    await expect(panel.getByTestId('who-trades')).toBeVisible();
+    await expect(panel.getByTestId('action-Boycott')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Back to the Board of Trade' }).click();
+    const board = page.getByRole('dialog', { name: /^Board of Trade/ });
+    await expect(board).toBeVisible();
+    await expect(dialog).toBeHidden();
+    // FR-1679: and the Board's own button leads here, with its good picked
+    await board.getByRole('button', { name: 'Who trades Coal' }).click();
+    await expect(board).toBeHidden();
+    await expect(panel.getByTestId('good-coal')).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.getByTestId('who-trades')).toContainText('Coal');
   });
 });

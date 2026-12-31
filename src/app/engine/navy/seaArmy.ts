@@ -7,7 +7,7 @@ import { hasLandRoute, warActive } from "../diplomacy/queries";
 import type { MoveArmyOrder, RejectReason, ValidationResult } from "../orders/Order";
 import type { TurnContext } from "../turn/context";
 import { provinceById, provincesOf } from "../world/provinces";
-import { approachesOf, approachIsOpen, deployedFleet, firstLandingTurn, fleetApproach, fleetArms, openPortApproaches, pendingFleetMission, portApproaches } from "./fleets";
+import { approachesOf, approachIsOpen, deployedFleets, firstLandingTurn, fleetApproach, fleetArms, fleetMissionOf, openPortApproaches, portApproaches } from "./fleets";
 
 /** The missing requirement for a sea declaration. Only the declarer's commitments and resolved foreign positions count. */
 export function seaWarRequirement(state: GameState, nationId: NationId, targetId: CountryId): string | undefined {
@@ -39,23 +39,30 @@ export function reportFailedLanding(ctx: TurnContext, order: Pick<MoveArmyOrder,
 
 /** Used both for the booking and again with resolved fleet positions before the troops leave. */
 export function validateSeaDeployment(state: GameState, order: MoveArmyOrder, phase: "planning" | "dispatch" = "planning"): ValidationResult {
-  const { nationId, fromProvinceId, toProvinceId, regimentIds } = order;
+  const { nationId, fromProvinceId, toProvinceId } = order;
   const target = provinceById(state, toProvinceId);
   if (!target || fromProvinceId === toProvinceId || !holds(state, nationId, fromProvinceId)) return { ok: false, reason: "invalid-target" };
   if (target.ownerId !== nationId && !warActive(state, nationId, target.ownerId)) return { ok: false, reason: "not-at-war" };
-  const fleet = deployedFleet(state, nationId);
-  const mission = phase === "planning" ? pendingFleetMission(state, nationId)?.mission : undefined;
-  if (!fleet?.approach || fleet.approach.provinceId !== toProvinceId || fleet.contested ||
-      fleet.siteSinceTurn === undefined || state.turn < firstLandingTurn(fleet.siteSinceTurn) || (mission !== undefined && mission !== "station")) {
-    return { ok: false, reason: "no-landing-site" };
-  }
-  const seaId = fleet.approach.seaId;
+  // FR-1665: every squadron of ours that holds the landing site there supports the force (rules 08 §5: their total ARMS)
+  const holding = deployedFleets(state, nationId).filter(fleet => {
+    const mission = phase === "planning" ? fleetMissionOf(state, fleet.id)?.mission : undefined;
+    return fleet.approach!.provinceId === toProvinceId && !fleet.contested && fleet.siteSinceTurn !== undefined &&
+      state.turn >= firstLandingTurn(fleet.siteSinceTurn) && (mission === undefined || mission === "station");
+  });
+  if (!holding.length) return { ok: false, reason: "no-landing-site" };
+  const results = [...new Set(holding.map(f => f.approach!.seaId))].map(seaId =>
+    supportedFrom(state, order, seaId, holding.filter(f => f.approach!.seaId === seaId).reduce((sum, f) => sum + fleetArms(f), 0)));
+  return results.find(r => r.ok) ?? results[0];
+}
+
+/** The force embarks from an open port of its province on that sea, within the ships' ARMS. */
+function supportedFrom(state: GameState, { nationId, fromProvinceId, toProvinceId, regimentIds }: MoveArmyOrder, seaId: string, support: number): ValidationResult {
   const outlets = portApproaches(state, nationId, fromProvinceId).filter(a => a.seaId === seaId);
   if (!outlets.length) return { ok: false, reason: "no-port-route" };
   if (!outlets.some(a => approachIsOpen(state, nationId, a))) {
     return { ok: false, reason: "port-closed" };
   }
-  const booked = bookedArms(state, nationId, "sea", regimentIds);
-  return booked + regimentArms(state, regimentIds) <= fleetArms(fleet)
+  const booked = bookedArms(state, nationId, "sea", regimentIds, toProvinceId);
+  return booked + regimentArms(state, regimentIds) <= support
     ? { ok: true } : { ok: false, reason: "insufficient-naval-support" };
 }

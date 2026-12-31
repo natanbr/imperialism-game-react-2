@@ -89,10 +89,12 @@ test('FR-696 FR-697 FR-699 FR-890 FR-891 the sea regions are named on the map an
   await ours.click();
   await expect(ours).toHaveAttribute('aria-pressed', 'true');
   const capitalTile = page.locator('[data-testid="tile"][data-terrain="capital"]').first();
+  // FR-1661: no ship over the land: "not allowed", and the click gives no order
+  await expect(capitalTile).toHaveAttribute('data-blocked', 'true');
+  await expect(page.locator('[data-testid="tile"]:not([data-blocked]):not([data-terrain="water"]):not([data-terrain="coast"])')).toHaveCount(0);
   await capitalTile.dispatchEvent('click');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByTestId('map-status')).toContainText(/^Testland squadron (sails to .* and holds there|holds off .*) at End Turn\.$/);
-  await expect(ours).toHaveAttribute('aria-pressed', 'false');
+  await expect(ours).toHaveAttribute('aria-pressed', 'true');
   if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/sea-orders.png` });
   expect(errors).toEqual([]);
 });

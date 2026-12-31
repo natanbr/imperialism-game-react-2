@@ -128,9 +128,9 @@ describe('FR-561 a war and a landing in the first ten turns', () => {
     const events = () => store.getState().eventLog.at(-1)!.events;
     const game = () => store.getState().game;
 
-    // On Normal the same war is refused on turn 1: no warship to carry an army to the island
+    // FR-1669: war needs no warship, so Normal may declare it on turn 1 too
     const war: Order = { kind: 'proposeOverture', overture: 'war', nationId, targetId: SUNDMARK };
-    expect(validateOrder(normal(), war).ok).toBe(false);
+    expect(validateOrder(normal(), war)).toEqual(ok);
 
     const fleetId = game().fleets[0].id;
     submit(war);

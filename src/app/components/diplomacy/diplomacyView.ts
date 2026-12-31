@@ -35,12 +35,12 @@ import {
   type SubsidyPercent,
 } from "@/engine";
 import { PACT_POINTS, WAR_RELATION } from "@/definisions/diplomacyRules";
-import { seaWarRequirement } from "@/engine/navy/seaArmy";
 import type { NationId } from "@/types/Common";
 import type { GameState } from "@/types/GameState";
 import type { GrantIntent } from "@/types/Intent";
 import { fundsNeededText, money, REFUSAL_TEXT, spendingWarningText } from "../gameText";
 import { industryWordOf } from "../market/diplomaticMapView";
+import { intentIcon, subsidyIcon, type DiplomacyIconName } from "./iconNames";
 
 export type CountryKind = "Great Power" | "Minor nation";
 
@@ -67,6 +67,9 @@ export interface TreatyView {
   note?: string;
   title?: string;
   war?: boolean;
+  /** FR-1684: its picture; `by` the country it comes from, where the picture alone does not say (a boycott, a colony's ruler). */
+  icon: DiplomacyIconName;
+  by?: CountryId;
 }
 
 /** One line under a control group: the controls that share a refusal, and the refusal (FR-237). */
@@ -79,6 +82,8 @@ export interface ReasonLine {
 export interface OrderedView {
   id: string;
   text: string;
+  /** FR-1684: the order's picture. */
+  icon: DiplomacyIconName;
   /** What left the treasury when it was ordered and a withdrawal gives back. */
   cost: number;
   /** "$500", or "free". */
@@ -95,6 +100,8 @@ export interface OfferView {
   id: string;
   /** "Valdoria asks for peace", "Valdoria offers an alliance". */
   text: string;
+  /** FR-1684: its picture: the flags of an alliance, the wreath of a peace. */
+  icon: DiplomacyIconName;
   /** What accepting does (FR-411). */
   effect: string;
   accept: ControlView;
@@ -134,6 +141,8 @@ export interface CountryRowView {
    * the rival"; undefined otherwise.
    */
   vote?: string;
+  /** FR-1684: the relation points of `vote`, the highest first, for its flags and numbers; with `vote` only. */
+  votePoints?: { id: CountryId; points: number }[];
 }
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -406,7 +415,7 @@ function orderedView(state: GameState, nationId: NationId, targetId: CountryId, 
   const text = orderedText(intent);
   // FR-395: a trade policy says what its subsidy costs, never "free"
   const costText = intent.kind === "trade-policy" ? subsidyCostText(state, targetId, intent.subsidyPercent) : intent.cost > 0 ? money(intent.cost) : "free";
-  const view: OrderedView = { id: intent.id, text, cost: intent.cost, costText };
+  const view: OrderedView = { id: intent.id, text, icon: intentIcon(intent), cost: intent.cost, costText };
   if (intent.kind === "grant-stop" || intent.kind === "answer") return view;
   const overture = intent.kind;
   return { ...view, withdraw: control(state, `Withdraw ${lowerFirst(text)}`, { kind: "withdrawOverture", nationId, overture, targetId }) };
@@ -420,24 +429,24 @@ function treatiesOf(state: GameState, nationId: NationId, otherId: CountryId): T
   // FR-224, FR-233: a minor whose capital fell is a colony, ours or another Great Power's; first, as it outranks the rest
   const colonyOf = state.minorNations.find((m) => m.id === otherId)?.colonyOf;
   const colony: TreatyView[] =
-    colonyOf === undefined ? [] : [{ text: colonyOf === nationId ? "Colony" : `Colony of ${countryName(state, colonyOf) ?? colonyOf}` }];
+    colonyOf === undefined ? [] : [{ icon: "empire", by: colonyOf, text: colonyOf === nationId ? "Colony" : `Colony of ${countryName(state, colonyOf) ?? colonyOf}` }];
   const pair = relationOf(state, nationId, otherId);
   if (!pair) return colony;
   const chips: TreatyView[] = [...colony];
   const fromStart = pair.startTreaties === true ? SINCE_THE_START : {};
-  if (pair.consulates.includes(nationId)) chips.push({ text: "Consulate", ...fromStart });
-  if (pair.embassies.includes(nationId)) chips.push({ text: "Embassy", ...fromStart });
-  if (pair.pact) chips.push({ text: "Pact" });
-  if (pair.alliance) chips.push({ text: "Alliance" });
-  if (pair.war) chips.push({ text: `At war since turn ${pair.war.since}`, war: true });
-  if (pair.boycotts.includes(nationId)) chips.push({ text: "We boycott them" });
-  if (pair.boycotts.includes(otherId)) chips.push({ text: "They boycott us" });
-  if (pair.colonyBoycotts?.includes(nationId)) chips.push({ text: "Our colonies boycott them" });
-  if (pair.colonyBoycotts?.includes(otherId)) chips.push({ text: "Their colonies boycott us" });
+  if (pair.consulates.includes(nationId)) chips.push({ icon: "consulate", text: "Consulate", ...fromStart });
+  if (pair.embassies.includes(nationId)) chips.push({ icon: "embassy", text: "Embassy", ...fromStart });
+  if (pair.pact) chips.push({ icon: "pact", text: "Pact" });
+  if (pair.alliance) chips.push({ icon: "alliance", text: "Alliance" });
+  if (pair.war) chips.push({ icon: "war", text: `At war since turn ${pair.war.since}`, war: true });
+  if (pair.boycotts.includes(nationId)) chips.push({ icon: "boycott", by: nationId, text: "We boycott them" });
+  if (pair.boycotts.includes(otherId)) chips.push({ icon: "boycott", by: otherId, text: "They boycott us" });
+  if (pair.colonyBoycotts?.includes(nationId)) chips.push({ icon: "colonyBoycott", by: nationId, text: "Our colonies boycott them" });
+  if (pair.colonyBoycotts?.includes(otherId)) chips.push({ icon: "colonyBoycott", by: otherId, text: "Their colonies boycott us" });
   const subsidy = pair.subsidies[nationId];
-  if (subsidy) chips.push({ text: `Subsidy ${subsidy}%` });
+  if (subsidy) chips.push({ icon: subsidyIcon(subsidy), text: `Subsidy ${subsidy}%` });
   const grant = pair.lockedGrants[nationId];
-  if (grant) chips.push({ text: `Grant ${money(grant)} each turn` });
+  if (grant) chips.push({ icon: "grantLocked", text: `Grant ${money(grant)} each turn` });
   return chips;
 }
 
@@ -472,6 +481,8 @@ const OFFER_TEXT: Record<Proposal["kind"], (name: string) => string> = {
   intervention: (name) => `${name} asks for our protection`,
 };
 
+const OFFER_ICON: Record<Proposal["kind"], DiplomacyIconName> = { alliance: "alliance", peace: "peace", defence: "war", intervention: "empire" };
+
 /** The country's unanswered offers to the player, with the orders that answer them (FR-410, FR-411). */
 function offersOf(state: GameState, nationId: NationId, id: CountryId): OfferView[] {
   const name = countryName(state, id) ?? id;
@@ -482,6 +493,7 @@ function offersOf(state: GameState, nationId: NationId, id: CountryId): OfferVie
       return {
         id: p.id,
         text: OFFER_TEXT[p.kind](name),
+        icon: OFFER_ICON[p.kind],
         effect: offerEffectText(state, p),
         accept: control(state, "Accept", answer(true)),
         reject: control(state, "Reject", answer(false)),
@@ -541,6 +553,13 @@ function strengthOf(state: GameState, nationId: NationId, id: CountryId, kind: C
   return [provinces, { term: "Army", value: army }, { term: "Industry", value: `${industryWordOf(state, id, nationId)}, capacity ${scoreOf(state, id).capacity}` }];
 }
 
+/** FR-1684: our own country at a glance on the Information screen: its provinces, regiments (no militia) and industry capacity. */
+export const ourFacts = (state: GameState, nationId: NationId): FactView[] => [
+  { term: "Provinces", value: String(provincesOf(state, nationId).length) },
+  { term: "Army", value: regimentCount(regimentsOf(state, nationId).filter((r) => !isMilitia(r.type)).length) },
+  { term: "Industry", value: `${scoreOf(state, nationId).capacity} capacity` },
+];
+
 /**
  * FR-417: a free minor's relation points with us and with each other Great Power, and what its Council vote needs
  * (FR-293: COUNCIL.minRelationPoints and more than the rival); undefined for a Great Power, a colony (its province votes
@@ -561,6 +580,10 @@ function voteOf(state: GameState, nationId: NationId, id: CountryId, kind: Count
   return `${relations}; a vote needs ${COUNCIL.minRelationPoints} and more than the rival${rivals.length > 1 ? "s" : ""}`;
 }
 
+/** FR-1684: each Great Power's relation points with the minor, the highest first, ties in founding order. */
+const votePointsOf = (state: GameState, id: CountryId) =>
+  state.nations.map((n) => ({ id: n.id, points: relationOf(state, n.id, id)?.points ?? 0 })).sort((a, b) => b.points - a.points);
+
 function rowOf(state: GameState, nationId: NationId, id: CountryId, kind: CountryKind): CountryRowView {
   const level = relationLevel(state, nationId, id);
   const intents = diplomacyIntentsOf(state, nationId, id);
@@ -568,6 +591,7 @@ function rowOf(state: GameState, nationId: NationId, id: CountryId, kind: Countr
   const offered = OVERTURES.filter((o) => (kind === "Great Power" ? o !== "pact" && o !== "empire" : o !== "alliance"));
   const pair = relationOf(state, nationId, id);
   const name = countryName(state, id) ?? id;
+  const vote = voteOf(state, nationId, id, kind);
   return {
     id,
     name,
@@ -580,10 +604,6 @@ function rowOf(state: GameState, nationId: NationId, id: CountryId, kind: Countr
       const c = { ...control(state, overtureLabel(o), { kind: "proposeOverture", nationId, overture: o, targetId: id }, OVERTURE_LABEL[o]), help: overtureHelp(state, id, kind, o) };
       if (o !== "war") return c;
       if (pair?.war && c.refusal === REFUSAL_TEXT["already-in-place"]) return { ...c, refusal: ALREADY_AT_WAR };
-      if (c.refusal === REFUSAL_TEXT["no-land-route"]) {
-        const requirement = seaWarRequirement(state, nationId, id);
-        return { ...c, refusal: `No army can reach ${name} over land. ${requirement ?? "No sea route is available."}` };
-      }
       return c;
     }),
     stopGrant: stopGrantOf(state, nationId, id, intents),
@@ -592,7 +612,8 @@ function rowOf(state: GameState, nationId: NationId, id: CountryId, kind: Countr
     policy: policyOf(state, nationId, id, intents),
     offers: offersOf(state, nationId, id),
     strength: strengthOf(state, nationId, id, kind),
-    vote: voteOf(state, nationId, id, kind),
+    vote,
+    ...(vote && { votePoints: votePointsOf(state, id) }),
   };
 }
 

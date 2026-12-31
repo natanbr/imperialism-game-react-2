@@ -58,10 +58,6 @@
   outline-offset: -3px;
 }
 
-.tileJobCompleted {
-  box-shadow: var(--shadow-lg);
-}
-
 /* The selected tile's mark: the art pack's corner brackets over the tile's outer 42 x 42 box, grid line included
    (FR-326); its own element above the territory borders and rail lines, so no shore border or rail covers it (FR-110).
    First in the tile, so badges stay on top. */
@@ -432,6 +428,59 @@
   pointer-events: none;
 }
 
+/* FR-1664: a man at work, six frames side by side (inkArt.ts, workingArt). Frame i stands at i * 20%; each holds until the next. */
+.workFrames {
+  display: block;
+  background-size: 600% 100%;
+  background-repeat: no-repeat;
+}
+
+.workStroke {
+  animation: workStroke 3s step-end infinite;
+}
+
+.workRound {
+  animation: workRound 2.4s step-end infinite;
+}
+
+.workLook {
+  animation: workLook 4.2s step-end infinite;
+}
+
+/* The tool held up, one stroke, a rest in the cut, and up again */
+@keyframes workStroke {
+  0% { background-position: 0% 0; }
+  46% { background-position: 20% 0; }
+  54% { background-position: 40% 0; }
+  58% { background-position: 60% 0; }
+  70% { background-position: 80% 0; }
+  88% { background-position: 100% 0; }
+}
+
+@keyframes workRound {
+  0% { background-position: 0% 0; }
+  17% { background-position: 20% 0; }
+  33% { background-position: 40% 0; }
+  50% { background-position: 60% 0; }
+  67% { background-position: 80% 0; }
+  83% { background-position: 100% 0; }
+}
+
+@keyframes workLook {
+  0% { background-position: 0% 0; }
+  32% { background-position: 20% 0; }
+  38% { background-position: 40% 0; }
+  44% { background-position: 60% 0; }
+  70% { background-position: 80% 0; }
+  88% { background-position: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workFrames {
+    animation: none;
+  }
+}
+
 /* FR-1325: a click on the man picks him, not only on his boots: the button also answers over his body, inside his own tile
    (at most 38 px up), so the tile above and the ground at both sides keep their clicks. */
 .workers .workerButton::before {
@@ -465,26 +514,6 @@
   filter: drop-shadow(1px 0 0 var(--color-surface-raised)) drop-shadow(-1px 0 0 var(--color-surface-raised))
     drop-shadow(0 1px 0 var(--color-surface-raised)) drop-shadow(0 -1px 0 var(--color-surface-raised))
     drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
-}
-
-/* FR-1657 (owner 2026-12-29: "in the original game there was some type of indication"; then "if the workers are working why
-   they are greyed out?"): a man on a job rocks at his work, his feet in place, in his own colours as in the original. Only
-   `rotate` moves, on the compositor, so it repaints nothing. Three quick strokes, then a rest. */
-.workers .workerBusy {
-  transform-origin: 50% 100%;
-  animation: at-work 2.4s ease-in-out infinite;
-}
-
-@keyframes at-work {
-  0%, 60%, 100% { rotate: 0deg; }
-  8%, 28%, 48% { rotate: -9deg; }
-  18%, 38%, 56% { rotate: 7deg; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .workers .workerBusy {
-    animation: none;
-  }
 }
 
 .workerButtonSelected:hover {

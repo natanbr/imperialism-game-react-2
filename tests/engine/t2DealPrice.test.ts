@@ -106,12 +106,12 @@ describe('FR-1125 deals at this turn\'s clearing price', () => {
 });
 
 describe('FR-1273 rules revision "j25" and its switch', () => {
-  it('FR-1273 "j25" is the last revision, a province map settles under it and the switch is on; two islands stays "m18d"', () => {
-    expect(RULES_REVISIONS.slice(-2)).toEqual(['j21', 'j25']);
+  it('FR-1273 "j25" is in the list ("sqn" after it, FR-1665), a province map settles under that and the switch is on; two islands stays "m18d"', () => {
+    expect(RULES_REVISIONS.slice(-3)).toEqual(['j21', 'j25', 'sqn']);
     expect(DEALS_AT_CLEARING_PRICE).toBe(true);
     const s = continent();
-    expect(settlementRevision(s)).toBe('j25');
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j25');
+    expect(settlementRevision(s)).toBe('sqn'); // FR-1665
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('sqn'); // FR-1665
     expect(settlementRevision(game())).toBe('m18d');
   });
 
@@ -145,7 +145,7 @@ describe('FR-1278 the yardstick and old saves', () => {
     const store = createGameStore({ game: continent() });
     store.getState().advanceTurn();
     const early = saveOf(store.getState());
-    expect(early.game.rulesRevision).toBe('j25');
+    expect(early.game.rulesRevision).toBe('sqn'); // FR-1665
     const loaded = readSave({ getItem: () => JSON.stringify({ ...early, game: { ...early.game, rulesRevision: 'j21' } }) });
     if (loaded.kind !== 'usable') throw new Error('Expected a usable save');
     expect(loaded.save.replayBoundary?.checkpoint?.turn).toBe(2);

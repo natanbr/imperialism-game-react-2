@@ -7,7 +7,7 @@ import { attackTargets, isGameOver, marchTargets, provinceById, reinforceable, v
 import { warActive } from "@/engine/diplomacy/queries";
 import { bookedArms, regimentArms } from "@/engine/army/deployment";
 import { FREIGHT_CARS_PER_REGIMENT_ARMS, railMoveLimit, sameLandmass } from "@/engine/army/railDeployment";
-import { deployedFleet, fleetArms, fleetUnderway, firstLandingTurn } from "@/engine/navy/fleets";
+import { deployedFleets, fleetArms, firstLandingTurn } from "@/engine/navy/fleets";
 import { turnsToArrival } from "@/engine/navy/voyages";
 import type { GameState } from "@/types/GameState";
 import type { Province } from "@/types/Province";
@@ -25,8 +25,9 @@ export interface MoveChoice {
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const nameOf = (state: GameState, provinceId: string) => provinceById(state, provinceId)?.name ?? provinceId;
 
-/** The coast our squadron holds (FR-551), where regiments may go by sea; undefined without one. */
-export const seaCoastOf = (state: GameState, nationId: string): string | undefined => deployedFleet(state, nationId)?.approach?.provinceId;
+/** FR-1665: the coasts our squadrons hold (FR-551), where regiments may go by sea. */
+export const seaCoastsOf = (state: GameState, nationId: string): string[] =>
+  [...new Set(deployedFleets(state, nationId).map((f) => f.approach!.provinceId))];
 
 /** FR-1135: the ticked regiments' force size in ARMS (Artillery 2, Regulars 1; militia 0, they never leave their province). */
 export const selectedForceText = (state: GameState, regimentIds: readonly string[]): string =>
@@ -49,7 +50,7 @@ export function moveKindTo(state: GameState, nationId: string, fromProvinceId: s
   if (marchTargets(state, nationId, fromProvinceId).some((p) => p.id === toProvinceId)) return "walk";
   // FR-1192: our colonies' provinces as our own
   if (reinforceable(state, nationId, toProvinceId) && sameLandmass(state, fromProvinceId, toProvinceId)) return "rail";
-  return seaCoastOf(state, nationId) === toProvinceId ? "sea" : undefined;
+  return seaCoastsOf(state, nationId).includes(toProvinceId) ? "sea" : undefined;
 }
 
 /** The refusal of a move order in the player's words (the old deployment panels' sentences, FR-705's rail limit). */
@@ -102,15 +103,15 @@ export function movedText(state: GameState, kind: MoveKind, order: Order): strin
   return `${count(n, "regiment")} ${verb} ${kind === "sea" && provinceById(state, order.toProvinceId)?.ownerId !== order.nationId ? "at" : "to"} ${to} at End Turn.`;
 }
 
-/** Every destination of "March to" besides the bordering ones (FR-773): ours (and our colonies', FR-1192) by rail, then the squadron's coast by sea. */
+/** Every destination of "March to" besides the bordering ones (FR-773): ours (and our colonies', FR-1192) by rail, then the squadrons' coasts by sea. */
 export function farTargets(state: GameState, nationId: string, fromProvinceId: string): { id: string; name: string; kind: "rail" | "sea" }[] {
   const bordering = new Set(marchTargets(state, nationId, fromProvinceId).map((p) => p.id));
-  const coast = seaCoastOf(state, nationId);
   // FR-1192: our provinces and our colonies', in state order
   const rail = state.provinces
     .filter((p) => reinforceable(state, nationId, p.id) && p.id !== fromProvinceId && !bordering.has(p.id) && sameLandmass(state, fromProvinceId, p.id))
     .map((p) => ({ id: p.id, name: p.name, kind: "rail" as const }));
-  const sea = coast && moveKindTo(state, nationId, fromProvinceId, coast) === "sea" ? [{ id: coast, name: nameOf(state, coast), kind: "sea" as const }] : [];
+  const sea = seaCoastsOf(state, nationId).filter((coast) => moveKindTo(state, nationId, fromProvinceId, coast) === "sea")
+    .map((coast) => ({ id: coast, name: nameOf(state, coast), kind: "sea" as const }));
   return [...rail, ...sea];
 }
 
@@ -122,17 +123,21 @@ export function transportText(state: GameState, nationId: string): string {
   // FR-1121: the limit and where it comes from (transport capacity / 5), then this turn's rail moves
   const { capacity, limit, booked } = railMoveLimit(state, nationId);
   const rail = `Rail: up to ${limit} (transport capacity ${capacity} / ${FREIGHT_CARS_PER_REGIMENT_ARMS}), ${booked} used this turn.`;
-  const fleet = deployedFleet(state, nationId);
-  const underway = fleetUnderway(state, nationId);
-  if (underway) {
+  const deployed = deployedFleets(state, nationId);
+  const underway = state.fleets.find((f) => f.ownerNationId === nationId && f.voyage && f.ships.length > 0);
+  if (underway && deployed.length === 0) {
     // FR-785: the squadron is at sea; it can carry troops once it holds a coast and a landing site
     const n = turnsToArrival(underway);
     const bound = underway.voyage?.to ? nameOf(state, underway.voyage.to.provinceId) : "the home berth";
     return `${rail} Sea: the squadron is at sea, bound for ${bound}, arriving in ${n} ${n === 1 ? "turn" : "turns"}.`;
   }
-  if (!fleet?.approach) return `${rail} Sea: select a squadron on the map and click a coast.`;
-  const coast = nameOf(state, fleet.approach.provinceId);
-  const site = fleet.siteSinceTurn === undefined ? "set a landing site from the squadron on the map first" : fleet.contested
-    ? "the landing site is contested" : `usable from turn ${firstLandingTurn(fleet.siteSinceTurn)}`;
-  return `${rail} Sea: ${bookedArms(state, nationId, "sea")} of ${fleetArms(fleet)} ARMS to ${coast}, ${site}.`;
+  if (deployed.length === 0) return `${rail} Sea: select a squadron on the map and click the sea beside a coast.`;
+  // FR-1665: each coast a squadron of ours holds
+  const coasts = deployed.map((fleet) => {
+    const coast = nameOf(state, fleet.approach!.provinceId);
+    const site = fleet.siteSinceTurn === undefined ? "set a landing site from the squadron on the map first" : fleet.contested
+      ? "the landing site is contested" : `usable from turn ${firstLandingTurn(fleet.siteSinceTurn)}`;
+    return `${bookedArms(state, nationId, "sea", [], fleet.approach!.provinceId)} of ${fleetArms(fleet)} ARMS to ${coast}, ${site}`;
+  });
+  return `${rail} Sea: ${coasts.join("; ")}.`;
 }

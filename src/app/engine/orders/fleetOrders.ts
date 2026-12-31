@@ -1,7 +1,7 @@
 import { isWarship } from "@/definisions/ships";
 import type { GameState } from "@/types/GameState";
 import { warActive } from "../diplomacy/queries";
-import { approachesOf, deployedFleet, fleetApproach, fleetUnderway, homeApproach, pendingFleetMission, standingMission } from "../navy/fleets";
+import { approachesOf, detachShips, fleetApproach, fleetMissionOf, homeApproach, rejoin, standingMission } from "../navy/fleets";
 import { sortieOutlet } from "../navy/ports";
 import { addIntent, removeIntent } from "../turn/intents";
 import { provinceById } from "../world/provinces";
@@ -13,9 +13,16 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
   const fleet = state.fleets.find(f => f.id === fleetId);
   if (!fleet?.ships.length) return { ok: false, reason: "invalid-target" };
   if (fleet.ownerNationId !== nationId) return { ok: false, reason: "not-owner" };
+  if (order.shipIds) {
+    // FR-1666: at least one ship, each once, all of this squadron
+    const ids = new Set(order.shipIds);
+    if (mission === "cancel" || !ids.size || ids.size !== order.shipIds.length || order.shipIds.some(id => !fleet.ships.some(s => s.id === id))) {
+      return { ok: false, reason: "invalid-target" };
+    }
+  }
   switch (mission) {
     case "cancel":
-      return pendingFleetMission(state, nationId)?.fleetId === fleetId ? { ok: true } : { ok: false, reason: "invalid-target" };
+      return fleetMissionOf(state, fleetId) ? { ok: true } : { ok: false, reason: "invalid-target" };
     case "sail":
       if (!provinceId || fleet.approach?.provinceId === provinceId) return { ok: false, reason: "invalid-target" };
       // FR-782: already bound for that coast
@@ -42,9 +49,8 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
     }
     case "sortie": {
       // FR-829: from the home berth, against a blockaded port of ours (FR-820) on the home berth's own sea (review fix:
-      // like validateVoyage, never across to another sea); one squadron at sea
+      // like validateVoyage, never across to another sea)
       if (fleet.approach || fleet.voyage || !fleet.ships.some(ship => isWarship(ship.type))) return { ok: false, reason: "invalid-target" };
-      if (deployedFleet(state, nationId) || fleetUnderway(state, nationId)) return { ok: false, reason: "invalid-target" };
       return provinceId && sortieOutlet(state, nationId, provinceId) ? { ok: true } : { ok: false, reason: "invalid-site" };
     }
     case "return":
@@ -62,21 +68,20 @@ export function validateFleetMission(state: GameState, order: SetFleetMissionOrd
   }
 }
 
-/** A voyage to another coast: one squadron at sea per nation, on the same connected sea. */
+/** A voyage to another coast on the same connected sea. FR-1665: however many squadrons of ours are at sea already. */
 function validateVoyage(state: GameState, fleet: GameState["fleets"][number], provinceId: string): ValidationResult {
-  // FR-781: a squadron under way counts as the one at sea
-  if (!fleet.approach && !fleet.voyage && (deployedFleet(state, fleet.ownerNationId) || fleetUnderway(state, fleet.ownerNationId))) {
-    return { ok: false, reason: "invalid-target" };
-  }
   const from = fleet.voyage ? fleet.voyage.to ?? homeApproach(state, fleet.ownerNationId) : fleetApproach(state, fleet);
   return from && approachesOf(state, provinceId).some(a => a.seaId === from.seaId) ? { ok: true } : { ok: false, reason: "invalid-site" };
 }
 
 export function applyFleetMission(state: GameState, order: SetFleetMissionOrder): GameState {
-  const old = pendingFleetMission(state, order.nationId);
-  const next = old ? removeIntent(state, old.id) : state;
-  if (order.mission === "cancel") return next;
-  return addIntent(next, { kind: "fleet-mission", nationId: order.nationId, fleetId: order.fleetId,
+  // FR-1666: part of the squadron: those ships first become one, and the rest keep the order they had
+  const { state: split, fleetId } = order.shipIds ? detachShips(state, order.fleetId, order.shipIds) : { state, fleetId: order.fleetId };
+  // FR-1665: a new order replaces this squadron's own, never another's
+  const old = fleetMissionOf(split, fleetId);
+  const next = old ? removeIntent(split, old.id) : split;
+  if (order.mission === "cancel") return rejoin(next, fleetId);
+  return addIntent(next, { kind: "fleet-mission", nationId: order.nationId, fleetId,
     mission: order.mission, ...(order.provinceId && { provinceId: order.provinceId }) });
 }
 

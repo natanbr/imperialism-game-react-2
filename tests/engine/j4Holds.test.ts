@@ -195,8 +195,8 @@ describe('FR-1231 rules revision "j4"', () => {
   });
 
   it('FR-1231 "j4" is the last revision and a province map settles under it; two islands stays "m18d"', () => {
-    expect(RULES_REVISIONS.slice(-4)).toEqual(['j4', 'j18', 'j21', 'j25']); // FR-1245: "j18" after it; FR-1273: "j25" since T2
-    expect(settlementRevision(continent())).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+    expect(RULES_REVISIONS.slice(-5)).toEqual(['j4', 'j18', 'j21', 'j25', 'sqn']); // FR-1245: "j18" after it; FR-1273: "j25" since T2
+    expect(settlementRevision(continent())).toBe('sqn'); // FR-1665: sqn since several squadrons at sea; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
     expect(settlementRevision(game())).toBe('m18d');
     expect(holdsSpentByDeals(continent())).toBe(true);
     expect(holdsSpentByDeals(continent(), 'j10')).toBe(false);

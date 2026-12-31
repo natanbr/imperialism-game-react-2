@@ -130,7 +130,7 @@ test.describe('at 1280x720', () => {
     await expect(sundmark.getByTestId('council-vote')).toHaveText(/^Sundmark: \d+ with us, \d+ with Valdoria\. At the last meeting the nominee at peace with this minor with more relation points gets its vote\./); // T5 (FR-1291): the one original meeting is the last
     await expect(sundmark.getByRole('group', { name: 'Strength' }).getByTestId('fact')).toHaveText([/^Provinces\s*\d+$/, /^Military\s*\w+$/, /^Militia\s*\d+ regiments?$/]);
     // FR-1071: the overtures as tiles on our side, each saying what it does as its tooltip, one line for the tile in focus
-    // FR-1107/FR-1108 (Q-24 answer C): Declare war picked, the map marks Sundmark refused and says why
+    // FR-1107/FR-1108 (Q-24 answer C): Declare war picked, the map marks Sundmark open to it, across the sea too (FR-1669)
     await showScreen(page, 'Diplomatic');
     await tab(page, 'Testland').click();
     const tiles = ours(page).getByRole('group', { name: 'Overtures' }).locator('button[title]');
@@ -139,8 +139,7 @@ test.describe('at 1280x720', () => {
     await ours(page).getByTestId('action-Declare war').focus();
     await expect(ours(page).getByTestId('action-help')).toHaveCount(1);
     await ours(page).getByTestId('action-Declare war').click();
-    await expect(land(page, 'Sundmark')).toHaveAttribute('data-armed', 'refused');
-    await expect(land(page, 'Sundmark')).toHaveAttribute('aria-description', 'Declare war: No army can reach Sundmark over land. Commission a warship at the Shipyard.');
+    await expect(land(page, 'Sundmark')).toHaveAttribute('data-armed', 'ok');
     await page.keyboard.press('Escape'); // puts the action down
     await showScreen(page, 'Information');
 
@@ -158,7 +157,7 @@ test.describe('at 1280x720', () => {
     await expect(ask.getByTestId('grant-question')).toHaveText(/^Give \$1,000 to Valdoria\? The treasury will hold \$[\d,]+ after it\.$/);
     await ask.getByRole('button', { name: 'Keep the money' }).click();
     await expect(ask).toHaveCount(0);
-    await expect(ours(page).getByTestId('ordered')).toHaveCount(0);
+    await expect(diplomacy(page).getByTestId('ordered')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

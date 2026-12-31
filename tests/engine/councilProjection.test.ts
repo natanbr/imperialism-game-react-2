@@ -211,9 +211,9 @@ describe('FR-1159 the marker is kept by saves and replays', () => {
 
 describe('FR-1162 the rules revision "j11"', () => {
   it('FR-1162 "j11" is appended last; a province map settles under it', () => {
-    expect(RULES_REVISIONS.slice(-7)).toEqual(['j9', 'j11', 'j10', 'j4', 'j18', 'j21', 'j25']); // FR-1198: "j10" after it; FR-1231: "j4" after that; FR-1245: "j18"; FR-1266: "j21"; FR-1273: "j25" last
+    expect(RULES_REVISIONS.slice(-8)).toEqual(['j9', 'j11', 'j10', 'j4', 'j18', 'j21', 'j25', 'sqn']); // FR-1198: "j10" after it; FR-1231: "j4" after that; FR-1245: "j18"; FR-1266: "j21"; FR-1273: "j25" last
     const s = continent('world');
-    expect(settlementRevision(s)).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
-    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('j25'); // FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+    expect(settlementRevision(s)).toBe('sqn'); // FR-1665: sqn since several squadrons at sea; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
+    expect(resolveTurn(s, {}, s.seed).state.rulesRevision).toBe('sqn'); // FR-1665: sqn since several squadrons at sea; FR-1245: j18 since J18; FR-1266: j21 since J21; FR-1273: j25 since T2
   });
 });
