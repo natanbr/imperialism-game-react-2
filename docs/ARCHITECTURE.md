@@ -814,10 +814,10 @@ holds and buy bids; refusals show as in the capital. That is the "world" mode; i
 FR-194) `MarketModal` renders `market/BoardOfTrade.tsx` instead, on `market/boardView.ts` (the
 engine's `boardOfTrade` with names and words): the rows in `BOARD_ORDER` with Price, Available, the
 row's order (`RowOrder.tsx`, FR-1670 to FR-1672: none until Buy or Sell is pressed, then "− n +" and a slider on
-`components/useSliderDraft.ts`, shared with the City popups) and who trades it (`Partners.tsx`, FR-1674: open minors as
-flags, the others counted by reason); over them the figures (`BoardFigures.tsx`, FR-1673), under them the Details. In "partners" `validateTradeOrder`
-asks `partnerRefusal` (`engine/market/partners.ts`, FR-252, FR-253) before the limits: a bid needs a
-minor that sells the commodity and is open to the nation, an offer a buyer open to it. A fixed frame
+`components/useSliderDraft.ts`, shared with the City popups) and a button to who trades it (`Partners.tsx`, FR-1679: opens
+Diplomacy on the good, `store/controls/overlaySlice.ts` `diplomacyTarget`); over them the figures (`BoardFigures.tsx`, FR-1673), under them the Details. An order nobody
+could fill now is valid (FR-1678): `partnerRefusal` (`engine/market/partners.ts`, FR-252, FR-253) only gives the row's note
+and keeps the scripted player to what it can trade. A fixed frame
 (at most the window's height less 16 px): the board scrolls under a sticky head, and on a new game all
 17 rows fit at 1280x720. The Deal Book (`DealBookModal.tsx`, FR-195, store flag `isDealBookOpen`, HUD
 button) reads only the last `eventLog` report: `dealBook` + `dealBookView`, Sold and Bought side by
@@ -1106,8 +1106,8 @@ move (FR-498). New state fields are optional, so M12 saves load and `SAVE_VERSIO
   `nextCouncilTurn` and `councilNominees`, as a human reads the HUD's Council line; `tests/engine/purity.test.ts` lets
   this file, and no other in `engine/ai`, reach the council code.
 - **Trade between Great Powers** (FR-491 to FR-494): the "partners" trade phase records each Great Power's bids and
-  offers in `market.lastOrders` before it clears the orders; `lastTradeOrdersOf` reads it. `partnerRefusal` lets a bid
-  through while another Great Power we may trade with exists (`bidSellersOf`) and an offer once that power bid for it
+  offers in `market.lastOrders` before it clears the orders; `lastTradeOrdersOf` reads it. `partnerRefusal` finds nothing
+  against a bid while another Great Power we may trade with exists (`bidSellersOf`) and an offer once that power bid for it
   last turn. `ai/scriptedGreatPowerTrade.ts` caps the scripted player's lumber and steel bids and its goods offers toward
   the other power (`greatPowerTradeCaps`); a bid that power answered last turn goes before the mills' inputs
   (`offeredLastTurn`, M13 T-15), and so does a bid it placed last turn in answer to an offer of the turn before (FR-541:

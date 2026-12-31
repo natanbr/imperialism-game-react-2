@@ -118,7 +118,7 @@ const CapitalDialog: React.FC = () => {
           <button className={styles.secondaryButton} onClick={openMarket}>
             <UiIcon name="market" />Trade
           </button>
-          <button className={styles.secondaryButton} onClick={openDiplomacy}>
+          <button className={styles.secondaryButton} onClick={() => openDiplomacy()}>
             <UiIcon name="diplomacy" />Diplomacy
           </button>
           {hasProvinces && (

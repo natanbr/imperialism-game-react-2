@@ -68,8 +68,8 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   const market = page.getByRole('dialog', { name: 'Board of Trade' });
   const furniture = market.getByTestId('trade-row-furniture');
   await expect(furniture.getByTestId('available')).toHaveText('1');
-  // M18c FR-574: on the Board tab Pellis is a flag, open to us
-  await expect(furniture.getByRole('list', { name: 'Buyers' }).getByRole('img', { name: 'Pellis', exact: true })).toBeVisible();
+  // FR-1679: the row's button says that Pellis buys it (was a flag, FR-574)
+  await expect(furniture.getByRole('button', { name: 'Who trades Furniture' })).toHaveAttribute('title', /Buyers: [^.]*Pellis/);
   // FR-1670: no order until Sell is pressed
   await expect(furniture.getByTestId('amount')).toHaveText('No order');
   // Re-recorded by M18c FR-573: old "Holds: 4 of 4 free"
