@@ -1,9 +1,9 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-28",
- "basis": "main a8913f65 and the rivers of PR 174, played 2026-12-25 on New game's default world, and the code behind each gap row",
- "headline": "Phase 1 is built except City animations (G10), which wait for animated art. What it still needs is a game played by you. Of the 46 gaps found against the original, 35 are closed in the game you play (29 on 2026-12-25), and all 20 checks on the original's way of doing things match (7 before). The original was played live on Normal (S3); the two gaps it showed, choosing your capital's site (R4) and the bank's warnings (R3), are built and played. Six rules that are built but switched off wait for the computer-player work in phase 2, as you decided on 2026-12-26; a seventh, the capital land rising with inventions, waits for a long game of the original (S6). Phase 2 starts when you have played a game and agree.",
+ "updated": "2026-12-31",
+ "basis": "main 41dccacb, played 2026-12-30 on New game's default world and on Demo; Transport read in main e01d49b3; the original from its captures",
+ "headline": "Compared view by view with the original, our game differs in 180 places (tab \"Differences\"): you clearly approved 31, 9 wait for phase 2 with your yes, 17 are being changed now, and 123 are not approved by you. So phase 1 is not finished. The earlier \"all 20 checks match\" was true for those 20 checks only; they did not look at every view and popup. Of the 46 gaps in the rules, 35 are closed.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -461,6 +461,12 @@
    "name": "Phase 1: tests that catch what you see",
    "when": "Built 2026-12-26; S3 waits",
    "note": "Automatic checks, measurements and the play-through are merged. Left: the live check of the original (S3). The exit list of phase 1: docs/test-plan.md."
+  },
+  {
+   "id": "U",
+   "name": "Phase 1: closer to the original, view by view",
+   "when": "Now",
+   "note": "From your notes of 2026-12-30. Every difference is listed in the tab \"Differences\"; U7 waits for your answer to Q-30."
   },
   {
    "id": "T",
@@ -3082,6 +3088,143 @@
    ],
    "notes": "Merged 2026-12-26 (PR 184), all ten checks passed. The two pairs of City files are renamed, and a test stops new pairs that differ only in case.",
    "hours": 3
+  },
+  {
+   "id": "U1",
+   "group": "U",
+   "labels": [
+    "Map",
+    "Art"
+   ],
+   "title": "Calmer map: towns, bridges, workers, army marker",
+   "screen": "map",
+   "status": "done",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "An idle town has no mark, busy workers keep their colours, the bridge is wood, stray coal and fish marks are gone from the land, and an army is a commander with a banner.",
+   "expected": "The map shows less, and what it shows is clear.",
+   "changes": [
+    "Pull requests 200, 201, 202 and 203"
+   ],
+   "notes": "Merged 2026-12-30. Not looked at by this thread beyond the screenshots of the default world.",
+   "hours": 6
+  },
+  {
+   "id": "U2",
+   "group": "U",
+   "labels": [
+    "Map",
+    "Navy"
+   ],
+   "title": "Workers move at their trade, fleets as in the original",
+   "screen": "map",
+   "status": "doing",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "Your notes of 2026-12-30: rocking workers, one fleet in the list, enemy ports missing, a new squadron cannot move, disband waits for the end of the turn.",
+   "expected": "As in the original.",
+   "changes": [
+    "Pull request 204"
+   ],
+   "notes": "In \"Explore three map artwork alternatives\".",
+   "hours": 8
+  },
+  {
+   "id": "U3",
+   "group": "U",
+   "labels": [
+    "Trade"
+   ],
+   "title": "Board of Trade as in the original: no order by default",
+   "screen": "trade",
+   "status": "doing",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "\"Buy\" is pressed on every row with a 0.",
+   "expected": "No order until you press Buy or Sell; chalkboard, brass tabs, a ship with the holds.",
+   "changes": [
+    "Pull request 205"
+   ],
+   "notes": "In \"Make trade screen player friendly\".",
+   "hours": 6
+  },
+  {
+   "id": "U4",
+   "group": "U",
+   "labels": [
+    "Diplomacy"
+   ],
+   "title": "Diplomacy in pictures, map over the panel",
+   "screen": "diplomacy",
+   "status": "doing",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "Many words, map at the left and panel at the right.",
+   "expected": "Pictures in place of words, the map above one panel.",
+   "changes": [
+    "Pull request 206"
+   ],
+   "notes": "In \"Simplify diplomacy screens with icons\".",
+   "hours": 6
+  },
+  {
+   "id": "U5",
+   "group": "U",
+   "labels": [
+    "Transport"
+   ],
+   "title": "Transport as the original's book",
+   "screen": "city",
+   "status": "done",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "Two pages, every good in its place, \"carried / available\", no \"Auto\".",
+   "expected": "As in the original.",
+   "changes": [
+    "Pull request 207"
+   ],
+   "notes": "Merged 2026-12-31. Read in the code and its notes, not played by this thread.",
+   "hours": 4
+  },
+  {
+   "id": "U6",
+   "group": "U",
+   "labels": [
+    "City",
+    "Art"
+   ],
+   "title": "Working and idle buildings, upgrade window",
+   "screen": "city",
+   "status": "doing",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "Buildings look the same whether they work or not; Upgrade spends at once.",
+   "expected": "Smoke from working mills; Upgrade first shows the materials, with accept and decline.",
+   "changes": [
+    "Pull request 208"
+   ],
+   "notes": "In \"Show working and idle city buildings\".",
+   "hours": 6
+  },
+  {
+   "id": "U7",
+   "group": "U",
+   "labels": [
+    "All screens"
+   ],
+   "title": "The other differences you never approved",
+   "screen": "panel",
+   "status": "blocked",
+   "priority": "P1",
+   "phase": 1,
+   "currently": "123 differences that you did not approve, listed in the tab \"Differences\".",
+   "expected": "Each one is either changed to the original's way or approved by you.",
+   "changes": [
+    "One pull request per view, the most used views first: map, side panel, city, offer sheet, Deal Book, newspaper"
+   ],
+   "notes": "Starts when you answer Q-30. The hours are a rough guess for the 93 to change.",
+   "hours": 40,
+   "decision": "Q-30"
   }
  ],
  "decisions": [
@@ -3934,6 +4077,37 @@
    "objection": "You asked for everything else to be done first, and this leaves six rules out of phase 1.",
    "status": "answered",
    "answer": "\"yes, if the six switches blocked on comp player it make sense to wait for phase 2\" (you, 2026-12-26). All six move to the computer-player work: D5.4, D7.2, D8.3, T1 and T4."
+  },
+  {
+   "id": "Q-30",
+   "title": "Change the 93 differences that were my choice to the original's way?",
+   "screen": "Every view: tab \"Differences\"",
+   "task": "U7",
+   "card": "",
+   "now": "123 differences are not approved: 93 I chose and would change, 12 I chose and suggest to keep, 12 came from an earlier wish or question of yours, 6 cannot be settled yet (they need a check of the original, or the work of phase 2).",
+   "expected": "Our game follows the original except where you clearly approved a difference.",
+   "options": [
+    {
+     "label": "Change the 93",
+     "text": "Change these 93 to the original's way. Keep the 12 marked \"I suggest to keep\" and the 12 from your earlier wishes until you say otherwise.",
+     "pros": "One answer settles most of the list, and nothing you asked for is lost",
+     "cons": "The 12 still need a yes or no from you later"
+    },
+    {
+     "label": "Change these and your earlier wishes",
+     "text": "Also remove the 12, for example the Military tab, \"Feed workers first\" and the stock and use per turn.",
+     "pros": "Closest to the original",
+     "cons": "Loses things you asked for"
+    },
+    {
+     "label": "You pick row by row",
+     "text": "You name the rows to keep, for example \"keep MAP-7\".",
+     "pros": "Exact",
+     "cons": "A long list to read"
+    }
+   ],
+   "suggestion": "Change the 93. You can still name single rows to keep.",
+   "objection": "Changing your earlier wishes too undoes work you asked for this month. Picking row by row costs you the most time."
   }
  ],
  "bugs": [
@@ -4336,6 +4510,7 @@
    "pass": 20,
    "total": 20
   },
-  "source": "docs/report/phase1-evaluation-2026-12-25.md"
+  "source": "docs/report/phase1-evaluation-2026-12-25.md",
+  "note": "The 20 checks cover orders and clicks on common tasks; the view by view list is differences.json."
  }
 }

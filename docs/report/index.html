@@ -1,5 +1,6 @@
 <meta charset="utf-8">
 <title>Imperialism Revival Roadmap</title>
+<meta name="claude:search" content="Roadmap of the Imperialism Revival web game: progress per screen, tasks, open questions and bugs, and a view by view list of the differences from the original game with their approval status. Tabs, filters and tables on a plain report page.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -112,7 +113,21 @@ td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
 .sw.p { background: var(--park); opacity: .45; } .sw.l { background: var(--line); }
 a { color: var(--accent); }
 .err { color: var(--bad); }
+.df-approved { background: var(--ok-soft); color: var(--ok); }
+.df-not { background: var(--bad-soft); color: var(--bad); }
+.df-progress { background: var(--warn-soft); color: var(--warn); }
+.df-closed { background: var(--park-soft); color: var(--park); }
+.dif td { width: 26%; } .dif td:first-child { width: 22%; } .dif .note { margin: 4px 0 0; }
+.dif .kind { font-size: .78rem; color: var(--muted); }
+.vmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
+.vmap a { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--surface); color: var(--fg); text-decoration: none; align-content: start; }
+.vmap a:hover b { text-decoration: underline; }
+.vmap .mix { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.mix i { display: block; } .mix .a, .sw.a { background: var(--ok); } .mix .p, .sw.w { background: var(--warn); } .mix .n, .sw.b { background: var(--bad); } .mix .l, .sw.l { background: var(--park); }
+.vmap .note { margin: 0; }
 @media (max-width: 640px) {
+  .dif table { min-width: 0; } .dif thead { display: none; } .dif tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--line); } .dif tr:last-child { border-bottom: 0; } .dif td, .dif td:first-child { width: auto; border: 0; padding: 3px 10px; }
+  .dif td:nth-child(2)::before { content: "Original: "; color: var(--muted); } .dif td:nth-child(3)::before { content: "Ours: "; color: var(--muted); }
   .srow { grid-template-columns: 1fr; gap: 4px; }
   .srow .n { text-align: left; }
   .kv { grid-template-columns: 1fr; }
@@ -128,6 +143,7 @@ a { color: var(--accent); }
 <nav class="tabs" aria-label="Report pages"><div class="wrap">
   <a href="#main" data-tab="main">Main</a>
   <a href="#details" data-tab="details">Details</a>
+  <a href="#differences" data-tab="differences">Differences <span class="count" id="c-dif"></span></a>
   <a href="#decisions" data-tab="decisions">Needs decision <span class="count" id="c-dec"></span></a>
   <a href="#bugs" data-tab="bugs">Bugs <span class="count" id="c-bug"></span></a>
 </div></nav>
@@ -153,7 +169,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const linkify = (s) => esc(s).replace(/https:\/\/[^\s)]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const fmt = (h) => (Math.round(h * 10) / 10).toString();
 const chip = (st) => `<span class="chip st-${st}">${STATUS[st] || st}</span>`;
-let D = null;
+let D = null, DIF = null;
 
 const taskHours = (t) => t.subtasks ? t.subtasks.reduce((a, s) => a + s.hours, 0) : t.hours;
 const taskDone = (t) => t.status === "done" || t.status === "off" ? taskHours(t) : t.subtasks ? t.subtasks.filter((s) => s.status === "done").reduce((a, s) => a + s.hours, 0) : 0;
@@ -189,6 +205,7 @@ function renderMain() {
   const pct = (x) => Math.round(x * 100) + "%";
   let h = `<section><p class="lead">${esc(D.headline)}</p><p class="note">${esc(D.method)}</p></section>
   <section class="stats" aria-label="Progress">
+    <div class="stat"><div class="v">${difRows().filter((r) => r.state === "not").length}</div><div class="l">Differences from the original not approved</div><div class="s"><a href="#differences">See them view by view</a></div></div>
     <div class="stat"><div class="v">${C.ways.pass} of ${C.ways.total}</div><div class="l">Phase 1: ways of doing things like the original</div><div class="bar" style="margin-top:8px"><i style="width:${C.ways.pass / C.ways.total * 100}%"></i></div><div class="s">Checked by playing, 2026-12-25</div></div>
     <div class="stat"><div class="v">${C.rules.on} of ${C.rules.total}</div><div class="l">Phase 1: original rules on in New game</div><div class="bar" style="margin-top:8px"><i style="width:${C.rules.on / C.rules.total * 100}%"></i></div><div class="s">Of the gaps found on 2026-12-11</div></div>
     <div class="stat"><div class="v">${pct(p1.pct)}</div><div class="l">Phase 1, by work time</div><div class="s">${fmt(p1.built)} h built, ${fmt(p1.left)} h left (estimates)</div></div>
@@ -286,23 +303,73 @@ function renderBugs() {
     </tbody></table></div>`;
 }
 
+const DSTATE = { approved: "You approved", not: "Not approved", progress: "In progress", closed: "Now like the original" };
+const DDIFF = { missing: "missing in ours", extra: "extra in ours", different: "different" };
+const HOW = { played: "Both games looked at: ours played 2026-12-30.", code: "Ours read in the code, not opened this time.", main: "Ours read in the code and the notes of its pull request." };
+const REPO = "https://github.com/natanbr/imperialism-game-react-2/";
+let difFilter = "all";
+const difShown = (r) => difFilter === "all" || (["keep", "confirm", "later"].includes(difFilter) ? r.do === difFilter : difFilter === "wait" ? r.scope === "wait" : r.state === difFilter && !r.scope);
+const difRows = () => DIF.views.flatMap((v) => v.rows);
+
+function difStatus(r) {
+  let h = `<span class="chip df-${r.state}">${r.scope === "wait" ? "You approved: waits for phase 2" : DSTATE[r.state]}</span>`;
+  if (r.said) h += `<div class="note">${r.pick ? esc(r.said) : "“" + esc(r.said) + "”"}<br>${esc(r.when)}, ${esc(r.where)}${r.pick ? " (my record of it)" : ""}</div>`;
+  if (r.before) h += `<div class="note">Your earlier words: “${esc(r.before.said)}” (${esc(r.before.when)}, ${esc(r.before.where)}).${r.do === "confirm" ? "" : " Later you asked for the original's way."}</div>`;
+  if (r.pr) h += `<div class="note"><a href="${REPO}pull/${Number(r.pr)}" target="_blank" rel="noopener">pull request ${Number(r.pr)}</a></div>`;
+  if (r.do === "keep") h += `<div class="note"><b>I suggest to keep it.</b> ${esc(r.why)}</div>`;
+  if (r.do === "confirm") h += `<div class="note"><b>Keep it or drop it?</b> I leave it as it is until you say.</div>`;
+  if (r.do === "later") h += `<div class="note"><b>Not to settle yet.</b></div>`;
+  if (r.task) { const t = D.tasks.find((x) => x.id === r.task); if (t) h += `<div class="note">Task <a href="#details-${t.screen}-${t.id}">${esc(t.id)} ${esc(t.title)}</a></div>`; }
+  return h + (r.note ? `<div class="note">${esc(r.note)}</div>` : "");
+}
+const difPictures = (list) => (list || []).map((c, i) => `<a href="${REPO}blob/main/docs/report/${esc(c)}" target="_blank" rel="noopener">picture ${i + 1}</a>`).join(", ");
+
+function renderDifferences() {
+  const all = difRows(), n = (f) => all.filter(f).length, is = (s) => (r) => r.state === s, waits = (r) => r.scope === "wait", yes = (r) => r.state === "approved" && !r.scope, todo = (k) => n((r) => r.do === k);
+  const btn = (k, l, c) => `<button type="button" data-f="${k}" aria-pressed="${difFilter === k}">${l} ${c}</button>`;
+  let h = `<section><p class="lead">Every view and popup of the original beside ours. ${n(is("not"))} differences are not approved by you, ${n(yes)} you clearly approved, ${n(waits)} wait for phase 2 with your yes, ${n(is("progress"))} are being changed now.</p>
+    <p class="note">"You approved" needs your own words or your pick on a card, about that exact thing, and shows where. Where you later asked for the original's way, the earlier yes no longer counts. A row not approved goes to the original's way, unless it says something else. To keep a row, tell me its id, for example "keep MAP-7".</p></section>
+    <div class="filters" role="group" aria-label="Show">${btn("all", "All", all.length)}${btn("not", "Not approved", n(is("not")))}${btn("progress", "In progress", n(is("progress")))}${btn("approved", "You approved", n(yes))}${btn("wait", "Waits for phase 2", n(waits))}${btn("confirm", "Keep or drop?", todo("confirm"))}${btn("keep", "I suggest to keep", todo("keep"))}${btn("later", "Not to settle yet", todo("later"))}</div>
+    <section><h2>Map of the views</h2><div class="legend" style="margin-bottom:10px"><span><i class="sw b"></i>not approved</span><span><i class="sw w"></i>in progress</span><span><i class="sw a"></i>you approved</span><span><i class="sw l"></i>waits for phase 2</span></div><div class="vmap">`;
+  for (const v of DIF.views) {
+    const c = (s) => v.rows.filter(s === "approved" ? yes : s === "wait" ? waits : is(s)).length;
+    h += `<a href="#differences-${v.id}"><b>${esc(v.name)}</b><span class="mix" aria-hidden="true"><i class="n" style="flex:${c("not")}"></i><i class="p" style="flex:${c("progress")}"></i><i class="a" style="flex:${c("approved")}"></i><i class="l" style="flex:${c("wait")}"></i></span><span class="note">${[[c("not"), "not approved"], [c("progress"), "in progress"], [c("approved"), "approved"], [c("wait"), "for phase 2"]].filter(([k]) => k).map(([k, l]) => k + " " + l).join(", ")}</span></a>`;
+  }
+  h += `</div></section>`;
+  for (const v of DIF.views) {
+    const rows = v.rows.filter(difShown);
+    if (!rows.length) continue;
+    h += `<section class="screen dif" id="differences-${v.id}"><header><h2 style="margin:0">${esc(v.name)}</h2>
+      ${v.same ? `<p class="note" style="margin:0"><b>Like the original:</b> ${esc(v.same)}</p>` : ""}
+      <p class="note" style="margin:0">${esc(HOW[v.how])}${v.captures.length ? " Original: " + difPictures(v.captures) + "." : ""} ${esc(v.note)}</p></header>
+      <div class="tablewrap"><table><thead><tr><th>What</th><th>Original</th><th>Ours</th><th>Status</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td><b>${esc(r.what)}</b><div class="kind">${esc(r.id)} · ${esc(r.kind)} · ${DDIFF[r.diff]}</div></td><td>${esc(r.original)}${r.captures ? `<div class="note">${difPictures(r.captures)}</div>` : ""}</td><td>${esc(r.ours)}</td><td>${difStatus(r)}</td></tr>`).join("")}
+      </tbody></table></div></section>`;
+  }
+  return h + `<section><h2>Not compared yet</h2>${DIF.notCompared.map((x) => `<p class="note"><b>${esc(x.what)}.</b> Ours: ${esc(x.ours)}. ${esc(x.why)}</p>`).join("")}</section>`;
+}
+
 function show() {
   const hash = location.hash.slice(1) || "main";
-  const tab = ["details", "decisions", "bugs"].find((t) => hash === t || hash.startsWith(t + "-")) || "main";
+  const tab = ["details", "differences", "decisions", "bugs"].find((t) => hash === t || hash.startsWith(t + "-")) || "main";
   document.querySelectorAll("nav.tabs a").forEach((a) => { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  const wanted = tab === "differences" && DIF.views.find((v) => "differences-" + v.id === hash);
+  if (wanted && !wanted.rows.some(difShown)) difFilter = "all";
   const view = document.getElementById("view");
-  view.innerHTML = { main: renderMain, details: renderDetails, decisions: renderDecisions, bugs: renderBugs }[tab]();
-  view.querySelectorAll(".filters button").forEach((b) => b.addEventListener("click", () => { bugFilter = b.dataset.f; show(); }));
+  view.innerHTML = { main: renderMain, details: renderDetails, differences: renderDifferences, decisions: renderDecisions, bugs: renderBugs }[tab]();
+  view.querySelectorAll(".filters button").forEach((b) => b.addEventListener("click", () => { if (tab === "bugs") bugFilter = b.dataset.f; else difFilter = b.dataset.f; const y = scrollY; show(); scrollTo(0, y); }));
   const target = hash !== tab && document.getElementById(hash);
   if (target) target.scrollIntoView();
 }
 
-fetch("roadmap.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
-  D = d;
+const load = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); });
+Promise.all([load("roadmap.json"), load("differences.json")]).then(([d, dif]) => {
+  D = d; DIF = dif;
+  document.getElementById("c-dif").textContent = difRows().filter((r) => r.state === "not").length;
   document.getElementById("sub").textContent = `Updated ${d.updated} · ${d.basis}`;
   document.getElementById("c-dec").textContent = d.decisions.filter((q) => !q.answer).length;
   document.getElementById("c-bug").textContent = d.bugs.filter((b) => b.status === "open").length;
   window.addEventListener("hashchange", show);
   show();
-}).catch((e) => { document.getElementById("view").innerHTML = `<p class="err">Could not load roadmap.json (${esc(e.message)}). The page needs the file beside it.</p>`; });
+}).catch((e) => { document.getElementById("view").innerHTML = `<p class="err">Could not load the data (${esc(e.message)}). The page needs roadmap.json and differences.json beside it.</p>`; });
 </script>
