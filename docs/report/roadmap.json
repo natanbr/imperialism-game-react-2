@@ -1,9 +1,9 @@
 {
  "project": "Imperialism Revival",
  "schema": 4,
- "updated": "2026-12-31",
- "basis": "main 41dccacb, played 2026-12-30 on New game's default world and on Demo; what changed since read in main 164c408c; the original from its captures",
- "headline": "Compared view by view with the original, our game differs in 167 places (tab \"Differences\"): you clearly approved 36, 9 wait for phase 2 with your yes, and 122 are not approved by you. 17 more were closed on 2026-12-30 and 2026-12-31. So phase 1 is not finished. The earlier \"all 20 checks match\" was true for those 20 checks only; they did not look at every view and popup. Of the 46 gaps in the rules, 35 are closed.",
+ "updated": "2027-01-02",
+ "basis": "our game at main 69d395b7, opened on Demo on 2027-01-02 for the pictures; the original from its captures",
+ "headline": "Compared view by view with the original, our game differs in 168 places (tab \"Differences\"): you clearly approved 42, 12 wait for a later phase with your yes, and 114 are not approved by you. 16 more are closed. Of the 114, you asked to change 3 and to see options for 3. So phase 1 is not finished. Of the 46 gaps in the rules, 35 are closed.",
  "unit": "hours of agent work: build, tests and review",
  "method": "Three figures, because one hides too much. Work time = hours built / (hours built + hours left), estimates, phase 1 only. Original rules on = gap rows closed in New game's default game. Ways of doing things = play checks that match the original. Built hours of the army, navy, computer and phone screens belong to phase 2.",
  "older": "docs/report/archive/roadmap-v3-2026-12-03.json (the old page's audit, history and Q-cards)",
@@ -3214,17 +3214,18 @@
    ],
    "title": "The other differences you never approved",
    "screen": "panel",
-   "status": "blocked",
+   "status": "todo",
    "priority": "P1",
    "phase": 1,
-   "currently": "122 differences that you did not approve, listed in the tab \"Differences\".",
+   "currently": "114 differences are not approved by you, listed in the tab \"Differences\". Your comments cover the start screen to MAP-11.",
    "expected": "Each one is either changed to the original's way or approved by you.",
    "changes": [
-    "One pull request per view, the most used views first: map, side panel, city, offer sheet, Deal Book, newspaper"
+    "First: no turn number in the top bar (BAR-2), no fish mark (MAP-10), the original's outline on a selected unit (MAP-11)",
+    "Your pick of borders (MAP-2), town names (MAP-3) and the place of Force Size (BAR-4)",
+    "Then one pull request per view, as you comment on its rows"
    ],
-   "notes": "Starts when you answer Q-30. The hours are a rough guess for the 92 to change.",
-   "hours": 40,
-   "decision": "Q-30"
+   "notes": "The hours are a rough guess.",
+   "hours": 40
   }
  ],
  "decisions": [
@@ -4107,7 +4108,9 @@
     }
    ],
    "suggestion": "Change the 92. You can still name single rows to keep.",
-   "objection": "Changing your earlier wishes too undoes work you asked for this month. Picking row by row costs you the most time."
+   "objection": "Changing your earlier wishes too undoes work you asked for this month. Picking row by row costs you the most time.",
+   "status": "answered",
+   "answer": "Replaced by a decision per row. You comment on the rows (18 comments up to MAP-11, 2027-01-02); I record each one and ask no question for all rows at once."
   }
  ],
  "bugs": [

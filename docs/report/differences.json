@@ -1,5 +1,7 @@
 {
- "updated": "2026-12-31",
+ "updated": "2027-01-02",
+ "commented": "2027-01-02",
+ "pictured": "2027-01-02, Demo level",
  "views": [
   {
    "id": "START",
@@ -18,8 +20,11 @@
      "what": "Background",
      "original": "A painted room with a globe",
      "ours": "A plain parchment page with one card",
-     "state": "not",
-     "do": "follow"
+     "state": "approved",
+     "said": "would be nice as phase 2",
+     "when": "2027-01-02",
+     "where": "comment on this page",
+     "scope": "wait"
     },
     {
      "id": "START-2",
@@ -31,6 +36,16 @@
      "state": "not",
      "do": "keep",
      "why": "It teaches a new player, and it can be ignored."
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/start.jpg",
+     "caption": "The start menu",
+     "rows": [
+      "START-1",
+      "START-2"
+     ]
     }
    ]
   },
@@ -52,8 +67,11 @@
      "what": "World map preview",
      "original": "The new world is drawn before you start",
      "ours": "No preview",
-     "state": "not",
-     "do": "follow"
+     "state": "approved",
+     "said": "not critical let's postphone to phase 3+ (After war implemented)",
+     "when": "2027-01-02",
+     "where": "comment on this page",
+     "scope": "phase3"
     },
     {
      "id": "NEW-2",
@@ -63,8 +81,12 @@
      "original": "Five: Introductory, Easy, Normal, Hard, Nigh-on Impossible",
      "ours": "Three and the Demo level: Easy, Normal, Hard, Demo",
      "state": "not",
+     "note": "New levels need the computer players tuned, which is phase 2.",
      "do": "later",
-     "note": "New levels need the computer players tuned, which is phase 2."
+     "comment": {
+      "said": "not critical at this point, for now I would like to focus on \"demo\" level to work as we expect. after we are done we can talk about levels strategies",
+      "when": "2027-01-02"
+     }
     },
     {
      "id": "NEW-3",
@@ -76,7 +98,11 @@
      "state": "approved",
      "said": "give me ALL resources 100 of each for the \"testing\" difficulty",
      "when": "2026-12-02",
-     "where": "Rebuild playable preview for a spin"
+     "where": "Rebuild playable preview for a spin",
+     "comment": {
+      "said": "keep for debug",
+      "when": "2027-01-02"
+     }
     },
     {
      "id": "NEW-4",
@@ -85,8 +111,11 @@
      "what": "Names: Fixed or Random",
      "original": "You choose whether country names are the fixed set",
      "ours": "No choice",
-     "state": "not",
-     "do": "follow"
+     "state": "approved",
+     "said": "not critical at this phase keep to phase 3+",
+     "when": "2027-01-02",
+     "where": "comment on this page",
+     "scope": "phase3"
     },
     {
      "id": "NEW-5",
@@ -95,9 +124,11 @@
      "what": "Map and Seed",
      "original": "A world is made for you, no seed shown",
      "ours": "A list of four maps and a seed number",
-     "state": "not",
-     "do": "keep",
-     "why": "The seed lets us repeat a world to find a bug. The three small maps could move to the Demo level."
+     "state": "approved",
+     "said": "eventually I would love to remove the seed, ok for now",
+     "when": "2027-01-02",
+     "where": "comment on this page",
+     "note": "The seed field goes later."
     },
     {
      "id": "NEW-6",
@@ -108,6 +139,17 @@
      "ours": "A card with fields and a Start button",
      "state": "not",
      "do": "follow"
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/new-game.jpg",
+     "caption": "The New game form",
+     "rows": [
+      "NEW-2",
+      "NEW-3",
+      "NEW-5"
+     ]
     }
    ]
   },
@@ -139,9 +181,11 @@
      "what": "How to play card",
      "original": "Not there; Tips is in the Help menu",
      "ours": "Goal, money, first turn and moving the map, at the first start",
-     "state": "not",
-     "do": "keep",
-     "why": "Useful once. It opens only the first time."
+     "state": "approved",
+     "said": "that's great touch for final version, for now we need to focus on basics",
+     "when": "2027-01-02",
+     "where": "comment on this page",
+     "note": "I read this as: keep the card, no work on it now."
     },
     {
      "id": "SITE-3",
@@ -194,6 +238,15 @@
      "do": "confirm",
      "note": "Question Q-27, still open. Your answer about the six switches did not cover the cash per level."
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/how-to-play.jpg",
+     "caption": "The first thing a new game shows",
+     "rows": [
+      "SITE-2"
+     ]
+    }
    ]
   },
   {
@@ -214,9 +267,10 @@
      "what": "Country name and flag",
      "original": "Not there",
      "ours": "At the left",
-     "state": "not",
-     "do": "keep",
-     "why": "Harmless, and it tells which country you play."
+     "state": "approved",
+     "said": "keep it's not critical",
+     "when": "2027-01-02",
+     "where": "comment on this page"
     },
     {
      "id": "BAR-2",
@@ -226,8 +280,12 @@
      "original": "Only the season and year",
      "ours": "\"Turn: 1 of 41\" before the season",
      "state": "not",
-     "do": "keep",
-     "why": "Our game ends at turn 41, so the count matters here."
+     "do": "go",
+     "comment": {
+      "said": "small change, let's do it",
+      "when": "2027-01-02"
+     },
+     "note": "The turn number goes; the season and year stay."
     },
     {
      "id": "BAR-3",
@@ -236,9 +294,11 @@
      "what": "Cash change of last turn",
      "original": "Only the cash",
      "ours": "A second line, \"-$1,600 last turn\"",
-     "state": "not",
-     "do": "follow",
-     "note": "The Deal Book already gives it."
+     "state": "approved",
+     "note": "The Deal Book already gives it.",
+     "said": "keep that's nice addition",
+     "when": "2027-01-02",
+     "where": "comment on this page"
     },
     {
      "id": "BAR-4",
@@ -248,9 +308,39 @@
      "original": "Replaces the hint while an army is selected",
      "ours": "The size stands in the side panel only",
      "state": "not",
-     "do": "follow",
      "captures": [
       "original-comparison-2026-12-11/original/easy/e14-capital-army-panel.jpg"
+     ],
+     "do": "options",
+     "comment": {
+      "said": "I would like to see the two options please",
+      "when": "2027-01-02"
+     },
+     "note": "Both options are in the pictures above."
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/options-force-size-now.jpg",
+     "caption": "Option A, now: the size stands in the side panel",
+     "rows": [
+      "BAR-4"
+     ]
+    },
+    {
+     "file": "shots/options-force-size-original.jpg",
+     "caption": "Option B, the original's way: the size stands in the top bar while the army is selected. Drawn in the picture only, not built",
+     "rows": [
+      "BAR-4"
+     ]
+    },
+    {
+     "file": "shots/top-bar.jpg",
+     "caption": "The top bar on turn 2",
+     "rows": [
+      "BAR-1",
+      "BAR-2",
+      "BAR-3"
      ]
     }
    ]
@@ -288,7 +378,12 @@
      "original": "A thin white line between provinces",
      "ours": "A coloured line round each country, dotted lines between provinces",
      "state": "not",
-     "do": "follow"
+     "do": "options",
+     "comment": {
+      "said": "I would like to see alternatives to current borders they are a little too bulky",
+      "when": "2027-01-02"
+     },
+     "note": "Four options are in the pictures above. I suggest D."
     },
     {
      "id": "MAP-3",
@@ -298,8 +393,12 @@
      "original": "The name alone, below the town",
      "ours": "The name on a white plate",
      "state": "not",
-     "note": "You asked for a small label (2026-12-02). The plate was my choice.",
-     "do": "follow"
+     "note": "Four options are in the pictures above. I suggest C.",
+     "do": "options",
+     "comment": {
+      "said": "I would like to explore alternatives, not a big fan of the white plate",
+      "when": "2027-01-02"
+     }
     },
     {
      "id": "MAP-4",
@@ -311,7 +410,11 @@
      "state": "approved",
      "said": "I like option C commander with banner",
      "when": "2026-12-30",
-     "where": "Explore three map artwork alternatives"
+     "where": "Explore three map artwork alternatives",
+     "comment": {
+      "said": "yes, it's approved but not ideal, let's keep as is for now maybe we can revisit in the future",
+      "when": "2027-01-02"
+     }
     },
     {
      "id": "MAP-5",
@@ -324,7 +427,12 @@
      "pr": 204,
      "said": "the general will be only for non defending army",
      "when": "2026-12-30",
-     "where": "Explore three map artwork alternatives"
+     "where": "Explore three map artwork alternatives",
+     "comment": {
+      "said": "I will need to see it since I think demo difficulty I was using still showing commander?",
+      "when": "2027-01-02"
+     },
+     "note": "You saw it right. On Demo five regiments in the capital can march, so a commander leads them (MAP-4 in the picture). The other provinces hold militia only, so they show the banner alone. Set those five to defend and the commander goes too."
     },
     {
      "id": "MAP-6",
@@ -344,10 +452,14 @@
      "original": "Each is drawn; the selected one on top",
      "ours": "One figure with a number, and a small menu to pick one",
      "state": "not",
-     "do": "follow",
      "captures": [
       "original-comparison-2026-12-11/original/11-civilian-units-book.jpg"
-     ]
+     ],
+     "do": "later",
+     "comment": {
+      "said": "I'm not sure about that one for now, let's postpone this decision",
+      "when": "2027-01-02"
+     }
     },
     {
      "id": "MAP-8",
@@ -378,8 +490,12 @@
      "original": "None: fish are caught by the port",
      "ours": "A fish picture on some sea tiles",
      "state": "not",
-     "do": "follow",
-     "note": "You asked twice what it is, 2026-12-27 and 2026-12-30."
+     "note": "You asked twice what it is, 2026-12-27 and 2026-12-30.",
+     "do": "go",
+     "comment": {
+      "said": "I don't think we need it, it's adding more confusion",
+      "when": "2027-01-02"
+     }
     },
     {
      "id": "MAP-11",
@@ -387,9 +503,14 @@
      "diff": "different",
      "what": "Selected unit",
      "original": "A thin white outline",
-     "ours": "A ring and a larger figure",
+     "ours": "A white edge and a larger figure",
      "state": "not",
-     "do": "follow"
+     "do": "go",
+     "comment": {
+      "said": "army unit or working unit. that's a gap I would like us to work on soon.",
+      "when": "2027-01-02"
+     },
+     "note": "I read this as: for civilians and for armies."
     },
     {
      "id": "MAP-12",
@@ -459,6 +580,57 @@
      "do": "follow",
      "captures": [
       "original-comparison-2026-12-11/original/easy/e16-scouting-report.jpg"
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/fish.jpg",
+     "caption": "The fish picture on a sea tile. The ship that stands on it is hidden for this picture",
+     "rows": [
+      "MAP-10"
+     ]
+    },
+    {
+     "file": "shots/map.jpg",
+     "caption": "Demo level, turn 1, a civilian selected",
+     "rows": [
+      "MAP-2",
+      "MAP-3",
+      "MAP-4",
+      "MAP-5",
+      "MAP-7",
+      "MAP-16"
+     ]
+    },
+    {
+     "file": "shots/options-borders.jpg",
+     "caption": "Options for the country borders. B, C and D are drawn in the picture only, not built",
+     "rows": [
+      "MAP-2"
+     ],
+     "options": true
+    },
+    {
+     "file": "shots/options-names.jpg",
+     "caption": "Options for the town names. B, C and D are drawn in the picture only, not built",
+     "rows": [
+      "MAP-3"
+     ],
+     "options": true
+    },
+    {
+     "file": "shots/selected.jpg",
+     "caption": "The Engineer selected on the map: a white edge, a larger figure",
+     "rows": [
+      "MAP-11"
+     ]
+    },
+    {
+     "file": "shots/stack.jpg",
+     "caption": "A click on several civilians, and the panel about the tile",
+     "rows": [
+      "MAP-7"
      ]
     }
    ]
@@ -590,6 +762,28 @@
       "original-comparison-2026-12-11/original/11-civilian-units-book.jpg"
      ]
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/panel-idle.jpg",
+     "caption": "The side panel with nothing selected",
+     "rows": [
+      "PANEL-8"
+     ]
+    },
+    {
+     "file": "shots/panel.jpg",
+     "caption": "The side panel with a civilian selected",
+     "rows": [
+      "PANEL-1",
+      "PANEL-2",
+      "PANEL-3",
+      "PANEL-4",
+      "PANEL-9",
+      "PANEL-5",
+      "PANEL-7"
+     ]
+    }
    ]
   },
   {
@@ -657,6 +851,24 @@
      "state": "not",
      "do": "later",
      "note": "I would measure it in the original first."
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/civilian.jpg",
+     "caption": "A Prospector selected",
+     "rows": [
+      "CIV-1",
+      "CIV-2",
+      "CIV-3"
+     ]
+    },
+    {
+     "file": "shots/engineer.jpg",
+     "caption": "The Engineer selected",
+     "rows": [
+      "CIV-4"
+     ]
     }
    ]
   },
@@ -752,6 +964,15 @@
       "where": "Explore three map artwork alternatives"
      }
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/tile.jpg",
+     "caption": "A click on a farm",
+     "rows": [
+      "TILE-1"
+     ]
+    }
    ]
   },
   {
@@ -798,6 +1019,16 @@
      "ours": "Above the map",
      "state": "not",
      "do": "follow"
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/tactical.jpg",
+     "caption": "The tactical map",
+     "rows": [
+      "TACT-2",
+      "TACT-3"
+     ]
     }
    ]
   },
@@ -877,6 +1108,24 @@
      "pr": 204,
      "note": "Your words, 2026-12-30: \"disband should happen at the same turn\"."
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/army-details.jpg",
+     "caption": "The army's Details window",
+     "rows": [
+      "ARMY-1",
+      "ARMY-3",
+      "ARMY-5"
+     ]
+    },
+    {
+     "file": "shots/army.jpg",
+     "caption": "The army in the capital selected",
+     "rows": [
+      "ARMY-4"
+     ]
+    }
    ]
   },
   {
@@ -944,6 +1193,15 @@
      "state": "not",
      "do": "later",
      "note": "It depends on the battle work of phase 2."
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/garrison-threatened.jpg",
+     "caption": "The defence question, a turn before an attack can come",
+     "rows": [
+      "ATTACK-2"
+     ]
     }
    ]
   },
@@ -1099,6 +1357,23 @@
      "state": "not",
      "do": "follow",
      "note": "You asked on 2026-12-11 what the difference is; the sentences answer that."
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/fleet-details.jpg",
+     "caption": "The squadron's Details window",
+     "rows": [
+      "FLEET-7",
+      "FLEET-8"
+     ]
+    },
+    {
+     "file": "shots/fleet.jpg",
+     "caption": "The squadron selected",
+     "rows": [
+      "FLEET-4"
+     ]
     }
    ]
   },
@@ -1258,6 +1533,19 @@
      "when": "2026-12-09",
      "where": "your City feedback in \"Redesign Diplomacy views by country\""
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/city.jpg",
+     "caption": "The City on turn 1",
+     "rows": [
+      "CITY-3",
+      "CITY-4",
+      "CITY-6",
+      "CITY-7",
+      "CITY-10"
+     ]
+    }
    ]
   },
   {
@@ -1326,6 +1614,17 @@
      "do": "keep",
      "why": "You asked for \"1 (2)\" in the Armory. The same in the mills was my choice, and it saves opening the Warehouse."
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/mill.jpg",
+     "caption": "The Steel mill",
+     "rows": [
+      "MILL-2",
+      "MILL-5",
+      "MILL-3"
+     ]
+    }
    ]
   },
   {
@@ -1381,6 +1680,17 @@
      "state": "not",
      "do": "follow"
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/armoury.jpg",
+     "caption": "The Armoury",
+     "rows": [
+      "ARMOURY-1",
+      "ARMOURY-3",
+      "ARMOURY-4"
+     ]
+    }
    ]
   },
   {
@@ -1427,6 +1737,16 @@
      "state": "not",
      "do": "follow"
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/school.jpg",
+     "caption": "The Trade School, opened from the left half of the Capitol",
+     "rows": [
+      "SCHOOL-1",
+      "SCHOOL-2"
+     ]
+    }
    ]
   },
   {
@@ -1467,6 +1787,15 @@
       "where": "Rebuild playable preview for a spin"
      }
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/university.jpg",
+     "caption": "The University",
+     "rows": [
+      "UNI-2"
+     ]
+    }
    ]
   },
   {
@@ -1503,6 +1832,15 @@
      "state": "not",
      "do": "later",
      "note": "Measure in the original first."
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/shipyard.jpg",
+     "caption": "The Shipyard",
+     "rows": [
+      "YARD-1"
+     ]
     }
    ]
   },
@@ -1547,6 +1885,29 @@
      "ours": "An older window with everything in sections, still opened from the Help menu",
      "state": "not",
      "do": "follow"
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/capital-window.jpg",
+     "caption": "The older Capital window, still opened from the Help menu",
+     "rows": [
+      "STORE-3"
+     ]
+    },
+    {
+     "file": "shots/help-menu.jpg",
+     "caption": "The Help menu",
+     "rows": [
+      "STORE-2"
+     ]
+    },
+    {
+     "file": "shots/warehouse.jpg",
+     "caption": "The Warehouse",
+     "rows": [
+      "STORE-1"
+     ]
     }
    ]
   },
@@ -1646,6 +2007,18 @@
      "state": "not",
      "do": "follow"
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/transport.jpg",
+     "caption": "Transport on turn 1",
+     "rows": [
+      "TRANS-2",
+      "TRANS-3",
+      "TRANS-4",
+      "TRANS-5"
+     ]
+    }
    ]
   },
   {
@@ -1723,10 +2096,9 @@
      "diff": "extra",
      "what": "Money line",
      "original": "Only the cash",
-     "ours": "Cash, committed, credit limit, buying power, holds, goods bought",
+     "ours": "Holds, goods we buy and \"Left to spend\" beside the board",
      "state": "not",
-     "do": "follow",
-     "note": "Pull request 205 makes it shorter and keeps it."
+     "do": "follow"
     },
     {
      "id": "TRADE-7",
@@ -1816,6 +2188,19 @@
      "said": "I don't like the idea that orders to buy or sell are disabled",
      "when": "2026-12-30",
      "where": "Make trade screen player friendly"
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/trade.jpg",
+     "caption": "The Board of Trade with one order to sell and one to buy",
+     "rows": [
+      "TRADE-5",
+      "TRADE-6",
+      "TRADE-7",
+      "TRADE-9",
+      "TRADE-10"
+     ]
     }
    ]
   },
@@ -1915,6 +2300,15 @@
      "state": "not",
      "do": "follow"
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/market-between-turns.jpg",
+     "caption": "The market page that opens between turns",
+     "rows": [
+      "BOOK-3"
+     ]
+    }
    ]
   },
   {
@@ -1968,6 +2362,15 @@
      "state": "not",
      "do": "follow"
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/deal-book.jpg",
+     "caption": "The Deal Book after a sale",
+     "rows": [
+      "DEAL-3"
+     ]
+    }
    ]
   },
   {
@@ -1987,10 +2390,12 @@
      "diff": "different",
      "what": "Layout",
      "original": "Map over the panel, round picture tabs",
-     "ours": "Map over the panel, picture tabs at its left edge",
-     "state": "closed",
-     "pr": 206,
-     "note": "Your words, 2026-12-30: \"reduce the amount of text and increase the amount of icons used\"."
+     "ours": "The map at the left, one page per country at the right, five tabs over both",
+     "state": "approved",
+     "pr": 213,
+     "said": "info: 2 country page",
+     "when": "2027-01-02",
+     "where": "Simplify diplomacy screens with icons"
     },
     {
      "id": "DIP-2",
@@ -1998,9 +2403,9 @@
      "diff": "different",
      "what": "Words on the panel",
      "original": "Pictures, short words",
-     "ours": "Pictures and figures, the words as tooltips",
+     "ours": "Pictures with short words",
      "state": "closed",
-     "pr": 206
+     "pr": 213
     },
     {
      "id": "DIP-3",
@@ -2008,7 +2413,7 @@
      "diff": "different",
      "what": "Tabs",
      "original": "Information, Council, Overtures, Grants, Trade Policies",
-     "ours": "Information, Diplomatic, Relationships, Trade, Military",
+     "ours": "Information, Treaties, Grants, Trade, Military",
      "state": "not",
      "do": "confirm",
      "before": {
@@ -2033,14 +2438,12 @@
      "diff": "extra",
      "what": "Military tab",
      "original": "Not there",
-     "ours": "Strength of each province and ships",
-     "state": "not",
-     "do": "confirm",
-     "before": {
-      "said": "add a new tab that doesn't exist in the orginal game: something like military power",
-      "when": "2026-12-10",
-      "where": "Redesign Diplomacy views by country"
-     }
+     "ours": "Every province with a column for its regiments, and ships",
+     "state": "approved",
+     "pr": 213,
+     "said": "I like the way we had it by province map with the columns",
+     "when": "2027-01-02",
+     "where": "Simplify diplomacy screens with icons"
     },
     {
      "id": "DIP-6",
@@ -2048,7 +2451,7 @@
      "diff": "different",
      "what": "Another country selected",
      "original": "Its information, your actions stay",
-     "ours": "You see the world from its side, without actions",
+     "ours": "Its page beside the map, with your actions; the button \"Their view\" shows the world from its side",
      "state": "not",
      "do": "confirm",
      "before": {
@@ -2063,7 +2466,7 @@
      "diff": "extra",
      "what": "List of countries with flags",
      "original": "Not there: you click the map",
-     "ours": "All countries, yours first",
+     "ours": "A button at the head of the page opens the list",
      "state": "not",
      "do": "confirm",
      "before": {
@@ -2078,7 +2481,7 @@
      "diff": "extra",
      "what": "Imports",
      "original": "Exports only",
-     "ours": "\"Goods from abroad\"",
+     "ours": "\"Goods we must buy abroad\" on our own page",
      "state": "not",
      "do": "confirm",
      "before": {
@@ -2099,6 +2502,31 @@
      "when": "2026-12-30",
      "where": "Make trade screen player friendly",
      "pr": 206
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/diplomacy-military.jpg",
+     "caption": "Diplomacy, Military",
+     "rows": [
+      "DIP-5"
+     ]
+    },
+    {
+     "file": "shots/diplomacy.jpg",
+     "caption": "Diplomacy, Information, our own page",
+     "rows": [
+      "DIP-3",
+      "DIP-7",
+      "DIP-8"
+     ]
+    },
+    {
+     "file": "shots/their-view.jpg",
+     "caption": "The button that shows the world as Pellis sees it",
+     "rows": [
+      "DIP-6"
+     ]
     }
    ]
   },
@@ -2217,6 +2645,37 @@
      "pr": 204,
      "note": "You asked on 2026-12-30 to allow war overseas."
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/grants.jpg",
+     "caption": "Diplomacy, Grants: the colours show how each country feels about us at the start",
+     "rows": [
+      "ACT-4"
+     ]
+    },
+    {
+     "file": "shots/trade-policies-board.jpg",
+     "caption": "The second place of the trade policies: a tab of the Board of Trade",
+     "rows": [
+      "ACT-3"
+     ]
+    },
+    {
+     "file": "shots/trade-policies-diplomacy.jpg",
+     "caption": "The first place of the trade policies: a tab of Diplomacy",
+     "rows": [
+      "ACT-3"
+     ]
+    },
+    {
+     "file": "shots/treaties.jpg",
+     "caption": "Diplomacy, Treaties, with Pellis",
+     "rows": [
+      "ACT-1",
+      "ACT-6"
+     ]
+    }
    ]
   },
   {
@@ -2309,6 +2768,15 @@
      "scope": "wait",
      "task": "T4"
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/newspaper.jpg",
+     "caption": "The newspaper after a declaration of war, opened from the Help menu",
+     "rows": [
+      "TIMES-2"
+     ]
+    }
    ]
   },
   {
@@ -2385,6 +2853,16 @@
      "do": "follow",
      "note": "It follows from the 41 turns you chose. The dates themselves were my choice."
     }
+   ],
+   "shots": [
+    {
+     "file": "shots/technology.jpg",
+     "caption": "Technology on turn 1",
+     "rows": [
+      "TECH-2",
+      "TECH-3"
+     ]
+    }
    ]
   },
   {
@@ -2437,6 +2915,17 @@
      "ours": "Not there",
      "state": "not",
      "do": "follow"
+    }
+   ],
+   "shots": [
+    {
+     "file": "shots/status.jpg",
+     "caption": "Status",
+     "rows": [
+      "HELP-2",
+      "HELP-1",
+      "HELP-3"
+     ]
     }
    ]
   },
