@@ -119,6 +119,11 @@ a { color: var(--accent); }
 .df-closed { background: var(--park-soft); color: var(--park); }
 .dif td { width: 26%; } .dif td:first-child { width: 22%; } .dif .note { margin: 4px 0 0; }
 .dif .kind { font-size: .78rem; color: var(--muted); }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; align-items: start; }
+.shots figure { margin: 0; display: grid; gap: 4px; }
+.shots figure.wide { grid-column: 1 / -1; }
+.shots img { max-width: 100%; max-height: 640px; border: 1px solid var(--line); border-radius: 6px; display: block; }
+.shots figcaption { font-size: .82rem; color: var(--muted); }
 .vmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
 .vmap a { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--surface); color: var(--fg); text-decoration: none; align-content: start; }
 .vmap a:hover b { text-decoration: underline; }
@@ -308,12 +313,18 @@ const DDIFF = { missing: "missing in ours", extra: "extra in ours", different: "
 const HOW = { played: "Both games looked at: ours played 2026-12-30.", code: "Ours read in the code, not opened this time.", main: "Ours read in the code and the notes of its pull request." };
 const REPO = "https://github.com/natanbr/imperialism-game-react-2/";
 let difFilter = "all";
-const difShown = (r) => difFilter === "all" || (["keep", "confirm", "later"].includes(difFilter) ? r.do === difFilter : difFilter === "wait" ? r.scope === "wait" : r.state === difFilter && !r.scope);
+const PLANS = { go: "You asked to change it", options: "You asked to see options", follow: "I suggest the original's way", keep: "I suggest to keep", confirm: "Keep or drop?", later: "Not to settle yet" };
+const SCOPES = { wait: "waits for phase 2", phase3: "waits for phase 3 or later" };
+const difShown = (r) => difFilter === "all" || (difFilter in PLANS ? r.do === difFilter : difFilter === "wait" ? !!r.scope : difFilter === "comment" ? r.comment?.when === DIF.commented || (r.said && r.when === DIF.commented && r.where === "comment on this page") : r.state === difFilter && !r.scope);
 const difRows = () => DIF.views.flatMap((v) => v.rows);
 
 function difStatus(r) {
-  let h = `<span class="chip df-${r.state}">${r.scope === "wait" ? "You approved: waits for phase 2" : DSTATE[r.state]}</span>`;
+  let h = `<span class="chip df-${r.state}">${r.scope ? "You approved: " + SCOPES[r.scope] : DSTATE[r.state]}</span>`;
   if (r.said) h += `<div class="note">${r.pick ? esc(r.said) : "“" + esc(r.said) + "”"}<br>${esc(r.when)}, ${esc(r.where)}${r.pick ? " (my record of it)" : ""}</div>`;
+  if (r.comment) h += `<div class="note">Your comment: “${esc(r.comment.said)}” (${esc(r.comment.when)})</div>`;
+  if (r.do === "go") h += `<div class="note"><b>You asked to change it.</b> To be built.</div>`;
+  if (r.do === "options") h += `<div class="note"><b>You asked to see options.</b> Tell me the letter you pick.</div>`;
+  if (r.do === "follow") h += `<div class="note"><b>I suggest the original's way.</b></div>`;
   if (r.before) h += `<div class="note">Your earlier words: “${esc(r.before.said)}” (${esc(r.before.when)}, ${esc(r.before.where)}).${r.do === "confirm" ? "" : " Later you asked for the original's way."}</div>`;
   if (r.pr) h += `<div class="note"><a href="${REPO}pull/${Number(r.pr)}" target="_blank" rel="noopener">pull request ${Number(r.pr)}</a></div>`;
   if (r.do === "keep") h += `<div class="note"><b>I suggest to keep it.</b> ${esc(r.why)}</div>`;
@@ -324,17 +335,24 @@ function difStatus(r) {
 }
 const difPictures = (list) => (list || []).map((c, i) => `<a href="${REPO}blob/main/docs/report/${esc(c)}" target="_blank" rel="noopener">picture ${i + 1}</a>`).join(", ");
 
+/** An aside, not a div: the owner's comments are anchored to the section's first div, the table. Our marked screenshots; with a filter on, only those that show one of its rows. */
+function difShots(v, rows) {
+  const list = (v.shots || []).filter((s) => s.rows.some((id) => rows.some((r) => r.id === id)));
+  return list.length ? `<aside class="shots">${list.map((s) => `<figure${s.options ? ' class="wide"' : ""}><a href="${esc(s.file)}" target="_blank" rel="noopener"><img src="${esc(s.file)}" loading="lazy" alt="${esc((s.options ? "" : "Our game: ") + s.caption)}"></a><figcaption>${s.options ? "" : "Ours: "}${esc(s.caption)}. ${esc(s.rows.join(", "))}</figcaption></figure>`).join("")}</aside>` : "";
+}
+
 function renderDifferences() {
-  const all = difRows(), n = (f) => all.filter(f).length, is = (s) => (r) => r.state === s, waits = (r) => r.scope === "wait", yes = (r) => r.state === "approved" && !r.scope, todo = (k) => n((r) => r.do === k);
+  const all = difRows(), n = (f) => all.filter(f).length, is = (s) => (r) => r.state === s, waits = (r) => !!r.scope, yes = (r) => r.state === "approved" && !r.scope, todo = (k) => n((r) => r.do === k);
   const done = n(is("closed"));
   const btn = (k, l, c) => `<button type="button" data-f="${k}" aria-pressed="${difFilter === k}">${l} ${c}</button>`;
-  let h = `<section><p class="lead">Every view and popup of the original beside ours. ${n(is("not"))} differences are not approved by you, ${n(yes)} you clearly approved, ${n(waits)} wait for phase 2 with your yes, ${n(is("progress")) ? n(is("progress")) + " are being changed now" : done + " are now like the original"}.</p>
-    <p class="note">"You approved" needs your own words or your pick on a card, about that exact thing, and shows where. Where you later asked for the original's way, the earlier yes no longer counts. A row not approved goes to the original's way, unless it says something else. To keep a row, tell me its id, for example "keep MAP-7".</p></section>
-    <div class="filters" role="group" aria-label="Show">${btn("all", "All", all.length)}${btn("closed", "Now like the original", done)}${btn("not", "Not approved", n(is("not")))}${btn("progress", "In progress", n(is("progress")))}${btn("approved", "You approved", n(yes))}${btn("wait", "Waits for phase 2", n(waits))}${btn("confirm", "Keep or drop?", todo("confirm"))}${btn("keep", "I suggest to keep", todo("keep"))}${btn("later", "Not to settle yet", todo("later"))}</div>
-    <section><h2>Map of the views</h2><div class="legend" style="margin-bottom:10px"><span><i class="sw b"></i>not approved</span><span><i class="sw w"></i>in progress</span><span><i class="sw a"></i>you approved</span><span><i class="sw l"></i>waits for phase 2</span></div><div class="vmap">`;
+  let h = `<section><p class="lead">Every view and popup of the original beside ours. ${n(is("not"))} differences are not approved by you, ${n(yes)} you clearly approved, ${n(waits)} wait for a later phase with your yes, ${n(is("progress")) ? n(is("progress")) + " are being changed now" : done + " are now like the original"}.</p>
+    <p class="note">"You approved" needs your own words or your pick on a card, about that exact thing, and shows where. Where you later asked for the original's way, the earlier yes no longer counts. Each row not approved says what I suggest. To decide a row, comment on it here or tell me its id, for example "keep MAP-15". The pictures show our game of ${esc(DIF.pictured)}; the pink labels are the ids of the rows.</p></section>
+    <div class="filters" role="group" aria-label="Show">${btn("all", "All", all.length)}${btn("comment", "Your comments", n((r) => { const was = difFilter; difFilter = "comment"; const yes = difShown(r); difFilter = was; return yes; }))}${btn("closed", "Now like the original", done)}${btn("not", "Not approved", n(is("not")))}${btn("progress", "In progress", n(is("progress")))}${btn("approved", "You approved", n(yes))}${btn("wait", "Waits for a later phase", n(waits))}</div>
+    <div class="filters" role="group" aria-label="Show, of the rows not approved"><span class="note" style="margin:0;align-self:center">Of the ${n(is("not"))} not approved:</span>${Object.entries(PLANS).map(([k, l]) => btn(k, l, todo(k))).join("")}</div>
+    <section><h2>Map of the views</h2><div class="legend" style="margin-bottom:10px"><span><i class="sw b"></i>not approved</span><span><i class="sw w"></i>in progress</span><span><i class="sw a"></i>you approved</span><span><i class="sw l"></i>waits for a later phase</span></div><div class="vmap">`;
   for (const v of DIF.views) {
     const c = (s) => v.rows.filter(s === "approved" ? yes : s === "wait" ? waits : is(s)).length;
-    h += `<a href="#differences-${v.id}"><b>${esc(v.name)}</b><span class="mix" aria-hidden="true"><i class="n" style="flex:${c("not")}"></i><i class="p" style="flex:${c("progress")}"></i><i class="a" style="flex:${c("approved")}"></i><i class="l" style="flex:${c("wait")}"></i></span><span class="note">${[[c("not"), "not approved"], [c("progress"), "in progress"], [c("approved"), "approved"], [c("wait"), "for phase 2"]].filter(([k]) => k).map(([k, l]) => k + " " + l).join(", ")}</span></a>`;
+    h += `<a href="#differences-${v.id}"><b>${esc(v.name)}</b><span class="mix" aria-hidden="true"><i class="n" style="flex:${c("not")}"></i><i class="p" style="flex:${c("progress")}"></i><i class="a" style="flex:${c("approved")}"></i><i class="l" style="flex:${c("wait")}"></i></span><span class="note">${[[c("not"), "not approved"], [c("progress"), "in progress"], [c("approved"), "approved"], [c("wait"), "for later"]].filter(([k]) => k).map(([k, l]) => k + " " + l).join(", ")}</span></a>`;
   }
   h += `</div></section>`;
   for (const v of DIF.views) {
@@ -343,6 +361,7 @@ function renderDifferences() {
     h += `<section class="screen dif" id="differences-${v.id}"><header><h2 style="margin:0">${esc(v.name)}</h2>
       ${v.same ? `<p class="note" style="margin:0"><b>Like the original:</b> ${esc(v.same)}</p>` : ""}
       <p class="note" style="margin:0">${esc(HOW[v.how])}${v.captures.length ? " Original: " + difPictures(v.captures) + "." : ""} ${esc(v.note)}</p></header>
+      ${difShots(v, rows)}
       <div class="tablewrap"><table><thead><tr><th>What</th><th>Original</th><th>Ours</th><th>Status</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td><b>${esc(r.what)}</b><div class="kind">${esc(r.id)} · ${esc(r.kind)} · ${DDIFF[r.diff]}</div></td><td>${esc(r.original)}${r.captures ? `<div class="note">${difPictures(r.captures)}</div>` : ""}</td><td>${esc(r.ours)}</td><td>${difStatus(r)}</td></tr>`).join("")}
       </tbody></table></div></section>`;
