@@ -23,7 +23,7 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page, path = '/') {
   await page.goto(path);
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
 }
 
 const tile = (page: Page, id: string) => page.locator(`[data-tile-id="${id}"]`);
@@ -208,7 +208,7 @@ test('FR-372 FR-472 at 1280x720 on turn 2 with no tile selected and the groups c
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
   await dropSelection(page); // FR-1414
   await expect(page.getByTestId('tile-info-none')).toBeVisible();
   await openHelp(page); // FR-1309: the news and the groups sit in the Help tab
@@ -292,7 +292,7 @@ test('FR-429 at 390x844 one line says the game is made for 1024 px; Dismiss remo
 
 async function endTurn(page: Page, nextTurn: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${nextTurn} of`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${nextTurn}`);
 }
 
 /** A job offer in the civilian's orders (FR-1302; was Tile Info): its button, its price line and its reason line. */

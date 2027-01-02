@@ -34,7 +34,7 @@ describe('FR-568 votes, score and standing on a Stats page', () => {
     render(<TopBar />);
     const blocks = [...screen.getByTestId('topbar-status').children].map((b) => b.getAttribute('data-testid'));
     expect(blocks).toEqual(['topbar-nation', 'topbar-turn', 'topbar-cash']);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 40 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Spring 1815');
     expect(text(screen.getByTestId('topbar-cash').querySelector('.nation-stats')!)).toBe('Cash: $10,000');
     for (const id of VOTE_OR_SCORE) expect(screen.queryByTestId(id), id).toBeNull();
     expect(screen.queryByText(/votes wins|Score:/)).toBeNull();

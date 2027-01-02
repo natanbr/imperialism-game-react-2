@@ -25,7 +25,7 @@ async function open(page: Page) {
 
 async function endTurn(page: Page, next: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of `);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${next}`);
 }
 
 const savedTurn = (page: Page) =>
@@ -53,7 +53,7 @@ async function continueEdited(page: Page, edit: string) {
   const saved = page.getByRole('dialog', { name: 'Saved game' });
   await saved.getByRole('button', { name: 'Continue' }).click();
   await expect(saved).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
 }
 
 const diplomacy = (page: Page) => page.getByRole('dialog', { name: 'Diplomacy' });
@@ -65,12 +65,12 @@ test.describe('at 1280x720', () => {
   test('FR-423 a double click on Advance Turn on turn 1 ends one turn: turn 2', async ({ page }) => {
     const errors = collectErrors(page);
     await open(page);
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+    await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
     await page.getByRole('button', { name: /Advance Turn/ }).dblclick();
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+    await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
     // the lock (600 ms) has passed: still turn 2, and the button works again
     await expect(page.getByRole('button', { name: /Advance Turn/ })).not.toHaveAttribute('aria-busy', 'true');
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+    await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
     await endTurn(page, 3);
     expect(errors).toEqual([]);
   });

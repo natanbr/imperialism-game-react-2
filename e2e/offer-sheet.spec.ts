@@ -87,7 +87,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await expect(dealBook).toContainText('Arvelia wanted to sell us 1 Coal (we declined)');
       await expect(dealBook).toContainText('Sundmark wanted to sell us 1 Coal (we declined)');
       await page.keyboard.press('Escape');
-      await expect(page.getByTestId('turn-indicator')).toContainText('2');
+      await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
       expect(errors).toEqual([]);
     });
   });

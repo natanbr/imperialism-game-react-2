@@ -33,11 +33,9 @@ import type { LighthouseState } from './Tile/TileLighthouse';
 import type { MarkerView } from './army/armyView';
 import styles from './Tile/Tile.module.css';
 
-/** FR-1659: the tiles that show their fishing as a fish; river land says it in Tile Info and in its name. */
-const OPEN_WATER: ReadonlySet<TerrainType> = new Set([TerrainType.Water, TerrainType.River, TerrainType.Coast]);
-
 interface TileProps {
   tile: Tile;
+  /** The nation fishes here: said in the tile's name and in Tile Info, not drawn (FR-1781). */
   fishing?: boolean;
   selectedTileId: string | undefined;
   selectedWorkerId: string | undefined;
@@ -184,7 +182,6 @@ const TileComponentInner: React.FC<TileProps> = ({
       description={townMarker?.label}
       blockedReason={cursorAction?.type === 'blocked' ? cursorAction.reason : undefined}
       hint={cursorAction?.type === 'fleet' || cursorAction?.type === 'army' ? cursorAction.hint : undefined}
-      fishing={fishing && OPEN_WATER.has(tile.terrain)}
       terrain={tile.terrain}
       border={tileVisuals.border}
       isSelected={isSelected}

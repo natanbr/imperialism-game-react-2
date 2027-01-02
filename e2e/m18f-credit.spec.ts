@@ -118,7 +118,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       };
       await bank('A Warning from the Bank', /We owe the bank \$265, more than our limit of \$200\./);
       await book.getByRole('button', { name: 'Close Deal Book' }).click();
-      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2');
+      await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
       await expect.poll(() => page.evaluate(key =>
         (JSON.parse(localStorage.getItem(key)!) as SavedGame).game.turn, SAVE_KEY)).toBe(2);
       // $550 - $500 consulate - $198 purchase - $100 upkeep - $17 interest, half of 13% (FR-1580; was $15 at 6% and a forced sale). T2

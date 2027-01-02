@@ -117,17 +117,9 @@
 }
 
 /* Each half of a 2:1 map atlas is a complete square, clipped to the same box as its source PNG. */
-.tile .leftFrame,
-.tile .rightFrame {
-  object-fit: cover;
-}
-
 .tile .leftFrame {
+  object-fit: cover;
   object-position: left;
-}
-
-.tile .rightFrame {
-  object-position: right;
 }
 
 /* A minor nation's name on its capital (FR-153 d): a small tag at the bottom of the picture. It may be wider than the
@@ -192,18 +184,6 @@
   height: 11px;
   margin-right: 2px;
   vertical-align: -2px;
-}
-
-/* The fish on a fished water tile (FR-1659: on water alone). A square box: with a width alone the 2:1 sheet's shape rules,
-   and its coal showed beside the fish */
-.fishing {
-  position: absolute;
-  inset: 0;
-  width: 70%;
-  height: 70%;
-  margin: auto;
-  z-index: 2;
-  pointer-events: none;
 }
 
 /* A known mineral's or oil's goods picture (FR-323): which one a mine or an oil well holds */
@@ -494,7 +474,7 @@
   border-radius: 4px;
 }
 
-/* FR-1326: on the map the selected man himself is outlined, white with an accent edge, as the original does; a box round
+/* FR-1326, FR-1782: on the map the selected man himself wears a thin white line, as in the original; a box round
    the 24 px target framed only his legs. The tray's 20 px figures keep the box, and so does keyboard focus. */
 .workers .workerButton:hover,
 .workers .workerButtonSelected {
@@ -511,9 +491,7 @@
 
 .workers .workerButtonSelected .workerFigure,
 .workers .workerButtonSelected:hover .workerFigure {
-  filter: drop-shadow(1px 0 0 var(--color-surface-raised)) drop-shadow(-1px 0 0 var(--color-surface-raised))
-    drop-shadow(0 1px 0 var(--color-surface-raised)) drop-shadow(0 -1px 0 var(--color-surface-raised))
-    drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
+  filter: var(--unit-outline);
 }
 
 .workerButtonSelected:hover {
@@ -706,12 +684,10 @@ button.armyMarker:hover .armyCamp {
 }
 
 /* FR-230: our regiments here are selected (ticked in the Army screen): a click on a bordering enemy province attacks with
-   them. A ring in the accent colour around the marker, the same as its focus ring but always shown */
+   them. FR-1782: the army in the pane wears the selected civilian's thin white line */
 button.armyMarkerSelected .armyCamp,
 button.armyMarkerSelected:hover .armyCamp {
-  filter: drop-shadow(1px 0 0 var(--color-surface-raised)) drop-shadow(-1px 0 0 var(--color-surface-raised))
-    drop-shadow(0 1px 0 var(--color-surface-raised)) drop-shadow(0 -1px 0 var(--color-surface-raised))
-    drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
+  filter: var(--unit-outline);
 }
 
 /* FR-821, FR-956: a port's lighthouse, the pack's picture at 14 px (the tower 7 x 12 in its middle), seen through an

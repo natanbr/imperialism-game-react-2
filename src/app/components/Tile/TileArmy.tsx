@@ -38,20 +38,20 @@ const DisbandMark: React.FC<{ count: number }> = ({ count }) =>
 /**
  * The army markers on a province's seat tile (FR-210; Imp1 encampment tents): one commander per country with
  * regiments there, under its banner (FR-1658). The player's own is a button that opens the Army
- * screen, marked "−1" while regiments there are to be disbanded (FR-263) and ringed while regiments there are selected
- * (FR-230); another country's is an image, and a click on it is a click on the tile.
+ * screen, marked "−1" while regiments there are to be disbanded (FR-263) and outlined while it is selected
+ * (FR-230, FR-1782); another country's is an image, and a click on it is a click on the tile.
  */
 const TileArmyInner: React.FC<TileArmyProps> = ({ markers, onOpen, high = false, low = false }) => (
   <div className={`${styles.armies} ${high ? styles.armiesHigh : low ? styles.armiesLow : ''}`}>
     {markers.map((marker) => {
-      const className = `${styles.armyMarker} ${marker.selected > 0 ? styles.armyMarkerSelected : ''}`;
+      const className = `${styles.armyMarker} ${marker.outlined ? styles.armyMarkerSelected : ''}`;
       return marker.own ? (
         <span key={marker.ownerId} className={styles.armySlot}>
           <button
             type="button"
             data-testid="army-marker"
             data-owner-id={marker.ownerId}
-            data-selected={marker.selected > 0 ? 'true' : undefined}
+            data-selected={marker.outlined ? 'true' : undefined}
             className={className}
             aria-label={marker.label}
             title={marker.label}

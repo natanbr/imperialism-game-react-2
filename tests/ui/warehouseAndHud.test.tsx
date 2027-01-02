@@ -61,15 +61,15 @@ describe('FR-261 the HUD upkeep warning (M8 review F2)', () => {
 });
 
 describe('FR-048 FR-049 HUD', () => {
-  it('FR-048 FR-075 shows the turn of the turn limit and the season and year', () => {
+  it('FR-048 FR-1780 shows the season and year', () => {
     const g = game();
     show(g);
     const { rerender } = render(<TurnIndicator />);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 40 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Spring 1815');
 
     act(() => show(resolveTurn(g, {}, 1).state));
     rerender(<TurnIndicator />);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 2 of 40 Summer 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Summer 1815');
   });
 
   it('FR-049 no food warning when the forecast feeds everyone', () => {
@@ -137,7 +137,7 @@ describe('FR-301 the next Council in the HUD', () => {
     expect(description(line)).toBe(PROJECTION);
     expect(line.getAttribute('aria-describedby')).toBe(projection.id);
     // The turn indicator's own text is unchanged (FR-048)
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 40 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Spring 1815');
   });
 
   it('FR-301 on turn 11 "Next Council: turn 20 (Winter 1819)"; on a meeting turn "Council: this turn"', () => {
@@ -279,12 +279,11 @@ describe('FR-315 HUD room for the news at game over', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('FR-315 the game-over turn indicator is marked as such (its date line is 16 px, globals.css), its text unchanged', () => {
+  it('FR-315 the game-over turn indicator is two lines, "Game over" over the date (16 px each, globals.css)', () => {
     show({ ...continent(), gameOver: { turn: 40, year: 1824, scores: [] } });
     render(<TurnIndicator />);
     const indicator = screen.getByTestId('turn-indicator');
-    expect(text(indicator)).toBe('Game over after turn 40 of 40 Winter 1824');
-    expect(indicator.classList.contains('turn-indicator-over')).toBe(true);
+    expect([...indicator.children].map((el) => text(el))).toEqual(['Game over', 'Winter 1824']);
   });
 });
 

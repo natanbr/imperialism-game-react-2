@@ -47,20 +47,21 @@ describe('FR-075 HUD score and game length', () => {
     expect(text(screen.getByTestId('hud-score'))).toBe('Score: 145');
   });
 
-  it('FR-048 FR-075 the turn shows as "Turn: N of L" with the date', () => {
+  it('FR-048 FR-1780 the season and year show alone, as in the original: no turn number', () => {
     show(game());
     const { rerender } = render(<TurnIndicator />);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 40 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Spring 1815');
 
-    act(() => show({ ...game(), turnLimit: 7 }));
+    act(() => show({ ...game(), turn: 3, turnLimit: 7 }));
     rerender(<TurnIndicator />);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 7 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Fall 1815');
+    expect(screen.getByTestId('turn-indicator').dataset).toMatchObject({ turn: '3', turnLimit: '7' });
   });
 
   it('FR-075 after game over the turn shows "Game over" and the date of the last turn', () => {
     show(finished());
     render(<TurnIndicator />);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Game over after turn 1 of 1 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Game over Spring 1815');
   });
 });
 

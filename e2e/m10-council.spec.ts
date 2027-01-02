@@ -36,7 +36,7 @@ const advance = (page: Page) => page.getByRole('button', { name: /Advance Turn/ 
 
 async function endTurn(page: Page, next: number) {
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 40`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${next}`);
 }
 
 /** The dialog lies inside the 1280x720 window, does not scroll itself, and the page does not scroll either. */
@@ -59,20 +59,6 @@ async function fitsTheWindow(page: Page, dialog: Locator) {
 
 // M14: nine votes -> seven on the two-power continent (FR-503). FR-506 puts the threshold before the date so both fit at 1280 px.
 const ROWS = ['controlled', 'colonies', 'otherGreatPowers', 'otherMinorNations'] as const;
-
-/**
- * FR-307: the turn ("Turn: 1 of 40") and the date share one line, the date right of the turn and right-aligned in the
- * HUD's column; the Council line sits under that line, inside the same column.
- */
-async function turnLineLayout(page: Page) {
-  const indicator = page.getByTestId('turn-indicator');
-  const turn = (await indicator.locator(':scope > div').first().boundingBox())!;
-  const date = (await indicator.locator('.turn-date').boundingBox())!;
-  const box = (await indicator.boundingBox())!;
-  expect(Math.abs(turn.y - date.y), 'the turn and the date on one line').toBeLessThanOrEqual(2);
-  expect(date.x).toBeGreaterThan(turn.x + turn.width);
-  expect(Math.abs(date.x + date.width - (box.x + box.width)), 'the date right-aligned').toBeLessThanOrEqual(1);
-}
 
 /**
  * FR-314, FR-317: the projected vote is the Council line's accessible description, and both lines are in the HUD's body
@@ -154,12 +140,11 @@ test('FR-303 the Council meets on turn 10: its screen opens by itself on turn 11
   const errors = collectErrors(page);
   await startSeededGame(page, oldCouncilCalendar); // T5 (FR-1291): the old calendar, as an older save
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
 
   // FR-301: the next meeting; FR-314: the vote it would give now, shown under it, the player's nation first (FR-313)
   await expectCouncilLine(page, '7 of 12 votes wins · Council: turn 10 (Summer 1817). This threshold applies at any meeting. At the last meeting (turn 40) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).');
   await projectionShown(page);
-  await turnLineLayout(page);
 
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   for (let turn = 1; turn <= 9; turn++) {
@@ -229,7 +214,6 @@ test('FR-303 the Council meets on turn 10: its screen opens by itself on turn 11
   await expectCouncilLine(page, '7 of 12 votes wins · Council: turn 20 (Winter 1819). This threshold applies at any meeting. At the last meeting (turn 40) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).');
   await projectionShown(page);
 
-  await turnLineLayout(page);
 
   // FR-297: the meeting's news line opens its screen again. FR-306 (review R1): it is the list's first line, so the player
   // sees it without scrolling: the list and the HUD are at the top, and the line lies inside the list's visible box

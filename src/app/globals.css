@@ -991,20 +991,6 @@ img[data-art-anchor="bottom-center"] {
   font-weight: 700;
 }
 
-/* FR-048: the turn and the date share line 1, the date right-aligned (e2e/m10-council.spec.ts turnLineLayout), never
-   wrapped; FR-301's next Council is line 2. At game over the date is line 2 under "Game over after turn 40 of 40". */
-.turn-indicator {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  align-items: baseline;
-  column-gap: 8px;
-}
-
-.turn-indicator-over {
-  display: block;
-}
-
 /* FR-301: the next Council meeting on a 16 px line, in the body text colour, so it is not missed (FR-317); the turn
    block's line 2. Short of room (a narrow window) it ends in an ellipsis, the turn and date above it whole (FR-467). */
 /* M12b T1: one block per selector (same values as the shared block before), as the next-council line goes to the top
@@ -1029,8 +1015,13 @@ img[data-art-anchor="bottom-center"] {
   margin: 0 0 4px;
 }
 
-/* FR-315: at game over the date is on a 16 px line under "Game over after turn 40 of 40" */
-.turn-indicator-over .turn-date {
+/* FR-315, FR-1780: the date alone; at game over two 16 px lines, "Game over" over the date */
+.turn-indicator > strong {
+  display: block;
+  line-height: 16px;
+}
+
+.turn-indicator > strong + .turn-date {
   line-height: 16px;
 }
 
@@ -1194,7 +1185,7 @@ img[data-art-anchor="bottom-center"] {
   line-height: 16px;
 }
 
-/* FR-467: below 700 px the nation's name and the "Turn:", "Cash:", "Score:" prefixes are hidden from sight only, so the
+/* FR-467: below 700 px the nation's name and the "Cash:", "Score:" prefixes are hidden from sight only, so the
    texts the e2e suite reads stay whole */
 @media (max-width: 699.98px) {
   .topbar-wide-only {

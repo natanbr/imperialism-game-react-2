@@ -28,7 +28,8 @@ async function expectStart(page: Page, turnLimit = 41) {
   // In view once the page is live and the first view has scrolled to the capital (FR-083)
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
   await expect(page.locator('[data-tile-id="2-9"]')).toBeInViewport({ timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: 1 of ${turnLimit}`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn-limit', `${turnLimit}`);
 }
 
 /** The HUD's cash as a number. */
@@ -56,7 +57,7 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   await expect(capital.getByTestId('order-furniture')).toHaveText(/^1 of/);
   await page.getByRole('button', { name: 'Close capital' }).click();
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
   // the consulate's $500 and the start army's $100 upkeep (FR-202)
   await expect(cash(page)).toContainText('Cash: $9,400');
 
@@ -90,7 +91,7 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
 
   const before = await cashOf(page);
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '3');
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   const news = page.getByTestId('news-panel');
   await expect(news).toContainText(/Sold 1 Furniture to Pellis for \$[\d,]+\./);
@@ -111,7 +112,7 @@ test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nati
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   for (let turn = 1; turn <= 40; turn++) {
     await advance(page).click();
-    if (turn < 40) await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn + 1} of 40`);
+    if (turn < 40) await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${turn + 1}`);
     // M13 (FR-488, FR-489): the computer's war on an idle player opens Battle screens and peace offers; closed unanswered
     await closeWarScreens(page);
     // FR-304: the Council meets on turns 10, 20, 30 and 40 and its screen opens by itself; the last one comes before the
@@ -145,7 +146,7 @@ test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nati
 
   await over.getByRole('button', { name: 'Back to the map' }).click();
   await expect(over).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Game over after turn 40 of 40');
+  await expect(page.getByTestId('turn-indicator')).toHaveText(/^Game over\s*Winter 1824$/);
   await expect(advance(page)).toBeDisabled();
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel')).toContainText('Game over at the end of Winter 1824.');
@@ -163,7 +164,7 @@ test('FR-078 FR-104 FR-109 end 40 turns, see the game-over screen with both nati
   await expectFreshGameSeed(page);
   await expect(over).toHaveCount(0);
   await takeSuggestedSite(page);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
   await expect(advance(page)).toBeEnabled();
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText('News for turn 1');

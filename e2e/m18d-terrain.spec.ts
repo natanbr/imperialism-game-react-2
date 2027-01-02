@@ -28,16 +28,14 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       const catchCount = await grounds.count();
       expect(catchCount).toBeGreaterThan(0);
       const coast = grounds.first();
-      const art = coast.getByTestId('fishing-ground');
-      await expect(art).toHaveAttribute('data-art', 'goods/fish.png');
-      // FR-339: both map marks use one lossless sheet and display their own square frame.
+      // FR-1781: no fish is drawn; the sea hex says it in its name and in Tile Info
+      await expect(page.locator('[data-testid="map-scroll"] [data-art="goods/fish.png"]')).toHaveCount(0);
+      // FR-339: the coal mark is a square frame of a lossless sheet.
       const coal = page.locator('[data-testid="resource-mark"][data-art="goods/coal.png"]').first();
-      for (const [mark, position] of [[coal, '0% 50%'], [art, '100% 50%']] as const) {
-        await expect(mark).toHaveAttribute('src', '/assets/map-atlases/coal-fish.webp');
-        await expect(mark).toHaveCSS('object-fit', 'cover');
-        await expect(mark).toHaveCSS('object-position', position);
-        await expect.poll(() => mark.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(256);
-      }
+      await expect(coal).toHaveAttribute('src', '/assets/map-atlases/coal-fish.webp');
+      await expect(coal).toHaveCSS('object-fit', 'cover');
+      await expect(coal).toHaveCSS('object-position', '0% 50%');
+      await expect.poll(() => coal.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(256);
       await coast.click();
       await expect(page.getByTestId('tile-info')).toContainText('Fishing ground · 1 Fish a turn for the capital.');
       await capture(page, info, 'capital-fishing');

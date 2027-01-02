@@ -47,7 +47,7 @@ async function start(page: Page) {
 
 async function endTurn(page: Page, nextTurn: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${nextTurn} of`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${nextTurn}`);
 }
 
 test('FR-1720 FR-1721 FR-1723 the transport screen is a book of two pages without scrolling at 1280x720; bars, arrows and the total work', async ({ page }) => {

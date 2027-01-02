@@ -120,7 +120,7 @@ test('E10 no key pressed with a window open ends the turn', async ({ page }) => 
   const press = async (window: string) => {
     for (const key of ['n', 'N']) await page.keyboard.press(key);
     await page.waitForTimeout(100);
-    await expect(page.getByTestId('turn-indicator'), window).toContainText('Turn: 1 of 41');
+    await expect(page.getByTestId('turn-indicator'), window).toHaveAttribute('data-turn', '1');
   };
   const closeAll = async () => {
     while (await page.locator('[role="dialog"], [data-testid="city-popup"]').count()) {
@@ -156,7 +156,7 @@ test('E10 no key pressed with a window open ends the turn', async ({ page }) => 
   console.log(`E10 ${opened} menu windows, Technology and the four screens`);
   // The key itself works on the map, so the presses above were real
   await page.keyboard.press('n');
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41', { timeout: 15_000 });
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2', { timeout: 15_000 });
 });
 
 test('E11 a civilian waiting for orders is selected as the game opens, after an order, after End Turn and with Reports open', async ({ page }) => {
@@ -176,14 +176,14 @@ test('E11 a civilian waiting for orders is selected as the game opens, after an 
   }
   console.log(`E11 ordered in turn: ${told.join(', ')}, then ${await name()}`);
   await page.getByTestId('end-turn').click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41', { timeout: 15_000 });
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2', { timeout: 15_000 });
   await expect(orders.getByTestId('civilian-state')).toHaveText('Ready for orders');
   await expect(page.locator('[data-testid="tile"][data-selected="true"]')).toBeInViewport({ ratio: 1 });
   // Reports stays on its news; Orders then has the next one
   await page.getByTestId('hud-tab-help').click();
   await page.keyboard.press('Escape');
   await page.getByTestId('end-turn').click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 41', { timeout: 15_000 });
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '3', { timeout: 15_000 });
   await expect(page.getByTestId('news-panel')).toBeVisible();
   await page.getByTestId('hud-tab-orders').click();
   await expect(orders.getByTestId('civilian-state')).toHaveText('Ready for orders');
@@ -263,7 +263,7 @@ test('E13 the clicks of the common orders', async ({ page }) => {
   await close();
 
   counted['End the turn'] = await clicksOf(page, () => page.getByTestId('end-turn').click());
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41', { timeout: 15_000 });
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2', { timeout: 15_000 });
   const after = await savedGame(page);
   expect(Object.values(after.diplomacy).some((d) => d.consulates.includes(US)), 'the consulate').toBe(true);
   expect(after.nations.find((n) => n.id === US)!.warehouse.lumber, 'the lumber').toBeGreaterThan(start.nations.find((n) => n.id === US)!.warehouse.lumber ?? 0);

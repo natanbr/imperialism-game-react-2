@@ -19,7 +19,7 @@ const cash = (page: Page) => page.locator('.nation-stats');
 
 async function endTurn(page: Page, nextTurn: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.locator('.turn-indicator')).toContainText(`Turn: ${nextTurn}`);
+  await expect(page.locator('.turn-indicator')).toHaveAttribute('data-turn', `${nextTurn}`);
 }
 
 test('FR-025 move a worker, start a job and end the turn, three times', async ({ page }) => {

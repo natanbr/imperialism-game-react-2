@@ -32,7 +32,7 @@ function shipyardSave() {
 
 async function advance(page: Page, turn: number) {
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of `);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${turn}`);
 }
 
 // The release smoke loads a production-only save. M17_FRESH_START=1 instead plays the funding
@@ -40,11 +40,11 @@ async function advance(page: Page, turn: number) {
 async function startShipyardGame(page: Page) {
   if (process.env.M17_FRESH_START !== '1') {
     await continueSavedGame(page, shipyardSave());
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 6 of 40');
+    await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '6');
     return;
   }
   await startFreshSeededGame(page);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
   await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: /^Capital/ });
   await capital.getByTestId('building-metalWorks').getByRole('button', { name: 'More Armaments' }).click();

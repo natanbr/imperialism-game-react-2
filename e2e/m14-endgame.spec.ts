@@ -35,7 +35,7 @@ test('FR-504 FR-506 FR-507 Continue at turn 39, resolve the last Council, and op
   await expect(help.getByTestId('howto-goal')).toContainText('the nominee with more votes wins (equal votes: higher standing)');
   await help.getByRole('button', { name: 'Close' }).click();
   await advance.click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 40 of 40');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '40');
   await advance.click();
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   await expect(council.getByTestId('council-abstained')).toHaveText('Abstained: none');

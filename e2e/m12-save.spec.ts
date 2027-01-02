@@ -50,7 +50,7 @@ test('FR-357 FR-359 FR-360 End Turn saves; a reload offers the saved game; Conti
   await expectFreshGameSeed(page);
 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(turnLine(page)).toContainText('Turn: 2 of 41');
+  await expect(turnLine(page)).toHaveAttribute('data-turn', '2');
   await expect.poll(() => savedTurn(page)).toBe(2);
 
   // The slot is up to date, so the reload does not ask (FR-363)
@@ -60,13 +60,13 @@ test('FR-357 FR-359 FR-360 End Turn saves; a reload offers the saved game; Conti
   await expect(savedGame(page).getByRole('button', { name: 'Continue' })).toBeFocused();
   await savedGame(page).getByRole('button', { name: 'Continue' }).click();
   await expect(savedGame(page)).toHaveCount(0);
-  await expect(turnLine(page)).toContainText('Turn: 2 of 41');
+  await expect(turnLine(page)).toHaveAttribute('data-turn', '2');
 
   await page.reload();
   await savedGame(page).getByRole('button', { name: 'New game' }).click();
   await expect(savedGame(page)).toHaveCount(0);
   await expectFreshGameSeed(page);
-  await expect(turnLine(page)).toContainText('Turn: 1 of 41');
+  await expect(turnLine(page)).toHaveAttribute('data-turn', '1');
   await expect.poll(() => savedTurn(page)).toBe(1);
   expect(errors).toEqual([]);
 });
@@ -79,7 +79,7 @@ test('FR-626 FR-627 Continue and End Turn autosave the M18d campaign at its paid
   expect(original.replayBoundary).toMatchObject({ turn: 10, appliedOrders: 0 });
   expect(original.ordersThisTurn).toEqual([expect.objectContaining({ kind: 'proposeOverture', overture: 'consulate' })]);
   await continueSavedGame(page, original);
-  await expect(turnLine(page)).toContainText('Turn: 15 of 400');
+  await expect(turnLine(page)).toHaveAttribute('data-turn', '15');
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   await expect.poll(() => savedTurn(page)).toBe(16);
 
@@ -102,7 +102,7 @@ test('FR-626 FR-627 Continue and End Turn autosave the M18d campaign at its paid
 
   await page.reload();
   await savedGame(page).getByRole('button', { name: 'Continue' }).click();
-  await expect(turnLine(page)).toContainText('Turn: 16 of 400');
+  await expect(turnLine(page)).toHaveAttribute('data-turn', '16');
 });
 
 test('FR-362 a slot the game cannot load says why and offers New game only; New game overwrites it', async ({ page }) => {

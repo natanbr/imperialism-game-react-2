@@ -21,14 +21,15 @@ function collectErrors(page: Page): string[] {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
 }
 
 const advance = (page: Page) => page.getByRole('button', { name: 'Advance Turn' });
 
 async function endTurn(page: Page, next: number, of = 41) {
   await advance(page).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of ${of}`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${next}`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn-limit', `${of}`);
 }
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -144,7 +145,7 @@ for (const viewport of [...WIDE, ...NARROW]) {
       expect(inside(box, window_), `${await part.innerText()} inside the window`).toBe(true);
       expect(inside(box, barBox), 'inside the bar').toBe(true);
     }
-    await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+    await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
     await expect(page.getByRole('button', { name: 'Game', exact: true })).toBeVisible();
     await advanceInSight(page, viewport, 'turn 1');
 
@@ -300,7 +301,7 @@ test('FR-480 FR-1409 New game asks on a card over the map and the pane, inside t
   await expect(card).toHaveCount(0);
   await expect(game).toBeFocused();
   await expect(plain).toHaveAttribute('data-selected', 'true');
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
   expect(errors).toEqual([]);
 });
 
@@ -342,7 +343,7 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
   }, SAVE_KEY);
   await page.reload();
   await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 39 of 40');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '39');
   // FR-506 preserves the date and leads with the winning threshold. FR-502 elects a winner at turn 40.
   await chooseMenu(page, 'Status');
   await expect(page.getByTestId('next-council')).toHaveText('7 of 12 votes wins · Council: turn 40 (Winter 1824). This threshold applies at any meeting. At the last meeting (turn 40) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).');
@@ -363,7 +364,7 @@ test('FR-467 the bar fits its widest states at every size: turn 2, a late turn w
   const over = page.getByRole('dialog', { name: 'Game over' });
   await expect(over).toBeVisible();
   await over.getByRole('button', { name: 'Back to the map' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Game over after turn 40 of 40');
+  await expect(page.getByTestId('turn-indicator')).toHaveText(/^Game over\s*Winter 1824$/);
   await menuButton(page, 'Final scores').click();
   await expect(page.getByRole('menuitem', { name: 'Final scores' })).toHaveCount(1);
   await page.keyboard.press('Escape');

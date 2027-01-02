@@ -27,7 +27,7 @@ async function start(page: Page) {
 
 async function endTurn(page: Page, nextTurn: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${nextTurn} of`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${nextTurn}`);
 }
 
 test('FR-106 FR-107 FR-108 after five End Turns the HUD ranks both nations, the news names Valdoria, its capital is read-only', async ({ page }) => {
@@ -79,7 +79,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   const store = createGameStore({ seed: 1 });
   store.getState().advanceTurn();
   await continueSavedGame(page, saveOf(store.getState()));
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText(/^News from last turn \(turn 1,/);
   await tile(page, '3-9').click({ position: { x: 6, y: 6 } });
@@ -90,7 +90,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   await expect(confirm).toContainText('Start a new game? This game will be lost.');
   await confirm.getByRole('button', { name: 'Keep playing' }).click();
   await expect(confirm).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
   await expect(tile(page, '3-9')).toHaveAttribute('data-selected', 'true');
 
   await chooseMenu(page, 'New game');
@@ -98,7 +98,7 @@ test('FR-109 New game in the HUD asks first; Start new game goes back to turn 1 
   await confirm.getByLabel('Map', { exact: true }).selectOption({ label: 'Continent' });
   await confirm.getByRole('button', { name: 'Start new game' }).click();
   await expectFreshGameSeed(page);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   await expect(page.getByTestId('news-panel').getByRole('heading')).toHaveText('News for turn 1');
   await expect(page.getByTestId('news-list').getByRole('listitem')).toHaveText(['New Invention: Cotton Gin']);

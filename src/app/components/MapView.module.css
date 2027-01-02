@@ -170,6 +170,14 @@
   width: max-content;
   position: relative;
   padding-right: var(--hud-width);
+  /* FR-1782 (owner 2027-01-02, "army unit or working unit"): the original's mark of the selected unit, a thin white line
+     along its shape, for a civilian, an army and a squadron. Divided by the map's zoom, so it is as thin at every zoom;
+     0.9 px, since a hair over 1 px is drawn as 2. */
+  --unit-outline-width: calc(0.9px / var(--map-zoom, 1));
+  --unit-outline: drop-shadow(var(--unit-outline-width) 0 0 var(--color-unit-outline))
+    drop-shadow(calc(-1 * var(--unit-outline-width)) 0 0 var(--color-unit-outline))
+    drop-shadow(0 var(--unit-outline-width) 0 var(--color-unit-outline))
+    drop-shadow(0 calc(-1 * var(--unit-outline-width)) 0 var(--color-unit-outline));
 }
 
 .row {

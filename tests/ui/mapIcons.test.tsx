@@ -285,14 +285,14 @@ describe('FR-325 civilians on the map', () => {
     unmount();
   });
 
-  it('FR-325 FR-680 FR-1326 a selected civilian has no background: a 2 px accent outline in the tray, his own outline on the map', () => {
+  it('FR-325 FR-680 FR-1326 FR-1782 a selected civilian has no background: a 2 px accent outline in the tray, his own outline on the map', () => {
     const body = rule('workerButtonSelected');
     expect(body).not.toMatch(/background/);
     expect(rule('workerButton')).toMatch(/background:\s*transparent/);
     expect(body).toMatch(/outline:\s*2px solid var\(--color-accent\)/);
-    // FR-1326: on the map the box goes (keyboard focus keeps one) and the figure is outlined, white with an accent edge
+    // FR-1326: on the map the box goes (keyboard focus keeps one) and the figure is outlined (FR-1782: one thin white line)
     expect(css).toMatch(/\.workers \.workerButtonSelected:not\(:focus-visible\) \{\s*outline: none;/);
-    expect(css).toMatch(/\.workers \.workerButtonSelected \.workerFigure,[^{]*\{\s*filter:[^;]*--color-surface-raised[^;]*--color-accent/);
+    expect(css).toMatch(/\.workers \.workerButtonSelected \.workerFigure,[^{]*\{\s*filter: var\(--unit-outline\);/);
     // The selected civilian's stack button carries that class and shows its figure
     const game = newGame({ seed: 1, world: 'continent' });
     const forester = tileOf(game, '2-9').workers.find((w) => w.nationId === N && w.type === WorkerType.Forester)!;

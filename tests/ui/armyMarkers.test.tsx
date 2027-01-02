@@ -4,6 +4,7 @@
 // as a camp under its flag (FR-1620, FR-1625), named "Testland army: force size 4, 3 regiments, 4 militia" or "Arvelia
 // militia: 3". The player's own marker is a button that opens the Army screen (FR-211); the others are images.
 // The markers come from the engine's `armyMarkers` through the React-free components/army/armyView.ts.
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MapView } from '@/components/MapView';
@@ -141,6 +142,29 @@ describe('FR-210 army markers on the seat tiles', () => {
     expect(useGameStore.getState().armyProvinceId).toBeFalsy();
     expect(useGameStore.getState().selectedTileId).toBeUndefined();
     expect(screen.queryByRole('dialog', { name: 'Army in Testland South-West' })).toBeNull();
+  });
+
+  it('FR-1782 the army shown in the pane is outlined on the map, a militia with no regiment to pick too; Escape ends it', () => {
+    show(continent());
+    const { container } = render(<MapView />);
+    const outlined = () => [...container.querySelectorAll('[data-testid="army-marker"][data-selected="true"]')].map((m) => m.closest('[data-tile-id]')!.getAttribute('data-tile-id'));
+    expect(outlined()).toEqual([]);
+    fireEvent.click(within(tileEl(container, '2-9')).getByRole('button', { name: /^Testland army/ }));
+    expect(outlined()).toEqual(['2-9']);
+    fireEvent.click(within(tileEl(container, '4-4')).getByRole('button', { name: /^Testland militia/ }));
+    expect(outlined()).toEqual(['4-4']);
+    act(() => useGameStore.getState().clearArmySelection());
+    expect(outlined()).toEqual([]);
+  });
+
+  it('FR-1782 civilian, army and squadron share one outline: a thin white line, as wide at every zoom', () => {
+    const css = (file: string) => readFileSync(`src/app/components/${file}`, 'utf8');
+    const outline = /--unit-outline:([^;]*);/.exec(css('MapView.module.css'))![1];
+    expect(outline).toContain('var(--color-unit-outline)');
+    expect(outline).not.toContain('--color-accent');
+    expect(css('MapView.module.css')).toMatch(/--unit-outline-width: calc\([\d.]+px \/ var\(--map-zoom, 1\)\);/);
+    expect(css('Tile/Tile.module.css')).toMatch(/button\.armyMarkerSelected:hover \.armyCamp \{\s*filter: var\(--unit-outline\);/);
+    expect(css('map/SeaLayer.module.css')).toMatch(/button\.squadron\[data-selected\]:hover \.ship \{\s*filter: var\(--unit-outline\);/);
   });
 
   it("FR-210 two countries in one province: two markers on its seat, the province's owner first", () => {

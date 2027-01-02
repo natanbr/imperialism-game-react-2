@@ -57,7 +57,7 @@ async function openConsulateAndAdvance(page: Page) {
   await orderTreaty(page, 'Consulate', 'Arvelia');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
   return savedPosition(page);
 }
 
@@ -128,13 +128,13 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       expect(nextTurn.game.turn).toBe(2);
       await page.reload();
       await page.getByRole('dialog', { name: 'Saved game' }).getByRole('button', { name: 'Continue' }).click();
-      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+      await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
       expect(await readSettingsSeed(page)).toBe(seed);
 
       await stageLargeMap(page, seed);
       await start.click();
       await takeSuggestedSite(page);
-      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+      await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
       expect(await capitalIds()).toEqual(capitals);
       expect(await savedPosition(page)).toEqual(original);
       expect(await openConsulateAndAdvance(page)).toEqual(nextTurn);
@@ -143,7 +143,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
     test('FR-595 stage by keyboard, keep or cancel invalid settings, start the defaults, then start Two islands on Demo', async ({ page }) => {
       await startFreshSeededGame(page);
       await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
-      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+      await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
       const readSlot = () => page.evaluate(key => localStorage.getItem(key), SAVE_KEY);
       const before = await readSlot();
       // FR-1401, FR-1409: New game is the Game menu's first entry, its question a card that gives the focus back to Game
@@ -198,7 +198,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(map.locator('option:checked')).toHaveText('Original world');
       await expect(difficulty.locator('option:checked')).toHaveText('Normal');
       await start.press('Enter');
-      await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+      await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
       expect((await savedPosition(page)).game).toMatchObject({ worldId: 'random', randomMapSize: 'original', seed: 1, difficulty: 'normal' });
 
       await takeSuggestedSite(page);
