@@ -210,7 +210,8 @@ src/app/
                            it can go, FR-1764; no React), countryPageView.ts (the steps of friendship, war,
                            the goods of a country's page; no React), CountryPage (Information, Treaties,
                            our own page), GrantsPage, TradePage, whoTradesView.ts + WhoTrades (trade by
-                           good, FR-1766), MilitaryPage beside MilitaryMap, SubjectBand (the world as
+                           good, FR-1766), MilitaryPage beside MilitaryMap (militaryMapView.ts,
+                           seaChart.ts: the sea regions' lines, FR-1692; no React), SubjectBand (the world as
                            another country sees it), PageHeader,
                            ScreenTabs, DiplomacyWorldMap (the SVG map), CountryList (the list's popup),
                            CountryDetails (feelings, facts, questions, offers),

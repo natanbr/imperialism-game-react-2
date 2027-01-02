@@ -23,9 +23,9 @@ interface Props {
 }
 
 /**
- * The map's 1000 x 640 view is drawn about 650 px wide, so the lettering is 28 view units (about 20 px on screen) and a badge 48 apart. FR-1416: crowded names move apart, then shrink (map/mapNames.ts).
+ * The map's 1000 x 640 view is drawn about 650 px wide, so the lettering is 31 view units (about 20 px on screen) and a badge 48 apart. FR-1416: crowded names move apart, then shrink (map/mapNames.ts).
  */
-const NAME_SIZE = 28;
+const NAME_SIZE = 31;
 const BADGE = 48;
 
 /** FR-1108, FR-1764: a land the picked grant cannot go to, or that does not trade the good picked: a breath of its colour on pale paper. */

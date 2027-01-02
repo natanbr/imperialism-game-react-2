@@ -23,6 +23,10 @@ test('FR-1104 FR-1105 the Military tab: provinces, columns, our forces, another 
 
   await dialog.getByRole('button', { name: 'Testland South-West' }).click();
   await expect(dialog.getByTestId('province-selected')).toHaveCount(1);
+  // FR-1691: its power over the list
+  await expect(dialog.getByTestId('power-ours')).toContainText('56');
+  await expect(dialog.getByTestId('province-power')).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByTestId('sea-lines')).toHaveCount(1); // FR-1692
   await (await openCountryList(page)).getByRole('tab', { name: 'Valdoria', exact: true }).click();
   await expect(dialog.getByTestId('band-title')).toHaveText('Valdoria');
   await expect(dialog.getByTestId('page-nation-2').getByRole('list', { name: 'Provinces' }).getByRole('listitem')).toHaveCount(4);

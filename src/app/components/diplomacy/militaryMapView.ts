@@ -3,13 +3,15 @@
 // Diplomacy screen's Military map, a read of the state only. Like the original's province map: every province in its
 // owner's colour, its edge drawn, the countries' borders stronger, and at each province our regiments and the others'
 // as two columns, the squadrons on the water.
-import { scoutingEstimate } from "@/engine/army/scouting";
+import { scoutingEstimate, type ScoutedForce } from "@/engine/army/scouting";
+import { REGIMENTS, REGIMENT_TYPES } from "@/definisions/regiments";
 import { countryName } from "@/engine";
 import type { CountryId, NationId } from "@/types/Common";
-import type { Army } from "@/types/Army";
+import type { Army, Regiment } from "@/types/Army";
 import type { GameState } from "@/types/GameState";
 import { landGroups, type LandGroups, type Point } from "../market/tradePolicyMapView";
 import { squadronMarks, tileCentrePx } from "../navy/squadronView";
+import { seaChart, type SeaChart } from "./seaChart";
 import { flagFill } from "./worldMapView";
 
 /**
@@ -64,6 +66,8 @@ export interface MilitaryMapView {
   /** Each country's name at its middle, faint under the columns as in the original. */
   countries: { id: string; name: string; centre: Point }[];
   ships: MilitaryShipView[];
+  /** FR-1692: the lines between the sea regions and their names. */
+  sea: SeaChart;
   /** The regiment count the tallest column stands for (at least 1). */
   top: number;
   /** FR-1767: the warships the tallest fleet column stands for: the largest squadron, or FLEET_TOP when all are small. */
@@ -108,6 +112,7 @@ interface CachedGeometry {
   height: number;
   byProvince: LandGroups;
   byCountry: LandGroups;
+  sea: SeaChart;
 }
 const geometryCache = new WeakMap<GameState["map"]["tiles"], CachedGeometry>();
 
@@ -115,11 +120,13 @@ const geometryCache = new WeakMap<GameState["map"]["tiles"], CachedGeometry>();
 function geometryOf(game: GameState, width: number, height: number) {
   const hit = geometryCache.get(game.map.tiles);
   if (hit && hit.provinces === game.provinces && hit.width === width && hit.height === height) return hit;
+  const byProvince = landGroups(game, width, height, (tile) => tile.provinceId);
   const made = {
     provinces: game.provinces,
     width,
     height,
-    byProvince: landGroups(game, width, height, (tile) => tile.provinceId),
+    byProvince,
+    sea: seaChart(game.map, byProvince),
     byCountry: landGroups(game, width, height, (_tile, owner) => owner),
   };
   geometryCache.set(game.map.tiles, made);
@@ -128,7 +135,7 @@ function geometryOf(game: GameState, width: number, height: number) {
 
 /** FR-1104 to FR-1106: the Military map from the viewer's side, in the same 1000 x 640 view as the world map. */
 export function militaryMapView(game: GameState, viewer: NationId, width = 1000, height = 640): MilitaryMapView {
-  const { byProvince, byCountry } = geometryOf(game, width, height);
+  const { byProvince, byCountry, sea } = geometryOf(game, width, height);
   const tiles = new Map(game.map.tiles.flat().map((t) => [t.id, t]));
   const provinceById = new Map(game.provinces.map((p) => [p.id, p]));
   const armiesAt = new Map<string, Army[]>();
@@ -164,7 +171,53 @@ export function militaryMapView(game: GameState, viewer: NationId, width = 1000,
       .filter(({ id }) => provinces.filter((p) => p.ownerId === id).length > 1)
       .map(({ id, centre }) => ({ id, name: countryName(game, id) ?? id, centre })),
     ships,
+    sea,
     top: Math.max(1, ...counts),
     fleetTop: Math.max(FLEET_TOP, ...ships.map((s) => s.ships)),
   };
+}
+
+/** FR-1691: the regiments of one side in a province by type, and their firepower together. */
+export interface ForceView {
+  regiments: ScoutedForce[];
+  /** FPN x health / 100 added up, militia included; what our scouts make out counts at full health. */
+  power: number;
+  /** Regiments there whose type our scouts do not make out: the power is then the least it is. */
+  unseen?: { low: number; high: number };
+}
+
+export interface ProvincePower {
+  id: string;
+  name: string;
+  ownerId: CountryId;
+  ours?: ForceView;
+  others?: ForceView;
+  /** Nobody of ours sees into the province. */
+  unscouted: boolean;
+}
+
+const typesOf = (regiments: readonly Regiment[]): ScoutedForce[] =>
+  REGIMENT_TYPES.flatMap((type) => {
+    const count = regiments.filter((r) => r.type === type).length;
+    return count ? [{ type, count }] : [];
+  });
+
+function forceOf(regiments: readonly Regiment[]): ForceView | undefined {
+  if (!regiments.length) return undefined;
+  return { regiments: typesOf(regiments), power: regiments.reduce((sum, r) => sum + REGIMENTS[r.type].stats.fpNormal * r.health, 0) / 100 };
+}
+
+/** FR-1691 (owner 2027-01-02: "have the selected province military power"): what we know of the province's forces, no more than FR-1105's columns tell. */
+export function provincePower(game: GameState, viewer: NationId, provinceId: string): ProvincePower | undefined {
+  const province = game.provinces.find((p) => p.id === provinceId);
+  if (!province) return undefined;
+  const here = game.armies.filter((a) => a.provinceId === provinceId);
+  const made = { id: province.id, name: province.name, ownerId: province.ownerId, unscouted: false };
+  const ours = forceOf(here.filter((a) => a.ownerId === viewer).flatMap((a) => a.regiments));
+  if (province.ownerId === viewer) return { ...made, ours, others: forceOf(here.filter((a) => a.ownerId !== viewer).flatMap((a) => a.regiments)) };
+  const seen = scoutingEstimate(game, viewer, provinceId);
+  if (!seen) return { ...made, ours, unscouted: true };
+  const unseen = seen.unknown.high > 0 ? seen.unknown : undefined;
+  if (!seen.identified.length && !unseen) return { ...made, ours };
+  return { ...made, ours, others: { regiments: seen.identified, power: seen.identified.reduce((sum, f) => sum + f.count * REGIMENTS[f.type].stats.fpNormal, 0), unseen } };
 }

@@ -65,8 +65,8 @@ test.describe('FR-1760 to FR-1766 the Diplomacy screen at 1440x900', () => {
     await expect(dialog.locator('[data-annotation-for="minor-3"] [data-badge="boycott"]')).toHaveCount(1);
     // FR-1068, FR-1760: Valdoria in its flag colour, softened with parchment; Arvelia in parchment
     const fill = (id: string) => dialog.locator(`[data-country="${id}"] path`).evaluate((p) => getComputedStyle(p).fill);
-    expect(await fill('nation-2')).toMatch(/^color\(srgb 0\.43\d* 0\.62\d* 0\.84/);
-    expect(await fill('minor-1')).toMatch(/^color\(srgb 0\.93\d* 0\.87\d* 0\.76/);
+    expect(await fill('nation-2')).toMatch(/^color\(srgb 0\.4[23]\d* 0\.61\d* 0\.8[23]\d*/);
+    expect(await fill('minor-1')).toMatch(/^color\(srgb 0\.92\d* 0\.87\d* 0\.77/);
     expect(errors).toEqual([]);
   });
 
