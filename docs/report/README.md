@@ -1,7 +1,11 @@
 # Progress page
 
 `index.html` renders `roadmap.json` (schema 4, since 2026-12-03). Published as the roadmap artifact; republish both files
-together after each change.
+together after each change, with `differences.json` and the pictures in `shots/`.
+
+`shots.mjs` takes the marked pictures of our game for the Differences tab again: start the app, then
+`node docs/report/shots.mjs http://localhost:3000`, or with group names for some of them. Look at each new picture: some marks are
+fixed positions and move when a screen changes.
 
 - `screens[]`: one per game screen; `built[]` lists finished features with the estimated hours they took.
 - `groups[]`: execution order A, B, C… Tasks inside one letter run in parallel worktrees.
