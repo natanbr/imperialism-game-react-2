@@ -1,43 +1,54 @@
 "use client";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { CountryId, Order } from "@/engine";
+import { countryName, relationLevel, type CountryId, type Order } from "@/engine";
+import type { TradeCommodity } from "@/types/Market";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
-import { diplomacyRows } from "./diplomacy/diplomacyView";
-import { CountryList } from "./diplomacy/CountryList";
-import { InfoBand } from "./diplomacy/CountryDetails";
-import { OurOrders, type Notice, type PendingConfirm } from "./diplomacy/OurOrders";
-import { armedTarget, blockedActions, paletteOf, type ArmedAction } from "./diplomacy/armedAction";
-import { ActionPicture } from "./diplomacy/DiplomacyIcons";
-import screenStyles from "./diplomacy/DiplomacyScreen.module.css";
-import { Modal } from "./Modal";
-import { tradePolicyMapView } from "./market/tradePolicyMapView";
-import { GoodsAbroad } from "./diplomacy/GoodsAbroad";
-import { goodsAbroadNotes } from "./goodsSources";
+import { GROUND_ART, UI_ART } from "./art/inkArt";
 import { ScreenSwitch, showScreen } from "./card/ScreenSwitch";
-import { GoodsPicker, WhoTrades } from "./diplomacy/WhoTrades";
-import { traderMap, tradedGoods, tradersOf } from "./diplomacy/whoTradesView";
-import type { TradeCommodity } from "@/types/Market";
-import { commodityName } from "./gameText";
 import switchStyles from "./card/ScreenSwitch.module.css";
 import { BuildingBanner } from "./city/BuildingBanner";
-import { UI_ART } from "./art/inkArt";
+import { armedTarget, blockedGrants, grantPalette, type ArmedAction } from "./diplomacy/armedAction";
+import { OfferBlock } from "./diplomacy/CountryDetails";
+import { CountryList } from "./diplomacy/CountryList";
+import { InformationPage, OurPage, TreatiesPage } from "./diplomacy/CountryPage";
+import page from "./diplomacy/CountryPage.module.css";
+import { DiplomacyIcon } from "./diplomacy/DiplomacyIcons";
+import screenStyles from "./diplomacy/DiplomacyScreen.module.css";
+import { diplomacyRows } from "./diplomacy/diplomacyView";
 import { DiplomacyWorldMap } from "./diplomacy/DiplomacyWorldMap";
+import { GoodsAbroad } from "./diplomacy/GoodsAbroad";
+import { GrantsPage, type PendingGrant } from "./diplomacy/GrantsPage";
+import { MilitaryMap } from "./diplomacy/MilitaryMap";
+import { militaryMapView } from "./diplomacy/militaryMapView";
+import { MilitaryPage } from "./diplomacy/MilitaryPage";
+import { PageHeader } from "./diplomacy/PageHeader";
 import { ScreenTabs } from "./diplomacy/ScreenTabs";
 import { SubjectBand } from "./diplomacy/SubjectBand";
-import { MilitaryMap } from "./diplomacy/MilitaryMap";
-import { MilitaryBand } from "./diplomacy/MilitaryBand";
-import { militaryMapView } from "./diplomacy/militaryMapView";
-import { countryName, relationLevel } from "@/engine";
+import { TradePage } from "./diplomacy/TradePage";
+import { WhoTrades } from "./diplomacy/WhoTrades";
+import { traderMap, tradedGoods, tradersOf } from "./diplomacy/whoTradesView";
 import { screenLabel, worldMapCountries, type DiplomacyScreen } from "./diplomacy/worldMapView";
+import { goodsAbroadNotes } from "./goodsSources";
+import { tradePolicyMapView } from "./market/tradePolicyMapView";
+import { Modal, useEscapeFirst } from "./Modal";
+import { NationFlag } from "./NationFlag";
+
+/** FR-1760: the sea of the main map, under every map of the screen. */
+const SEA: React.CSSProperties = { backgroundImage: `url(${GROUND_ART.water})` };
+
+/** While the list of countries is open, Escape closes it instead of the dialog. */
+const CloseOnEscape: React.FC<{ onEscape: () => void }> = ({ onEscape }) => {
+  useEscapeFirst(onEscape);
+  return null;
+};
 
 /**
- * The Diplomacy screen (FR-177, FR-178) laid out like the original's (G12, FR-1067 to FR-1074): the City popups' banner,
- * the screens as file-card tabs on a case, in the case the world map with each screen's information on it beside the
- * countries list, and under them the band of the country whose side is shown (FR-1101). A click on a country, on the map
- * or in the list, shows its side. Our own side holds our orders (FR-1107, owner's answer C to card Q-24): an action
- * picked there is applied by the next click on a country on the map. The controls send orders through submitOrder; the
- * engine decides, and a refusal shows as a toast (FR-569). The screen outlives a close.
+ * The Diplomacy screen (FR-177, FR-178), as the owner picked it from pictures on 2027-01-02 (FR-1760 to FR-1767): the screens
+ * as tabs, under them the world map with each screen's information on it, and beside it the page of the country clicked, with
+ * all we can do there. Grants are given as in the original: one picked rides the pointer, and each country clicked gets it. The
+ * controls send orders through submitOrder; the engine decides, and a refusal shows as a toast (FR-569). The screen outlives
+ * a close.
  */
 export const DiplomacyModal: React.FC = () => {
   const isOpen = useGameStore((s) => s.isDiplomacyOpen);
@@ -46,165 +57,150 @@ export const DiplomacyModal: React.FC = () => {
   const game = useGameStore((s) => s.game);
   const nation = useGameStore(selectActiveNation);
   const rankHistory = useGameStore((s) => s.rankHistory);
-  // FR-1107: the action picked on our side, the line on what the last map click did, and a question it opened
-  const [armed, setArmed] = useState<ArmedAction | undefined>(undefined);
-  const [notice, setNotice] = useState<Notice | undefined>(undefined);
-  const [confirm, setConfirm] = useState<PendingConfirm | undefined>(undefined);
-  const cursor = useRef<HTMLDivElement>(null);
-  // FR-1101 (roadmap I1): the country whose side the screen shows; ours (undefined) by default, where our orders are
-  const [subjectChoice, setSubject] = useState<CountryId | undefined>(undefined);
-  // FR-1101: each opening starts on our side
-  useEffect(() => {
-    if (!isOpen) {
-      setSubject(undefined);
-      setProvince(undefined);
-      setArmed(undefined);
-      setNotice(undefined);
-      setConfirm(undefined);
-    }
-  }, [isOpen]);
-  const [screen, setScreen] = useState<DiplomacyScreen>("info");
-  // FR-1688: the good whose traders the Trade screen shows; FR-1690: the Board of Trade opens it on one
-  const [good, setGood] = useState<TradeCommodity | undefined>(undefined);
   const target = useGameStore((s) => s.diplomacyTarget);
-  useEffect(() => {
-    if (!isOpen) setGood(undefined);
-    else if (target) {
-      setScreen(target.screen);
-      setGood(target.good);
-      setSubject(undefined);
-      setArmed(undefined);
-      setNotice(undefined);
-      setConfirm(undefined);
-    }
-  }, [isOpen, target]);
+
+  const [screen, setScreen] = useState<DiplomacyScreen>("info");
+  // FR-1761: the country whose page shows (ours when undefined), and whether the map and the page take its view of the world
+  const [subjectChoice, setSubject] = useState<CountryId | undefined>(undefined);
+  const [theirs, setTheirs] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  // FR-1763: the war question
+  const [askingWar, setAskingWar] = useState(false);
+  // FR-1764: the grant picked, what the last map click did with it, and the question it opened
+  const [armed, setArmed] = useState<ArmedAction | undefined>(undefined);
+  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const [confirm, setConfirm] = useState<(PendingGrant & { order: Order }) | undefined>(undefined);
+  const cursor = useRef<HTMLDivElement>(null);
+  // FR-1766: Trade by good in place of by country, and the good picked there
+  const [byGood, setByGood] = useState(false);
+  const [good, setGood] = useState<TradeCommodity | undefined>(undefined);
   // FR-1104: the province shown on the Military map
   const [province, setProvince] = useState<string | undefined>(undefined);
+  const listButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const panelId = useId();
   const caseId = useId();
+  const pageId = useId();
+  const nameId = useId();
   const tabBase = useId();
   const tabId = (id: DiplomacyScreen) => `${tabBase}-screen-${id}`;
 
   const rows = useMemo(() => (isOpen && nation ? diplomacyRows(game, nation.id) : []), [isOpen, game, nation]);
+
+  /** Puts down what belongs to the page that is left: a picked grant, a question, the list. */
+  const clear = () => {
+    setArmed(undefined);
+    setNotice(undefined);
+    setConfirm(undefined);
+    setAskingWar(false);
+    setListOpen(false);
+    setProvince(undefined);
+  };
+  // Each opening starts on the country whose offer waits for an answer (FR-410), else on ours; FR-1690: the Board of Trade
+  // opens it on a good
+  useEffect(() => {
+    clear();
+    setTheirs(false);
+    if (!isOpen) return;
+    const state = useGameStore.getState();
+    const us = selectActiveNation(state);
+    setSubject(target || !us ? undefined : diplomacyRows(state.game, us.id).find((r) => r.offers.length > 0)?.id);
+    setByGood(!!target?.good);
+    setGood(target?.good);
+    if (target) setScreen(target.screen);
+  }, [isOpen, target]);
+
   const geometry = useMemo(() => (isOpen ? tradePolicyMapView(game) : undefined), [isOpen, game]);
-  // A choice from an earlier opening or another game falls back to our side (review: the modal stays mounted)
-  const subject = subjectChoice && rows.some((r) => r.id === subjectChoice) ? subjectChoice : nation?.id;
-  const ours = subject === nation?.id;
-  const countries = useMemo(
-    () => (isOpen && nation && subject ? worldMapCountries(game, nation.id, screen, rows, subject) : []),
-    [isOpen, game, nation, screen, rows, subject]
-  );
+  // A choice from another game falls back to our country (review: the modal stays mounted)
+  const row = subjectChoice === undefined ? undefined : rows.find((r) => r.id === subjectChoice);
+  const subject = row?.id ?? nation?.id;
+  const ours = row === undefined;
+  const goodsView = screen === "policies" && byGood;
+  // Another country's view of the world: on the three screens that have one
+  const pointOfView = theirs && !ours && !goodsView && (screen === "overtures" || screen === "grants" || screen === "policies");
+  const viewOf = pointOfView ? subject : nation?.id;
+  const countries = useMemo(() => (isOpen && nation && viewOf ? worldMapCountries(game, nation.id, screen, rows, viewOf) : []), [isOpen, game, nation, screen, rows, viewOf]);
   const levels = useMemo(() => {
     const out: Record<string, number | undefined> = {};
-    if (isOpen && subject) for (const c of [...game.nations, ...game.minorNations]) out[c.id] = relationLevel(game, subject, c.id);
+    if (isOpen && viewOf) for (const c of [...game.nations, ...game.minorNations]) out[c.id] = relationLevel(game, viewOf, c.id);
     return out;
-  }, [isOpen, game, subject]);
-  const military = useMemo(
-    () => (isOpen && nation && screen === "military" ? militaryMapView(game, nation.id) : undefined),
-    [isOpen, game, nation, screen]
-  );
-  const palette = useMemo(() => (isOpen && nation ? paletteOf(game, nation.id, rows, screen) : []), [isOpen, game, nation, rows, screen]);
-  // FR-1683: the actions no country can take now
-  const blocked = useMemo(() => (nation && palette.length > 0 ? blockedActions(game, nation.id, rows, palette) : {}), [game, nation, rows, palette]);
-  // FR-1108: while an action is picked, why it cannot go to each country (absent where it can), or what it does there
+  }, [isOpen, game, viewOf]);
+  const military = useMemo(() => (isOpen && nation && screen === "military" ? militaryMapView(game, nation.id) : undefined), [isOpen, game, nation, screen]);
+  const palette = useMemo(() => (isOpen && nation && screen === "grants" ? grantPalette(game, nation.id, rows) : []), [isOpen, game, nation, rows, screen]);
+  // FR-1683: the grants no country can take now
+  const blocked = useMemo(() => (nation ? blockedGrants(game, nation.id, rows, palette) : {}), [game, nation, rows, palette]);
+  // FR-1108: while a grant is picked, why it cannot go to each country (absent where it can), or what it does there
   const reach = useMemo(() => {
     const out: Record<string, { refusal?: string; help?: string }> = {};
     if (armed && nation)
-      for (const row of rows) {
-        const t = armedTarget(game, nation.id, row, armed);
-        // review: a toggle in force (a standing boycott) is lifted by the same click, so the map says so
-        out[row.id] = { refusal: t.refusal, help: t.lifts ? `lifts the standing ${armed.name.toLowerCase()} with ${row.name}` : t.control?.help };
+      for (const r of rows) {
+        const t = armedTarget(game, nation.id, r, armed);
+        out[r.id] = { refusal: t.refusal, help: t.lifts ? "takes this turn's grant back" : armed.help };
       }
     return out;
   }, [armed, game, nation, rows]);
-  const goods = useMemo(() => (isOpen && nation && ours && screen === "policies" ? tradedGoods(game, nation) : []), [isOpen, game, nation, ours, screen]);
-  const traders = useMemo(() => (isOpen && nation && good ? tradersOf(game, nation.id, good) : []), [isOpen, game, nation, good]);
-  const shownCountries = useMemo(() => (good && ours && screen === "policies" ? traderMap(countries, traders) : countries), [good, ours, screen, countries, traders]);
+  const goods = useMemo(() => (isOpen && nation && goodsView ? tradedGoods(game, nation) : []), [isOpen, game, nation, goodsView]);
+  const traders = useMemo(() => (isOpen && nation && goodsView && good ? tradersOf(game, nation.id, good) : []), [isOpen, game, nation, goodsView, good]);
+  const shownCountries = useMemo(() => (goodsView && good ? traderMap(countries, traders, good) : countries), [goodsView, good, countries, traders]);
   const abroad = useMemo(() => (isOpen && nation ? goodsAbroadNotes(game, nation) : []), [isOpen, game, nation]);
 
   if (!isOpen) return null;
-  // FR-1101: a list tab or a map click chooses whose side is shown; our own tab brings our orders back
-  const chooseSubject = (id: CountryId) => {
-    setGood(undefined);
+
+  const chooseCountry = (id: CountryId) => {
+    clear();
+    setByGood(false);
     setSubject(id === nation?.id ? undefined : id);
-    setProvince(undefined); // FR-1104: the band lists another country's provinces
-    setArmed(undefined);
-    setNotice(undefined);
-    setConfirm(undefined);
+    if (id === nation?.id) setTheirs(false);
   };
-  const pickGood = (next: TradeCommodity | undefined) => {
-    setArmed(undefined);
-    setNotice(undefined);
-    setConfirm(undefined);
-    setGood(next);
+  // review: another tab puts the picked grant and any open question down, so a map click never sends a hidden screen's order
+  const chooseScreen = (next: DiplomacyScreen) => {
+    clear();
+    setScreen(next);
   };
   const arm = (action: ArmedAction | undefined) => {
-    if (action) setGood(undefined);
     setArmed(action);
     setNotice(undefined);
     setConfirm(undefined);
   };
-  // FR-1107: with an action picked, a map click applies it to the country clicked; without one it shows that country's side
+  // FR-1764: the picked grant goes to the country clicked and stays on the pointer for the next one
   const applyTo = (id: string) => {
-    const row = rows.find((r) => r.id === id);
-    if (!armed || !nation || !row) return;
-    const target = armedTarget(game, nation.id, row, armed);
+    const to = rows.find((r) => r.id === id);
+    if (!armed || !nation || !to) return;
+    const there = armedTarget(game, nation.id, to, armed);
     // FR-1143 (owner 2026-12-11): a refused country shows "not allowed" and its click does nothing (no error notice)
-    if (target.refusal !== undefined || !target.control) return;
-    if (target.inForce) {
-      setNotice({ text: `${armed.name} is already in force with ${row.name}.` });
-      setArmed(undefined);
-      return;
-    }
-    if (target.war) {
-      setConfirm({ kind: "war", row, order: target.control.order });
+    if (there.refusal !== undefined || !there.control) return;
+    if (there.ask) {
+      setConfirm({ row: to, order: there.control.order, ask: there.ask });
       setNotice(undefined);
       return;
     }
-    if (target.ask) {
-      setConfirm({ kind: "grant", row, order: target.control.order, ask: target.ask });
-      setNotice(undefined);
-      return;
-    }
-    const result = submitOrder(target.control.order);
-    setNotice(result.ok ? { text: `${armed.name}: ordered for ${row.name}.` } : { text: `${armed.name} for ${row.name}: refused`, refused: true });
-    setArmed(undefined);
+    if (submitOrder(there.control.order).ok) setNotice(there.lifts ? `${armed.label}: taken back from ${to.name}.` : `${armed.label}: ordered for ${to.name}.`);
   };
   const answer = (yes: boolean) => {
-    if (!confirm) return;
-    // FR-236: the focus goes back to the tile that asked (FR-178's Declare war, FR-422's grant)
-    const asked = armed?.label;
-    requestAnimationFrame(() => (asked ? document.querySelector<HTMLElement>(`[data-testid="action-${asked}"]`)?.focus() : undefined));
-    const name = armed?.name ?? (confirm.kind === "war" ? "Declare war" : "Grant");
-    if (yes) {
-      const result = submitOrder(confirm.order);
-      setNotice(result.ok ? { text: `${name}: ordered for ${confirm.row.name}.` } : { text: `${name} for ${confirm.row.name}: refused`, refused: true });
-      setArmed(undefined);
-    } else {
-      setNotice({ text: `${name} for ${confirm.row.name}: not ordered.` });
-    }
+    if (!confirm || !armed) return;
+    const label = armed.label;
+    // FR-236: the focus goes back to the grant that asked (FR-422)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="action-${label}"]`)?.focus());
+    const ordered = yes && submitOrder(confirm.order).ok;
+    setNotice(ordered ? `${label}: ordered for ${confirm.row.name}.` : `${label} for ${confirm.row.name}: not ordered.`);
     setConfirm(undefined);
   };
-  // review: another tab puts the picked action and any open question down, so a map click never sends a hidden screen's order
-  const chooseScreen = (next: typeof screen) => {
-    setGood(undefined);
-    setScreen(next);
-    setArmed(undefined);
-    setNotice(undefined);
-    setConfirm(undefined);
+  const mapSelect = (id: string) => (armed ? applyTo(id) : chooseCountry(id as CountryId));
+  const listedOnOurs = (id: string) => {
+    const p = military?.provinces.find((x) => x.id === id);
+    return !!p && (p.ownerId === nation?.id || p.ours > 0);
   };
-  // FR-1685: a click on an order's badge on the map takes the order back
-  const withdraw = ({ what, order }: { what: string; order: Order }) => {
-    if (submitOrder(order).ok) setNotice({ text: `${what}: taken back.` });
+  const selectProvince = (id: string) => {
+    const owner = military?.provinces.find((p) => p.id === id)?.ownerId;
+    // On our own page a row may lie abroad (our army there): the page stays, the map shows the province
+    if (owner && !(ours && listedOnOurs(id))) setSubject(owner === nation?.id ? undefined : owner);
+    setProvince(id);
   };
-  const mapSelect = (id: string) => (ours && armed ? applyTo(id) : chooseSubject(id as CountryId));
-  // FR-1107: the picked action's picture follows the pointer over the map in place of the cursor
+  // FR-1107: the picked grant's picture follows the pointer over the map in place of the cursor
   const follow = (e: React.MouseEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
     const at = e.currentTarget;
+    const box = at.getBoundingClientRect();
     if (!cursor.current) return;
-    // FR-1143: over a country the action cannot go to, the "not allowed" cursor shows instead of the action's picture
+    // FR-1143: over a country the grant cannot go to, the "not allowed" cursor shows instead of the picture
     if (e.target instanceof Element && e.target.closest('[data-armed="refused"]')) {
       cursor.current.style.opacity = "0";
       return;
@@ -217,117 +213,136 @@ export const DiplomacyModal: React.FC = () => {
   const hideCursor = () => {
     if (cursor.current) cursor.current.style.opacity = "0";
   };
-  const subjectRow = rows.find((r) => r.id === subject);
+
+  // The Grants palette and Trade by good are pages of no one country
+  const ownPage = !pointOfView && (screen === "grants" || goodsView);
+  const closeList = () => {
+    setListOpen(false);
+    listButton.current?.focus();
+  };
+  const headerButtons = nation && (
+    <>
+      {!ours && !goodsView && screen !== "info" && screen !== "military" && (
+        <button type="button" className={page.plain} aria-label="Their view" aria-pressed={pointOfView} title={pointOfView ? "Back to our view of the world" : `The world as ${row!.name} sees it`} data-testid="their-view" onClick={() => {
+          arm(undefined);
+          setAskingWar(false);
+          setTheirs(!pointOfView);
+        }}>
+          <DiplomacyIcon name="world" size={20} />
+          <span className={page.buttonWords}>Their view</span>
+        </button>
+      )}
+      {!ours && !ownPage && (
+        <button type="button" className={page.plain} aria-label={`Our country (${nation.name})`} title={`Our country (${nation.name})`} data-testid="our-country" onClick={() => {
+          chooseCountry(nation.id);
+          // the button leaves with the page: the focus goes to the list's button, which stays
+          requestAnimationFrame(() => listButton.current?.focus());
+        }}>
+          <NationFlag nationId={nation.id} size="large" />
+        </button>
+      )}
+      <button ref={listButton} type="button" className={page.plain} aria-label="All countries" title="All countries" aria-expanded={listOpen} data-testid="country-list-button" onClick={() => setListOpen(!listOpen)}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M3 5 H17 M3 10 H17 M3 15 H17" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      </button>
+    </>
+  );
+
+  const pageBody = () => {
+    if (!nation || !subject) return null;
+    const shared = row && { row, state: game, nationId: nation.id, submitOrder };
+    if (military)
+      return <MilitaryPage view={military} viewer={nation.id} subject={subject} subjectName={countryName(game, subject) ?? subject} selectedProvince={province} select={selectProvince} />;
+    if (pointOfView) return <SubjectBand state={game} viewer={nation.id} subject={subject} screen={screen} />;
+    if (screen === "grants")
+      return <GrantsPage state={game} nationId={nation.id} palette={palette} blocked={blocked} armed={armed} arm={arm} notice={notice} confirm={confirm} answer={answer} row={row} submitOrder={submitOrder} />;
+    if (goodsView) return <WhoTrades goods={goods} picked={good} pick={setGood} traders={traders} showCountry={chooseCountry} toBoard={() => showScreen("trade")} />;
+    if (!shared) return <OurPage state={game} nationId={nation.id} screen={screen} abroad={<GoodsAbroad notes={abroad} />} />;
+    if (screen === "info") return <InformationPage {...shared} history={rankHistory} />;
+    if (screen === "overtures") return <TreatiesPage key={shared.row.id} {...shared} asking={askingWar} ask={setAskingWar} />;
+    return <TradePage {...shared} />;
+  };
 
   return (
     <Modal titleId={titleId} onClose={close} overlayClassName={switchStyles.overlay} className={`${screenStyles.dialog} ${switchStyles.screen}`}>
-      <BuildingBanner
-        titleId={titleId}
-        name={`Diplomacy — ${nation?.name ?? "Unknown"}`}
-        art={UI_ART.diplomacy}
-        onClose={close}
-        closeLabel="Close diplomacy"
-        extra={
-          nation && (
-            <ScreenSwitch current="diplomacy" />
-          )
-        }
-      />
-
+      <BuildingBanner titleId={titleId} name={`Diplomacy — ${nation?.name ?? "Unknown"}`} art={UI_ART.diplomacy} onClose={close} closeLabel="Close diplomacy" extra={nation && <ScreenSwitch current="diplomacy" />} />
       <div className={screenStyles.body}>
         <ScreenTabs screen={screen} onChoose={chooseScreen} panelId={caseId} tabId={tabId} />
         <div id={caseId} role="tabpanel" aria-labelledby={tabId(screen)} className={screenStyles.case}>
-          <div className={screenStyles.mapRow}>
-            {nation && military && (
-              <div className={screenStyles.mapFrame}>
-                <MilitaryMap view={military} subject={ours ? undefined : subject} selectedProvince={province} select={setProvince} />
-              </div>
-            )}
-            {nation && geometry && !military && (
-              <div
-                className={`${screenStyles.mapFrame} ${ours && armed ? screenStyles.armedFrame : ""}`}
-                data-armed={ours && armed ? armed.label : undefined}
-                onMouseMove={ours && armed ? follow : undefined}
-                onMouseLeave={ours && armed ? hideCursor : undefined}
-              >
-                <DiplomacyWorldMap
-                  geometry={geometry}
-                  countries={shownCountries}
-                  screenName={screenLabel(screen)}
-                  selectedId={confirm?.row.id}
-                  select={mapSelect}
-                  withdraw={ours ? withdraw : undefined}
-                  armed={ours && armed ? { name: armed.name, reach } : undefined}
-                />
-                {ours && armed && (
-                  <div ref={cursor} className={screenStyles.armedCursor} aria-hidden="true" data-testid="armed-cursor">
-                    <ActionPicture name={armed.icon} size={40} />
-                  </div>
-                )}
-              </div>
-            )}
-            {nation && subject && (
-              <CountryList
-                rows={rows}
-                us={{ id: nation.id, name: nation.name }}
-                selectedId={subject}
-                panelId={panelId}
-                onSelect={chooseSubject}
+          {nation && military && (
+            <div className={screenStyles.mapFrame} style={SEA}>
+              <MilitaryMap view={military} selectedProvince={province} select={selectProvince} />
+            </div>
+          )}
+          {nation && geometry && !military && (
+            <div className={`${screenStyles.mapFrame} ${armed ? screenStyles.armedFrame : ""}`} style={SEA} data-armed={armed?.label} onMouseMove={armed ? follow : undefined} onMouseLeave={armed ? hideCursor : undefined}>
+              <DiplomacyWorldMap
+                geometry={geometry}
                 countries={shownCountries}
-                screen={screen}
-                levels={levels}
-                armed={ours && armed ? { name: armed.name, reach, apply: applyTo } : undefined}
+                screenName={screenLabel(screen)}
+                soft={screen !== "grants"}
+                selectedId={confirm?.row.id ?? (armed || goodsView ? undefined : subject)}
+                select={mapSelect}
+                withdraw={pointOfView ? undefined : ({ order }) => submitOrder(order)}
+                armed={armed ? { name: armed.label, reach } : undefined}
               />
-            )}
-          </div>
-          {nation && subject && military && (
-            <MilitaryBand
-              view={military}
-              viewer={nation.id}
-              subject={subject}
-              subjectName={countryName(game, subject) ?? subject}
-              panelId={panelId}
-              selectedProvince={province}
-              select={setProvince}
-            />
+              {armed && (
+                <div ref={cursor} className={screenStyles.armedCursor} aria-hidden="true" data-testid="armed-cursor">
+                  <DiplomacyIcon name={armed.icon} size={46} />
+                  {armed.amount && <span>{armed.amount}</span>}
+                </div>
+              )}
+            </div>
           )}
-          {nation && subject && !ours && !military && (
-            <SubjectBand
-              key={subject}
-              state={game}
-              viewer={nation.id}
-              subject={subject}
-              screen={screen}
-              panelId={panelId}
-              ourName={nation.name}
-              info={screen === "info" && subjectRow ? <InfoBand row={subjectRow} state={game} nationId={nation.id} submitOrder={submitOrder} history={rankHistory} /> : undefined}
-              onOurs={() => {
-                setSubject(undefined);
-                // the button leaves with the band: the focus goes to our tab, which now shows our orders
-                requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="country-tab-${nation.id}"]`)?.focus());
-              }}
-            />
-          )}
-          {nation && ours && !military && (
-            <OurOrders
-              state={game}
-              nationId={nation.id}
-              ourName={nation.name}
-              rows={rows}
-              screen={screen}
-              panelId={panelId}
-              palette={palette}
-              blocked={blocked}
-              armed={armed}
-              arm={arm}
-              notice={notice}
-              confirm={confirm}
-              answer={answer}
-              submitOrder={submitOrder}
-              abroad={<GoodsAbroad notes={abroad} />}
-              goods={goods.length > 0 ? <GoodsPicker goods={goods} picked={good} pick={pickGood} /> : undefined}
-              traders={good && <WhoTrades name={commodityName(good)} good={good} traders={traders} toBoard={() => showScreen("trade")} />}
-            />
+          {nation && subject && (
+            <section id={pageId} aria-labelledby={nameId} className={page.page} data-testid={`page-${ownPage ? screen : subject}`}>
+              {screen === "policies" && (
+                <div role="group" aria-label="Trade view" className={page.switch}>
+                  <button type="button" aria-pressed={!byGood} onClick={() => setByGood(false)}>
+                    <DiplomacyIcon name="world" size={26} /> By country
+                  </button>
+                  <button type="button" aria-pressed={byGood} onClick={() => {
+                    clear();
+                    setByGood(true);
+                  }}>
+                    <DiplomacyIcon name="trade" size={26} /> By good
+                  </button>
+                </div>
+              )}
+              <PageHeader
+                nameId={nameId}
+                country={ownPage ? undefined : { id: subject, name: countryName(game, subject) ?? subject }}
+                title={goodsView ? "Who trades it" : "Grants"}
+                kind={ownPage ? undefined : pointOfView ? "Their view of the world" : (row?.kind ?? "Our country")}
+              >
+                {headerButtons}
+              </PageHeader>
+              {listOpen && (
+                <div className={page.listPopup}>
+                  <CloseOnEscape onEscape={closeList} />
+                  <CountryList
+                    rows={rows}
+                    us={{ id: nation.id, name: nation.name }}
+                    selectedId={subject}
+                    panelId={pageId}
+                    onSelect={(id, how) => {
+                      chooseCountry(id);
+                      if (how === "key") setListOpen(true);
+                      else requestAnimationFrame(() => listButton.current?.focus());
+                    }}
+                    countries={shownCountries}
+                    screen={screen}
+                    levels={levels}
+                    armed={armed ? { name: armed.label, reach, apply: applyTo } : undefined}
+                  />
+                </div>
+              )}
+              <div className={page.content}>
+                {row && !pointOfView && !ownPage && row.offers.map((offer) => <OfferBlock key={offer.id} offer={offer} submitOrder={submitOrder} />)}
+                {pageBody()}
+              </div>
+            </section>
           )}
         </div>
       </div>

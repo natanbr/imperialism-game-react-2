@@ -1,4 +1,4 @@
-import { buyOnBoard, test, expect, Page, openHelp, fillOffersFromBids, menuButton, chooseMenu } from './seededGame';
+import { buyOnBoard, test, expect, Page, openHelp, fillOffersFromBids, menuButton, chooseMenu, orderTreaty, showDiplomacyTab } from './seededGame';
 
 // FR-197 (M7 done) in the running app, on a new game: order a consulate with Arvelia in Diplomacy, bid 2 coal on the
 // Board of Trade, end the turn and see "Bought 2 Coal from Arvelia" in the Deal Book. On turn 1 both Great Powers have
@@ -57,11 +57,8 @@ async function closeBoard(page: Page) {
 async function consulateWithArvelia(page: Page) {
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-  // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map
-  await diplomacy.getByTestId('action-Consulate').click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
+  await showDiplomacyTab(page, 'Treaties');
+  await orderTreaty(page, 'Consulate', 'Arvelia');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await expect(diplomacy).toHaveCount(0);
 }

@@ -1,26 +1,26 @@
 // FR-1067 to FR-1069 (G12): what the Diplomacy screen's world map draws on each of its four screens, derived from the game.
 // No React, no store: the map renders these countries. Only settled facts and this turn's own orders (the policy and
 // grant the player ordered) enter it, as on the Board of Trade's maps (FR-651).
-import { type Order, type Overture, countryName, favouritePartner, firstOpenPartner, marketModeOf, minorOffers, relationOf } from "@/engine";
+import { type Order, type Overture, countryName, favouritePartner, firstOpenPartner, marketModeOf, relationOf } from "@/engine";
 import type { TradeCommodity } from "@/types/Market";
 import { FLAG_MAP_COLORS, MAP_MINOR_LAND, relationColor } from "@/styles/theme";
 import type { GameState } from "@/types/GameState";
 import { money } from "../gameText";
-import { HOME_FILL, militaryWordOf, POLITICAL_FILLS, UNKNOWN_FILL, type MilitaryWord } from "../market/diplomaticMapView";
+import { militaryWordOf, POLITICAL_FILLS, UNKNOWN_FILL, type MilitaryWord } from "../market/diplomaticMapView";
 import type { CountryRowView } from "./diplomacyView";
 import { subsidyIcon, type DiplomacyIconName } from "./iconNames";
 
-/** The four screens of the Diplomacy screen (FR-1067), in the original's order. */
+/** The screens of the Diplomacy screen (FR-1067), in the original's order. */
 export type DiplomacyScreen = "info" | "overtures" | "grants" | "policies" | "military";
 
 /**
- * FR-1100 (roadmap I3, owner 2026-12-10): Information, Diplomatic, Relationships (Foreign grants before: a grant is our
- * action there) and Trade, each read from the selected country's side.
+ * FR-1760 (owner's picks 2027-01-02; before, FR-1100): Information, Treaties, Grants and Trade, and Military, which the
+ * original's Diplomacy does not have.
  */
 export const DIPLOMACY_SCREENS: readonly { id: DiplomacyScreen; label: string }[] = [
   { id: "info", label: "Information" },
-  { id: "overtures", label: "Diplomatic" },
-  { id: "grants", label: "Relationships" },
+  { id: "overtures", label: "Treaties" },
+  { id: "grants", label: "Grants" },
   { id: "policies", label: "Trade" },
   // FR-1104 (roadmap I4, owner 2026-12-10): not in the original; provinces, regiments and squadrons
   { id: "military", label: "Military" },
@@ -30,9 +30,11 @@ export const screenLabel = (screen: DiplomacyScreen): string => DIPLOMACY_SCREEN
 
 /** A small picture at a country on the map (FR-1069): its words are its tooltip; `text` is drawn beside it ("25%"). */
 export interface MapBadge {
-  kind: "consulate" | "embassy" | "war" | "alliance" | "pact" | "peace" | "empire" | "grant" | "subsidy" | "boycott" | "colonyBoycott" | "theyBoycott" | "sells" | "buys";
+  kind: "consulate" | "embassy" | "war" | "alliance" | "pact" | "peace" | "empire" | "grant" | "subsidy" | "boycott" | "colonyBoycott" | "theyBoycott" | "sells" | "buys" | "offer";
   icon: DiplomacyIconName;
   title: string;
+  /** FR-1766: a seller's badge shows the good itself in place of the icon. */
+  good?: TradeCommodity;
   text?: string;
   /** FR-1685: ordered this turn, not in force yet: drawn in a broken ring. */
   ordered?: true;
@@ -47,11 +49,13 @@ export interface WorldMapCountry {
   name: string;
   fill: string;
   home: boolean;
-  /** Every other country is selectable; our own land is Home (FR-752). */
+  /** A click shows the country's page (FR-1761), our own too; only the country whose view is shown takes none. */
   selectable: boolean;
   /** The land's accessible name: the name and the screen's words (FR-1068, FR-1069). */
   label: string;
   badges: MapBadge[];
+  /** FR-1766: it does not trade the good picked: drawn pale. */
+  dim?: true;
 }
 
 /** FR-1068: a Great Power's clear flag colour, by its palette slot as its FR-564 mark (an eighth wraps round). */
@@ -76,7 +80,7 @@ export function flagFill(game: GameState, id: string): string {
 
 const BADGE_ICON: Record<Exclude<MapBadge["kind"], "subsidy" | "sells" | "buys">, DiplomacyIconName> = {
   consulate: "consulate", embassy: "embassy", war: "war", alliance: "alliance", pact: "pact", peace: "peace", empire: "empire",
-  grant: "grantLocked", boycott: "boycott", colonyBoycott: "colonyBoycott", theyBoycott: "boycott",
+  grant: "grantLocked", boycott: "boycott", colonyBoycott: "colonyBoycott", theyBoycott: "boycott", offer: "offer",
 };
 const badge = (kind: keyof typeof BADGE_ICON, title: string): MapBadge => ({ kind, icon: BADGE_ICON[kind], title });
 
@@ -177,11 +181,18 @@ function relationFill(game: GameState, a: string, b: string): string {
 }
 
 /**
- * FR-1101 (roadmap I1, I3): the Diplomatic map's fill from the subject's side: dark grey at war (the political map's war
- * colour), else the relation swatch's scale; the unknown fill where there are no relations.
+ * FR-1101 (roadmap I1, I3): the Grants map's fill from the subject's side: dark grey at war (the political map's war
+ * colour), else the scale of feelings; the unknown fill where there are no relations.
  */
-function diplomaticFill(game: GameState, subject: string, id: string): string {
+function feelingsFill(game: GameState, subject: string, id: string): string {
   return relationOf(game, subject, id)?.war ? POLITICAL_FILLS.War : relationFill(game, subject, id);
+}
+
+/** FR-1763: the Treaties map's fill: war, alliance, pact and colony in their own colour, every other land the parchment. */
+function treatyFill(game: GameState, subject: string, id: string): string {
+  if (game.minorNations.find((m) => m.id === id)?.colonyOf !== undefined) return flagFill(game, id);
+  const pair = relationOf(game, subject, id);
+  return pair?.war ? POLITICAL_FILLS.War : pair?.alliance ? POLITICAL_FILLS.Alliance : pair?.pact ? POLITICAL_FILLS.Pact : MAP_MINOR_LAND;
 }
 
 /** FR-1101: the standing grant the subject pays, from its side (another country's view shows its own grants only). */
@@ -212,10 +223,10 @@ function standingPolicyOf(game: GameState, subject: string, id: string): { words
 
 /**
  * FR-1068, FR-1069, FR-1101: every country of the map on `screen` seen from `subject`'s side (FR-1101, roadmap I1: our own
- * country by default), the Great Powers first: its fill (flag colours on Information and Trade, the relation scale with
- * war in dark grey on Diplomatic and Relationships), its accessible name and its badges. `rows` are the Diplomacy
+ * country by default), the Great Powers first: its fill (flag colours on Information and Trade, the treaties' own on Treaties,
+ * the scale of feelings with war in dark grey on Grants), its accessible name and its badges. `rows` are the Diplomacy
  * screen's rows (`diplomacyRows`): from our side they give this turn's ordered policy and grant. From another country's
- * side only standing facts show (its orders are its own), and every country but the subject is selectable, ours too.
+ * side only standing facts show (its orders are its own). From ours, a country whose offer waits for an answer has a letter.
  */
 export function worldMapCountries(
   game: GameState,
@@ -230,7 +241,7 @@ export function worldMapCountries(
     const home = id === subject;
     if (home) {
       const label = ours ? `${name}, Home` : `${name}, the country seen`;
-      return { id, name, home, selectable: false, label, badges: [], fill: screen === "info" || screen === "policies" ? flagFill(game, id) : HOME_FILL };
+      return { id, name, home, selectable: ours, label, badges: [], fill: flagFill(game, id) };
     }
     const row = rows.find((r) => r.id === id);
     const power = game.nations.some((n) => n.id === id);
@@ -240,10 +251,10 @@ export function worldMapCountries(
     const colony = colonyWords(game, subject, id, ours);
     if (screen === "overtures") {
       ({ words, badges } = overturesOf(game, subject, id, ours));
-      fill = diplomaticFill(game, subject, id);
+      fill = treatyFill(game, subject, id);
     } else if (screen === "grants") {
       ({ words, badges } = ours && row ? grantsOf(game, viewer, row) : standingGrantsOf(game, subject, id));
-      fill = diplomaticFill(game, subject, id);
+      fill = feelingsFill(game, subject, id);
     } else if (screen === "policies") {
       if (colony) ({ words, badges } = { words: [colony], badges: [] });
       else if (ours && row) ({ words, badges } = policiesOf({ policy: row.policy, theyBoycott: relationOf(game, viewer, id)?.boycotts.includes(id) ?? false }));
@@ -255,59 +266,32 @@ export function worldMapCountries(
       // An ordered trade policy replaces the standing one: its one badge stands for both
       if (screen === "policies" && ordered.length > 0) badges = badges.filter((b) => b.kind === "theyBoycott");
       badges = [...badges, ...ordered];
+      // FR-410, FR-1761: the offer that waits for our answer
+      if (row && row.offers.length > 0) badges = [badge("offer", row.offers.map((o) => o.text).join(". ")), ...badges];
     }
     const selectable = ours ? row !== undefined : true;
     return { id, name, home, selectable, label: [name, ...words].join(", "), badges, fill };
   });
 }
 
-/** FR-1070: one trade effect of the Information band, with its picture: "Our subsidy 10%", "Most favoured trading nation: us". */
-export interface TradeEffect {
-  kind: "subsidy" | "boycott" | "colonyBoycott" | "theyBoycott" | "grant" | "favoured";
-  text: string;
-  /** The Great Power named by "Most favoured trading nation" (its flag shows), when it is not us. */
-  nationId?: string;
-}
-
-/** FR-1070: what the Information band adds to the row: the Military word, a minor's major exports, the trade effects. */
+/** FR-1762: what the country's page adds to its row: the Military word, and the Great Power a free minor trades with first. */
 export interface CountryInfo {
   /** FR-908's word against our strength; absent for a colony, counted under its ruler. */
   military?: MilitaryWord;
-  /** A minor's largest land offers (FR-183), at most MAJOR_EXPORTS, largest first, ties by name. */
-  exports: TradeCommodity[];
-  effects: TradeEffect[];
+  favoured?: { id: string; name: string; us: boolean };
 }
 
+/** The most goods a side lists (`subjectView`). */
 export const MAJOR_EXPORTS = 4;
 
-export function countryInfo(game: GameState, viewer: string, row: CountryRowView): CountryInfo {
-  const { id } = row;
+export function countryInfo(game: GameState, viewer: string, id: string): CountryInfo {
   const minor = game.minorNations.find((m) => m.id === id);
-  const colony = minor?.colonyOf !== undefined;
-  const exports = minor
-    ? (Object.entries(minorOffers(game, id)) as [TradeCommodity, number | undefined][])
-        .filter(([, units]) => (units ?? 0) > 0)
-        .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0) || a[0].localeCompare(b[0]))
-        .slice(0, MAJOR_EXPORTS)
-        .map(([good]) => good)
-    : [];
-  const effects: TradeEffect[] = [];
-  const { subsidyPercent, boycott, colonyBoycott } = row.policy;
-  if (subsidyPercent > 0) effects.push({ kind: "subsidy", text: `Our subsidy ${subsidyPercent}%` });
-  if (boycott) effects.push({ kind: "boycott", text: "We boycott them" });
-  if (colonyBoycott) effects.push({ kind: "colonyBoycott", text: "Our colonies boycott them" });
-  const pair = relationOf(game, viewer, id);
-  if (pair?.boycotts.includes(id)) effects.push({ kind: "theyBoycott", text: "They boycott us" });
-  const grant = pair?.lockedGrants[viewer];
-  if (grant) effects.push({ kind: "grant", text: `Our grant ${money(grant)} each turn` });
-  if (minor && !colony && marketModeOf(game) === "partners") {
-    // FR-1503: the one the trade phase deals with first, as the Foreign Minister counts (FR-1501); with no partner open
-    // yet (no consulate anywhere, as at the start), the ranking's first
-    const favoured = firstOpenPartner(game, id) ?? favouritePartner(game, id);
-    if (favoured !== undefined) {
-      const name = favoured === viewer ? "us" : (countryName(game, favoured) ?? favoured);
-      effects.push({ kind: "favoured", text: `Most favoured trading nation: ${name}`, ...(favoured === viewer ? {} : { nationId: favoured }) });
-    }
-  }
-  return { ...(colony ? {} : { military: militaryWordOf(game, id, viewer) }), exports, effects };
+  if (minor?.colonyOf !== undefined) return {};
+  const military = militaryWordOf(game, id, viewer);
+  if (!minor || marketModeOf(game) !== "partners") return { military };
+  // FR-1503: the one the trade phase deals with first, as the Foreign Minister counts (FR-1501); with no partner open yet (no
+  // consulate anywhere, as at the start), the ranking's first
+  const favoured = firstOpenPartner(game, id) ?? favouritePartner(game, id);
+  if (favoured === undefined) return { military };
+  return { military, favoured: { id: favoured, name: countryName(game, favoured) ?? favoured, us: favoured === viewer } };
 }

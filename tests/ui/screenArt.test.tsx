@@ -2,6 +2,7 @@
 // FR-666: the screens' pictures from the 2026-11-28 pack batch: Diplomacy's controls, the Board of Trade's sides, the
 // toasts and HUD warnings, the Council's steps, one picture per invention, the Shipyard's ships and the Fleet's marks.
 import { afterEach, describe, expect, it } from 'vitest';
+import { showCountry, showScreen } from './diplomacyPick';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CapitalModal } from '@/components/CapitalModal';
 import { DiplomacyModal } from '@/components/DiplomacyModal';
@@ -88,23 +89,15 @@ describe('FR-666 the screens', () => {
   });
 
   // Re-recorded by FR-1681 (2026-12-30): the scrolls, papers and ship tokens are drawn in code, one set for every size
-  it('FR-666 FR-1681 Diplomacy: every action has its picture, none from the pack; the names stay the text', () => {
+  it('FR-666 FR-1760 Diplomacy: every action has its picture of the pack; the names stay the text', () => {
     show(newGame({ seed: 1, world: 'continent' }), { isDiplomacyOpen: true });
     render(<DiplomacyModal />);
-    const dialog = screen.getByRole('dialog', { name: /^Diplomacy/ });
-    // FR-1067: each picture is on its own screen tab
-    const showScreen = (name: string) =>
-      fireEvent.click(within(within(dialog).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name }));
-    showScreen('Diplomatic');
-    const consulate = within(dialog).getAllByRole('button', { name: /^Consulate/ })[0];
-    expect(consulate.querySelector('svg')).toBeTruthy();
-    expect(arts(consulate)).toEqual([]);
-    showScreen('Relationships');
-    const grants = within(within(dialog).getByRole('group', { name: 'Grant' })).getAllByRole('button');
-    for (const b of grants) expect(b.querySelector('svg')).toBeTruthy();
-    showScreen('Trade');
-    const policies = within(within(dialog).getByRole('group', { name: 'Trade policy' })).getAllByRole('button');
-    for (const b of policies) expect(b.querySelector('svg')).toBeTruthy();
+    showScreen('Treaties');
+    showCountry('Arvelia');
+    expect(screen.getByTestId('step-Consulate').querySelector('svg')!.getAttribute('data-art')).toBe('diplomacy/consulate.png');
+    expect(screen.getByTestId('step-Declare war').querySelector('svg')!.getAttribute('data-art')).toBe('diplomacy/war.png');
+    showScreen('Grants');
+    for (const b of within(screen.getByRole('group', { name: 'Grant' })).getAllByRole('button')) expect(b.querySelector('svg image')).toBeTruthy();
   });
 
   it('FR-666 the market and council tables name their pack files', () => {

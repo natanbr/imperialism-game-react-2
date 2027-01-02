@@ -1,6 +1,6 @@
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu, menuButton, takeSuggestedSite } from './seededGame';
+import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu, menuButton, takeSuggestedSite, orderTreaty, showDiplomacyTab } from './seededGame';
 
 async function stageLargeMap(page: Page, seed: string) {
   await chooseMenu(page, 'New game');
@@ -53,11 +53,8 @@ async function savedPosition(page: Page) {
 async function openConsulateAndAdvance(page: Page) {
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-  // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map
-  await diplomacy.getByTestId('action-Consulate').click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
+  await showDiplomacyTab(page, 'Treaties');
+  await orderTreaty(page, 'Consulate', 'Arvelia');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: 'Advance Turn', exact: true }).click();
   await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');

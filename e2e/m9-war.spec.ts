@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, startSeededGame, openHelp, chooseMenu, dropSelection } from './seededGame';
+import { test, expect, Page, Locator, startSeededGame, openHelp, chooseMenu, dropSelection, openCountryList, orderTreaty, showDiplomacyTab } from './seededGame';
 
 // FR-233 (M9 done) in the running app, on a new game: on turn 1 declare war on Arvelia and march the capital army from
 // Testland South-West to Testland North-East (which borders Arvelia); on turn 2 open the Attack screen for Arvelia ("Attack
@@ -239,13 +239,8 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: /^Diplomacy/ });
   await expect(diplomacy).toBeVisible();
-  // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map; FR-1109 the question in our band
-  await diplomacy.getByTestId('action-Declare war').click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
-  const ours = diplomacy.getByTestId('our-orders-band');
-  await ours.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
+  await showDiplomacyTab(page, 'Treaties');
+  await orderTreaty(page, 'Declare war', 'Arvelia');
   await expect(diplomacy.getByTestId('ordered').locator('title')).toHaveText([/^Arvelia: Declaration of war/]);
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await expect(diplomacy).toHaveCount(0);
@@ -361,7 +356,10 @@ test('FR-233 FR-230 FR-231 FR-232 FR-273 FR-505 declare war on Arvelia, attack i
   // "Colony" for Arvelia in Diplomacy
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   await expect(diplomacy).toBeVisible();
-  await expect(diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Arvelia', exact: true }).getByTestId('treaty').first()).toHaveText('Colony');
+  // A colony's land is drawn as ours, with no name of its own: the list has its page
+  await (await openCountryList(page)).getByRole('tab', { name: 'Arvelia', exact: true }).click();
+  await showDiplomacyTab(page, 'Information');
+  await expect(diplomacy.getByTestId('treaty').first()).toHaveText('Colony');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
   expect(errors).toEqual([]);

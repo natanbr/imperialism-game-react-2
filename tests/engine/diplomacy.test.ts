@@ -114,7 +114,7 @@ describe('FR-164 embassy', () => {
 });
 
 describe('FR-165 non-aggression pact', () => {
-  it('FR-165 FR-180 with an embassy: free, accepted at End Turn, +10 points (yellow to beige)', () => {
+  it('FR-165 FR-180 with an embassy: free, accepted at End Turn, +10 points (cool to neutral)', () => {
     const s = order(embassy(continent()), propose(N1, 'pact', ARVELIA));
     expect(treasury(s, N1)).toBe(10000);
 

@@ -7,7 +7,7 @@ import { workSites } from '../src/app/engine/orders/workSites';
 import type { GameState } from '../src/app/types/GameState';
 import { WorkerType } from '../src/app/types/Workers';
 import { civilianOf, FIRST_VISIT, firstVisitNewGame, PLAN_VIEWPORT, savedGame, startDefaultWorld, tileAt, US } from './defaultWorld';
-import { dropSelection, expect, test, type Locator, type Page, takeSuggestedSite } from './seededGame';
+import { dropSelection, expect, test, type Locator, type Page, takeSuggestedSite, openCountryList, orderTreaty } from './seededGame';
 
 test.use({ viewport: PLAN_VIEWPORT, storageState: FIRST_VISIT, actionTimeout: 15_000 });
 
@@ -126,10 +126,9 @@ test('a first visit plays the main turn on the default world: civilians, track a
     await page.getByTestId('city-popup').getByRole('button', { name: 'Diplomacy orders' }).click();
     const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
     await diplomacy.getByTestId('screen-tab-overtures').click();
+    await orderTreaty(page, 'Consulate', 'Pellis');
+    await (await openCountryList(page)).getByRole('tab', { name: /^Velsland/ }).click();
     await diplomacy.getByTestId('action-Consulate').click();
-    await diplomacy.getByRole('group', { name: /map$/ }).getByText('Pellis', { exact: true }).click();
-    if (!(await diplomacy.getByTestId('action-Consulate').getAttribute('aria-pressed'))?.includes('true')) await diplomacy.getByTestId('action-Consulate').click();
-    await diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: /^Velsland/ }).click();
     await shot(page, '7-diplomacy');
     await closeAll(page);
   });

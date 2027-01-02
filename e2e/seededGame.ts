@@ -143,3 +143,35 @@ export async function dropSelection(page: Page) {
   for (let i = 0; i < 2 && (await selected.count()); i++) await page.keyboard.press('Escape');
   await expect(selected).toHaveCount(0);
 }
+
+/** The Diplomacy screen (FR-1760 to FR-1767). */
+export const diplomacyOf = (page: Page) => page.getByRole('dialog', { name: /^Diplomacy/ });
+
+/** FR-1760: the screens' tabs over the map. */
+export const showDiplomacyTab = (page: Page, tab: 'Information' | 'Treaties' | 'Grants' | 'Trade' | 'Military') =>
+  diplomacyOf(page).getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: tab, exact: true }).click();
+
+/** A click on a country's name on the map, where a player clicks: its page (FR-1761), or the picked grant for it (FR-1764). */
+export const clickCountry = (page: Page, name: string) =>
+  diplomacyOf(page).getByRole('group', { name: /map$/ }).getByText(name, { exact: true }).click();
+
+/** The page beside the map shows `name`. */
+export async function showCountry(page: Page, name: string) {
+  await clickCountry(page, name);
+  await expect(diplomacyOf(page).getByTestId('band-title')).toHaveText(name);
+}
+
+/** FR-1761: the list of all countries, opened from the head of the page. */
+export async function openCountryList(page: Page) {
+  const button = diplomacyOf(page).getByTestId('country-list-button');
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  return diplomacyOf(page).getByRole('tablist', { name: 'Countries' });
+}
+
+/** FR-1763, on the open Treaties screen: a step of friendship offered to `country`, or war declared on it, the question answered. */
+export async function orderTreaty(page: Page, treaty: string, country: string) {
+  await showCountry(page, country);
+  await diplomacyOf(page).getByTestId(`action-${treaty}`).click();
+  if (treaty === 'Declare war') await diplomacyOf(page).getByRole('group', { name: `Confirm war on ${country}` }).getByRole('button', { name: 'Declare war' }).click();
+  await expect(diplomacyOf(page).getByTestId(`step-${treaty}`)).toHaveAttribute('data-state', 'ordered');
+}

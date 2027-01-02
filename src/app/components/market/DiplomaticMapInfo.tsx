@@ -1,4 +1,4 @@
-import { RELATION_SWATCHES } from "@/engine";
+import { RELATION_WORDS } from "@/engine";
 import { relationColor } from "@/styles/theme";
 import { NationFlag } from "../NationFlag";
 import { relationText } from "../diplomacy/diplomacyView";
@@ -19,7 +19,7 @@ const cell = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 export function DiplomaticMapKey({ mode }: { mode: InformationMode }) {
   return (
     <div role="group" aria-label={`${mode} key`} className={styles.key}>
-      {mode === "Relationships" ? RELATION_SWATCHES.map((name, level) => (
+      {mode === "Relationships" ? RELATION_WORDS.map((name, level) => (
         <span className={styles.keyItem} key={name}>
           <Swatch fill={relationColor(level)} />
           <span aria-hidden="true">{level + 1} {name}</span>

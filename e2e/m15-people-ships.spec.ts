@@ -1,4 +1,4 @@
-import { buyOnBoard, expect, test, type Page, startSeededGame, fillOffersFromBids, chooseMenu } from './seededGame';
+import { buyOnBoard, expect, test, type Page, startSeededGame, fillOffersFromBids, chooseMenu, orderTreaty, showDiplomacyTab } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -110,13 +110,8 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
 
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-  // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map; each order puts it down
-  for (const minor of ['Arvelia', 'Sundmark', 'Lorran', 'Pellis']) {
-    await diplomacy.getByTestId('action-Consulate').click();
-    await diplomacy.getByRole('group', { name: /map$/ }).getByText(minor, { exact: true }).click();
-  }
+  await showDiplomacyTab(page, 'Treaties');
+  for (const minor of ['Arvelia', 'Sundmark', 'Lorran', 'Pellis']) await orderTreaty(page, 'Consulate', minor);
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: /Open Market/ }).click();
   const board = page.getByRole('dialog', { name: /Board of Trade/ });

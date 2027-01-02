@@ -219,47 +219,12 @@
   border: 1px solid var(--color-border-strong);
 }
 
-.treaties {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.treaty {
-  font-size: var(--font-size-sm);
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--color-bg-panel);
-}
-
-/* "since the start" (FR-240): part of the chip, quieter than the treaty's name */
-.treatyNote {
-  color: var(--color-text-muted);
-}
-
-.treatyWar {
-  color: var(--color-text-danger);
-  background: var(--color-bg-danger);
-}
-
-.treatyNone {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
 /* Blocks: the title above its controls, the refusal lines under them */
 
 .block {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.blockTitle {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .overtures {
@@ -361,16 +326,6 @@
   font-weight: 600;
 }
 
-.offerAccept {
-  color: var(--color-on-accent);
-  background: var(--color-bg-accent);
-  border-color: var(--color-bg-accent);
-}
-
-.offerAccept:hover:not(:disabled) {
-  background: var(--color-bg-accent-hover);
-}
-
 .offerFooter {
   display: flex;
   justify-content: space-between;
@@ -381,42 +336,6 @@
 .offerHint {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-}
-
-/* FR-1066 (G7), FR-1684: "Goods from abroad", the Warehouse's old source notes, as pictures on the Information panel */
-.goodsAbroad {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.goodsAbroad:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
-.goodsAbroadList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-}
-
-.goodsAbroadItem {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 700;
-}
-
-.goodsAbroadPicture {
-  flex: none;
-}
-
-.goodsAbroadHeld {
-  font-variant-numeric: tabular-nums;
 }
 
 /* FR-1074: the countries list's description (kind, relation words, treaties): read, not drawn */

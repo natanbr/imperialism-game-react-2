@@ -77,7 +77,7 @@ export const nationColor = (slot: number | undefined): string => {
 /** One colour per minor nation, by its place in `state.minorNations` (founding order, FR-564; 5 to 16 are FR-844); past the last it wraps round. */
 export const MINOR_COLORS: readonly string[] = Array.from({ length: 16 }, (_, i) => v(`color-minor-${i + 1}`));
 
-/** The nine relation swatches, level 0 (dark brown) to 8 (dark green): --color-relation-<level> (FR-179). */
+/** The nine relation swatches, level 0 (hateful) to 8 (devoted): --color-relation-<level> (FR-179). */
 export const RELATION_COLORS: readonly string[] = Array.from({ length: 9 }, (_, level) => v(`color-relation-${level}`));
 
 /** The swatch of a relation level, clamped to 0..8. */

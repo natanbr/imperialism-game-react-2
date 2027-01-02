@@ -1,4 +1,4 @@
-// FR-1681: the names of the Diplomacy screens' pictures (drawn in DiplomacyIcons.tsx), for the views that choose them.
+// FR-1681, FR-1760: the names of the Diplomacy screens' pictures (the pack's, in DiplomacyIcons.tsx), for the views that choose them.
 // No React, no store.
 import type { DiplomacyIntent, Overture, SubsidyPercent } from "@/engine";
 
@@ -7,11 +7,13 @@ export type DiplomacyIconName =
   | "grant" | "grantLocked" | "grantStop"
   | `subsidy${0 | SubsidyPercent}`
   | "boycott" | "colonyBoycott" | "totalBoycott"
-  | "province" | "army" | "regiments" | "industry" | "ship" | "exports" | "imports" | "favoured" | "vote" | "offer";
+  | "province" | "army" | "regiments" | "industry" | "ship" | "exports" | "imports" | "favoured" | "vote" | "offer"
+  // the tabs (FR-1760)
+  | "world" | "treaties" | "trade" | "swords";
 
 const STEPS: readonly SubsidyPercent[] = [5, 10, 25, 50, 75, 100];
 
-/** The round token of a subsidy: red as far as the subsidy goes. */
+/** A subsidy's picture: the coins, barred at none; the step stands beside it. */
 export const subsidyIcon = (percent: number): DiplomacyIconName => `subsidy${STEPS.find((s) => s >= percent && percent > 0) ?? 0}`;
 
 /** A trade policy's picture: its boycott, the stronger one, else its subsidy's token. */

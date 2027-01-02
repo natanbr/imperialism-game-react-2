@@ -1,4 +1,4 @@
-import { expect, startFreshSeededGame, test, openHelp } from './seededGame';
+import { expect, startFreshSeededGame, test, openHelp, orderTreaty, showDiplomacyTab } from './seededGame';
 
 // FR-653 (play-test 2026-11-28, P1): on the continent the capital 2-9 lies two columns from the map's west edge. Its
 // seven civilians' tray, centred under it, ran 11 px past the visible map at 1366x768 and cut "Prospector".
@@ -24,13 +24,8 @@ test('FR-656 FR-657 a declared war is a headline: the News line opens the Imperi
   await startFreshSeededGame(page);
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: /Diplomacy/ });
-  // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map; FR-1109 the question in our band
-  await diplomacy.getByTestId('action-Declare war').click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
-  const ours = diplomacy.getByTestId('our-orders-band');
-  await ours.getByRole('group', { name: 'Confirm war on Arvelia' }).getByRole('button', { name: 'Declare war' }).click();
+  await showDiplomacyTab(page, 'Treaties');
+  await orderTreaty(page, 'Declare war', 'Arvelia');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab

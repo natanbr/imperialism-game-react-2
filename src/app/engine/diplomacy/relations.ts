@@ -14,21 +14,22 @@ export const MAX_RELATION_POINTS = 89;
 export const POINTS_PER_LEVEL = 10;
 
 /**
- * The nine Imp1 relation swatches, level 0 to 8 (rules 07 section 7.1, some names inferred [?]). The
- * player sees a level as "level 1 of 9" to "level 9 of 9".
+ * How a country feels about us, level 0 to 8 (FR-1768): a word for each of the nine Imp1 relation swatches (rules 07 section
+ * 7.1: dark brown, red, orange, yellow, beige, brown, grey, light green, dark green). The player sees a level as its word and
+ * "level 1 of 9" to "level 9 of 9".
  */
-export const RELATION_SWATCHES = [
-  "dark brown",
-  "red",
-  "orange",
-  "yellow",
-  "beige",
-  "brown",
-  "grey",
-  "light green",
-  "dark green",
+export const RELATION_WORDS = [
+  "hateful",
+  "hostile",
+  "angry",
+  "cool",
+  "neutral",
+  "fair",
+  "friendly",
+  "warm",
+  "devoted",
 ] as const;
-export type RelationSwatch = (typeof RELATION_SWATCHES)[number];
+export type RelationWord = (typeof RELATION_WORDS)[number];
 
 /** Q25: two Great Powers start neutral (beige) with embassies in each other (Imp1 manual p80). */
 export const GREAT_POWER_START_POINTS = 40;
@@ -71,7 +72,7 @@ export const relationOf = (state: GameState, a: CountryId, b: CountryId): PairDi
 
 /**
  * The level of a points value: floor(points / 10) of the points kept within 0 to 89, so 0 to 8 on
- * RELATION_SWATCHES. The one level rule: the diplomacy phase, the trade phase and the screens all read it here.
+ * RELATION_WORDS. The one level rule: the diplomacy phase, the trade phase and the screens all read it here.
  */
 export const levelOfPoints = (points: number): number =>
   Math.floor(Math.min(MAX_RELATION_POINTS, Math.max(0, points)) / POINTS_PER_LEVEL);

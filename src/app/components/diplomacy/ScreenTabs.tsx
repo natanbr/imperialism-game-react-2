@@ -1,25 +1,17 @@
 "use client";
 import React, { useRef } from "react";
-import { ActionPicture } from "./DiplomacyIcons";
+import { DiplomacyIcon } from "./DiplomacyIcons";
 import type { DiplomacyIconName } from "./iconNames";
 import { DIPLOMACY_SCREENS, type DiplomacyScreen } from "./worldMapView";
 import styles from "./DiplomacyScreen.module.css";
 
-/** The original's blue "i" medallion (08, 09, 10: its Information button), drawn: the pack has no information picture. */
-export const InfoMedallion: React.FC<{ size?: number }> = ({ size = 30 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" data-art="info-medallion">
-    <circle cx="16" cy="16" r="14.5" style={{ fill: "var(--color-surface-raised)", stroke: "var(--color-flag-map-2)" }} strokeWidth="2.5" />
-    <circle cx="16" cy="9.5" r="2.3" style={{ fill: "var(--color-flag-map-2)" }} />
-    <path d="M12.5 14 H17.6 V22.5 H19.8 V25 H12.5 V22.5 H14.7 V16.5 H12.5 Z" style={{ fill: "var(--color-flag-map-2)" }} />
-  </svg>
-);
-
-/** FR-1682: each screen's picture: the scroll of the overtures, the grant's paper, the trade token, the swords. */
-const TAB_ICON: Record<Exclude<DiplomacyScreen, "info">, DiplomacyIconName> = {
-  overtures: "embassy",
+/** FR-1760: each screen's picture: the globe, the sealed scroll, the purse, the scales, the swords. */
+const TAB_ICON: Record<DiplomacyScreen, DiplomacyIconName> = {
+  info: "world",
+  overtures: "treaties",
   grants: "grant",
-  policies: "subsidy25",
-  military: "army",
+  policies: "trade",
+  military: "swords",
 };
 
 interface Props {
@@ -31,9 +23,9 @@ interface Props {
 }
 
 /**
- * FR-1067, FR-1682: the screens (five since FR-1104) as cards at the left edge of the panel under the map, as in the
- * original, each a picture with its name as its tooltip, the chosen one joined to the panel. A tab list: the arrows
- * (wrapping), Home and End move the focus and the choice; only the chosen card is in the Tab order.
+ * FR-1067, FR-1760: the screens (five since FR-1104) as tabs over the map, each its picture and its name, the chosen one joined
+ * to the page under them. A tab list: the arrows (wrapping), Home and End move the focus and the choice; only the chosen tab
+ * is in the Tab order.
  */
 export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }) => {
   const refs = useRef(new Map<DiplomacyScreen, HTMLButtonElement>());
@@ -51,7 +43,7 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
     refs.current.get(next)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Diplomacy screens" aria-orientation="vertical" className={styles.screenTabs} onKeyDown={onKeyDown}>
+    <div role="tablist" aria-label="Diplomacy screens" className={styles.screenTabs} onKeyDown={onKeyDown}>
       {DIPLOMACY_SCREENS.map(({ id, label }) => {
         const chosen = id === screen;
         return (
@@ -64,8 +56,6 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
             id={tabId(id)}
             type="button"
             role="tab"
-            aria-label={label}
-            title={label}
             aria-selected={chosen}
             aria-controls={chosen ? panelId : undefined}
             tabIndex={chosen ? 0 : -1}
@@ -73,8 +63,8 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
             data-testid={`screen-tab-${id}`}
             onClick={() => onChoose(id)}
           >
-            {id === "info" ? <InfoMedallion /> : <ActionPicture name={TAB_ICON[id]} size={id === "overtures" ? 28 : 30} />}
-            <span className={styles.srOnly}>{label}</span>
+            <DiplomacyIcon name={TAB_ICON[id]} size={32} />
+            {label}
           </button>
         );
       })}

@@ -469,30 +469,17 @@ describe('FR-179 the nine relation colours', () => {
     expect(close).toEqual([]);
   });
 
-  it('FR-179 the FR-151 order: dark brown, red, orange, yellow, beige, brown, grey, light green, dark green', () => {
-    const [darkBrown, red, orange, yellow, beige, brown, grey, lightGreen, darkGreen] = names.map((name) => hsl(token(name)));
-    const warm = (c: { h: number }, from: number, to: number) => c.h >= from && c.h <= to;
-    expect({
-      darkBrown: warm(darkBrown, 15, 45) && darkBrown.l < 0.35,
-      red: (red.h < 15 || red.h > 345) && red.c > 0.4,
-      orange: warm(orange, 15, 40) && orange.c > 0.4,
-      yellow: warm(yellow, 40, 62) && yellow.c > 0.4,
-      beige: warm(beige, 30, 60) && beige.l > 0.75 && beige.c < 0.3,
-      brown: warm(brown, 15, 45) && brown.l > darkBrown.l && brown.l < 0.55,
-      grey: grey.c < 0.08,
-      lightGreen: warm(lightGreen, 80, 160) && lightGreen.l > 0.55,
-      darkGreen: warm(darkGreen, 80, 160) && darkGreen.l < 0.4,
-    }).toEqual({
-      darkBrown: true,
-      red: true,
-      orange: true,
-      yellow: true,
-      beige: true,
-      brown: true,
-      grey: true,
-      lightGreen: true,
-      darkGreen: true,
-    });
+  // FR-1768 (owner 2026-12-30: colours should fit the theme): one ramp from a deep red through parchment to a deep green
+  it('FR-179 FR-1768 the nine steps run from red through gold and parchment to green, darkest at both ends', () => {
+    const steps = names.map((name) => hsl(token(name)));
+    const hue = steps.map(({ h }) => (h > 345 ? h - 360 : h));
+    expect(hue).toEqual([...hue].sort((a, b) => a - b));
+    expect(hue[0]).toBeLessThan(15);
+    expect(hue[8]).toBeGreaterThan(90);
+    const light = steps.map(({ l }) => l);
+    expect(Math.max(...light)).toBe(light[4]);
+    expect(light.slice(0, 5)).toEqual([...light.slice(0, 5)].sort((a, b) => a - b));
+    expect(light.slice(4)).toEqual([...light.slice(4)].sort((a, b) => b - a));
   });
 });
 

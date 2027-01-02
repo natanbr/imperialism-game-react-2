@@ -47,7 +47,7 @@ import type { GameState } from '@/types/GameState';
 import { setPair, setTreasury, treasury } from '../engine/fixtures';
 import { addRegiments, SW2 } from '../engine/armyFixtures';
 import { failOnActWarnings } from './actWarnings';
-import { canWithdraw, ordered, orderedLines, withdraw } from './diplomacyPick';
+import { apply, canWithdraw, countryList, countryTab, dialog, hint, mapCountry, ordered, orderedLines, page, pick, refusal, showCountry, showScreen, tile, withdraw } from './diplomacyPick';
 import { text } from './domText';
 import { PaneRows } from './pane';
 
@@ -86,62 +86,13 @@ function openDiplomacy(state: GameState) {
 
 // FR-236: the dialog is named by its title (was aria-label "Diplomacy")
 const DIPLOMACY = 'Diplomacy — Testland';
-const dialog = () => screen.getByRole('dialog', { name: DIPLOMACY });
-// FR-237: the countries are tabs of a list; the selected one's details are its tab panel (were one region per country)
-const countries = () => within(dialog()).getByRole('tablist', { name: 'Countries' });
-const tab = (name: string) => within(countries()).getByRole('tab', { name });
-/** Shows `name`'s own side (its list tab) and returns it: its facts, chips and Council vote (FR-1101). */
+// FR-1761: the countries are tabs of a list opened from the page's head; the chosen one's page is the list's tab panel
+const countries = countryList;
+const tab = countryTab;
+/** `name`'s page (FR-1761): its facts, treaties and Council vote on Information. */
 const country = (name: string) => {
-  fireEvent.click(tab(name));
-  return within(dialog()).getByRole('tabpanel', { name });
-};
-/** Our own side, where every order starts (FR-1107): our tab selected, its band returned. */
-const ours = () => {
-  const us = tab('Testland');
-  if (us.getAttribute('aria-selected') !== 'true') fireEvent.click(us);
-  return within(dialog()).getByTestId('our-orders-band');
-};
-// FR-1067: the actions stand on three screens (file-card tabs); an action is looked for on the screen shown, then on the others
-const SCREENS = ['Diplomatic', 'Relationships', 'Trade', 'Information'];
-const screens = () => within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' });
-const showScreen = (name: string) => fireEvent.click(within(screens()).getByRole('tab', { name }));
-/** FR-1107: the action tile `label` on our side ("Consulate", "Give $1,000 once", "Subsidy 25%", "Boycott"). */
-const tile = (label: string) => {
-  const here = within(ours()).queryByTestId(`action-${label}`);
-  if (here) return here;
-  for (const screenName of SCREENS) {
-    showScreen(screenName);
-    const found = within(ours()).queryByTestId(`action-${label}`);
-    if (found) return found;
-  }
-  return within(ours()).getByTestId(`action-${label}`);
-};
-/** Picks the action (its tile pressed), unless it is picked already. */
-const pick = (label: string) => {
-  const t = tile(label);
-  if (t.getAttribute('aria-pressed') !== 'true') fireEvent.click(t);
-  return t;
-};
-const mapCountry = (name: string) =>
-  within(within(dialog()).getByRole('group', { name: /map$/ })).getByRole('button', { name: new RegExp(`^${name},`) });
-/** The band's status line: how to use the action picked, or what the last map click did. */
-const hint = () => text(within(dialog()).getByTestId('armed-hint'));
-/** FR-1107: picks `label`, then clicks `name` on the map; returns the status line. */
-const apply = (label: string, name: string) => {
-  pick(label);
-  fireEvent.click(mapCountry(name));
-  return hint();
-};
-/** FR-162 FR-1107: with `label` picked, why the map refuses it on `name` ("" when a click there applies it). Leaves it picked. */
-const refusal = (label: string, name: string) => {
-  const t = tile(label);
-  // FR-1683: an action no country can take cannot be picked; its tile says why
-  if (t.getAttribute('aria-disabled') === 'true') return (t.getAttribute('title') ?? '').replace(`${label}: `, '');
-  pick(label);
-  // FR-1108: a country it can go to says what it does there (FR-416); one it cannot, why
-  const land = mapCountry(name);
-  const said = (land.getAttribute('aria-description') ?? '').replace(`${label}: `, '');
-  return land.getAttribute('data-armed') === 'ok' ? '' : said;
+  showScreen('Information');
+  return showCountry(name);
 };
 const treaties = (countryName: string) => within(tab(countryName)).getAllByTestId('treaty').map(text);
 const IDS: Record<string, string> = { Valdoria: N2, Arvelia: ARVELIA, Sundmark: SUNDMARK, Lorran: LORRAN, Pellis: 'minor-4' };
@@ -158,12 +109,8 @@ const description = (el: HTMLElement): string =>
     .map((id) => document.getElementById(id)?.textContent ?? '')
     .join(' ');
 const now = () => useGameStore.getState().game;
-/** FR-422: Give asks first; this applies the grant to `countryName` and answers the question with "Give $…". */
-const give = (countryName: string, label = 'Give $1,000 once') => {
-  apply(label, countryName);
-  const ask = within(ours()).getByRole('group', { name: `Confirm grant to ${countryName}` });
-  fireEvent.click(within(ask).getByRole('button', { name: /^Give \$/ }));
-};
+/** FR-1764: a grant that leaves the army upkeep paid is given on the click, without a question. */
+const give = (countryName: string, label = 'Give $1,000 once') => expect(apply(label, countryName)).toBe(`${label}: ordered for ${countryName}.`);
 /** FR-395: what a subsidy toward a minor costs. */
 const subsidyCost = (name: string, percent: number) =>
   `Subsidy ${percent}%: no fee; ${name} pays us ${percent}% less for our goods and charges us ${percent}% more for its own.`;
@@ -224,20 +171,20 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
     }
   });
 
-  it('FR-177 FR-179 the relation as text ("Yellow, level 4 of 9") and as a decorative swatch in --color-relation-<level>', () => {
+  it('FR-177 FR-179 the relation as text ("Cool, level 4 of 9") and as a decorative swatch in --color-relation-<level>', () => {
     let s = start();
     s = setPair(s, N1, 'minor-2', { points: 89 });
     s = setPair(s, N1, LORRAN, { points: 0 });
     openDiplomacy(s);
 
-    expect(text(within(tab('Arvelia')).getByTestId('relation'))).toBe('Yellow, level 4 of 9');
-    expect(text(within(tab('Valdoria')).getByTestId('relation'))).toBe('Beige, level 5 of 9');
-    expect(text(within(tab('Sundmark')).getByTestId('relation'))).toBe('Dark green, level 9 of 9');
-    expect(text(within(tab('Lorran')).getByTestId('relation'))).toBe('Dark brown, level 1 of 9');
+    expect(text(within(tab('Arvelia')).getByTestId('relation'))).toBe('Cool, level 4 of 9');
+    expect(text(within(tab('Valdoria')).getByTestId('relation'))).toBe('Neutral, level 5 of 9');
+    expect(text(within(tab('Sundmark')).getByTestId('relation'))).toBe('Devoted, level 9 of 9');
+    expect(text(within(tab('Lorran')).getByTestId('relation'))).toBe('Hateful, level 1 of 9');
 
     // FR-1102: the swatch stands beside the flag on Relationships (and Diplomatic), not on Information
     expect(within(tab('Arvelia')).queryByTestId('relation-swatch')).toBeNull();
-    showScreen('Relationships');
+    showScreen('Grants');
     const swatch = within(tab('Arvelia')).getByTestId('relation-swatch');
     expect(swatch.getAttribute('aria-hidden')).toBe('true');
     expect(swatch.getAttribute('style')).toContain('var(--color-relation-3)');
@@ -264,7 +211,8 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
     const before = treasury(now(), N1);
     expect(ordered('Arvelia')).toEqual([]);
 
-    expect(apply('Consulate', 'Arvelia')).toBe('Consulate: ordered for Arvelia.');
+    apply('Consulate', 'Arvelia');
+    expect(within(page()).getByTestId('step-Consulate').dataset.state).toBe('ordered');
     expect(treasury(now(), N1)).toBe(before - 500);
     expect(orderedLines()).toEqual(['Arvelia: Consulate $500 Withdraw']);
 
@@ -295,11 +243,11 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
   it('FR-177 the rows come from components/diplomacy/diplomacyView.ts, which imports no React, store or DOM', () => {
     const rows = diplomacyRows(start(), N1);
     expect(rows.map((r) => [r.name, r.kind, r.relationText])).toEqual([
-      ['Valdoria', 'Great Power', 'Beige, level 5 of 9'],
-      ['Arvelia', 'Minor nation', 'Yellow, level 4 of 9'],
-      ['Sundmark', 'Minor nation', 'Yellow, level 4 of 9'],
-      ['Lorran', 'Minor nation', 'Yellow, level 4 of 9'],
-      ['Pellis', 'Minor nation', 'Yellow, level 4 of 9'],
+      ['Valdoria', 'Great Power', 'Neutral, level 5 of 9'],
+      ['Arvelia', 'Minor nation', 'Cool, level 4 of 9'],
+      ['Sundmark', 'Minor nation', 'Cool, level 4 of 9'],
+      ['Lorran', 'Minor nation', 'Cool, level 4 of 9'],
+      ['Pellis', 'Minor nation', 'Cool, level 4 of 9'],
     ]);
     const source = readFileSync(join(ROOT, 'src/app/components/diplomacy/diplomacyView.ts'), 'utf8');
     expect(source).not.toMatch(/from ["'](react|react-dom|zustand)["']|store\/|document\.|window\./);
@@ -307,41 +255,32 @@ describe('FR-177 the Diplomacy screen: the countries', () => {
 });
 
 describe('FR-178 the Diplomacy screen: the overtures', () => {
-  /** The action tiles of one group on our side, by their names. */
-  const tiles = (screenName: string, group: string) => {
-    ours();
-    showScreen(screenName);
-    return within(within(ours()).getByRole('group', { name: group }))
-      .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label'));
+  /** The steps of friendship on `name`'s Treaties page, then its war card. */
+  const steps = (name: string) => {
+    showScreen('Treaties');
+    showCountry(name);
+    return within(page()).getAllByTestId(/^step-(?!needs)/);
   };
+  const names = (name: string) => steps(name).map((s) => s.dataset.testid!.replace('step-', ''));
 
-  // Re-recorded by FR-1107: one palette for every country; an overture a kind of country lacks is refused on the map
-  it('FR-178 FR-740 FR-1107 the overtures: Consulate ($500), Embassy ($5,000), Pact, Alliance, Join the Empire, Propose peace, Declare war; a minor has no Alliance, a Great Power no Pact or Join the Empire', () => {
-    // FR-1683: Lorran is ready for a pact and Sundmark for the Empire, so their tiles can be picked
-    let s = setPair(start(), N1, LORRAN, { consulates: [N1], embassies: [N1] });
-    s = setPair(s, N1, SUNDMARK, { consulates: [N1], embassies: [N1], pact: true, points: 100 });
-    openDiplomacy(s);
-    expect(tiles('Diplomatic', 'Overtures')).toEqual(['Consulate', 'Embassy', 'Pact', 'Alliance', 'Join the Empire', 'Propose peace', 'Declare war']);
-    expect(text(tile('Consulate'))).toBe('Consulate $500');
-    expect(text(tile('Embassy'))).toBe('Embassy $5,000');
-    expect(refusal('Alliance', 'Arvelia')).toBe('not offered to Arvelia');
-    expect(refusal('Pact', 'Valdoria')).toBe('not offered to Valdoria');
-    expect(refusal('Join the Empire', 'Valdoria')).toBe('not offered to Valdoria');
+  // Re-recorded by FR-1763: each country's page holds only its own kind's steps
+  it('FR-178 FR-740 FR-1763 the steps: Consulate ($500), Embassy ($5,000), then a minor\'s Pact and Join the Empire or a Great Power\'s Alliance; war or peace last, never both', () => {
+    openDiplomacy(setPair(start(), N1, 'minor-4', { war: { aggressors: [N1], since: 1 } }));
+    expect(names('Arvelia')).toEqual(['Consulate', 'Embassy', 'Pact', 'Join the Empire', 'Declare war']);
+    expect(text(steps('Arvelia')[0])).toMatch(/^Consulate \$500 /);
+    expect(text(steps('Arvelia')[1])).toMatch(/^Embassy \$5,000 /);
+    expect(names('Valdoria')).toEqual(['Consulate', 'Embassy', 'Alliance', 'Declare war']);
+    expect(names('Pellis')).toEqual(['Consulate', 'Embassy', 'Pact', 'Join the Empire', 'Propose peace']);
   });
 
-  it('FR-178 FR-1107 each overture, applied on the map, submits its proposeOverture order through submitOrder', () => {
+  it('FR-178 FR-1763 each step offered submits its proposeOverture order through submitOrder; the step then says so and can be taken back there', () => {
     let s = start();
     s = setPair(s, N1, ARVELIA, { consulates: [N1] });
     s = setPair(s, N1, 'minor-2', { consulates: [N1], embassies: [N1] });
     s = setPair(s, N1, 'minor-4', { war: { aggressors: [N1], since: 1 } });
     openDiplomacy(s);
 
-    expect(apply('Consulate', 'Sundmark')).toBe('Consulate: click a country.');
-    expect(submitted).toEqual([]); // refused (FR-1143): nothing sent or said, the action stays picked
-    expect(tile('Consulate').getAttribute('aria-pressed')).toBe('true');
     apply('Consulate', 'Lorran');
-    expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false'); // applied: put down
     apply('Embassy', 'Arvelia');
     apply('Pact', 'Sundmark');
     apply('Alliance', 'Valdoria');
@@ -355,51 +294,50 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
       { kind: 'proposeOverture', nationId: N1, overture: 'peace', targetId: 'minor-4' },
     ]);
     expect(now().intents.map((i) => i.kind)).toEqual(['consulate', 'embassy', 'pact', 'alliance', 'peace']);
+
+    showCountry('Sundmark');
+    fireEvent.click(within(page()).getByTestId('take-back-Pact'));
+    expect(submitted.at(-1)).toEqual({ kind: 'withdrawOverture', nationId: N1, overture: 'pact', targetId: SUNDMARK });
+    expect(tile('Pact')).toBeTruthy();
   });
 
-  it('FR-178 FR-162 FR-1107 a country validateOrder would refuse the picked action is marked refused on the map, with the refusal text as its description', () => {
+  it('FR-178 FR-162 FR-1763 a step validateOrder would refuse has no button and says what it needs', () => {
     let s = start();
     s = setPair(s, N1, LORRAN, { war: { aggressors: [N1], since: 1 } });
-    // FR-1683: Pellis can take an embassy and Sundmark a pact or a grant, so those tiles can be picked
-    s = setPair(s, N1, 'minor-4', { consulates: [N1] });
     s = setPair(s, N1, SUNDMARK, { consulates: [N1], embassies: [N1] });
     openDiplomacy(s);
 
     expect(refusal('Consulate', 'Arvelia')).toBe('');
-    expect(mapCountry('Arvelia').dataset.armed).toBe('ok');
     expect(refusal('Embassy', 'Arvelia')).toBe('we need a consulate there first');
-    expect(mapCountry('Arvelia').dataset.armed).toBe('refused');
+    expect(within(page()).queryByTestId('action-Embassy')).toBeNull();
     expect(refusal('Pact', 'Arvelia')).toBe('we need an embassy there first');
     expect(refusal('Declare war', 'Arvelia')).toBe('');
-    expect(refusal('Propose peace', 'Arvelia')).toBe('we are not at war with them');
-    expect(refusal('Give $1,000 once', 'Arvelia')).toBe('we need an embassy there first');
-    expect(refusal('Consulate', 'Valdoria')).toBe('that is already in place');
-    expect(refusal('Embassy', 'Valdoria')).toBe('that is already in place');
+    expect(refusal('Propose peace', 'Arvelia')).toBe('not offered');
+    expect(refusal('Consulate', 'Valdoria')).toBe('signed');
+    expect(refusal('Embassy', 'Valdoria')).toBe('signed');
     expect(refusal('Consulate', 'Lorran')).toBe('we are at war with them');
-    // FR-241 (QA fix round): at war, "Declare war" says so (was "that is already in place")
-    expect(refusal('Declare war', 'Lorran')).toBe('we are already at war with them');
+    // FR-241: at war there is no "Declare war", the card offers peace
+    expect(refusal('Declare war', 'Lorran')).toBe('not offered');
     expect(refusal('Propose peace', 'Lorran')).toBe('');
-    // FR-1143: the refusal is the country's tooltip; a click on it does nothing and says nothing
-    expect(apply('Embassy', 'Arvelia')).toBe('Embassy: click a country.');
+    // FR-1143: a country a picked grant cannot go to says why as its tooltip; a click on it does nothing
+    expect(refusal('Give $1,000 once', 'Arvelia')).toBe('we need an embassy there first');
+    expect(apply('Give $1,000 once', 'Arvelia')).toBe('Give $1,000 once: click the countries.');
     expect(submitted).toEqual([]);
   });
 
-  it('FR-178 FR-162 a cost above the treasury: "not enough money"; an overture ordered this turn: "that is already in place"', () => {
+  it('FR-178 FR-162 a cost above the treasury: "not enough money"; an overture ordered this turn is not offered again', () => {
     openDiplomacy(setTreasury(start(), N1, 1100));
     apply('Consulate', 'Arvelia');
-    expect(refusal('Consulate', 'Arvelia')).toBe('that is already in place');
-    // FR-1683: once no country can take it, the tile is not allowed and says why
+    expect(refusal('Consulate', 'Arvelia')).toBe('ordered');
     apply('Consulate', 'Sundmark');
-    expect(tile('Consulate').getAttribute('aria-disabled')).toBe('true');
-    expect(tile('Consulate').title).toBe('Consulate: not enough money');
-    fireEvent.click(tile('Consulate'));
-    expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false');
+    expect(refusal('Consulate', 'Lorran')).toBe('not enough money');
     expect(submitted).toHaveLength(2);
   });
 
   it('FR-178 FR-170 FR-1072 FR-1107 the grant actions: $1,000 to $10,000, once or each turn, and Stop grant; applied, Give builds giveGrant', () => {
     openDiplomacy(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] }));
-    expect(tiles('Relationships', 'Grant')).toEqual([
+    showScreen('Grants');
+    expect(within(within(page()).getByRole('group', { name: 'Grant' })).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       'Give $1,000 once',
       'Give $1,000 each turn',
       'Give $3,000 once',
@@ -410,7 +348,6 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
       'Give $10,000 each turn',
       'Stop grant',
     ]);
-    expect(text(tile('Give $3,000 each turn'))).toBe('each turn $3,000');
 
     give('Arvelia');
     give('Arvelia', 'Give $3,000 each turn');
@@ -436,6 +373,7 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
     apply('Stop grant', 'Arvelia');
     expect(submitted).toEqual([{ kind: 'withdrawOverture', nationId: N1, overture: 'grant', targetId: ARVELIA }]);
     expect(ordered('Arvelia')).toEqual(['Grant stops at End Turn free']);
+    // FR-1683: no country is left to stop paying
     expect(refusal('Stop grant', 'Arvelia')).toBe('we pay no standing grant');
   });
 
@@ -445,7 +383,6 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
     openDiplomacy(s);
 
     expect(refusal('Stop grant', 'Arvelia')).toBe("withdraw this turn's grant first");
-    fireEvent.click(tile('Stop grant'));
     fireEvent.click(mapCountry('Arvelia'));
     expect(submitted).toEqual([]);
     expect(ordered('Arvelia')).toEqual(['Grant $1,000, once $1,000 Withdraw']);
@@ -474,7 +411,9 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
   it('FR-178 FR-171 FR-1073 FR-1107 the trade policy: subsidy none to 100% and Boycott, each sending setTradePolicy once applied', () => {
     openDiplomacy(setPair(start(), N1, ARVELIA, { consulates: [N1] }));
     const steps = ['No subsidy', 'Subsidy 5%', 'Subsidy 10%', 'Subsidy 25%', 'Subsidy 50%', 'Subsidy 75%', 'Subsidy 100%'];
-    expect(tiles('Trade', 'Trade policy').slice(0, 8)).toEqual([...steps, 'Boycott']);
+    showScreen('Trade');
+    showCountry('Arvelia');
+    for (const name of [...steps, 'Boycott']) expect(tile(name)).toBeTruthy();
 
     apply('Subsidy 10%', 'Arvelia');
     apply('Boycott', 'Arvelia');
@@ -497,16 +436,17 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
 
   it('FR-178 FR-1107 the trade policy starts at the standing policy: its step is already in force, Boycott lifts the standing boycott', () => {
     openDiplomacy(setPair(start(), N1, ARVELIA, { consulates: [N1], subsidies: { [N1]: 50 }, boycotts: [N1] }));
-    expect(apply('Subsidy 50%', 'Arvelia')).toBe('Subsidy 50% is already in force with Arvelia.');
-    expect(tile('Subsidy 50%').getAttribute('aria-pressed')).toBe('false');
+    apply('Subsidy 50%', 'Arvelia');
+    expect(tile('Subsidy 50%').getAttribute('aria-pressed')).toBe('true');
+    expect(text(tile('Boycott'))).toBe('Lift');
     expect(submitted).toEqual([]);
     apply('Boycott', 'Arvelia');
     expect(submitted).toEqual([{ kind: 'setTradePolicy', nationId: N1, targetId: ARVELIA, subsidyPercent: 50, boycott: false }]);
   });
 
-  it('FR-178 FR-167 FR-1107 "Declare war" applied asks first; "Keep the peace" sends nothing and keeps it picked, "Declare war" sends the order', () => {
+  it('FR-178 FR-167 FR-1763 "Declare war" on its own card asks first; "Keep the peace" sends nothing, "Declare war" sends the order', () => {
     openDiplomacy(start());
-    const question = () => within(ours()).queryByRole('group', { name: 'Confirm war on Arvelia' });
+    const question = () => within(page()).queryByRole('group', { name: 'Confirm war on Arvelia' });
 
     apply('Declare war', 'Arvelia');
     let ask = question()!;
@@ -515,17 +455,15 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
     fireEvent.click(within(ask).getByRole('button', { name: 'Keep the peace' }));
     expect(submitted).toEqual([]);
     expect(question()).toBeNull();
-    expect(hint()).toBe('Declare war for Arvelia: not ordered.');
-    expect(tile('Declare war').getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(tile('Declare war'));
 
-    fireEvent.click(mapCountry('Arvelia'));
+    fireEvent.click(tile('Declare war'));
     ask = question()!;
     fireEvent.click(within(ask).getByRole('button', { name: 'Declare war' }));
     expect(submitted).toEqual([{ kind: 'proposeOverture', nationId: N1, overture: 'war', targetId: ARVELIA }]);
     expect(question()).toBeNull();
-    expect(hint()).toBe('Declare war: ordered for Arvelia.');
+    expect(within(page()).getByTestId('step-Declare war').dataset.state).toBe('ordered');
     expect(ordered('Arvelia')).toEqual(['Declaration of war free Withdraw']);
-    expect(within(ours()).queryByTestId('war-cost')).toBeNull();
   });
 
   it('FR-178 FR-168 war on a pact partner or an ally: the question adds that the treaty breaks and relations with every other country get worse (review B-R5)', () => {
@@ -535,7 +473,7 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
 
     const ask = (name: string) => {
       apply('Declare war', name);
-      return within(ours()).getByRole('group', { name: `Confirm war on ${name}` });
+      return within(page()).getByRole('group', { name: `Confirm war on ${name}` });
     };
     const pact = ask('Arvelia');
     expect(text(within(pact).getByTestId('war-question'))).toBe('Declare war on Arvelia? The war starts next turn.');
@@ -575,35 +513,44 @@ describe('FR-178 the Diplomacy screen: the overtures', () => {
 
 describe("FR-237 two panes: the countries and the selected country's details (QA fix round)", () => {
   const selected = () => within(countries()).getAllByRole('tab').filter((t) => t.getAttribute('aria-selected') === 'true');
-  // FR-1067: the case is the screen tab's panel; the band is the countries list's (FR-1107: ours holds the orders)
-  const panels = () => within(dialog()).getAllByRole('tabpanel').filter((p) => p.dataset.testid === 'our-orders-band');
-
-  // Re-recorded by FR-1101 and FR-1107 (card Q-24): our own tab is selected, with our orders (an action, then a country
-  // on the map); another tab shows that country's side, without orders
-  it('FR-237 FR-1101 FR-1107 our tab is selected when the screen opens, with our orders; a click shows another side', () => {
+  // Re-recorded by FR-1761: one page beside the map, of the country clicked, with all we can do there
+  it('FR-237 FR-1761 our page shows when the screen opens; a country of the list or the map shows its page, one set of controls', () => {
     openDiplomacy(start());
-    expect(countries().getAttribute('aria-orientation')).toBe('vertical');
+    expect(page().dataset.testid).toBe('page-nation-1');
     expect(selected()).toEqual([tab('Testland')]);
-    expect(panels()).toEqual([within(dialog()).getByRole('tabpanel', { name: 'Our orders (Testland)' })]);
-    // One set of controls, not one per country (the QA screenshot had five)
-    showScreen('Diplomatic');
-    expect(within(dialog()).getAllByRole('button', { name: 'Consulate' })).toHaveLength(1);
-    showScreen('Relationships');
-    expect(within(dialog()).getAllByRole('button', { name: 'Give $1,000 once' })).toHaveLength(1);
+    expect(countries().getAttribute('aria-orientation')).toBe('vertical');
+    showScreen('Treaties');
+    expect(within(page()).queryByTestId('action-Consulate')).toBeNull();
 
     fireEvent.click(tab('Lorran'));
-    expect(selected()).toEqual([tab('Lorran')]);
-    expect(panels()).toEqual([]);
-    const side = within(dialog()).getByRole('tabpanel', { name: 'Lorran' });
-    expect(side.dataset.testid).toBe('subject-minor-3');
-    expect(within(side).queryByRole('button', { name: 'Give $1,000 once' })).toBeNull();
+    // the list closes on the choice, and the page is its
+    expect(within(dialog()).queryByRole('tablist', { name: 'Countries' })).toBeNull();
+    expect(page().dataset.testid).toBe('page-minor-3');
+    expect(within(dialog()).getAllByTestId('action-Consulate')).toHaveLength(1);
+    fireEvent.click(mapCountry('Arvelia'));
+    expect(page().dataset.testid).toBe('page-minor-1');
     // Only the selected tab is in the Tab order (the arrow keys move inside the list)
-    expect(within(countries()).getAllByRole('tab').map((t) => t.tabIndex)).toEqual([-1, -1, -1, -1, 0, -1]);
+    expect(within(countries()).getAllByRole('tab').map((t) => t.tabIndex)).toEqual([-1, -1, 0, -1, -1, -1]);
+    // and the flag in the page's head leads back to ours
+    fireEvent.click(within(dialog()).getByTestId('our-country'));
+    expect(page().dataset.testid).toBe('page-nation-1');
+  });
+
+  it('FR-1761 the list\'s button says it is open; Escape closes the list alone', () => {
+    openDiplomacy(start());
+    countries();
+    const button = within(dialog()).getByTestId('country-list-button');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(dialog(), { key: 'Escape' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+    expect(useGameStore.getState().isDiplomacyOpen).toBe(true);
   });
 
   it('FR-237 Arrow Down and Up, Home and End in the list move the focus and the selection', () => {
     openDiplomacy(start());
-    act(() => tab('Testland').focus());
+    const us = tab('Testland');
+    act(() => us.focus());
     const key = (k: string) => fireEvent.keyDown(document.activeElement!, { key: k });
 
     key('ArrowDown');
@@ -618,9 +565,8 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
     expect([document.activeElement, ...selected()]).toEqual([tab('Testland'), tab('Testland')]);
   });
 
-  // Re-recorded by FR-1107: there is no order target to keep any more; the screen opens on our side, nothing picked
-  it('FR-237 FR-1101 FR-1107 closed and opened again, the screen is back on our side with no action picked', () => {
-    show(start());
+  it('FR-237 FR-1764 closed and opened again, the screen is back on our side with no grant picked', () => {
+    show(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] }));
     render(
       <>
         <PaneRows />
@@ -628,17 +574,19 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
       </>
     );
     fireEvent.click(screen.getByRole('button', { name: 'Diplomacy' }));
-    pick('Consulate');
+    showScreen('Grants');
+    pick('Give $1,000 once');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Close diplomacy' }));
     fireEvent.click(screen.getByRole('button', { name: 'Diplomacy' }));
-    expect(selected()).toEqual([tab('Testland')]);
-    expect(tile('Consulate').getAttribute('aria-pressed')).toBe('false');
+    expect(tile('Give $1,000 once').getAttribute('aria-pressed')).toBe('false');
+    expect(within(dialog()).queryByTestId('armed-cursor')).toBeNull();
 
+    showScreen('Treaties');
     fireEvent.click(tab('Valdoria'));
-    expect(selected()).toEqual([tab('Valdoria')]);
+    expect(page().dataset.testid).toBe('page-nation-2');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Close diplomacy' }));
     fireEvent.click(screen.getByRole('button', { name: 'Diplomacy' }));
-    expect(selected()).toEqual([tab('Testland')]);
+    expect(page().dataset.testid).toBe('page-nation-1');
   });
 
   it('FR-237 a tab says "1 ordered" ("2 ordered") while orders toward the country stand this turn', () => {
@@ -658,30 +606,20 @@ describe("FR-237 two panes: the countries and the selected country's details (QA
     expect(mark('Arvelia')).toBeNull();
   });
 
-  // Re-recorded by FR-1107: the refusal lines under each control group went with the per-country controls; with an action
-  // picked, each country on the map carries its own refusal, and a click there says it in the status line
-  it('FR-237 FR-1107 with an action picked, every country on the map is marked ok or refused, the refusal its description; a click on a refused one does nothing and keeps the action (FR-1143)', () => {
+  it('FR-237 FR-1764 with a grant picked, every country on the map is marked ok or refused, the refusal its description; a click on a refused one does nothing and keeps the grant (FR-1143)', () => {
     let s = setPair(start(), N1, LORRAN, { war: { aggressors: [N1], since: 1 }, points: 0 });
-    s = setPair(s, N1, 'minor-4', { consulates: [N1] });
+    s = setPair(s, N1, 'minor-4', { consulates: [N1], embassies: [N1] });
     openDiplomacy(s);
-    const marks = (label: string) => {
-      pick(label);
-      return Object.fromEntries(Object.keys(IDS).map((name) => [name, refusal(label, name)]));
-    };
-    expect(marks('Embassy')).toEqual({
-      Valdoria: 'that is already in place',
-      Arvelia: 'we need a consulate there first',
-      Sundmark: 'we need a consulate there first',
+    expect(Object.fromEntries(Object.keys(IDS).map((name) => [name, refusal('Give $1,000 once', name)]))).toEqual({
+      Valdoria: '',
+      Arvelia: 'we need an embassy there first',
+      Sundmark: 'we need an embassy there first',
       Lorran: 'we are at war with them',
       Pellis: '',
     });
-    expect(marks('Subsidy 25%')).toMatchObject({ Arvelia: 'we need a consulate there first', Lorran: 'we are at war with them' });
-    expect(marks('Give $1,000 once')).toMatchObject({ Arvelia: 'we need an embassy there first' });
-    expect(within(within(dialog()).getByRole('group', { name: /map$/ })).getByRole('button', { name: /^Lorran,/ }).dataset.armed).toBe('refused');
-
-    expect(apply('Embassy', 'Lorran')).toBe('Embassy: click a country.');
-    expect(within(dialog()).getByTestId('armed-hint').className).not.toMatch(/noticeRefused/);
-    expect(tile('Embassy').getAttribute('aria-pressed')).toBe('true');
+    expect(mapCountry('Lorran').dataset.armed).toBe('refused');
+    expect(apply('Give $1,000 once', 'Lorran')).toBe('Give $1,000 once: click the countries.');
+    expect(tile('Give $1,000 once').getAttribute('aria-pressed')).toBe('true');
     expect(submitted).toEqual([]);
   });
 });
@@ -692,35 +630,28 @@ describe('FR-238 FR-240 FR-241 the war question, the start treaties and the word
   it('FR-238 war on a minor nation: the question adds that relations with every other minor nation get worse; not on a Great Power', () => {
     openDiplomacy(start());
     apply('Declare war', 'Arvelia');
-    const ask = within(ours()).getByRole('group', { name: 'Confirm war on Arvelia' });
+    const ask = within(page()).getByRole('group', { name: 'Confirm war on Arvelia' });
     expect(text(within(ask).getByTestId('war-minors'))).toBe(MINORS_LINE);
     expect(description(ask)).toBe(`Declare war on Arvelia? The war starts next turn. ${MINORS_LINE}`);
     fireEvent.click(within(ask).getByRole('button', { name: 'Keep the peace' }));
 
     apply('Declare war', 'Valdoria');
-    const onGreatPower = within(ours()).getByRole('group', { name: 'Confirm war on Valdoria' });
+    const onGreatPower = within(page()).getByRole('group', { name: 'Confirm war on Valdoria' });
     expect(within(onGreatPower).queryByTestId('war-minors')).toBeNull();
     expect(description(onGreatPower)).toBe('Declare war on Valdoria? The war starts next turn.');
   });
 
-  // Re-recorded by FR-1107: Escape now steps back one thing at a time, the question, then the action picked, then the dialog
-  it('FR-236 FR-178 FR-1107 Escape in the war question keeps the peace: the question closes, the dialog stays; Escape again puts the action down, then closes the dialog', () => {
+  it('FR-236 FR-178 Escape in the war question keeps the peace: the question closes, the dialog stays; Escape again closes the dialog', () => {
     openDiplomacy(start());
     apply('Declare war', 'Arvelia');
-    const ask = within(ours()).getByRole('group', { name: 'Confirm war on Arvelia' });
+    const ask = within(page()).getByRole('group', { name: 'Confirm war on Arvelia' });
     expect(document.activeElement).toBe(ask);
 
     fireEvent.keyDown(ask, { key: 'Escape' });
-    expect(within(ours()).queryByRole('group', { name: 'Confirm war on Arvelia' })).toBeNull();
+    expect(within(page()).queryByRole('group', { name: 'Confirm war on Arvelia' })).toBeNull();
     expect(useGameStore.getState().isDiplomacyOpen).toBe(true);
-    expect(tile('Declare war').getAttribute('aria-pressed')).toBe('true');
     expect(submitted).toEqual([]);
 
-    fireEvent.keyDown(dialog(), { key: 'Escape' });
-    expect(useGameStore.getState().isDiplomacyOpen).toBe(true);
-    expect(tile('Declare war').getAttribute('aria-pressed')).toBe('false');
-
-    // With no question open and nothing picked, Escape closes the dialog (FR-236)
     fireEvent.keyDown(dialog(), { key: 'Escape' });
     expect(useGameStore.getState().isDiplomacyOpen).toBe(false);
   });
@@ -728,8 +659,7 @@ describe('FR-238 FR-240 FR-241 the war question, the start treaties and the word
   it('FR-240 the Great Powers\' start consulate and embassy read "since the start", with a tooltip; a minor\'s consulate does not', () => {
     openDiplomacy(setPair(start(), N1, ARVELIA, { consulates: [N1] }));
     expect(treaties('Valdoria')).toEqual(['Consulate since the start', 'Embassy since the start']);
-    // FR-1070: the chips with their tooltip stand in the Information band of the country's own side
-    showScreen('Information');
+    // FR-1762: the pictures with their tooltip stand on the country's Information page
     for (const chip of within(country('Valdoria')).getAllByTestId('treaty')) {
       expect(chip.getAttribute('title')).toMatch(/^(Consulate|Embassy)\. Great Powers begin the game with a consulate and an embassy in each other\.$/);
     }
@@ -761,7 +691,7 @@ describe('FR-238 FR-240 FR-241 the war question, the start treaties and the word
       s = setPair(s, N1, 'minor-4', { war: { aggressors: [N1], since: 1 } });
       s = setPair(s, N1, N2, { consulates: [], embassies: [], startTreaties: undefined });
       const view = openDiplomacy(s);
-      for (const name of ['Consulate', 'Embassy', 'Pact', 'Declare war', 'Propose peace', 'Give $1,000 once', 'Give $10,000 each turn', 'No subsidy', 'Subsidy 25%', 'Boycott']) {
+      for (const name of ['Consulate', 'Embassy', 'Pact', 'Declare war', 'Give $1,000 once', 'Give $10,000 each turn', 'No subsidy', 'Subsidy 25%', 'Boycott']) {
         expect({ owner, name, refusal: refusal(name, 'Arvelia') }).toEqual({ owner, name, refusal: 'it is a colony, ruled by its owner' });
       }
       view.unmount();
@@ -773,24 +703,23 @@ describe('FR-238 FR-240 FR-241 the war question, the start treaties and the word
     expect(treaties('Valdoria')).toEqual(['Consulate']);
   });
 
-  it('FR-241 at war "Declare war" gives "we are already at war with them"; a declaration ordered this turn keeps "that is already in place"', () => {
+  it('FR-241 FR-1763 at war the card offers peace in place of war; a declaration ordered this turn stands on its card', () => {
     let s = setPair(start(), N1, LORRAN, { war: { aggressors: [N1], since: 1 } });
     s = tryApplyOrder(s, { kind: 'proposeOverture', nationId: N1, overture: 'war', targetId: ARVELIA }).state;
     openDiplomacy(s);
-    expect(refusal('Declare war', 'Lorran')).toBe('we are already at war with them');
-    expect(refusal('Declare war', 'Arvelia')).toBe('that is already in place');
+    expect(refusal('Declare war', 'Lorran')).toBe('not offered');
+    expect(refusal('Propose peace', 'Lorran')).toBe('');
+    expect(refusal('Declare war', 'Arvelia')).toBe('ordered');
   });
 });
 
 describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', () => {
   const key = (k: string, shiftKey = false) => fireEvent.keyDown(document.activeElement!, { key: k, shiftKey });
-  /** FR-1107: the war tile on our side (the question's own "Declare war" is a plain button inside the question). */
-  const warTile = () => tile('Declare war');
-  const question = () => within(ours()).queryByRole('group', { name: 'Confirm war on Arvelia' });
+  const question = () => within(page()).queryByRole('group', { name: 'Confirm war on Arvelia' });
   /** Focuses an element found first: a lookup inside act would select the country tab without rendering its pane yet. */
   const focusOn = (el: HTMLElement) => act(() => el.focus());
 
-  it('FR-236 Tab from the war question (a focused group, not a control) goes on to its "Declare war", then "Keep the peace"; Shift+Tab to the control before it, the war tile (F1)', () => {
+  it('FR-236 Tab from the war question (a focused group, not a control) goes on to its "Declare war", then "Keep the peace"; Shift+Tab to the control before it, the last button of the steps (F1)', () => {
     openDiplomacy(start());
     apply('Declare war', 'Arvelia');
     const ask = question()!;
@@ -803,15 +732,14 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
 
     act(() => ask.focus());
     key('Tab', true);
-    // FR-1107: the war tile is the last of the tiles, just before the status line and the question
-    expect(document.activeElement).toBe(warTile());
+    // FR-1763: the question stands in the war card's place, after the steps of friendship
+    expect(document.activeElement).toBe(tile('Consulate'));
   });
 
   it('FR-236 FR-178 while the war question is open, Escape answers it ("Keep the peace") wherever the focus is in the dialog; the dialog stays (F3)', () => {
     openDiplomacy(start());
     const spots: [string, () => HTMLElement][] = [
-      ['the Consulate tile', () => tile('Consulate')],
-      ['the country tab', () => tab('Arvelia')],
+      ['the Consulate button', () => tile('Consulate')],
       ['the close button', () => within(dialog()).getByRole('button', { name: 'Close diplomacy' })],
     ];
     for (const [where, spot] of spots) {
@@ -822,12 +750,9 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
       fireEvent.keyDown(el, { key: 'Escape' });
       expect(question(), where).toBeNull();
       expect(useGameStore.getState().isDiplomacyOpen, where).toBe(true);
-      expect(hint(), where).toBe('Declare war for Arvelia: not ordered.');
     }
     expect(submitted).toEqual([]);
-    // With the question closed, Escape puts the action down, then closes the dialog again
-    key('Escape');
-    expect(warTile().getAttribute('aria-pressed')).toBe('false');
+    // With the question closed, Escape closes the dialog again
     key('Escape');
     expect(useGameStore.getState().isDiplomacyOpen).toBe(false);
   });
@@ -836,12 +761,12 @@ describe('FR-236 the keyboard on the Diplomacy screen (QA review F1, F3, F4)', (
   it('FR-236 FR-1685 Enter on an order\'s badge takes it back and leaves the focus on its country (F4)', () => {
     openDiplomacy(start());
     apply('Consulate', 'Arvelia');
+    showScreen('Information');
     const badge = within(dialog()).getByRole('button', { name: 'Withdraw consulate (Arvelia)' });
     act(() => badge.focus());
     fireEvent.keyDown(badge, { key: 'Enter' });
     expect(badge.isConnected).toBe(false);
     expect(document.activeElement).toBe(mapCountry('Arvelia'));
-    expect(hint()).toBe('Consulate (Arvelia): taken back.');
     expect(submitted.map((o) => o.kind)).toEqual(['proposeOverture', 'withdrawOverture']);
   });
 });
@@ -964,14 +889,14 @@ describe('FR-175 Accept Offer', () => {
 
 describe('FR-410 FR-411 a closed offer stays answerable in Diplomacy; an offer says what accepting does', () => {
   const offer = (kind: 'alliance' | 'peace'): Proposal => ({ id: 'proposal-1-1', fromId: N2, toId: N1, kind, turn: 1 });
-  /** Turn 2 with Valdoria's offer from turn 1; a peace offer comes during a war, with Valdoria at `points` (5: dark brown). */
+  /** Turn 2 with Valdoria's offer from turn 1; a peace offer comes during a war, with Valdoria at `points` (5: hateful). */
   const offered = (kind: 'alliance' | 'peace', points = 5): GameState => {
     const s: GameState = { ...start(), turn: 2, proposals: [offer(kind)] };
     return kind === 'peace' ? setPair(s, N1, N2, { points, war: { aggressors: [N2], since: 1 }, consulates: [], embassies: [] }) : s;
   };
   const offerDialog = () => screen.getByRole('dialog', { name: 'Accept Offer' });
   /** The page's Diplomacy screen and Accept Offer, as page.tsx mounts them. */
-  const page = () =>
+  const mount = () =>
     render(
       <>
         <DiplomacyModal />
@@ -983,9 +908,9 @@ describe('FR-410 FR-411 a closed offer stays answerable in Diplomacy; an offer s
     expect(screen.queryByRole('dialog', { name: 'Accept Offer' })).toBeNull();
     act(() => useGameStore.getState().openDiplomacy());
   };
-  /** FR-1107: the offers to us stand on our side, beside this turn's orders; each names its proposer. */
+  /** FR-1761: the screen opens on the proposer's page, its offer first there. */
   const offerGroup = (countryName: string) =>
-    within(ours())
+    within(page())
       .getAllByRole('group', { name: 'Offer' })
       .find((g) => text(within(g).getByTestId('offer-line')).startsWith(countryName))!;
 
@@ -994,7 +919,7 @@ describe('FR-410 FR-411 a closed offer stays answerable in Diplomacy; an offer s
     ['alliance', 'Valdoria offers an alliance'],
   ] as const)('FR-410 after × on a %s offer, Valdoria\'s panel shows "%s" with Accept and Reject; Accept builds answerProposal', (kind, line) => {
     show(offered(kind));
-    page();
+    mount();
     closeOfferThenOpenDiplomacy();
     expect(submitted).toEqual([]);
 
@@ -1003,14 +928,14 @@ describe('FR-410 FR-411 a closed offer stays answerable in Diplomacy; an offer s
     fireEvent.click(within(group).getByRole('button', { name: 'Accept' }));
     expect(submitted).toEqual([{ kind: 'answerProposal', nationId: N1, proposalId: 'proposal-1-1', accept: true }]);
     expect(proposalAnswer(now(), 'proposal-1-1')).toBe(true);
-    // Answered: the offer leaves our side, and Accept Offer does not come back
-    expect(within(ours()).queryByRole('group', { name: 'Offer' })).toBeNull();
+    // Answered: the offer leaves the page, and Accept Offer does not come back
+    expect(within(page()).queryByRole('group', { name: 'Offer' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Accept Offer' })).toBeNull();
   });
 
   it('FR-410 Reject in the panel builds answerProposal false', () => {
     show(offered('alliance'));
-    page();
+    mount();
     closeOfferThenOpenDiplomacy();
     fireEvent.click(within(offerGroup('Valdoria')).getByRole('button', { name: 'Reject' }));
     expect(submitted).toEqual([{ kind: 'answerProposal', nationId: N1, proposalId: 'proposal-1-1', accept: false }]);
@@ -1018,13 +943,13 @@ describe('FR-410 FR-411 a closed offer stays answerable in Diplomacy; an offer s
 
   it('FR-410 the country list marks the proposer ("Offer"), as the tab\'s description, and only the proposer; answering removes the mark', () => {
     show(offered('alliance'));
-    page();
+    mount();
     closeOfferThenOpenDiplomacy();
     const mark = within(tab('Valdoria')).getByTestId('offer-mark');
     expect(text(mark)).toBe('Offer');
     expect(description(tab('Valdoria'))).toContain('Offer');
     expect(within(tab('Arvelia')).queryByTestId('offer-mark')).toBeNull();
-    expect(within(ours()).getAllByRole('group', { name: 'Offer' })).toHaveLength(1);
+    expect(within(page()).getAllByRole('group', { name: 'Offer' })).toHaveLength(1);
 
     fireEvent.click(within(offerGroup('Valdoria')).getByRole('button', { name: 'Accept' }));
     expect(within(tab('Valdoria')).queryByTestId('offer-mark')).toBeNull();
@@ -1032,7 +957,7 @@ describe('FR-410 FR-411 a closed offer stays answerable in Diplomacy; an offer s
 
   it('FR-410 FR-166 an offer still unanswered at End Turn is refused as before; the × title still says so', () => {
     show(offered('alliance'));
-    page();
+    mount();
     expect(within(offerDialog()).getByRole('button', { name: 'Close offer' }).getAttribute('title')).toBe('Close: an offer not answered by End Turn is refused');
     closeOfferThenOpenDiplomacy();
     act(() => useGameStore.getState().advanceTurn());
@@ -1041,12 +966,12 @@ describe('FR-410 FR-411 a closed offer stays answerable in Diplomacy; an offer s
   });
 
   it.each([
-    ['peace', 5, 'Accepting ends the war at End Turn. Relations stay dark brown; treaties are not restored.'],
-    ['peace', 34, 'Accepting ends the war at End Turn. Relations stay yellow; treaties are not restored.'],
+    ['peace', 5, 'Accepting ends the war at End Turn. Relations stay hateful; treaties are not restored.'],
+    ['peace', 34, 'Accepting ends the war at End Turn. Relations stay cool; treaties are not restored.'],
     ['alliance', 5, 'We become allies at End Turn.'],
   ] as const)('FR-411 a %s offer (relations %i) says under the Imp1 sentence: "%s", in Accept Offer and in the panel', (kind, points, effect) => {
     show(offered(kind, points));
-    page();
+    mount();
     const sentence = within(offerDialog()).getByTestId('offer-text');
     const line = within(offerDialog()).getByTestId('offer-effect');
     expect(text(line)).toBe(effect);
@@ -1066,7 +991,9 @@ describe('FR-178 the End Turn key "n" on the page (review blocker B-R1)', () => 
   it('FR-178 "n" or "N" typed on a subsidy tile or a Give tile does not end the turn', () => {
     show(setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] }), { isDiplomacyOpen: true });
     render(<Home />);
-    for (const name of ['Subsidy 25%', 'Give $1,000 once']) {
+    for (const [name, screenName] of [['Subsidy 25%', 'Trade'], ['Give $1,000 once', 'Grants']]) {
+      showScreen(screenName);
+      if (screenName === 'Trade') showCountry('Arvelia');
       const control = tile(name);
       act(() => control.focus());
       press(control);
@@ -1123,21 +1050,14 @@ describe('FR-427 Diplomacy on a narrow window', () => {
     return /@media \(max-width: 599\.98px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
   };
 
-  // FR-1074: the list stands beside the map; below 600 px it goes above the map, and the map, the band and this turn stack
-  it('FR-427 FR-1074 below 600 px the country list stacks above the map and the band, one column', () => {
-    expect(narrow()).toMatch(/\.mapRow \{[^}]*flex-direction: column;/);
-    expect(narrow()).toMatch(/\.mapRow > \[role="tablist"\]\[role="tablist"\] \{[^}]*order: -1;/);
-    expect(narrow()).toMatch(/\.band \{[^}]*flex-direction: column;/);
+  // FR-1760: the map and the page beside it stack
+  it('FR-427 FR-1760 below 600 px the page stands under the map, one column', () => {
+    expect(narrow()).toMatch(/\.case \{[^}]*flex-direction: column;/);
   });
 
   it('FR-427 at 390 px the band gets at least 340 px: the dialog 8 px from each edge, 6 px of padding', () => {
     expect(narrow()).toMatch(/\.dialog \{[^}]*width: calc\(var\(--win-w\) - 16px\);/);
-    expect(narrow()).toMatch(/\.body \{[^}]*padding: 6px 6px 8px;/);
-  });
-
-  it('FR-427 the list comes first in the page order, so it stacks above the details', () => {
-    openDiplomacy(start());
-    expect(countries().compareDocumentPosition(ours()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(narrow()).toMatch(/\.case \{[^}]*padding: 6px;/);
   });
 });
 
@@ -1186,12 +1106,12 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
       'Free: the war starts next turn; relations with Arvelia fall by 40 points.',
       'Free: Arvelia always accepts; the war ends at End Turn.',
       // FR-740
-      'Free: needs our embassy; at End Turn Arvelia accepts only at dark green relations (level 9 of 9), else it remains independent; accepting, it becomes our colony, keeping its land, and trades with us alone.',
+      'Free: needs our embassy; at End Turn Arvelia accepts only when devoted to us (level 9 of 9), else it remains independent; accepting, it becomes our colony, keeping its land, and trades with us alone.',
     ]);
     expect(help(N2)).toEqual([
       '$500: opens at End Turn; then we may set a subsidy and build an embassy.',
       '$5,000: needs our consulate; then we may give grants.',
-      'Free: Valdoria accepts at level 7 (grey) or higher.',
+      'Free: Valdoria accepts at level 7 (friendly) or higher.',
       'Free: the war starts next turn; relations with Valdoria fall by 40 points.',
       'Free: Valdoria accepts when it is losing, or after 6 turns of war if no province changed hands in the last 3.',
     ]);
@@ -1219,7 +1139,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
       expect(row(N2).overtures.map((o) => o.help)).toEqual([
         '$750: opens at End Turn; then we may set a subsidy and build an embassy.',
         '$5,000: needs our consulate; then we may give grants.',
-        'Free: Valdoria accepts at level 6 (brown) or higher.',
+        'Free: Valdoria accepts at level 6 (fair) or higher.',
         'Free: the war starts next turn; relations with Valdoria fall by 30 points.',
         'Free: Valdoria accepts when it is losing, or after 8 turns of war if no province changed hands in the last 3.',
       ]);
@@ -1239,17 +1159,17 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
       return valdoria.overtures.map((o) => o.help ?? '').filter((help) => / accepts /.test(help));
     };
     expect(answers('easy')).toEqual([
-      'Free: Valdoria accepts at level 6 (brown) or higher.',
+      'Free: Valdoria accepts at level 6 (fair) or higher.',
       'Free: Valdoria accepts when it is losing, or after 4 turns of war if no province changed hands in the last 3.',
     ]);
     expect(answers('normal')).toEqual([
-      'Free: Valdoria accepts at level 7 (grey) or higher.',
+      'Free: Valdoria accepts at level 7 (friendly) or higher.',
       'Free: Valdoria accepts when it is losing, or after 6 turns of war if no province changed hands in the last 3.',
     ]);
     // Demo plays the Normal computer (FR-919)
     expect(answers('demo')).toEqual(answers('normal'));
     expect(answers('hard')).toEqual([
-      'Free: Valdoria accepts at level 8 (light green) or higher.',
+      'Free: Valdoria accepts at level 8 (warm) or higher.',
       'Free: Valdoria accepts when it is losing, or after 8 turns of war if no province changed hands in the last 3.',
     ]);
   });
@@ -1286,7 +1206,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     openDiplomacy(s);
     // FR-1070: the Information band adds the FR-908 Military word after the provinces
     const facts = (name: string) =>
-      within(within(country(name)).getByRole('group', { name: 'Strength' }))
+      within(country(name))
         .getAllByTestId('fact')
         .map(text)
         .filter((f) => !f.startsWith('Military'));
@@ -1295,26 +1215,26 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     expect(militaryStrength(s, N2)).toBe(militaryStrength(s, N1));
     expect(facts('Valdoria')).toEqual([
       `Provinces ${provincesOf(s, N2).length}`,
-      `Army ${regiments(army)}, about equal to ours`,
+      `Army ${regiments(army)} , about equal to ours`,
       `Industry Good , capacity ${scoreOf(s, N2).capacity}`,
     ]);
 
     // A minor: its provinces and its militia
     const militia = regimentsOf(s, ARVELIA).filter((r) => isMilitia(r.type)).length;
     expect(militia).toBeGreaterThan(0);
-    expect(facts('Arvelia')).toEqual([`Provinces ${provincesOf(s, ARVELIA).length}`, `Militia ${regiments(militia)}`]);
+    expect(facts('Arvelia')).toEqual([`Provinces ${provincesOf(s, ARVELIA).length}`, `Militia ${regiments(militia)}`, 'Trades most with Valdoria']);
   });
 
   it('FR-418 a stronger or weaker Great Power says so', () => {
     const stronger = addRegiments(start(), N2, SW2, ['regulars', 'regulars', 'regulars', 'regulars']);
     expect(militaryStrength(stronger, N2)).toBeGreaterThan(1.1 * militaryStrength(stronger, N1));
     const { unmount } = openDiplomacy(stronger);
-    const army = () => within(within(country('Valdoria')).getByRole('group', { name: 'Strength' })).getAllByTestId('fact').find((f) => text(f).startsWith('Army'))!;
+    const army = () => within(country('Valdoria')).getAllByTestId('fact').find((f) => text(f).startsWith('Army'))!;
     expect(text(army())).toMatch(/, stronger than ours$/);
     unmount();
 
     openDiplomacy({ ...start(), armies: start().armies.filter((a) => a.ownerId !== N2) });
-    expect(text(army())).toBe('Army 0 regiments, weaker than ours');
+    expect(text(army())).toBe('Army 0 regiments , weaker than ours');
   });
 
   it('FR-418 "about equal" is within 10% of our strength', () => {
@@ -1328,17 +1248,16 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     expect([compareStrength(0, 0), compareStrength(5, 0)]).toEqual(['about equal', 'stronger']);
   });
 
-  it('FR-422 FR-1107 Give applied asks once first, naming the treasury after it: "Keep the money" sends nothing, "Give $10,000" sends the order', () => {
+  // FR-1764 (owner 2027-01-02, "similar to original game"): a grant asks only when the army upkeep would fall short
+  it('FR-422 FR-1764 a grant that leaves the cash short asks first: "Keep the money" sends nothing, "Give $10,000" sends the order; one that does not is given on the click', () => {
     let s = setPair(start(), N1, ARVELIA, { consulates: [N1], embassies: [N1] });
-    s = setTreasury(s, N1, 50000);
+    s = setTreasury(s, N1, 10000 + upkeepForecast(s, N1).due - 40);
     openDiplomacy(s);
-    const ask = () => within(ours()).queryByRole('group', { name: 'Confirm grant to Arvelia' });
+    const ask = () => within(page()).queryByRole('group', { name: 'Confirm grant to Arvelia' });
 
     apply('Give $10,000 once', 'Arvelia');
     expect(ask()).toBeTruthy();
     expect(document.activeElement).toBe(ask());
-    expect(text(within(ask()!).getByTestId('grant-question'))).toBe('Give $10,000 to Arvelia? The treasury will hold $40,000 after it.');
-    expect(within(ask()!).queryByTestId('grant-upkeep')).toBeNull();
     expect(within(ask()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Give $10,000', 'Keep the money']);
     expect(submitted).toEqual([]);
 
@@ -1356,8 +1275,12 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     fireEvent.click(mapCountry('Arvelia'));
     fireEvent.click(within(ask()!).getByRole('button', { name: 'Give $10,000' }));
     expect(submitted).toEqual([{ kind: 'giveGrant', nationId: N1, targetId: ARVELIA, amount: 10000, locked: false }]);
-    expect(treasury(now(), N1)).toBe(40000);
     expect(ask()).toBeNull();
+
+    // $1,000 in its place leaves the upkeep paid: no question
+    expect(apply('Give $1,000 once', 'Arvelia')).toBe('Give $1,000 once: ordered for Arvelia.');
+    expect(ask()).toBeNull();
+    expect(submitted).toHaveLength(2);
   });
 
   it("FR-422 FR-393 a grant that leaves the cash short of the army upkeep names the regiments at risk in FR-393's words", () => {
@@ -1367,7 +1290,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     s = setTreasury(s, N1, 3000 + due - 40);
     openDiplomacy(s);
     apply('Give $3,000 each turn', 'Arvelia');
-    const ask = within(ours()).getByRole('group', { name: 'Confirm grant to Arvelia' });
+    const ask = within(page()).getByRole('group', { name: 'Confirm grant to Arvelia' });
 
     expect(text(within(ask).getByTestId('grant-question'))).toBe(`Give $3,000 to Arvelia each turn? The treasury will hold ${money(due - 40)} after it.`);
     const warning = upkeepWarningText(upkeepForecast(s, N1, 3000))!;
@@ -1400,7 +1323,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     // (counted twice, the cash would be $40 short)
     const standing = setTreasury(setPair(base, N1, ARVELIA, { lockedGrants: { [N1]: 3000 } }), N1, 6000 + due - 40);
     expect(upkeepForecast(standing, N1, 3000).shortBy).toBe(40);
-    expect(asked(standing, 3000, true).upkeep).toBeNull();
+    expect(asked(standing, 3000, true)).toBeUndefined();
     expect(truth(standing, 3000, true)).toEqual({ treasury: 3000 + due - 40, upkeep: null });
 
     // A one-off grant leaves the standing one paid at End Turn as well
@@ -1419,7 +1342,7 @@ describe('FR-407 FR-395 FR-416 FR-417 FR-418 FR-422 Diplomacy says what each cho
     const truth = (s: GameState, amount: 1000 | 3000 | 5000 | 10000, locked: boolean, target = ARVELIA) =>
       upkeepWarningText(upkeepForecast(applied(s, amount, locked, target), N1));
     const asked = (s: GameState, amount: 1000 | 3000 | 5000 | 10000, locked: boolean, target = ARVELIA) =>
-      grantAsk(s, N1, target, amount, locked)!.upkeep;
+      grantAsk(s, N1, target, amount, locked)?.upkeep ?? null;
 
     // $10,000 ordered this turn (the treasury is empty, the HUD warns), then $1,000 instead: $9,000 comes back
     const ordered = applied(setTreasury(base, N1, 10000), 10000, false);

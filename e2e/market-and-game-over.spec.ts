@@ -1,4 +1,4 @@
-import { test, expect, Page, startSeededGame, expectFreshGameSeed, oldCouncilCalendar, openHelp, chooseMenu, takeSuggestedSite } from './seededGame';
+import { test, expect, Page, startSeededGame, expectFreshGameSeed, oldCouncilCalendar, openHelp, chooseMenu, takeSuggestedSite, orderTreaty, showDiplomacyTab } from './seededGame';
 import { closeWarScreens } from './idleWar';
 
 // FR-078: the market and the end of the game in the running app. A new game starts with $10,000 and 4 holds, and lasts
@@ -47,11 +47,8 @@ test('FR-078 open the market, offer one furniture for sale, end the turn, see th
   // Turn 1: a consulate with Pellis, and 1 furniture from 2 lumber in the capital
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-  // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map
-  await diplomacy.getByTestId('action-Consulate').click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Pellis', { exact: true }).click();
+  await showDiplomacyTab(page, 'Treaties');
+  await orderTreaty(page, 'Consulate', 'Pellis');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await chooseMenu(page, 'Capital');
   const capital = page.getByRole('dialog', { name: 'Capital' });

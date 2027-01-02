@@ -257,8 +257,8 @@ test('E13 the clicks of the common orders', async ({ page }) => {
     await pane('Diplomacy').click();
     const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
     await diplomacy.getByTestId('screen-tab-overtures').click();
-    await diplomacy.getByTestId('action-Consulate').click();
     await diplomacy.getByRole('group', { name: /map$/ }).getByText('Pellis', { exact: true }).click();
+    await diplomacy.getByTestId('action-Consulate').click();
   });
   await close();
 

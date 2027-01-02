@@ -5,7 +5,7 @@ import { DiplomacyIcon } from "./DiplomacyIcons";
 import type { MapBadge, WorldMapCountry } from "./worldMapView";
 import styles from "./DiplomacyScreen.module.css";
 import { placeNames } from "../map/mapNames";
-import { PoliticalLookFilters } from "../map/politicalLook";
+import { PoliticalLookFilters, softFlag } from "../map/politicalLook";
 
 interface Props {
   geometry: MapGeometry;
@@ -14,18 +14,22 @@ interface Props {
   screenName: string;
   selectedId?: string;
   select: (id: string) => void;
-  /** FR-1108: an action picked on our side: each country it cannot go to is dimmed and says why. */
+  /** FR-1760: the flag colours softened toward the parchment; the feelings of the Grants screen stay as their key shows them. */
+  soft?: boolean;
   /** FR-1685: a click on an order of this turn takes it back; while an action is picked the badge is part of its country. */
   withdraw?: (order: NonNullable<MapBadge["withdraw"]>) => void;
+  /** FR-1108: a grant picked: each country it cannot go to is dimmed and says why. */
   armed?: { name: string; reach: Readonly<Record<string, { refusal?: string; help?: string }>> };
 }
 
 /**
- * The map's 1000 x 640 view is drawn about 650 px wide, so the lettering is 34 view units (about 22 px on screen, the
- * original's bold names) and a badge 48 apart. FR-1416: crowded names move apart, then shrink (map/mapNames.ts).
+ * The map's 1000 x 640 view is drawn about 650 px wide, so the lettering is 28 view units (about 20 px on screen) and a badge 48 apart. FR-1416: crowded names move apart, then shrink (map/mapNames.ts).
  */
-const NAME_SIZE = 34;
+const NAME_SIZE = 28;
 const BADGE = 48;
+
+/** FR-1108, FR-1764: a land the picked grant cannot go to, or that does not trade the good picked: a breath of its colour on pale paper. */
+export const paleLand = (fill: string): string => `color-mix(in srgb, ${fill} 22%, var(--color-map-pale-land))`;
 /** A trader's units stand at its mark's corner, clear of the next country's name (FR-1689). */
 const trades = (badge: MapBadge) => badge.kind === "sells" || badge.kind === "buys";
 
@@ -37,9 +41,9 @@ const trades = (badge: MapBadge) => badge.kind === "sells" || badge.kind === "bu
  * FR-1068, FR-1069 (G12): the Diplomacy screen's world map as the original draws it: every country filled in its clear
  * flag colour (or, on Foreign grants, its relation swatch) with a painted grain, its name in white lettering with a dark
  * halo, the screen's small pictures under the name, and the selected country outlined. A click or Enter on a country (or
- * its name) selects it (FR-752); our own land is Home and selects nothing.
+ * its name) selects it (FR-752), our own land too (FR-1761). FR-1760: the sea is the main map's.
  */
-export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId, select, armed, withdraw }: Props) {
+export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId, select, armed, withdraw, soft }: Props) {
   const rawId = React.useId();
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
   const grain = `${uid}-grain`;
@@ -83,12 +87,12 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
         </filter>
       </defs>
       <g aria-hidden="true" filter={`url(#${look}-coast)`} className={styles.coast}>
-        {shapes.map(({ id, land, selectable }) => (
-          <path key={id} d={land.d} fillRule="evenodd" className={selectable && refusedOf(id) !== undefined ? styles.coastRefused : undefined} />
+        {shapes.map(({ id, land }) => (
+          <path key={id} d={land.d} fillRule="evenodd" />
         ))}
       </g>
       <g filter={`url(#${grain})`}>
-        {shapes.map(({ id, land, fill, label, selectable }) => {
+        {shapes.map(({ id, land, fill, label, selectable, dim }) => {
           const there = armed && selectable ? armed.reach[id] : undefined;
           const refused = selectable ? refusedOf(id) : undefined;
           // FR-1108: why the picked action cannot go there, else what it does there (FR-395, FR-416)
@@ -112,7 +116,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
             onKeyUp={selectable ? keyUp(id) : undefined}
           >
             <title>{title}</title>
-            <path className={styles.land} d={land.d} fill={fill} fillRule="evenodd" filter={`url(#${look}-smooth)`} />
+            <path className={styles.land} d={land.d} fill={refused !== undefined || dim ? paleLand(fill) : soft ? softFlag(fill) : fill} fillRule="evenodd" filter={`url(#${look}-edged)`} />
           </g>
           );
         })}
@@ -126,7 +130,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
       {/* The names, then every badge over them, so no country's name covers a neighbour's badge */}
       {(["name", "badges"] as const).map((layer) => (
       <g key={layer} aria-hidden={layer === "name" ? true : undefined}>
-        {shapes.map(({ id, name, land, badges, selectable }) => {
+        {shapes.map(({ id, name, land, badges, selectable, dim }) => {
           if (layer === "badges" && badges.length === 0) return null;
           const { x, y, size } = places.get(id)!;
           const row = badges.length * BADGE;
@@ -134,7 +138,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
             <g
               key={id}
               data-annotation-for={id}
-              className={selectable ? `${styles.annotationButton} ${refusedOf(id) !== undefined ? styles.countryRefused : ""}` : undefined}
+              className={selectable ? `${styles.annotationButton} ${refusedOf(id) !== undefined ? styles.countryRefused : ""} ${dim ? styles.countryDim : ""}` : undefined}
               data-armed={armed && selectable ? (refusedOf(id) === undefined ? "ok" : "refused") : undefined}
               onClick={
                 selectable
@@ -179,7 +183,7 @@ export function DiplomacyWorldMap({ geometry, countries, screenName, selectedId,
                     <title>{badge.title}</title>
                     <g className={badge.barred ? styles.badgeBarred : undefined}>
                       <circle r="22" className={`${styles.badgeGround} ${badge.ordered ? styles.badgeOrdered : ""}`} />
-                      <DiplomacyIcon name={badge.icon} x={-17} y={-17} size={34} />
+                      <DiplomacyIcon name={badge.icon} good={badge.good} x={-17} y={-17} size={34} />
                     </g>
                     {badge.barred && (
                       <g transform="translate(17 -17)" data-barred={badge.barred}>

@@ -1,0 +1,811 @@
+/* FR-1760 to FR-1767 (owner's picks 2027-01-02, look 1 "the game's own paintings"): the page beside the Diplomacy screen's map:
+   cream paper, brown ink, brass for what we can order, red for war. Tokens in styles/tokens.css. */
+
+.page {
+  position: relative;
+  flex: 0 0 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  color: var(--color-text-primary);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-art-brass-shade);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.page p,
+.page ul,
+.page dl,
+.page h3,
+.page h4 {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page h3,
+.page h4 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.header h3 {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.headerName {
+  flex: 1;
+  min-width: 0;
+}
+
+.headerName p,
+.muted,
+.hint {
+  color: var(--color-text-muted);
+}
+
+.headerButtons {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.flag {
+  flex: none;
+  width: 34px;
+}
+
+.flag svg {
+  width: 34px;
+  height: 40px;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 2px;
+}
+
+/* Every button of the page is a plate of the same height: brass orders, red is war, the plain one undoes or shows */
+.brass,
+.danger,
+.plain {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 2px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  background: var(--color-bg-button);
+  border: 1px solid var(--color-art-brass-shade);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.plain {
+  padding-inline: 10px;
+}
+
+.plain:hover {
+  background: var(--color-bg-button-hover);
+}
+
+.plain[aria-pressed="true"] {
+  background: var(--color-art-brass-light);
+}
+
+.brass,
+.brass:hover:not(:disabled) {
+  color: var(--color-art-ink);
+  background: linear-gradient(var(--color-art-brass-light), var(--color-art-brass));
+}
+
+.danger,
+.danger:hover:not(:disabled) {
+  color: var(--color-surface-raised);
+  background: var(--color-bad);
+  border-color: var(--color-art-ink);
+}
+
+.brass:hover,
+.danger:hover {
+  filter: brightness(1.07);
+}
+
+.page button:focus-visible,
+.slider:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* FR-1683: what the rules refuse now */
+.page button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.page button[aria-disabled="true"] > *,
+.plain[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.end {
+  margin-left: auto;
+}
+
+/* FR-1768: the nine feelings */
+.feelings {
+  display: grid;
+  gap: 6px;
+}
+
+.feelings p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.feelings strong {
+  font-size: 18px;
+}
+
+.scale {
+  display: grid;
+  gap: 2px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+  height: 18px;
+}
+
+.steps > span {
+  border: 1px solid var(--color-map-land-edge);
+}
+
+.steps > .stepNow {
+  margin: -4px 0;
+  border: 3px solid var(--color-art-ink);
+}
+
+.scaleEnds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* FR-1762: the country in figures */
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 10px;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  column-gap: 10px;
+}
+
+.fact > svg {
+  grid-row: 1 / 3;
+}
+
+.fact dt {
+  align-self: end;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.fact dd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.treaties {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px 6px;
+  padding-top: 10px !important;
+  border-top: 1px solid var(--color-border);
+}
+
+.treaties li:not(.muted) {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.treaties .muted {
+  grid-column: 1 / -1;
+}
+
+.goodsPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.goodsColumn h4,
+.partTitle {
+  font-size: 17px;
+}
+
+.goodsColumn li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vote {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.vote .muted {
+  display: block;
+  font-size: 14px;
+}
+
+.votePoints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  font-weight: 700;
+}
+
+/* FR-1763: war stays in sight at the foot of the page, however long the steps above it */
+.war {
+  position: sticky;
+  bottom: -2px;
+  z-index: 1;
+  background: var(--color-surface-raised);
+}
+
+/* FR-1763: a step of friendship, and the war card of the same size */
+.ladder {
+  display: grid;
+  gap: 8px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 8px 10px !important;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.step > svg {
+  flex: none;
+}
+
+.stepWords {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.stepName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.cost {
+  font-weight: 400;
+}
+
+.stepOpen {
+  background: color-mix(in srgb, var(--color-art-brass-light) 55%, var(--color-surface-raised));
+  border-color: var(--color-art-brass-shade);
+}
+
+.stepLater > svg,
+.warLater > svg,
+.stepLater .ticks {
+  opacity: 0.4;
+}
+
+.stepLater .stepWords {
+  color: var(--color-text-muted);
+}
+
+.needs {
+  font-style: italic;
+}
+
+.warCard {
+  background: color-mix(in srgb, var(--color-bad) 11%, var(--color-surface-raised));
+  border-color: var(--color-bad);
+}
+
+.tag {
+  white-space: nowrap;
+  padding: 0 7px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--color-art-brass-light);
+  border-radius: 3px;
+}
+
+/* Pictures to pick from: the grants, the goods */
+.pick {
+  display: grid;
+  place-items: center;
+  padding: 2px 4px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.pick:hover:not([aria-disabled="true"]) {
+  background: var(--color-surface-sunken);
+}
+
+.picked,
+.picked:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--color-art-brass-light) 70%, var(--color-surface-raised));
+  border-color: var(--color-art-brass-shade);
+}
+
+/* FR-1764 */
+.grants {
+  display: grid;
+  grid-template-columns: 82px 1fr 1fr;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 17px;
+}
+
+.grants > .muted {
+  font-size: 14px;
+  text-align: center;
+}
+
+.stop {
+  grid-column: 2 / -1;
+}
+
+.stop .pick {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  justify-content: center;
+}
+
+.chosen {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.footer {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* FR-1765, FR-1766 */
+.switch {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--color-art-brass-shade);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  border: 0;
+  cursor: pointer;
+}
+
+.switch button[aria-pressed="true"] {
+  color: var(--color-art-ink);
+  background: linear-gradient(var(--color-art-brass-light), var(--color-art-brass));
+}
+
+.switch button:focus-visible {
+  outline-offset: -3px;
+}
+
+.subsidy {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.partTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.partTitle strong {
+  font-family: var(--font-body);
+  font-size: 19px;
+}
+
+.slider {
+  --track: 7px;
+  --thumb: 22px;
+  width: calc(100% - 18px);
+  height: 24px;
+  margin: 0 9px;
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+}
+
+.slider:active {
+  cursor: grabbing;
+}
+
+.slider:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--color-art-brass-shade) var(--fill), var(--color-border-strong) var(--fill));
+}
+
+.slider::-moz-range-track {
+  height: var(--track);
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--color-art-brass-shade) var(--fill), var(--color-border-strong) var(--fill));
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track) - var(--thumb)) / 2);
+  border: 3px solid var(--color-art-ink);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+}
+
+.slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid var(--color-art-ink);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+}
+
+/* Each figure is centred under the thumb's place at its step: half a figure is 20 px, the slider's margin and half a thumb too */
+.ticks {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ticks button {
+  width: 40px;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ticks button:hover,
+.ticks .tickNow {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.stops {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px !important;
+  border-top: 1px solid var(--color-border);
+}
+
+.goods {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+}
+
+.whoTrades {
+  display: grid;
+  gap: 12px;
+}
+
+.toBoard {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 34px;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.part {
+  display: grid;
+  gap: 4px;
+}
+
+.partLines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.partLines li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--color-map-land-edge);
+}
+
+.traders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 8px;
+}
+
+.traders button,
+.provinces button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 1px 6px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.traders button:hover,
+.provinces button:hover {
+  background: var(--color-surface-sunken);
+}
+
+.traders .barred {
+  color: var(--color-text-muted);
+}
+
+/* FR-1767: Military */
+.militaryKey {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+}
+
+.militaryKey li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.provinces {
+  padding-top: 10px !important;
+  border-top: 1px solid var(--color-border);
+}
+
+.place {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.provinces button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-art-brass-light) 55%, var(--color-surface-raised));
+  border-color: var(--color-art-brass-shade);
+}
+
+.count {
+  flex: none;
+  min-width: 24px;
+  padding: 0 5px;
+  border-radius: 3px;
+  text-align: center;
+}
+
+.count::before {
+  content: attr(data-figure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.countOurs {
+  color: var(--color-flag-map-ink);
+  background: var(--color-military-ours);
+}
+
+.countOthers {
+  color: var(--color-flag-map-lettering);
+  background: var(--color-military-others);
+}
+
+.offerHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* FR-1761: every country, opened from the page's head over the page */
+.listPopup {
+  position: absolute;
+  inset: 66px 8px 8px;
+  z-index: 3;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--color-surface-raised);
+  border: 2px solid var(--color-art-brass-shade);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--chrome-shadow);
+}
+
+@media (max-width: 1359.98px) {
+  .page {
+    flex-basis: 372px;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .content {
+    gap: 10px;
+  }
+}
+
+/* A low window (1280x720): the same page, closer */
+@media (max-height: 799.98px) {
+  .content {
+    gap: 8px;
+  }
+
+  .ladder {
+    gap: 3px;
+  }
+
+  .laterPurpose,
+  .buttonWords,
+  .goodsColumn li > span {
+    display: none;
+  }
+
+  /* the goods as pictures with their units, their names in the tooltip */
+  .goodsColumn ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+
+  .grants {
+    row-gap: 0;
+  }
+
+  .step {
+    min-height: 54px;
+    padding-block: 4px !important;
+  }
+
+  .step > svg,
+  .row > svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .goodsColumn li,
+  .goodsColumn img {
+    height: 25px;
+  }
+
+  .grants .pick > svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .stop .pick > svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .fact > svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .page {
+    flex: 1 1 56%;
+    min-height: 0;
+    padding: 8px 10px;
+  }
+}
