@@ -2,7 +2,7 @@
 // relation, treaty, trade policy and grant fields on the state and the nations are gone.
 import { describe, it, expect } from 'vitest';
 import { newGame } from '@/engine/newGame';
-import { pairKey, RELATION_SWATCHES, relationLevel, relationOf } from '@/engine/diplomacy/relations';
+import { pairKey, RELATION_WORDS, relationLevel, relationOf } from '@/engine/diplomacy/relations';
 import type { GameState } from '@/types/GameState';
 import { N1, N2 } from './fixtures';
 
@@ -36,7 +36,7 @@ describe('FR-151 the diplomacy state', () => {
     for (const m of MINORS) for (const n of [N1, N2]) expect(s.diplomacy[pairKey(n, m)]).toEqual(MINOR_PAIR);
     expect(relationOf(s, N2, N1)).toEqual(GREAT_POWER_PAIR);
     expect([relationLevel(s, N1, N2), relationLevel(s, 'minor-1', N2)]).toEqual([4, 3]);
-    expect([RELATION_SWATCHES[4], RELATION_SWATCHES[3]]).toEqual(['beige', 'yellow']);
+    expect([RELATION_WORDS[4], RELATION_WORDS[3]]).toEqual(['neutral', 'cool']);
   });
 
   it('FR-151 two minors have no entry and no relation level', () => {
@@ -49,8 +49,8 @@ describe('FR-151 the diplomacy state', () => {
     expect(levels).toEqual([0, 0, 1, 3, 4, 7, 8, 8]);
   });
 
-  it('FR-151 the nine Imp1 swatches, dark brown (level 0) to dark green (level 8)', () => {
-    expect(RELATION_SWATCHES).toEqual(['dark brown', 'red', 'orange', 'yellow', 'beige', 'brown', 'grey', 'light green', 'dark green']);
+  it('FR-151 FR-1768 the nine feelings, hateful (level 0) to devoted (level 8)', () => {
+    expect(RELATION_WORDS).toEqual(['hateful', 'hostile', 'angry', 'cool', 'neutral', 'fair', 'friendly', 'warm', 'devoted']);
   });
 
   it('FR-151 the old relations, treaties, trade policies and grants are gone from the state and the nations', () => {

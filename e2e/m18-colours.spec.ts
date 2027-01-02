@@ -4,7 +4,7 @@
 // No sideways page scroll. Screenshots go to the test's output folder (testInfo.outputPath), or SCREENSHOT_DIR when set.
 import { pairKey } from '../src/app/engine/diplomacy/relations';
 import type { TestInfo } from '@playwright/test';
-import { expect, startSeededGame, test, type Locator, type Page } from './seededGame';
+import { expect, startSeededGame, test, type Locator, type Page, openCountryList } from './seededGame';
 
 const shotPath = (testInfo: TestInfo, name: string) => (process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name));
 
@@ -57,6 +57,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
       const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
       await expect(diplomacy).toBeVisible();
+      await openCountryList(page);
       // Each country card: its flag large (24 px), its left edge in its colour
       for (const id of ['nation-2', 'minor-1', 'minor-2', 'minor-3', 'minor-4']) {
         const card = diplomacy.getByTestId(`country-tab-${id}`);
@@ -65,6 +66,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       }
       await expectNoSidewaysScroll(page);
       await page.screenshot({ path: shotPath(testInfo, `fr564-diplomacy-${at}.png`) });
+      await page.keyboard.press('Escape'); // the list, then the screen
       await page.keyboard.press('Escape');
       await expect(diplomacy).toBeHidden();
 

@@ -13,7 +13,7 @@ import type { GameState } from '@/types/GameState';
 import type { TradeCommodity } from '@/types/Market';
 import { setPair } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
-import { countryTab, dialog, ours, pick, queryTile, showScreen, tile, worldMap } from './diplomacyPick';
+import { countryTab, dialog, page, queryTile, showCountry, showScreen, tile, worldMap } from './diplomacyPick';
 
 failOnActWarnings();
 
@@ -23,6 +23,11 @@ const start = (): GameState => newGame({ seed: 1, world: 'continent' });
 const open = (state: GameState = start()) => {
   useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, isDiplomacyOpen: true });
   return render(<DiplomacyModal />);
+};
+/** FR-1766: the Trade screen by good. */
+const byGood = () => {
+  showScreen('Trade');
+  fireEvent.click(within(page()).getByRole('button', { name: 'By good' }));
 };
 /** A good some minor sells, with that minor. */
 const sold = (s: GameState) => {
@@ -55,57 +60,62 @@ describe('FR-1689 who trades a good', () => {
     const s = start();
     const { good, minor, units } = sold(s);
     const plain = worldMapCountries(s, N1, 'policies', []);
-    const map = traderMap(plain, tradersOf(s, N1, good));
+    const map = traderMap(plain, tradersOf(s, N1, good), good);
     const at = map.find((c) => c.id === minor)!;
     expect(at.fill).toBe(plain.find((c) => c.id === minor)!.fill);
-    expect(at.badges[0]).toMatchObject({ kind: 'sells', icon: 'exports', text: String(units), barred: 'consulate' });
+    expect(at.badges[0]).toMatchObject({ kind: 'sells', icon: 'exports', good, text: String(units), barred: 'consulate' });
     const none = map.find((c) => !c.home && c.badges.length === 0)!;
-    expect(none.fill).not.toBe(plain.find((c) => c.id === none.id)!.fill);
+    expect(none.dim).toBe(true);
+    expect(at.dim).toBeFalsy();
     expect(none.label).toMatch(/, does not trade it$/);
   });
 });
 
-describe('FR-1688 the goods picker on the Trade screen', () => {
-  it('a good picked shows its traders in place of the policies; picked again, the policies are back', () => {
+describe('FR-1766 Trade by good (FR-1688, FR-1689)', () => {
+  it('a switch on the Trade screen; a good picked shows its traders on the map and in the lists; picked again, none', () => {
     const s = start();
     open(s);
     const { good } = sold(s);
-    showScreen('Diplomatic');
-    expect(within(dialog()).queryByTestId('goods-picker')).toBeNull();
-    showScreen('Trade');
-    const button = within(ours()).getByTestId(`good-${good}`);
+    showScreen('Treaties');
+    expect(within(dialog()).queryByRole('button', { name: 'By good' })).toBeNull();
+    byGood();
+    expect(queryTile('Boycott')).toBeNull();
+    const button = within(page()).getByTestId(`good-${good}`);
     expect(button.querySelector('img')).toBeTruthy();
-    pick('Boycott');
+    expect(within(dialog()).queryByTestId('who-trades')).toBeNull();
     fireEvent.click(button);
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(within(dialog()).queryByTestId('armed-cursor')).toBeNull();
-    expect(queryTile('Boycott')).toBeNull();
-    // Nobody has a consulate yet: the traders are counted under its picture, not listed
-    const traders = tradersOf(s, N1, good);
-    expect(within(ours()).queryByTestId('trader')).toBeNull();
-    expect(within(ours()).getAllByTestId('traders-barred')[0].querySelector('[data-figure]')!.getAttribute('data-figure')).toBe(`× ${traders.filter((t) => t.side === 'sells').length}`);
+    expect(within(page()).getAllByTestId('trader')).toHaveLength(tradersOf(s, N1, good).length);
+    // Nobody has our consulate yet: each says what stands in the way
+    expect(within(page()).getAllByTestId('trader').every((t) => t.dataset.barred === 'consulate')).toBe(true);
     expect(worldMap().querySelectorAll('[data-badge="sells"]').length).toBeGreaterThan(0);
     fireEvent.click(button);
-    expect(tile('Boycott')).toBeTruthy();
     expect(worldMap().querySelectorAll('[data-badge="sells"]')).toHaveLength(0);
   });
 
-  it('a seller we can trade with is named with its flag and units', () => {
-    const { good, minor } = sold(start());
+  it('a seller we can trade with is named with its flag and units; it leads to its own page, by country', () => {
+    const { good, minor, units } = sold(start());
     open(setPair(start(), N1, minor, { consulates: [N1] }));
-    showScreen('Trade');
-    fireEvent.click(within(ours()).getByTestId(`good-${good}`));
-    const [line] = within(ours()).getAllByTestId('trader');
-    expect(line.textContent).toMatch(/ sells \d+$/);
-    expect(line.querySelector('[data-figure]')).toBeTruthy();
+    byGood();
+    fireEvent.click(within(page()).getByTestId(`good-${good}`));
+    const [line] = within(page()).getAllByTestId('trader');
+    expect(line.dataset.barred).toBeUndefined();
+    expect(line.textContent).toMatch(new RegExp(`${units}$`));
+    fireEvent.click(line.querySelector('button')!);
+    expect(page().dataset.testid).toBe(`page-${minor}`);
+    expect(tile('Boycott')).toBeTruthy();
+    // and a country clicked on the map by good does the same
+    fireEvent.click(within(page()).getByRole('button', { name: 'By good' }));
+    fireEvent.click(worldMap().querySelector('[data-country="nation-2"]')!);
+    expect(page().dataset.testid).toBe('page-nation-2');
   });
 
   it('a good nobody trades says so and forbids nothing', () => {
     const s = start();
     open(s);
-    showScreen('Trade');
-    fireEvent.click(within(ours()).getByTestId(`good-${nobodys(s)}`));
-    const panel = within(ours()).getByTestId('who-trades');
+    byGood();
+    fireEvent.click(within(page()).getByTestId(`good-${nobodys(s)}`));
+    const panel = within(page()).getByTestId('who-trades');
     expect(within(panel).getByText('Nobody sells it now')).toBeTruthy();
     expect(within(panel).getByText('Nobody buys it now')).toBeTruthy();
   });
@@ -119,18 +129,18 @@ describe('FR-1690 from the Board of Trade and back', () => {
     render(<DiplomacyModal />);
     act(() => useGameStore.getState().openDiplomacy({ screen: 'policies', good }));
     expect(useGameStore.getState().isMarketOpen).toBe(false);
-    expect(within(ours()).getByTestId(`good-${good}`).getAttribute('aria-pressed')).toBe('true');
-    expect(within(ours()).getByTestId('who-trades')).toBeTruthy();
-    fireEvent.click(within(ours()).getByRole('button', { name: 'Back to the Board of Trade' }));
+    expect(within(page()).getByTestId(`good-${good}`).getAttribute('aria-pressed')).toBe('true');
+    expect(within(page()).getByTestId('who-trades')).toBeTruthy();
+    fireEvent.click(within(page()).getByRole('button', { name: 'Back to the Board of Trade' }));
     expect(useGameStore.getState()).toMatchObject({ isMarketOpen: true, isDiplomacyOpen: false, diplomacyTarget: null });
   });
 
-  it("opened plainly afterwards there is no good picked; another country's side drops it", () => {
+  it("opened plainly afterwards there is no good picked; another country's page drops it", () => {
     const s = start();
     open(s);
     act(() => useGameStore.getState().openDiplomacy({ screen: 'policies', good: sold(s).good }));
     fireEvent.click(countryTab('Valdoria'));
-    fireEvent.click(countryTab('Testland'));
+    showCountry('Testland');
     expect(within(dialog()).queryByTestId('who-trades')).toBeNull();
     act(() => useGameStore.getState().closeDiplomacy());
     act(() => useGameStore.getState().openDiplomacy());

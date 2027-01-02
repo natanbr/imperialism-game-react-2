@@ -41,6 +41,7 @@ export interface MilitaryProvinceView {
 
 export interface MilitaryShipView {
   fleetId: string;
+  ownerId: string;
   own: boolean;
   ships: number;
   art: string;
@@ -65,7 +66,12 @@ export interface MilitaryMapView {
   ships: MilitaryShipView[];
   /** The regiment count the tallest column stands for (at least 1). */
   top: number;
+  /** FR-1767: the warships the tallest fleet column stands for: the largest squadron, or FLEET_TOP when all are small. */
+  fleetTop: number;
 }
+
+/** A lone frigate stands a quarter of a column high. */
+const FLEET_TOP = 4;
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -144,7 +150,7 @@ export function militaryMapView(game: GameState, viewer: NationId, width = 1000,
   const ships = squadronMarks(game, viewer).map((m): MilitaryShipView => {
     const at = byProvince.project({ x: m.x, y: m.y });
     const from = m.onTheWay ? now.find((n) => n.fleetId === m.fleetId) : undefined;
-    return { fleetId: m.fleetId, own: m.own, ships: m.ships, art: m.art, colour: m.colour, x: at.x, y: at.y, label: m.label, ...(from && { from: byProvince.project({ x: from.x, y: from.y }) }) };
+    return { fleetId: m.fleetId, ownerId: m.ownerId, own: m.own, ships: m.ships, art: m.art, colour: m.colour, x: at.x, y: at.y, label: m.label, ...(from && { from: byProvince.project({ x: from.x, y: from.y }) }) };
   });
   const counts = provinces.flatMap((p) => [p.ours, p.others.kind === "exact" ? p.others.count : p.others.kind === "estimate" ? p.others.high : 0]);
   return {
@@ -159,5 +165,6 @@ export function militaryMapView(game: GameState, viewer: NationId, width = 1000,
       .map(({ id, centre }) => ({ id, name: countryName(game, id) ?? id, centre })),
     ships,
     top: Math.max(1, ...counts),
+    fleetTop: Math.max(FLEET_TOP, ...ships.map((s) => s.ships)),
   };
 }

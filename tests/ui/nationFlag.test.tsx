@@ -247,6 +247,7 @@ describe('FR-564 every screen shows the same flag for the same nation', () => {
     const g = game();
     show(g, { isDiplomacyOpen: true });
     const { container } = render(<DiplomacyModal />);
+    fireEvent.click(container.querySelector('[data-testid="country-list-button"]')!);
     for (const id of [N2, ...MINORS]) {
       const tab = container.querySelector(`[data-testid="country-tab-${id}"]`) as HTMLElement;
       expect(flagsOf('diplomacy', tab, g).map((f) => f.id)).toEqual([id]);
@@ -255,9 +256,8 @@ describe('FR-564 every screen shows the same flag for the same nation', () => {
       else expect(tab.style.borderLeftColor).toBe(nationMark(g, id).colour);
     }
     fireEvent.click(container.querySelector(`[data-testid="country-tab-${N2}"]`)!);
-    const headed = [...container.querySelectorAll('h3')].filter((h) => flagsIn(h).length > 0);
-    expect(headed).toHaveLength(1);
-    expect(flagsOf('diplomacy heading', headed[0], g)).toHaveLength(1);
+    const head = container.querySelector(`[data-testid="page-${N2}"] header > span`)!;
+    expect(flagsOf('diplomacy heading', head, g).map((f) => f.id)).toEqual([N2]);
   });
 
   it('FR-564 the Board of Trade: our flag in the title, each seller and buyer with its flag', () => {

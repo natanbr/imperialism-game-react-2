@@ -1,7 +1,7 @@
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import { createGameStore } from '../src/app/store/rootStore';
-import { continueSavedGame, expect, startSeededGame, test, type Locator, type Page, answerSheet, chooseMenu, menuButton } from './seededGame';
+import { continueSavedGame, expect, startSeededGame, test, type Locator, type Page, answerSheet, chooseMenu, menuButton, orderTreaty, showDiplomacyTab } from './seededGame';
 
 async function expectFits(surface: Locator) {
   const overflow = await surface.evaluate(el => {
@@ -86,12 +86,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await expect(bookButton).toBeFocused();
 
       await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
-      const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-      // G12 (FR-1067): the overtures stand on their own file card
-      await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-      // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map
-      await diplomacy.getByTestId('action-Consulate').click();
-      await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
+      await showDiplomacyTab(page, 'Treaties');
+      await orderTreaty(page, 'Consulate', 'Arvelia');
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: /Open Market/ }).click();
       const board = page.getByRole('dialog', { name: 'Board of Trade' });

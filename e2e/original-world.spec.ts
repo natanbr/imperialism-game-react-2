@@ -4,7 +4,7 @@
 // Screenshots: j3-*.png in the test's output folder, or in SCREENSHOT_DIR when that is set.
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu, takeSuggestedSite } from './seededGame';
+import { expect, startFreshSeededGame, test, type Locator, type Page, chooseMenu, takeSuggestedSite, openCountryList, showCountry } from './seededGame';
 
 const POWERS = ['Testland', 'Valdoria', 'Corvenia', 'Estmoor', 'Rosvenia', 'Aldmere', 'Kalderon'];
 
@@ -58,14 +58,14 @@ test('FR-1149 FR-1152 New game\'s defaults start the original\'s world: 84 x 52 
 
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: /^Diplomacy/ });
-  const countries = diplomacy.getByRole('tablist', { name: 'Countries' });
+  const countries = await openCountryList(page);
   await expect(countries.getByRole('tab')).toHaveCount(23);
+  await page.keyboard.press('Escape');
   const map = diplomacy.getByRole('group', { name: 'Information map' });
   await expect(map).toBeVisible();
   for (const id of ['nation-7', 'minor-16']) await expect(map.locator(`[data-country="${id}"]`).first()).toBeVisible();
   // A click on a minor's name selects it, as on the continent (FR-1107)
-  await map.getByText('Gallmora', { exact: true }).click();
-  await expect(countries.getByRole('tab', { selected: true })).toContainText('Gallmora');
+  await showCountry(page, 'Gallmora');
   const box = (await diplomacy.boundingBox())!;
   expect(box.y >= 0 && box.y + box.height <= 900).toBe(true);
   await capture(page, testInfo, 'j3-diplomacy.png');

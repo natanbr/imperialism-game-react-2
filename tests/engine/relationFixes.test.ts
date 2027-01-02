@@ -80,6 +80,6 @@ describe('FR-1164 the Empire invitation at any relation', () => {
     expect(state.minorNations.find(m => m.id === ARVELIA)!.colonyOf).toBeUndefined();
     const failed = events.find((e): e is Extract<GameEvent, { type: 'overture-failed' }> => e.type === 'overture-failed')!;
     expect(failed).toMatchObject({ nationId: N1, overture: 'empire', targetId: ARVELIA, reason: 'relations-too-low' });
-    expect(eventText(failed, id => countryName(state, id) ?? id)).toBe('Arvelia remains independent: our relations are not yet dark green.');
+    expect(eventText(failed, id => countryName(state, id) ?? id)).toBe('Arvelia remains independent: it is not yet devoted to us.');
   });
 });

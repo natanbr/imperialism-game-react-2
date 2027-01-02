@@ -18,7 +18,7 @@ import {
   OVERTURES,
   pendingProposalsFor,
   provincesOf,
-  RELATION_SWATCHES,
+  RELATION_WORDS,
   regimentsOf,
   relationLevel,
   relationOf,
@@ -114,7 +114,7 @@ export interface CountryRowView {
   kind: CountryKind;
   /** 0 to 8; undefined where the pair has no relation entry. */
   level?: number;
-  /** "Yellow, level 4 of 9" (FR-177: never by colour alone). */
+  /** "Cool, level 4 of 9" (FR-177: never by colour alone). */
   relationText: string;
   /** "Consulate", "At war since turn 5", ...; empty when there is none. */
   treaties: TreatyView[];
@@ -148,8 +148,8 @@ export interface CountryRowView {
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-/** "Yellow, level 4 of 9": the swatch name and the level counted from 1. */
-export const relationText = (level: number): string => `${capitalize(RELATION_SWATCHES[level])}, level ${level + 1} of ${RELATION_SWATCHES.length}`;
+/** "Cool, level 4 of 9": the feeling and the level counted from 1. */
+export const relationText = (level: number): string => `${capitalize(RELATION_WORDS[level])}, level ${level + 1} of ${RELATION_WORDS.length}`;
 
 const OVERTURE_LABEL: Record<Overture, string> = {
   consulate: "Consulate",
@@ -338,7 +338,7 @@ function orderedText(intent: DiplomacyIntent): string {
   }
 }
 
-const isMinor = (state: GameState, id: CountryId): boolean => state.minorNations.some((m) => m.id === id);
+export const isMinor = (state: GameState, id: CountryId): boolean => state.minorNations.some((m) => m.id === id);
 
 /**
  * FR-395: what a subsidy toward the country costs (FR-189's deal prices): a minor "Subsidy 20%: no fee; Sundmark pays us
@@ -362,6 +362,18 @@ export function subsidyHelp(state: GameState, targetId: CountryId, percent: numb
   return isMinor(state, targetId) && marketModeOf(state) === "partners" ? `${cost} In return it ranks us higher as a trading partner.` : cost;
 }
 
+/**
+ * FR-1765: the subsidy's price as the page says it, on a $100 good (FR-189's deal prices): "We pay $125 for a $100 good and
+ * sell them ours for $75, so they deal with us first."; a Great Power only pays less for ours.
+ */
+export function subsidyPriceText(state: GameState, targetId: CountryId, percent: number): string {
+  if (marketModeOf(state) !== "partners") return "It changes no price in the world market.";
+  if (percent <= 0) return "Both sides pay the market price.";
+  return isMinor(state, targetId)
+    ? `We pay ${money(100 + percent)} for a $100 good and sell them ours for ${money(100 - percent)}, so they deal with us first.`
+    : `We sell them a $100 good for ${money(100 - percent)}.`;
+}
+
 /** FR-416: what a boycott does (FR-185: no trade either way while either side boycotts). */
 export function boycottHelp(state: GameState, targetId: CountryId): string {
   const name = countryName(state, targetId) ?? targetId;
@@ -380,33 +392,32 @@ export function colonyBoycottHelp(state: GameState, targetId: CountryId): string
 export const grantHelp = (amount: GrantAmount, locked: boolean): string =>
   `${money(amount)} ${locked ? "each turn" : "once"}: +${GRANT_POINTS[amount]} relation points${locked ? " each turn" : ""}; needs our embassy.`;
 
-/** FR-422 (card Q82): a grant of this much or more asks once before it is ordered. */
-export const GRANT_ASK_FROM = 1000;
-
-/** The question a large grant asks first (FR-422). */
+/** The question a grant asks first when it would leave the army upkeep short (FR-422, FR-1764). */
 export interface GrantAsk {
   /** "Give $10,000 to Arvelia? The treasury will hold $40,000 after it." */
   question: string;
-  /** FR-393's warning when the cash left would be short of the army upkeep; null when it is not. */
-  upkeep: string | null;
+  /** FR-393's warning: the cash left would be short of the army upkeep. */
+  upkeep: string;
   /** "Give $10,000". */
   confirm: string;
 }
 
 /**
- * FR-422: the question for a grant of GRANT_ASK_FROM or more; undefined below it. The UI never applies an order (FR-022):
+ * FR-1764 (owner 2027-01-02: "after picking grant ... I can assign it to any country"): a grant is given on the click, as in
+ * the original; only one that would leave the army upkeep short asks first (FR-422), undefined for every other. The UI never applies an order (FR-022):
  * the engine's `upkeepForecastWithGrant` counts the grant as End Turn will (FR-393), with a grant ordered this turn to the
  * same country taken back first (FR-161) and the standing locked grants paid as FR-170 says.
  */
 export function grantAsk(state: GameState, nationId: NationId, targetId: CountryId, amount: GrantAmount, locked: boolean): GrantAsk | undefined {
-  if (amount < GRANT_ASK_FROM) return undefined;
   const replaced = state.intents.find((i) => i.nationId === nationId && i.kind === "grant" && i.targetId === targetId) as GrantIntent | undefined;
   const refund = replaced?.cost ?? 0;
   const name = countryName(state, targetId) ?? targetId;
   const treasury = (state.nations.find((n) => n.id === nationId)?.treasury ?? 0) + refund - amount;
+  const upkeep = spendingWarningText(upkeepForecastWithGrant(state, { kind: "giveGrant", nationId, targetId, amount, locked }), treasury);
+  if (!upkeep) return undefined;
   return {
     question: `Give ${money(amount)} to ${name}${locked ? " each turn" : ""}? The treasury will hold ${money(treasury)} after it.`,
-    upkeep: spendingWarningText(upkeepForecastWithGrant(state, { kind: "giveGrant", nationId, targetId, amount, locked }), treasury) ?? null,
+    upkeep,
     confirm: `Give ${money(amount)}`,
   };
 }
@@ -504,7 +515,7 @@ function offersOf(state: GameState, nationId: NationId, id: CountryId): OfferVie
 /**
  * FR-416: an overture's cost and what it does, its numbers read from the rules (OVERTURE_COST, PACT_POINTS,
  * WAR_RELATION) and, for a Great Power's answers, the game level's row of the computer's settings (FR-925,
- * `computerSettings`; Normal's is SCRIPTED_DIPLOMACY): "Free: Valdoria accepts at level 7 (grey) or higher."
+ * `computerSettings`; Normal's is SCRIPTED_DIPLOMACY): "Free: Valdoria accepts at level 7 (friendly) or higher."
  */
 function overtureHelp(state: GameState, id: CountryId, kind: CountryKind, overture: Overture): string {
   const name = countryName(state, id) ?? id;
@@ -519,14 +530,14 @@ function overtureHelp(state: GameState, id: CountryId, kind: CountryKind, overtu
         : "opens at End Turn; then we may set a subsidy and build an embassy",
     embassy: `needs our consulate; then we may give grants${minor ? " and offer a pact" : ""}`,
     pact: `needs our embassy; ${name} accepts at End Turn and relations rise by ${PACT_POINTS} points`,
-    alliance: `${name} accepts at level ${allianceLevel + 1} (${RELATION_SWATCHES[allianceLevel]}) or higher`,
+    alliance: `${name} accepts at level ${allianceLevel + 1} (${RELATION_WORDS[allianceLevel]}) or higher`,
     war: `the war starts next turn; relations with ${name} fall by ${-WAR_RELATION.pair} points`,
     // Imp1 manual p77-78: a minor always accepts peace; a scripted Great Power by FR-174's rule
     peace: minor
       ? `${name} always accepts; the war ends at End Turn`
       : `${name} accepts when it is losing, or after ${peaceAfterTurns} turns of war if no province changed hands in the last ${quietTurns}`,
-    // FR-740, FR-1164: placed at any relation; below dark green the minor refuses it at End Turn
-    empire: `needs our embassy; at End Turn ${name} accepts only at dark green relations (level ${RELATION_SWATCHES.length} of ${RELATION_SWATCHES.length}), else it remains independent; accepting, it becomes our colony, keeping its land, and trades with us alone`,
+    // FR-740, FR-1164: placed at any relation; below devoted the minor refuses it at End Turn
+    empire: `needs our embassy; at End Turn ${name} accepts only when devoted to us (level ${RELATION_WORDS.length} of ${RELATION_WORDS.length}), else it remains independent; accepting, it becomes our colony, keeping its land, and trades with us alone`,
   };
   return `${cost}: ${effect[overture]}.`;
 }
@@ -718,7 +729,7 @@ export function offerEffectText(state: GameState, proposal: Proposal): string {
     return `Accepting declares war on ${aggressor} and makes ${from} our colony at End Turn. ${aggressor}'s armies may still take its capital in this End Turn's battles, and the colony passes with it: only our regiments can hold it. Refusing changes nothing.`;
   }
   const level = relationLevel(state, proposal.toId, proposal.fromId);
-  const relations = level === undefined ? "as they are" : RELATION_SWATCHES[level];
+  const relations = level === undefined ? "as they are" : RELATION_WORDS[level];
   const text = `Accepting ends the war at End Turn. Relations stay ${relations}; treaties are not restored.`;
   // FR-1166 (OC-29; FR-743: a separate peace ends an alliance with a power still at war with them)
   const allies = state.nations

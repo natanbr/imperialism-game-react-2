@@ -32,7 +32,7 @@ describe('FR-1072 a grant without a question', () => {
     const submitOrder = useGameStore.getState().submitOrder;
     useGameStore.setState({ submitOrder: (order: Order) => (submitted.push(order), submitOrder(order)) });
     render(<DiplomacyModal />);
-    showScreen('Relationships');
+    showScreen('Grants');
     // FR-1107: pick the grant on our side, then click the country on the map
     expect(apply('Give $1,000 once', 'Arvelia')).toBe('Give $1,000 once: ordered for Arvelia.');
     expect(submitted).toEqual([{ kind: 'giveGrant', nationId: N1, targetId: ARVELIA, amount: 1000, locked: false }]);

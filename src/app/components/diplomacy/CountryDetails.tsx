@@ -1,23 +1,20 @@
 "use client";
 import React, { useEffect, useId, useRef } from "react";
 import type { Order, ValidationResult } from "@/engine";
-import type { GameState } from "@/types/GameState";
-import type { RankRecord } from "@/store/rankHistory";
-import { RELATION_SWATCHES } from "@/engine";
+import { RELATION_WORDS } from "@/engine";
 import { relationColor } from "@/styles/theme";
 import { reasonLines, relationText, type ControlView, type CountryRowView, type GrantAsk, type OfferView } from "./diplomacyView";
 import { useEscapeFirst } from "../Modal";
 import styles from "./Diplomacy.module.css";
-import band from "./DiplomacyScreen.module.css";
-import { NationFlag } from "../NationFlag";
+import page from "./CountryPage.module.css";
 import { InkPicture } from "../art/ArtPicture";
 import { goodsArt } from "../art/inkArt";
 import { DiplomacyIcon } from "./DiplomacyIcons";
-import { subsidyIcon, type DiplomacyIconName } from "./iconNames";
+import type { DiplomacyIconName } from "./iconNames";
 import { commodityName } from "../gameText";
 import type { WarehouseCommodities } from "@/types/Resource";
-import { countryInfo, type TradeEffect } from "./worldMapView";
-import { settledIndustryPlacing } from "../market/diplomaticMapView";
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 type Submit = (order: Order) => ValidationResult;
 
@@ -106,7 +103,7 @@ export const ConfirmWar: React.FC<ConfirmWarProps> = ({ name, breaks, onMinor, o
           A war on a minor nation also lowers our relations with every other minor nation, by half a level each.
         </p>
       )}
-      <button className={`${styles.button} ${styles.warButton}`} onClick={onDeclare}>
+      <button className={`${styles.button} ${page.danger}`} onClick={onDeclare}>
         Declare war
       </button>
       <button className={styles.button} onClick={onKeepPeace}>
@@ -125,7 +122,7 @@ interface ConfirmGrantProps {
 
 /**
  * FR-422: "Give $10,000 to Arvelia? The treasury will hold $40,000 after it." asked in place, like the war question, with
- * FR-393's upkeep warning when the cash left would be short; Escape anywhere in the dialog keeps the money.
+ * FR-393's upkeep warning, for a grant that would leave the army upkeep short (FR-1764); Escape anywhere in the dialog keeps the money.
  */
 export const ConfirmGrant: React.FC<ConfirmGrantProps> = ({ name, ask, onGive, onKeep }) => {
   const panel = useRef<HTMLDivElement>(null);
@@ -142,17 +139,15 @@ export const ConfirmGrant: React.FC<ConfirmGrantProps> = ({ name, ask, onGive, o
       className={`${styles.confirm} ${styles.confirmGrant}`}
       role="group"
       aria-label={`Confirm grant to ${name}`}
-      aria-describedby={ask.upkeep ? `${questionId} ${upkeepId}` : questionId}
+      aria-describedby={`${questionId} ${upkeepId}`}
     >
       <p id={questionId} data-testid="grant-question">
         {ask.question}
       </p>
-      {ask.upkeep && (
-        <p id={upkeepId} className={styles.warCost} data-testid="grant-upkeep">
-          {ask.upkeep}
-        </p>
-      )}
-      <button className={`${styles.button} ${styles.offerAccept}`} onClick={onGive}>
+      <p id={upkeepId} className={styles.warCost} data-testid="grant-upkeep">
+        {ask.upkeep}
+      </p>
+      <button className={`${styles.button} ${page.brass}`} onClick={onGive}>
         {ask.confirm}
       </button>
       <button className={styles.button} onClick={onKeep}>
@@ -162,165 +157,78 @@ export const ConfirmGrant: React.FC<ConfirmGrantProps> = ({ name, ask, onGive, o
   );
 };
 
-interface FormProps {
-  row: CountryRowView;
-  state: GameState;
-  nationId: string;
-  submitOrder: Submit;
-}
-
 /**
- * FR-1684: the original's nine-swatch bar, Bad to Good. With a `level` it stands for one pair: that swatch raised, the words
- * ("Yellow, level 4 of 9") read and shown as the tooltip; without one it is the map's key.
+ * FR-1684, FR-1768: the nine steps of feeling, Bad to Good. With a `level` it stands for one pair: that step raised; without
+ * one it is the map's key. The words are its tooltip.
  */
 export const RelationScale: React.FC<{ level?: number }> = ({ level }) => (
-  <span className={band.relationSwatches} aria-hidden={level === undefined ? undefined : true}>
-    {RELATION_SWATCHES.map((name, at) => (
-      <span
-        key={name}
-        className={`${band.relationSwatch} ${at === level ? band.relationSwatchNow : ""}`}
-        data-testid={level === undefined ? "relation-key-swatch" : undefined}
-        title={level === undefined ? relationText(at) : undefined}
-        style={{ background: relationColor(at) }}
-      />
-    ))}
+  <span className={page.scale}>
+    <span className={page.steps} aria-hidden={level === undefined ? undefined : true}>
+      {RELATION_WORDS.map((name, at) => (
+        <span
+          key={name}
+          className={at === level ? page.stepNow : undefined}
+          data-testid={level === undefined ? "relation-key-swatch" : undefined}
+          title={relationText(at)}
+          style={{ background: relationColor(at) }}
+        />
+      ))}
+    </span>
+    <span className={page.scaleEnds} aria-hidden="true">
+      <span>Bad</span>
+      <span>Good</span>
+    </span>
   </span>
 );
 
-/** The treaties the trade part shows by its own pictures already (`TradeEffect`), so the status does not draw them twice. */
-const IN_EFFECTS = /^(We boycott them|They boycott us|Our colonies boycott them|Subsidy |Grant )/;
-
-const Status: React.FC<{ row: CountryRowView }> = ({ row }) => (
-  <>
-    <p className={band.relation} data-testid="band-relation" title={row.relationText}>
-      {row.level !== undefined && <RelationScale level={row.level} />}
-      <span className={row.level === undefined ? undefined : band.srOnly}>{row.relationText}</span>
+/** How the country feels about us: the word, and its place on the scale. */
+export const Feelings: React.FC<{ row: CountryRowView }> = ({ row }) => (
+  <div className={page.feelings} title={row.relationText}>
+    <p>
+      <strong data-testid="band-relation">
+        {row.level === undefined ? row.relationText : capitalize(RELATION_WORDS[row.level])}
+        {row.level !== undefined && <span className={page.srOnly}>{`, level ${row.level + 1} of 9`}</span>}
+      </strong>
+      {row.level !== undefined && <span className={page.muted}>how they feel about us</span>}
     </p>
-    <p className={band.pictures}>
-      {row.treaties.length === 0 ? (
-        <span className={band.srOnly} data-testid="treaty">
-          No treaties
-        </span>
-      ) : (
-        row.treaties.map((t) => (
-          <span key={t.text} className={IN_EFFECTS.test(t.text) ? band.srOnly : band.picture} title={t.title ? `${t.text}. ${t.title}` : t.text} data-testid="treaty">
-            <DiplomacyIcon name={t.icon} size={36} />
-            {t.by && <NationFlag nationId={t.by} />}
-            <span className={band.srOnly}>
-              {t.text}
-              {t.note && ` ${t.note}`}
-            </span>
-          </span>
-        ))
-      )}
-    </p>
-  </>
+    {row.level !== undefined && <RelationScale level={row.level} />}
+  </div>
 );
 
-/** A minor's goods as pictures (FR-1070, the original's 10): what it sells, or on Trade what it wants to buy. */
+/** A country's goods as pictures (another country's view): what it sells, or what it wants to buy. */
 export const Goods: React.FC<{ title: string; icon: DiplomacyIconName; goods: readonly string[] }> = ({ title, icon, goods }) =>
   goods.length === 0 ? null : (
-    <div role="group" aria-label={title} className={band.exports}>
-      <span className={band.picture} title={title}>
-        <DiplomacyIcon name={icon} size={36} />
-      </span>
-      {goods.map((good) => (
-        <span key={good} role="img" aria-label={commodityName(good)} title={commodityName(good)} data-good={good} className={band.exportGood}>
-          <InkPicture src={goodsArt(good as WarehouseCommodities)} alt="" size={40} />
-        </span>
-      ))}
+    <div role="group" aria-label={title} className={page.part}>
+      <h4 className={page.partTitle}>
+        <DiplomacyIcon name={icon} size={28} />
+        {title}
+      </h4>
+      <ul className={page.partLines}>
+        {goods.map((good) => (
+          <li key={good} data-good={good}>
+            <InkPicture src={goodsArt(good as WarehouseCommodities)} alt="" size={30} />
+            {commodityName(good)}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 
-const EFFECT_ICON: Record<Exclude<TradeEffect["kind"], "subsidy">, DiplomacyIconName> = {
-  boycott: "boycott",
-  colonyBoycott: "colonyBoycott",
-  theyBoycott: "boycott",
-  grant: "grantLocked",
-  favoured: "favoured",
-};
-/** The part of an effect's words its picture does not say: "25%", "$1,000". */
-const figureOf = (text: string) => /\$[\d,]+|\d+%/.exec(text)?.[0];
+const FACT_ICON: Record<string, DiplomacyIconName> = { Provinces: "province", Military: "swords", Army: "regiments", Militia: "regiments", Industry: "industry", "Trades most with": "favoured" };
 
-const FACT_ICON: Record<string, DiplomacyIconName> = { Provinces: "province", Military: "army", Army: "regiments", Militia: "regiments", Industry: "industry" };
-
-/** FR-1684: one fact: its picture, and of its value the number or the word; the whole ("9 regiments, weaker than ours") is read and is the tooltip. */
-export const Fact: React.FC<{ term: string; value: string }> = ({ term, value }) => {
-  const short = /^[\w-]+/.exec(value)?.[0] ?? value;
+/** FR-1684, FR-1762: one fact: its picture, its name, and of its value the first part; the whole is read and is the tooltip. */
+export const Fact: React.FC<{ term: string; value: string; children?: React.ReactNode }> = ({ term, value, children }) => {
+  const short = value.split(",")[0];
   return (
-    <div className={band.fact} data-testid="fact" title={`${term}: ${value}`}>
-      <dt>
-        {FACT_ICON[term] && <DiplomacyIcon name={FACT_ICON[term]} size={34} />}
-        <span className={band.srOnly}>{term}</span>
-      </dt>
+    <div className={page.fact} data-testid="fact" title={`${term}: ${value}`}>
+      {FACT_ICON[term] && <DiplomacyIcon name={FACT_ICON[term]} size={42} />}
+      <dt>{term}</dt>
       <dd>
+        {children}
         {short}
-        <span className={band.srOnly}>{value.slice(short.length)}</span>
+        <span className={page.srOnly}>{value.slice(short.length)}</span>
       </dd>
     </div>
-  );
-};
-
-/**
- * FR-1070, FR-1684: the Information screen's band, in pictures. A Great Power's Industry fact adds FR-651's settled placing
- * ("capacity 9, 1st of 2") once a turn is ranked. The map and the list carry the countries' colours, so there is no key.
- */
-export const InfoBand: React.FC<FormProps & { history?: readonly RankRecord[]; abroad?: React.ReactNode }> = ({ row, state, nationId, history, abroad }) => {
-  const info = countryInfo(state, nationId, row);
-  const placing = row.kind === "Great Power" ? settledIndustryPlacing(state, history, row.id) : undefined;
-  const strength = row.strength.map((f) => (placing && f.term === "Industry" ? { ...f, value: `${f.value}, ${placing}` } : f));
-  const facts = info.military ? [strength[0], { term: "Military", value: info.military }, ...strength.slice(1)] : strength;
-  return (
-    <>
-      <div className={band.infoGrid}>
-        <div role="group" aria-label="Strength" className={band.column}>
-          <dl className={band.facts}>
-            {facts.map((fact) => (
-              <Fact key={fact.term} {...fact} />
-            ))}
-          </dl>
-        </div>
-        <div role="group" aria-label="Diplomatic status" className={band.column}>
-          <Status row={row} />
-        </div>
-        <div role="group" aria-label={`${row.name}: Trade policies`} className={band.column}>
-          <Goods title="Major exports" icon="exports" goods={info.exports} />
-          {info.effects.length > 0 && (
-            <ul className={band.pictures}>
-              {info.effects.map((effect) => (
-                <li key={effect.kind} data-testid="effect" className={band.picture} title={effect.text}>
-                  <DiplomacyIcon name={effect.kind === "subsidy" ? subsidyIcon(row.policy.subsidyPercent) : EFFECT_ICON[effect.kind]} size={36} />
-                  {effect.kind === "favoured" && <NationFlag nationId={effect.nationId ?? nationId} size="large" />}
-                  {(effect.kind === "boycott" || effect.kind === "colonyBoycott") && <NationFlag nationId={nationId} />}
-                  {effect.kind === "theyBoycott" && <NationFlag nationId={row.id} />}
-                  {figureOf(effect.text) && (
-                    <span className={band.figure} aria-hidden="true" data-figure={figureOf(effect.text)} />
-                  )}
-                  <span className={band.srOnly}>{effect.text}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {row.vote && row.votePoints && (
-          <div className={`${band.column} ${band.vote}`} title={row.vote}>
-            <DiplomacyIcon name="vote" size={36} />
-            <span className={band.votePoints} aria-hidden="true">
-              {row.votePoints.map(({ id, points }) => (
-                <span key={id} className={band.votePoint}>
-                  <NationFlag nationId={id} />
-                  <span className={band.figure} data-figure={points} />
-                </span>
-              ))}
-            </span>
-            <span className={band.srOnly} data-testid="council-vote">
-              {row.vote}
-            </span>
-          </div>
-        )}
-      </div>
-      {abroad}
-    </>
   );
 };
 
@@ -330,10 +238,10 @@ export const OfferBlock: React.FC<{ offer: OfferView; submitOrder: Submit }> = (
   const reasons = useReasons([offer.accept, offer.reject]);
   return (
     <div className={`${styles.block} ${styles.offerBlock}`} role="group" aria-labelledby={titleId} data-testid="offer">
-      <span id={titleId} className={band.srOnly}>
+      <span id={titleId} className={page.srOnly}>
         Offer
       </span>
-      <div className={band.offerHead}>
+      <div className={page.offerHead}>
         <DiplomacyIcon name={offer.icon} size={36} />
         <p className={styles.offerLine} data-testid="offer-line">
           {offer.text}
@@ -343,8 +251,8 @@ export const OfferBlock: React.FC<{ offer: OfferView; submitOrder: Submit }> = (
         {offer.effect}
       </p>
       <div className={styles.overtures}>
-        <ControlButton control={offer.reject} submitOrder={submitOrder} reasonId={reasons.idOf(offer.reject)} className={styles.warButton} />
-        <ControlButton control={offer.accept} submitOrder={submitOrder} reasonId={reasons.idOf(offer.accept)} className={styles.offerAccept} />
+        <ControlButton control={offer.reject} submitOrder={submitOrder} reasonId={reasons.idOf(offer.reject)}  />
+        <ControlButton control={offer.accept} submitOrder={submitOrder} reasonId={reasons.idOf(offer.accept)} className={page.brass} />
       </div>
       {reasons.list}
     </div>

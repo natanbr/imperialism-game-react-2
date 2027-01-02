@@ -7,7 +7,6 @@ import type { TradeBarrier } from "@/engine/market/partners";
 import type { GameState } from "@/types/GameState";
 import type { TradeCommodity } from "@/types/Market";
 import type { Nation } from "@/types/Nation";
-import { UNKNOWN_FILL } from "../market/diplomaticMapView";
 import { boardView } from "../market/boardView";
 import type { DiplomacyIconName } from "./iconNames";
 import type { MapBadge, WorldMapCountry } from "./worldMapView";
@@ -57,27 +56,15 @@ export function tradersOf(state: GameState, nationId: string, good: TradeCommodi
   return [...all.filter((t) => !t.barred), ...all.filter((t) => t.barred)];
 }
 
-/** The traders we cannot trade with, by what stands in the way. */
-export function barredBy(traders: readonly Trader[]): { icon: DiplomacyIconName; text: string; traders: Trader[] }[] {
-  const groups = new Map<DiplomacyIconName, { icon: DiplomacyIconName; text: string; traders: Trader[] }>();
-  for (const t of traders) {
-    if (!t.barred) continue;
-    const group = groups.get(t.barred.icon) ?? { ...t.barred, traders: [] };
-    group.traders.push(t);
-    groups.set(t.barred.icon, group);
-  }
-  return [...groups.values()];
-}
-
-/** The Trade map with a good picked: its traders keep their colour and say what they trade; every other land turns pale. */
-export function traderMap(countries: readonly WorldMapCountry[], traders: readonly Trader[]): WorldMapCountry[] {
+/** The Trade map with a good picked (a seller shows the good itself, a buyer the purse): its traders keep their colour and say what they trade; every other land turns pale. */
+export function traderMap(countries: readonly WorldMapCountry[], traders: readonly Trader[], good: TradeCommodity): WorldMapCountry[] {
   return countries.map((country) => {
     if (country.home) return country;
     const here = traders.filter((t) => t.id === country.id);
     const badges = here.map((t): MapBadge => ({
-      kind: t.side, icon: t.side === "sells" ? "exports" : "imports", title: t.text, text: String(t.units), ...(t.barred ? { barred: t.barred.icon } : {}),
+      kind: t.side, icon: t.side === "sells" ? "exports" : "imports", ...(t.side === "sells" ? { good } : {}), title: t.text, text: String(t.units), ...(t.barred ? { barred: t.barred.icon } : {}),
     }));
     const words = here.length > 0 ? here.map((t) => t.text.slice(t.name.length + 1)) : ["does not trade it"];
-    return { ...country, badges, fill: here.length > 0 ? country.fill : UNKNOWN_FILL, label: [country.name, ...words].join(", ") };
+    return { ...country, badges, ...(here.length === 0 && { dim: true as const }), label: [country.name, ...words].join(", ") };
   });
 }

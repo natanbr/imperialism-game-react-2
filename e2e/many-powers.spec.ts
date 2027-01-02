@@ -1,7 +1,7 @@
 // FR-806: a Random map with 4 Great Powers, started from the New game panel, plays, saves and comes back.
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Page, chooseMenu, takeSuggestedSite } from './seededGame';
+import { expect, startFreshSeededGame, test, type Page, chooseMenu, takeSuggestedSite, openCountryList } from './seededGame';
 
 async function capture(page: Page, testInfo: TestInfo, name: string) {
   const path = process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name);
@@ -49,7 +49,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
 
       await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
       const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-      for (const name of ['Valdoria', 'Corvenia', 'Estmoor']) await expect(diplomacy.getByRole('tab', { name, exact: true })).toBeVisible();
+      const countries = await openCountryList(page);
+      for (const name of ['Valdoria', 'Corvenia', 'Estmoor']) await expect(countries.getByRole('tab', { name, exact: true })).toBeVisible();
       await capture(page, testInfo, `four-powers-diplomacy-${size}.png`);
       await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 

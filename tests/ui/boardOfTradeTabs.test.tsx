@@ -21,6 +21,7 @@ import type { GameState } from '@/types/GameState';
 import { GoodsType, ResourceType } from '@/types/Resource';
 import { setPair, setTreasury, setWarehouse, treasury } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
+import { mapCountry, page, showCountry, showScreen, tile } from './diplomacyPick';
 import { text } from './domText';
 
 failOnActWarnings();
@@ -496,20 +497,16 @@ describe('FR-576 the Trade policies list', () => {
 
     act(() => useGameStore.setState({ isMarketOpen: false, isDiplomacyOpen: true }));
     render(<DiplomacyModal />);
-    const diplomacy = screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
-    fireEvent.click(within(within(diplomacy).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name: 'Trade' }));
-    // FR-1107: our own side's tiles (subsidy steps, Boycott); the map shows the order the tab sent, and the step in force
-    // applied there sends nothing
-    const band = within(within(diplomacy).getByTestId('our-orders-band'));
-    for (const label of ['No subsidy', 'Subsidy 50%', 'Boycott']) expect(band.getByTestId(`action-${label}`)).toBeTruthy();
-    expect(band.queryByRole('button', { name: 'Set policy' })).toBeNull();
-    const arvelia = within(within(diplomacy).getByRole('group', { name: /map$/ })).getByRole('button', { name: /^Arvelia,/ });
-    expect(arvelia.getAttribute('aria-label')).toBe('Arvelia, subsidy 50%');
+    showScreen('Trade');
+    showCountry('Arvelia');
+    // FR-1765: the country's page has the slider at the step the tab sent, and the boycott; no second step to confirm
+    for (const label of ['No subsidy', 'Subsidy 50%', 'Boycott']) expect(tile(label)).toBeTruthy();
+    expect(tile('Subsidy 50%').getAttribute('aria-pressed')).toBe('true');
+    expect(within(page()).queryByRole('button', { name: 'Set policy' })).toBeNull();
+    expect(mapCountry('Arvelia').getAttribute('aria-label')).toBe('Arvelia, subsidy 50%');
     const before = submitted.length;
-    fireEvent.click(band.getByTestId('action-Subsidy 50%'));
-    fireEvent.click(arvelia);
+    fireEvent.click(tile('Subsidy 50%'));
     expect(submitted.length).toBe(before);
-    expect(text(band.getByTestId('armed-hint'))).toBe('Subsidy 50% is already in force with Arvelia.');
   });
 });
 

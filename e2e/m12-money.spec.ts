@@ -1,4 +1,4 @@
-import { buyOnBoard, test, expect, Page, fillOffersFromBids } from './seededGame';
+import { buyOnBoard, test, expect, Page, fillOffersFromBids, showCountry, showDiplomacyTab } from './seededGame';
 
 // M12 lane L1 in the running app, on a new continent game (seed of the default game).
 // FR-1693 (was FR-397's "Repeat last turn's trades"): turn 1, a consulate with Arvelia and a purchase of 2 coal; End Turn; on
@@ -37,15 +37,13 @@ async function closeBoard(page: Page) {
   await expect(board(page)).toHaveCount(0);
 }
 
-/** Opens Diplomacy on `screen`, picks the action `label` on our side and applies it to Arvelia on the map, then closes. */
-async function inArvelia(page: Page, label: string, screen = 'Diplomatic') {
+/** Opens Diplomacy on `screen`, shows Arvelia and orders `label` on its page, then closes. */
+async function inArvelia(page: Page, label: string, screen: 'Treaties' | 'Trade' = 'Treaties') {
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-  // G12 (FR-1067): the overtures and the trade policies stand on their own file cards
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: screen, exact: true }).click();
-  // FR-1107 (Q-24 answer C): pick the action on our side, then click the country on the map
+  await showDiplomacyTab(page, screen);
+  await showCountry(page, 'Arvelia');
   await diplomacy.getByTestId(`action-${label}`).click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Arvelia', { exact: true }).click();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await expect(diplomacy).toHaveCount(0);
 }

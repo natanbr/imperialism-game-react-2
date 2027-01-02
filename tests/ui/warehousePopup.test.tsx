@@ -130,7 +130,7 @@ const supply = (key: string) => text(screen.getByTestId(`supply-${key}`));
 const abroad = () => screen.getByRole('region', { name: 'Goods from abroad' });
 
 describe('FR-1066 the source notes in the Foreign Office (Diplomacy)', () => {
-  it('FR-1066 FR-1070 FR-606 the notes stand in the Information band, under the world map, each with the good, its stock and FR-606\'s words', () => {
+  it('FR-1066 FR-1070 FR-606 the notes stand on our Information page, beside the world map, each with the good, its stock and FR-606\'s words', () => {
     const islands = newGame({ seed: 1, world: 'two-islands' });
     // Starting Wool, and saved Fish, Oil and Fuel (FR-606), with Oil Drilling
     const state = { ...islands, nations: islands.nations.map(n => n.id === N1 ? {
@@ -141,15 +141,15 @@ describe('FR-1066 the source notes in the Foreign Office (Diplomacy)', () => {
     const region = abroad();
     const dialog = screen.getByRole('dialog', { name: /Diplomacy/ });
     const map = within(dialog).getByRole('group', { name: 'Information map' });
-    // After the map, inside our own side's Information band (FR-1070; FR-1107: our side, where our orders are)
+    // After the map, on our own page (FR-1761)
     expect(map.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(dialog).getByTestId('our-orders-band').contains(region)).toBe(true);
+    expect(within(dialog).getByTestId('page-nation-1').contains(region)).toBe(true);
     const wool = state.nations[0].warehouse.wool;
     for (const [key, name, held, source] of [
       ['wool', 'Wool', String(wool), 'World market sells this'],
       ['oil', 'Oil', '2', 'No known supply'], ['fuel', 'Fuel', '1', 'World market sells this'], ['horses', 'Horses', '0', 'World market sells this'],
     ]) {
-      expect(supply(key), key).toBe(`${name} ${held} held No known local source · ${source}`);
+      expect(supply(key), key).toBe(`${name} ${held} held. No known local source · ${source}`);
       expect(screen.getByTestId(`supply-${key}`).querySelector('img')?.getAttribute('data-art'), key).toBe(artFileOf(goodsArt(key as WarehouseCommodities)));
     }
     // FR-616: the coastal capital fishes, so Fish has no note, while the region still lists the others

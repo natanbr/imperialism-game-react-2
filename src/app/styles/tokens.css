@@ -166,18 +166,18 @@
   --color-arrow-halo: #cbb48b;
   --color-army-move-light: #9cc285;
   --color-army-move-shade: #2f4a28;
-  /* The nine Imp1 relation swatches, level 0 to 8 (FR-151, FR-179): dark brown, red, orange, yellow, beige,
-     brown, grey, light green, dark green. Neighbours are at least 10 apart (ΔE76; tests/ui/palette.test.ts),
+  /* FR-1768: how a country feels about us, level 0 (hateful) to 8 (devoted), one ramp from red over sand to green in place
+     of the original's nine unordered colours (FR-151, FR-179). Neighbours are at least 10 apart (ΔE76; tests/ui/palette.test.ts),
      and the Diplomacy screen always names the level in words as well. */
-  --color-relation-0: #5b3a1e;
-  --color-relation-1: #c0392b;
-  --color-relation-2: #e07b2a;
-  --color-relation-3: #e8c547;
-  --color-relation-4: #e6d5ac;
-  --color-relation-5: #9c6b3c;
-  --color-relation-6: #8f8f8a;
-  --color-relation-7: #8fc27a;
-  --color-relation-8: #2f6b2f;
+  --color-relation-0: #7a1f1a;
+  --color-relation-1: #b93d2a;
+  --color-relation-2: #dc7630;
+  --color-relation-3: #e8ab3e;
+  --color-relation-4: #ead9a0;
+  --color-relation-5: #cfd28a;
+  --color-relation-6: #a2c272;
+  --color-relation-7: #67a252;
+  --color-relation-8: #2f6b2a;
   /* FR-1068 (G12, the original's Diplomacy maps 08 and 10): each Great Power's clear flag colour on the Diplomacy world map,
      the bright partner of its --color-nation-<slot> hue, under white lettering with a dark halo; one parchment for every
      free minor nation, and the ink of the land's edges. */
@@ -190,6 +190,8 @@
   --color-flag-map-7: #2fb0d8;
   --color-map-minor-land: #eddcbc;
   --color-map-land-edge: #7a4a2e;
+  /* FR-1760: land set back: no grant can go there, no scout sees it, it does not trade the good picked */
+  --color-map-pale-land: #c9bd9f;
   /* the names' white lettering, its dark halo (also under the selected country's outline) and the land's painted grain */
   --color-flag-map-lettering: #ffffff;
   --color-flag-map-ink: #1d140c;

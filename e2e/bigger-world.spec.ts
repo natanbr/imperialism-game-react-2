@@ -2,7 +2,7 @@
 // saves and comes back. Desktop only (the phone layout is parked, roadmap F2).
 import type { TestInfo } from '@playwright/test';
 import { SAVE_KEY, type SavedGame } from '../src/app/store/persistence';
-import { expect, startFreshSeededGame, test, type Page, chooseMenu, takeSuggestedSite } from './seededGame';
+import { expect, startFreshSeededGame, test, type Page, chooseMenu, takeSuggestedSite, openCountryList } from './seededGame';
 
 async function capture(page: Page, testInfo: TestInfo, name: string) {
   const path = process.env.SCREENSHOT_DIR ? `${process.env.SCREENSHOT_DIR}/${name}` : testInfo.outputPath(name);
@@ -49,7 +49,8 @@ test('FR-846 FR-840 FR-843 seven Great Powers and sixteen minors on a Large Rand
 
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-  for (const name of [...POWERS.slice(1), 'Halvane', 'Gallmora']) await expect(diplomacy.getByRole('tab', { name, exact: true })).toBeVisible();
+  const countries = await openCountryList(page);
+  for (const name of [...POWERS.slice(1), 'Halvane', 'Gallmora']) await expect(countries.getByRole('tab', { name, exact: true })).toBeVisible();
   await capture(page, testInfo, 'bigger-world-diplomacy.png');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 

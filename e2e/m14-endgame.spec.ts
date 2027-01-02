@@ -1,4 +1,4 @@
-import { expect, test, chooseMenu } from './seededGame';
+import { expect, test, chooseMenu, clickCountry, showDiplomacyTab } from './seededGame';
 import { continueCouncilSave } from './councilSave';
 
 test('FR-506 the entire winning threshold is visible in the 1280px HUD before opening Nation', async ({ page }) => {
@@ -65,11 +65,11 @@ test('FR-503 FR-507 giving a grant in Diplomacy wins the seventh vote at the fir
   await continueCouncilSave(page, 'grant');
   await page.getByRole('button', { name: 'Diplomacy', exact: true }).click();
   const diplomacy = page.getByRole('dialog', { name: 'Diplomacy' });
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Relationships', exact: true }).click();
-  // FR-1107 (Q-24 answer C): pick the grant on our side, then click Pellis on the map; FR-1109 the question in our band
+  await showDiplomacyTab(page, 'Grants');
+  // FR-1764: pick the grant, then click the country on the map
   await diplomacy.getByTestId('action-Give $1,000 once').click();
-  await diplomacy.getByRole('group', { name: /map$/ }).getByText('Pellis', { exact: true }).click();
-  await diplomacy.getByTestId('our-orders-band').getByRole('group', { name: 'Confirm grant to Pellis' }).getByRole('button', { name: 'Give $1,000' }).click();
+  await clickCountry(page, 'Pellis');
+  await expect(diplomacy.getByTestId('armed-hint')).toHaveText('Give $1,000 once: ordered for Pellis.');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   const council = page.getByRole('dialog', { name: 'Council of Governors' });

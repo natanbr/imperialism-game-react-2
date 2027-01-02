@@ -65,7 +65,7 @@ interface CountryTabProps {
  * One country in the slim list beside the map (FR-237, FR-1074): its relation swatch, flag and name, a marker while orders
  * toward it stand this turn and one while it has an offer to us unanswered (FR-410). Its kind, the relation in words
  * (FR-177, FR-179) and its treaties ("since the start" for the Great Powers' start treaties, FR-240) are the tab's
- * description, read but not drawn: the band under the map shows them.
+ * description, read but not drawn: the page shows them.
  */
 const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, onSelect, tabRef, armed }) => {
   const nameId = useId();
@@ -117,7 +117,7 @@ const CountryTab: React.FC<CountryTabProps> = ({ row, marks, selected, panelId, 
           </span>
         )}
       </span>
-      {/* FR-1074: the kind, the relation in words and the treaties are the tab's description; the band shows them */}
+      {/* FR-1074: the kind, the relation in words and the treaties are the tab's description; the page shows them */}
       <span id={infoId} className={styles.srOnly}>
         <span data-testid="country-kind">{row.kind}</span>
         {", "}
@@ -145,14 +145,15 @@ interface CountryListProps {
   rows: readonly CountryRowView[];
   /** FR-1102: our own country, first in the list. */
   us: { id: CountryId; name: string };
-  /** The country whose side the screen shows (FR-1101): the selected tab. */
+  /** The country whose page shows: the selected tab. */
   selectedId: CountryId;
   panelId: string;
-  onSelect: (id: CountryId) => void;
-  /** The map's countries from the selected country's side, for the marks beside each flag (FR-1102). */
+  /** `how`: the arrow keys walk the list, which stays open; a click chooses. */
+  onSelect: (id: CountryId, how: "click" | "key") => void;
+  /** The map's countries, for the marks beside each flag (FR-1102). */
   countries: readonly WorldMapCountry[];
   screen: DiplomacyScreen;
-  /** The relation level of each country with the country seen (FR-1102's swatch). */
+  /** How each country feels about the country whose view the map has (FR-1102's swatch). */
   levels: Readonly<Record<string, number | undefined>>;
   /**
    * FR-1410: an action picked on our side: a click on a country here applies it there, as on the map (it dropped the action
@@ -162,9 +163,9 @@ interface CountryListProps {
 }
 
 /**
- * The left pane of the Diplomacy screen (FR-237; FR-1102, roadmap I2): our own country first, marked as ours, then the
+ * The list of countries (FR-237; FR-1102, roadmap I2), opened from the page's head (FR-1761): our own country first, marked as ours, then the
  * Great Powers in a full border of their colour, then the minor nations, plainer, each part under a small heading. A tab
- * selects the country whose side the screen shows (FR-1101). Arrow Down and Up (wrapping), Home and End move the focus and
+ * selects the country whose page shows. Arrow Down and Up (wrapping), Home and End move the focus and
  * the selection; only the selected tab is in the Tab order (roving tabindex), so Tab goes from the list to the details.
  */
 export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, panelId, onSelect, countries, screen, levels, armed }) => {
@@ -172,7 +173,7 @@ export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, 
   const ids = [us.id, ...rows.map((r) => r.id)];
   const move = (to: number) => {
     const id = ids[(to + ids.length) % ids.length];
-    onSelect(id);
+    onSelect(id, "key");
     tabs.current.get(id)?.focus();
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -199,11 +200,11 @@ export const CountryList: React.FC<CountryListProps> = ({ rows, us, selectedId, 
   };
   const tab = (row: CountryRowView) => (
     <CountryTab key={row.id} row={row} marks={marksOf(row.id)} selected={row.id === selectedId} panelId={panelId} armed={armedAt(row.id)}
-      onSelect={() => (armed ? armed.apply(row.id) : onSelect(row.id))} tabRef={ref(row.id)} />
+      onSelect={() => (armed ? armed.apply(row.id) : onSelect(row.id, "click"))} tabRef={ref(row.id)} />
   );
   return (
     <div role="tablist" aria-label="Countries" aria-orientation="vertical" data-columns={columns} className={styles.countryList} onKeyDown={onKeyDown}>
-      <UsTab us={us} marks={marksOf(us.id)} selected={selectedId === us.id} panelId={panelId} onSelect={() => onSelect(us.id)} tabRef={ref(us.id)} />
+      <UsTab us={us} marks={marksOf(us.id)} selected={selectedId === us.id} panelId={panelId} onSelect={() => onSelect(us.id, "click")} tabRef={ref(us.id)} />
       <Part name="Great Powers" count={powers.length} columns={columns}>{powers.map(tab)}</Part>
       <Part name="Minor nations" count={minors.length} columns={columns}>{minors.map(tab)}</Part>
     </div>
@@ -258,7 +259,7 @@ const UsTab: React.FC<{
         <span className={styles.usBadge} aria-hidden="true">us</span>
         <Marks marks={marks} />
       </span>
-      <span id={whoId} className={styles.srOnly}>Our country: our orders</span>
+      <span id={whoId} className={styles.srOnly}>Our country</span>
     </button>
   );
 };

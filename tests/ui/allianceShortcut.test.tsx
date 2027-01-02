@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
-// FR-1095 (roadmap H2, owner's card Q-23 "Both", 2026-12-10): Propose alliance one click from a Great Power chosen on the
-// Diplomacy map, in the band's title row on every screen but Diplomatic overtures (its Alliance tile is there).
+// FR-1095 (owner's card Q-23 "Both", 2026-12-10), as FR-1762 and FR-1763 have it: an alliance one click from a Great Power
+// chosen on the map: its page offers it on Information as the next step, and on Treaties.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import { DiplomacyModal } from '@/components/DiplomacyModal';
 import { useGameStore } from '@/store/rootStore';
 import { newGame, type Order } from '@/engine';
 import type { GameState } from '@/types/GameState';
 import { setPair } from '../engine/fixtures';
 import { failOnActWarnings } from './actWarnings';
+import { mapCountry, page, queryTile, refusal, showScreen, tile } from './diplomacyPick';
 
 failOnActWarnings();
 
 const N1 = 'nation-1';
 const N2 = 'nation-2';
-const ARVELIA = 'minor-1';
 const start = (): GameState => newGame({ seed: 1, world: 'continent' });
 let submitted: Order[] = [];
 
@@ -26,44 +26,28 @@ function open(state: GameState = start()) {
   return render(<DiplomacyModal />);
 }
 
-const dialog = () => screen.getByRole('dialog', { name: 'Diplomacy — Testland' });
-const map = () => within(dialog()).getByRole('group', { name: /map$/ });
-const land = (id: string) => map().querySelector(`[data-country="${id}"]`) as HTMLElement;
-const shortcut = () => within(dialog()).queryByRole('button', { name: 'Propose alliance' });
-const showScreen = (name: string) =>
-  fireEvent.click(within(within(dialog()).getByRole('tablist', { name: 'Diplomacy screens' })).getByRole('tab', { name }));
-
 beforeEach(() => useGameStore.setState(useGameStore.getInitialState()));
 
-// FR-1107: the shortcut now picks the Alliance overture on our side; the next click on a Great Power on the map sends it
-describe('FR-1095 Propose alliance from the map', () => {
-  it('Propose alliance picks the Alliance overture; a Great Power clicked on the map gets it', () => {
+describe('FR-1095 an alliance from the map', () => {
+  it('a Great Power clicked on the map offers the alliance on Information as the next step; ordered, it can be taken back there', () => {
     open();
-    fireEvent.click(shortcut()!);
-    expect(shortcut()!.getAttribute('aria-pressed')).toBe('true');
-    expect(land(N2).getAttribute('data-armed')).toBe('ok');
-    fireEvent.click(land(N2));
+    fireEvent.click(mapCountry('Valdoria'));
+    fireEvent.click(tile('Alliance'));
     expect(submitted).toEqual([{ kind: 'proposeOverture', nationId: N1, overture: 'alliance', targetId: N2 }]);
-    // Ordered for this End Turn: picked again, the map refuses Valdoria with its reason
-    fireEvent.click(shortcut()!);
-    expect(land(N2).getAttribute('data-armed')).toBe('refused');
-    expect(land(N2).getAttribute('aria-description')).toMatch(/^Alliance: ./);
+    expect(queryTile('Alliance')).toBeNull();
+    fireEvent.click(within(page()).getByTestId('take-back-Alliance'));
+    expect(submitted.at(-1)).toEqual({ kind: 'withdrawOverture', nationId: N1, overture: 'alliance', targetId: N2 });
+    showScreen('Treaties');
+    expect(tile('Alliance')).toBeTruthy();
   });
 
-  it('refused toward a minor nation and while allied: the map says why, the click does nothing (FR-1143) and nothing is sent', () => {
+  it('not offered while allied, nor to a minor nation, whose next step is another', () => {
     open(setPair(start(), N1, N2, { alliance: true }));
-    fireEvent.click(shortcut()!);
-    expect(land(N2).getAttribute('data-armed')).toBe('refused');
-    expect(land(ARVELIA).getAttribute('data-armed')).toBe('refused');
-    fireEvent.click(land(ARVELIA));
-    expect(submitted).toEqual([]);
-    expect(within(dialog()).getByTestId('armed-hint').textContent).toBe('Alliance: click a country.');
-  });
-
-  it('the Diplomatic overtures screen keeps only its Alliance tile', () => {
-    open();
-    showScreen('Diplomatic');
-    expect(shortcut()).toBeNull();
-    expect(within(dialog()).getByTestId('action-Alliance')).toBeTruthy();
+    fireEvent.click(mapCountry('Valdoria'));
+    expect(within(page()).queryByTestId(/^action-/)).toBeNull();
+    expect(refusal('Alliance', 'Valdoria')).toBe('signed');
+    expect(refusal('Alliance', 'Arvelia')).toBe('not offered');
+    showScreen('Information');
+    expect(tile('Consulate')).toBeTruthy();
   });
 });

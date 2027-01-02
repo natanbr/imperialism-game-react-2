@@ -2,7 +2,7 @@
 import {
   battleOutcome,
   provinceOf,
-  RELATION_SWATCHES,
+  RELATION_WORDS,
   seasonOf,
   type BattleOutcome,
   type BattleResolvedEvent,
@@ -110,7 +110,7 @@ export const REFUSAL_TEXT: Record<RejectReason, string> = {
   "at-war": "we are at war with them",
   boycott: "one of us boycotts the other",
   "not-at-war": "we are not at war with them",
-  "relations-too-low": "relations must be dark green (level 9 of 9)",
+  "relations-too-low": "they must be devoted to us (level 9 of 9)",
   colony: "it is a colony, ruled by its owner",
   "no-seller": "no minor nation sells this",
   "sellers-barred": "we may not trade with any seller",
@@ -397,14 +397,14 @@ function diplomacyText(event: GameEvent, name: (countryId: string) => string): s
       return `${name(event.targetId)} refused our ${event.overture === "alliance" ? "alliance" : "peace offer"}.`;
     case "overture-failed":
       // FR-1164 (OC-45): the minor refused the invitation, as the original's newspaper puts it
-      if (event.overture === "empire" && event.reason === "relations-too-low") return `${name(event.targetId)} remains independent: our relations are not yet dark green.`;
+      if (event.overture === "empire" && event.reason === "relations-too-low") return `${name(event.targetId)} remains independent: it is not yet devoted to us.`;
       return `${FAILED_OVERTURE[event.overture](name(event.targetId))} failed: ${REFUSAL_TEXT[event.reason]}.`;
     case "war-declared":
       return `War declared on ${name(event.targetId)}! The war starts next turn.`;
     case "attacks-cancelled":
       return `Attacks on ${name(event.targetId)} called off: peace was made.`;
     case "relation-changed": {
-      const change = `Relations with ${name(event.otherId)}: ${RELATION_SWATCHES[event.from]} to ${RELATION_SWATCHES[event.to]}`;
+      const change = `Relations with ${name(event.otherId)}: ${RELATION_WORDS[event.from]} to ${RELATION_WORDS[event.to]}`;
       // FR-239: the wars that moved it, seen from this nation ("our war on Lorran", "Valdoria's war on us")
       const war = ({ aggressorId, targetId }: { aggressorId: string; targetId: string }) =>
         `${aggressorId === event.nationId ? "our" : `${name(aggressorId)}'s`} war on ${targetId === event.nationId ? "us" : name(targetId)}`;
@@ -794,7 +794,7 @@ export function otherNationEventText(event: GameEvent, nameOf: (countryId: strin
     case "alliance-broken":
       return allianceBrokenNews(event, nameOf, "it", "it");
     case "relation-changed": {
-      const change = `Relations with ${nameOf(event.otherId)}: ${RELATION_SWATCHES[event.from]} to ${RELATION_SWATCHES[event.to]}`;
+      const change = `Relations with ${nameOf(event.otherId)}: ${RELATION_WORDS[event.from]} to ${RELATION_WORDS[event.to]}`;
       const war = ({ aggressorId, targetId }: { aggressorId: string; targetId: string }) =>
         `${aggressorId === event.nationId ? "its" : `${nameOf(aggressorId)}'s`} war on ${targetId === event.nationId ? "it" : nameOf(targetId)}`;
       return event.wars && event.wars.length > 0 ? `${change} (${event.wars.map(war).join(" and ")}).` : `${change}.`;

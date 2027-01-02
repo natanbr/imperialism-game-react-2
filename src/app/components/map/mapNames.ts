@@ -17,8 +17,8 @@ export interface PlacedName {
 
 /** Bold Georgia, about 0.6 em a letter. */
 export const nameWidth = (name: string, size: number): number => name.length * 0.6 * size;
-/** The height kept for a line, its capitals and descenders. */
-const LINE = 0.95;
+/** The height kept for a line: its capitals, descenders and halo. */
+const LINE = 1.05;
 /** Room between two names, for their dark halo. */
 const GAP = 6;
 /** How far a name may stand from its place, in letter heights of the full size: up, and less down, where its badges are. */

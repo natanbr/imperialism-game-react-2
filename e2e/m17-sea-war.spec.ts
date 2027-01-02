@@ -7,7 +7,7 @@ import { createGameStore } from '../src/app/store/rootStore';
 import { SAVE_KEY, saveOf, type SavedGame } from '../src/app/store/persistence';
 import type { Fleet } from '../src/app/types/Navy';
 import { GoodsType, MaterialType, ResourceType } from '../src/app/types/Resource';
-import { beforeOriginalRules, continueSavedGame, expect, oldCouncilCalendar, startFreshSeededGame, test, type Locator, type Page, openHelp, chooseMenu } from './seededGame';
+import { beforeOriginalRules, continueSavedGame, expect, oldCouncilCalendar, startFreshSeededGame, test, type Locator, type Page, openHelp, chooseMenu, openCountryList, orderTreaty, showCountry, showDiplomacyTab } from './seededGame';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -103,18 +103,12 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   const openShipyard = () => capital.getByRole('navigation', { name: 'Capital sections' }).getByRole('button', { name: 'Shipyard', exact: true }).click();
   const openDiplomacy = page.getByRole('button', { name: 'Diplomacy', exact: true });
   const diplomacy = page.getByRole('dialog', { name: /^Diplomacy/ });
-  const island = diplomacy.getByRole('group', { name: /map$/ }).getByText('Sundmark', { exact: true });
-  // FR-1107 (Q-24 answer C): Declare war is picked on our side; FR-1108 the map marks where it cannot go and why
-  const declare = diplomacy.getByTestId('action-Declare war');
-  const sundmarkOnMap = diplomacy.getByRole('group', { name: /map$/ }).getByRole('button', { name: /^Sundmark,/ });
 
   await openDiplomacy.click();
-  // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  await declare.click();
+  await showDiplomacyTab(page, 'Treaties');
   // FR-1669: war on an island needs no warship first
-  await expect(sundmarkOnMap).toHaveAttribute('data-armed', 'ok');
-  await page.keyboard.press('Escape'); // puts the action down
+  await showCountry(page, 'Sundmark');
+  await expect(diplomacy.getByTestId('action-Declare war')).toBeVisible();
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
   await openCapital();
@@ -132,11 +126,8 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await advance(page, 7);
 
   await openDiplomacy.click();
-  // G12 (FR-1067): the overtures stand on their own file card
-  await diplomacy.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  await declare.click();
-  await island.click();
-  await diplomacy.getByTestId('our-orders-band').getByRole('group', { name: 'Confirm war on Sundmark' }).getByRole('button', { name: 'Declare war' }).click();
+  await showDiplomacyTab(page, 'Treaties');
+  await orderTreaty(page, 'Declare war', 'Sundmark');
   await diplomacy.getByRole('button', { name: 'Close diplomacy' }).click();
 
   // FR-1062: the squadron is commanded on the map, not in the Shipyard
@@ -195,11 +186,10 @@ test('FR-556 commission, sail and land at Sundmark, then see the survivors and c
   await survivors.getByRole('button', { name: 'Close army' }).click();
 
   await openDiplomacy.click();
-  const colonyTab = diplomacy.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Sundmark', exact: true });
-  await expect(colonyTab.getByTestId('treaty').first()).toHaveText('Colony');
-  // FR-1101: our colony's own side, read-only
-  await colonyTab.click();
-  await expect(diplomacy.getByTestId('subject-minor-2')).toBeVisible();
+  // A colony's land is drawn as ours, with no name of its own: the list has its page
+  await (await openCountryList(page)).getByRole('tab', { name: 'Sundmark', exact: true }).click();
+  await showDiplomacyTab(page, 'Information');
+  await expect(diplomacy.getByTestId('treaty').first()).toHaveText('Colony');
   if (process.env.SCREENSHOT_DIR) {
     const screenshot = process.env.M17_FRESH_START === '1' ? 'm17-new-game-sundmark-colony' : 'm17-sundmark-colony';
     await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${screenshot}.png` });

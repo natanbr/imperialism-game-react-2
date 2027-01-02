@@ -1,4 +1,4 @@
-import { test, expect, Page, chooseMenu, menuButton } from './seededGame';
+import { test, expect, Page, chooseMenu, menuButton, showDiplomacyTab } from './seededGame';
 
 // FR-236 (M6 QA fix round, item 1) in the running app: every game dialog is a modal dialog built on one shared
 // component. Opened from its HUD button it is aria-modal and takes the focus; Tab and Shift+Tab keep the focus inside;
@@ -111,33 +111,21 @@ test('FR-236 Diplomacy over Capital: Escape closes Diplomacy only and the focus 
   expect(errors).toEqual([]);
 });
 
-test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, Tab from the war question, Escape answers the question from anywhere (QA review F4, F1, F3)', async ({ page }) => {
-  // Re-recorded by FR-1107 to FR-1109 (Q-24 answer C): the action is picked on our side (its tile pressed), then applied
-  // to a country on the map, with Enter on the country as with a click; the war question and the orders stand in our band.
+test('FR-236 the keyboard on the Diplomacy screen: a treaty by the keys, Tab from the war question, Escape answers the question from anywhere (QA review F4, F1, F3)', async ({ page }) => {
+  // Re-recorded by FR-1761 and FR-1763: Enter on a country on the map shows its page, whose cards hold the orders and the war question.
   const errors = collectErrors(page);
   await open(page);
   await page.getByRole('button', { name: /^Diplomacy$/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Diplomacy' });
-  // G12 (FR-1067, FR-1071): the overtures stand on their own file card
-  await dialog.getByRole('tablist', { name: 'Diplomacy screens' }).getByRole('tab', { name: 'Diplomatic', exact: true }).click();
-  // Our list tab, where Tab goes on into our band
-  await dialog.getByRole('tablist', { name: 'Countries' }).getByRole('tab', { name: 'Testland', exact: true }).click();
-  const ours = dialog.getByTestId('our-orders-band');
-  const consulate = ours.getByTestId('action-Consulate');
-  const warTile = ours.getByTestId('action-Declare war');
+  await showDiplomacyTab(page, 'Treaties');
   const arvelia = dialog.getByRole('group', { name: /map$/ }).getByRole('button', { name: /^Arvelia,/ });
   const withdraw = dialog.getByRole('button', { name: 'Withdraw consulate (Arvelia)' });
-
-  // Tab reaches the first tile; Enter picks it
-  await page.keyboard.press('Tab');
-  await expect(consulate).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(consulate).toHaveAttribute('aria-pressed', 'true');
-  // Enter on Arvelia on the map applies it there and puts it down
   await arvelia.focus();
   await page.keyboard.press('Enter');
+  await expect(dialog.getByTestId('band-title')).toHaveText('Arvelia');
+  await dialog.getByTestId('action-Consulate').focus();
+  await page.keyboard.press('Enter');
   await expect(dialog.getByTestId('ordered').locator('title')).toHaveText([/^Arvelia: Consulate/]);
-  await expect(consulate).toHaveAttribute('aria-pressed', 'false');
   // F4, FR-1685: Enter on the order's badge takes it back; the focus stays on its country, not the page's top
   await withdraw.focus();
   await page.keyboard.press('Enter');
@@ -145,22 +133,22 @@ test('FR-236 the keyboard on the Diplomacy screen: Tab goes on after an order, T
   await expect(arvelia).toBeFocused();
 
   // F1: from the war question (a focused group), Tab goes to its "Declare war", then "Keep the peace"
-  await warTile.click();
-  await arvelia.click();
-  const ask = ours.getByRole('group', { name: 'Confirm war on Arvelia' });
+  const war = dialog.getByTestId('action-Declare war');
+  await war.click();
+  const ask = dialog.getByRole('group', { name: 'Confirm war on Arvelia' });
   await expect(ask).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(ask.getByRole('button', { name: 'Declare war' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(ask.getByRole('button', { name: 'Keep the peace' })).toBeFocused();
   // F3: on the next control, outside the question, Escape keeps the peace and the dialog stays; the focus goes back to the
-  // war tile
+  // war card's button
   await page.keyboard.press('Tab');
   await expect(ask.getByRole('button', { name: 'Keep the peace' })).not.toBeFocused();
   await page.keyboard.press('Escape');
   await expect(ask).toHaveCount(0);
   await expect(dialog).toBeVisible();
-  await expect(warTile).toBeFocused();
+  await expect(war).toBeFocused();
   await expect(dialog.getByTestId('ordered')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

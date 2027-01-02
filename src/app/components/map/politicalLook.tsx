@@ -10,9 +10,10 @@ export const softFlag = (fill: string): string => `color-mix(in srgb, ${fill} 78
 /** The blur and the ink edge as shares of a tile (mini map: 9 and 4 map pixels on a 42 px tile). */
 export const SMOOTH_PER_TILE = 9 / 42;
 export const COAST_PER_TILE = 4 / 42;
+const EDGE_PER_TILE = 3 / 42;
 
 interface Props {
-  /** Prefix of the filter ids: `${id}-smooth`, `${id}-coast`, `${id}-ring-under`, `${id}-ring-over`. */
+  /** Prefix of the filter ids: `${id}-smooth`, `${id}-edged`, `${id}-coast`, `${id}-ring-under`, `${id}-ring-over`. */
   id: string;
   /** One tile's width in the SVG's units. */
   tile: number;
@@ -38,6 +39,20 @@ const ring = (id: string, tile: number, width: number, area: Props["area"]) => (
   </filter>
 );
 
+/** FR-1760: the country smoothed, with a fine ink line just inside its edge, so lands of one colour stay apart. */
+const edged = (id: string, tile: number, area: Props["area"]) => (
+  <filter id={id} filterUnits="userSpaceOnUse" {...area}>
+    {smooth(tile)}
+    <feMorphology in="smooth" operator="erode" radius={tile * EDGE_PER_TILE} result="inner" />
+    <feFlood style={{ floodColor: "var(--color-map-land-edge)" }} result="ink" />
+    <feComposite in="ink" in2="smooth" operator="in" result="land" />
+    <feMerge>
+      <feMergeNode in="land" />
+      <feMergeNode in="inner" />
+    </feMerge>
+  </filter>
+);
+
 /**
  * The look's filters. Draw the land twice: once filled with ink under `${id}-coast` (the edge), then the countries in
  * `softFlag` colours under `${id}-smooth`. A filter changes only the picture: clicks still land on the tiles' own shapes.
@@ -53,8 +68,9 @@ export function PoliticalLookFilters({ id, tile, area }: Props) {
         {smooth(tile)}
         <feMorphology in="smooth" operator="dilate" radius={tile * COAST_PER_TILE} />
       </filter>
-      {ring(`${id}-ring-under`, tile, tile * 0.2, area)}
-      {ring(`${id}-ring-over`, tile, tile * 0.1, area)}
+      {edged(`${id}-edged`, tile, area)}
+      {ring(`${id}-ring-under`, tile, tile * 0.34, area)}
+      {ring(`${id}-ring-over`, tile, tile * 0.2, area)}
     </>
   );
 }
