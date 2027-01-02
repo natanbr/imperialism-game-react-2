@@ -5,7 +5,7 @@ import { NationFlag } from "../NationFlag";
 import { useSliderDraft } from "../useSliderDraft";
 import { GoodsColumn, type Submit } from "./CountryPage";
 import { shopWindow } from "./countryPageView";
-import { DiplomacyIcon } from "./DiplomacyIcons";
+import { DiplomacyIcon, TreatyRoll } from "./DiplomacyIcons";
 import { policyButtons, subsidyPriceText, type CountryRowView, type PolicyToggleView } from "./diplomacyView";
 import type { DiplomacyIconName } from "./iconNames";
 import { countryInfo } from "./worldMapView";
@@ -88,7 +88,7 @@ const StopCard: React.FC<{ toggle: PolicyToggleView; icon: DiplomacyIconName; wo
   const refused = toggle.refusal !== undefined;
   return (
     <li className={page.row} title={toggle.help}>
-      <DiplomacyIcon name={icon} size={42} />
+      <TreatyRoll name={icon} width={64} />
       <span>{words}</span>
       <button
         type="button"
@@ -117,7 +117,7 @@ export const TradePage: React.FC<Props> = (props) => {
     <>
       {colony ? (
         <p className={page.row}>
-          <DiplomacyIcon name="empire" size={42} /> {colony.text}
+          <TreatyRoll name="empire" width={64} /> {colony.text}
         </p>
       ) : (
         <div className={page.goodsPair} title={lastTurn ? "Its orders of the last turn" : undefined}>

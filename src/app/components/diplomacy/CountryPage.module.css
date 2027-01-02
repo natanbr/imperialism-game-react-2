@@ -1,5 +1,5 @@
-/* FR-1760 to FR-1767 (owner's picks 2027-01-02, look 1 "the game's own paintings"): the page beside the Diplomacy screen's map:
-   cream paper, brown ink, brass for what we can order, red for war. Tokens in styles/tokens.css. */
+/* FR-1760 to FR-1767 (owner's picks 2027-01-02), FR-1769 (look 3, the minister's desk): the page beside the Diplomacy screen's map: a
+   sheet of paper on the desk, brown ink, the folders' yellow for what we can order, red for war. Tokens in styles/tokens.css. */
 
 .page {
   position: relative;
@@ -10,8 +10,9 @@
   gap: 10px;
   padding: 14px 16px 12px;
   color: var(--color-text-primary);
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-art-brass-shade);
+  background: linear-gradient(var(--color-desk-paper), var(--color-desk-paper-foot));
+  border: 1px solid var(--color-desk-folder-edge);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-desk-dark) 55%, transparent);
   font-size: 15px;
   line-height: 1.35;
 }
@@ -117,7 +118,8 @@
 .brass,
 .brass:hover:not(:disabled) {
   color: var(--color-art-ink);
-  background: linear-gradient(var(--color-art-brass-light), var(--color-art-brass));
+  background: var(--color-bg-button);
+  border: 2px solid var(--color-art-ink);
 }
 
 .danger,
@@ -310,7 +312,7 @@
   position: sticky;
   bottom: -2px;
   z-index: 1;
-  background: var(--color-surface-raised);
+  background: var(--color-desk-paper-foot);
 }
 
 /* FR-1763: a step of friendship, and the war card of the same size */
@@ -353,8 +355,8 @@
 }
 
 .stepOpen {
-  background: color-mix(in srgb, var(--color-art-brass-light) 55%, var(--color-surface-raised));
-  border-color: var(--color-art-brass-shade);
+  background: var(--color-desk-mark);
+  border-color: var(--color-art-ink);
 }
 
 .stepLater > svg,
@@ -381,7 +383,7 @@
   padding: 0 7px;
   font-size: 13px;
   font-weight: 600;
-  background: var(--color-art-brass-light);
+  background: var(--color-desk-mark);
   border-radius: 3px;
 }
 
@@ -405,8 +407,8 @@
 
 .picked,
 .picked:hover:not([aria-disabled="true"]) {
-  background: color-mix(in srgb, var(--color-art-brass-light) 70%, var(--color-surface-raised));
-  border-color: var(--color-art-brass-shade);
+  background: var(--color-desk-mark);
+  border-color: var(--color-art-ink);
 }
 
 /* FR-1764 */
@@ -468,14 +470,14 @@
   font: inherit;
   font-weight: 600;
   color: var(--color-text-muted);
-  background: var(--color-surface-sunken);
+  background: var(--color-desk-folder);
   border: 0;
   cursor: pointer;
 }
 
 .switch button[aria-pressed="true"] {
   color: var(--color-art-ink);
-  background: linear-gradient(var(--color-art-brass-light), var(--color-art-brass));
+  background: var(--color-desk-paper);
 }
 
 .switch button:focus-visible {
@@ -523,13 +525,13 @@
 .slider::-webkit-slider-runnable-track {
   height: var(--track);
   border-radius: 4px;
-  background: linear-gradient(to right, var(--color-art-brass-shade) var(--fill), var(--color-border-strong) var(--fill));
+  background: linear-gradient(to right, var(--color-desk-slate) var(--fill), var(--color-desk-folder) var(--fill));
 }
 
 .slider::-moz-range-track {
   height: var(--track);
   border-radius: 4px;
-  background: linear-gradient(to right, var(--color-art-brass-shade) var(--fill), var(--color-border-strong) var(--fill));
+  background: linear-gradient(to right, var(--color-desk-slate) var(--fill), var(--color-desk-folder) var(--fill));
 }
 
 .slider::-webkit-slider-thumb {
@@ -670,6 +672,70 @@
   gap: 7px;
 }
 
+/* FR-1691: the selected province's power stays in sight over its list */
+.powerCard {
+  position: sticky;
+  top: -2px;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  background: var(--color-desk-mark);
+  border: 1px solid var(--color-art-ink);
+  border-radius: var(--radius-sm);
+}
+
+.powerCard h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 700 18px/1.2 var(--font-heading);
+}
+
+.powerCard p {
+  margin: 0;
+}
+
+.force {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.power {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.power strong {
+  min-width: 52px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-art-ink);
+  border-radius: 3px;
+  text-align: center;
+  font-size: 22px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.force ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.force li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+}
+
 .provinces {
   padding-top: 10px !important;
   border-top: 1px solid var(--color-border);
@@ -684,8 +750,8 @@
 }
 
 .provinces button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--color-art-brass-light) 55%, var(--color-surface-raised));
-  border-color: var(--color-art-brass-shade);
+  background: var(--color-desk-mark);
+  border-color: var(--color-art-ink);
 }
 
 .count {
@@ -775,10 +841,15 @@
     padding-block: 4px !important;
   }
 
-  .step > svg,
   .row > svg {
     width: 36px;
     height: 36px;
+  }
+
+  .step > svg,
+  .row > svg[data-roll] {
+    width: 58px;
+    height: 44px;
   }
 
   .goodsColumn li,
@@ -803,6 +874,10 @@
 }
 
 @media (max-width: 599.98px) {
+  .buttonWords {
+    display: none;
+  }
+
   .page {
     flex: 1 1 56%;
     min-height: 0;

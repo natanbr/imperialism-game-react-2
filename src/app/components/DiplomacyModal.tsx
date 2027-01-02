@@ -4,7 +4,8 @@ import { countryName, relationLevel, type CountryId, type Order } from "@/engine
 import type { TradeCommodity } from "@/types/Market";
 import { useGameStore } from "../store/rootStore";
 import { selectActiveNation } from "../store/selectors";
-import { GROUND_ART, UI_ART } from "./art/inkArt";
+import { InkPicture } from "./art/ArtPicture";
+import { UI_ART } from "./art/inkArt";
 import { ScreenSwitch, showScreen } from "./card/ScreenSwitch";
 import switchStyles from "./card/ScreenSwitch.module.css";
 import { BuildingBanner } from "./city/BuildingBanner";
@@ -20,7 +21,7 @@ import { DiplomacyWorldMap } from "./diplomacy/DiplomacyWorldMap";
 import { GoodsAbroad } from "./diplomacy/GoodsAbroad";
 import { GrantsPage, type PendingGrant } from "./diplomacy/GrantsPage";
 import { MilitaryMap } from "./diplomacy/MilitaryMap";
-import { militaryMapView } from "./diplomacy/militaryMapView";
+import { militaryMapView, provincePower } from "./diplomacy/militaryMapView";
 import { MilitaryPage } from "./diplomacy/MilitaryPage";
 import { PageHeader } from "./diplomacy/PageHeader";
 import { ScreenTabs } from "./diplomacy/ScreenTabs";
@@ -34,9 +35,6 @@ import { tradePolicyMapView } from "./market/tradePolicyMapView";
 import { Modal, useEscapeFirst } from "./Modal";
 import { NationFlag } from "./NationFlag";
 
-/** FR-1760: the sea of the main map, under every map of the screen. */
-const SEA: React.CSSProperties = { backgroundImage: `url(${GROUND_ART.water})` };
-
 /** While the list of countries is open, Escape closes it instead of the dialog. */
 const CloseOnEscape: React.FC<{ onEscape: () => void }> = ({ onEscape }) => {
   useEscapeFirst(onEscape);
@@ -44,8 +42,8 @@ const CloseOnEscape: React.FC<{ onEscape: () => void }> = ({ onEscape }) => {
 };
 
 /**
- * The Diplomacy screen (FR-177, FR-178), as the owner picked it from pictures on 2027-01-02 (FR-1760 to FR-1767): the screens
- * as tabs, under them the world map with each screen's information on it, and beside it the page of the country clicked, with
+ * The Diplomacy screen (FR-177, FR-178), as the owner picked it from pictures on 2027-01-02 (FR-1760 to FR-1769), on the
+ * minister's desk: the screens as folders at the left, the world map with each screen's information on it, and beside it the page of the country clicked, with
  * all we can do there. Grants are given as in the original: one picked rides the pointer, and each country clicked gets it. The
  * controls send orders through submitOrder; the engine decides, and a refusal shows as a toast (FR-569). The screen outlives
  * a close.
@@ -253,7 +251,7 @@ export const DiplomacyModal: React.FC = () => {
     if (!nation || !subject) return null;
     const shared = row && { row, state: game, nationId: nation.id, submitOrder };
     if (military)
-      return <MilitaryPage view={military} viewer={nation.id} subject={subject} subjectName={countryName(game, subject) ?? subject} selectedProvince={province} select={selectProvince} />;
+      return <MilitaryPage view={military} viewer={nation.id} subject={subject} subjectName={countryName(game, subject) ?? subject} selectedProvince={province} power={province ? provincePower(game, nation.id, province) : undefined} select={selectProvince} />;
     if (pointOfView) return <SubjectBand state={game} viewer={nation.id} subject={subject} screen={screen} />;
     if (screen === "grants")
       return <GrantsPage state={game} nationId={nation.id} palette={palette} blocked={blocked} armed={armed} arm={arm} notice={notice} confirm={confirm} answer={answer} row={row} submitOrder={submitOrder} />;
@@ -268,15 +266,21 @@ export const DiplomacyModal: React.FC = () => {
     <Modal titleId={titleId} onClose={close} overlayClassName={switchStyles.overlay} className={`${screenStyles.dialog} ${switchStyles.screen}`}>
       <BuildingBanner titleId={titleId} name={`Diplomacy — ${nation?.name ?? "Unknown"}`} art={UI_ART.diplomacy} onClose={close} closeLabel="Close diplomacy" extra={nation && <ScreenSwitch current="diplomacy" />} />
       <div className={screenStyles.body}>
-        <ScreenTabs screen={screen} onChoose={chooseScreen} panelId={caseId} tabId={tabId} />
+        <div className={screenStyles.edge}>
+          <div className={screenStyles.props} aria-hidden="true">
+            <InkPicture src={UI_ART.center} alt="" size={88} />
+            <InkPicture src={UI_ART.dashboard} alt="" size={96} />
+          </div>
+          <ScreenTabs screen={screen} onChoose={chooseScreen} panelId={caseId} tabId={tabId} />
+        </div>
         <div id={caseId} role="tabpanel" aria-labelledby={tabId(screen)} className={screenStyles.case}>
           {nation && military && (
-            <div className={screenStyles.mapFrame} style={SEA}>
+            <div className={screenStyles.mapFrame}>
               <MilitaryMap view={military} selectedProvince={province} select={selectProvince} />
             </div>
           )}
           {nation && geometry && !military && (
-            <div className={`${screenStyles.mapFrame} ${armed ? screenStyles.armedFrame : ""}`} style={SEA} data-armed={armed?.label} onMouseMove={armed ? follow : undefined} onMouseLeave={armed ? hideCursor : undefined}>
+            <div className={`${screenStyles.mapFrame} ${armed ? screenStyles.armedFrame : ""}`} data-armed={armed?.label} onMouseMove={armed ? follow : undefined} onMouseLeave={armed ? hideCursor : undefined}>
               <DiplomacyWorldMap
                 geometry={geometry}
                 countries={shownCountries}

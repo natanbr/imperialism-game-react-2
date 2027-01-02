@@ -5,9 +5,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DiplomacyModal } from '@/components/DiplomacyModal';
-import { militaryMapView, othersWords } from '@/components/diplomacy/militaryMapView';
+import { militaryMapView, othersWords, provincePower } from '@/components/diplomacy/militaryMapView';
 import { useGameStore } from '@/store/rootStore';
 import { newGame } from '@/engine';
+import { seaRegionsOf } from '@/engine/map/seaRegions';
 import { homeApproach, withFleets } from '@/engine/navy/fleets';
 import type { GameState } from '@/types/GameState';
 import { frigate } from '../engine/blockadeFixture';
@@ -78,6 +79,47 @@ describe('FR-1104 FR-1105 the Military map view', () => {
   });
 });
 
+describe('FR-1691 the power of a province', () => {
+  it('ours: every regiment by kind, militia too, and their firepower with their health', () => {
+    const g = start();
+    const sw = provincePower(g, N1, 'province-nation-1-sw')!;
+    // 4 Minutemen (5), 2 Regulars (10), 1 Artillery (16)
+    expect(sw.ours).toEqual({ regiments: [{ type: 'minutemen', count: 4 }, { type: 'regulars', count: 2 }, { type: 'artillery', count: 1 }], power: 56 });
+    expect(sw.others).toBeUndefined();
+    const hurt = { ...g, armies: g.armies.map((a) => (a.provinceId === 'province-nation-1-sw' ? { ...a, regiments: a.regiments.map((r) => ({ ...r, health: 50 })) } : a)) };
+    expect(provincePower(hurt, N1, 'province-nation-1-sw')!.ours!.power).toBe(28);
+    expect(provincePower(invaded(), N1, 'province-nation-1-nw')!.others!.regiments.reduce((n, r) => n + r.count, 0)).toBe(2);
+  });
+
+  it("another country's: only what the scouts make out, as the column says, and nothing where none of ours sees", () => {
+    const g = start();
+    const column = province(militaryMapView(g, N1), 'province-minor-1').others;
+    const seen = provincePower(g, N1, 'province-minor-1')!.others!;
+    const known = seen.regiments.reduce((n, r) => n + r.count, 0);
+    expect(seen.power).toBe(known * 5); // Minutemen
+    if (column.kind === 'estimate') expect([known + seen.unseen!.low, known + seen.unseen!.high]).toEqual([column.low, column.high]);
+    else expect(seen.unseen).toBeUndefined();
+    expect(provincePower(g, N1, 'province-nation-2-nw')).toEqual({ id: 'province-nation-2-nw', name: 'Valdoria North-West', ownerId: N2, ours: undefined, unscouted: true });
+  });
+});
+
+describe('FR-1692 the sea lines', () => {
+  it('draws each line between two sea regions once, and writes names on open water only', () => {
+    const g = newGame({ seed: 5 });
+    const { sea } = militaryMapView(g, N1);
+    expect(sea.lines).toMatch(/^M[-\d.]+ [-\d.]+L/);
+    expect(sea.lines).not.toContain('NaN');
+    const regions = seaRegionsOf(g.map).regions;
+    expect(sea.names.length).toBeGreaterThan(0);
+    expect(new Set(sea.names.map((n) => n.id)).size).toBe(sea.names.length);
+    for (const n of sea.names) {
+      expect(regions.find((r) => r.id === n.id)!.name).toBe(n.name);
+      const half = (n.name.length * 10.5) / 2;
+      expect(n.at.x - half > 0 && n.at.x + half < 1000).toBe(true);
+    }
+  });
+});
+
 describe('FR-1104 the Military tab on the Diplomacy screen', () => {
   function open(state: GameState) {
     useGameStore.setState({ ...useGameStore.getInitialState(), game: state, activeNationId: N1, isDiplomacyOpen: true });
@@ -105,6 +147,9 @@ describe('FR-1104 the Military tab on the Diplomacy screen', () => {
     const dialog = open(start());
     fireEvent.click(within(dialog).getByTestId('military-row-province-nation-1-sw').querySelector('button')!);
     expect(within(dialog).getByTestId('province-selected')).toBeTruthy();
+    // FR-1691, FR-1692: its power on the page, the sea's lines on the map
+    expect(text(within(dialog).getByTestId('power-ours'))).toBe('56 our power 4 Minutemen 2 Regulars 1 Artillery');
+    expect(within(dialog).getByTestId('sea-lines').querySelector('path')!.getAttribute('d')).not.toBeNull();
     fireEvent.click(countryTab('Valdoria'));
     const list = within(within(dialog).getByTestId('page-nation-2')).getByRole('list', { name: 'Provinces' });
     expect(within(list).getAllByRole('listitem').map((r) => text(r.querySelector('button')!).replace(/ ?\?$/, ''))).toEqual([

@@ -9,7 +9,7 @@ import { settledIndustryPlacing } from "../market/diplomaticMapView";
 import { NationFlag } from "../NationFlag";
 import { ConfirmWar, Fact, Feelings } from "./CountryDetails";
 import { shopWindow, treatySteps, warStep, type GoodView, type TreatyStep } from "./countryPageView";
-import { DiplomacyIcon } from "./DiplomacyIcons";
+import { DiplomacyIcon, TreatyRoll } from "./DiplomacyIcons";
 import { ourFacts, type CountryRowView } from "./diplomacyView";
 import { subjectBand } from "./subjectView";
 import { SubjectParts } from "./SubjectBand";
@@ -33,7 +33,7 @@ const StepCard: React.FC<{ step: TreatyStep; submitOrder: Submit; atWar?: boolea
   const { name, state, cost, purpose, control, withdraw } = step;
   return (
     <li className={`${page.step} ${state === "open" || state === "ordered" ? page.stepOpen : ""} ${state === "later" ? page.stepLater : ""}`} data-testid={`step-${name}`} data-state={state} title={control.help}>
-      <DiplomacyIcon name={step.overture} size={52} />
+      <TreatyRoll name={step.overture} width={78} />
       <div className={page.stepWords}>
         <p className={page.stepName}>
           {name}
@@ -93,7 +93,7 @@ const WarCard: React.FC<PageProps & { asking: boolean; ask: (on: boolean) => voi
     );
   return (
     <div role="group" aria-label={war ? "War" : "Peace"} className={`${page.step} ${page.warCard} ${step.state === "later" ? page.warLater : ""}`} data-testid={`step-${step.name}`} data-state={step.state} title={control.help}>
-      <DiplomacyIcon name={step.overture} size={52} />
+      <TreatyRoll name={step.overture} width={78} />
       <div className={page.stepWords}>
         <p className={page.stepName}>
           {war ? "War" : "At war"}
@@ -159,7 +159,7 @@ const TreatyPictures: React.FC<{ row: CountryRowView }> = ({ row }) => (
     )}
     {row.treaties.map((t) => (
       <li key={t.text} data-testid="treaty" title={t.title ? `${t.text}. ${t.title}` : t.text}>
-        <DiplomacyIcon name={t.icon} size={44} />
+        <TreatyRoll name={t.icon} width={68} />
         <span>
           {t.text}
           {t.note && <span className={page.srOnly}> {t.note}</span>}

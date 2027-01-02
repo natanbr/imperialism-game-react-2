@@ -192,6 +192,28 @@
   --color-map-land-edge: #7a4a2e;
   /* FR-1760: land set back: no grant can go there, no scout sees it, it does not trade the good picked */
   --color-map-pale-land: #c9bd9f;
+  /* FR-1769 (owner 2027-01-02: look 3, the minister's desk): walnut, its papers and folders, the map's printed sea and land,
+     and the cloth of each treaty's roll, as the original tells its scrolls apart */
+  --desk-material: url("/assets/ui-kit/walnut.webp");
+  --color-desk: #6b4a2c;
+  --color-desk-dark: #2a1b13;
+  --color-desk-paper: #f6efdc;
+  --color-desk-paper-foot: #efe5ca;
+  --color-desk-folder: #cdbb8c;
+  --color-desk-folder-light: #e2d4ac;
+  --color-desk-folder-edge: #6e5730;
+  --color-desk-mark: #e3d3a4;
+  --color-desk-sea: #b9cbcb;
+  --color-desk-land: #ecdfc6;
+  --color-desk-slate: #5e7d8c;
+  --color-roll-consulate: #d9b93f;
+  --color-roll-embassy: #4f9a5b;
+  --color-roll-pact: #3f9c9a;
+  --color-roll-alliance: #3f6fb8;
+  --color-roll-empire: #8a63ad;
+  --color-roll-peace: #d8d2c4;
+  --color-roll-war: #6f6764;
+  --color-roll-boycott: #c8625a;
   /* the names' white lettering, its dark halo (also under the selected country's outline) and the land's painted grain */
   --color-flag-map-lettering: #ffffff;
   --color-flag-map-ink: #1d140c;

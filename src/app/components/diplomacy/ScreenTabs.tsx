@@ -23,8 +23,8 @@ interface Props {
 }
 
 /**
- * FR-1067, FR-1760: the screens (five since FR-1104) as tabs over the map, each its picture and its name, the chosen one joined
- * to the page under them. A tab list: the arrows (wrapping), Home and End move the focus and the choice; only the chosen tab
+ * FR-1067, FR-1760: the screens (five since FR-1104) as the folders at the desk's left edge (FR-1769), each its picture and its name, the
+ * chosen one drawn out to the map. A tab list: the arrows (wrapping), Home and End move the focus and the choice; only the chosen tab
  * is in the Tab order.
  */
 export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }) => {
@@ -43,7 +43,7 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
     refs.current.get(next)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Diplomacy screens" className={styles.screenTabs} onKeyDown={onKeyDown}>
+    <div role="tablist" aria-label="Diplomacy screens" aria-orientation="vertical" className={styles.screenTabs} onKeyDown={onKeyDown}>
       {DIPLOMACY_SCREENS.map(({ id, label }) => {
         const chosen = id === screen;
         return (
@@ -63,7 +63,7 @@ export const ScreenTabs: React.FC<Props> = ({ screen, onChoose, panelId, tabId }
             data-testid={`screen-tab-${id}`}
             onClick={() => onChoose(id)}
           >
-            <DiplomacyIcon name={TAB_ICON[id]} size={32} />
+            <DiplomacyIcon name={TAB_ICON[id]} size={46} />
             {label}
           </button>
         );

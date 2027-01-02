@@ -171,6 +171,17 @@ export function MilitaryMap({ view, selectedProvince, select, tactical }: Props)
   const ships = tactical ? view.ships : apart(view.ships, scale);
   return (
     <svg className={`${styles.map} ${styles.militaryMap} ${tactical ? "" : styles.militaryPage}`} viewBox={view.viewBox} role="group" aria-label="Military map" preserveAspectRatio="xMidYMid meet">
+      {!tactical && (
+        // FR-1692: under the land, so a line ends at the coast
+        <g aria-hidden="true" className={styles.militaryOverlay} data-testid="sea-lines">
+          <path d={view.sea.lines} className={styles.seaLine} />
+          {view.sea.names.map((n) => (
+            <text key={n.id} className={styles.seaName} x={n.at.x} y={n.at.y} textAnchor="middle" dy=".35em">
+              {n.name}
+            </text>
+          ))}
+        </g>
+      )}
       <g>
         {tactical
           ? view.provinces.map((p) => <TargetProvince key={p.id} p={p} target={tactical.targets.get(p.id)} pressed={tactical.armyProvince === p.id} select={select} />)

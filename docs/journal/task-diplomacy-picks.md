@@ -14,13 +14,21 @@ FR-1760. Size L, view only: no Order, rule or save changes.
 
 ## Choices made without asking
 
-- The look's number was missing from the answer; look 1 (the game's own paintings) was the recommended one.
 - "By good" is a switch at the head of the Trade page; the Board of Trade's button opens it directly.
 - A grant no longer asks each time, since it now goes to one country after another; it asks only when the army's upkeep would
   fall short. The same country clicked again takes the grant back.
 - The war card stays at the foot of the Treaties page however long the steps are.
 - The list of countries is a popup, because the map shows every country.
 - A conquered colony has no name of its own on the map (its land is drawn as ours, as before); the list has its page.
+
+## Look 3 and two wishes for Military (2027-01-02, second pull request)
+
+- The look's number was missing at first, so look 1 was built; the owner then said "I like look 3": the minister's desk (FR-1769).
+  Its colours are `--color-desk-*` and `--color-roll-*`; `.dialog` in `DiplomacyScreen.module.css` points the shared tokens at them.
+- `TreatyRoll` (`DiplomacyIcons.tsx`) draws only the roll; the painting on its seal is the pack's, as in the look picked.
+- "the selected province military power" (FR-1691) is read as firepower x health, militia counted, without cover or forts: the
+  attack screen's own estimate adds those. `provincePower` tells no more than the map's columns do.
+- "the ocean lines of division" (FR-1692) are the main map's sea regions; `seaChart.ts` smooths them. No rule reads them.
 
 ## For the next one
 

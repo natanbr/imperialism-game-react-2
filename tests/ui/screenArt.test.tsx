@@ -94,8 +94,8 @@ describe('FR-666 the screens', () => {
     render(<DiplomacyModal />);
     showScreen('Treaties');
     showCountry('Arvelia');
-    expect(screen.getByTestId('step-Consulate').querySelector('svg')!.getAttribute('data-art')).toBe('diplomacy/consulate.png');
-    expect(screen.getByTestId('step-Declare war').querySelector('svg')!.getAttribute('data-art')).toBe('diplomacy/war.png');
+    expect(screen.getByTestId('step-Consulate').querySelector('[data-roll] [data-art]')!.getAttribute('data-art')).toBe('diplomacy/consulate.png');
+    expect(screen.getByTestId('step-Declare war').querySelector('[data-roll] [data-art]')!.getAttribute('data-art')).toBe('diplomacy/war.png');
     showScreen('Grants');
     for (const b of within(screen.getByRole('group', { name: 'Grant' })).getAllByRole('button')) expect(b.querySelector('svg image')).toBeTruthy();
   });

@@ -8,9 +8,18 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-bg-primary);
+  background: var(--color-desk);
   color: var(--color-text-primary);
   border-radius: var(--radius-lg);
+  /* FR-1769: the desk is walnut in every interface theme, the window's frame (globals.css) too */
+  --chrome-material: var(--desk-material);
+  --color-land: var(--color-desk-land);
+  --color-map-minor-land: var(--color-desk-land);
+  --color-surface-raised: var(--color-desk-paper);
+  --color-surface-sunken: var(--color-desk-mark);
+  --color-bg-button: var(--color-base-surface-raised);
+  --color-bg-button-hover: var(--color-desk-mark);
+  --color-border: var(--color-desk-folder);
   box-shadow: var(--shadow-dialog);
 }
 
@@ -18,75 +27,102 @@
   outline: none;
 }
 
-/* FR-1760: paper to the dialog's edge; the frame outside is the interface theme's */
+/* FR-1769 (look 3): the desk's wood, warmer than the frame's, its things in a column at the left */
 .body {
   flex: 1;
   min-height: 0;
   display: flex;
-  flex-direction: column;
-  background: var(--color-surface);
+  background: linear-gradient(color-mix(in srgb, var(--color-desk) 45%, transparent) 0 0), var(--desk-material) 0 0 / 320px, var(--color-desk);
 }
 
-/* FR-1067, FR-1760: the screens as tabs, a picture and a name each, the chosen one joined to the page */
+.edge {
+  flex: none;
+  width: 124px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 0 18px 10px;
+}
+
+/* A compass and a spyglass lie where the folders leave room */
+.props {
+  min-height: 0;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.props img {
+  filter: drop-shadow(3px 5px 4px color-mix(in srgb, var(--color-desk-dark) 60%, transparent));
+}
+
+.props img:first-child {
+  transform: rotate(-14deg);
+}
+
+/* FR-1067, FR-1769: the screens as the original's folders, the chosen one drawn out to the map */
 .screenTabs {
   flex: none;
   display: flex;
-  gap: 4px;
-  padding: 10px 18px 0;
-  border-bottom: 1px solid var(--color-art-brass-shade);
+  flex-direction: column;
+  gap: 6px;
 }
 
 .screenTab {
+  height: 86px;
+  margin: 0 0 0 10px;
+  padding: 2px 4px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 9px;
-  min-height: 46px;
-  margin-bottom: -1px;
-  padding: 4px 18px 5px 12px;
-  font: inherit;
-  font-size: 18px;
-  color: var(--color-text-muted);
-  background: none;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 6px 6px 0 0;
+  justify-content: center;
+  font: 600 17px/1.2 var(--font-heading);
+  color: var(--color-art-ink);
+  background: linear-gradient(90deg, var(--color-desk-folder), var(--color-desk-folder-light));
+  border: 1px solid var(--color-desk-folder-edge);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
   cursor: pointer;
 }
 
 .screenTab:hover {
-  color: var(--color-text-primary);
-  background: var(--color-surface-sunken);
+  background: var(--color-desk-folder-light);
 }
 
 .screenTab:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: -4px;
+  outline-offset: -5px;
 }
 
 .screenTabChosen,
 .screenTabChosen:hover {
-  font-weight: 700;
-  color: var(--color-text-primary);
-  background: var(--color-surface-raised);
-  border-color: var(--color-art-brass-shade);
+  position: relative;
+  z-index: 2;
+  margin: 0 -14px 0 0;
+  background: var(--color-desk-paper);
+  box-shadow: -2px 2px 6px color-mix(in srgb, var(--color-desk-dark) 50%, transparent);
 }
 
 /* The map at the left, the page at its right (CountryPage.module.css) */
 .case {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
-  gap: 14px;
-  padding: 14px 18px 16px;
+  gap: 24px;
+  padding: 20px 22px 20px 12px;
 }
 
-/* A dark picture frame round the main map's sea, which fills it; the map keeps its proportions in it */
+/* The map is a printed sheet: pale sea, a cream margin between two ink lines; the map keeps its proportions in it */
 .mapFrame {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  background-color: var(--color-ground-water);
-  border: 7px solid var(--chrome-ribbon);
+  background: var(--color-desk-sea);
+  border: 7px solid var(--color-desk-paper-foot);
+  outline: 2px solid var(--color-desk-dark);
+  box-shadow: inset 0 0 0 2px var(--color-desk-dark), 0 5px 14px color-mix(in srgb, var(--color-desk-dark) 65%, transparent);
 }
 
 .map {
@@ -138,9 +174,9 @@
   fill: var(--color-flag-map-ink);
 }
 
-/* FR-1760: the main map's ink lettering on a cream halo */
+/* FR-1769: a printed map's letters, ink on a cream halo */
 .name {
-  font: 600 28px var(--font-body);
+  font: 700 31px var(--font-heading);
   fill: var(--color-art-ink);
   stroke: var(--color-surface-raised);
   stroke-width: 6px;
@@ -199,6 +235,29 @@
   paint-order: stroke fill;
 }
 
+/* A low window (1280x720): lower folders, room for the compass alone */
+@media (max-height: 859.98px) {
+  .props img:last-child {
+    display: none;
+  }
+}
+
+@media (max-height: 799.98px) {
+  .screenTab {
+    height: 78px;
+  }
+
+  .edge,
+  .case {
+    padding-block: 14px;
+  }
+
+  .case {
+    gap: 18px;
+    padding-right: 16px;
+  }
+}
+
 /* On a phone (phase 2) the map stands over the page; the names of the tabs go */
 @media (max-width: 599.98px) {
   .dialog {
@@ -219,15 +278,31 @@
     font-size: 22px;
   }
 
-  .screenTabs {
+  .body {
+    flex-direction: column;
+  }
+
+  .edge {
+    width: auto;
     padding: 6px 6px 0;
   }
 
-  .screenTab {
+  .props {
+    display: none;
+  }
+
+  .screenTabs {
+    flex-direction: row;
+  }
+
+  .screenTab,
+  .screenTabChosen,
+  .screenTabChosen:hover {
     flex: 1;
-    justify-content: center;
-    padding: 4px;
+    height: 46px;
+    margin: 0;
     font-size: 0;
+    border-radius: 8px 8px 0 0;
   }
 
   .case {
@@ -250,6 +325,21 @@
   cursor: pointer;
 }
 
+/* FR-1692: the lines between the sea regions, as a chart prints them */
+.seaLine {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-art-ink) 62%, var(--color-desk-sea));
+  stroke-width: 2.4px;
+  stroke-dasharray: 9 6;
+  stroke-linejoin: round;
+}
+
+.seaName {
+  font: italic 500 21px var(--font-heading);
+  letter-spacing: 0.06em;
+  fill: color-mix(in srgb, var(--color-art-ink) 75%, var(--color-desk-sea));
+}
+
 .countryBorder {
   fill: none;
   stroke: var(--color-flag-map-ink);
@@ -262,6 +352,12 @@
   stroke: var(--color-flag-map-lettering);
   stroke-width: 4px;
   stroke-dasharray: 8 5;
+}
+
+/* On the page the picked province stands out between the columns, as a picked country does on the other tabs */
+.militaryPage .provinceSelected {
+  stroke-width: 5px;
+  stroke-dasharray: none;
 }
 
 .provinceSeat {
@@ -319,7 +415,7 @@
 
 /* FR-1760: the page's map letters as the other tabs' (the main map's tactical view keeps its own) */
 .militaryPage .militaryName {
-  font: 600 24px var(--font-body);
+  font: 700 27px var(--font-heading);
   fill: var(--color-art-ink);
   stroke: var(--color-surface-raised);
   opacity: 0.7;
