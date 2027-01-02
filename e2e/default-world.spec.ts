@@ -11,7 +11,7 @@ import { dropSelection, expect, test, type Locator, type Page, takeSuggestedSite
 
 test.use({ viewport: PLAN_VIEWPORT, storageState: FIRST_VISIT, actionTimeout: 15_000 });
 
-const turnIs = (page: Page, turn: number) => expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 41`, { timeout: 30_000 });
+const turnIs = (page: Page, turn: number) => expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${turn}`, { timeout: 30_000 });
 const pane = (page: Page, name: string) => page.getByTestId('pane-screens').getByRole('button', { name, exact: true });
 const us = (game: GameState) => game.nations.find((n) => n.id === US)!;
 /** The game has the next waiting civilian selected (E11): that one, or another from the list with nothing selected. */
@@ -48,7 +48,7 @@ async function endTurn(page: Page, next: number) {
   // Offer Sheets come before the turn moves on
   await expect(async () => {
     if (await page.getByRole('dialog', { name: 'Offer Sheet' }).count()) await page.keyboard.press('Escape');
-    await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${next} of 41`, { timeout: 300 });
+    await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${next}`, { timeout: 300 });
   }).toPass({ timeout: 30_000 });
   await closeAll(page);
 }

@@ -107,12 +107,12 @@ describe('FR-466 FR-1405 the top bar: nation, turn, cash, then the hint', () => 
   });
 
   // FR-506: date alone -> threshold first, so the winning count stays visible when the bar truncates a long date.
-  it('FR-466 turn 1: "Turn: 1 of 40 Spring 1815", "Next Council: turn 10 (Summer 1817)", "Cash: $10,000" with no change line, the score and its rank', () => {
+  it('FR-466 turn 1: "Spring 1815" (FR-1780: no turn number), "Next Council: turn 10 (Summer 1817)", "Cash: $10,000" with no change line, the score and its rank', () => {
     const s = continent();
     expect(s.nations.find((n) => n.id === N1)!.treasury).toBe(10000);
     show(s);
     render(<><TopBar /><PaneRows /></>);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 40 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Spring 1815');
     chooseEntry('Status');
     expect(text(screen.getByTestId('next-council'))).toBe('7 of 12 votes wins · Council: turn 10 (Summer 1817). This threshold applies at any meeting. At the last meeting (turn 40) a free minor votes unless it is at war with both nominees, and the nominee with more votes wins (equal votes: higher standing).');
     expect(text(screen.getByTestId('topbar-cash').querySelector('.nation-stats')!)).toBe('Cash: $10,000');
@@ -151,7 +151,7 @@ describe('FR-466 FR-1405 the top bar: nation, turn, cash, then the hint', () => 
     const { treasuries } = useGameStore.getState().eventLog.at(-1)!;
     const { start, end } = treasuries![N1];
     const change = end - start;
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 2 of 40 Summer 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Summer 1815');
     expect(text(screen.getByTestId('cash-change'))).toBe(`${change > 0 ? '+' : ''}${money(change)} last turn`);
     expect(text(screen.getByTestId('topbar-cash').querySelector('.nation-stats')!)).toBe(`Cash: ${money(end)}`);
   });
@@ -174,7 +174,7 @@ describe('FR-466 FR-1405 the top bar: nation, turn, cash, then the hint', () => 
     // The game-over screen closed (Back to the map), so Final scores has something to bring back
     show(gameOver(), { isGameOverHidden: true });
     render(<><TopBar /><PaneRows /><EndTurnButton /></>);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Game over after turn 1 of 1 Spring 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Game over Spring 1815');
     expect(screen.queryByTestId('next-council')).toBeNull();
     expect((screen.getByRole('button', { name: 'Advance Turn' }) as HTMLButtonElement).disabled).toBe(true);
     chooseEntry('Final scores');
@@ -194,14 +194,13 @@ describe('FR-466 FR-1405 the top bar: nation, turn, cash, then the hint', () => 
 });
 
 describe('FR-467 the fit rules jsdom can read (the boxes: e2e/m13-hud.spec.ts)', () => {
-  it('FR-467 below 700 px the nation name and the "Turn:", "Cash:", "Score:" prefixes are hidden from sight only: the text stays', () => {
+  it('FR-467 below 700 px the nation name and the "Cash:", "Score:" prefixes are hidden from sight only: the text stays', () => {
     show(continent());
     render(<TopBar />);
     const hidden = [...screen.getByTestId('topbar').querySelectorAll('.topbar-wide-only')];
-    expect(hidden.map((el) => text(el))).toEqual(['Testland', 'Turn:', 'Cash:']);
+    expect(hidden.map((el) => text(el))).toEqual(['Testland', 'Cash:']);
     expect(hidden[0]).toBe(screen.getByTestId('topbar-nation'));
     // The texts the e2e suite reads stay whole in the DOM
-    expect(screen.getByTestId('turn-indicator').textContent).toContain('Turn: 1 of 40');
     expect(screen.getByTestId('topbar-cash').querySelector('.nation-stats')!.textContent).toBe('Cash: $10,000');
     expect(mediaBlock(GLOBALS(), 'max-width: 699.98px')).toMatch(/\.topbar-wide-only \{[^}]*clip-path: inset\(50%\);/);
   });
@@ -307,11 +306,11 @@ describe('FR-1409 New game asks on a card', () => {
     show(continent());
     render(<><TopBar /><PaneRows /></>);
     act(() => useGameStore.getState().advanceTurn());
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 2 of 40 Summer 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Summer 1815');
     chooseEntry('New game');
     fireEvent.click(within(screen.getByRole('group', { name: 'Confirm new game' })).getByRole('button', { name: 'Start new game' }));
     expect(useGameStore.getState().game.turn).toBe(1);
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 1 of 41 Spring 1815'); // T5 (FR-1291): New game lasts 41 turns
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Spring 1815'); // T5 (FR-1291): New game lasts 41 turns
     expect(screen.queryByRole('group', { name: 'Confirm new game' })).toBeNull();
     expect(useGameStore.getState().game.difficulty).toBe('normal');
   });
@@ -436,7 +435,7 @@ describe('FR-477 nothing lost: the whole page', () => {
       expect(document.querySelectorAll(selector), selector).toHaveLength(1);
     }
     expect(text(document.querySelector('.hud-title') as HTMLElement)).toBe('Testland');
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 2 of 40 Summer 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Summer 1815');
     expect(text(document.querySelector('.nation-stats') as HTMLElement)).toBe('Cash: $0');
     expect(screen.getByRole('heading', { name: /^News from last turn \(turn 1, Spring 1815\)$/ })).toBeTruthy();
     const details = text(document.querySelector('.hud-debug-section') as HTMLElement);

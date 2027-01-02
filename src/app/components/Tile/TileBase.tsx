@@ -1,8 +1,7 @@
 import React from 'react';
-import { ResourceType } from '@/types/Resource';
 import { TerrainType } from '@/types/Tile';
 import { InkPicture } from '../art/ArtPicture';
-import { COAL_FISH_ATLAS, SELECTION_ART, goodsArt } from '../art/inkArt';
+import { SELECTION_ART } from '../art/inkArt';
 import styles from './Tile.module.css';
 
 export interface TileBaseProps {
@@ -15,7 +14,6 @@ export interface TileBaseProps {
   /** FR-1212: what a click gives the selected squadron there ("Blockade X's port"), as the tooltip. */
   hint?: string;
   terrain: TerrainType;
-  fishing?: boolean;
   border: string;
   isSelected: boolean;
   cursor: string;
@@ -38,7 +36,6 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
   blockedReason,
   hint,
   terrain,
-  fishing,
   border,
   isSelected,
   cursor,
@@ -69,10 +66,6 @@ const TileBaseInner: React.FC<TileBaseProps> = ({
         <span className={styles.selectionRing} data-testid="selection-ring" aria-hidden="true">
           <InkPicture src={SELECTION_ART.url} alt="" width={SELECTION_ART.width} height={SELECTION_ART.height} className={styles.selectionMark} />
         </span>
-      )}
-      {fishing && (
-        <InkPicture src={goodsArt(ResourceType.Fish)} sheet={COAL_FISH_ATLAS} alt="" title="Fishing ground"
-          size={20} className={`${styles.fishing} ${styles.rightFrame}`} testId="fishing-ground" />
       )}
       {children}
     </div>

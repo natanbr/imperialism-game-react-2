@@ -19,7 +19,7 @@ const openSection = (page: Page, name: string) =>
 
 const advance = async (page: Page, turn: number) => {
   await page.getByRole('button', { name: 'Advance Turn' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of 41`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${turn}`);
 };
 
 test('FR-513 train an Engineer and return a Prospector to industry after continuing the save', async ({ page }) => {
@@ -143,7 +143,7 @@ test('FR-515 FR-517 build ships, fill eight holds with purchases and collect hor
   expect(purchases.reduce((total, line) => total + Number(/^Bought (\d+) /.exec(line)?.[1] ?? 0), 0)).toBe(8);
   await screenshot(page, 'eight-purchases');
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 3 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '3');
   await openCapital(page);
   await capital.getByRole('button', { name: 'Armoury' }).click();
   await armouryDialog.getByRole('button', { name: 'Hussars', exact: true }).click();

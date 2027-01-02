@@ -278,14 +278,14 @@
      "diff": "extra",
      "what": "Turn number",
      "original": "Only the season and year",
-     "ours": "\"Turn: 1 of 41\" before the season",
-     "state": "not",
-     "do": "go",
+     "ours": "The season and year alone",
+     "state": "closed",
      "comment": {
       "said": "small change, let's do it",
       "when": "2027-01-02"
      },
-     "note": "The turn number goes; the season and year stay."
+     "note": "The turn number is gone; the season and year stay.",
+     "pr": 216
     },
     {
      "id": "BAR-3",
@@ -488,14 +488,14 @@
      "diff": "extra",
      "what": "Fish mark at sea",
      "original": "None: fish are caught by the port",
-     "ours": "A fish picture on some sea tiles",
-     "state": "not",
-     "note": "You asked twice what it is, 2026-12-27 and 2026-12-30.",
-     "do": "go",
+     "ours": "None. Tile Info and the tile's name still say where our ports fish",
+     "state": "closed",
+     "note": "The fish is gone from the sea.",
      "comment": {
       "said": "I don't think we need it, it's adding more confusion",
       "when": "2027-01-02"
-     }
+     },
+     "pr": 216
     },
     {
      "id": "MAP-11",
@@ -503,14 +503,14 @@
      "diff": "different",
      "what": "Selected unit",
      "original": "A thin white outline",
-     "ours": "A white edge and a larger figure",
-     "state": "not",
-     "do": "go",
+     "ours": "A thin white outline, on a civilian, an army or a squadron",
+     "state": "closed",
      "comment": {
       "said": "army unit or working unit. that's a gap I would like us to work on soon.",
       "when": "2027-01-02"
      },
-     "note": "I read this as: for civilians and for armies."
+     "note": "An army or a garrison shown in the side panel is outlined too; the coloured glow is gone.",
+     "pr": 216
     },
     {
      "id": "MAP-12",
@@ -585,13 +585,6 @@
    ],
    "shots": [
     {
-     "file": "shots/fish.jpg",
-     "caption": "The fish picture on a sea tile. The ship that stands on it is hidden for this picture",
-     "rows": [
-      "MAP-10"
-     ]
-    },
-    {
      "file": "shots/map.jpg",
      "caption": "Demo level, turn 1, a civilian selected",
      "rows": [
@@ -621,7 +614,7 @@
     },
     {
      "file": "shots/selected.jpg",
-     "caption": "The Engineer selected on the map: a white edge, a larger figure",
+     "caption": "The Engineer selected on the map: a thin white line along his shape",
      "rows": [
       "MAP-11"
      ]

@@ -31,7 +31,7 @@ test('FR-1414 FR-1416 New game, orders one after another without looking for the
   await page.keyboard.press('Escape');
   await expect(orders).toHaveCount(0);
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('topbar')).toContainText('2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
   await expect(orders).toBeVisible();
   await expect(page.locator('[data-tile-id][data-selected="true"]')).toBeInViewport();
 

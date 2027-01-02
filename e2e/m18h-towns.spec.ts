@@ -50,7 +50,7 @@ async function openIncome(page: Page) {
 
 async function advance(page: Page, turn: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn + 1} of`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${turn + 1}`);
 }
 
 function savedReceipts(page: Page) {

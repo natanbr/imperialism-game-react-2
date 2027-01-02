@@ -145,10 +145,9 @@ button.squadron[data-selected] {
   z-index: 1;
 }
 
-button.squadron[data-selected] .ship {
-  filter: drop-shadow(1px 0 0 var(--color-surface-raised)) drop-shadow(-1px 0 0 var(--color-surface-raised))
-    drop-shadow(0 1px 0 var(--color-surface-raised)) drop-shadow(0 -1px 0 var(--color-surface-raised))
-    drop-shadow(0 0 1px var(--color-accent)) drop-shadow(0 0 1px var(--color-accent));
+button.squadron[data-selected] .ship,
+button.squadron[data-selected]:hover .ship {
+  filter: var(--unit-outline);
 }
 
 /* The number of ships, under the hull's middle (clear of a camp or a town on either side), only for more than one */

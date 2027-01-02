@@ -42,13 +42,13 @@ function watch(page: Page): { errors: string[]; badPack: string[] } {
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
   expect(page.viewportSize()).toEqual({ width: 1280, height: 720 });
 }
 
 async function endTurn(page: Page, nextTurn: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${nextTurn} of`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${nextTurn}`);
 }
 
 /** Every pack picture inside `where` is loaded (none left unloaded), and there are at least `atLeast` of them. */

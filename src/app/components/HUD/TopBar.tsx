@@ -8,11 +8,11 @@ import { TurnIndicator } from "./TurnIndicator";
 import styles from "./TopBar.module.css";
 
 /**
- * The top bar (FR-465, FR-466; docs/specs/hud.md section 2a), the original's strip: the nation, the turn and date, the cash
+ * The top bar (FR-465, FR-466; docs/specs/hud.md section 2a), the original's strip: the nation, the season and year (FR-1780), the cash
  * with last turn's change, and at its right end what the pointer is over (FR-1405). Its buttons moved to the right pane,
  * where the original has them (FR-1400 to FR-1403). Across the window's top; the right pane and the map are drawn from its
  * bottom (camera.ts mapAreaOf). `data-edge-scroll`: a pointer over it never scrolls the map (FR-479, FR-366). Below 700 px
- * the nation and the "Turn:", "Cash:" prefixes are hidden from sight only (`topbar-wide-only`, FR-467).
+ * the nation and the "Cash:" prefix are hidden from sight only (`topbar-wide-only`, FR-467).
  */
 export const TopBar: React.FC = () => {
   const nation = useGameStore(selectActiveNation);

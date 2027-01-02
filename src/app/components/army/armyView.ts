@@ -58,6 +58,8 @@ export interface MarkerView {
   disbanding: number;
   /** FR-230: how many of its regiments the player has selected (ticked in the Army screen); 0 for none. */
   selected: number;
+  /** FR-1782: outlined on the map: regiments of it are selected, or the pane shows it (militia and guards too). */
+  outlined: boolean;
 }
 
 /** FR-263: what the player ordered this turn for the regiments of a marker's province. */
@@ -117,13 +119,14 @@ export function selectedRegimentIds(
 
 /**
  * The markers of each seat tile, the province's owner first (the engine's `armyMarkers` order). The player's own carry
- * this turn's march, attack and disband orders (FR-263, FR-273) and the player's selection (FR-230); another country's
- * orders are not known before End Turn.
+ * this turn's march, attack and disband orders (FR-263, FR-273), the player's selection (FR-230) and the army in the pane
+ * (`paneProvinceId`, FR-1782); another country's orders are not known before End Turn.
  */
 export function markersBySeat(
   state: GameState,
   playerId: string,
-  selection?: { provinceId: string; regimentIds: readonly string[] } | null
+  selection?: { provinceId: string; regimentIds: readonly string[] } | null,
+  paneProvinceId?: string | null
 ): ReadonlyMap<string, MarkerView[]> {
   const pending = pendingArmyOrders(state, playerId);
   const selected = selectedRegimentIds(state, playerId, selection);
@@ -153,6 +156,7 @@ export function markersBySeat(
       own,
       disbanding: orders?.disbanding ?? 0,
       selected: orders?.selected ?? 0,
+      outlined: (orders?.selected ?? 0) > 0 || (own && m.provinceId === paneProvinceId),
     };
     bySeat.set(m.seatTileId, [...(bySeat.get(m.seatTileId) ?? []), view]);
   }

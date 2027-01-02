@@ -29,7 +29,7 @@ test('FR-122 after 15 End Turns Valdoria has a connected depot and a few rail li
   await expectStart(page);
   for (let turn = 2; turn <= 16; turn++) {
     await page.getByRole('button', { name: /Advance Turn/ }).click();
-    await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn} of`);
+    await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${turn}`);
     // FR-304 (M10): the turn-10 Council's screen opens by itself on turn 11
     if (turn === 11) {
       const council = page.getByRole('dialog', { name: 'Council of Governors' });

@@ -215,12 +215,13 @@ describe('FR-1659 one thing at a time on a tile (owner 2026-12-30: "cow and fish
     }
   });
 
-  it('a fish is drawn on water alone; river land keeps its fishing in its name', () => {
+  it('FR-1781 no fish is drawn, on water or land; a fished tile keeps its fishing in its name', () => {
     const tile = (terrain: TerrainType): Tile => ({ id: '1-1', x: 1, y: 1, workers: [], explored: true, visible: true, terrain, hasRiver: terrain !== TerrainType.Water });
     const { rerender } = render(<TileComponent tile={tile(TerrainType.OpenRange)} fishing selectedTileId={undefined} selectedWorkerId={undefined} transportNetwork={useGameStore.getState().game.transportNetwork} />);
-    expect(screen.queryByTestId('fishing-ground')).toBeNull();
     expect(screen.getByTestId('tile').getAttribute('aria-label')).toMatch(/fishing ground$/);
+    expect(screen.getByTestId('tile').querySelector('img')).toBeNull();
     rerender(<TileComponent tile={tile(TerrainType.Water)} fishing selectedTileId={undefined} selectedWorkerId={undefined} transportNetwork={useGameStore.getState().game.transportNetwork} />);
-    expect(screen.getByTestId('fishing-ground')).toBeTruthy();
+    expect(screen.getByTestId('tile').getAttribute('aria-label')).toMatch(/fishing ground$/);
+    expect(screen.getByTestId('tile').querySelector('img')).toBeNull();
   });
 });

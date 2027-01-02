@@ -27,13 +27,13 @@ test('FR-315 FR-306 FR-316 after the turn-40 meeting and Back to the map, the Co
   const errors = collectErrors(page);
   await startSeededGame(page, oldCouncilCalendar); // T5 (FR-1291): the old calendar, as an older save
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 40');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
 
   const advance = page.getByRole('button', { name: /Advance Turn/ });
   const council = page.getByRole('dialog', { name: 'Council of Governors' });
   for (let turn = 1; turn <= 40; turn++) {
     await advance.click();
-    if (turn < 40) await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${turn + 1} of 40`);
+    if (turn < 40) await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${turn + 1}`);
     // M13 (FR-488, FR-489): the computer's war on an idle player opens Battle screens and peace offers; closed unanswered
     await closeWarScreens(page);
     if (turn % 10 === 0) {
@@ -50,7 +50,7 @@ test('FR-315 FR-306 FR-316 after the turn-40 meeting and Back to the map, the Co
   await expect(over).toBeVisible();
   await over.getByRole('button', { name: 'Back to the map' }).click();
   await expect(over).toHaveCount(0);
-  await expect(page.getByTestId('turn-indicator')).toContainText('Game over after turn 40 of 40');
+  await expect(page.getByTestId('turn-indicator')).toHaveText(/^Game over\s*Winter 1824$/);
   await menuButton(page, 'Final scores').click();
   await expect(page.getByRole('menuitem', { name: 'Final scores' })).toBeVisible();
   await page.keyboard.press('Escape');

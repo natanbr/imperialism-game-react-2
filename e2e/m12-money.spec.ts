@@ -24,7 +24,7 @@ const row = (page: Page, commodity: string) => board(page).getByTestId(`trade-ro
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
 }
 
 async function openBoard(page: Page) {
@@ -65,7 +65,7 @@ test('FR-1693 FR-394 bid 2 coal, End Turn: the purchase stands; a 10% subsidy sh
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   // FR-1524, FR-1526: the offer waits for an answer, then the Deal Book opens
   await (await fillOffersFromBids(page)).getByRole('button', { name: 'Close Deal Book' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
 
   // Turn 2: the purchase stands (FR-1693; was gone, and "Repeat last turn's trades" brought it back)
   await openBoard(page);

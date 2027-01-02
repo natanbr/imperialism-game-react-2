@@ -93,13 +93,6 @@ const groups = {
     await id(p, "worker-stack").click();
     await shot(p, "MAP", "stack", "A click on several civilians, and the panel about the tile", { "MAP-7": [463, 504, 264, 130] });
   },
-  async fish(p) {
-    const fish = id(p, "fishing-ground");
-    await fish.evaluate((e) => e.scrollIntoView({ block: "center", inline: "center" })); await p.waitForTimeout(800);
-    const b = await fish.boundingBox();
-    await p.evaluate(([x, y]) => { for (const e of document.elementsFromPoint(x, y)) if (e.getBoundingClientRect().width < 90 && !e.matches("[data-testid=fishing-ground], [data-testid=tile]") && !e.querySelector("[data-testid=fishing-ground]")) e.style.visibility = "hidden"; }, [b.x + b.width / 2, b.y + b.height / 2]);
-    await shot(p, "MAP", "fish", "The fish picture on a sea tile. The ship that stands on it is hidden for this picture", { "MAP-10": fish }, [b.x - 200, b.y - 110, 440, 260]);
-  },
   async tile(p) {
     await p.mouse.click(570, 275);
     await shot(p, "TILE", "tile", "A click on a farm", { "TILE-1": [1206, 334, 224, 466] }, [1196, 330, 244, 480]);
@@ -107,7 +100,7 @@ const groups = {
   async engineer(p) {
     await button(p, /^Engineer at/).click();
     await shot(p, "CIV", "engineer", "The Engineer selected", { "CIV-4": [1212, 582, 212, 210] }, [1196, 330, 244, 480]);
-    await shot(p, "MAP", "selected", "The Engineer selected on the map: a white edge, a larger figure", { "MAP-11": id(p, "worker-stack") }, [420, 400, 420, 200]);
+    await shot(p, "MAP", "selected", "The Engineer selected on the map: a thin white line along his shape", { "MAP-11": id(p, "worker-stack") }, [420, 400, 420, 200]);
   },
   async army(p) {
     await army(p); await p.waitForTimeout(600);
@@ -178,7 +171,7 @@ const groups = {
     await button(p, /Advance Turn/).click(); await p.getByRole("dialog").waitFor();
     await shot(p, "BOOK", "market-between-turns", "The market page that opens between turns", { "BOOK-3": [988, 105, 100, 285] }, dialog(p));
     await p.keyboard.press("Escape"); await p.waitForTimeout(900);
-    await shot(p, "BAR", "top-bar", "The top bar on turn 2", { "BAR-1": id(p, "topbar-nation"), "BAR-2": [112, 11, 83, 18], "BAR-3": [318, 20, 92, 16] }, [0, 0, 640, 60]);
+    await shot(p, "BAR", "top-bar", "The top bar on turn 2", { "BAR-1": id(p, "topbar-nation"), "BAR-2": id(p, "turn-indicator"), "BAR-3": id(p, "cash-change") }, [0, 0, 640, 60]);
     await menu(p, "Deal Book");
     await shot(p, "DEAL", "deal-book", "The Deal Book after a sale", { "DEAL-3": dialog(p).getByText("Current credit line").first() }, dialog(p));
   },

@@ -71,33 +71,21 @@ export const atWarText = (name: string, since: number): string => `At war with $
 export const idleCiviliansText = (count: number): string => `${count} ${count === 1 ? "civilian" : "civilians"} without orders`;
 
 /**
- * The turn of the game's length and the date, "Turn: 1 of 40 / Spring 1815" (FR-048, FR-075): the top bar's turn block,
- * line 1, the date right-aligned. At game over "Game over after turn 40 of 40" over the date. The "Turn:" prefix is
- * hidden from sight in a narrow window (FR-467), never from the text.
+ * The season and year alone, "Spring 1815", as in the original (FR-048, FR-1780, owner 2027-01-02): the top bar's turn
+ * block. At game over "Game over" stands over the last turn's date (FR-075). The turn's number and the game's length are not
+ * shown; they are attributes, which the browser tests wait on.
  */
 export const TurnIndicator: React.FC = () => {
   const turn = useGameStore((s) => s.game.turn);
   const year = useGameStore((s) => s.game.year);
   const gameOver = useGameStore((s) => s.game.gameOver);
   const limit = useGameStore((s) => turnLimitOf(s.game));
-
-  if (gameOver) {
-    return (
-      <div className="turn-indicator turn-indicator-over" data-testid="turn-indicator">
-        <div>
-          <strong>Game over</strong> after turn {gameOver.turn} of {limit}
-        </div>
-        <div className="turn-date">{dateText(gameOver.turn, gameOver.year)}</div>
-      </div>
-    );
-  }
+  const shown = gameOver ?? { turn, year };
 
   return (
-    <div className="turn-indicator" data-testid="turn-indicator">
-      <div>
-        <strong className="topbar-wide-only">Turn:</strong> {turn} of {limit}
-      </div>
-      <div className="turn-date">{dateText(turn, year)}</div>
+    <div className="turn-indicator" data-testid="turn-indicator" data-turn={shown.turn} data-turn-limit={limit}>
+      {gameOver && <strong>Game over</strong>}
+      <div className="turn-date">{dateText(shown.turn, shown.year)}</div>
     </div>
   );
 };

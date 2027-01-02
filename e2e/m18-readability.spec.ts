@@ -83,7 +83,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       page.on('pageerror', (err) => errors.push(err.message));
       await startSeededGame(page);
       const bar = page.getByTestId('topbar');
-      await expect(bar.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+      await expect(bar.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
       await expect(bar.locator('.nation-stats')).toContainText('$');
       for (const id of ['hud-score', 'score-rank', 'next-council']) await expect(page.getByTestId(id), id).toHaveCount(0);
       await chooseMenu(page, 'Status');

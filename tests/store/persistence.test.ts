@@ -353,7 +353,7 @@ describe('FR-359 FR-360 the start of the page', () => {
     expect(s.ordersThisTurn).toEqual(played.ordersThisTurn);
     expect(s.turnStartTreasuries).toEqual(played.turnStartTreasuries);
     expect([s.selectedTileId, s.selectedWorkerId, s.isCapitalOpen, s.isDiplomacyOpen, s.battleQueue, s.councilShown]).toEqual([undefined, undefined, false, false, [], null]);
-    expect(text(screen.getByTestId('turn-indicator'))).toContain('Turn: 6 of 41');
+    expect(screen.getByTestId('turn-indicator').dataset).toMatchObject({ turn: '6', turnLimit: '41' });
     expect(slotOf(window.localStorage).game).toEqual(json(played.game));
   });
 

@@ -40,7 +40,7 @@ const sellers = (page: Page, commodity: string) => detailRow(page, commodity).ge
 async function open(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('map-scroll')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 1 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '1');
 }
 
 async function openBoard(page: Page) {
@@ -144,7 +144,7 @@ test('FR-197 FR-194 FR-195 a consulate with Arvelia and 2 coal bid on the Board 
   await page.getByRole('button', { name: /Advance Turn/ }).click();
   // FR-1524, FR-1526: Arvelia's offer waits for an answer; the Deal Book opens by itself after it
   await (await fillOffersFromBids(page)).getByRole('button', { name: 'Close Deal Book' }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of 41');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
   await openHelp(page); // FR-1309: the news, alerts and groups sit in the Help tab
   // T2 (FR-1125, rules "j25"): the coal is bought at this turn's clearing price, $99 a unit (was the board's $100): $200 ->
   // $198 and $9,200 -> $9,202 here and in the Deal Book below

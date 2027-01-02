@@ -43,7 +43,6 @@ function hudSizes(page: Page) {
     return {
       bar: box(document.querySelector('[data-testid="topbar"]')),
       pane: box(document.querySelector('.hud-container')),
-      turn: font(document.querySelector('[data-testid="turn-indicator"] > div')),
       date: font(document.querySelector('[data-testid="turn-indicator"] .turn-date')),
       cash: font(document.querySelector('.nation-stats > div')),
       paneText: font(document.querySelector('.hud-container')),
@@ -73,7 +72,7 @@ test.describe('FR-567 at 1366x768', () => {
     // The bar's main values are at least 14 px; the pane is 220 to 300 px wide
     const before = await hudSizes(page);
     testInfo.annotations.push({ type: 'FR-567 hud', description: JSON.stringify(before) });
-    for (const key of ['turn', 'date', 'cash'] as const) expect(before[key], key).toBeGreaterThanOrEqual(14);
+    for (const key of ['date', 'cash'] as const) expect(before[key], key).toBeGreaterThanOrEqual(14);
     expect(before.pane[2]).toBeGreaterThanOrEqual(220);
     expect(before.pane[2]).toBeLessThanOrEqual(300);
     await page.screenshot({ path: shotPath(testInfo, 'fr567-1366x768-open.png') });
@@ -129,7 +128,7 @@ test.describe('FR-567 at 390x844', () => {
     expect(await zoomOf(page)).toBe(1);
     await expect(page.locator('[data-tile-id="2-9"]')).toBeInViewport();
     const before = await hudSizes(page);
-    for (const key of ['turn', 'date', 'cash'] as const) expect(before[key], key).toBeGreaterThanOrEqual(14);
+    for (const key of ['date', 'cash'] as const) expect(before[key], key).toBeGreaterThanOrEqual(14);
     const zoomIn = page.getByRole('button', { name: 'Zoom in' });
     await expect(zoomIn).toBeInViewport({ ratio: 1 });
     await zoomIn.click();

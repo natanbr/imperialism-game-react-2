@@ -30,7 +30,7 @@ function collectErrors(page: Page): string[] {
 
 async function endTurn(page: Page, nextTurn: number) {
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText(`Turn: ${nextTurn} of`);
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', `${nextTurn}`);
 }
 
 /**
@@ -341,7 +341,7 @@ test.describe('rendered at three times the pixel density', () => {
     await expect(tile(page, '2-7').getByTitle('Construction in progress')).toBeVisible();
     // Three turns to build (workerDurations.ts)
     for (let i = 0; i < 5 && !(await tile(page, '2-7').getByTitle(/^Port: /).count()); i++) {
-      const now = Number(/Turn: (\d+)/.exec((await page.getByTestId('turn-indicator').textContent()) ?? '')?.[1]);
+      const now = Number(await page.getByTestId('turn-indicator').getAttribute('data-turn'));
       await endTurn(page, now + 1);
     }
     const port = tile(page, '2-7').getByRole('img', { name: /^Port: / });

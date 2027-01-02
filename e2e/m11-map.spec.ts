@@ -143,7 +143,7 @@ test('FR-339 FR-739 FR-321 the first paint requests at most 20 pack files, each 
   const before = requests.length;
   const loaded = new Set(requests);
   await page.getByRole('button', { name: /Advance Turn/ }).click();
-  await expect(page.getByTestId('turn-indicator')).toContainText('Turn: 2 of');
+  await expect(page.getByTestId('turn-indicator')).toHaveAttribute('data-turn', '2');
   await page.waitForLoadState('networkidle');
   expect(await ground.evaluate((el) => (el as unknown as { m11Marker?: string }).m11Marker)).toBe('before End Turn');
   expect(requests.slice(before).filter((r) => loaded.has(r))).toEqual([]);

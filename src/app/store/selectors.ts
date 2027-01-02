@@ -54,8 +54,8 @@ export const selectUpkeepForecast = createSelector(
 
 /** The army markers of each seat tile, the province's owner first, ours as buttons (FR-210), with our selection (FR-230). */
 export const selectArmyMarkersBySeat = createSelector(
-  [(state: GameStore) => state.game, selectActiveNationId, (state: GameStore) => state.armySelection],
-  (game, activeNationId, selection) => markersBySeat(game, activeNationId, selection)
+  [(state: GameStore) => state.game, selectActiveNationId, (state: GameStore) => state.armySelection, (state: GameStore) => state.hudArmyProvinceId],
+  (game, activeNationId, selection, paneProvinceId) => markersBySeat(game, activeNationId, selection, paneProvinceId)
 );
 
 /** The player's march orders of this turn as arrows on the map (FR-263). */

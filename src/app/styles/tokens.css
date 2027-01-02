@@ -216,6 +216,8 @@
   --color-roll-boycott: #c8625a;
   /* the names' white lettering, its dark halo (also under the selected country's outline) and the land's painted grain */
   --color-flag-map-lettering: #ffffff;
+  /* FR-1782: the line round the selected civilian, army or squadron on the map */
+  --color-unit-outline: #ffffff;
   --color-flag-map-ink: #1d140c;
   --color-flag-map-grain: #000000;
   /* The settled political map (FR-614, FR-615), in the original treaty colours. */

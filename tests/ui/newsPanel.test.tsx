@@ -129,7 +129,7 @@ describe('FR-496 the news names the computer\'s moves', () => {
 // turn's number and date: on turn 3 of 40 (Fall 1815) it reads "News from last turn (turn 2, Summer 1815)", not "News,
 // turn 2 (1815)", which read as a mismatch with the HUD's turn.
 describe('FR-280 the news heading names the last turn', () => {
-  it('FR-280 on turn 3 the HUD reads "Turn: 3 of 40" and "Fall 1815", the news heading "News from last turn (turn 2, Summer 1815)"', () => {
+  it('FR-280 on turn 3 the HUD reads "Fall 1815", the news heading "News from last turn (turn 2, Summer 1815)"', () => {
     useGameStore.setState({
       ...useGameStore.getInitialState(),
       game: { ...continent(), turn: 3 },
@@ -142,7 +142,7 @@ describe('FR-280 the news heading names the last turn', () => {
         <NewsPanel />
       </>
     );
-    expect(text(screen.getByTestId('turn-indicator'))).toBe('Turn: 3 of 40 Fall 1815');
+    expect(text(screen.getByTestId('turn-indicator'))).toBe('Fall 1815');
     expect(text(screen.getByRole('heading', { level: 3 }))).toBe('News from last turn (turn 2, Summer 1815)');
   });
 
